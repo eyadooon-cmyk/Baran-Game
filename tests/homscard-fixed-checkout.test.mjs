@@ -105,3 +105,26 @@ test("fixed gateway creates fixed orders only through the dedicated RPC", () => 
   assert.match(gateway, /p_product_code:productCode/);
   assert.match(gateway, /created\?\.supplier_sku/);
 });
+
+
+test("HomsCard direct order.php adapter is implemented for fixed packages and Jawaker variable quantity, but customer execution stays hard-locked", () => {
+  assert.match(gateway, /const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
+  assert.match(gateway, /async function homscardDispatchOrder/);
+  assert.match(gateway, /homscardRequest\("\/order\.php","POST"/);
+  assert.match(gateway, /homscardRequest\(checkPath,"GET"\)/);
+  assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set\(\["865"\]\)/);
+  assert.match(gateway, /baran_create_homscard_variable_order/);
+  assert.match(gateway, /live\.product_type!=="quantity"/);
+  assert.match(gateway, /live\.product_type!=="package"/);
+  assert.match(gateway, /live\.available!==true/);
+  const gate = gateway.indexOf('if (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")');
+  const variableHandler = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', gate + 1);
+  const fixedHandler = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', gate + 1);
+  assert.ok(gate >= 0 && variableHandler > gate && fixedHandler > gate);
+  assert.ok(gateway.indexOf("homscardDispatchOrder(admin", variableHandler) > variableHandler);
+  assert.ok(gateway.indexOf("homscardDispatchOrder(admin", fixedHandler) > fixedHandler);
+  assert.match(fixedUi, /purchase\.disabled=true/);
+  assert.match(variableUi, /detailsBuy\.disabled=true/);
+  assert.match(variableUi, /reviewConfirm\.disabled=true/);
+  assert.match(variableUi, /purchase\.disabled=true/);
+});
