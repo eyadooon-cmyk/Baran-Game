@@ -24,6 +24,7 @@
     host.replaceChildren();
     const gameCategories=new Set(["mobile legends","نجاة في السقيع","انتقام السلاطين","ببجي تركية","ببجي عرض 🔥","بلياردو","ديلتا delta force","روبلكس","فري فاير","لودو كلوب","يلا لودو"]);
     const appCategories=new Set(["تطبيقات","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
+    if(category!=="جواكر"){host.hidden=true;return;}
     const visibleProducts=products.filter(p=>{
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
@@ -37,9 +38,9 @@
     host.hidden=category==="ألعاب"&&!visibleProducts.length;
     if(host.hidden)return;
     const head=el("div","baran-ia-heading");
-    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"ألعاب HomsCard":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
-      const sectionDescription=category==="محافظ"?"بيانات المحافظ وحدود التحويل وحقول الحساب كما يرسلها HomsCard API.":category==="ألعاب"?"الألعاب والباقات التي يعرضها مورد HomsCard مباشرة.":category==="جواكر"?"باقات جواكر والكمية المخصصة كما يرسلها المورد.":"تطبيقات الشحن والاشتراكات والخدمات الرقمية من كتالوج HomsCard.";
-      const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME · HomsCard API"),el("h3","",sectionTitle),el("p","",sectionDescription));
+    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
+      const sectionDescription=category==="محافظ"?"":category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
+      const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME"),el("h3","",sectionTitle),el("p","",sectionDescription));
     head.append(copy,el("span","baran-ia-count",visibleProducts.length+" منتج"));
     host.append(head);
     if(!visibleProducts.length){host.append(el("div","baran-ia-empty","لا توجد منتجات متاحة حالياً ضمن هذا القسم. يرجى المحاولة لاحقاً."));return;}
@@ -74,7 +75,8 @@
       try{sessionStorage.setItem(CATALOG_CACHE_KEY,JSON.stringify({savedAt:Date.now(),products}));}catch{}
       document.querySelectorAll(".baran-variable-products").forEach(host=>{
         const section=host.closest("section");
-        const category=section?.id==="automaticGames"?"ألعاب":section?.id==="jawakerStore"?"جواكر":section?.id==="appsStore"?"تطبيقات":section?.id==="telecomStore"?"اتصالات":"محافظ";
+        if(section?.id!=="jawakerStore"){host.hidden=true;return;}
+        const category="جواكر";
         if(host.isConnected)renderCatalog(host,category);
       });
       return products;
