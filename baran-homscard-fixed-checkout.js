@@ -54,6 +54,9 @@
  document.addEventListener("click",async event=>{
   const button=event.target.closest(".baran-package-button,.baran-service-select-button");
   if(!button||button.disabled)return;
+  // PUBG / Free Fire package cards use the in-page package-details flow,
+  // not the separate HomsCard fixed-product checkout catalog.
+  if(button.closest("[data-game-package-grid]"))return;
   const code=button.dataset.productCode||button.closest("[data-package-code]")?.dataset.packageCode||"";
   const productId=button.dataset.serviceProductId||button.closest("[data-product-id]")?.dataset.productId||"";
   if(!code&&!productId)return;
