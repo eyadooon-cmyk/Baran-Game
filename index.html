@@ -2672,8 +2672,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <section id="jawakerStore" class="hidden game-store-page">
       <button class="secondary baran-back-button" type="button" onclick="showSection('automaticGames',null)">← العودة إلى الألعاب</button>
       <div class="hero"><h2>جواكر · JAWAKER</h2><p>توكنز السيرفرات ومسرّعات جواكر المتاحة في كتالوج الشحن الآلي.</p></div>
-      <div id="jawakerProductCatalog" class="deposit-card game-catalog" aria-live="polite"><strong>باقات جواكر</strong><p class="small">جاري تحميل الباقات...</p></div>
-      <div class="deposit-card"><p class="small">عرض الباقات لا يعني تفعيل الشراء. لن يتم إنشاء طلب أو خصم رصيد قبل اعتماد المورد واختبار الشحن.</p></div>
     </section>
 
 
@@ -4831,7 +4829,6 @@ function showSection(id,button,options){
   closeSideMenu();
   if(id==="pubgStore")loadBaranGameCatalog("PUBG");
   if(id==="freeFireStore")loadBaranGameCatalog("FREEFIRE");
-  if(id==="jawakerStore")loadBaranJawakerCatalog();
   if(["yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore"].includes(id))loadBaranExtraGameCatalog(id);
   if(id==="chatgptStore")loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖");
   if(id==="vpnStore")loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️");
@@ -4880,7 +4877,6 @@ async function refreshCurrentSection(){
         break;
       case "jawakerStore":
         baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranJawakerCatalog();
         break;
       case "pubgStore":
         baranStoreSearchProducts=null;baranStoreSearchLoad=null;
