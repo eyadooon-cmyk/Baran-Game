@@ -4,7 +4,7 @@
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
   let products=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="USD",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v3";
+  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v4_live";
   try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products))products=cached.products;}catch{}
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -171,8 +171,7 @@
   }
   function openReview(){
     showMessage($("baranIaStatus"),"مراجعة السعر للمعاينة فقط؛ تأكيد الطلب معطّل حالياً.",true);
-    return;
-    if(!activeProduct||!quote)return;
+  }
     const playerId=$("baranIaPlayer").value.trim();
     if(activeProduct.requires_target&&playerId.length<2){showMessage($("baranIaStatus"),"أدخل معرّف الحساب أولاً.",true);return;}
     const total=paymentCurrency==="USD"?money(quote.sale_usd)+" $":Number(quote.sale_syp||0).toLocaleString("en-US")+" ل.س جديدة";
@@ -222,24 +221,6 @@
   }
   async function createOrder(){
     showMessage($("baranIaStatus"),"الشراء والشحن غير متاحين حالياً. لم يتم إنشاء طلب أو خصم رصيد.",true);
-    return;
-    if(!activeProduct||!quote)return;
-    const playerId=$("baranIaPlayer").value.trim();
-    if(activeProduct.requires_target&&playerId.length<2){showMessage($("baranIaStatus"),"أدخل بيانات الحساب المطلوبة أولاً.",true);return;}
-    if(!activeRequestId)activeRequestId=crypto.randomUUID();
-    const button=$("baranIaReviewConfirm");button.disabled=true;
-    showMessage($("baranIaStatus"),"جاري التحقق من جاهزية المورد وإنشاء الطلب...",false);
-    try{
-      const data=await invoke({action:"homscard_variable_create_order",product_id:activeProduct.product_id,
-        quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
-      lastOrderId=data.order_id;activeRequestId=null;orderSubmitted=true;pollCount=0;$("baranIaCheck").hidden=false;
-      showMessage($("baranIaStatus"),data.message||("تم تسجيل الطلب. الحالة: "+(data.status||"قيد المعالجة")+". رقم الطلب: "+data.order_id),false);
-      $("baranIaPurchase").textContent="تم تسجيل الطلب";$("baranIaReviewConfirm").textContent="تم تسجيل الطلب";
-      if(data.status!=="completed"&&data.status!=="rejected")scheduleStatusPoll();
-    }catch(error){
-      showMessage($("baranIaStatus"),error.message,true);
-      // Keep the same request UUID on uncertain network failures to prevent duplicate orders.
-    }finally{button.disabled=!quote||orderSubmitted;}
   }
   function scheduleStatusPoll(){
     if(pollTimer)clearTimeout(pollTimer);
@@ -399,7 +380,7 @@
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
   }
   function observeSection(){
-    const sections=[["automaticGames","ألعاب"],["appsStore","تطبيقات"],["digitalWalletsStore","محافظ"]];
+    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"],["digitalWalletsStore","محافظ"]];
     sections.forEach(([id,category])=>{
       const section=$(id);if(!section||observedSections.has(section))return;
       observedSections.add(section);
