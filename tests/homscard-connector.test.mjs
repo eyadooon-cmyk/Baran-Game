@@ -211,12 +211,18 @@ test("HomsCard AI control center is mounted as a separate visible card and runs 
   assert.match(intelligenceUi, /لا شراء ولا شحن ولا تعديل أسعار بيع أو أرصدة أو طلبات/);
 });
 
-test("HomsCard variable quantity catalog covers all active storefront categories without hard-coded product IDs", () => {
+test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
-  assert.match(orderGateway, /new Set\(\["ألعاب", "جواكر", "تطبيقات", "اتصالات", "محافظ"\]\)/);
-  assert.match(orderGateway, /data\.product_type !== "quantity"/);
-  assert.match(orderGateway, /data\.available !== true/);
-  assert.match(orderGateway, /scope: "all_variable_quantity_categories"/);
+  assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
+  assert.match(orderGateway, /liveResponse\.payload\?\.data/);
+  assert.match(orderGateway, /item\?\.product_type !== "quantity"/);
+  assert.match(orderGateway, /item\?\.available !== true/);
+  assert.match(orderGateway, /apiLimits\.min/);
+  assert.match(orderGateway, /apiLimits\.max/);
+  assert.match(orderGateway, /source: "homscard_live_api"/);
+  assert.match(orderGateway, /scope: "games_apps_wallets"/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
   assert.doesNotMatch(orderGateway, /allowedAppIds/);
 });
 
@@ -236,17 +242,19 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
-test("shared HomsCard variable-quantity cards mount only in games and apps; telecom uses its separate live fixed-package catalog", () => {
+test("HomsCard live variable catalog mounts in games, apps, and wallets while telecom stays separate", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
+  assert.match(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
+  assert.match(instantAppsUi, /legacyWalletCatalog\.hidden=true/);
   assert.match(instantAppsUi, /baran-variable-products/);
   assert.match(instantAppsUi, /min_quantity/);
   assert.match(instantAppsUi, /max_quantity/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });
+
 test("mobile-first HomsCard app storefront assets are mounted", () => {
   assert.match(indexHtml, /baran-homscard-instant-apps(?:-[\w-]+)?\.css/);
   assert.match(indexHtml, /baran-homscard-instant-apps(?:-[\w-]+)?\.js/);
@@ -288,19 +296,32 @@ test("Variable checkout invalidates the displayed quote after quantity, player I
   assert.match(instantAppsUi, /orderSubmitted/);
 });
 
-test("HomsCard variable product flow opens a dedicated details stage before checkout", () => {
+test("HomsCard variable product details remain visible while every purchase control is disabled", () => {
   assert.match(instantAppsUi, /function openProductDetails\(product\)/);
   assert.match(instantAppsUi, /baranIaDetails/);
   assert.match(instantAppsUi, /baranIaDetailImage/);
   assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /شراء الآن/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=true/);
+  assert.match(instantAppsUi, /purchase\.disabled=true/);
+  assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
+  assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.match(instantAppsUi, /رجوع لتفاصيل المنتج/);
 });
+
 test("HomsCard quantity shortcuts are derived from each product limits and are not represented as fixed packages", () => {
   assert.match(instantAppsUi, /const vals=\[min,snap\(min\*10\),snap\(min\*100\),max\]/);
   assert.match(instantAppsUi, /اختيارات للكمية وليست باقات ثابتة/);
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
+});
+
+test("HomsCard variable and fixed order creation are hard-blocked while storefront is preview-only", () => {
+  assert.match(orderGateway, /body\?\.action === "homscard_variable_create_order" \|\| body\?\.action === "homscard_fixed_create_order"/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
 });
 
 test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
