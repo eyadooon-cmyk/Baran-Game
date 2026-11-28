@@ -213,12 +213,28 @@ Deno.serve(async (req: Request) => {
           excludedUnmatched++;
           continue;
         }
+        const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim())
+          ? item.image.trim() : null;
+        const params = Array.isArray(item?.params)
+          ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
+              .slice(0, 8).map((value: string) => value.trim())
+          : [];
+        const qtyValues = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
+          ? {
+              min: Number.isFinite(Number(item.qty_values.min)) && Number(item.qty_values.min) > 0 ? Number(item.qty_values.min) : null,
+              max: Number.isFinite(Number(item.qty_values.max)) && Number(item.qty_values.max) > 0 ? Number(item.qty_values.max) : null,
+            }
+          : null;
         products.push({
           product_id: id,
           name,
           network,
           supplier_cost_usd: cost,
           available: true,
+          product_type: "package",
+          params,
+          qty_values: qtyValues,
+          image,
           source: "homscard_live_api",
         });
       }
