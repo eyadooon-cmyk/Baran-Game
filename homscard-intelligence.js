@@ -377,6 +377,26 @@ function mount(){
  const host=panel.parentElement;
  if(!host) return;
  host.insertBefore(root,panel);
+ // Keep the live agreed-games API audit in the visible workspace, not inside the collapsed legacy tools.
+ const liveAuditButton=$("opsHomsLiveGamesAuditButton");
+ const liveAuditStatus=$("opsHomsLiveGamesAuditStatus");
+ const liveAuditResults=$("opsHomsLiveGamesAuditResults");
+ if(liveAuditButton&&liveAuditStatus&&liveAuditResults){
+  const liveAudit=node("section","hci-live-games-audit");
+  liveAudit.setAttribute("aria-label","فحص مباشر للألعاب المتفق عليها من HomsCard API");
+  liveAudit.style.cssText="margin:14px 0;padding:16px;border:1px solid #8b6bb0;border-radius:16px;background:linear-gradient(145deg,rgba(65,38,91,.38),rgba(16,13,24,.94));";
+  const liveTitle=node("h3","hci-live-games-title","🎮 فحص مباشر للألعاب المتفق عليها");
+  liveTitle.style.cssText="margin:0 0 6px;font-size:17px;color:#f0e5ff";
+  const liveIntro=node("p","hci-live-games-intro","اقرأ أحدث بيانات الألعاب مباشرة من HomsCard API، دون حفظ نتائج أو تفعيل منتجات أو إنشاء طلبات أو خصم أرصدة.");
+  liveIntro.style.cssText="margin:0 0 12px;color:#c8b7d8;font-size:13px;line-height:1.7";
+  liveAuditButton.classList.add("hci-live-games-button");
+  liveAuditButton.classList.add("full");
+  liveAuditButton.style.cssText="width:100%;min-height:48px;white-space:normal";
+  liveAuditStatus.style.cssText="margin-top:10px";
+  liveAuditResults.style.cssText="display:grid;gap:10px;margin-top:10px";
+  liveAudit.append(liveTitle,liveIntro,liveAuditButton,liveAuditStatus,liveAuditResults);
+  wrap.append(liveAudit);
+ }
  const legacy=node("details","hci-legacy-tools");
  const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
