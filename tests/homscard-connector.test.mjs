@@ -458,11 +458,11 @@ test("Live audit button is available before loading the full catalog", () => {
 
 test("Live agreed games audit requests only the exact 17 PUBG, Free Fire, and Jawaker SKUs", () => {
   const ids = ["78","79","80","81","82","83","95","96","92","93","94","483","865","89","90","91","649"];
-  assert.match(adminUi, /HOMSCARD_AGREED_GAME_GROUPS=Object\.freeze\\(/);
-  assert.match(adminUi, /products_id:ids/);
-  assert.match(adminUi, /const missingIds=ids\.filter/);
-  assert.match(adminUi, /لم يرجع API المنتج المحدد/);
-  assert.match(adminUi, /لا حفظ ولا طلب ولا خصم ولا تغيير أسعار/);
-  assert.doesNotMatch(adminUi, /HOMSCARD_LIVE_GAME_GROUPS/);
+  assert.ok(adminUi.includes("HOMSCARD_AGREED_GAME_GROUPS=Object.freeze("));
+  assert.ok(adminUi.includes("products_id:ids"));
+  assert.ok(adminUi.includes("const missingIds=ids.filter"));
+  assert.ok(adminUi.includes("لم يرجع API المنتج المحدد"));
+  assert.ok(adminUi.includes("لا حفظ ولا طلب ولا خصم ولا تغيير أسعار"));
+  assert.ok(!adminUi.includes("HOMSCARD_LIVE_GAME_GROUPS"));
   for (const id of ids) assert.ok(adminUi.includes('id:"'+id+'"'));
 });
