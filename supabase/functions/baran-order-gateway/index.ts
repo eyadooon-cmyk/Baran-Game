@@ -162,6 +162,48 @@ Deno.serve(async (req: Request) => {
     }
 
 
+    // Read-only HomsCard telecom catalog: supplier cost only, no markup or checkout.
+    if (body?.action === "homscard_telecom_catalog") {
+      const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
+        .select("product_id,product_name,product_data,page_status,updated_at")
+        .order("updated_at", { ascending: false }).limit(1000);
+      if (auditError) return json({ success: false, error: "تعذر تحميل كتالوج اتصالات HomsCard." }, 503);
+      const latest = new Map<string, any>();
+      for (const row of auditRows ?? []) if (!latest.has(String(row.product_id))) latest.set(String(row.product_id), row);
+      const products = [];
+      for (const [id, row] of latest) {
+        const data = row?.product_data ?? {};
+        const sourceCategory = String(data.category || "").trim();
+        const normalized = sourceCategory.replace(/\s+/g, " ").toLowerCase();
+        const network = /سيرياتيل|syriatel/i.test(normalized) ? "سيريتل"
+          : /أم\s*تي\s*ان|mtn/i.test(normalized) ? "MTN" : "";
+        const cost = Number(data.price);
+        if (!network || data.product_type !== "package" ||
+            !Number.isFinite(cost) || cost < 0) continue;
+        products.push({
+          product_id: String(id),
+          name: String(row.product_name || data.name || network + " رصيد").trim().slice(0, 100),
+          network,
+          supplier_cost_usd: cost,
+          available: data.available === true && cost > 0,
+          audit_status: String(row.page_status || "not_checked"),
+          supplier_category: sourceCategory,
+        });
+      }
+      products.sort((a: any, b: any) =>
+        a.network.localeCompare(b.network, "ar") ||
+        Number(a.supplier_cost_usd) - Number(b.supplier_cost_usd) ||
+        a.name.localeCompare(b.name, "ar")
+      );
+      return json({
+        success: true, provider: "HomsCard", mode: "read_only_supplier_cost_catalog",
+        can_purchase: false, can_create_order: false, charged: false,
+        pricing: "supplier_cost_only_no_markup",
+        note: "الأسعار هي تكلفة المورد كما وردت في كتالوج HomsCard بالدولار؛ لم تُضف أرباح أو تحويل عملة. تفاصيل صفحات المنتجات ما زالت بحاجة إلى تدقيق.",
+        products,
+      });
+    }
+
     // Fixed HomsCard products have a separate catalog and quote contract.
     // This path is read-only until a dedicated fixed-order transaction is reviewed and enabled.
     if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote") {
