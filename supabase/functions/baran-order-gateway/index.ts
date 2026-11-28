@@ -724,6 +724,17 @@ Deno.serve(async (req: Request) => {
          min<1||max<min||quantity<min||quantity>max||!Number.isFinite(cost)||cost<=0||
          params.length!==1||!/player\s*id/i.test(params[0]))
         return json({success:false,error:"بيانات المنتج أو التوفر أو حدود الكمية لدى HomsCard لا تطابق شروط الطلب المباشر؛ لم يتم الخصم."},409);
+      const {data:auditRow,error:auditError}=await admin.from("baran_homscard_audit_items")
+        .select("product_data,page_data,updated_at").eq("product_id",productId).eq("page_status","success")
+        .order("updated_at",{ascending:false}).limit(1).maybeSingle();
+      const auditedCost=Number(auditRow?.product_data?.price);
+      const auditedMin=Number(auditRow?.product_data?.qty_values?.min);
+      const auditedMax=Number(auditRow?.product_data?.qty_values?.max);
+      if(auditError||!auditRow||Date.now()-new Date(auditRow.updated_at).getTime()>24*60*60*1000||
+         auditRow.product_data?.product_type!=="quantity"||auditRow.product_data?.available!==true||
+         Math.abs(auditedCost-cost)>0.000001||auditedMin!==min||auditedMax!==max||
+         !/player\s*id/i.test(String(auditRow.page_data?.text||"")))
+        return json({success:false,error:"تدقيق المنتج أو تكلفته المحفوظة لا يطابق HomsCard المباشر أو تجاوز 24 ساعة؛ أوقفنا الطلب قبل الخصم."},409);
       const {data:created,error:createError}=await admin.rpc("baran_create_homscard_variable_order",{
         p_user_id:user.id,p_product_id:productId,p_quantity:quantity,p_payment_currency:currency,
         p_player_id:playerId,p_request_id:requestId,
