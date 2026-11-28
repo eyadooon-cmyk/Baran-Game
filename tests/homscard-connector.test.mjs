@@ -300,3 +300,15 @@ test("HomsCard quantity shortcuts are derived from each product limits and are n
   assert.match(instantAppsUi, /اختيارات للكمية وليست باقات ثابتة/);
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
 });
+
+test("HomsCard telecom catalog exposes raw supplier cost only and remains read-only", () => {
+  assert.match(orderGateway, /body\?\.action === "homscard_telecom_catalog"/);
+  assert.match(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(orderGateway, /can_purchase: false, can_create_order: false, charged: false/);
+  assert.match(orderGateway, /supplier_cost_only_no_markup/);
+  assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
+  assert.match(instantAppsUi, /تكلفة حمص كارد/);
+  assert.match(instantAppsUi, /بدون أرباح أو تحويل عملة/);
+  const telecomUi = instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection"));
+  assert.doesNotMatch(telecomUi, /createOrder|baranIaPurchase|homscard_variable_create_order/);
+});

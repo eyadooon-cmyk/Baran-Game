@@ -100,3 +100,11 @@ body.baran-ia-modal-open{overflow:hidden}
 .baran-ia-review-confirm{border:0;background:linear-gradient(110deg,#d4a3f4,#9661c3);color:#1d1028}
 .baran-ia-review-confirm:disabled{opacity:.55}
 @media(max-width:360px){.baran-ia-review-panel{padding:11px}.baran-ia-review-row{padding:10px 9px}}
+
+/* HomsCard telecom supplier-cost preview — read-only, no markup or checkout */
+.baran-telecom-cost-catalog{display:grid;gap:14px}
+.baran-telecom-network-title{margin:18px 0 8px;color:#d9b7f2;font-size:18px;font-weight:950}
+.baran-telecom-cost-card .baran-ia-card-body{display:grid;gap:9px}
+.baran-telecom-cost-card .baran-ia-unit strong{direction:ltr;text-align:left}
+.baran-telecom-status{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:5px 10px;border:1px solid #4d8b69;border-radius:999px;background:#18372d;color:#b9f4d8;font-size:11px;font-weight:850}
+.baran-telecom-status.is-unavailable{border-color:#765a5a;background:#382323;color:#f1b8b8}
