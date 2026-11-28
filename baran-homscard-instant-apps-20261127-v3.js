@@ -276,7 +276,7 @@
   const BARAN_USD_SYP_RATE=15657;
   const toSyp=(usd)=>Math.round(Number(usd)*BARAN_USD_SYP_RATE);
   function telecomPrice(p){
-    const value=toSyp(p?.supplier_cost_usd);
+    const value=toSyp(p.supplier_cost_usd);
     return Number.isFinite(value)?value.toLocaleString("en-US")+" ل.س":"—";
   }
   function showTelecomPurchase(p){
