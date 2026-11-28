@@ -55,7 +55,7 @@
       const body=el("div","baran-ia-card-body");
       body.append(el("small","baran-ia-category",String(p.source_category||p.category||"منتج")));
       body.append(el("h4","",p.name),el("p","baran-ia-range",
-        p.product_type==="package"?"باقة ثابتة حسب بيانات HomsCard":
+        p.product_type==="package"?"باقة ثابتة":
         Number.isSafeInteger(Number(p.min_quantity))&&Number.isSafeInteger(Number(p.max_quantity))&&Number(p.min_quantity)>0
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
