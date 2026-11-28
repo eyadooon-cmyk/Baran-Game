@@ -257,10 +257,24 @@
   const telecomParams=(p)=>Array.isArray(p?.params)?p.params.filter(x=>typeof x==="string"&&x.trim()).slice(0,8):[];
   const telecomImage=(p)=>safeImage(p?.image);
   const telecomBrandName=(network)=>network==="MTN"?"MTN":"سيريتل";
+  const TELECOM_NETWORK_LOGOS={
+    "سيريتل":"https://commons.wikimedia.org/wiki/Special:FilePath/Logo_wordmark_Syriatel.png",
+    "MTN":"https://commons.wikimedia.org/wiki/Special:FilePath/MTN_Logo.svg"
+  };
+  function telecomNetworkLogo(network){
+    const wrap=el("div","baran-telecom-brand");
+    const img=el("img","baran-telecom-logo");
+    img.src=TELECOM_NETWORK_LOGOS[network]||TELECOM_NETWORK_LOGOS["سيريتل"];
+    img.alt="شعار "+telecomBrandName(network);
+    img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";
+    img.onerror=()=>{img.remove();wrap.append(el("span","baran-telecom-logo-fallback",telecomBrandName(network)));};
+    wrap.append(img);
+    return wrap;
+  }
   function telecomBrandArtwork(network,compact=false){
     const art=el("div",compact?"baran-telecom-brand-art is-compact":"baran-telecom-brand-art");
-    art.setAttribute("role","img");art.setAttribute("aria-label",telecomBrandName(network));
-    art.append(el("span","baran-telecom-brand-word",telecomBrandName(network)),el("small","baran-telecom-brand-caption","BARAN GAME"));
+    art.setAttribute("role","img");art.setAttribute("aria-label","شعار "+telecomBrandName(network));
+    art.append(telecomNetworkLogo(network),el("small","baran-telecom-brand-caption","شبكة الاتصالات السورية"));
     return art;
   }
   function ensureTelecomModal(){
@@ -368,6 +382,7 @@
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
             body.append(price,el("span","baran-telecom-status is-unavailable","غير متاح حالياً"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
+            if(image)card.append(telecomNetworkLogo(p.network));
             card.append(art,body,details);grid.append(card);
           });
           packages.append(grid);
