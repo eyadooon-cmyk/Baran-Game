@@ -322,6 +322,20 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /createOrder|baranIaPurchase|homscard_variable_create_order/);
 });
 
+test("Telecom catalog is readable by guests while all other gateway actions remain authenticated", () => {
+  const bodyRead=orderGateway.indexOf("const rawBody = await req.text()");
+  const publicGate=orderGateway.indexOf('const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog"');
+  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog) {',publicGate);
+  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog)');
+  assert.ok(bodyRead>=0&&publicGate>bodyRead&&authGate>publicGate&&adminGuard>authGate);
+  assert.match(orderGateway, /Public visitors may read the telecom catalog only/);
+  assert.match(orderGateway, /if \(!accessToken\) return json\(\{ error: "سجّل الدخول أولاً\."/);
+  assert.match(orderGateway, /if \(body\?\.action === "homscard_telecom_catalog"\)/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+});
+
 test("HomsCard telecom prices use API reseller account cost without markup", () => {
   assert.match(orderGateway, /pricing: "api_account_cost_only_no_markup"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
