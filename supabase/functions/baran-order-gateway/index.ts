@@ -80,7 +80,8 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
   if (secret) {
     const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),
       {name:"HMAC",hash:"SHA-256"},false,["sign"]);
-    const message = timestamp + "\n" + method + "\n" + path + "\n" + body;
+    const signedPath = "/reseller" + path;
+    const message = timestamp + "\n" + method + "\n" + signedPath + "\n" + body;
     const signature = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(message))),
       b=>b.toString(16).padStart(2,"0")).join("");
     headers["X-Timestamp"] = timestamp;
