@@ -1531,18 +1531,18 @@ async function homscardRunAutomaticAudit(options={}){
 }
 
 const HOMSCARD_LIVE_GAME_GROUPS=Object.freeze([
-  {key:"pubg_tr",label:"PUBG التركية",test:/pubg\\s*(turkish|turkey)|ببجي\\s*التركية/i},
-  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\\s*(turkish|turkey)|ببجي\\s*التركية/i},
-  {key:"freefire",label:"Free Fire",test:/free\\s*fire|فري\\s*فاير/i},
+  {key:"pubg_tr",label:"PUBG التركية",test:/pubg\s*(turkish|turkey)|ببجي\s*التركية/i},
+  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\s*(turkish|turkey)|ببجي\s*التركية/i},
+  {key:"freefire",label:"Free Fire",test:/free\s*fire|فري\s*فاير/i},
   {key:"jawaker",label:"Jawaker",test:/jawaker|جواكر/i},
-  {key:"ml",label:"Mobile Legends",test:/mobile\\s*legends|mlbb|موبايل\\s*ليجند/i},
-  {key:"whiteout",label:"النجاة في السقيع",test:/whiteout\\s*survival|النجاة\\s*في\\s*السقيع/i},
-  {key:"lords",label:"انتقام السلاطين",test:/lords\\s*mobile|انتقام\\s*السلاطين/i},
-  {key:"pool",label:"8 Ball Pool",test:/8\\s*ball\\s*pool|بلياردو/i},
-  {key:"delta",label:"Delta Force",test:/delta\\s*force|دلتا\\s*فورس/i},
+  {key:"ml",label:"Mobile Legends",test:/mobile\s*legends|mlbb|موبايل\s*ليجند/i},
+  {key:"whiteout",label:"النجاة في السقيع",test:/whiteout\s*survival|النجاة\s*في\s*السقيع/i},
+  {key:"lords",label:"انتقام السلاطين",test:/lords\s*mobile|انتقام\s*السلاطين/i},
+  {key:"pool",label:"8 Ball Pool",test:/8\s*ball\s*pool|بلياردو/i},
+  {key:"delta",label:"Delta Force",test:/delta\s*force|دلتا\s*فورس/i},
   {key:"roblox",label:"Roblox",test:/roblox|روبلوكس/i},
-  {key:"ludo",label:"Ludo Club",test:/ludo\\s*club|لودو\\s*كلوب/i},
-  {key:"yalla",label:"Yalla Ludo",test:/yalla\\s*ludo|يلا\\s*لودو/i}
+  {key:"ludo",label:"Ludo Club",test:/ludo\s*club|لودو\s*كلوب/i},
+  {key:"yalla",label:"Yalla Ludo",test:/yalla\s*ludo|يلا\s*لودو/i}
 ]);
 async function homscardRunLiveAgreedGamesAudit(){
   const button=document.getElementById("opsHomsLiveGamesAuditButton");
