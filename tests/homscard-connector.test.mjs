@@ -216,7 +216,7 @@ test("Games, apps, and wallets use the live HomsCard API catalog and remain read
   assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
   assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
   assert.match(orderGateway, /liveResponse\.payload\?\.data/);
-  assert.match(orderGateway, /item\?\.product_type !== "quantity"/);
+  assert.match(orderGateway, /["quantity", "package"]\.includes\(productType\)/);
   assert.match(orderGateway, /item\?\.available !== true/);
   assert.match(orderGateway, /apiLimits\.min/);
   assert.match(orderGateway, /apiLimits\.max/);
