@@ -58,7 +58,8 @@ test("fixed and variable products use separate customer interfaces", () => {
   assert.match(variableUi, /reviewConfirm\.addEventListener\("click",createOrder\)/);
   assert.match(variableUi, /row\("سعر الوحدة",unit\)/);
   assert.match(fixedUi, /purchase\.disabled=true/);
-  assert.match(fixedUi, /action:"homscard_fixed_create_order"/);
+  assert.match(fixedUi, /الشراء غير متاح حالياً/);
+  assert.doesNotMatch(fixedUi, /action:"homscard_fixed_create_order"/);
 });
 
 
