@@ -427,3 +427,13 @@ test("Live HomsCard catalog includes all audited game and app source categories"
   assert.match(instantAppsUi, /appCategories\.has\(normalized\)/);
   assert.match(instantAppsUi, /if\(category==="محافظ"\)return normalized==="محافظ"/);
 });
+
+test("Live agreed-games audit reads the authenticated HomsCard API and remains read-only", () => {
+  assert.match(adminUi, /HOMSCARD_LIVE_GAME_GROUPS=Object\.freeze\(/);
+  for (const label of ["PUBG التركية","PUBG Mobile","Free Fire","Jawaker","Mobile Legends","النجاة في السقيع","انتقام السلاطين","8 Ball Pool","Delta Force","Roblox","Ludo Club","Yalla Ludo"]) assert.ok(adminUi.includes(label));
+  assert.match(adminUi, /sb\.functions\.invoke\("baran-homscard-connector",\{body:\{action:"products",available_only:false\}\}\)/);
+  assert.match(adminUi, /opsHomsLiveGamesAuditButton/);
+  assert.match(adminUi, /وقت الجلب:/);
+  assert.match(adminUi, /لم تُفعّل المنتجات ولم يُنشأ أي طلب/);
+  assert.match(adminUi, /دون حفظ أو طلب أو خصم/);
+});
