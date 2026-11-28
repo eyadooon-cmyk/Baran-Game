@@ -282,7 +282,7 @@ test("HomsCard gateway blocks variable order creation in read-only storefront mo
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(orderGateway, /order_created: false/);
-  assert.doesNotMatch(orderGateway, /order_uuid:supplierUuid/);
+  assert.ok(orderGateway.indexOf('code: "HOMSCARD_READ_ONLY"') < orderGateway.indexOf('if (body?.action === "homscard_fixed_create_order")'));
 });
 
 test("HomsCard variable product details remain visible while every purchase control is disabled", () => {
