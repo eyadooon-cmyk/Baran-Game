@@ -309,6 +309,9 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.match(orderGateway, /item\?\.available !== true/);
   assert.match(orderGateway, /item\?\.product_type !== "package"/);
   assert.match(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(orderGateway, /params,/);
+  assert.match(orderGateway, /qty_values: qtyValues/);
+  assert.match(orderGateway, /image,/);
   assert.match(orderGateway, /source: "homscard_live_api"/);
   assert.match(orderGateway, /mode: "live_read_only_supplier_cost_catalog"/);
   assert.match(orderGateway, /can_purchase: false/);
@@ -319,6 +322,10 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
   assert.match(instantAppsUi, /التكلفة المباشرة من API دون أرباح/);
+  assert.match(instantAppsUi, /عرض التفاصيل/);
+  assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
+  assert.match(instantAppsUi, /buy\.disabled=true/);
+  assert.match(instantAppsUi, /baran-telecom-modal-purchase/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /createOrder|baranIaPurchase|homscard_variable_create_order/);
 });
 
