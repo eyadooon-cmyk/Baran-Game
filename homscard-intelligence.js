@@ -378,11 +378,12 @@ function mount(){
  if(!host) return;
  host.insertBefore(root,panel);
  // Keep the live agreed-games API audit in the visible workspace, not inside the collapsed legacy tools.
+ let liveAudit=null;
  const liveAuditButton=$("opsHomsLiveGamesAuditButton");
  const liveAuditStatus=$("opsHomsLiveGamesAuditStatus");
  const liveAuditResults=$("opsHomsLiveGamesAuditResults");
  if(liveAuditButton&&liveAuditStatus&&liveAuditResults){
-  const liveAudit=node("section","hci-live-games-audit");
+  liveAudit=node("section","hci-live-games-audit");
   liveAudit.setAttribute("aria-label","فحص مباشر للألعاب المتفق عليها من HomsCard API");
   liveAudit.style.cssText="margin:14px 0;padding:16px;border:1px solid #8b6bb0;border-radius:16px;background:linear-gradient(145deg,rgba(65,38,91,.38),rgba(16,13,24,.94));";
   const liveTitle=node("h3","hci-live-games-title","🎮 فحص مباشر للألعاب المتفق عليها");
@@ -401,7 +402,7 @@ function mount(){
  legacy.append(legacySummary);
  wrap.append(actions,status,statsBox,tabs,overview,productsView,reviewView,pricesView);
  if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
- if(typeof liveAudit!=="undefined")wrap.append(liveAudit);
+ if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
  wrap.append(legacy);
  root.append(hero,wrap);
