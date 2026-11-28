@@ -33,7 +33,7 @@ test("player checker loads before both HomsCard checkout interfaces", () => {
 
 
 test("Jawaker variable tokens stay inside the Jawaker store and retain precise unit pricing", () => {
-  assert.match(variable, /source==="جواكر"\|\|\/jawaker\|جواكر\/i\.test/);
+  assert.match(variable, /normalized==="جواكر"\|\|\/jawaker\|جواكر\/i\.test/);
   assert.match(variable, /maximumFractionDigits:8\}\)\+" ل\.س جديدة"/);
   assert.match(variable, /baran_homscard_variable_catalog_v4_live/);
   assert.match(variable, /host\.hidden=category==="ألعاب"&&!visibleProducts\.length/);
@@ -54,7 +54,7 @@ test("Extra game cards render verified read-only HomsCard prices", async () => {
 
 test("Jawaker variable orders remain blocked server-side while tokens stay in the read-only live catalog", async () => {
   const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
-  assert.match(gateway, /source_category: category/);
+  assert.match(gateway, /source_category: rawCategory/);
   assert.match(gateway, /category === "جواكر" \? "ألعاب" : rawCategory/);
   assert.match(gateway, /code: "HOMSCARD_READ_ONLY"/);
   assert.match(gateway, /body\?\.action === "homscard_variable_create_order"/);
