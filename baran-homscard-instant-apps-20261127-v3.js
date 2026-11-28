@@ -285,12 +285,25 @@
     $("baranTelecomModalTitle").textContent="واجهة الشراء · "+p.network;purchase.replaceChildren();
     const summary=el("div","baran-telecom-summary");
     summary.append(el("strong","",p.name),el("span","",telecomPrice(p)),el("small","","معرّف الباقة من HomsCard: "+p.product_id));purchase.append(summary);
+    const phoneSection=el("div","baran-telecom-required");
+    const phoneTitle=el("h4","","رقم الهاتف المطلوب للشحن");
+    const phoneWrap=el("label","baran-telecom-field");
+    phoneWrap.append(el("span","",p.network==="MTN"?"رقم هاتف MTN":"رقم هاتف سيريتل"));
+    const phoneInput=el("input");phoneInput.type="tel";phoneInput.name="telecom_phone";phoneInput.required=true;
+    phoneInput.autocomplete="tel";phoneInput.inputMode="tel";phoneInput.dir="ltr";
+    phoneInput.placeholder="09xxxxxxxx أو +9639xxxxxxxx";phoneInput.maxLength=14;phoneInput.minLength=9;
+    phoneInput.pattern="(?:09\\d{8}|9\\d{8}|\\+9639\\d{8}|009639\\d{8})";
+    phoneInput.title="أدخل رقم الخط السوري بصيغة 09xxxxxxxx أو +9639xxxxxxxx";
+    phoneInput.setAttribute("aria-label",p.network==="MTN"?"رقم هاتف MTN":"رقم هاتف سيريتل");
+    phoneWrap.append(phoneInput);phoneSection.append(phoneTitle,phoneWrap,
+      el("small","baran-telecom-phone-hint","هذا الحقل إلزامي لكل الباقات، حتى لو لم يرسله HomsCard ضمن params."));
+    purchase.append(phoneSection);
     const params=telecomParams(p);
     if(params.length){
-      const section=el("div","baran-telecom-required");section.append(el("h4","","البيانات المطلوبة حسب API"));
+      const section=el("div","baran-telecom-required");section.append(el("h4","","حقول إضافية حسب API"));
       params.forEach(label=>{const wrap=el("label","baran-telecom-field");wrap.append(el("span","",label));const input=el("input");input.type="text";input.autocomplete="off";input.placeholder="أدخل "+label;input.setAttribute("aria-label",label);wrap.append(input);section.append(wrap);});
       purchase.append(section);
-    }else purchase.append(el("p","baran-telecom-no-param","حسب بيانات API، هذه الباقة لا تتطلب معرّف لاعب أو رقم هاتف."));
+    }
     purchase.append(el("p","baran-telecom-readonly-note","واجهة معاينة فقط. الشراء والشحن وخصم المحفظة متوقفة حالياً."));
     const actions=el("div","baran-telecom-modal-actions");
     const back=el("button","baran-ia-back","رجوع للتفاصيل");back.type="button";back.addEventListener("click",()=>openTelecomDetails(p));
@@ -305,8 +318,8 @@
     details.append(el("h4","",p.name),el("p","baran-telecom-network-label",p.network==="MTN"?"شبكة MTN سوريا":"شبكة سيريتل"));
     const price=el("div","baran-telecom-detail-price");price.append(el("span","","سعر الباقة"),el("strong","",telecomPrice(p)));details.append(price);
     const params=telecomParams(p),requirements=el("div","baran-telecom-info-block");requirements.append(el("h5","","البيانات المطلوبة للشحن"));
-    if(params.length)params.forEach(label=>requirements.append(el("p","","• "+label)));
-    else requirements.append(el("p","","لا يوجد حقل معرّف مطلوب لهذه الباقة حسب API."));
+    requirements.append(el("p","","• رقم هاتف "+(p.network==="MTN"?"MTN":"سيريتل")+" — إلزامي لكل الباقات"));
+    params.forEach(label=>requirements.append(el("p","","• "+label)));
     details.append(requirements);
     const qty=p?.qty_values&&typeof p.qty_values==="object"?p.qty_values:null;
     if(qty&&(qty.min||qty.max)){const range=el("div","baran-telecom-info-block");range.append(el("h5","","حدود الكمية"));range.append(el("p","","الحد الأدنى: "+(qty.min??"غير محدد")+" · الحد الأعلى: "+(qty.max??"غير محدد")));details.append(range);}
