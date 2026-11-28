@@ -395,13 +395,13 @@ function mount(){
   liveAuditStatus.style.cssText="margin-top:10px";
   liveAuditResults.style.cssText="display:grid;gap:10px;margin-top:10px";
   liveAudit.append(liveTitle,liveIntro,liveAuditButton,liveAuditStatus,liveAuditResults);
-  wrap.append(liveAudit);
  }
  const legacy=node("details","hci-legacy-tools");
  const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
  wrap.append(actions,status,statsBox,tabs,overview,productsView,reviewView,pricesView);
  if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
+ if(typeof liveAudit!=="undefined")wrap.append(liveAudit);
  legacy.append(panel);
  wrap.append(legacy);
  root.append(hero,wrap);
