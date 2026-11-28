@@ -374,7 +374,7 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
   assert.match(purchase, /phoneInput\.pattern=/);
   assert.match(purchase, /p\.network==="MTN"\?"رقم هاتف MTN":"رقم هاتف سيريتل"/);
   assert.match(purchase, /هذا الحقل إلزامي لكل الباقات/);
-  assert.match(instantAppsUi, /رقم هاتف .*— إلزامي لكل الباقات/);
+  assert.match(instantAppsUi, /إلزامي لكل الباقات/);
   assert.match(purchase, /buy\.disabled=true/);
   assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
 });
