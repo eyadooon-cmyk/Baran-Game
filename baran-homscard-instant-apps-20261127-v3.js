@@ -15,7 +15,7 @@
     if(!window.baranSupabaseClient?.functions)throw new Error("جلسة المتجر غير جاهزة. حدّث الصفحة وسجّل الدخول.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
     if(error)throw new Error(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");
-    if(!data?.success)throw new Error(data?.error||"تعذر تحميل بيانات المورد.");
+    if(!data?.success)throw new Error(data?.error||"تعذر تحميل البيانات المطلوبة.");
     return data;
   }
   function showMessage(node,message,isError){node.textContent=message;node.classList.toggle("is-error",!!isError);node.classList.toggle("is-ok",!isError);}
@@ -284,7 +284,7 @@
     activeTelecomProduct=p;details.hidden=true;purchase.hidden=false;
     $("baranTelecomModalTitle").textContent="واجهة الشراء · "+p.network;purchase.replaceChildren();
     const summary=el("div","baran-telecom-summary");
-    summary.append(el("strong","",p.name),el("span","",telecomPrice(p)),el("small","","معرّف الباقة من HomsCard: "+p.product_id));purchase.append(summary);
+    summary.append(el("strong","",p.name),el("span","",telecomPrice(p)),el("small","","رقم الباقة: "+p.product_id));purchase.append(summary);
     const phoneSection=el("div","baran-telecom-required");
     const phoneTitle=el("h4","","رقم الهاتف المطلوب للشحن");
     const phoneWrap=el("label","baran-telecom-field");
@@ -296,7 +296,7 @@
     phoneInput.title="أدخل رقم الخط السوري بصيغة 09xxxxxxxx أو +9639xxxxxxxx";
     phoneInput.setAttribute("aria-label",p.network==="MTN"?"رقم هاتف MTN":"رقم هاتف سيريتل");
     phoneWrap.append(phoneInput);phoneSection.append(phoneTitle,phoneWrap,
-      el("small","baran-telecom-phone-hint","هذا الحقل إلزامي لكل الباقات، حتى لو لم يرسله HomsCard ضمن params."));
+      el("small","baran-telecom-phone-hint","رقم الهاتف إلزامي لإتمام تعبئة الرصيد."));
     purchase.append(phoneSection);
     const params=telecomParams(p);
     if(params.length){
@@ -323,7 +323,7 @@
     details.append(requirements);
     const qty=p?.qty_values&&typeof p.qty_values==="object"?p.qty_values:null;
     if(qty&&(qty.min||qty.max)){const range=el("div","baran-telecom-info-block");range.append(el("h5","","حدود الكمية"));range.append(el("p","","الحد الأدنى: "+(qty.min??"غير محدد")+" · الحد الأعلى: "+(qty.max??"غير محدد")));details.append(range);}
-    details.append(el("p","baran-telecom-readonly-note","المعلومات والصورة وحقول الإدخال مأخوذة من كتالوج HomsCard المباشر."));
+    details.append(el("p","baran-telecom-readonly-note","تعرض هذه الصفحة معلومات الباقة وبيانات الشحن المطلوبة."));
     const next=el("button","baran-telecom-next","الانتقال إلى واجهة الشراء");next.type="button";next.addEventListener("click",()=>showTelecomPurchase(p));details.append(next);
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
@@ -334,7 +334,7 @@
       host.replaceChildren();
       const head=el("div","baran-ia-heading"),copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),el("h3","","باقات سيريتل وMTN"),
-        el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. التكلفة المباشرة من API دون أرباح · الصور وحقول الشحن من API حمص كارد · المعاينة فقط."));
+        el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. الصور وتفاصيل الباقات للمعاينة فقط."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
       const chooser=el("div","baran-telecom-network-choices");
@@ -342,8 +342,8 @@
       const back=el("button","baran-telecom-network-back","← العودة لشركات الاتصالات");back.type="button";back.hidden=true;
       const availableImages=rows.filter(p=>!!telecomImage(p)).length;
       const imageNote=el("p","baran-telecom-image-note",availableImages
-        ? "صور المورد المتوفرة: "+availableImages+" من "+rows.length+" باقة"
-        : "حمص كارد لم يرسل روابط صور لهذه الباقات في رد API الحالي.");
+        ? "الصور المتوفرة: "+availableImages+" من "+rows.length+" باقة"
+        : "لا تتوفر صور لهذه الباقات حالياً.");
       host.append(chooser,imageNote,back,packages);
       const networks=[{key:"سيريتل",label:"سيريتل",sub:"باقات وخدمات سيريتل"},{key:"MTN",label:"MTN سوريا",sub:"باقات وخدمات MTN"}];
       networks.forEach(network=>{
