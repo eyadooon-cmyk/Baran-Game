@@ -386,7 +386,11 @@ Deno.serve(async (req: Request) => {
         const id = String(item?.id ?? "").trim();
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
-        const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value));
+        const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
+        const gameCategories = new Set(["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "جواكر"]);
+        const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام"]);
+        const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
+          gameCategories.has(categoryKey) || appCategories.has(categoryKey);
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
         const cost = Number(item?.price);
@@ -428,7 +432,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name: String(item?.name || audit?.product_name || "منتج").trim().slice(0, 120),
           category: category === "جواكر" ? "ألعاب" : rawCategory,
-          source_category: category,
+          source_category: rawCategory,
           product_type: productType,
           min_quantity: hasQuantityLimits ? min : null,
           max_quantity: hasQuantityLimits ? max : null,
