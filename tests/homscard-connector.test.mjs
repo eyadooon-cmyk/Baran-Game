@@ -363,3 +363,18 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
   assert.match(instantAppsCss, /\.baran-telecom-network-choices/);
   assert.match(instantAppsCss, /\.baran-telecom-network-card/);
 });
+
+
+test("Every Syriatel and MTN telecom package requires a Syrian phone number independently of HomsCard params", () => {
+  const purchaseStart = instantAppsUi.indexOf("function showTelecomPurchase(p)");
+  const purchaseEnd = instantAppsUi.indexOf("function openTelecomDetails(p)", purchaseStart);
+  const purchase = instantAppsUi.slice(purchaseStart, purchaseEnd);
+  assert.match(purchase, /phoneInput\.required=true/);
+  assert.match(purchase, /phoneInput\.type="tel"/);
+  assert.match(purchase, /phoneInput\.pattern=/);
+  assert.match(purchase, /p\.network==="MTN"\?"رقم هاتف MTN":"رقم هاتف سيريتل"/);
+  assert.match(purchase, /هذا الحقل إلزامي لكل الباقات/);
+  assert.match(instantAppsUi, /إلزامي لكل الباقات/);
+  assert.match(purchase, /buy\.disabled=true/);
+  assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
+});
