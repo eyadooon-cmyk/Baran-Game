@@ -1532,7 +1532,8 @@ async function homscardRunAutomaticAudit(options={}){
 
 const HOMSCARD_LIVE_GAME_GROUPS=Object.freeze([
   {key:"pubg_tr",label:"PUBG التركية",test:/pubg\s*(turkish|turkey)|ببجي\s*التركية/i},
-  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\s*(turkish|turkey)|ببجي\s*التركية/i},
+  {key:"pubg_offers",label:"عروض PUBG",test:/ببجي\s*عرض|pubg\s*offers?|عرض.*pubg/i},
+  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\s*(turkish|turkey)|ببجي\s*التركية|ببجي\s*عرض|pubg\s*offers?|عرض.*pubg/i}
   {key:"freefire",label:"Free Fire",test:/free\s*fire|فري\s*فاير/i},
   {key:"jawaker",label:"Jawaker",test:/jawaker|جواكر/i},
   {key:"ml",label:"Mobile Legends",test:/mobile\s*legends|mlbb|موبايل\s*ليجند/i},
