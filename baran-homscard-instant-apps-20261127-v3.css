@@ -168,3 +168,35 @@ body.baran-ia-modal-open{overflow:hidden}
 .baran-telecom-network-packages[hidden],.baran-telecom-network-back[hidden],.baran-telecom-network-choices[hidden],.baran-telecom-image-note[hidden]{display:none!important}
 .baran-telecom-card-art .baran-ia-placeholder{padding:10px;color:#bdb0c8;font-size:12px}
 @media(max-width:360px){.baran-telecom-network-choices{grid-template-columns:1fr}.baran-telecom-network-card{min-height:125px}}
+
+
+/* Telecom storefront refresh: real network logos + balanced package cards */
+.baran-telecom-brand-art{width:100%;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#503267 0%,#21172d 68%,#17111f 100%)}
+.baran-telecom-brand-art.is-compact{min-height:72px;padding:6px;background:transparent}
+.baran-telecom-brand{width:100%;min-height:62px;display:flex;align-items:center;justify-content:center;padding:8px 12px;background:linear-gradient(145deg,#fff,#eeeaf2);border-bottom:1px solid #ffffff18}
+.baran-telecom-logo{display:block;width:auto;max-width:min(82%,210px);height:42px;object-fit:contain;object-position:center}
+.baran-telecom-brand-art .baran-telecom-brand{width:min(100%,240px);min-height:56px;padding:7px 14px;border:0;border-radius:12px}
+.baran-telecom-brand-art .baran-telecom-logo{height:42px;max-width:90%}
+.baran-telecom-brand-caption{color:#d9c8e7;font-size:10px;font-weight:750;letter-spacing:.2px}
+.baran-telecom-logo-fallback{display:inline-flex;align-items:center;justify-content:center;min-width:96px;min-height:42px;padding:8px 16px;border-radius:10px;background:#fff;color:#25202b;font-size:21px;font-weight:1000}
+.baran-telecom-network-packages .baran-ia-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.baran-telecom-cost-card{min-width:0;overflow:hidden;border:1px solid #76558d;border-radius:17px;background:linear-gradient(155deg,#2c1e39,#15111d 78%);box-shadow:0 10px 24px #0003}
+.baran-telecom-cost-card .baran-telecom-card-art{height:clamp(100px,19vw,145px);padding:10px;background:radial-gradient(circle at 50% 30%,#3b2a4d,#17111f 75%)}
+.baran-telecom-cost-card .baran-telecom-card-art img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px}
+.baran-telecom-cost-card .baran-ia-card-body{flex:1;gap:10px;padding:12px}
+.baran-telecom-cost-card .baran-ia-card-body h4{min-height:40px;margin:0;color:#fff;font-size:14px;line-height:1.55}
+.baran-telecom-cost-card .baran-ia-unit{display:grid;gap:4px;padding:9px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff08}
+.baran-telecom-cost-card .baran-ia-unit small{color:#cbbbd7;font-size:10px}
+.baran-telecom-cost-card .baran-ia-unit strong{color:#f0d7ff;font-size:16px}
+.baran-telecom-cost-card .baran-telecom-status{justify-self:start}
+.baran-telecom-details-button{margin-top:auto}
+.baran-telecom-network-choices{gap:12px}
+.baran-telecom-network-card{min-height:176px;padding:16px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.baran-telecom-network-card:hover{transform:translateY(-2px);border-color:#c49be0;box-shadow:0 15px 32px #0005}
+.baran-telecom-network-card .baran-telecom-brand-art{min-height:70px;padding:4px}
+.baran-telecom-network-card .baran-telecom-brand-art .baran-telecom-brand{min-height:54px}
+.baran-telecom-network-card .baran-telecom-brand-caption{font-size:9px}
+.baran-telecom-network-title{margin:8px 0 14px;padding:12px 14px;border-right:3px solid #c49be0;border-radius:10px;background:#ffffff08}
+@media(max-width:760px){.baran-telecom-network-packages .baran-ia-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.baran-telecom-cost-card .baran-ia-card-body{padding:10px}.baran-telecom-cost-card .baran-ia-card-body h4{font-size:13px}.baran-telecom-cost-card .baran-ia-unit strong{font-size:14px}.baran-telecom-brand{min-height:54px}.baran-telecom-logo{height:36px}}
+@media(max-width:360px){.baran-telecom-network-packages .baran-ia-grid{gap:8px}.baran-telecom-cost-card .baran-ia-card-body{padding:8px}.baran-telecom-details-button{width:calc(100% - 16px);margin:0 8px 8px}.baran-telecom-cost-card .baran-ia-card-body h4{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.baran-telecom-network-card{transition:none}}

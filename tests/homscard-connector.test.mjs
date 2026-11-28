@@ -11,7 +11,7 @@ const auditMigration = await readFile(new URL("../supabase/migrations/2026112610
 const variableOrderMigration = await readFile(new URL("../supabase/migrations/20261127000100_homscard_variable_order_lifecycle.sql", import.meta.url), "utf8");
 const orderGateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const instantAppsUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
-const instantAppsCss = await readFile(new URL("../baran-homscard-instant-apps.css", import.meta.url), "utf8");
+const instantAppsCss = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
 
 test("HomsCard connector is admin-authenticated and keeps credentials server-side", () => {
   assert.match(source, /admin_is_user/);
@@ -321,7 +321,7 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf("// Fixed HomsCard products")), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /التكلفة المباشرة من API دون أرباح/);
+  assert.match(instantAppsUi, /الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
@@ -370,6 +370,16 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
 });
 
 
+test("Telecom packages and provider cards render actual Syriatel and MTN logo image assets", () => {
+  assert.match(instantAppsUi, /TELECOM_NETWORK_LOGOS/);
+  assert.match(instantAppsUi, /Special:FilePath\/Logo_wordmark_Syriatel\.png/);
+  assert.match(instantAppsUi, /Special:FilePath\/MTN_Logo\.svg/);
+  assert.match(instantAppsUi, /function telecomNetworkLogo\(network\)/);
+  assert.match(instantAppsUi, /if\(image\)card\.append\(telecomNetworkLogo\(p\.network\)\)/);
+  assert.match(instantAppsCss, /\.baran-telecom-network-packages \.baran-ia-grid/);
+  assert.match(instantAppsCss, /\.baran-telecom-logo/);
+  assert.match(instantAppsCss, /@media\(max-width:760px\)/);
+});
 test("Every Syriatel and MTN telecom package requires a Syrian phone number independently of HomsCard params", () => {
   const purchaseStart = instantAppsUi.indexOf("function showTelecomPurchase(p)");
   const purchaseEnd = instantAppsUi.indexOf("function openTelecomDetails(p)", purchaseStart);
@@ -378,7 +388,7 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
   assert.match(purchase, /phoneInput\.type="tel"/);
   assert.match(purchase, /phoneInput\.pattern=/);
   assert.match(purchase, /p\.network==="MTN"\?"رقم هاتف MTN":"رقم هاتف سيريتل"/);
-  assert.match(purchase, /هذا الحقل إلزامي لكل الباقات/);
+  assert.match(purchase, /رقم الهاتف إلزامي لإتمام تعبئة الرصيد/);
   assert.match(instantAppsUi, /إلزامي لكل الباقات/);
   assert.match(purchase, /buy\.disabled=true/);
   assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
