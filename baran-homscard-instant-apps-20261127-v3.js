@@ -255,40 +255,41 @@
   }
   async function loadTelecomCostCatalog(host){
     if(!host)return;
-    host.replaceChildren(el("div","baran-ia-empty","جارٍ تحميل أسعار الاتصالات من كتالوج حمص كارد…"));
+    host.replaceChildren(el("div","baran-ia-empty","جارٍ تحميل باقات الاتصالات…"));
     try{
       const data=await invoke({action:"homscard_telecom_catalog"});
       const rows=Array.isArray(data.products)?data.products:[];
+      const BARAN_USD_SYP_RATE=15657;
+      const toSyp=(usd)=>Math.round(Number(usd)*BARAN_USD_SYP_RATE);
       host.replaceChildren();
       const head=el("div","baran-ia-heading");
       const copy=el("div");
-      copy.append(el("span","baran-ia-kicker","BARAN GAME · HOMSCARD"),
-        el("h3","","أسعار سيريتل وMTN من حمص كارد"),
-        el("p","","تكلفة API لحساب التاجر فقط — بدون أرباح أو تحويل عملة. الشراء والشحن مغلقان."));
+      copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),
+        el("h3","","باقات سيريتل وMTN"),
+        el("p","","الأسعار بالليرة السورية حسب سعر صرف BARAN المعتمد، دون إضافة أرباح. الخدمة للمعاينة حالياً."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة متاحة"));
       host.append(head);
-      host.append(el("div","baran-ia-empty","تم اعتماد تكلفة API واستبعاد الباقات غير المتاحة أو ذات السعر الصفري. لا يتم عرض سعر صفحة المورد عند اختلافه عن تكلفة حسابنا."));
-      if(Number(data.price_review_count)>0)host.append(el("div","baran-ia-empty",data.price_review_count+" باقات عليها ملاحظة فرق بين سعر الصفحة وسعر API؛ السعر المعتمد والمعروض هو API فقط."));
-      if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً في كتالوج المورد."));return;}
+      if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
+      const formatSyp=(value)=>Number(value).toLocaleString("en-US")+" ل.س";
       ["سيريتل","MTN"].forEach(network=>{
         const group=rows.filter(p=>p.network===network);
         if(!group.length)return;
-        const title=el("h4","baran-telecom-network-title",network);
+        const title=el("h4","baran-telecom-network-title",network==="سيريتل"?"سيريتل":"MTN سوريا");
         const grid=el("div","baran-ia-grid");
         group.forEach(p=>{
           const card=el("article","baran-ia-card baran-telecom-cost-card");
           const body=el("div","baran-ia-card-body");
-          body.append(el("h4","",p.name),el("p","baran-ia-range","معرّف حمص كارد: "+p.product_id));
+          const name=String(p.name||"").replace(/\bsyriatel\b/ig,"سيريتل").replace(/\bMTN\s*/ig,"MTN ").replace(/\s+/g," ").trim();
+          body.append(el("h4","",name||network+" — باقة"));
           const price=el("div","baran-ia-unit");
-          price.append(el("small","","تكلفة API المعتمدة"),el("strong","",Number(p.supplier_cost_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" $"));
-          if(p.price_review_required)body.append(el("span","baran-telecom-status is-unavailable","مراجعة فرق سعر الصفحة"));
-          const status=el("span","baran-telecom-status","متاحة حسب API");
-          body.append(price,status);card.append(body);grid.append(card);
+          price.append(el("small","","السعر بالليرة السورية"),el("strong","",formatSyp(toSyp(p.supplier_cost_usd))));
+          body.append(price,el("span","baran-telecom-status","متاحة"));
+          card.append(body);grid.append(card);
         });
         host.append(title,grid);
       });
     }catch(error){
-      host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل كتالوج الاتصالات: "+(error?.message||"خطأ غير معروف")));
+      host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));
     }
   }
   function observeSection(){
