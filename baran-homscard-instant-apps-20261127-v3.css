@@ -14,7 +14,7 @@
 .baran-variable-products .baran-ia-live{position:absolute;top:9px;right:9px;padding:6px 8px;border-radius:999px;background:#1a9b70;color:#fff;font-size:10px;font-weight:900;box-shadow:0 3px 12px #0005}
 .baran-variable-products .baran-ia-card-body{padding:12px;display:grid;gap:9px}
 .baran-variable-products .baran-ia-card h4{margin:0;color:#fff;font-size:15px;font-weight:950;line-height:1.5}
-.baran-variable-products .baran-ia-range{margin:0;color:#bfb1ca;font-size:10px;line-height:1.7}
+.baran-variable-products .baran-ia-category{display:inline-block;width:max-content;max-width:100%;padding:3px 7px;border:1px solid #76578e;border-radius:999px;color:#e5c9fa;font-size:9px;font-weight:850;line-height:1.5}.baran-variable-products .baran-ia-range{margin:0;color:#bfb1ca;font-size:10px;line-height:1.7}
 .baran-variable-products .baran-ia-unit{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:8px 9px;border-radius:10px;background:#ffffff0b}
 .baran-variable-products .baran-ia-unit small{color:#c6b7d0;font-size:10px}
 .baran-variable-products .baran-ia-unit strong{color:#f0d7ff;font-size:12px;direction:ltr}

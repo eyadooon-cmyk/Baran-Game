@@ -282,6 +282,16 @@ Deno.serve(async (req: Request) => {
       const {data:supplier,error:supplierError}=await admin.from("suppliers")
         .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
       if(supplierError||!supplier)return json({success:false,error:"مورد HomsCard غير متاح."},503);
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?available=1", "GET");
+      } catch (error) {
+        console.error("HOMSCARD_FIXED_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
+        return json({success:false,error:"تعذر تحديث كتالوج الألعاب من HomsCard مباشرة. لم نعرض أسعاراً قديمة."},503);
+      }
+      if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!Array.isArray(liveResponse.payload?.data))
+        return json({success:false,error:"رد كتالوج HomsCard المباشر غير صالح. لم نعرض بيانات مخزنة."},503);
+      const liveById=new Map<string,any>((liveResponse.payload.data??[]).map((item:any)=>[String(item?.id??""),item]));
 
       const {data:productRows,error:productsError}=await admin.from("products")
         .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,sort_order")
@@ -289,44 +299,35 @@ Deno.serve(async (req: Request) => {
         .order("sort_order",{ascending:true}).limit(250);
       if(productsError)return json({success:false,error:"تعذر تحميل كتالوج المنتجات الثابتة."},503);
       const ids=(productRows??[]).map((p:any)=>p.id);
-      if(!ids.length)return json({success:true,products:[],mode:"read_only_fixed_catalog",can_purchase:false});
+      if(!ids.length)return json({success:true,products:[],mode:"read_only_fixed_catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false});
       const {data:mappings,error:mappingError}=await admin.from("supplier_products")
         .select("product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema")
         .eq("supplier_id",supplier.id).eq("is_preferred",true).in("product_id",ids);
       if(mappingError)return json({success:false,error:"تعذر قراءة ربط منتجات HomsCard."},503);
       const mappingByProduct=new Map((mappings??[]).map((m:any)=>[String(m.product_id),m]));
-      const skus=[...new Set((mappings??[]).map((m:any)=>String(m.supplier_sku||"")).filter(Boolean))];
-      const {data:auditRows,error:auditError}=await admin.from("baran_homscard_audit_items")
-        .select("product_id,product_name,product_data,page_data,page_status,updated_at")
-        .in("product_id",skus.length?skus:["__none__"]).eq("page_status","success")
-        .order("updated_at",{ascending:false}).limit(500);
-      if(auditError)return json({success:false,error:"تعذر التحقق من تدقيق منتجات HomsCard."},503);
-      const latestAudit=new Map<string,any>();
-      for(const row of auditRows??[])if(!latestAudit.has(String(row.product_id)))latestAudit.set(String(row.product_id),row);
       const ready=[];
       for(const p of productRows??[]){
         const m:any=mappingByProduct.get(String(p.id));
-        if(!m||m.currency!=="USD"||!Number.isFinite(Number(m.unit_cost))||Number(m.unit_cost)<=0)continue;
-        // Subscription products are outside the approved current catalog.
+        if(!m||m.currency!=="USD")continue;
+        // Keep only products already approved in the store; subscriptions and Jawaker variable tokens stay separate.
         if(/MEMBERSHIP|SUBSCRIPTION|WEEKLY/i.test(String(p.product_code))||String(p.product_code).toUpperCase()==="JAWAKER_TOKENS")continue;
-        const audit=latestAudit.get(String(m.supplier_sku));
-        const data=audit?.product_data??{},page=audit?.page_data??{};
-        if(!audit||new Date(audit.updated_at).getTime()<Date.now()-24*60*60*1000||
-           data.product_type!=="package"||data.available!==true||
-           Math.abs(Number(data.price)-Number(m.unit_cost))>0.000001||
-           !Array.isArray(data.params)||data.params.length!==1||
-           !/player\s*id/i.test(String(data.params[0]))||
-           !/player\s*id/i.test(String(page.text||"")))continue;
+        const live=liveById.get(String(m.supplier_sku));
+        const liveCost=Number(live?.price);
+        const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+        if(!live||live.available!==true||live.product_type!=="package"||!Number.isFinite(liveCost)||liveCost<=0||
+           !params.some((v:string)=>/player\s*id/i.test(v)))continue;
         const productMarkup=Number(p.markup_percent ?? markup);
-        const minimumSaleUsd=Number((Number(m.unit_cost)*(1+productMarkup/100)).toFixed(2));
+        const minimumSaleUsd=Number((liveCost*(1+productMarkup/100)).toFixed(2));
         const saleUsd=Number(Number(p.price_usd).toFixed(2));
         if(!(saleUsd>0)||!Number.isFinite(productMarkup)||productMarkup<0||saleUsd+0.000001<minimumSaleUsd)continue;
         const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
-        ready.push({product_id:p.id,product_code:p.product_code,name:p.name,description:p.description,category:p.category,
-          supplier_sku:String(m.supplier_sku),target_label:"Player ID",sale_usd:saleUsd,sale_syp:saleSyp,
+        ready.push({product_id:p.id,product_code:p.product_code,name:p.name,description:p.description||live.description||"",
+          category:p.category,supplier_sku:String(m.supplier_sku),target_label:String(params[0]).slice(0,80),
+          image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
+          supplier_cost_usd:liveCost,source:"homscard_live_api",sale_usd:saleUsd,sale_syp:saleSyp,
           markup_percent:productMarkup,currency,can_purchase:false});
       }
-      if(!isQuote)return json({success:true,mode:"read_only_fixed_catalog",can_purchase:false,products:ready});
+      if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"HomsCard live reseller API",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
       const selected=ready.find((p:any)=>p.product_code===productCode);
       if(!selected)return json({success:false,error:"المنتج الثابت غير معتمد حالياً أو يحتاج تحديث تدقيق المورد."},404);
       const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
@@ -338,12 +339,29 @@ Deno.serve(async (req: Request) => {
     }
 
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
-      const variableCategories = new Set(["ألعاب", "جواكر", "تطبيقات", "اتصالات", "محافظ"]);
+      // Games (variable quantity), apps, and wallets read the live reseller catalog.
+      // Saved page audits are only fallbacks for fields absent from the live API.
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?available=1", "GET");
+      } catch (error) {
+        console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر الاتصال بكتالوج HomsCard المباشر. لم نعرض بيانات قديمة." }, 503);
+      }
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !Array.isArray(liveResponse.payload?.data)) {
+        console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
+          http_status: liveResponse.http_status,
+          supplier_status: liveResponse.payload?.status ?? null,
+          supplier_error_code: liveResponse.payload?.error?.code ?? null,
+        });
+        return json({ success: false, error: "لم يصل رد صالح من كتالوج HomsCard المباشر. لم نعرض بيانات مخزنة." }, 503);
+      }
+
       const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
         .select("product_id,product_name,product_data,page_data,page_status,updated_at")
         .eq("page_status", "success")
         .order("updated_at", { ascending: false }).limit(1000);
-      if (auditError) return json({ success: false, error: "تعذر تحميل كتالوج المنتجات المتغيرة الكمية." }, 503);
+      if (auditError) return json({ success: false, error: "تعذر تحميل بيانات التحقق الإضافية للمنتجات." }, 503);
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
@@ -359,41 +377,97 @@ Deno.serve(async (req: Request) => {
       if (variableMappingsError) return json({ success: false, error: "تعذر قراءة هوامش المنتجات." }, 503);
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
         [String(m.supplier_sku), Number(m.products?.markup_percent ?? markup)]));
-      const latest = new Map<string, any>();
-      for (const row of auditRows ?? []) if (!latest.has(String(row.product_id))) latest.set(String(row.product_id), row);
+      const latestAudit = new Map<string, any>();
+      for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
+
       const result = [];
-      for (const [id, row] of latest) {
-        const data = row?.product_data ?? {}, page = row?.page_data ?? {};
-        const category = String(data.category || "").trim().replace(/^ال/, "");
-        if (!row || ![...variableCategories].some(value => category.startsWith(value)) ||
-            data.product_type !== "quantity" || data.available !== true ||
-            !(Number(data.price) > 0) || typeof page.text !== "string") continue;
-        const limits = String(page.text).match(/الكمية[\s\S]{0,100}?من\s*([0-9,]+)\s*إلى\s*([0-9,]+)/);
-        if (!limits) continue;
-        const min = Number(limits[1].replace(/,/g, "")), max = Number(limits[2].replace(/,/g, ""));
-        const cost = Number(data.price);
-        if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min || !Number.isFinite(cost) || cost <= 0) continue;
-        const itemMarkup = marginBySku.get(String(id)) ?? markup;
-        const images = [data.image_url,data.image,data.img,data.photo,page.images?.[0]].filter(v => typeof v === "string");
-        const image = images.find(v => /^https:\/\//i.test(v)) ?? "";
+      let excludedUnavailable = 0, excludedMissingLimits = 0;
+      for (const item of liveResponse.payload.data) {
+        const id = String(item?.id ?? "").trim();
+        const rawCategory = String(item?.category ?? "").trim();
+        const category = rawCategory.replace(/^ال/, "");
+        const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
+        const gameCategories = new Set(["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "جواكر"]);
+        const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام"]);
+        const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
+          gameCategories.has(categoryKey) || appCategories.has(categoryKey);
+        const productType = String(item?.product_type ?? "").toLowerCase();
+        if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
+        const cost = Number(item?.price);
+        if (item?.available !== true) {
+          excludedUnavailable++;
+          continue;
+        }
+        if (!/^\d{1,10}$/.test(id)) continue;
+
+        const audit = latestAudit.get(id);
+        const page = audit?.page_data ?? {};
+        const pageText = typeof page.text === "string" ? page.text : "";
+        const apiLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
+          ? item.qty_values : {};
+        const fallbackLimits = pageText.match(/الكمية[\s\S]{0,100}?من\s*([0-9,]+)\s*إلى\s*([0-9,]+)/);
+        const min = Number(apiLimits.min ?? fallbackLimits?.[1]?.replace(/,/g, ""));
+        const max = Number(apiLimits.max ?? fallbackLimits?.[2]?.replace(/,/g, ""));
+        const hasQuantityLimits = productType === "quantity" &&
+          Number.isSafeInteger(min) && Number.isSafeInteger(max) && min >= 1 && max >= min;
+        const hasSupplierCost = Number.isFinite(cost) && cost > 0;
+        if (productType === "quantity" && !hasQuantityLimits) excludedMissingLimits++;
+
+        const params = Array.isArray(item?.params)
+          ? item.params.filter((v: unknown) => typeof v === "string" && v.trim().length > 0).slice(0, 8)
+          : [];
         const fieldRules = [
           { pattern: /player\s*id|معرّف اللاعب|ايدي اللاعب/i, label: "Player ID" },
           { pattern: /رقم الهاتف|رقم الموبايل|phone|mobile/i, label: "رقم الهاتف" },
           { pattern: /رقم المحفظة|wallet/i, label: "رقم المحفظة" },
+          { pattern: /عنوان|address/i, label: "عنوان المحفظة" },
           { pattern: /معرّف الحساب|رقم الحساب|account\s*id|user\s*id|\buid\b/i, label: "معرّف الحساب" },
         ];
-        const params = Array.isArray(data.params) ? data.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
-        const targetField = params.length ? { label: String(params[0]).slice(0, 60) } : fieldRules.find(rule => rule.pattern.test(page.text));
+        const targetField = params.length ? { label: String(params[0]).slice(0, 80) } : fieldRules.find(rule => rule.pattern.test(pageText));
+        const apiImage = typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : "";
+        const image = apiImage;
+        const itemMarkup = marginBySku.get(id) ?? markup;
+        const description = String(item?.description || "").trim().slice(0, 1200);
         result.push({
-          product_id: id, name: String(row.product_name || data.name || "منتج").slice(0, 100),
-          category: category === "جواكر" ? "ألعاب" : String(data.category), source_category: category, min_quantity: min, max_quantity: max, image,
-          requires_target: !!targetField, target_label: targetField?.label ?? "بيانات الحساب (إن لزمت)",
-          markup_percent: itemMarkup,
-          sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
-          sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
+          product_id: id,
+          name: String(item?.name || audit?.product_name || "منتج").trim().slice(0, 120),
+          category: category === "جواكر" ? "ألعاب" : rawCategory,
+          source_category: rawCategory,
+          product_type: productType,
+          min_quantity: hasQuantityLimits ? min : null,
+          max_quantity: hasQuantityLimits ? max : null,
+          image,
+          description,
+          requires_target: !!targetField,
+          target_label: targetField?.label ?? "بيانات الحساب (إن لزمت)",
+          price_review_required: !hasSupplierCost || productType === "package",
+          review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : productType === "package" ? "باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب" : (!hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
+          ...(hasSupplierCost && productType === "quantity" ? {
+            markup_percent: itemMarkup,
+            sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
+            sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
+          } : {}),
+          available: true,
+          source: "homscard_live_api",
         });
       }
-      return json({ success: true, products: result, provider: "HomsCard", mode: "read_only_catalog", scope: "all_variable_quantity_categories" });
+      return json({
+        success: true,
+        products: result,
+        provider: "HomsCard",
+        source: "HomsCard live reseller API",
+        fetched_at: new Date().toISOString(),
+        mode: "live_read_only_variable_catalog",
+        scope: "games_apps_wallets",
+        can_purchase: false,
+        can_create_order: false,
+        charged: false,
+        order_created: false,
+        excluded_unavailable_count: excludedUnavailable,
+        excluded_missing_limits_count: excludedMissingLimits,
+        included_fixed_package_count: result.filter((item: any) => item.product_type === "package").length,
+        price_review_required_count: result.filter((item: any) => item.price_review_required).length,
+      });
     }
 
     if ((body?.action === "homscard_app_quote" || body?.action === "homscard_variable_quote")) {
@@ -497,155 +571,19 @@ Deno.serve(async (req: Request) => {
     }
 
 
-    if (body?.action === "homscard_variable_create_order") {
-      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
-      // Jawaker custom tokens remain preview-only until the product is formally approved.
-      const { data: jawakerProduct } = await admin.from("products")
-        .select("id").eq("product_code", "JAWAKER_TOKENS").maybeSingle();
-      if (jawakerProduct?.id) {
-        const { data: jawakerMappings } = await admin.from("supplier_products")
-          .select("supplier_sku").eq("product_id", jawakerProduct.id);
-        if (String(jawakerProduct.id) === productId ||
-            (jawakerMappings || []).some((mapping: any) => String(mapping.supplier_sku) === productId)) {
-          return json({
-            success: false,
-            code: "PRODUCT_NOT_READY",
-            error: "منتج جواكر غير جاهز للطلب حالياً. يمكنك مراجعة السعر فقط؛ لم يتم إنشاء طلب أو إرسال أي شيء للمورد.",
-            can_create_order: false,
-            order_created: false,
-            charged: false,
-          }, 409);
-        }
-      }
-      const quantity = Number(body.quantity);
-      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
-      const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
-      if (!/^[0-9]{1,10}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
-          !["USD","SYP"].includes(currency) ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
-          playerId.length > 100) return json({success:false,error:"بيانات الطلب غير صالحة."},400);
-      if (!Deno.env.get("HOMSCARD_API_TOKEN")) return json({success:false,error:"مفتاح HomsCard API غير مضبوط على الخادم؛ لم يتم إنشاء طلب أو خصم رصيد.",code:"SUPPLIER_SECRET_MISSING"},503);
-
-      const {data: created,error:createError}=await admin.rpc("baran_create_homscard_variable_order",{
-        p_user_id:user.id,p_product_id:productId,p_quantity:quantity,
-        p_payment_currency:currency,p_player_id:playerId||null,p_request_id:requestId,
-      });
-      if(createError){
-        console.error("HOMSCARD_VARIABLE_ORDER_CREATE_FAILED",createError.message);
-        return json({success:false,error:createError.message||"تعذر إنشاء الطلب. لم يتم إرسال طلب إلى المورد."},400);
-      }
-      const orderId=String(created?.order_id||"");
-      const supplierUuid=String(created?.supplier_order_uuid||"");
-      if(!orderId||!supplierUuid)return json({success:false,error:"تم تسجيل الطلب لكن بيانات متابعة المورد غير مكتملة. أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
-
-      const checkPath="/check.php?uuid=1&orders="+encodeURIComponent(supplierUuid);
-      const settle=async (payload:any)=>{
-        const rows=Array.isArray(payload?.data)?payload.data:
-          payload?.data&&typeof payload.data==="object"?[payload.data]:[];
-        const parsed=parseHomsCardCheck({status:payload?.status,data:rows},supplierUuid);
-        if(parsed.kind==="completed"){
-          if(parsed.quantity!==quantity || parsed.delivery.length>2000){
-            await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",p_reason:"بيانات نجاح المورد لا تطابق UUID أو كمية الطلب أو حد بيانات التسليم."});
-            return {status:"awaiting_supplier",message:"وصل رد غير مطابق للطلب؛ أبقيناه قيد التحقق دون تسوية مالية."};
-          }
-          const {error:deliveryError}=await admin.from("order_fulfillment")
-            .update({supplier_delivery:parsed.delivery}).eq("order_id",orderId);
-          if(deliveryError) throw deliveryError;
-          const {error}=await admin.rpc("baran_supplier_finalize_order",{
-            p_order_id:orderId,p_result:"succeeded",p_supplier_reference:parsed.supplierOrderId,
-            p_supplier_unit_cost:parsed.totalCost/parsed.quantity,p_cost_currency:"USD",p_reason:null,
-          });
-          if(error)throw error;
-          return {status:"completed",message:"تم تأكيد تنفيذ الطلب من HomsCard."};
-        }
-        if(parsed.kind==="failed"){
-          const {error}=await admin.rpc("baran_supplier_finalize_order",{
-            p_order_id:orderId,p_result:"failed",p_supplier_reference:parsed.supplierOrderId,
-            p_reason:"أكد HomsCard إلغاء الطلب؛ تم طلب استرداد المبلغ لمحفظة الزبون.",
-          });
-          if(error)throw error;
-          return {status:"rejected",message:"أُلغي الطلب لدى المورد وتمت معالجة الاسترداد."};
-        }
-        await admin.rpc("baran_supplier_finalize_order",{
-          p_order_id:orderId,p_result:"unknown",
-          p_reason:parsed.reason||"الطلب ما زال pending أو لم تصل نتيجة مؤكدة من HomsCard.",
-        });
-        return {status:"awaiting_supplier",message:"الطلب قيد التنفيذ أو التحقق؛ لن نكرر الإرسال أو الاسترداد قبل تأكيد النتيجة."};
-      };
-
-      if(created.duplicate===true){
-        try{
-          const checked=await homscardRequest(checkPath,"GET");
-          const rows=Array.isArray(checked.payload?.data)?checked.payload.data:
-            checked.payload?.data&&typeof checked.payload.data==="object"?[checked.payload.data]:[];
-          if(rows.length){const result=await settle(checked.payload);return json({success:true,duplicate:true,order_id:orderId,...result});}
-        }catch(error){console.error("HOMSCARD_DUPLICATE_CHECK_FAILED",String(error));}
-        return json({success:true,duplicate:true,order_id:orderId,status:"awaiting_supplier",
-          message:"الطلب مسجل مسبقاً. نتحقق من نفس UUID لمنع أي خصم أو شحن مكرر."});
-      }
-
-      try{
-        const sent=await homscardRequest("/order.php","POST",{
-          product_id:Number(productId),order_uuid:supplierUuid,qty:quantity,...(playerId?{player_id:playerId}:{})
-        });
-        if(sent.payload?.status==="OK"&&sent.payload?.data){
-          const normalizedCreate=normalizeHomsCardCreate(sent.payload,supplierUuid,quantity);
-          if(normalizedCreate){
-            const result=await settle(normalizedCreate);
-            return json({success:true,order_id:orderId,...result});
-          }
-          await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",
-            p_reason:"رد order.php لا يطابق صيغة النجاح/الحالة الموثقة أو ينقصه تحقق السعر/الكمية/التسليم."});
-          return json({success:true,order_id:orderId,status:"awaiting_supplier",
-            message:"وصل رد إنشاء غير مكتمل أو غير مطابق؛ أبقينا الطلب قيد التحقق دون استرداد أو إعادة إرسال."});
-        }
-        const code=Number(sent.payload?.error?.code);
-        if(homscardConfirmedRejection(code)){
-          const reasons:Record<number,string>={
-            100:"رصيد حساب HomsCard غير كافٍ؛ رفض المورد الطلب.",
-            103:"بيانات اللاعب المطلوبة غير مكتملة؛ رفض المورد الطلب.",
-            109:"معرّف المنتج غير موجود لدى HomsCard.",
-            110:"المنتج غير متاح لدى HomsCard.",
-            112:"الكمية أقل من الحد الأدنى لدى المورد.",
-            113:"الكمية أكبر من الحد الأعلى لدى المورد.",
-            114:"أكد HomsCard رفض الطلب؛ يعالج المورد إعادة المبلغ إلى رصيد حسابه.",
-          };
-          const {error:settleError}=await admin.rpc("baran_supplier_finalize_order",{
-            p_order_id:orderId,p_result:"failed",
-            p_reason:"رفض مؤكد من HomsCard (code "+code+"): "+reasons[code],
-          });
-          if(settleError)throw settleError;
-          return json({success:true,order_id:orderId,status:"rejected",refunded:true,
-            supplier_error_code:code,message:"رفض المورد الطلب وتمت معالجة استرداد رصيد الزبون في باران."});
-        }
-        if(sent.http_status>=500||code===500||code===102){
-          const checked=await homscardRequest(checkPath,"GET");
-          const rows=Array.isArray(checked.payload?.data)?checked.payload.data:
-            checked.payload?.data&&typeof checked.payload.data==="object"?[checked.payload.data]:[];
-          if(rows.length){const result=await settle(checked.payload);return json({success:true,order_id:orderId,...result});}
-          await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",p_reason:"انقطع أو تعذر حسم رد إنشاء الطلب؛ تم فحص UUID ولم تظهر نتيجة مؤكدة."});
-          return json({success:true,order_id:orderId,status:"awaiting_supplier",message:"الطلب قيد التحقق لدى المورد؛ لم نعد إرساله ولم نسترد المبلغ."});
-        }
-        await admin.rpc("baran_supplier_finalize_order",{
-          p_order_id:orderId,p_result:"unknown",
-          p_reason:String(sent.payload?.error?.message||"لم يصل رد نجاح مؤكد من HomsCard؛ لا يمكن إثبات أن الطلب لم يُنشأ.").slice(0,500),
-        });
-        return json({success:true,order_id:orderId,status:"awaiting_supplier",
-          message:"لم يصل تأكيد نهائي من المورد. أبقينا الطلب قيد التحقق دون إعادة إرسال أو استرداد حتى لا يحدث شحن أو خصم مزدوج."});
-      }catch(error){
-        console.error("HOMSCARD_ORDER_DISPATCH_UNCERTAIN",String(error));
-        try{
-          const checked=await homscardRequest(checkPath,"GET");
-          const rows=Array.isArray(checked.payload?.data)?checked.payload.data:
-            checked.payload?.data&&typeof checked.payload.data==="object"?[checked.payload.data]:[];
-          if(rows.length){const result=await settle(checked.payload);return json({success:true,order_id:orderId,...result});}
-        }catch(checkError){console.error("HOMSCARD_ORDER_STATUS_CHECK_FAILED",String(checkError));}
-        await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",p_reason:"انقطع الاتصال أثناء الإرسال وتعذر التحقق؛ الطلب معلّق لمنع التكرار."});
-        return json({success:true,order_id:orderId,status:"awaiting_supplier",
-          message:"انقطع الاتصال أثناء الإرسال. حفظنا UUID ونعلّق الطلب للتحقق؛ لا يوجد إعادة إرسال أو استرداد تلقائي."});
-      }
+    if (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order") {
+      return json({
+        success: false,
+        code: "HOMSCARD_READ_ONLY",
+        error: "الشراء والشحن غير متاحين حالياً في أقسام الألعاب والتطبيقات والمحافظ.",
+        can_purchase: false,
+        can_create_order: false,
+        charged: false,
+        order_created: false,
+      }, 423);
     }
+
+    // Variable order creation is intentionally removed while HomsCard storefronts are read-only.
 
     if (body?.action === "homscard_fixed_create_order") {
       const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";

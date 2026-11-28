@@ -11,26 +11,27 @@ test("fixed HomsCard catalog is separate from variable quantity catalog", () => 
   assert.match(gateway, /homscard_fixed_catalog/);
   assert.match(gateway, /homscard_fixed_quote/);
   assert.match(gateway, /catalog_group\.is\.null,catalog_group\.eq\.homscard_fixed/);
-  assert.match(gateway, /data\.product_type!=="package"/);
+  assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /homscard_variable_catalog/);
 });
 
-test("fixed HomsCard products require a fresh supplier audit and matching supplier cost", () => {
-  assert.match(gateway, /Date\.now\(\)-24\*60\*60\*1000/);
-  assert.match(gateway, /Math\.abs\(Number\(data\.price\)-Number\(m\.unit_cost\)\)>0\.000001/);
+test("fixed HomsCard catalog uses live API availability, cost, and Player ID fields", () => {
+  assert.match(gateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
+  assert.match(gateway, /liveById\.get\(String\(m\.supplier_sku\)\)/);
+  assert.match(gateway, /live\.available!==true/);
+  assert.match(gateway, /live\.product_type!=="package"/);
+  assert.match(gateway, /liveCost/);
   assert.match(gateway, /MEMBERSHIP\|SUBSCRIPTION\|WEEKLY/);
   assert.match(gateway, /is_preferred",true/);
   assert.match(gateway, /JAWAKER_TOKENS/);
-  assert.match(migration, /\^JAWAKER_TOKENS\$/);
-  assert.match(gateway, /target_label:"Player ID"/);
+  assert.match(gateway, /target_label:String\(params\[0\]\)/);
 });
 
 // Regression guard: Jawaker quantity pricing remains read-only in the games category.
-test("Jawaker custom quantity is listed under games with the current supplier price formula", () => {
-  assert.ok(gateway.includes('new Set(["ألعاب", "جواكر", "تطبيقات", "اتصالات", "محافظ"])'));
-  assert.ok(gateway.includes('category: category === "جواكر" ? "ألعاب" : String(data.category)'));
-  assert.match(gateway, /marginBySku/);
-  assert.match(gateway, /const itemMarkup = marginBySku\.get\(String\(id\)\) \?\? markup/);
+test("Jawaker custom quantity is read from the live API and remains under the Jawaker section", () => {
+  assert.match(gateway, /const isSupportedCategory = \["ألعاب", "جواكر", "تطبيقات", "محافظ"\]/);
+  assert.match(gateway, /category === "جواكر" \? "ألعاب" : rawCategory/);
+  assert.match(gateway, /marginBySku\.get\(id\)/);
   assert.ok(gateway.includes('sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8))'));
   assert.ok(gateway.includes('sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8))'));
 });
@@ -54,11 +55,12 @@ test("fixed and variable products use separate customer interfaces", () => {
   assert.match(variableUi, /homscard_variable_quote/);
   assert.match(variableUi, /function openReview\(\)/);
   assert.match(variableUi, /baranIaReviewPanel/);
-  assert.match(variableUi, /row\("الإجمالي",total\)/);
-  assert.match(variableUi, /reviewConfirm\.addEventListener\("click",createOrder\)/);
-  assert.match(variableUi, /row\("سعر الوحدة",unit\)/);
+  assert.match(variableUi, /reviewConfirm\.disabled=true/);
+  assert.match(variableUi, /detailsBuy\.disabled=true/);
+  assert.doesNotMatch(variableUi, /action:"homscard_variable_create_order"/);
   assert.match(fixedUi, /purchase\.disabled=true/);
-  assert.match(fixedUi, /action:"homscard_fixed_create_order"/);
+  assert.match(fixedUi, /الشراء غير متاح حالياً/);
+  assert.doesNotMatch(fixedUi, /action:"homscard_fixed_create_order"/);
 });
 
 

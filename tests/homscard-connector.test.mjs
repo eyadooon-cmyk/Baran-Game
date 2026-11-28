@@ -211,12 +211,19 @@ test("HomsCard AI control center is mounted as a separate visible card and runs 
   assert.match(intelligenceUi, /لا شراء ولا شحن ولا تعديل أسعار بيع أو أرصدة أو طلبات/);
 });
 
-test("HomsCard variable quantity catalog covers all active storefront categories without hard-coded product IDs", () => {
+test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
-  assert.match(orderGateway, /new Set\(\["ألعاب", "جواكر", "تطبيقات", "اتصالات", "محافظ"\]\)/);
-  assert.match(orderGateway, /data\.product_type !== "quantity"/);
-  assert.match(orderGateway, /data\.available !== true/);
-  assert.match(orderGateway, /scope: "all_variable_quantity_categories"/);
+  assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
+  assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
+  assert.match(orderGateway, /liveResponse\.payload\?\.data/);
+  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
+  assert.match(orderGateway, /item\?\.available !== true/);
+  assert.match(orderGateway, /apiLimits\.min/);
+  assert.match(orderGateway, /apiLimits\.max/);
+  assert.match(orderGateway, /source: "homscard_live_api"/);
+  assert.match(orderGateway, /scope: "games_apps_wallets"/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
   assert.doesNotMatch(orderGateway, /allowedAppIds/);
 });
 
@@ -232,21 +239,25 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /mode: "read_only_quote"/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
-  assert.match(instantAppsUi, /action:"homscard_variable_create_order"/);
+  assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
+  assert.doesNotMatch(instantAppsUi, /action:"homscard_variable_create_order"/);
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
-test("shared HomsCard variable-quantity cards mount only in games and apps; telecom uses its separate live fixed-package catalog", () => {
+test("HomsCard live variable catalog mounts in games, apps, and wallets while telecom stays separate", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
+  assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
+  assert.match(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
+  assert.match(instantAppsUi, /legacyWalletCatalog\.hidden=true/);
   assert.match(instantAppsUi, /baran-variable-products/);
   assert.match(instantAppsUi, /min_quantity/);
   assert.match(instantAppsUi, /max_quantity/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });
+
 test("mobile-first HomsCard app storefront assets are mounted", () => {
   assert.match(indexHtml, /baran-homscard-instant-apps(?:-[\w-]+)?\.css/);
   assert.match(indexHtml, /baran-homscard-instant-apps(?:-[\w-]+)?\.js/);
@@ -265,42 +276,41 @@ test("HomsCard variable order lifecycle is transactionally gated and idempotent"
   assert.match(variableOrderMigration, /grant execute .* to service_role/);
   assert.match(variableOrderMigration, /HOMSCARD_VAR_/);
 });
-test("HomsCard gateway uses one persisted supplier UUID and never blindly resends uncertain orders", () => {
+test("HomsCard gateway blocks variable order creation in read-only storefront mode", () => {
   assert.match(orderGateway, /homscard_variable_create_order/);
-  assert.match(orderGateway, /homscard_variable_check_order/);
-  assert.match(orderGateway, /order_uuid:supplierUuid/);
-  assert.match(orderGateway, /p_result:"unknown"/);
-  assert.match(orderGateway, /لن نكرر الإرسال أو الاسترداد/);
-  assert.match(orderGateway, /HOMSCARD_API_TOKEN/);
-  assert.match(orderGateway, /X-Signature/);
-});
-test("Variable checkout preserves request UUID on uncertain outcomes and polls pending supplier orders", () => {
-  assert.match(instantAppsUi, /activeRequestId=crypto\.randomUUID\(\)/);
-  assert.match(instantAppsUi, /scheduleStatusPoll/);
-  assert.match(instantAppsUi, /setTimeout\(\(\)=>\{pollCount\+\+;checkOrder\(true\);\},15000\)/);
-  assert.match(instantAppsUi, /orderSubmitted/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
+  assert.ok(orderGateway.indexOf('code: "HOMSCARD_READ_ONLY"') < orderGateway.indexOf('if (body?.action === "homscard_fixed_create_order")'));
 });
 
-test("Variable checkout invalidates the displayed quote after quantity, player ID, or currency edits", () => {
-  assert.match(instantAppsUi, /player\.addEventListener\("input",\(\)=>\{quote=null;/);
-  assert.match(instantAppsUi, /currency\.addEventListener\("change",\(\)=>\{paymentCurrency=currency\.value;quote=null;/);
-  assert.match(instantAppsUi, /function changeQuantity\(direction\).*quote=null;/);
-  assert.match(instantAppsUi, /orderSubmitted/);
-});
-
-test("HomsCard variable product flow opens a dedicated details stage before checkout", () => {
+test("HomsCard variable product details remain visible while every purchase control is disabled", () => {
   assert.match(instantAppsUi, /function openProductDetails\(product\)/);
   assert.match(instantAppsUi, /baranIaDetails/);
   assert.match(instantAppsUi, /baranIaDetailImage/);
   assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /شراء الآن/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=true/);
+  assert.match(instantAppsUi, /purchase\.disabled=true/);
+  assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
+  assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.match(instantAppsUi, /رجوع لتفاصيل المنتج/);
 });
+
 test("HomsCard quantity shortcuts are derived from each product limits and are not represented as fixed packages", () => {
   assert.match(instantAppsUi, /const vals=\[min,snap\(min\*10\),snap\(min\*100\),max\]/);
   assert.match(instantAppsUi, /اختيارات للكمية وليست باقات ثابتة/);
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
+});
+
+test("HomsCard variable and fixed order creation are hard-blocked while storefront is preview-only", () => {
+  assert.match(orderGateway, /body\?\.action === "homscard_variable_create_order" \|\| body\?\.action === "homscard_fixed_create_order"/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
 });
 
 test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
@@ -392,4 +402,46 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
   assert.match(instantAppsUi, /إلزامي لكل الباقات/);
   assert.match(purchase, /buy\.disabled=true/);
   assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
+});
+
+ 
+test("Live HomsCard catalog includes fixed game packages and flags unapproved prices without enabling purchase", () => {
+  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
+  assert.match(orderGateway, /product_type: productType/);
+  assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| productType === "package"/);
+  assert.match(orderGateway, /باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب/);
+  assert.match(orderGateway, /included_fixed_package_count/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(instantAppsUi, /باقة ثابتة حسب بيانات HomsCard/);
+  assert.match(instantAppsUi, /سعر البيع قيد المراجعة/);
+});
+
+ 
+test("Live HomsCard catalog includes all audited game and app source categories", () => {
+  for (const category of ["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
+    assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
+  }
+  assert.match(orderGateway, /source_category: rawCategory/);
+  assert.match(instantAppsUi, /gameCategories\.has\(normalized\)/);
+  assert.match(instantAppsUi, /appCategories\.has\(normalized\)/);
+  assert.match(instantAppsUi, /if\(category==="محافظ"\)return normalized==="محافظ"/);
+});
+
+test("Live agreed-games audit reads the authenticated HomsCard API and remains read-only", () => {
+  assert.match(adminUi, /HOMSCARD_LIVE_GAME_GROUPS=Object\.freeze\(/);
+  for (const label of ["PUBG التركية","عروض PUBG","PUBG Mobile","Free Fire","Jawaker","Mobile Legends","النجاة في السقيع","انتقام السلاطين","8 Ball Pool","Delta Force","Roblox","Ludo Club","Yalla Ludo"]) assert.ok(adminUi.includes(label));
+  assert.match(adminUi, /sb\.functions\.invoke\("baran-homscard-connector",\{body:\{action:"products",available_only:false\}\}\)/);
+  assert.match(adminUi, /opsHomsLiveGamesAuditButton/);
+  assert.match(adminUi, /وقت الجلب:/);
+  assert.match(adminUi, /لم تُفعّل المنتجات ولم يُنشأ أي طلب/);
+  assert.match(adminUi, /دون حفظ أو طلب أو خصم/);
+});
+
+test("Live audit button is available before loading the full catalog", () => {
+  assert.match(indexHtml, /opsHomsLiveGamesAuditButton/);
+  assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
+  assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
+  assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
+  assert.match(indexHtml, /admin-operations\.js\?v=20261128-live-games-api-audit-v2/);
 });
