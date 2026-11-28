@@ -358,7 +358,12 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
   assert.match(instantAppsUi, /باقات وخدمات سيريتل/);
   assert.match(instantAppsUi, /باقات وخدمات MTN/);
   assert.match(instantAppsUi, /baran-telecom-network-back/);
-  assert.match(instantAppsUi, /صور المورد المتوفرة/);
+  assert.match(instantAppsUi, /جميع الباقات معروضة للمعاينة فقط، وحالة الشحن: غير متاح حالياً/);
+  assert.match(instantAppsUi, /telecomBrandArtwork\(network.key,true\)/);
+  assert.match(instantAppsUi, /telecomBrandArtwork\(p.network\)/);
+  assert.match(instantAppsUi, /baran-telecom-status is-unavailable/);
+  assert.match(instantAppsCss, /\.baran-telecom-brand-art/);
+  assert.match(instantAppsCss, /\.baran-telecom-status\.is-unavailable/);
   assert.match(instantAppsUi, /referrerPolicy="no-referrer"/);
   assert.match(instantAppsCss, /\.baran-telecom-network-choices/);
   assert.match(instantAppsCss, /\.baran-telecom-network-card/);
