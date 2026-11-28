@@ -438,6 +438,16 @@ test("Live agreed-games audit reads the authenticated HomsCard API and remains r
   assert.match(adminUi, /دون حفظ أو طلب أو خصم/);
 });
 
+test("Live agreed-games API audit is moved into the visible HomsCard intelligence workspace", () => {
+  assert.match(intelligenceUi, /const liveAuditButton=\$\("opsHomsLiveGamesAuditButton"\)/);
+  assert.match(intelligenceUi, /const liveAuditStatus=\$\("opsHomsLiveGamesAuditStatus"\)/);
+  assert.match(intelligenceUi, /const liveAuditResults=\$\("opsHomsLiveGamesAuditResults"\)/);
+  assert.match(intelligenceUi, /liveAudit\.append\(liveTitle,liveIntro,liveAuditButton,liveAuditStatus,liveAuditResults\)/);
+  assert.match(intelligenceUi, /wrap\.append\(liveAudit\)/);
+  assert.ok(intelligenceUi.indexOf("wrap.append(liveAudit)") < intelligenceUi.indexOf("legacy.append(panel)"));
+  assert.match(intelligenceUi, /Keep the live agreed-games API audit in the visible workspace/);
+});
+
 test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /opsHomsLiveGamesAuditButton/);
   assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
