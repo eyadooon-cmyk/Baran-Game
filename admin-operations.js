@@ -1529,6 +1529,86 @@ async function homscardRunAutomaticAudit(options={}){
     if(button)button.disabled=false;
   }
 }
+
+const HOMSCARD_LIVE_GAME_GROUPS=Object.freeze([
+  {key:"pubg_tr",label:"PUBG التركية",test:/pubg\\s*(turkish|turkey)|ببجي\\s*التركية/i},
+  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\\s*(turkish|turkey)|ببجي\\s*التركية/i},
+  {key:"freefire",label:"Free Fire",test:/free\\s*fire|فري\\s*فاير/i},
+  {key:"jawaker",label:"Jawaker",test:/jawaker|جواكر/i},
+  {key:"ml",label:"Mobile Legends",test:/mobile\\s*legends|mlbb|موبايل\\s*ليجند/i},
+  {key:"whiteout",label:"النجاة في السقيع",test:/whiteout\\s*survival|النجاة\\s*في\\s*السقيع/i},
+  {key:"lords",label:"انتقام السلاطين",test:/lords\\s*mobile|انتقام\\s*السلاطين/i},
+  {key:"pool",label:"8 Ball Pool",test:/8\\s*ball\\s*pool|بلياردو/i},
+  {key:"delta",label:"Delta Force",test:/delta\\s*force|دلتا\\s*فورس/i},
+  {key:"roblox",label:"Roblox",test:/roblox|روبلوكس/i},
+  {key:"ludo",label:"Ludo Club",test:/ludo\\s*club|لودو\\s*كلوب/i},
+  {key:"yalla",label:"Yalla Ludo",test:/yalla\\s*ludo|يلا\\s*لودو/i}
+]);
+async function homscardRunLiveAgreedGamesAudit(){
+  const button=document.getElementById("opsHomsLiveGamesAuditButton");
+  const status=document.getElementById("opsHomsLiveGamesAuditStatus");
+  const output=document.getElementById("opsHomsLiveGamesAuditResults");
+  if(!status||!output)return;
+  if(button)button.disabled=true;
+  status.textContent="جارٍ طلب كتالوج الألعاب مباشرةً من HomsCard API عبر جلسة المدير…";
+  output.replaceChildren();
+  try{
+    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"products",available_only:false}});
+    if(error)throw new Error(error.message||"تعذر استدعاء موصل HomsCard.");
+    if(!data?.success||!Array.isArray(data.data))throw new Error(data?.error||"لم يرجع API كتالوجاً صالحاً.");
+    const products=data.data;
+    const groups=HOMSCARD_LIVE_GAME_GROUPS.map(group=>{
+      const matches=products.filter(product=>{
+        const identity=[product?.name,product?.category,product?.description].filter(Boolean).join(" ");
+        return group.test.test(identity)&&(!group.exclude||!group.exclude.test(identity));
+      });
+      return {...group,products:matches};
+    });
+    const total=groups.reduce((sum,group)=>sum+group.products.length,0);
+    const available=groups.reduce((sum,group)=>sum+group.products.filter(p=>p.available===true).length,0);
+    const unavailable=groups.reduce((sum,group)=>sum+group.products.filter(p=>p.available===false).length,0);
+    const unknown=total-available-unavailable;
+    const heading=opsNode("div","ops-item");
+    heading.append(
+      opsNode("strong","","نتيجة مباشرة من HomsCard API"),
+      opsNode("div","ops-muted","وقت الجلب: "+opsDate(data.fetched_at)),
+      opsNode("div","ops-muted","إجمالي منتجات المورد: "+Number(data.count??products.length)+" | منتجات الألعاب المطابقة: "+total),
+      opsNode("div","ops-muted","متاح: "+available+" | غير متاح: "+unavailable+" | حالة غير محددة: "+unknown),
+      opsNode("div","ops-muted","المصدر: "+opsText(data.provider||"HomsCard")+" — قراءة فقط، دون حفظ أو طلب أو خصم")
+    );
+    output.appendChild(heading);
+    groups.forEach(group=>{
+      const card=opsNode("details","ops-item");
+      card.open=group.products.length>0;
+      card.appendChild(opsNode("summary","",group.label+" — "+group.products.length+" منتج"+(group.products.length?"":" (لم يظهر في نتيجة API)")));
+      if(!group.products.length){
+        card.appendChild(opsNode("div","ops-muted","لم يظهر منتج مطابق لهذا الاسم ضمن نتيجة API الحالية؛ يلزم مراجعة اسم اللعبة أو تصنيف المورد."));
+      }else{
+        group.products.forEach(product=>{
+          const row=opsNode("div","ops-item");
+          const availability=product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد";
+          row.append(
+            opsNode("strong","",opsText(product.name)),
+            opsNode("div","ops-muted","SKU: "+opsText(product.id)+" | الفئة: "+opsText(product.category)),
+            opsNode("div","ops-muted","حالة المورد: "+availability+" | نوع المنتج: "+opsText(product.product_type||"غير محدد")),
+            opsNode("div","ops-muted","سعر المورد كما أعاده API: "+opsText(product.price??"غير متاح")+" USD"),
+            opsNode("div","ops-muted","خيارات الكمية: "+(Array.isArray(product.qty_values)&&product.qty_values.length?product.qty_values.join("، "):"غير ظاهرة")),
+            opsNode("div","ops-muted","حقول الطلب: "+(Array.isArray(product.params)&&product.params.length?product.params.map(p=>p?.name||p?.label||p?.key||"حقل").join("، "):"لا توجد حقول ظاهرة"))
+          );
+          card.appendChild(row);
+        });
+      }
+      output.appendChild(card);
+    });
+    status.textContent="اكتمل الفحص المباشر بنجاح. هذه بيانات API الحالية وليست لقطة محفوظة. لم تُفعّل المنتجات ولم يُنشأ أي طلب.";
+  }catch(error){
+    status.textContent="تعذر الفحص المباشر: "+(error?.message||"خطأ غير معروف")+". تحقق من تسجيل دخول المدير ثم أعد المحاولة.";
+    output.replaceChildren(opsNode("div","ops-item",status.textContent));
+  }finally{
+    if(button)button.disabled=false;
+  }
+}
+
 function homscardEnsureAutoAuditUi(){
   const panel=document.getElementById("homscardProviderPanel");
   if(!panel)return;
