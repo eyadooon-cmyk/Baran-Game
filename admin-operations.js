@@ -1530,20 +1530,21 @@ async function homscardRunAutomaticAudit(options={}){
   }
 }
 
-const HOMSCARD_LIVE_GAME_GROUPS=Object.freeze([
-  {key:"pubg_tr",label:"PUBG التركية",test:/pubg\s*(turkish|turkey|التركية)|ببجي\s*(ال)?تركية/i},
-  {key:"pubg_offers",label:"عروض PUBG",test:/ببجي\s*عرض|pubg\s*offers?|عرض.*pubg/i},
-  {key:"pubg",label:"PUBG Mobile",test:/pubg|ببجي/i,exclude:/pubg\s*(turkish|turkey|التركية)|ببجي\s*(ال)?تركية|ببجي\s*عرض|pubg\s*offers?|عرض.*pubg/i},
-  {key:"freefire",label:"Free Fire",test:/free\s*fire|فري\s*فاير/i},
-  {key:"jawaker",label:"Jawaker",test:/jawaker|جواكر/i},
-  {key:"ml",label:"Mobile Legends",test:/mobile\s*legends|mlbb|موبايل\s*ليجند/i},
-  {key:"whiteout",label:"النجاة في السقيع",test:/whiteout\s*survival|النجاة\s*في\s*السقيع/i},
-  {key:"lords",label:"انتقام السلاطين",test:/lords\s*mobile|انتقام\s*السلاطين/i},
-  {key:"pool",label:"8 Ball Pool",test:/8\s*ball\s*pool|بلياردو/i},
-  {key:"delta",label:"Delta Force",test:/delta\s*force|دلتا\s*فورس/i},
-  {key:"roblox",label:"Roblox",test:/roblox|روبلوكس|روبلكس/i},
-  {key:"ludo",label:"Ludo Club",test:/ludo\s*club|لودو\s*كلوب/i},
-  {key:"yalla",label:"Yalla Ludo",test:/yalla\s*ludo|يلا\s*لودو/i}
+const HOMSCARD_AGREED_GAME_GROUPS=Object.freeze([
+  {key:"pubg",label:"PUBG Mobile",products:[
+    {id:"78",name:"60 UC ببجي"},{id:"79",name:"325 UC ببجي"},{id:"80",name:"660 UC ببجي"},
+    {id:"81",name:"1800 UC PUBG"},{id:"82",name:"3850 UC PUBG"},{id:"83",name:"8100 UC PUBG"}
+  ]},
+  {key:"freefire",label:"Free Fire",products:[
+    {id:"95",name:"110 Free Fire jewel"},{id:"96",name:"210 Free Fire jewel"},
+    {id:"92",name:"583 Free Fire jewel"},{id:"93",name:"1188 Free Fire jewel"},
+    {id:"94",name:"2420 Free Fire jewel"},{id:"483",name:"عضوية أسبوعية"}
+  ]},
+  {key:"jawaker",label:"Jawaker",products:[
+    {id:"865",name:"كمية مخصصة جواكر"},{id:"89",name:"مسرع أحمر جواكر"},
+    {id:"90",name:"مسرع أزرق جواكر"},{id:"91",name:"مسرع أسود جواكر"},
+    {id:"649",name:"مسرع ذهبي جواكر"}
+  ]}
 ]);
 async function homscardRunLiveAgreedGamesAudit(){
   const button=document.getElementById("opsHomsLiveGamesAuditButton");
@@ -1551,59 +1552,70 @@ async function homscardRunLiveAgreedGamesAudit(){
   const output=document.getElementById("opsHomsLiveGamesAuditResults");
   if(!status||!output)return;
   if(button)button.disabled=true;
-  status.textContent="جارٍ طلب كتالوج الألعاب مباشرةً من HomsCard API عبر جلسة المدير…";
+  status.textContent="جارٍ طلب المنتجات الـ17 المحددة فقط مباشرةً من HomsCard API…";
   output.replaceChildren();
   try{
-    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"products",available_only:false}});
+    const ids=HOMSCARD_AGREED_GAME_GROUPS.flatMap(group=>group.products.map(product=>product.id));
+    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"products",available_only:false,products_id:ids}});
     if(error)throw new Error(error.message||"تعذر استدعاء موصل HomsCard.");
     if(!data?.success||!Array.isArray(data.data))throw new Error(data?.error||"لم يرجع API كتالوجاً صالحاً.");
-    const products=data.data;
-    const groups=HOMSCARD_LIVE_GAME_GROUPS.map(group=>{
-      const matches=products.filter(product=>{
-        const identity=[product?.name,product?.category,product?.description].filter(Boolean).join(" ");
-        return group.test.test(identity)&&(!group.exclude||!group.exclude.test(identity));
-      });
-      return {...group,products:matches};
+    const byId=new Map();
+    const duplicateIds=[];
+    data.data.forEach(product=>{
+      const id=String(product?.id??"");
+      if(!ids.includes(id))return;
+      if(byId.has(id))duplicateIds.push(id);
+      else byId.set(id,product);
     });
-    const total=groups.reduce((sum,group)=>sum+group.products.length,0);
-    const available=groups.reduce((sum,group)=>sum+group.products.filter(p=>p.available===true).length,0);
-    const unavailable=groups.reduce((sum,group)=>sum+group.products.filter(p=>p.available===false).length,0);
-    const unknown=total-available-unavailable;
+    if(duplicateIds.length)throw new Error("أعاد API معرّفات مكررة: "+[...new Set(duplicateIds)].join("، "));
+    const missingIds=ids.filter(id=>!byId.has(id));
+    const matched=[...byId.values()];
+    const available=matched.filter(p=>p.available===true).length;
+    const unavailable=matched.filter(p=>p.available===false).length;
+    const unknown=matched.length-available-unavailable;
     const heading=opsNode("div","ops-item");
     heading.append(
-      opsNode("strong","","نتيجة مباشرة من HomsCard API"),
+      opsNode("strong","","نتيجة مباشرة من HomsCard API — الألعاب الـ17 المتفق عليها"),
       opsNode("div","ops-muted","وقت الجلب: "+opsDate(data.fetched_at)),
-      opsNode("div","ops-muted","إجمالي منتجات المورد: "+Number(data.count??products.length)+" | منتجات الألعاب المطابقة: "+total),
+      opsNode("div","ops-muted","المطلوب: 17 SKU محدداً | عاد من API: "+matched.length+" | مفقود: "+missingIds.length),
       opsNode("div","ops-muted","متاح: "+available+" | غير متاح: "+unavailable+" | حالة غير محددة: "+unknown),
-      opsNode("div","ops-muted","المصدر: "+opsText(data.provider||"HomsCard")+" — قراءة فقط، دون حفظ أو طلب أو خصم")
+      opsNode("div","ops-muted","إجمالي ما أعاده API لهذا الطلب: "+Number(data.count??data.data.length)+" | المصدر: "+opsText(data.provider||"HomsCard")),
+      opsNode("div","ops-muted","فحص مباشر للقراءة فقط؛ لا حفظ ولا طلب ولا خصم ولا تغيير أسعار.")
     );
     output.appendChild(heading);
-    groups.forEach(group=>{
+    HOMSCARD_AGREED_GAME_GROUPS.forEach(group=>{
       const card=opsNode("details","ops-item");
-      card.open=group.products.length>0;
-      card.appendChild(opsNode("summary","",group.label+" — "+group.products.length+" منتج"+(group.products.length?"":" (لم يظهر في نتيجة API)")));
-      if(!group.products.length){
-        card.appendChild(opsNode("div","ops-muted","لم يظهر منتج مطابق لهذا الاسم ضمن نتيجة API الحالية؛ يلزم مراجعة اسم اللعبة أو تصنيف المورد."));
-      }else{
-        group.products.forEach(product=>{
-          const row=opsNode("div","ops-item");
+      card.open=true;
+      card.appendChild(opsNode("summary","",group.label+" — "+group.products.length+" منتجات متفق عليها"));
+      group.products.forEach(expected=>{
+        const product=byId.get(expected.id);
+        const row=opsNode("div","ops-item");
+        if(!product){
+          row.append(
+            opsNode("strong","","لم يرجع API المنتج المحدد"),
+            opsNode("div","ops-muted","المنتج المتوقع: "+expected.name+" | SKU: "+expected.id),
+            opsNode("div","ops-muted","يحتاج مراجعة من المورد؛ لم نستبدله بمنتج آخر.")
+          );
+        }else{
           const availability=product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد";
           row.append(
             opsNode("strong","",opsText(product.name)),
-            opsNode("div","ops-muted","SKU: "+opsText(product.id)+" | الفئة: "+opsText(product.category)),
+            opsNode("div","ops-muted","الاسم المرجعي: "+expected.name+" | SKU: "+expected.id+" | فئة المورد: "+opsText(product.category)),
             opsNode("div","ops-muted","حالة المورد: "+availability+" | نوع المنتج: "+opsText(product.product_type||"غير محدد")),
-            opsNode("div","ops-muted","سعر المورد كما أعاده API: "+opsText(product.price??"غير متاح")+" USD"),
+            opsNode("div","ops-muted","تكلفة المورد كما أعادها API: "+opsText(product.price??"غير متاح")+" USD"),
             opsNode("div","ops-muted","خيارات الكمية: "+(Array.isArray(product.qty_values)&&product.qty_values.length?product.qty_values.join("، "):"غير ظاهرة")),
             opsNode("div","ops-muted","حقول الطلب: "+(Array.isArray(product.params)&&product.params.length?product.params.map(p=>p?.name||p?.label||p?.key||"حقل").join("، "):"لا توجد حقول ظاهرة"))
           );
-          card.appendChild(row);
-        });
-      }
+        }
+        card.appendChild(row);
+      });
       output.appendChild(card);
     });
-    status.textContent="اكتمل الفحص المباشر بنجاح. هذه بيانات API الحالية وليست لقطة محفوظة. لم تُفعّل المنتجات ولم يُنشأ أي طلب.";
+    status.textContent=missingIds.length
+      ?"اكتمل طلب API، لكن توجد "+missingIds.length+" معرّفات من الـ17 لم يرجعها المورد. بقيت ظاهرة كمفقودة للمراجعة؛ لم نستبدلها ولم ننفذ أي عملية."
+      :"اكتمل الفحص المباشر بنجاح: تمت مطابقة المنتجات الـ17 بالمعرّفات المحددة. النتائج آنية وغير محفوظة؛ لا شراء ولا شحن ولا خصم رصيد.";
   }catch(error){
-    status.textContent="تعذر الفحص المباشر: "+(error?.message||"خطأ غير معروف")+". تحقق من تسجيل دخول المدير ثم أعد المحاولة.";
+    status.textContent="تعذر الفحص المباشر: "+(error?.message||"خطأ غير معروف")+". لم يتم تنفيذ شراء أو شحن أو تعديل مالي.";
     output.replaceChildren(opsNode("div","ops-item",status.textContent));
   }finally{
     if(button)button.disabled=false;
