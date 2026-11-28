@@ -216,7 +216,7 @@ test("Games, apps, and wallets use the live HomsCard API catalog and remain read
   assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
   assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
   assert.match(orderGateway, /liveResponse\.payload\?\.data/);
-  assert.match(orderGateway, /["quantity", "package"]\.includes\(productType\)/);
+  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
   assert.match(orderGateway, /item\?\.available !== true/);
   assert.match(orderGateway, /apiLimits\.min/);
   assert.match(orderGateway, /apiLimits\.max/);
@@ -406,7 +406,7 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
 
  
 test("Live HomsCard catalog includes fixed game packages and flags unapproved prices without enabling purchase", () => {
-  assert.match(orderGateway, /["quantity", "package"]\.includes\(productType\)/);
+  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
   assert.match(orderGateway, /product_type: productType/);
   assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| productType === "package"/);
   assert.match(orderGateway, /باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب/);
