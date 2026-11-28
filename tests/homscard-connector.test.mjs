@@ -214,6 +214,7 @@ test("HomsCard AI control center is mounted as a separate visible card and runs 
 test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
   assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
+  assert.match(orderGateway, /mode: "live_read_only_fixed_catalog"/);
   assert.match(orderGateway, /liveResponse\.payload\?\.data/);
   assert.match(orderGateway, /item\?\.product_type !== "quantity"/);
   assert.match(orderGateway, /item\?\.available !== true/);
@@ -238,13 +239,15 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /mode: "read_only_quote"/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
-  assert.match(instantAppsUi, /action:"homscard_variable_create_order"/);
+  assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
+  assert.doesNotMatch(instantAppsUi, /action:"homscard_variable_create_order"/);
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
 test("HomsCard live variable catalog mounts in games, apps, and wallets while telecom stays separate", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
+  assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
   assert.match(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
   assert.match(instantAppsUi, /legacyWalletCatalog\.hidden=true/);
