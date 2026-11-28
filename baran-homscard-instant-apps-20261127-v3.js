@@ -273,9 +273,11 @@
   function closeTelecomModal(){
     if(!telecomModal)return;telecomModal.hidden=true;document.body.classList.remove("baran-ia-modal-open");activeTelecomProduct=null;
   }
+  const BARAN_USD_SYP_RATE=15657;
+  const toSyp=(usd)=>Math.round(Number(usd)*BARAN_USD_SYP_RATE);
   function telecomPrice(p){
-    const value=Number(p?.supplier_cost_usd)*15657;
-    return Number.isFinite(value)?Math.round(value).toLocaleString("en-US")+" ل.س":"—";
+    const value=toSyp(p?.supplier_cost_usd);
+    return Number.isFinite(value)?value.toLocaleString("en-US")+" ل.س":"—";
   }
   function showTelecomPurchase(p){
     const modal=ensureTelecomModal(),details=$("baranTelecomDetails"),purchase=$("baranTelecomPurchase");
@@ -319,7 +321,7 @@
       host.replaceChildren();
       const head=el("div","baran-ia-heading"),copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),el("h3","","باقات سيريتل وMTN"),
-        el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. الصور وحقول الشحن من API حمص كارد · المعاينة فقط."));
+        el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. التكلفة المباشرة من API دون أرباح · الصور وحقول الشحن من API حمص كارد · المعاينة فقط."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
       ["سيريتل","MTN"].forEach(network=>{
