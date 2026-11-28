@@ -256,6 +256,13 @@
   let telecomModal=null,activeTelecomProduct=null;
   const telecomParams=(p)=>Array.isArray(p?.params)?p.params.filter(x=>typeof x==="string"&&x.trim()).slice(0,8):[];
   const telecomImage=(p)=>safeImage(p?.image);
+  const telecomBrandName=(network)=>network==="MTN"?"MTN":"سيريتل";
+  function telecomBrandArtwork(network,compact=false){
+    const art=el("div",compact?"baran-telecom-brand-art is-compact":"baran-telecom-brand-art");
+    art.setAttribute("role","img");art.setAttribute("aria-label",telecomBrandName(network));
+    art.append(el("span","baran-telecom-brand-word",telecomBrandName(network)),el("small","baran-telecom-brand-caption","BARAN GAME"));
+    return art;
+  }
   function ensureTelecomModal(){
     if(telecomModal)return telecomModal;
     const overlay=el("div","baran-telecom-overlay");overlay.hidden=true;
@@ -314,7 +321,7 @@
     const modal=ensureTelecomModal(),details=$("baranTelecomDetails"),purchase=$("baranTelecomPurchase");
     activeTelecomProduct=p;purchase.hidden=true;details.hidden=false;details.replaceChildren();$("baranTelecomModalTitle").textContent="تفاصيل الباقة";
     const imageUrl=telecomImage(p);
-    if(imageUrl){const frame=el("div","baran-telecom-detail-art"),img=el("img");img.src=imageUrl;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>frame.remove();frame.append(img);details.append(frame);}
+    if(imageUrl){const frame=el("div","baran-telecom-detail-art"),img=el("img");img.src=imageUrl;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{frame.replaceChildren(telecomBrandArtwork(p.network));};frame.append(img);details.append(frame);}else details.append(telecomBrandArtwork(p.network));
     details.append(el("h4","",p.name),el("p","baran-telecom-network-label",p.network==="MTN"?"شبكة MTN سوريا":"شبكة سيريتل"));
     const price=el("div","baran-telecom-detail-price");price.append(el("span","","سعر الباقة"),el("strong","",telecomPrice(p)));details.append(price);
     const params=telecomParams(p),requirements=el("div","baran-telecom-info-block");requirements.append(el("h5","","البيانات المطلوبة للشحن"));
@@ -340,17 +347,14 @@
       const chooser=el("div","baran-telecom-network-choices");
       const packages=el("div","baran-telecom-network-packages");packages.hidden=true;
       const back=el("button","baran-telecom-network-back","← العودة لشركات الاتصالات");back.type="button";back.hidden=true;
-      const availableImages=rows.filter(p=>!!telecomImage(p)).length;
-      const imageNote=el("p","baran-telecom-image-note",availableImages
-        ? "الصور المتوفرة: "+availableImages+" من "+rows.length+" باقة"
-        : "لا تتوفر صور لهذه الباقات حالياً.");
+      const imageNote=el("p","baran-telecom-image-note","جميع الباقات معروضة للمعاينة فقط، وحالة الشحن: غير متاح حالياً.");
       host.append(chooser,imageNote,back,packages);
       const networks=[{key:"سيريتل",label:"سيريتل",sub:"باقات وخدمات سيريتل"},{key:"MTN",label:"MTN سوريا",sub:"باقات وخدمات MTN"}];
       networks.forEach(network=>{
         const group=rows.filter(p=>p.network===network.key);
         if(!group.length)return;
         const card=el("button","baran-telecom-network-card");
-        card.type="button";card.append(el("span","baran-telecom-network-symbol",network.key==="MTN"?"MTN":"S"),
+        card.type="button";card.append(telecomBrandArtwork(network.key,true),
           el("strong","",network.label),el("small","",network.sub),el("span","baran-telecom-network-count",group.length+" باقة"));
         card.addEventListener("click",()=>{
           chooser.hidden=true;imageNote.hidden=true;packages.hidden=false;back.hidden=false;
@@ -358,11 +362,11 @@
           const grid=el("div","baran-ia-grid");
           group.forEach(p=>{
             const card=el("article","baran-ia-card baran-telecom-cost-card"),art=el("div","baran-ia-art baran-telecom-card-art"),image=telecomImage(p);
-            if(image){const img=el("img");img.src=image;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{img.remove();art.append(el("span","baran-ia-placeholder","الصورة غير متاحة"));};art.append(img);}
-            else art.append(el("span","baran-ia-placeholder","الصورة غير متاحة"));
+            if(image){const img=el("img");img.src=image;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{art.replaceChildren(telecomBrandArtwork(p.network));};art.append(img);}
+            else art.append(telecomBrandArtwork(p.network));
             const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-            body.append(price,el("span","baran-telecom-status","متاحة"));
+            body.append(price,el("span","baran-telecom-status is-unavailable","غير متاح حالياً"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
             card.append(art,body,details);grid.append(card);
           });
