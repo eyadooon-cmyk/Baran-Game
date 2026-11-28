@@ -154,3 +154,17 @@ body.baran-ia-modal-open{overflow:hidden}
 .baran-telecom-disabled-buy{border:0;background:#705c7c;color:#ddd;opacity:.55;cursor:not-allowed}
 .baran-telecom-modal-actions .baran-ia-back{margin:0}
 @media(max-width:360px){.baran-telecom-modal{padding:13px}.baran-telecom-modal-actions{grid-template-columns:1fr}}
+
+/* Telecom provider chooser: two distinct network cards before package lists */
+.baran-telecom-network-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.baran-telecom-network-card{min-width:0;min-height:150px;padding:18px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #76558d;border-radius:20px;background:linear-gradient(145deg,#39244b,#17101f);color:#fff;box-shadow:0 12px 28px #0003;cursor:pointer}
+.baran-telecom-network-card:active{transform:scale(.985)}
+.baran-telecom-network-symbol{width:54px;height:54px;display:grid;place-items:center;border:1px solid #b78bd4;border-radius:16px;background:#ffffff12;color:#f0d7ff;font-size:23px;font-weight:1000}
+.baran-telecom-network-card strong{font-size:17px;font-weight:950}
+.baran-telecom-network-card small{color:#cbbbd7;font-size:11px}
+.baran-telecom-network-count{padding:5px 11px;border-radius:999px;background:#ffffff12;color:#e8d6f5;font-size:11px;font-weight:900}
+.baran-telecom-image-note{margin:0;color:#bdb0c8;font-size:11px;line-height:1.7;text-align:center}
+.baran-telecom-network-back{width:100%;min-height:42px;margin:0 0 12px;border:1px solid #76558d;border-radius:12px;background:#ffffff0b;color:#f0d7ff;font-weight:900}
+.baran-telecom-network-packages[hidden],.baran-telecom-network-back[hidden],.baran-telecom-network-choices[hidden],.baran-telecom-image-note[hidden]{display:none!important}
+.baran-telecom-card-art .baran-ia-placeholder{padding:10px;color:#bdb0c8;font-size:12px}
+@media(max-width:360px){.baran-telecom-network-choices{grid-template-columns:1fr}.baran-telecom-network-card{min-height:125px}}
