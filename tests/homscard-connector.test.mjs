@@ -403,3 +403,16 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
   assert.match(purchase, /buy\.disabled=true/);
   assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
 });
+
+ 
+test("Live HomsCard catalog includes fixed game packages and flags unapproved prices without enabling purchase", () => {
+  assert.match(orderGateway, /["quantity", "package"]\.includes\(productType\)/);
+  assert.match(orderGateway, /product_type: productType/);
+  assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| productType === "package"/);
+  assert.match(orderGateway, /باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب/);
+  assert.match(orderGateway, /included_fixed_package_count/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(instantAppsUi, /باقة ثابتة حسب بيانات HomsCard/);
+  assert.match(instantAppsUi, /سعر البيع قيد المراجعة/);
+});
