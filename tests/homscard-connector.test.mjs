@@ -301,28 +301,30 @@ test("HomsCard quantity shortcuts are derived from each product limits and are n
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
 });
 
-test("HomsCard telecom catalog exposes raw supplier cost only and remains read-only", () => {
-  assert.match(orderGateway, /body\?\.action === "homscard_telecom_catalog"/);
+test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
+  assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
+  assert.match(orderGateway, /payload\?\.status !== "OK"/);
+  assert.match(orderGateway, /item\?\.available !== true/);
+  assert.match(orderGateway, /item\?\.product_type !== "package"/);
   assert.match(orderGateway, /supplier_cost_usd: cost/);
-  assert.match(orderGateway, /can_purchase: false, can_create_order: false, charged: false/);
-  assert.match(orderGateway, /supplier_cost_only_no_markup/);
+  assert.match(orderGateway, /source: "homscard_live_api"/);
+  assert.match(orderGateway, /mode: "live_read_only_supplier_cost_catalog"/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
+  assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf("// Fixed HomsCard products")), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
-  assert.match(instantAppsUi, /تكلفة حمص كارد/);
-  assert.match(instantAppsUi, /بدون أرباح أو تحويل عملة/);
-  const telecomUi = instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection"));
-  assert.doesNotMatch(telecomUi, /createOrder|baranIaPurchase|homscard_variable_create_order/);
+  assert.match(instantAppsUi, /تحديث مباشر/);
+  assert.match(instantAppsUi, /التكلفة المباشرة من API دون أرباح/);
+  assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /createOrder|baranIaPurchase|homscard_variable_create_order/);
 });
 
-
-test("HomsCard telecom catalog adopts API account cost, excludes unavailable packages, and flags page-price differences", () => {
+test("HomsCard telecom prices use API reseller account cost without markup", () => {
   assert.match(orderGateway, /pricing: "api_account_cost_only_no_markup"/);
-  assert.match(orderGateway, /if \(data\.available !== true\) \{\s*excludedUnavailable\+\+;\s*continue;/);
-  assert.match(orderGateway, /cost <= 0/);
-  assert.match(orderGateway, /supplier_cost_usd: cost/);
-  assert.match(orderGateway, /price_review_required: reviewPriceIds\.has\(String\(id\)\)/);
-  for (const id of ["585","594","596","613","615","617","619"]) assert.ok(orderGateway.includes('"'+id+'"'));
-  assert.match(instantAppsUi, /تكلفة API المعتمدة/);
-  assert.match(instantAppsUi, /مراجعة فرق سعر الصفحة/);
-  assert.match(instantAppsUi, /استبعاد الباقات غير المتاحة أو ذات السعر الصفري/);
-  assert.doesNotMatch(instantAppsUi, /غير متاحة حالياً/);
+  assert.match(orderGateway, /Number\(item\?\.price\)/);
+  assert.match(instantAppsUi, /BARAN_USD_SYP_RATE=15657/);
+  assert.match(instantAppsUi, /toSyp\(p\.supplier_cost_usd\)/);
+  assert.match(instantAppsUi, /السعر بالليرة السورية/);
+  assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /price_review_required|supplier_cost_usd.*USD/);
 });
