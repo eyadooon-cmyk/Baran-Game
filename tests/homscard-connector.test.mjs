@@ -309,5 +309,6 @@ test("HomsCard telecom catalog exposes raw supplier cost only and remains read-o
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تكلفة حمص كارد/);
   assert.match(instantAppsUi, /بدون أرباح أو تحويل عملة/);
-  assert.doesNotMatch(instantAppsUi, /baranIaPurchase/);
+  const telecomUi = instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection"));
+  assert.doesNotMatch(telecomUi, /createOrder|baranIaPurchase|homscard_variable_create_order/);
 });
