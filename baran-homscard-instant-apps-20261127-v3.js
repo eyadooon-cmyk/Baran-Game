@@ -172,21 +172,6 @@
   function openReview(){
     showMessage($("baranIaStatus"),"مراجعة السعر للمعاينة فقط؛ تأكيد الطلب معطّل حالياً.",true);
   }
-    const playerId=$("baranIaPlayer").value.trim();
-    if(activeProduct.requires_target&&playerId.length<2){showMessage($("baranIaStatus"),"أدخل معرّف الحساب أولاً.",true);return;}
-    const total=paymentCurrency==="USD"?money(quote.sale_usd)+" $":Number(quote.sale_syp||0).toLocaleString("en-US")+" ل.س جديدة";
-    const unit=paymentCurrency==="USD"?money(Number(quote.sale_usd||0)/Number(quote.quantity||quantity))+" $":(Number(quote.sale_syp||0)/Number(quote.quantity||quantity)).toLocaleString("en-US",{maximumFractionDigits:6})+" ل.س جديدة";
-    const info=$("baranIaReviewInfo");info.replaceChildren();
-    const row=(label,value)=>{const line=el("div","baran-ia-review-row");line.append(el("span","",label),el("strong","",value));info.append(line);};
-    row("المنتج",activeProduct.name||"منتج الشحن");
-    if(activeProduct.requires_target)row("Player ID",playerId);
-    row("الكمية",Number(quote.quantity||quantity).toLocaleString("en-US")+" وحدة");
-    row("سعر الوحدة",unit);
-    row("الرصيد", "يُتحقق منه عند المتابعة");
-    row("الإجمالي",total);
-    $("baranIaForm").hidden=true;$("baranIaReviewPanel").hidden=false;$("baranIaTitle").textContent="مراجعة الطلب";
-    showMessage($("baranIaStatus"),"راجع تفاصيل الطلب قبل المتابعة. لن يتم خصم الرصيد في مرحلة المعاينة.",false);
-  }
   function closeCheckout(){if(pollTimer)clearTimeout(pollTimer);pollTimer=null;const m=$(ROOT_ID);if(m)m.hidden=true;document.body.classList.remove("baran-ia-modal-open");activeProduct=null;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;}
   function changeQuantity(direction){if(!activeProduct)return;const min=Number(activeProduct.min_quantity)||1;const step=min>=10000?10000:min>=1000?1000:min>=200?100:min;quantity=Math.min(activeProduct.max_quantity,Math.max(activeProduct.min_quantity,quantity+direction*step));quote=null;$("baranIaPurchase").disabled=true;updateQuantityUI();scheduleQuote();}
   function updateQuantityUI(){const input=$("baranIaQuantity");if(input&&activeProduct){input.min=String(activeProduct.min_quantity);input.max=String(activeProduct.max_quantity);input.value=String(quantity);}}
