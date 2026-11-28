@@ -312,3 +312,17 @@ test("HomsCard telecom catalog exposes raw supplier cost only and remains read-o
   const telecomUi = instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection"));
   assert.doesNotMatch(telecomUi, /createOrder|baranIaPurchase|homscard_variable_create_order/);
 });
+
+
+test("HomsCard telecom catalog adopts API account cost, excludes unavailable packages, and flags page-price differences", () => {
+  assert.match(orderGateway, /pricing: "api_account_cost_only_no_markup"/);
+  assert.match(orderGateway, /if \(data\.available !== true\) \{\s*excludedUnavailable\+\+;\s*continue;/);
+  assert.match(orderGateway, /cost <= 0/);
+  assert.match(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(orderGateway, /price_review_required: reviewPriceIds\.has\(String\(id\)\)/);
+  for (const id of ["585","594","596","613","615","617","619"]) assert.ok(orderGateway.includes('"'+id+'"'));
+  assert.match(instantAppsUi, /تكلفة API المعتمدة/);
+  assert.match(instantAppsUi, /مراجعة فرق سعر الصفحة/);
+  assert.match(instantAppsUi, /استبعاد الباقات غير المتاحة أو ذات السعر الصفري/);
+  assert.doesNotMatch(instantAppsUi, /غير متاحة حالياً/);
+});

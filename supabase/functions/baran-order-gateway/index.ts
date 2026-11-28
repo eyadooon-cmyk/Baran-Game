@@ -171,6 +171,10 @@ Deno.serve(async (req: Request) => {
       const latest = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latest.has(String(row.product_id))) latest.set(String(row.product_id), row);
       const products = [];
+      let excludedUnavailable = 0;
+      // Page-vs-API review list from the completed 42-page telecom audit.
+      // API account cost remains the sole displayed/approved cost for every listed package.
+      const reviewPriceIds = new Set(["585", "594", "596", "613", "615", "617", "619"]);
       for (const [id, row] of latest) {
         const data = row?.product_data ?? {};
         const sourceCategory = String(data.category || "").trim();
@@ -178,16 +182,23 @@ Deno.serve(async (req: Request) => {
         const network = /سيرياتيل|syriatel/i.test(normalized) ? "سيريتل"
           : /أم\s*تي\s*ان|mtn/i.test(normalized) ? "MTN" : "";
         const cost = Number(data.price);
-        if (!network || data.product_type !== "package" ||
-            !Number.isFinite(cost) || cost < 0) continue;
+        if (!network || data.product_type !== "package") continue;
+        if (data.available !== true || !Number.isFinite(cost) || cost <= 0) {
+          excludedUnavailable++;
+          continue;
+        }
         products.push({
           product_id: String(id),
           name: String(row.product_name || data.name || network + " رصيد").trim().slice(0, 100),
           network,
           supplier_cost_usd: cost,
-          available: data.available === true && cost > 0,
+          available: true,
           audit_status: String(row.page_status || "not_checked"),
           supplier_category: sourceCategory,
+          price_review_required: reviewPriceIds.has(String(id)),
+          price_review_note: reviewPriceIds.has(String(id))
+            ? "سعر الصفحة أعلى من تكلفة API؛ تم اعتماد تكلفة API فقط ووضع المنتج للمراجعة"
+            : "",
         });
       }
       products.sort((a: any, b: any) =>
@@ -195,11 +206,14 @@ Deno.serve(async (req: Request) => {
         Number(a.supplier_cost_usd) - Number(b.supplier_cost_usd) ||
         a.name.localeCompare(b.name, "ar")
       );
+      const priceReviewCount = products.filter((p: any) => p.price_review_required).length;
       return json({
         success: true, provider: "HomsCard", mode: "read_only_supplier_cost_catalog",
         can_purchase: false, can_create_order: false, charged: false,
-        pricing: "supplier_cost_only_no_markup",
-        note: "الأسعار هي تكلفة المورد كما وردت في كتالوج HomsCard بالدولار؛ لم تُضف أرباح أو تحويل عملة. تفاصيل صفحات المنتجات ما زالت بحاجة إلى تدقيق.",
+        pricing: "api_account_cost_only_no_markup",
+        excluded_unavailable_count: excludedUnavailable,
+        price_review_count: priceReviewCount,
+        note: "المعروض هو سعر API لحساب التاجر فقط، دون أرباح أو تحويل عملة. تم استبعاد المنتجات غير المتاحة أو ذات السعر الصفري. المنتجات المعلّمة تحتاج مراجعة فرق سعر الصفحة، ولا يؤثر ذلك على اعتماد تكلفة API.",
         products,
       });
     }

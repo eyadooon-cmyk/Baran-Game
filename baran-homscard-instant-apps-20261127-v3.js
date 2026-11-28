@@ -264,11 +264,12 @@
       const copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · HOMSCARD"),
         el("h3","","أسعار سيريتل وMTN من حمص كارد"),
-        el("p","","تكلفة المورد فقط — بدون أرباح أو تحويل عملة. المعاينة لا تسمح بالشراء أو الشحن."));
-      head.append(copy,el("span","baran-ia-count",rows.length+" باقة"));
+        el("p","","تكلفة API لحساب التاجر فقط — بدون أرباح أو تحويل عملة. الشراء والشحن مغلقان."));
+      head.append(copy,el("span","baran-ia-count",rows.length+" باقة متاحة"));
       host.append(head);
-      host.append(el("div","baran-ia-empty","تنبيه: الأسعار مأخوذة من قائمة المورد. صفحات تفاصيل الباقات لم تُدقّق بعد؛ لذلك الشراء والشحن مغلقان."));
-      if(!rows.length){host.append(el("div","baran-ia-empty","لم تظهر باقات اتصالات في آخر نسخة من كتالوج المورد."));return;}
+      host.append(el("div","baran-ia-empty","تم اعتماد تكلفة API واستبعاد الباقات غير المتاحة أو ذات السعر الصفري. لا يتم عرض سعر صفحة المورد عند اختلافه عن تكلفة حسابنا."));
+      if(Number(data.price_review_count)>0)host.append(el("div","baran-ia-empty",data.price_review_count+" باقات عليها ملاحظة فرق بين سعر الصفحة وسعر API؛ السعر المعتمد والمعروض هو API فقط."));
+      if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً في كتالوج المورد."));return;}
       ["سيريتل","MTN"].forEach(network=>{
         const group=rows.filter(p=>p.network===network);
         if(!group.length)return;
@@ -279,9 +280,9 @@
           const body=el("div","baran-ia-card-body");
           body.append(el("h4","",p.name),el("p","baran-ia-range","معرّف حمص كارد: "+p.product_id));
           const price=el("div","baran-ia-unit");
-          price.append(el("small","","تكلفة حمص كارد"),el("strong","",Number(p.supplier_cost_usd)>0?Number(p.supplier_cost_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" $":"—"));
-          const status=el("span","baran-telecom-status",p.available?"متاحة حسب الكتالوج":"غير متاحة حالياً");
-          status.classList.toggle("is-unavailable",!p.available);
+          price.append(el("small","","تكلفة API المعتمدة"),el("strong","",Number(p.supplier_cost_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" $"));
+          if(p.price_review_required)body.append(el("span","baran-telecom-status is-unavailable","مراجعة فرق سعر الصفحة"));
+          const status=el("span","baran-telecom-status","متاحة حسب API");
           body.append(price,status);card.append(body);grid.append(card);
         });
         host.append(title,grid);
