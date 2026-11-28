@@ -416,3 +416,14 @@ test("Live HomsCard catalog includes fixed game packages and flags unapproved pr
   assert.match(instantAppsUi, /باقة ثابتة حسب بيانات HomsCard/);
   assert.match(instantAppsUi, /سعر البيع قيد المراجعة/);
 });
+
+ 
+test("Live HomsCard catalog includes all audited game and app source categories", () => {
+  for (const category of ["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
+    assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
+  }
+  assert.match(orderGateway, /source_category: rawCategory/);
+  assert.match(instantAppsUi, /gameCategories\.has\(normalized\)/);
+  assert.match(instantAppsUi, /appCategories\.has\(normalized\)/);
+  assert.match(instantAppsUi, /if\(category==="محافظ"\)return normalized==="محافظ"/);
+});
