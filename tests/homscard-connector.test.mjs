@@ -351,3 +351,15 @@ test("HomsCard telecom prices use API reseller account cost without markup", () 
   assert.match(instantAppsUi, /السعر بالليرة السورية/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /price_review_required|supplier_cost_usd.*USD/);
 });
+
+test("Telecom storefront starts with separate Syriatel and MTN provider cards", () => {
+  assert.match(instantAppsUi, /baran-telecom-network-choices/);
+  assert.match(instantAppsUi, /baran-telecom-network-card/);
+  assert.match(instantAppsUi, /باقات وخدمات سيريتل/);
+  assert.match(instantAppsUi, /باقات وخدمات MTN/);
+  assert.match(instantAppsUi, /baran-telecom-network-back/);
+  assert.match(instantAppsUi, /صور المورد المتوفرة/);
+  assert.match(instantAppsUi, /referrerPolicy="no-referrer"/);
+  assert.match(instantAppsCss, /\.baran-telecom-network-choices/);
+  assert.match(instantAppsCss, /\.baran-telecom-network-card/);
+});
