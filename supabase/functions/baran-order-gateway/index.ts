@@ -112,26 +112,32 @@ Deno.serve(async (req: Request) => {
       return json({ error: "إعدادات بوابة الطلبات غير مكتملة على الخادم.", code: "SERVER_CONFIG_MISSING" }, 503);
     }
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
-    if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
-
-    const userClient = createClient(url, anonKey, {
-      global: { headers: { Authorization: "Bearer " + accessToken } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
-    const user = authData?.user;
-    if (authError || !user) return json({ error: "انتهت الجلسة. سجّل الدخول مجدداً." }, 401);
-
     const rawBody = await req.text();
     if (rawBody.length > 8192) return json({ error: "حجم البيانات أكبر من المسموح." }, 413);
     let body: any;
     try { body = JSON.parse(rawBody); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
     const requestPlayerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+    const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog";
+    let user: any = null;
+
+    // Public visitors may read the telecom catalog only. Every other gateway action
+    // still requires a valid authenticated session.
+    if (!isPublicTelecomCatalog) {
+      const authHeader = req.headers.get("Authorization") ?? "";
+      const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+      if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
+
+      const userClient = createClient(url, anonKey, {
+        global: { headers: { Authorization: "Bearer " + accessToken } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: authData, error: authError } = await userClient.auth.getUser(accessToken);
+      user = authData?.user ?? null;
+      if (authError || !user) return json({ error: "انتهت الجلسة. سجّل الدخول مجدداً." }, 401);
+    }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body?.action !== "catalog_report") {
+    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog) {
       const { data: control, error: controlError } = await admin.from("customer_account_controls")
         .select("status,banned_until").eq("user_id", user.id).maybeSingle();
       if (controlError) return json({ error: "تعذر التحقق من حالة حماية الحساب." }, 500);
