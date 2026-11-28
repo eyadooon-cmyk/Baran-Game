@@ -279,7 +279,7 @@
           const body=el("div","baran-ia-card-body");
           body.append(el("h4","",p.name),el("p","baran-ia-range","معرّف حمص كارد: "+p.product_id));
           const price=el("div","baran-ia-unit");
-          price.append(el("small","","تكلفة حمص كارد"),el("strong","",Number(p.supplier_cost_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" $"));
+          price.append(el("small","","تكلفة حمص كارد"),el("strong","",Number(p.supplier_cost_usd)>0?Number(p.supplier_cost_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" $":"—"));
           const status=el("span","baran-telecom-status",p.available?"متاحة حسب الكتالوج":"غير متاحة حالياً");
           status.classList.toggle("is-unavailable",!p.available);
           body.append(price,status);card.append(body);grid.append(card);
