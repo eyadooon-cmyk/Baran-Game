@@ -37,8 +37,8 @@
     host.hidden=category==="ألعاب"&&!visibleProducts.length;
     if(host.hidden)return;
     const head=el("div","baran-ia-heading");
-    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":"منتجات الشحن حسب الكمية";
-      const sectionDescription=category==="محافظ"?"بيانات المحافظ وحدود التحويل وحقول الحساب كما يرسلها HomsCard API.":"كتالوج مباشر من HomsCard؛ الأسعار والتوفر وحدود الكمية حسب بيانات المورد.";
+    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"ألعاب HomsCard":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
+      const sectionDescription=category==="محافظ"?"بيانات المحافظ وحدود التحويل وحقول الحساب كما يرسلها HomsCard API.":category==="ألعاب"?"الألعاب والباقات التي يعرضها مورد HomsCard مباشرة.":category==="جواكر"?"باقات جواكر والكمية المخصصة كما يرسلها المورد.":"تطبيقات الشحن والاشتراكات والخدمات الرقمية من كتالوج HomsCard.";
       const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME · HomsCard API"),el("h3","",sectionTitle),el("p","",sectionDescription));
     head.append(copy,el("span","baran-ia-count",visibleProducts.length+" منتج"));
     host.append(head);
@@ -52,6 +52,7 @@
       else art.append(el("span","baran-ia-placeholder","✦"));
 
       const body=el("div","baran-ia-card-body");
+      body.append(el("small","baran-ia-category",String(p.source_category||p.category||"منتج")));
       body.append(el("h4","",p.name),el("p","baran-ia-range",
         p.product_type==="package"?"باقة ثابتة حسب بيانات HomsCard":
         Number.isSafeInteger(Number(p.min_quantity))&&Number.isSafeInteger(Number(p.max_quantity))&&Number(p.min_quantity)>0
