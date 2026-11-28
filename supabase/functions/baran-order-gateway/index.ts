@@ -387,9 +387,10 @@ Deno.serve(async (req: Request) => {
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value));
-        if (!isSupportedCategory || item?.product_type !== "quantity") continue;
+        const productType = String(item?.product_type ?? "").toLowerCase();
+        if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
         const cost = Number(item?.price);
-        if (item?.available !== true || !Number.isFinite(cost) || cost <= 0) {
+        if (item?.available !== true) {
           excludedUnavailable++;
           continue;
         }
@@ -403,10 +404,10 @@ Deno.serve(async (req: Request) => {
         const fallbackLimits = pageText.match(/الكمية[\s\S]{0,100}?من\s*([0-9,]+)\s*إلى\s*([0-9,]+)/);
         const min = Number(apiLimits.min ?? fallbackLimits?.[1]?.replace(/,/g, ""));
         const max = Number(apiLimits.max ?? fallbackLimits?.[2]?.replace(/,/g, ""));
-        if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 1 || max < min) {
-          excludedMissingLimits++;
-          continue;
-        }
+        const hasQuantityLimits = productType === "quantity" &&
+          Number.isSafeInteger(min) && Number.isSafeInteger(max) && min >= 1 && max >= min;
+        const hasSupplierCost = Number.isFinite(cost) && cost > 0;
+        if (productType === "quantity" && !hasQuantityLimits) excludedMissingLimits++;
 
         const params = Array.isArray(item?.params)
           ? item.params.filter((v: unknown) => typeof v === "string" && v.trim().length > 0).slice(0, 8)
@@ -428,16 +429,20 @@ Deno.serve(async (req: Request) => {
           name: String(item?.name || audit?.product_name || "منتج").trim().slice(0, 120),
           category: category === "جواكر" ? "ألعاب" : rawCategory,
           source_category: category,
-          min_quantity: min,
-          max_quantity: max,
+          product_type: productType,
+          min_quantity: hasQuantityLimits ? min : null,
+          max_quantity: hasQuantityLimits ? max : null,
           image,
           description,
           requires_target: !!targetField,
           target_label: targetField?.label ?? "بيانات الحساب (إن لزمت)",
-          markup_percent: itemMarkup,
-          sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
-          sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
-          supplier_cost_usd: cost,
+          price_review_required: !hasSupplierCost || productType === "package",
+          review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : productType === "package" ? "باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب" : (!hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
+          ...(hasSupplierCost && productType === "quantity" ? {
+            markup_percent: itemMarkup,
+            sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
+            sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
+          } : {}),
           available: true,
           source: "homscard_live_api",
         });
@@ -456,6 +461,8 @@ Deno.serve(async (req: Request) => {
         order_created: false,
         excluded_unavailable_count: excludedUnavailable,
         excluded_missing_limits_count: excludedMissingLimits,
+        included_fixed_package_count: result.filter((item: any) => item.product_type === "package").length,
+        price_review_required_count: result.filter((item: any) => item.price_review_required).length,
       });
     }
 
