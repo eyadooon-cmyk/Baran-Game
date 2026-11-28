@@ -49,8 +49,14 @@
       else art.append(el("span","baran-ia-placeholder","✦"));
 
       const body=el("div","baran-ia-card-body");
-      body.append(el("h4","",p.name),el("p","baran-ia-range","الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")));
-      const price=el("div","baran-ia-unit");price.append(el("small","","سعر الوحدة"),el("strong","",productUnitPrice(p)));
+      body.append(el("h4","",p.name),el("p","baran-ia-range",
+        p.product_type==="package"?"باقة ثابتة حسب بيانات HomsCard":
+        Number.isSafeInteger(Number(p.min_quantity))&&Number.isSafeInteger(Number(p.max_quantity))&&Number(p.min_quantity)>0
+          ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
+          :"حدود الكمية قيد المراجعة"));
+      const price=el("div","baran-ia-unit");
+      price.append(el("small","",p.price_review_required?"حالة السعر":"سعر الوحدة"),
+        el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -143,9 +149,17 @@
     else $("baranIaDetailImage").append(el("span","baran-ia-placeholder","✦"));
     $("baranIaDetailName").textContent=product.name||"المنتج";
     $("baranIaDetailDescription").textContent=product.description||("اشحن "+(product.name||"هذا المنتج")+" بالكمية التي تحتاجها. سيظهر السعر النهائي بعد حساب الكمية وقبل تأكيد الطلب.");
-    $("baranIaDetailPrice").replaceChildren(el("small","","سعر الوحدة الحالي"),el("strong","",productUnitPrice(product)));
-    $("baranIaDetailLimits").textContent="حدود الكمية: "+Number(product.min_quantity).toLocaleString("en-US")+" – "+Number(product.max_quantity).toLocaleString("en-US");
-    $("baranIaDetailTarget").textContent=product.requires_target?"البيانات المطلوبة عند الشراء: "+(product.target_label||"معرّف الحساب"):"لا يتطلب هذا المنتج معرّف حساب إضافياً.";
+    $("baranIaDetailPrice").replaceChildren(
+      el("small","",product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي"),
+      el("strong","",product.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(product)));
+    $("baranIaDetailLimits").textContent=product.product_type==="package"
+      ?"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة."
+      :(Number.isSafeInteger(Number(product.min_quantity))&&Number.isSafeInteger(Number(product.max_quantity))&&Number(product.min_quantity)>0
+        ?"حدود الكمية: "+Number(product.min_quantity).toLocaleString("en-US")+" – "+Number(product.max_quantity).toLocaleString("en-US")
+        :"حدود الكمية غير مكتملة؛ المنتج قيد المراجعة.");
+    $("baranIaDetailTarget").textContent=product.requires_target
+      ?"حقل الحساب الذي أرسله المورد: "+(product.target_label||"بيانات الحساب")
+      :"بيانات الحساب/التسليم غير مؤكدة بعد؛ لا يمكن اعتماد المنتج للشحن.";
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openCheckout(product){
