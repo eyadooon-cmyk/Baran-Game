@@ -22,14 +22,17 @@
   function renderCatalog(host,category){
     if(!host)return;
     host.replaceChildren();
+    const gameCategories=new Set(["mobile legends","نجاة في السقيع","انتقام السلاطين","ببجي تركية","ببجي عرض 🔥","بلياردو","ديلتا delta force","روبلكس","فري فاير","لودو كلوب","يلا لودو"]);
+    const appCategories=new Set(["تطبيقات","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const visibleProducts=products.filter(p=>{
-      const c=String(p.category||"").replace(/^ال/,"");
-      const source=String(p.source_category||"").trim().replace(/^ال/,"");
-      const isJawaker=source==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
-      // Jawaker variable tokens belong inside the Jawaker game card, not the generic games list.
-      if(category==="ألعاب"&&isJawaker)return false;
+      const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
+      const normalized=source.replace(/^ال/,"");
+      const isJawaker=normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
+      if(category==="ألعاب")return gameCategories.has(normalized)&&!isJawaker;
       if(category==="جواكر")return isJawaker;
-      return c.includes(category)||category.includes(c);
+      if(category==="تطبيقات")return appCategories.has(normalized);
+      if(category==="محافظ")return normalized==="محافظ";
+      return false;
     });
     host.hidden=category==="ألعاب"&&!visibleProducts.length;
     if(host.hidden)return;
