@@ -214,7 +214,7 @@ test("HomsCard AI control center is mounted as a separate visible card and runs 
 test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
   assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
-  assert.match(orderGateway, /mode: "live_read_only_fixed_catalog"/);
+  assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
   assert.match(orderGateway, /liveResponse\.payload\?\.data/);
   assert.match(orderGateway, /item\?\.product_type !== "quantity"/);
   assert.match(orderGateway, /item\?\.available !== true/);
@@ -276,27 +276,13 @@ test("HomsCard variable order lifecycle is transactionally gated and idempotent"
   assert.match(variableOrderMigration, /grant execute .* to service_role/);
   assert.match(variableOrderMigration, /HOMSCARD_VAR_/);
 });
-test("HomsCard gateway uses one persisted supplier UUID and never blindly resends uncertain orders", () => {
+test("HomsCard gateway blocks variable order creation in read-only storefront mode", () => {
   assert.match(orderGateway, /homscard_variable_create_order/);
-  assert.match(orderGateway, /homscard_variable_check_order/);
-  assert.match(orderGateway, /order_uuid:supplierUuid/);
-  assert.match(orderGateway, /p_result:"unknown"/);
-  assert.match(orderGateway, /لن نكرر الإرسال أو الاسترداد/);
-  assert.match(orderGateway, /HOMSCARD_API_TOKEN/);
-  assert.match(orderGateway, /X-Signature/);
-});
-test("Variable checkout preserves request UUID on uncertain outcomes and polls pending supplier orders", () => {
-  assert.match(instantAppsUi, /activeRequestId=crypto\.randomUUID\(\)/);
-  assert.match(instantAppsUi, /scheduleStatusPoll/);
-  assert.match(instantAppsUi, /setTimeout\(\(\)=>\{pollCount\+\+;checkOrder\(true\);\},15000\)/);
-  assert.match(instantAppsUi, /orderSubmitted/);
-});
-
-test("Variable checkout invalidates the displayed quote after quantity, player ID, or currency edits", () => {
-  assert.match(instantAppsUi, /player\.addEventListener\("input",\(\)=>\{quote=null;/);
-  assert.match(instantAppsUi, /currency\.addEventListener\("change",\(\)=>\{paymentCurrency=currency\.value;quote=null;/);
-  assert.match(instantAppsUi, /function changeQuantity\(direction\).*quote=null;/);
-  assert.match(instantAppsUi, /orderSubmitted/);
+  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
+  assert.doesNotMatch(orderGateway, /order_uuid:supplierUuid/);
 });
 
 test("HomsCard variable product details remain visible while every purchase control is disabled", () => {
