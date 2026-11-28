@@ -420,10 +420,9 @@ Deno.serve(async (req: Request) => {
         ];
         const targetField = params.length ? { label: String(params[0]).slice(0, 80) } : fieldRules.find(rule => rule.pattern.test(pageText));
         const apiImage = typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : "";
-        const pageImage = Array.isArray(page.images) ? page.images.find((v: unknown) => typeof v === "string" && /^https:\/\//i.test(v)) : "";
-        const image = apiImage || (typeof pageImage === "string" ? pageImage : "");
+        const image = apiImage;
         const itemMarkup = marginBySku.get(id) ?? markup;
-        const description = String(item?.description || page.description || "").trim().slice(0, 1200);
+        const description = String(item?.description || "").trim().slice(0, 1200);
         result.push({
           product_id: id,
           name: String(item?.name || audit?.product_name || "منتج").trim().slice(0, 120),
