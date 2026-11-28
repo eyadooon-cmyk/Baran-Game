@@ -444,7 +444,7 @@ test("Live agreed-games API audit is moved into the visible HomsCard intelligenc
   assert.match(intelligenceUi, /const liveAuditResults=\$\("opsHomsLiveGamesAuditResults"\)/);
   assert.match(intelligenceUi, /liveAudit\.append\(liveTitle,liveIntro,liveAuditButton,liveAuditStatus,liveAuditResults\)/);
   assert.match(intelligenceUi, /wrap\.append\(liveAudit\)/);
-  assert.ok(intelligenceUi.indexOf("wrap.append(liveAudit)") < intelligenceUi.indexOf('const legacy=node("details","hci-legacy-tools")'));
+  assert.ok(intelligenceUi.indexOf("wrap.append(liveAudit)") < intelligenceUi.indexOf("legacy.append(panel)"));
   assert.match(intelligenceUi, /Keep the live agreed-games API audit in the visible workspace/);
 });
 
