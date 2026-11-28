@@ -182,9 +182,8 @@ Deno.serve(async (req: Request) => {
         const network = /سيرياتيل|syriatel/i.test(normalized) ? "سيريتل"
           : /أم\s*تي\s*ان|mtn/i.test(normalized) ? "MTN" : "";
         const cost = Number(data.price);
-        if (!network || data.product_type !== "package" ||
-            !Number.isFinite(cost) || cost <= 0) continue;
-        if (data.available !== true) {
+        if (!network || data.product_type !== "package") continue;
+        if (data.available !== true || !Number.isFinite(cost) || cost <= 0) {
           excludedUnavailable++;
           continue;
         }
