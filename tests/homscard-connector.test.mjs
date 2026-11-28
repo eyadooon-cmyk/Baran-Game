@@ -428,16 +428,16 @@ test("Live HomsCard catalog includes all audited game and app source categories"
   assert.match(instantAppsUi, /if\(category==="محافظ"\)return normalized==="محافظ"/);
 });
 
-test("Live agreed-games audit reads the authenticated HomsCard API and remains read-only", () => {
-  assert.match(adminUi, /HOMSCARD_LIVE_GAME_GROUPS=Object\.freeze\(/);
-  for (const label of ["PUBG التركية","عروض PUBG","PUBG Mobile","Free Fire","Jawaker","Mobile Legends","النجاة في السقيع","انتقام السلاطين","8 Ball Pool","Delta Force","Roblox","Ludo Club","Yalla Ludo"]) assert.ok(adminUi.includes(label));
-  assert.match(adminUi, /sb\.functions\.invoke\("baran-homscard-connector",\{body:\{action:"products",available_only:false\}\}\)/);
-  assert.match(adminUi, /opsHomsLiveGamesAuditButton/);
-  assert.match(adminUi, /وقت الجلب:/);
-  assert.match(adminUi, /لم تُفعّل المنتجات ولم يُنشأ أي طلب/);
-  assert.match(adminUi, /دون حفظ أو طلب أو خصم/);
+test("Live agreed-games audit reads only the 17 exact HomsCard SKUs and remains read-only", () => {
+  const ids = ["78","79","80","81","82","83","95","96","92","93","94","483","865","89","90","91","649"];
+  assert.ok(adminUi.includes("HOMSCARD_AGREED_GAME_GROUPS=Object.freeze("));
+  assert.ok(adminUi.includes('body:{action:"products",available_only:false,products_id:ids}'));
+  assert.ok(adminUi.includes("opsHomsLiveGamesAuditButton"));
+  assert.ok(adminUi.includes("وقت الجلب:"));
+  assert.ok(adminUi.includes("لا شراء ولا شحن ولا خصم رصيد"));
+  assert.ok(adminUi.includes("لا حفظ ولا طلب ولا خصم ولا تغيير أسعار."));
+  for (const id of ids) assert.ok(adminUi.includes('id:"'+id+'"'));
 });
-
 test("Live agreed-games API audit is moved into the visible HomsCard intelligence workspace", () => {
   assert.match(intelligenceUi, /const liveAuditButton=\$\("opsHomsLiveGamesAuditButton"\)/);
   assert.match(intelligenceUi, /const liveAuditStatus=\$\("opsHomsLiveGamesAuditStatus"\)/);
