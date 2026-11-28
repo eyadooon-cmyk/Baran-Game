@@ -324,22 +324,40 @@
         el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. التكلفة المباشرة من API دون أرباح · الصور وحقول الشحن من API حمص كارد · المعاينة فقط."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
-      ["سيريتل","MTN"].forEach(network=>{
-        const group=rows.filter(p=>p.network===network);if(!group.length)return;
-        host.append(el("h4","baran-telecom-network-title",network==="سيريتل"?"سيريتل":"MTN سوريا"));
-        const grid=el("div","baran-ia-grid");
-        group.forEach(p=>{
-          const card=el("article","baran-ia-card baran-telecom-cost-card"),art=el("div","baran-ia-art baran-telecom-card-art"),image=telecomImage(p);
-          if(image){const img=el("img");img.src=image;img.alt=p.name;img.loading="lazy";img.onerror=()=>{img.remove();art.append(el("span","baran-ia-placeholder","✦"));};art.append(img);}
-          else art.append(el("span","baran-ia-placeholder",network==="سيريتل"?"سيريتل":"MTN"));
-          const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
-          const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-          body.append(price,el("span","baran-telecom-status","متاحة"));
-          const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
-          card.append(art,body,details);grid.append(card);
+      const chooser=el("div","baran-telecom-network-choices");
+      const packages=el("div","baran-telecom-network-packages");packages.hidden=true;
+      const back=el("button","baran-telecom-network-back","← العودة لشركات الاتصالات");back.type="button";back.hidden=true;
+      const availableImages=rows.filter(p=>!!telecomImage(p)).length;
+      const imageNote=el("p","baran-telecom-image-note",availableImages
+        ? "صور المورد المتوفرة: "+availableImages+" من "+rows.length+" باقة"
+        : "حمص كارد لم يرسل روابط صور لهذه الباقات في رد API الحالي.");
+      host.append(chooser,imageNote,back,packages);
+      const networks=[{key:"سيريتل",label:"سيريتل",sub:"باقات وخدمات سيريتل"},{key:"MTN",label:"MTN سوريا",sub:"باقات وخدمات MTN"}];
+      networks.forEach(network=>{
+        const group=rows.filter(p=>p.network===network.key);
+        if(!group.length)return;
+        const card=el("button","baran-telecom-network-card");
+        card.type="button";card.append(el("span","baran-telecom-network-symbol",network.key==="MTN"?"MTN":"S"),
+          el("strong","",network.label),el("small","",network.sub),el("span","baran-telecom-network-count",group.length+" باقة"));
+        card.addEventListener("click",()=>{
+          chooser.hidden=true;imageNote.hidden=true;packages.hidden=false;back.hidden=false;
+          packages.replaceChildren(el("h4","baran-telecom-network-title",network.label+" · الباقات"));
+          const grid=el("div","baran-ia-grid");
+          group.forEach(p=>{
+            const card=el("article","baran-ia-card baran-telecom-cost-card"),art=el("div","baran-ia-art baran-telecom-card-art"),image=telecomImage(p);
+            if(image){const img=el("img");img.src=image;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{img.remove();art.append(el("span","baran-ia-placeholder","الصورة غير متاحة"));};art.append(img);}
+            else art.append(el("span","baran-ia-placeholder","الصورة غير متاحة"));
+            const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
+            const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
+            body.append(price,el("span","baran-telecom-status","متاحة"));
+            const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
+            card.append(art,body,details);grid.append(card);
+          });
+          packages.append(grid);
         });
-        host.append(grid);
+        chooser.append(card);
       });
+      back.addEventListener("click",()=>{packages.hidden=true;chooser.hidden=false;imageNote.hidden=false;back.hidden=true;packages.replaceChildren();});
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
   }
   function observeSection(){
