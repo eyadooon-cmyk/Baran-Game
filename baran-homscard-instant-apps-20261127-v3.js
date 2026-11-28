@@ -36,7 +36,7 @@
     const head=el("div","baran-ia-heading");
     const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":"منتجات الشحن حسب الكمية";
       const sectionDescription=category==="محافظ"?"بيانات المحافظ وحدود التحويل وحقول الحساب كما يرسلها HomsCard API.":"كتالوج مباشر من HomsCard؛ الأسعار والتوفر وحدود الكمية حسب بيانات المورد.";
-      const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME · HomsCard API"),el("h3","",sectionTitle),el("p","",sectionDescription));/*,el("h3","","منتجات الشحن حسب الكمية"),el("p","","اختر المنتج، أدخل معرّف الحساب إذا طُلب، وحدد الكمية قبل مراجعة السعر."));
+      const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME · HomsCard API"),el("h3","",sectionTitle),el("p","",sectionDescription));
     head.append(copy,el("span","baran-ia-count",visibleProducts.length+" منتج"));
     host.append(head);
     if(!visibleProducts.length){host.append(el("div","baran-ia-empty","لا توجد منتجات متاحة حالياً ضمن هذا القسم. يرجى المحاولة لاحقاً."));return;}
