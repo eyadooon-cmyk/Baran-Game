@@ -278,6 +278,14 @@
         const grid=el("div","baran-ia-grid");
         group.forEach(p=>{
           const card=el("article","baran-ia-card baran-telecom-cost-card");
+          const brand=el("div","baran-telecom-brand");
+          const logo=el("img","baran-telecom-logo");
+          logo.src=network==="سيريتل"
+            ?"https://commons.wikimedia.org/wiki/Special:FilePath/Logo_wordmark_Syriatel.png"
+            :"https://commons.wikimedia.org/wiki/Special:FilePath/MTN_Logo.png";
+          logo.alt="شعار "+network;logo.loading="lazy";logo.decoding="async";
+          logo.onerror=()=>{logo.remove();brand.append(el("span","baran-telecom-logo-fallback",network==="سيريتل"?"Syriatel":"MTN"));};
+          brand.append(logo);
           const body=el("div","baran-ia-card-body");
           const rawName=String(p.name||"").replace(/\bsyriatel\b|سيريتل|\bMTN\b/ig," ").replace(/[|–—:؛-]/g," ").replace(/\s+/g," ").trim();
           const name=(rawName||"باقة")+" "+network;
@@ -285,10 +293,14 @@
           const price=el("div","baran-ia-unit");
           price.append(el("small","","السعر بالليرة السورية"),el("strong","",formatSyp(toSyp(p.supplier_cost_usd))));
           body.append(price,el("span","baran-telecom-status","متاحة"));
-          card.append(body);grid.append(card);
+          card.append(brand,body);grid.append(card);
         });
         host.append(title,grid);
       });
+      const credits=el("p","baran-telecom-logo-credit","الشعارات من Wikimedia Commons: ");
+      const syriatelCredit=el("a","","Syriatel");syriatelCredit.href="https://commons.wikimedia.org/wiki/File:Logo_wordmark_Syriatel.png";syriatelCredit.target="_blank";syriatelCredit.rel="noopener noreferrer";
+      const mtnCredit=el("a","","MTN");mtnCredit.href="https://commons.wikimedia.org/wiki/File:MTN_Logo.png";mtnCredit.target="_blank";mtnCredit.rel="noopener noreferrer";
+      credits.append(syriatelCredit,document.createTextNode(" · "),mtnCredit);host.append(credits);
     }catch(error){
       host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));
     }
