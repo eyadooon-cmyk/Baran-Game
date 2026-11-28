@@ -370,6 +370,16 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
 });
 
 
+test("Telecom packages and provider cards render actual Syriatel and MTN logo image assets", () => {
+  assert.match(instantAppsUi, /TELECOM_NETWORK_LOGOS/);
+  assert.match(instantAppsUi, /Special:FilePath\/Logo_wordmark_Syriatel\.png/);
+  assert.match(instantAppsUi, /Special:FilePath\/MTN_Logo\.svg/);
+  assert.match(instantAppsUi, /function telecomNetworkLogo\(network\)/);
+  assert.match(instantAppsUi, /if\(image\)card\.append\(telecomNetworkLogo\(p\.network\)\)/);
+  assert.match(instantAppsCss, /\.baran-telecom-network-packages \.baran-ia-grid/);
+  assert.match(instantAppsCss, /\.baran-telecom-logo/);
+  assert.match(instantAppsCss, /@media\(max-width:760px\)/);
+});
 test("Every Syriatel and MTN telecom package requires a Syrian phone number independently of HomsCard params", () => {
   const purchaseStart = instantAppsUi.indexOf("function showTelecomPurchase(p)");
   const purchaseEnd = instantAppsUi.indexOf("function openTelecomDetails(p)", purchaseStart);
