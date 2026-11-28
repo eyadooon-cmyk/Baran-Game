@@ -236,14 +236,16 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
-test("shared HomsCard variable-quantity cards mount only in games, apps and telecom, not digital wallets", () => {
+test("shared HomsCard variable-quantity cards mount only in games and apps; telecom uses its separate live fixed-package catalog", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
-  assert.match(instantAppsUi, /\["telecomStore","اتصالات"\]/);
+  assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
   assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.match(instantAppsUi, /baran-variable-products/);
   assert.match(instantAppsUi, /min_quantity/);
   assert.match(instantAppsUi, /max_quantity/);
+  assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
+  assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });
 test("mobile-first HomsCard app storefront assets are mounted", () => {
   assert.match(indexHtml, /baran-homscard-instant-apps(?:-[\w-]+)?\.css/);
