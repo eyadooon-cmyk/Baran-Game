@@ -1663,6 +1663,13 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 @media(min-width:650px){.home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}.home-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.home-category-card img{height:130px}}
 </style>
 
+<style id="baran-game-package-details-modal">
+.game-checkout[hidden]{display:none!important}
+.baran-game-checkout-backdrop{position:fixed;inset:0;z-index:89;background:rgba(5,3,9,.82);backdrop-filter:blur(5px)}
+.game-checkout.game-checkout-modal{position:fixed;z-index:90;top:50%;left:50%;transform:translate(-50%,-50%);width:min(560px,calc(100vw - 28px));max-height:min(84vh,760px);overflow-y:auto;margin:0;padding:20px;border:1px solid #a77bc4;box-shadow:0 24px 80px #000b}
+.game-checkout-close{position:sticky;top:0;float:left;width:38px;height:38px;margin:-7px -7px 4px 0;padding:0;border:1px solid #76518f;border-radius:10px;font-size:25px;line-height:1}
+body.baran-game-checkout-open{overflow:hidden}
+</style>
 <style id="baran-game-order-preview-style">
 .game-store-page .game-catalog{margin-top:14px}
 .game-package-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -2647,7 +2654,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <button class="secondary baran-back-button" type="button" onclick="showSection('automaticGames',null)">← العودة إلى الألعاب</button>
       <div class="hero"><h2>PUBG MOBILE</h2><p>اختر باقة UC، أدخل معرّف اللاعب، وراجع التفاصيل قبل الانتقال للخطوة التالية.</p></div>
       <div id="pubgProductCatalog" class="deposit-card game-catalog" aria-live="polite"><strong>باقات PUBG MOBILE</strong><p class="small">جاري تحميل الباقات...</p></div>
-      <div class="game-checkout" id="pubgCheckout" aria-live="polite">
+      <div class="game-checkout" id="pubgCheckout" aria-live="polite" hidden>
         <h3>بيانات الشحن</h3><p class="small">1. اختر الباقة أولاً، ثم أدخل Player ID الظاهر داخل اللعبة.</p>
         <label for="pubgPlayerId">Player ID</label><input id="pubgPlayerId" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="أدخل معرّف اللاعب" dir="ltr">
         <div class="game-selection-summary" id="pubgSelectionSummary">لم يتم اختيار باقة بعد.</div>
@@ -2660,7 +2667,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <button class="secondary baran-back-button" type="button" onclick="showSection('automaticGames',null)">← العودة إلى الألعاب</button>
       <div class="hero"><h2>FREE FIRE</h2><p>اختر باقة الجواهر أو العضوية، أدخل معرّف اللاعب، وراجع التفاصيل قبل الانتقال للخطوة التالية.</p></div>
       <div id="freeFireProductCatalog" class="deposit-card game-catalog" aria-live="polite"><strong>باقات جواهر Free Fire</strong><p class="small">جاري تحميل الباقات...</p></div>
-      <div class="game-checkout" id="freeFireCheckout" aria-live="polite">
+      <div class="game-checkout" id="freeFireCheckout" aria-live="polite" hidden>
         <h3>بيانات الشحن</h3><p class="small">1. اختر الباقة أولاً، ثم أدخل Player ID الظاهر داخل اللعبة.</p>
         <label for="freeFirePlayerId">Player ID</label><input id="freeFirePlayerId" type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="أدخل معرّف اللاعب" dir="ltr">
         <div class="game-selection-summary" id="freeFireSelectionSummary">لم يتم اختيار باقة بعد.</div>
@@ -7898,15 +7905,39 @@ function baranMoneyText(product){
   if(Number.isFinite(syp)&&syp>0)parts.push(Math.round(syp).toLocaleString("en-US")+" ل.س جديدة");
   return parts.length?parts.join(" · "):"السعر قيد التجهيز";
 }
+function baranCloseGameCheckout(){
+  const checkout=document.querySelector(".game-checkout.game-checkout-modal");
+  document.getElementById("baranGameCheckoutBackdrop")?.remove();
+  if(checkout){checkout.classList.remove("game-checkout-modal");checkout.hidden=true;}
+  document.body.classList.remove("baran-game-checkout-open");
+}
+function baranOpenGameCheckout(game,product){
+  const checkout=document.getElementById(game==="PUBG"?"pubgCheckout":"freeFireCheckout");
+  if(!checkout)return;
+  baranCloseGameCheckout();
+  const backdrop=document.createElement("div");
+  backdrop.id="baranGameCheckoutBackdrop";backdrop.className="baran-game-checkout-backdrop";
+  backdrop.addEventListener("click",baranCloseGameCheckout);document.body.append(backdrop);
+  let close=checkout.querySelector(".game-checkout-close");
+  if(!close){
+    close=document.createElement("button");close.type="button";close.className="game-checkout-close secondary";
+    close.textContent="×";close.setAttribute("aria-label","إغلاق تفاصيل الباقة");
+    close.addEventListener("click",baranCloseGameCheckout);checkout.insertBefore(close,checkout.firstChild);
+  }
+  checkout.hidden=false;checkout.classList.add("game-checkout-modal");
+  document.body.classList.add("baran-game-checkout-open");
+  const summary=document.getElementById(game==="PUBG"?"pubgSelectionSummary":"freeFireSelectionSummary");
+  const player=document.getElementById(game==="PUBG"?"pubgPlayerId":"freeFirePlayerId");
+  const update=()=>baranRenderUnifiedSelection(summary,product,baranMoneyText(product),"معرّف اللاعب: "+(player?.value.trim()||"بانتظار الإدخال"));
+  if(player&&!player.dataset.gameSummaryBound){player.addEventListener("input",()=>{if(baranGameSelections[game])update();});player.dataset.gameSummaryBound="1";}
+  update();
+}
 function baranSelectGamePackage(game,product){
   if(!baranHasApprovedGamePrice(product))return;
   baranGameSelections[game]=product;
-  const summary=document.getElementById(game==="PUBG"?"pubgSelectionSummary":"freeFireSelectionSummary");
-  if(!summary)return;
-  const playerId=document.getElementById(game==="PUBG"?"pubgPlayerId":"freeFirePlayerId")?.value.trim()||"بانتظار الإدخال";
-  baranRenderUnifiedSelection(summary,product,baranMoneyText(product),"معرّف اللاعب: "+playerId);
   const grid=document.querySelector('[data-game-package-grid="'+game+'"]');
   if(grid)grid.querySelectorAll("button[data-product-code]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.productCode===product.product_code)));
+  baranOpenGameCheckout(game,product);
 }
 function baranUpdateGameSummary(game){
   const product=baranGameSelections[game];
