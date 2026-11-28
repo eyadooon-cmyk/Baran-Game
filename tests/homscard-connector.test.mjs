@@ -443,5 +443,5 @@ test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
-  assert.match(indexHtml, /admin-operations\.js\?v=20261128-live-games-api-audit-v1/);
+  assert.match(indexHtml, /admin-operations\.js\?v=20261128-live-games-api-audit-v2/);
 });
