@@ -266,8 +266,8 @@
       const copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),
         el("h3","","باقات سيريتل وMTN"),
-        el("p","","الأسعار بالليرة السورية حسب سعر صرف BARAN المعتمد، دون إضافة أرباح. الخدمة للمعاينة حالياً."));
-      head.append(copy,el("span","baran-ia-count",rows.length+" باقة متاحة"));
+        el("p","","الأسعار بالليرة السورية حسب سعر صرف BARAN المعتمد، دون إضافة أرباح. التكلفة المباشرة من API دون أرباح · المعاينة فقط."));
+      head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));
       host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
       const formatSyp=(value)=>Number(value).toLocaleString("en-US")+" ل.س";
@@ -279,7 +279,8 @@
         group.forEach(p=>{
           const card=el("article","baran-ia-card baran-telecom-cost-card");
           const body=el("div","baran-ia-card-body");
-          const name=String(p.name||"").replace(/\bsyriatel\b/ig,"سيريتل").replace(/\bMTN\s*/ig,"MTN ").replace(/\s+/g," ").trim();
+          const rawName=String(p.name||"").replace(/\bsyriatel\b/ig,"سيريتل").replace(/\bMTN\s*/ig,"MTN ").replace(/\s+/g," ").trim();
+          const name=rawName.replace(/^سيريتل\s*[-:]?\s*/i,"").replace(/^MTN\s*[-:]?\s*/i,"").trim() || (network+" — باقة");
           body.append(el("h4","",name||network+" — باقة"));
           const price=el("div","baran-ia-unit");
           price.append(el("small","","السعر بالليرة السورية"),el("strong","",formatSyp(toSyp(p.supplier_cost_usd))));
