@@ -437,3 +437,11 @@ test("Live agreed-games audit reads the authenticated HomsCard API and remains r
   assert.match(adminUi, /لم تُفعّل المنتجات ولم يُنشأ أي طلب/);
   assert.match(adminUi, /دون حفظ أو طلب أو خصم/);
 });
+
+test("Live audit button is available before loading the full catalog", () => {
+  assert.match(indexHtml, /opsHomsLiveGamesAuditButton/);
+  assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
+  assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
+  assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
+  assert.match(indexHtml, /admin-operations\.js\?v=20261128-live-games-api-audit-v1/);
+});
