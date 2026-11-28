@@ -279,9 +279,9 @@
         group.forEach(p=>{
           const card=el("article","baran-ia-card baran-telecom-cost-card");
           const body=el("div","baran-ia-card-body");
-          const rawName=String(p.name||"").replace(/\bsyriatel\b/ig,"سيريتل").replace(/\bMTN\s*/ig,"MTN ").replace(/\s+/g," ").trim();
-          const name=rawName.replace(/^سيريتل\s*[-:]?\s*/i,"").replace(/^MTN\s*[-:]?\s*/i,"").trim() || (network+" — باقة");
-          body.append(el("h4","",name||network+" — باقة"));
+          const rawName=String(p.name||"").replace(/\bsyriatel\b|سيريتل|\bMTN\b/ig," ").replace(/[|–—:؛-]/g," ").replace(/\s+/g," ").trim();
+          const name=(rawName||"باقة")+" "+network;
+          body.append(el("h4","",name));
           const price=el("div","baran-ia-unit");
           price.append(el("small","","السعر بالليرة السورية"),el("strong","",formatSyp(toSyp(p.supplier_cost_usd))));
           body.append(price,el("span","baran-telecom-status","متاحة"));
