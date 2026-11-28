@@ -162,58 +162,78 @@ Deno.serve(async (req: Request) => {
     }
 
 
-    // Read-only HomsCard telecom catalog: supplier cost only, no markup or checkout.
+    // Live, read-only HomsCard telecom catalog. Prices come from /products.php
+    // after the reseller account discount; never use the stored page-audit price.
     if (body?.action === "homscard_telecom_catalog") {
-      const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
-        .select("product_id,product_name,product_data,page_status,updated_at")
-        .order("updated_at", { ascending: false }).limit(1000);
-      if (auditError) return json({ success: false, error: "تعذر تحميل كتالوج اتصالات HomsCard." }, 503);
-      const latest = new Map<string, any>();
-      for (const row of auditRows ?? []) if (!latest.has(String(row.product_id))) latest.set(String(row.product_id), row);
+      let supplierResponse: { http_status: number; payload: any };
+      try {
+        supplierResponse = await homscardRequest("/products.php?available=1", "GET");
+      } catch (error) {
+        console.error("HOMSCARD_TELECOM_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر الاتصال بكتالوج HomsCard المباشر. لم نعرض أسعاراً قديمة." }, 503);
+      }
+      const payload = supplierResponse.payload;
+      if (supplierResponse.http_status !== 200 || payload?.status !== "OK" || !Array.isArray(payload?.data)) {
+        console.error("HOMSCARD_TELECOM_LIVE_CATALOG_BAD_RESPONSE", {
+          http_status: supplierResponse.http_status,
+          supplier_status: payload?.status ?? null,
+          supplier_error_code: payload?.error?.code ?? null,
+        });
+        return json({ success: false, error: "لم يصل رد صالح من كتالوج HomsCard المباشر. لم نعرض بيانات مخزنة." }, 503);
+      }
+
       const products = [];
       let excludedUnavailable = 0;
-      // Page-vs-API review list from the completed 42-page telecom audit.
-      // API account cost remains the sole displayed/approved cost for every listed package.
-      const reviewPriceIds = new Set(["585", "594", "596", "613", "615", "617", "619"]);
-      for (const [id, row] of latest) {
-        const data = row?.product_data ?? {};
-        const sourceCategory = String(data.category || "").trim();
-        const normalized = sourceCategory.replace(/\s+/g, " ").toLowerCase();
-        const network = /سيرياتيل|syriatel/i.test(normalized) ? "سيريتل"
-          : /أم\s*تي\s*ان|mtn/i.test(normalized) ? "MTN" : "";
-        const cost = Number(data.price);
-        if (!network || data.product_type !== "package") continue;
-        if (data.available !== true || !Number.isFinite(cost) || cost <= 0) {
+      let excludedUnmatched = 0;
+      for (const item of payload.data) {
+        const id = String(item?.id ?? "").trim();
+        const name = String(item?.name ?? "").trim().slice(0, 120);
+        const category = String(item?.category ?? "").trim();
+        const networkText = category + " " + name;
+        const network = /سيريتل|سيرياتيل|syriatel/i.test(networkText) ? "سيريتل"
+          : /(?:أم\s*تي\s*ان|ام\s*تي\s*ان|MTN)/i.test(networkText) ? "MTN" : "";
+        if (!network) {
+          if (/اتصالات|telecom|mobile\s*credit/i.test(category)) excludedUnmatched++;
+          continue;
+        }
+        if (item?.product_type !== "package") continue;
+        const cost = Number(item?.price);
+        if (item?.available !== true || !Number.isFinite(cost) || cost <= 0) {
           excludedUnavailable++;
           continue;
         }
+        if (!/^\d{1,10}$/.test(id) || !name) {
+          excludedUnmatched++;
+          continue;
+        }
         products.push({
-          product_id: String(id),
-          name: String(row.product_name || data.name || network + " رصيد").trim().slice(0, 100),
+          product_id: id,
+          name,
           network,
           supplier_cost_usd: cost,
           available: true,
-          audit_status: String(row.page_status || "not_checked"),
-          supplier_category: sourceCategory,
-          price_review_required: reviewPriceIds.has(String(id)),
-          price_review_note: reviewPriceIds.has(String(id))
-            ? "سعر الصفحة أعلى من تكلفة API؛ تم اعتماد تكلفة API فقط ووضع المنتج للمراجعة"
-            : "",
+          source: "homscard_live_api",
         });
       }
+
       products.sort((a: any, b: any) =>
         a.network.localeCompare(b.network, "ar") ||
         Number(a.supplier_cost_usd) - Number(b.supplier_cost_usd) ||
         a.name.localeCompare(b.name, "ar")
       );
-      const priceReviewCount = products.filter((p: any) => p.price_review_required).length;
       return json({
-        success: true, provider: "HomsCard", mode: "read_only_supplier_cost_catalog",
-        can_purchase: false, can_create_order: false, charged: false,
+        success: true,
+        provider: "BARAN GAME",
+        source: "HomsCard live reseller API",
+        mode: "live_read_only_supplier_cost_catalog",
+        fetched_at: new Date().toISOString(),
+        can_purchase: false,
+        can_create_order: false,
+        charged: false,
+        order_created: false,
         pricing: "api_account_cost_only_no_markup",
         excluded_unavailable_count: excludedUnavailable,
-        price_review_count: priceReviewCount,
-        note: "المعروض هو سعر API لحساب التاجر فقط، دون أرباح أو تحويل عملة. تم استبعاد المنتجات غير المتاحة أو ذات السعر الصفري. المنتجات المعلّمة تحتاج مراجعة فرق سعر الصفحة، ولا يؤثر ذلك على اعتماد تكلفة API.",
+        excluded_unmatched_count: excludedUnmatched,
         products,
       });
     }
