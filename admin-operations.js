@@ -1703,6 +1703,7 @@ function homscardRenderSupplierSnapshot(state=homscardSupplierSnapshotRead()){
   set("homscardDiscountValue",state.discount!==undefined&&state.discount!==null?opsText(state.discount)+"%":"لم يتم الفحص");
   set("homscardProfileCheckedAt",date(state.profileCheckedAt));
   set("homscardCatalogSyncedAt",date(state.catalogSyncedAt));
+  set("homscardConnectionDetail",state.connectionStatus==="error"?"سبب آخر فشل: "+opsText(state.lastError||"غير محدد"):state.connectionStatus==="connected"?"آخر اتصال ناجح مؤكد من واجهة المورد.":"بانتظار أول فحص للحساب أو الكتالوج.");
   const summary=document.getElementById("homscardCatalogHealthSummary");
   if(summary){
     if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){
