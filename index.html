@@ -4183,7 +4183,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script src="./products.js?v=20261129-clean-legacy-catalog-v1"></script>
 <script src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
-<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-dual-currency-v9-live-freefire-catalog-v12-order-fix"></script>
+<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261130-syp-only-v10-live-freefire-catalog-v13-order-fix"></script>
 <script src="./account-security.js"></script>
 <script src="./profile-settings.js?v=20261107-1"></script>
 <script src="./community.js?v=20261117-attachments-gate-1"></script>
@@ -8345,8 +8345,8 @@ function baranRenderJawakerQuantityCalculator(card,product){
       if(error)throw error;
       if(!data?.success||!data?.quote)throw new Error(data?.error||"تعذر حساب السعر.");
       const q=data.quote;
-      const total=selectedCurrency==="USD"?formatMoney(q.sale_usd,2)+" $":formatMoney(Number(q.sale_syp),0)+" ل.س";
-      const unit=selectedCurrency==="USD"?formatMoney(Number(q.sale_usd)/qty,8)+" $":formatMoney(Number(q.sale_syp)/qty,8)+" ل.س";
+      const total=formatMoney(Number(q.sale_syp),2)+" ل.س جديدة";
+      const unit=formatMoney(Number(q.sale_syp)/qty,8)+" ل.س جديدة";
       result.textContent="الكمية: "+Number(q.quantity).toLocaleString("en-US")+" توكن\nسعر الوحدة: "+unit+"\nالإجمالي: "+total;
     }catch(error){if(current===sequence)result.textContent="تعذر تحديث السعر حالياً. حاول مجدداً.";}
   }
@@ -9670,7 +9670,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
 @media(max-width:380px){.baran-extra-game-card>img{height:112px}.baran-extra-game-card .item-content{padding:8px}}
 </style>
 
-<script src="./baran-homscard-fixed-checkout.js?v=20261129-hide-provider-identity-v2"></script>
+<script src="./baran-homscard-fixed-checkout.js?v=20261130-syp-only-v3"></script>
 
 <style id="baran-telecom-extra-compact-20261128">
 /* Telecom package cards: compact on every screen, including narrow phones. */
