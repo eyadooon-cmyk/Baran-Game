@@ -7,6 +7,7 @@ const migration = await readFile(new URL("../supabase/migrations/20261125110000_
 const adminUi = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const intelligenceUi = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+const catalogSyncWorker = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const auditMigration = await readFile(new URL("../supabase/migrations/20261126100000_add_homscard_audit_storage.sql", import.meta.url), "utf8");
 const variableOrderMigration = await readFile(new URL("../supabase/migrations/20261127000100_homscard_variable_order_lifecycle.sql", import.meta.url), "utf8");
 const orderGateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
@@ -200,15 +201,27 @@ test("Supplier directory search does not rebuild or clear the product-link form"
   assert.match(indexHtml, /renderOpsSuppliers\(window\.__baranSuppliersCache\|\|\[\],window\.__baranSupplierLinksCache\|\|\[\],window\.__baranProductsCache\|\|\[\],true\)/);
 });
 
-test("HomsCard AI control center is mounted as a separate visible card and runs a bounded safe workflow", () => {
+test("HomsCard intelligence workspace keeps the bounded safe workflow and searchable catalog change history", () => {
   assert.match(intelligenceUi, /const host=panel\.parentElement;\s*if\(!host\) return;\s*host\.insertBefore\(root,panel\)/);
-  assert.match(intelligenceUi, /تشغيل الفحص الشامل والإصلاح الآمن/);
+  assert.match(intelligenceUi, /سجل تغيّرات الكتالوج/);
+  assert.match(intelligenceUi, /hci-log-controls/);
+  assert.match(intelligenceUi, /action:"status",search:changeLogSearch,event_type:changeLogType/);
   assert.match(intelligenceUi, /products_id:ids/);
   assert.match(intelligenceUi, /action:"get_latest_audit"/);
   assert.match(intelligenceUi, /action:"save_audit_batch"/);
   assert.match(intelligenceUi, /const ids=\["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"\]/);
   assert.match(intelligenceUi, /targets=working\.filter\(r=>r\.page_status!=="success"\)/);
-  assert.match(intelligenceUi, /لا شراء ولا شحن ولا تعديل أسعار بيع أو أرصدة أو طلبات/);
+  assert.match(intelligenceUi, /معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد/);
+});
+
+test("HomsCard catalog history search is administrator-only, filtered, and paginated", () => {
+  assert.match(catalogSyncWorker, /admin_is_user/);
+  assert.match(catalogSyncWorker, /action === "status"/);
+  assert.match(catalogSyncWorker, /eventsQuery\.eq\("event_type", eventType\)/);
+  assert.match(catalogSyncWorker, /eventsQuery\.or\("product_id\.ilike/);
+  assert.match(catalogSyncWorker, /\.range\(offset, offset \+ limit - 1\)/);
+  assert.match(catalogSyncWorker, /events_count/);
+  assert.match(catalogSyncWorker, /schedule: "\*\/30 \* \* \* \*"/);
 });
 
 test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
