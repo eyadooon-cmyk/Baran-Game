@@ -694,7 +694,7 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        if (!/^PUBG_MOBILE_\d+_UC$/.test(code) && !/^FREEFIRE_ROBOT_\d+$/.test(code)) continue;
+        if (!/^PUBG_MOBILE_\d+_UC$/.test(code) && !/^(?:FREEFIRE_ROBOT_\d+|FREEFIRE_ROBOT_MEMBERSHIP_(?:WEEKLY|MONTHLY)|FREEFIRE_MEMBERSHIP_(?:WEEKLY|MONTHLY))$/.test(code)) continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
