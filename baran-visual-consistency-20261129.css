@@ -1,0 +1,80 @@
+/* BARAN GAME — unified customer storefront visual system (2026-11-29)
+   Presentation-only: no catalog, pricing, wallet, order, or supplier behavior changes. */
+#appShell{min-width:0;overflow-x:clip}
+#appShell>main{width:100%;max-width:1440px;min-width:0;margin-inline:auto}
+#appShell>main>section:not(.admin-hub-group){min-width:0;overflow:hidden}
+#appShell .hero{position:relative;overflow:hidden;border:1px solid #76558f!important;border-radius:20px!important;background:radial-gradient(ellipse at 85% 0%,#704b8b55,transparent 48%),linear-gradient(135deg,#30213e,#17111f 76%)!important;box-shadow:0 12px 28px #0005!important}
+#appShell .hero h2{line-height:1.35}
+#appShell .deposit-card,#appShell .baran-service-catalog{min-width:0;border-color:#49375a!important;border-radius:18px!important;background:linear-gradient(145deg,#21182b,#120e18)!important;box-shadow:0 9px 24px #0004}
+#appShell .grid,
+#appShell .baran-auto-category-grid,
+#appShell .baran-auto-games-grid,
+#appShell .game-package-grid,
+#appShell .baran-service-product-grid{min-width:0;align-items:stretch}
+#appShell .item,
+#appShell .product-card,
+#appShell .baran-service-product-polished,
+#appShell .baran-ia-card,
+#appShell .baran-game-package-card{min-width:0;max-width:100%;box-sizing:border-box}
+#appShell .item{height:100%;display:flex;flex-direction:column;align-items:stretch}
+#appShell .item .item-content{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:7px}
+#appShell .item .item-content strong{line-height:1.45;overflow-wrap:anywhere}
+#appShell .item .item-content>span{overflow-wrap:anywhere}
+#appShell .item .item-content .small{margin-top:auto;padding-top:5px}
+#appShell .baran-auto-category-grid .item .baran-auto-category-art{width:100%;height:clamp(112px,25vw,156px)!important;min-height:0!important;flex:0 0 auto;overflow:hidden!important;border-radius:14px!important}
+#appShell .baran-auto-category-grid .item .baran-auto-category-art>img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:cover!important;object-position:center!important}
+#appShell .baran-auto-games-grid>.item>img,
+#appShell #manualGames .grid>.item>img{display:block;width:100%;height:clamp(112px,25vw,158px)!important;min-height:0;max-width:100%;flex:0 0 auto;object-fit:cover!important;object-position:center 35%;background:#21172c}
+#appShell .baran-auto-games-grid>.item>.baran-auto-game-art{height:clamp(112px,25vw,158px)!important;min-height:0;flex:0 0 auto;overflow:hidden}
+#appShell .baran-auto-games-grid>.item>.baran-auto-game-art img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;padding:12px;box-sizing:border-box}
+#appShell .baran-variable-products{min-width:0;width:100%;max-width:100%;overflow:visible}
+#appShell .baran-variable-products .baran-ia-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:stretch!important;gap:10px!important;width:100%;min-width:0}
+#appShell .baran-variable-products .baran-ia-card{display:flex!important;flex-direction:column!important;height:100%;min-width:0;overflow:hidden!important;border-radius:17px!important}
+#appShell .baran-variable-products .baran-ia-art{position:relative!important;display:grid!important;place-items:center!important;width:100%!important;height:clamp(108px,30vw,142px)!important;min-height:0!important;max-height:150px!important;overflow:hidden!important;flex:0 0 auto!important;padding:9px!important;box-sizing:border-box!important;background:radial-gradient(ellipse at 50% 35%,#54376b,#171020 78%)!important}
+#appShell .baran-variable-products .baran-ia-art img{position:relative!important;display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important;padding:5px!important;box-sizing:border-box!important;transform:none!important}
+#appShell .baran-variable-products .baran-ia-card:hover .baran-ia-art img{transform:scale(1.025)!important}
+#appShell .baran-variable-products .baran-ia-card-body{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:stretch!important;min-width:0;gap:8px!important;padding:10px!important}
+#appShell .baran-variable-products .baran-ia-card h4{min-height:2.8em;margin:0;line-height:1.5!important;overflow-wrap:anywhere}
+#appShell .baran-variable-products .baran-ia-range{min-height:1.6em;line-height:1.5}
+#appShell .baran-variable-products .baran-ia-unit{min-width:0;margin-top:auto}
+#appShell .baran-variable-products .baran-ia-buy{width:100%;min-height:42px;margin-top:2px}
+#appShell .baran-ia-details{min-width:0;max-width:100%;overflow:hidden}
+#appShell .baran-ia-details .baran-ia-detail-image{max-width:100%;overflow:hidden}
+#appShell .baran-ia-details .baran-ia-detail-image img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important}
+#appShell .baran-service-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#appShell .baran-service-product-polished{display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:17px!important}
+#appShell .baran-service-product-polished .baran-service-brand-visual{display:flex;align-items:center;justify-content:center;min-height:82px;max-height:110px;overflow:hidden}
+#appShell .baran-service-product-polished .baran-service-brand-visual img{width:42px;height:42px;max-width:100%;max-height:100%;object-fit:contain}
+#appShell .baran-game-package-card{display:flex;min-width:0}
+#appShell .baran-game-package-card .game-package-option{min-width:0;overflow:hidden;border-radius:15px!important}
+#appShell .baran-game-package-card .baran-package-art{max-width:100%;overflow:hidden}
+#appShell .baran-telecom-network-packages .baran-ia-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#appShell .baran-telecom-cost-card{min-width:0;overflow:hidden;border-radius:16px!important}
+#appShell .baran-telecom-cost-card .baran-telecom-card-art{height:clamp(90px,23vw,122px)!important;min-height:0;overflow:hidden}
+#appShell .baran-telecom-cost-card .baran-telecom-card-art img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important}
+#appShell .baran-wallet-services{min-width:0;overflow:hidden}
+#appShell .baran-wallet-standard-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#appShell button:focus-visible,#appShell a:focus-visible{outline:2px solid #d8b4f2!important;outline-offset:3px}
+@media(min-width:680px){
+ #appShell .baran-variable-products .baran-ia-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+ #appShell .baran-variable-products .baran-ia-art{height:clamp(124px,17vw,158px)!important;max-height:158px!important}
+ #appShell .baran-service-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #appShell .baran-auto-category-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1080px){
+ #appShell .baran-variable-products .baran-ia-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:15px!important}
+ #appShell .baran-variable-products .baran-ia-art{height:150px!important}
+ #appShell .baran-service-product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@media(max-width:380px){
+ #appShell .baran-variable-products .baran-ia-grid,
+ #appShell .baran-service-product-grid,
+ #appShell .baran-telecom-network-packages .baran-ia-grid{gap:7px!important}
+ #appShell .baran-variable-products .baran-ia-art{height:98px!important;padding:6px!important}
+ #appShell .baran-variable-products .baran-ia-card-body{padding:8px!important;gap:7px!important}
+ #appShell .baran-variable-products .baran-ia-card h4{font-size:12px!important}
+ #appShell .baran-variable-products .baran-ia-unit{padding:8px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #appShell .item,#appShell .product-card,#appShell .baran-ia-card{transition:none!important}
+}
