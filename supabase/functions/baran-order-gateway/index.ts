@@ -236,11 +236,12 @@ Deno.serve(async (req: Request) => {
     const requestPlayerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
     const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog";
     const isPublicWalletCatalog = body?.action === "baran_wallet_catalog";
+    const isPublicVariableCatalog = body?.action === "homscard_variable_catalog" || body?.action === "homscard_app_catalog";
     let user: any = null;
 
-    // Public visitors may read the limited telecom and wallet catalogs only. Every other gateway action
+    // Public visitors may read limited storefront catalogs only. Every order, quote, and account action
     // still requires a valid authenticated session.
-    if (!isPublicTelecomCatalog && !isPublicWalletCatalog) {
+    if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {
       const authHeader = req.headers.get("Authorization") ?? "";
       const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
       if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
@@ -255,7 +256,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog) {
+    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {
       const { data: control, error: controlError } = await admin.from("customer_account_controls")
         .select("status,banned_until").eq("user_id", user.id).maybeSingle();
       if (controlError) return json({ error: "تعذر التحقق من حالة حماية الحساب." }, 500);
