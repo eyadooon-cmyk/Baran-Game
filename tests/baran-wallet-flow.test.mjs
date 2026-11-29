@@ -65,7 +65,7 @@ test("wallet pricing and quantity limits are sourced from the live API response"
 test("wallet purchase remains disabled and no order or wallet debit action is exposed", () => {
   assert.match(walletFlow, /disabled\.disabled=true/);
   assert.match(walletFlow, /الشراء قريباً — غير متاح حالياً/);
-  assert.match(walletFlow, /action:"baran_wallet_catalog"/);
+  assert.match(html, /action:"homscard_variable_catalog"/);
   assert.doesNotMatch(walletFlow, /action:"(?:homscard_variable_create|create_order|wallet_debit|wallet_charge)"/);
   assert.doesNotMatch(walletFlow, /wallet_transactions|baran_order_gateway/i);
 });
