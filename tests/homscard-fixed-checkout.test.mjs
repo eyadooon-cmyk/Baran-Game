@@ -30,7 +30,7 @@ test("fixed HomsCard catalog uses live API availability, cost, and Player ID fie
 // Regression guard: Jawaker quantity pricing remains read-only in the games category.
 test("Jawaker custom quantity is read from the live API and remains under the Jawaker section", () => {
   assert.match(gateway, /const isSupportedCategory = \["ألعاب", "جواكر", "تطبيقات", "محافظ"\]/);
-  assert.match(gateway, /category === "جواكر" \? "ألعاب" : rawCategory/);
+  assert.match(gateway, /category === "جواكر" \? "ألعاب" : publicText\(rawCategory, 80\)/);
   assert.match(gateway, /marginBySku\.get\(id\)/);
   assert.ok(gateway.includes('sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8))'));
   assert.ok(gateway.includes('sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8))'));
