@@ -102,10 +102,11 @@ test("Customer BARO catalogue exposes approved Free Fire SYP sale prices only, n
 });
 
 
-test("BARO is embedded inside the existing BARAN customer app and admin panel", () => {
+test("BARO remains embedded for administration while its manual customer sections stay hidden", () => {
   const app = read("../index.html");
   assert.match(app, /<section id="baroManual" class="hidden">/);
-  assert.match(app, /onclick="showSection\('manualGames',this\)"/);
+  assert.match(app, /<section id="manualGames" class="hidden">/);
+  assert.match(app, /#manualGames,#baroManual\{display:none!important\}/);
   assert.match(app, /data-admin-panel="baro"/);
   assert.match(app, /onclick="showAdminPanel\('baro'\)"/);
   assert.match(app, /loadBaroAdmin\(\)/);

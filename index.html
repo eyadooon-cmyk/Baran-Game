@@ -8123,15 +8123,20 @@ async function loadBaranGameCatalog(game){
         // Free Fire contains jewel packs, level-up packs and memberships.
         // Sort jewel packs first by their actual jewel amount; never mistake
         // a level number or supplier SKU for a jewel quantity.
+        const normalizeDigits=value=>String(value||"")
+          .replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+          .replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
         const jewelAmountOf=product=>{
-          const name=String(product.name||"");
-          if(!/(?:jewel|diamond|جوهرة|جواهر|دايموند)/i.test(name))return null;
-          const match=name.match(/[0-9][0-9,]*/);
+          const name=normalizeDigits(product.name);
+          const code=normalizeDigits(product.product_code);
+          if(!/(?:jewel|diamond|جوهرة|جواهر|دايموند)/i.test(name+" "+code))return null;
+          const match=(name+" "+code).match(/[0-9][0-9,]*/);
           if(!match)return null;
           const amount=Number(match[0].replace(/,/g,""));
           return Number.isFinite(amount)&&amount>0?amount:null;
         };
         const aJewel=jewelAmountOf(a),bJewel=jewelAmountOf(b);
+        // Every confirmed jewel pack must precede all non-jewel packages.
         if(aJewel!==null&&bJewel!==null)return aJewel-bJewel;
         if(aJewel!==null)return -1;
         if(bJewel!==null)return 1;
