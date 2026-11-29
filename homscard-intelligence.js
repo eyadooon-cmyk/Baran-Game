@@ -319,6 +319,56 @@ function styles(){
  document.head.appendChild(st);
 }
 let activeView="overview";
+let supplierPriceRows=[],supplierPriceTotal=0,supplierPriceQuery="";
+function supplierPriceNumber(v){const n=Number(v);return Number.isFinite(n)?n:null;}
+function supplierPriceDelta(e){const old=supplierPriceNumber(e.old_value?.price),next=supplierPriceNumber(e.new_value?.price);if(old===null||next===null)return null;return {old,next,delta:next-old,pct:old!==0?(next-old)/Math.abs(old)*100:null};}
+function renderSupplierPriceMonitor(events,total){
+ const box=$("hciSupplierPriceMonitor");if(!box)return;
+ supplierPriceRows=Array.isArray(events)?events:[];
+ supplierPriceTotal=Number(total)||supplierPriceRows.length;
+ box.replaceChildren();
+ const heading=node("div","hci-view-title","📈 مراقب أسعار المورد");
+ box.append(heading,node("p","hci-muted","مراقبة مستقلة لتكلفة المورد المسجلة في سجل التغيّرات فقط. لا تُقارن بسعر الدولار أو سعر البيع، ولا تنفّذ أي تعديل على المنتجات."));
+ const controls=node("div","hci-log-controls");
+ const search=document.createElement("input");search.type="search";search.maxLength=80;search.placeholder="ابحث باسم المنتج أو رقمه";search.value=supplierPriceQuery;
+ const refresh=node("button","","تحديث بيانات المراقبة");refresh.type="button";refresh.onclick=()=>void loadSupplierPriceMonitor();
+ controls.append(search,refresh);box.append(controls);
+ const valid=supplierPriceRows.map(e=>({event:e,change:supplierPriceDelta(e)})).filter(x=>x.change);
+ const rises=valid.filter(x=>x.change.delta>0),falls=valid.filter(x=>x.change.delta<0),same=valid.filter(x=>x.change.delta===0);
+ const cards=node("div","hci-stats");
+ [["إجمالي تغيّرات السعر",supplierPriceTotal], ["ارتفاع تكلفة المورد",rises.length], ["انخفاض تكلفة المورد",falls.length], ["بدون فرق",same.length]].forEach(([label,value])=>{const c=node("article","hci-stat");c.append(node("small","",label),node("b","",String(value)));cards.append(c);});
+ box.append(cards);
+ const list=node("div","hci-results");
+ const filtered=valid.filter(x=>!supplierPriceQuery||String(x.event.product_name||"").toLocaleLowerCase().includes(supplierPriceQuery.toLocaleLowerCase())||String(x.event.product_id||"").includes(supplierPriceQuery));
+ filtered.sort((a,b)=>b.change.delta-a.change.delta);
+ if(!filtered.length)list.append(node("p","hci-empty","لا توجد تغيّرات أسعار مطابقة ضمن آخر الأحداث المحمّلة."));
+ filtered.forEach(({event,change})=>{
+  const card=node("article","hci-change-row");
+  const sign=change.delta>0?"ارتفاع تكلفة":change.delta<0?"انخفاض تكلفة":"دون تغيير";
+  const pct=change.pct===null?"—":(change.pct>0?"+":"")+change.pct.toFixed(2)+"%";
+  card.append(node("div","hci-change-head",sign),node("strong","","#"+event.product_id+" · "+(event.product_name||"منتج غير مسمى")));
+  card.append(node("p","hci-muted","التكلفة القديمة: "+change.old.toLocaleString("en-US",{maximumFractionDigits:8})+" USD · الجديدة: "+change.next.toLocaleString("en-US",{maximumFractionDigits:8})+" USD"));
+  card.append(node("p","hci-muted","الفرق: "+(change.delta>0?"+":"")+change.delta.toLocaleString("en-US",{maximumFractionDigits:8})+" USD · النسبة: "+pct));
+  card.append(node("small","hci-muted",event.detected_at?new Date(event.detected_at).toLocaleString("ar"):"وقت غير محدد"));
+  list.append(card);
+ });
+ box.append(node("p","hci-log-meta","المعروض: "+filtered.length+" من "+supplierPriceTotal+" تغيير سعر مسجل. القائمة مبنية على آخر 50 حدث سعر."));
+ const exportButton=node("button","hci-log-more","تصدير تغيّرات أسعار المورد CSV");exportButton.type="button";
+ exportButton.onclick=()=>{const rows=[["product_id","product_name","detected_at","old_supplier_price_usd","new_supplier_price_usd","delta_usd","change_percent"],...filtered.map(({event,change})=>[event.product_id,event.product_name,event.detected_at,change.old,change.next,change.delta,change.pct??""])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");const blob=new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=node("a");a.href=url;a.download="baran-homscard-supplier-price-changes.csv";a.click();URL.revokeObjectURL(url);};
+ box.append(exportButton,list);
+ search.addEventListener("input",()=>{supplierPriceQuery=search.value.trim();renderSupplierPriceMonitor(supplierPriceRows,supplierPriceTotal);});
+}
+async function loadSupplierPriceMonitor(){
+ const box=$("hciSupplierPriceMonitor");if(!box)return;
+ box.replaceChildren(node("p","hci-muted","جارٍ تحميل تغيّرات تكلفة المورد…"));
+ try{
+  const client=typeof sb!=="undefined"?sb:window.sb;
+  if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
+  const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status",event_type:"supplier_price_changed",offset:0,limit:50}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر تحميل سجل أسعار المورد.");
+  renderSupplierPriceMonitor(data.events||[],data.events_count??0);
+ }catch(error){box.replaceChildren(node("p","hci-status","تعذر تحميل المراقب: "+(error?.message||"خطأ غير معروف")));}
+}
 function setView(view){
  activeView=view;
  const root=$(ROOT);if(!root)return;
@@ -327,6 +377,7 @@ function setView(view){
  if(view==="review"){if($("hciRisk"))$("hciRisk").value="";filter();}
  else if(view==="prices"){if($("hciRisk"))$("hciRisk").value="";filter();}
  else if(view==="products"){if($("hciRisk"))$("hciRisk").value="";filter();}
+ if(view==="supplier-prices")void loadSupplierPriceMonitor();
 }
 function readinessReport(){
  const report=document.getElementById("baranCatalogReadinessReport");
@@ -453,7 +504,7 @@ function mount(){
  const changeLog=node("section","hci-change-log");changeLog.id="hciChangeLog";
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
- [["overview","نظرة عامة"],["products","المنتجات"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
+ [["overview","نظرة عامة"],["products","المنتجات"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"],["supplier-prices","مراقب المورد"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
  const overview=node("section","hci-view");overview.dataset.panel="overview";
  overview.append(node("div","hci-view-title","ملخص العمل"));
  const overviewGrid=node("div","hci-overview-grid");
@@ -464,6 +515,10 @@ function mount(){
  const productsView=node("section","hci-view");productsView.dataset.panel="products";productsView.hidden=true;
  const reviewView=node("section","hci-view");reviewView.dataset.panel="review";reviewView.hidden=true;
  const pricesView=node("section","hci-view");pricesView.dataset.panel="prices";pricesView.hidden=true;
+ const supplierPricesView=node("section","hci-view");supplierPricesView.dataset.panel="supplier-prices";supplierPricesView.hidden=true;
+ const supplierMonitor=node("section","hci-change-log");supplierMonitor.id="hciSupplierPriceMonitor";
+ makeTitle(supplierPricesView,"مراقب أسعار المورد","تكلفة HomsCard فقط — دون تعديل أسعار البيع أو الصرف");
+ supplierPricesView.append(supplierMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
  makeTitle(productsView,"كتالوج HomsCard","كل المنتجات المشمولة بالتدقيق");
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
@@ -513,7 +568,7 @@ function mount(){
  const legacy=node("details","hci-legacy-tools");
  const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
- wrap.append(actions,status,syncStatus,changeLog,statsBox,tabs,overview,productsView,reviewView,pricesView);
+ wrap.append(actions,status,syncStatus,changeLog,statsBox,tabs,overview,productsView,reviewView,pricesView,supplierPricesView);
  if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
