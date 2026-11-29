@@ -1686,6 +1686,44 @@ function homscardExportAuditCsv(){
   link.href=url;link.download="BARAN-HomsCard-Audit-"+new Date().toISOString().slice(0,10)+".csv";
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+const HOMSCARD_SUPPLIER_SNAPSHOT_KEY="baran_homscard_supplier_snapshot_v1";
+function homscardSupplierSnapshotRead(){
+  try{return JSON.parse(localStorage.getItem(HOMSCARD_SUPPLIER_SNAPSHOT_KEY)||"{}")||{};}catch(_){return {};}
+}
+function homscardSupplierSnapshotWrite(patch){
+  const next={...homscardSupplierSnapshotRead(),...patch};
+  try{localStorage.setItem(HOMSCARD_SUPPLIER_SNAPSHOT_KEY,JSON.stringify(next));}catch(_){}
+  homscardRenderSupplierSnapshot(next);
+}
+function homscardRenderSupplierSnapshot(state=homscardSupplierSnapshotRead()){
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  const date=value=>value?opsDate(value):"—";
+  set("homscardConnectionStatus",state.connectionStatus==="connected"?"متصل · آخر فحص ناجح":state.connectionStatus==="error"?"فشل آخر فحص":"لم يتم التحقق بعد");
+  set("homscardBalanceValue",state.balance!==undefined&&state.balance!==null?opsText(state.balance)+" "+opsText(state.currency||"USD"):"لم يتم الفحص");
+  set("homscardDiscountValue",state.discount!==undefined&&state.discount!==null?opsText(state.discount)+"%":"لم يتم الفحص");
+  set("homscardProfileCheckedAt",date(state.profileCheckedAt));
+  set("homscardCatalogSyncedAt",date(state.catalogSyncedAt));
+  const summary=document.getElementById("homscardCatalogHealthSummary");
+  if(summary){
+    if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){
+      summary.textContent=state.catalogCount!==undefined?"آخر كتالوج محفوظ: "+state.catalogCount+" منتج — حمّل الكتالوج لتحديث تفاصيل التوفر والأسعار.":"لم يتم تحميل ملخص الكتالوج بعد.";
+    }else{
+      const rows=homscardCatalogCache;
+      const available=rows.filter(p=>p.available===true).length;
+      const unavailable=rows.filter(p=>p.available===false).length;
+      const unknown=rows.length-available-unavailable;
+      const zeroPrice=rows.filter(p=>{const n=Number(String(p.price??"").replace(",","."));return p.price!==null&&p.price!==undefined&&p.price!==""&&Number.isFinite(n)&&n<=0;}).length;
+      const review=rows.filter(p=>{try{return homscardAutoAuditOne(p).needsReview;}catch(_){return false;}}).length;
+      summary.textContent="الكتالوج: "+rows.length+" منتج | متوفر: "+available+" | غير متوفر: "+unavailable+" | حالة غير معروفة: "+unknown+" | سعر صفر/غير موجب: "+zeroPrice+" | يحتاج مراجعة: "+review;
+    }
+  }
+}
+function homscardInitSupplierSnapshot(){
+  homscardRenderSupplierSnapshot();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",homscardInitSupplierSnapshot,{once:true});
+else homscardInitSupplierSnapshot();
+
 async function opsTestHomsCard(action){
   if(homscardRequestBusy)return;
   homscardRequestBusy=true;
@@ -1702,9 +1740,11 @@ async function opsTestHomsCard(action){
     if(action==='profile'){
       const p=data.data||{};
       if(output)output.append(opsNode('strong','','اتصال حمص كارد ناجح'),opsNode('div','ops-muted','الرصيد: '+opsText(p.balance)+' '+opsText(p.currency)),opsNode('div','ops-muted','خصم الحساب: '+opsText(p.discount)+'%'),opsNode('div','ops-muted','الحساب: '+opsText(p.name)));
+      homscardSupplierSnapshotWrite({connectionStatus:"connected",balance:p.balance,currency:p.currency,discount:p.discount,profileCheckedAt:new Date().toISOString()});
       if(message)message.textContent='تم فحص الملف الشخصي بنجاح. لم يتم إنشاء أي طلب.';
     }else{
       homscardCatalogCache=Array.isArray(data.data)?data.data:[];
+      homscardSupplierSnapshotWrite({connectionStatus:"connected",catalogCount:homscardCatalogCache.length,catalogSyncedAt:new Date().toISOString()});
       homscardAuditRunId=crypto.randomUUID();
       if(output)output.appendChild(opsNode('strong','','تم استرجاع '+homscardCatalogCache.length+' منتج من حمص كارد.'));
       initHomsCardCatalogFilters(homscardCatalogCache);
@@ -1717,6 +1757,7 @@ async function opsTestHomsCard(action){
     }
   }catch(error){
     const errorText='تعذر فحص حمص كارد: '+(error?.message||'خطأ غير معروف');
+    homscardSupplierSnapshotWrite({connectionStatus:"error",lastErrorAt:new Date().toISOString(),lastError:error?.message||"خطأ غير معروف"});
     if(message)message.textContent=errorText;
     if(output)output.appendChild(opsNode('div','ops-item',errorText));
   }finally{
