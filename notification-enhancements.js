@@ -243,16 +243,23 @@
 
   function mountPushMonitor() {
     const anchor = document.getElementById("adminNotifications");
-    if (!anchor || document.getElementById("baranPushMonitor")) return;
-    const panel = el("section", { id: "baranPushMonitor", class: "baran-push-monitor" });
-    panel.append(
-      el("h4", {}, "مراقبة إرسال إشعارات الهاتف"),
-      el("p", { class: "small" }, "ملخص محاولات الإرسال والنجاح والفشل وإعادة المحاولة لآخر 7 أيام."),
-      el("button", { id: "baranPushMonitorRefresh", type: "button", class: "secondary" }, "تحديث سجل الإرسال"),
-      el("div", { id: "baranPushMonitorResults", class: "small", role: "status", "aria-live": "polite" }, "اضغط تحديث لعرض حالة الإرسال.")
-    );
-    anchor.insertAdjacentElement("afterend", panel);
-    document.getElementById("baranPushMonitorRefresh")?.addEventListener("click", refreshPushMonitor);
+    if (!anchor) return;
+    let panel = document.getElementById("baranPushMonitor");
+    if (!panel) {
+      panel = el("section", { id: "baranPushMonitor", class: "baran-push-monitor" });
+      panel.append(
+        el("h4", {}, "مراقبة إرسال إشعارات الهاتف"),
+        el("p", { class: "small" }, "ملخص محاولات الإرسال والنجاح والفشل وإعادة المحاولة لآخر 7 أيام."),
+        el("button", { id: "baranPushMonitorRefresh", type: "button", class: "secondary" }, "تحديث سجل الإرسال"),
+        el("div", { id: "baranPushMonitorResults", class: "small", role: "status", "aria-live": "polite" }, "اضغط تحديث لعرض حالة الإرسال.")
+      );
+      anchor.insertAdjacentElement("afterend", panel);
+    }
+    const button = document.getElementById("baranPushMonitorRefresh");
+    if (button && !button.dataset.baranBound) {
+      button.dataset.baranBound = "1";
+      button.addEventListener("click", refreshPushMonitor);
+    }
   }
 
   // Admin UI is rendered after login; mount the monitor when its anchor appears.
