@@ -9,7 +9,7 @@
   const client=window.baranSupabaseClient||window.sb;
   if(!client?.functions)throw Error("جلسة المتجر غير جاهزة. حدّث الصفحة وسجّل الدخول.");
   const {data,error}=await client.functions.invoke("baran-order-gateway",{body});
-  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر الاتصال ببوابة المنتجات الثابتة.");
+  if(error||!data?.success){const message=String(data?.error||error?.message||"تعذر الاتصال ببوابة المنتجات الثابتة.");throw Error(message.replace(/Homs\\s*Card|حمص\\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
   return data;
  }
  async function load(){
@@ -25,7 +25,7 @@
   const top=el("div","baran-fixed-top");top.append(el("strong","","BARAN GAME · المنتجات الثابتة"));
   const x=el("button","baran-fixed-close","×");x.type="button";x.addEventListener("click",close);top.append(x);
   const title=el("h2","",product.name||product.product_code);
-  const desc=el("p","",product.description||"منتج ثابت من مورد HomsCard.");
+  const desc=el("p","",product.description||"منتج ثابت من BARAN GAME.");
   const price=el("div","baran-fixed-price",money(product.sale_usd)+" $  ·  "+money(product.sale_syp)+" ل.س جديدة");
   const form=el("div","baran-fixed-form");
   const label=el("label","","Player ID");const player=document.createElement("input");player.type="text";player.maxLength=100;player.autocomplete="off";player.placeholder="أدخل Player ID";player.dir="ltr";
@@ -41,7 +41,7 @@
     const d=await invoke({action:"homscard_fixed_quote",product_code:product.product_code,player_id:id,payment_currency:currency.value});
     if(d.can_create_order!==false||d.can_purchase!==false||d.charged!==false||d.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
     const q=d.quote||{};result.textContent="السعر المؤكد: "+money(currency.value==="USD"?q.sale_usd:q.sale_syp)+(currency.value==="USD"?" $":" ل.س جديدة")+" · Player ID: "+(q.player_id_masked||"مخفي")+" · لا يوجد إنشاء طلب أو خصم.";
-   }catch(e){result.textContent=e.message||"تعذر مراجعة السعر."}
+   }catch(e){result.textContent=String(e.message||"تعذر مراجعة السعر.").replace(/Homs\\s*Card|حمص\\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME")}
    finally{quoteButton.disabled=false}
   });
   form.append(label,player,currencyLabel,currency,quoteButton,purchase,result);
@@ -63,9 +63,9 @@
   event.preventDefault();event.stopImmediatePropagation();
   try{
    const products=await load();const product=products.find(p=>(code&&p.product_code===code)||(productId&&String(p.product_id)===String(productId)));
-   if(!product)throw Error("هذا المنتج غير موجود ضمن كتالوج HomsCard الثابت المعتمد حالياً.");
+   if(!product)throw Error("هذا المنتج غير متاح حالياً ضمن كتالوج BARAN GAME.");
    open(product);
-  }catch(e){alert(e.message||"تعذر فتح المنتج الثابت.")}
+  }catch(e){alert(String(e.message||"تعذر فتح المنتج الثابت.").replace(/Homs\\s*Card|حمص\\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"))}
  },true);
  const style=el("style");style.id="baran-fixed-checkout-style";style.textContent=`
  .baran-fixed-overlay{position:fixed;inset:0;z-index:2147483600;background:#09070fdd;display:grid;place-items:center;padding:14px;overflow:auto}
