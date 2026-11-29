@@ -6,7 +6,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
 const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/section>/)?.[0] ?? "";
-const walletGateway = gateway.match(/if \(isPublicWalletCatalog\) \{([\s\S]*?)\n    if \(body\?\.action === "homscard_telecom_catalog"\)/)?.[1] ?? "";
+const walletGateway = gateway.match(/if \(\(body\?\.action === "homscard_app_catalog"[\s\S]*?wallet_products: walletProducts,[\s\S]*?\n      \}\);/)?.[0] ?? "";
 
 test("wallet receipt flow keeps the requested field order", () => {
   const fields = ["current.field","رقم الحوالة / رمز التحويل","صورة إيصال التحويل","مبلغ الشحن بالدولار","function refreshReview()"];
@@ -26,7 +26,7 @@ test("wallet receipt preview remains local and is never uploaded", () => {
 });
 
 test("wallet section reads the dedicated live catalog and has no static supplier prices", () => {
-  assert.match(walletFlow, /action:"baran_wallet_catalog"/);
+  assert.match(html, /action:"homscard_variable_catalog"/);
   assert.match(walletFlow, /client\.functions\.invoke\("baran-order-gateway"/);
   assert.match(walletFlow, /window\.refreshBaranWalletCatalog/);
   assert.match(walletSection, /data-wallet-live-grid/);
@@ -37,8 +37,8 @@ test("wallet section reads the dedicated live catalog and has no static supplier
 });
 
 test("wallet catalog endpoint is public, read-only, and limited to the three approved products", () => {
-  assert.match(gateway, /const isPublicWalletCatalog = body\?\.action === "baran_wallet_catalog"/);
-  assert.match(gateway, /!isPublicTelecomCatalog && !isPublicWalletCatalog/);
+  assert.match(gateway, /const isPublicVariableCatalog = body\?\.action === "homscard_variable_catalog"/);
+  assert.match(gateway, /!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog/);
   assert.match(walletGateway, /HOMSCARD_WALLET_USDT_BEP20/);
   assert.match(walletGateway, /HOMSCARD_WALLET_WHISH_MONEY/);
   assert.match(walletGateway, /HOMSCARD_WALLET_SHAM_CASH/);
