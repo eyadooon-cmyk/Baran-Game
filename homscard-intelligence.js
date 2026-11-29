@@ -444,6 +444,7 @@ function mount(){
  wrap.append(legacy);
  root.append(hero,wrap);
  styles();
+ void loadSyncStatus();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 window.BaranHomsCardIntelligence={reload:load,syncNow,loadSyncStatus};
