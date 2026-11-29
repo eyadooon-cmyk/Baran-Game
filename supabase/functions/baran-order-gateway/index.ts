@@ -452,7 +452,6 @@ Deno.serve(async (req: Request) => {
           params,
           qty_values: qtyValues,
           image,
-          source: "baran_live_catalog",
         });
       }
 
