@@ -370,9 +370,6 @@ async function loadSyncStatus(){
    set("homscardCatalogSyncedAt",date);
    set("homscardCatalogHealthSummary","الكتالوج الحي: "+count+" منتجاً محفوظاً · آخر دورة: "+(added+changed+removed)+" تغييراً (جديد/معدّل/مختفٍ).");
    set("homscardConnectionDetail","تم التحقق من اتصال الكتالوج عبر مزامنة خادمية ناجحة. بيانات الرصيد والخصم تحتاج فحص الحساب المباشر بشكل مستقل.");
-   set("homscardBalanceValue","اضغط «اختبار اتصال الحساب» لجلب الرصيد");
-   set("homscardDiscountValue","اضغط «اختبار اتصال الحساب» لجلب الخصم");
-   set("homscardProfileCheckedAt","لم يُفحص الحساب في هذه الجلسة");
   }else if(latest.status==="running"){
    box.textContent="المزامنة الخادمية تعمل الآن منذ "+date+" · المنتجات المحفوظة: "+Number(data.present_count||0)+".";
    set("homscardConnectionStatus","مزامنة الكتالوج قيد التنفيذ");
