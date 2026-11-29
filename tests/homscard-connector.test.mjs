@@ -345,12 +345,14 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
 test("Telecom and wallet catalogs are readable by guests while other gateway actions remain authenticated", () => {
   const bodyRead=orderGateway.indexOf("const rawBody = await req.text()");
   const publicGate=orderGateway.indexOf('const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog"');
-  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog) {',publicGate);
-  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog)');
+  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {',publicGate);
+  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog)');
   assert.ok(bodyRead>=0&&publicGate>bodyRead&&authGate>publicGate&&adminGuard>authGate);
-  assert.match(orderGateway, /Public visitors may read the limited telecom and wallet catalogs only/);
+  assert.match(orderGateway, /Public visitors may read limited storefront catalogs only/);
+  assert.match(orderGateway, /const isPublicVariableCatalog = body\?\.action === "homscard_variable_catalog" \|\| body\?\.action === "homscard_app_catalog"/);
   assert.match(orderGateway, /if \(!accessToken\) return json\(\{ error: "سجّل الدخول أولاً\."/);
   assert.match(orderGateway, /if \(body\?\.action === "homscard_telecom_catalog"\)/);
+  assert.match(orderGateway, /if \(\(body\?\.action === "homscard_app_catalog" \|\| body\?\.action === "homscard_variable_catalog"\)\)/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
@@ -433,7 +435,7 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.match(indexHtml, /window\.loadBaranInstantApps\(true\)/);
   assert.doesNotMatch(indexHtml, /if\(id==="pubgStore"\)loadBaranGameCatalog/);
   assert.doesNotMatch(indexHtml, /if\(id==="freeFireStore"\)loadBaranGameCatalog/);
-  assert.ok(orderGateway.includes("const namedGame = /pubg|ببجي|ببجى|free\\\\s*fire|freefire|فري\\\\s*فاير|فريفاير/i.test("));
+  assert.ok(orderGateway.includes(String.raw`const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(`));
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
