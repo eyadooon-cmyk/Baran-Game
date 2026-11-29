@@ -10276,4 +10276,50 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
 }
 @media(min-width:1050px){#appsStore .baran-hc-apps-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:350px){#appsStore .baran-hc-apps-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}#appsStore .baran-hc-app-image{height:76px!important;min-height:76px!important;max-height:76px!important}#appsStore .baran-hc-app-image-frame{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}}
+
+/* Square supplier artwork: reserve a square canvas and show the whole source image. */
+#appShell .baran-variable-products .baran-ia-art{
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:1/1!important;
+  padding:10px!important;
+  overflow:hidden!important;
+  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+}
+#appShell .baran-variable-products .baran-ia-art img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  padding:0!important;
+  margin:0!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+}
+#appShell .baran-variable-products .baran-ia-card:hover .baran-ia-art img{
+  transform:none!important;
+}
+#appShell .baran-ia-details .baran-ia-detail-image{
+  display:grid!important;
+  place-items:center!important;
+  aspect-ratio:1/1!important;
+  height:auto!important;
+  min-height:0!important;
+}
+#appShell .baran-ia-details .baran-ia-detail-image img{
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+}
 </style>
