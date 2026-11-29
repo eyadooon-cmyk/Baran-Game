@@ -236,11 +236,12 @@ Deno.serve(async (req: Request) => {
     const requestPlayerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
     const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog";
     const isPublicWalletCatalog = body?.action === "baran_wallet_catalog";
+    const isPublicVariableCatalog = body?.action === "homscard_variable_catalog" || body?.action === "homscard_app_catalog";
     let user: any = null;
 
-    // Public visitors may read the limited telecom and wallet catalogs only. Every other gateway action
+    // Public visitors may read limited storefront catalogs only. Every order, quote, and account action
     // still requires a valid authenticated session.
-    if (!isPublicTelecomCatalog && !isPublicWalletCatalog) {
+    if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {
       const authHeader = req.headers.get("Authorization") ?? "";
       const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
       if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
@@ -255,7 +256,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog) {
+    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {
       const { data: control, error: controlError } = await admin.from("customer_account_controls")
         .select("status,banned_until").eq("user_id", user.id).maybeSingle();
       if (controlError) return json({ error: "تعذر التحقق من حالة حماية الحساب." }, 500);
@@ -562,7 +563,7 @@ Deno.serve(async (req: Request) => {
         liveResponse = await homscardRequest("/products.php?available=1", "GET");
       } catch (error) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
-        return json({ success: false, error: "تعذر الاتصال بكتالوج HomsCard المباشر. لم نعرض بيانات قديمة." }, 503);
+        return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر الآن. لم نعرض بيانات قديمة." }, 503);
       }
       if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !Array.isArray(liveResponse.payload?.data)) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
@@ -570,7 +571,7 @@ Deno.serve(async (req: Request) => {
           supplier_status: liveResponse.payload?.status ?? null,
           supplier_error_code: liveResponse.payload?.error?.code ?? null,
         });
-        return json({ success: false, error: "لم يصل رد صالح من كتالوج HomsCard المباشر. لم نعرض بيانات مخزنة." }, 503);
+        return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
 
       const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
@@ -586,16 +587,20 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "إعدادات التسعير غير صالحة." }, 503);
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
-      if (variableSupplierError || !variableSupplier) return json({ success: false, error: "مورد HomsCard غير متاح." }, 503);
+      if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: variableMappings, error: variableMappingsError } = await admin.from("supplier_products")
         .select("supplier_sku,products(markup_percent)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
-      if (variableMappingsError) return json({ success: false, error: "تعذر قراءة هوامش المنتجات." }, 503);
+      if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
         [String(m.supplier_sku), Number(m.products?.markup_percent ?? markup)]));
       const latestAudit = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
 
+      const publicText = (value: unknown, limit: number) => String(value ?? "")
+        .replace(/Homs\s*Card|حمص\s*كارد/gi, "BARAN GAME")
+        .replace(/homscard/gi, "BARAN GAME")
+        .trim().slice(0, limit);
       const result = [];
       let excludedUnavailable = 0, excludedMissingLimits = 0;
       for (const item of liveResponse.payload.data) {
@@ -603,10 +608,12 @@ Deno.serve(async (req: Request) => {
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
         const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
-        const gameCategories = new Set(["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "جواكر"]);
+        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام"]);
+        const productName = String(item?.name ?? "");
+        const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName);
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
-          gameCategories.has(categoryKey) || appCategories.has(categoryKey);
+          gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
         const cost = Number(item?.price);
@@ -643,35 +650,32 @@ Deno.serve(async (req: Request) => {
         const apiImage = typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : "";
         const image = apiImage;
         const itemMarkup = marginBySku.get(id) ?? markup;
-        const description = String(item?.description || "").trim().slice(0, 1200);
+        const description = publicText(item?.description || "", 1200);
         result.push({
           product_id: id,
-          name: String(item?.name || audit?.product_name || "منتج").trim().slice(0, 120),
-          category: category === "جواكر" ? "ألعاب" : rawCategory,
-          source_category: rawCategory,
+          name: publicText(item?.name || audit?.product_name || "منتج", 120),
+          category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
+          source_category: publicText(rawCategory, 80),
           product_type: productType,
           min_quantity: hasQuantityLimits ? min : null,
           max_quantity: hasQuantityLimits ? max : null,
           image,
           description,
           requires_target: !!targetField,
-          target_label: targetField?.label ?? "بيانات الحساب (إن لزمت)",
+          target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
           price_review_required: !hasSupplierCost || productType === "package",
-          review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : productType === "package" ? "باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب" : (!hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
+          review_reason: !hasSupplierCost ? "سعر الوحدة غير متاح" : productType === "package" ? "باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب" : (!hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
           ...(hasSupplierCost && productType === "quantity" ? {
             markup_percent: itemMarkup,
             sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
             sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
           } : {}),
           available: true,
-          source: "homscard_live_api",
         });
       }
       return json({
         success: true,
         products: result,
-        provider: "HomsCard",
-        source: "HomsCard live reseller API",
         fetched_at: new Date().toISOString(),
         mode: "live_read_only_variable_catalog",
         scope: "games_apps_wallets",

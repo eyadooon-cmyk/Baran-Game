@@ -12,7 +12,7 @@
   const productUnitPrice=(p)=>Number(p?.sale_unit_usd)>0?money(p.sale_unit_usd)+" $ · "+Number(p.sale_unit_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" ل.س جديدة":"يُحسب حسب الكمية";
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
   async function invoke(body){
-    if(!window.baranSupabaseClient?.functions)throw new Error("جلسة المتجر غير جاهزة. حدّث الصفحة وسجّل الدخول.");
+    if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
     if(error)throw new Error(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");
     if(!data?.success)throw new Error(data?.error||"تعذر تحميل البيانات المطلوبة.");
@@ -22,28 +22,33 @@
   function renderCatalog(host,category){
     if(!host)return;
     host.replaceChildren();
-    const gameCategories=new Set(["mobile legends","نجاة في السقيع","انتقام السلاطين","ببجي تركية","ببجي عرض 🔥","بلياردو","ديلتا delta force","روبلكس","فري فاير","لودو كلوب","يلا لودو"]);
-    const appCategories=new Set(["تطبيقات","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
-    if(category!=="جواكر"){host.hidden=true;return;}
+    const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
+    const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const visibleProducts=products.filter(p=>{
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
+      const identity=source+" "+String(p.name||"");
+      const isPubg=/pubg|ببجي|ببجى/i.test(identity);
+      const isFreeFire=/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(identity);
       const isJawaker=normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
-      if(category==="ألعاب")return gameCategories.has(normalized)&&!isJawaker;
+      const isApp=normalized.startsWith("تطبيقات")||appCategories.has(normalized)||appCategories.has(source);
+      const isGame=gameCategories.has(normalized)||isPubg||isFreeFire;
+      if(category==="PUBG Mobile")return isPubg&&!isFreeFire;
+      if(category==="Free Fire")return isFreeFire;
+      if(category==="ألعاب")return isGame&&!isJawaker;
       if(category==="جواكر")return isJawaker;
-      if(category==="تطبيقات")return appCategories.has(normalized);
+      if(category==="تطبيقات")return isApp&&!isGame&&!isJawaker;
       if(category==="محافظ")return normalized==="محافظ";
       return false;
     });
-    host.hidden=category==="ألعاب"&&!visibleProducts.length;
-    if(host.hidden)return;
+    host.hidden=false;
+    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
+    const sectionDescription=category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="PUBG Mobile"?"كتالوج PUBG MOBILE المباشر من BARAN GAME.":category==="Free Fire"?"كتالوج Free Fire المباشر من BARAN GAME.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
     const head=el("div","baran-ia-heading");
-    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
-      const sectionDescription=category==="محافظ"?"":category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
-      const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME"),el("h3","",sectionTitle),el("p","",sectionDescription));
+    const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME"),el("h3","",sectionTitle),el("p","",sectionDescription));
     head.append(copy,el("span","baran-ia-count",visibleProducts.length+" منتج"));
     host.append(head);
-    if(!visibleProducts.length){host.append(el("div","baran-ia-empty","لا توجد منتجات متاحة حالياً ضمن هذا القسم. يرجى المحاولة لاحقاً."));return;}
+    if(!visibleProducts.length){host.append(el("div","baran-ia-empty","لا توجد منتجات متاحة حالياً ضمن هذا القسم. يتم تحديث الكتالوج مباشرة عند توفر باقات جديدة."));return;}
     const grid=el("div","baran-ia-grid");
     visibleProducts.forEach(p=>{
       const card=el("article","baran-ia-card");
@@ -51,7 +56,6 @@
       const image=safeImage(p.image);
       if(image){const img=el("img");img.src=image;img.alt=p.name;img.loading="lazy";img.onerror=()=>{img.remove();art.append(el("span","baran-ia-placeholder","✦"));};art.append(img);}
       else art.append(el("span","baran-ia-placeholder","✦"));
-
       const body=el("div","baran-ia-card-body");
       body.append(el("small","baran-ia-category",String(p.source_category||p.category||"منتج")));
       body.append(el("h4","",p.name),el("p","baran-ia-range",
@@ -60,8 +64,7 @@
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
-      price.append(el("small","",p.price_review_required?"حالة السعر":"سعر الوحدة"),
-        el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
+      price.append(el("small","",p.price_review_required?"حالة التسعير":"سعر الوحدة"),el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -73,10 +76,11 @@
     catalogPromise=invoke({action:"homscard_variable_catalog"}).then(data=>{
       products=Array.isArray(data.products)?data.products:[];
       try{sessionStorage.setItem(CATALOG_CACHE_KEY,JSON.stringify({savedAt:Date.now(),products}));}catch{}
+      const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
       document.querySelectorAll(".baran-variable-products").forEach(host=>{
         const section=host.closest("section");
-        if(section?.id!=="jawakerStore"){host.hidden=true;return;}
-        const category="جواكر";
+        const category=categoryBySection[section?.id];
+        if(!category){host.hidden=true;return;}
         if(host.isConnected)renderCatalog(host,category);
       });
       return products;
@@ -164,7 +168,7 @@
         ?"حدود الكمية: "+Number(product.min_quantity).toLocaleString("en-US")+" – "+Number(product.max_quantity).toLocaleString("en-US")
         :"حدود الكمية غير مكتملة؛ المنتج قيد المراجعة.");
     $("baranIaDetailTarget").textContent=product.requires_target
-      ?"حقل الحساب الذي أرسله المورد: "+(product.target_label||"بيانات الحساب")
+      ?"بيانات الحساب المطلوبة: "+(product.target_label||"بيانات الحساب")
       :"بيانات الحساب/التسليم غير مؤكدة بعد؛ لا يمكن اعتماد المنتج للشحن.";
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
@@ -385,11 +389,13 @@
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
   }
   function observeSection(){
-    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
+    const sections=[["pubgStore","PUBG Mobile"],["freeFireStore","Free Fire"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
     sections.forEach(([id,category])=>{
       const section=$(id);if(!section||observedSections.has(section))return;
       observedSections.add(section);
       let host=section.querySelector(".baran-variable-products");
+      if(!host&&id==="pubgStore")host=$("pubgProductCatalog");
+      if(!host&&id==="freeFireStore")host=$("freeFireProductCatalog");
       if(!host&&id==="appsStore")host=$("appsProductCatalog");
       if(host)host.classList.add("baran-variable-products");
       if(!host){
@@ -419,6 +425,15 @@
       load();
     }
   }
-  window.loadBaranInstantApps=()=>observeSection();
+  window.loadBaranInstantApps=(refresh=false)=>{
+    observeSection();
+    if(!refresh)return;
+    products=[];catalogPromise=null;
+    const section=document.querySelector("main > section[id]:not(.hidden)");
+    const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
+    const category=categoryBySection[section?.id];
+    const host=section?.querySelector(".baran-variable-products");
+    if(category&&host)loadCatalog(host,category);
+  };
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",observeSection,{once:true});else observeSection();
 })();

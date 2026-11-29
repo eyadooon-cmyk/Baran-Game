@@ -4143,7 +4143,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script src="./products.js?v=20261128-extra-game-images-v4"></script>
 <script src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
-<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-wallet-live-api-render-v6"></script>
+<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-live-apps-pubg-freefire-v7"></script>
 <script src="./account-security.js"></script>
 <script src="./profile-settings.js?v=20261107-1"></script>
 <script src="./community.js?v=20261117-attachments-gate-1"></script>
@@ -4812,8 +4812,6 @@ function showSection(id,button,options){
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
-  if(id==="pubgStore")loadBaranGameCatalog("PUBG");
-  if(id==="freeFireStore")loadBaranGameCatalog("FREEFIRE");
   if(["yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore"].includes(id))loadBaranExtraGameCatalog(id);
   if(id==="chatgptStore")loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖");
   if(id==="vpnStore")loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️");
@@ -4864,12 +4862,9 @@ async function refreshCurrentSection(){
         baranStoreSearchProducts=null;baranStoreSearchLoad=null;
         break;
       case "pubgStore":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranGameCatalog("PUBG");
-        break;
       case "freeFireStore":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranGameCatalog("FREEFIRE");
+      case "appsStore":
+        if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
         break;
       case "yallaLudoStore":
       case "ludoClubStore":
@@ -4881,7 +4876,6 @@ async function refreshCurrentSection(){
       case "chatgptStore": await loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖"); break;
       case "vpnStore": await loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️"); break;
       case "giftCardsStore": await loadBaranServiceCatalog("gift_card","giftCardProductCatalog","بطاقات الهدايا","🎁"); break;
-      case "appsStore": if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(); break;
       case "wallet": await loadWallet(); break;
       case "orders": await loadMyOrders(); break;
       case "rewards": if(typeof loadMyRewards==="function")await loadMyRewards(); break;
