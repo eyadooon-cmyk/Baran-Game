@@ -9749,7 +9749,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
    if(error||!data?.success||!Array.isArray(data.wallet_products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
    keys.forEach(key=>{cfg[key].available=false;});
    liveWalletProducts=Array.isArray(data.wallet_products)?data.wallet_products:[];
-   data.products.forEach(product=>{
+   liveWalletProducts.forEach(product=>{
     const item=cfg[product.wallet_key];if(!item)return;
     const min=Number(product.min_quantity),max=Number(product.max_quantity),usd=Number(product.sale_unit_usd),syp=Number(product.sale_unit_syp),rate=Number(product.market_rate_new);
     if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||!Number.isFinite(usd)||usd<=0||!Number.isFinite(syp)||syp<=0||!Number.isFinite(rate)||rate<=0)return;
