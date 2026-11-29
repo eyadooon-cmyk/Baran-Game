@@ -2556,7 +2556,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <section class="baran-wallet-services" aria-labelledby="baranWalletServicesTitle">
         <div class="baran-wallet-services-heading">
           <div><span class="baran-wallet-services-kicker">DIGITAL WALLETS</span><h2 id="baranWalletServicesTitle">اختر محفظتك</h2><p>كل محفظة لها تفاصيل ومتطلبات مستقلة.</p></div>
-          <span class="baran-wallet-services-count">03 خدمات</span>
+          <span class="baran-wallet-services-count" data-wallet-live-count>جارٍ التحديث</span>
         </div>
         <div class="baran-service-product-grid baran-wallet-standard-grid" data-wallet-live-grid aria-live="polite"><div class="baran-wallet-live-loading">جارٍ جلب المحافظ والباقات من الكتالوج المباشر...</div></div>
         <p class="baran-wallet-services-note">تُحدَّث الأسعار وحدود الكمية مباشرة، ويُطبَّق تسعير BARAN GAME. الشراء والشحن متوقفان؛ لا يتم إنشاء طلب أو خصم رصيد.</p>
@@ -9725,6 +9725,8 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
   if(!grid)return;
   grid.replaceChildren();
   const visible=liveWalletProducts.filter(product=>cfg[product.wallet_key]?.available===true);
+  const count=document.querySelector("#digitalWalletsStore [data-wallet-live-count]");
+  if(count)count.textContent=visible.length+" خدمة";
   if(!visible.length){
    grid.append(node("div","baran-wallet-live-empty",catalogError?"تعذر تحديث المحافظ الآن. حاول التحديث بعد قليل.":"لا توجد محافظ متاحة حالياً."));
    return;
