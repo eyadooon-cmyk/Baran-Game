@@ -9,7 +9,7 @@
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
-  const productUnitPrice=(p)=>{const fixedUsd=Number(p?.price_usd);if(Number.isFinite(fixedUsd)&&fixedUsd>0)return money(fixedUsd)+" $";return Number(p?.sale_unit_usd)>0?money(p.sale_unit_usd)+" $ · "+Number(p.sale_unit_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" ل.س جديدة":"يُحسب حسب الكمية";};
+  const productUnitPrice=(p)=>{const usd=Number(p?.price_usd??p?.sale_unit_usd),syp=Number(p?.price_syp??p?.sale_unit_syp);if(Number.isFinite(usd)&&usd>0&&Number.isFinite(syp)&&syp>0)return money(usd)+" $ · "+syp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";if(Number.isFinite(usd)&&usd>0)return money(usd)+" $";return "يُحسب حسب الكمية";};
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
   async function invoke(body){
     if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
@@ -68,7 +68,7 @@
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
-      price.append(el("small","",isFixedGame?"السعر المعتمد بالدولار":p.price_review_required?"حالة التسعير":"سعر الوحدة"),el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
+      price.append(el("small","",isFixedGame?"السعر بالدولار والليرة":p.price_review_required?"حالة التسعير":"سعر الوحدة"),el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -128,7 +128,7 @@
     const quoteBox=el("div","baran-ia-quote");quoteBox.id="baranIaQuote";quoteBox.append(el("span","","الإجمالي التقديري"),el("strong","","أدخل المعرّف والكمية لحساب السعر."));
     const currencyLabel=el("label","","عملة الدفع");currencyLabel.htmlFor="baranIaCurrency";
     const currency=document.createElement("select");currency.id="baranIaCurrency";
-    [["USD","دولار أمريكي"],["SYP","ليرة سورية جديدة"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
+    [["USD","دولار أمريكي"],["SYP","ل.س"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
     currency.addEventListener("change",()=>{paymentCurrency=currency.value;quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     player.addEventListener("input",()=>{quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     const note=el("p","baran-ia-note","كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.");
@@ -219,11 +219,11 @@
         throw new Error("تعذر مطابقة المنتج مع تسعيرة المورد. حدّث الصفحة وحاول مجدداً؛ لم يتم إنشاء طلب أو خصم رصيد.");
       }
       quote=data.quote;
-      const amount=requestedCurrency==="USD"?money(quote.sale_usd)+" $":Number(quote.sale_syp||0).toLocaleString("en-US")+" ل.س جديدة";
+      const amount=money(quote.sale_usd)+" $ · "+Number(quote.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";
       const quotedUnit=Number(quote.sale_usd||0)/Number(quote.quantity||requestedQuantity);
-      const unitAmount=requestedCurrency==="USD"?money(quotedUnit)+" $ / وحدة":(Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity)).toLocaleString("en-US",{maximumFractionDigits:6})+" ل.س جديدة / وحدة";
+      const unitSyp=Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity);const unitAmount=money(quotedUnit)+" $ / وحدة · "+unitSyp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س / وحدة";
       const productMeta=$("baranIaProduct")?.querySelector("small");
-      if(productMeta)productMeta.textContent=requestedCurrency==="USD"?money(quotedUnit)+" $ للوحدة":(Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity)).toLocaleString("en-US",{maximumFractionDigits:6})+" ل.س جديدة للوحدة";
+      if(productMeta)productMeta.textContent=unitAmount;
       $("baranIaQuote").replaceChildren(el("span","","الإجمالي التقديري"),el("strong","",amount),el("small","",unitAmount+" · "+Number(quote.quantity).toLocaleString("en-US")+" وحدة"));
       const needsTarget=requestedProduct.requires_target&&playerId.length<2;
       $("baranIaPurchase").disabled=true;
