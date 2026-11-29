@@ -558,6 +558,7 @@ async function loadCatalogSnapshot(reset=false){
 function setProductScope(scope){
  productScope=scope==="catalog"?"catalog":"detail";
  const full=productScope==="catalog";
+ const deepRefresh=$("hciSmartRun");if(deepRefresh)deepRefresh.hidden=full;
  ["hciDetailControls","hciCount","hciResults"].forEach(id=>{const el=$(id);if(el)el.hidden=full;});
  ["hciCatalogControls","hciCatalogCount","hciCatalogStatus","hciCatalogResults"].forEach(id=>{const el=$(id);if(el)el.hidden=!full;});
  const fullButton=$("hciScopeCatalog"),detailButton=$("hciScopeDetail");
@@ -699,7 +700,7 @@ function mount(){
  const advancedSummary=node("summary","","⚙️ أدوات الفحص والتقارير المتقدمة");
  advanced.append(advancedSummary);
  const advancedGrid=node("div","hci-advanced-grid");
- advancedGrid.append(smart,reload,exp,readiness);
+ advancedGrid.append(reload,exp,readiness);
  advanced.append(advancedGrid);
  actions.append(sync);
  const status=node("div","hci-status","الاتصال والمزامنة الحية متاحان؛ تنفيذ الشراء والشحن متوقف مؤقتاً.");
@@ -733,6 +734,7 @@ function mount(){
  supplierAccountView.append(supplierAccountHeading,supplierAccountMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
  makeTitle(productsView,"الكتالوج والتدقيق التفصيلي","729 منتجاً في الكتالوج الكامل · 17 منتجاً في التدقيق العميق");
+ productsView.append(smart);
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
  makeTitle(pricesView,"مقارنة الأسعار","الفروق المحسوبة بين صفحة المورد وAPI");
  const controls=node("div","hci-controls");
