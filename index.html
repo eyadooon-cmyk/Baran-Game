@@ -3737,6 +3737,12 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="security-divider"></div>
           <div class="security-section-title"><span>🔔</span><div><h3>تنبيهات الإدارة</h3><p>تنبيهات وصول طلب جديد أو إيداع أو تذكرة دعم.</p></div></div>
           <div id="adminNotifications" class="notification-box">جاري تحميل تنبيهات الإدارة...</div>
+          <section id="baranPushMonitor" class="baran-push-monitor">
+            <h4>مراقبة إرسال إشعارات الهاتف</h4>
+            <p class="small">ملخص محاولات الإرسال والنجاح والفشل وإعادة المحاولة لآخر 7 أيام.</p>
+            <button id="baranPushMonitorRefresh" type="button" class="secondary">تحديث سجل الإرسال</button>
+            <div id="baranPushMonitorResults" class="small" role="status" aria-live="polite">اضغط تحديث لعرض حالة الإرسال.</div>
+          </section>
         </section>
       </div>
 
@@ -9231,7 +9237,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 #baranPushInvite .baran-welcome-content{max-height:min(88dvh,760px);overflow-y:auto}
 @media(max-width:420px){#baranPushInvite{padding:12px}#baranPushInvite .baran-welcome-art{height:105px}#baranPushInvite .baran-welcome-content{padding:17px 15px}#baranPushInvite .baran-welcome-content h2{font-size:21px}#baranPushInvite .baran-push-guide{font-size:12px;padding:10px}}
 </style>
-<script src="./notification-enhancements.js?v=20261129-push-monitor-v3"></script>
+<script src="./notification-enhancements.js?v=20261129-push-monitor-v4"></script>
 <script src="./android-back-navigation.js?v=20261124-guest-back-fix-1"></script>
 <script src="./loyalty-coupons.js?v=20261121-club-v4"></script>
 <script src="./finance-treasury.js?v=20261127-new-syp-v2"></script>
