@@ -603,7 +603,7 @@ Deno.serve(async (req: Request) => {
         .replace(/Homs\s*Card|حمص\s*كارد/gi, "BARAN GAME")
         .replace(/homscard/gi, "BARAN GAME")
         .trim().slice(0, limit);
-      const result = [];
+      const result: Array<Record<string, any>> = [];
       let excludedUnavailable = 0, excludedMissingLimits = 0;
       for (const item of liveResponse.payload.data) {
         const id = String(item?.id ?? "").trim();

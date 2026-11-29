@@ -250,11 +250,11 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
   assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.match(indexHtml, /action:"baran_wallet_catalog"/);
+  assert.match(indexHtml, /action:"homscard_variable_catalog"/);
   assert.match(indexHtml, /data-wallet-live-grid/);
   assert.match(indexHtml, /data-wallet-live-count/);
   assert.match(indexHtml, /count\.textContent=visible\.length\+" خدمة"/);
-  assert.match(indexHtml, /liveWalletProducts=Array\.isArray\(data\.products\)\?data\.products:\[\]/);
+  assert.match(indexHtml, /liveWalletProducts=Array\.isArray\(data\.wallet_products\)\?data\.wallet_products:\[\]/);
   assert.match(indexHtml, /visible=liveWalletProducts\.filter\(product=>cfg\[product\.wallet_key\]\?\.available===true\)/);
   assert.match(indexHtml, /baran-wallet-live-empty/);
   assert.match(orderGateway, /can_purchase: false/);
