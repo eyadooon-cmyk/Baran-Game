@@ -255,6 +255,19 @@
     document.getElementById("baranPushMonitorRefresh")?.addEventListener("click", refreshPushMonitor);
   }
 
+  // Admin UI is rendered after login; mount the monitor when its anchor appears.
+  function watchAdminNotifications() {
+    mountPushMonitor();
+    if (!document.documentElement || window.baranPushMonitorObserver) return;
+    window.baranPushMonitorObserver = new MutationObserver(() => {
+      if (!document.getElementById("baranPushMonitor")) mountPushMonitor();
+    });
+    window.baranPushMonitorObserver.observe(document.documentElement, {
+      childList: true,
+      subtree: true
+    });
+  }
+
   window.startBaranNotificationPolling = startRealtime;
   window.stopBaranNotificationPolling = stopRealtime;
   window.refreshBaranNotificationPreferences = loadPreferences;
@@ -271,13 +284,13 @@
   document.addEventListener("DOMContentLoaded", () => {
     installStyles();
     mountPreferences();
-    mountPushMonitor();
+    watchAdminNotifications();
     if (typeof currentUser !== "undefined" && currentUser) { startRealtime(); loadPreferences(); }
   });
   if (document.readyState !== "loading") {
     installStyles();
     mountPreferences();
-    mountPushMonitor();
+    watchAdminNotifications();
     if (typeof currentUser !== "undefined" && currentUser) { startRealtime(); loadPreferences(); }
   }
 })();
