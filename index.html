@@ -9745,11 +9745,11 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
    catalogError="";
    const client=window.baranSupabaseClient||window.sb;
    if(!client?.functions)throw new Error("تعذر الاتصال بخدمة المحافظ.");
-   const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"baran_wallet_catalog"}});
-   if(error||!data?.success||!Array.isArray(data.products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
+   const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog"}});
+   if(error||!data?.success||!Array.isArray(data.wallet_products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
    keys.forEach(key=>{cfg[key].available=false;});
-   liveWalletProducts=Array.isArray(data.products)?data.products:[];
-   data.products.forEach(product=>{
+   liveWalletProducts=Array.isArray(data.wallet_products)?data.wallet_products:[];
+   liveWalletProducts.forEach(product=>{
     const item=cfg[product.wallet_key];if(!item)return;
     const min=Number(product.min_quantity),max=Number(product.max_quantity),usd=Number(product.sale_unit_usd),syp=Number(product.sale_unit_syp),rate=Number(product.market_rate_new);
     if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||!Number.isFinite(usd)||usd<=0||!Number.isFinite(syp)||syp<=0||!Number.isFinite(rate)||rate<=0)return;
@@ -9758,7 +9758,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
     item.quick=[min,Math.min(max,Math.max(min,min*2)),Math.min(max,Math.max(min,min*5)),max].filter((v,i,a)=>a.indexOf(v)===i);
    });
    updateWalletCards();
-   return data.products;
+   return liveWalletProducts;
   })().catch(error=>{catalogError=error instanceof Error?error.message:"تعذر تحديث بيانات المحافظ.";liveWalletProducts=[];keys.forEach(key=>{cfg[key].available=false;});updateWalletCards();throw error;}).finally(()=>{catalogPromise=null;});
   return catalogPromise;
  }
