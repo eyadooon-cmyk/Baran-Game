@@ -390,8 +390,9 @@
       const section=$(id);if(!section||observedSections.has(section))return;
       observedSections.add(section);
       if(id==="digitalWalletsStore"){
-        const legacyWalletCatalog=section.querySelector(".baran-wallet-services");
-        if(legacyWalletCatalog)legacyWalletCatalog.hidden=true;
+        const walletCatalog=section.querySelector(".baran-wallet-services");
+        if(walletCatalog)walletCatalog.hidden=false;
+        return;
       }
       let host=section.querySelector(".baran-variable-products");
       if(!host&&id==="appsStore")host=$("appsProductCatalog");
