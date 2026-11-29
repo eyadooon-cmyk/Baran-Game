@@ -739,7 +739,7 @@ Deno.serve(async (req: Request) => {
         const liveName = String(live?.name ?? "").trim();
         const categoryText = String(live?.category ?? "").trim();
         if (!/^\d{1,10}$/.test(sku) ||
-            !/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) ||
+            (!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) && !["483", "484"].includes(sku)) ||
             live?.available !== true || String(live?.product_type ?? "").toLowerCase() !== "package") continue;
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
