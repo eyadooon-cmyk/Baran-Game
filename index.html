@@ -2265,6 +2265,21 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 </style>
 
 <style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual{display:none!important}</style>
+<style id="baran-home-discover-catalog">
+.baran-home-discover{margin:20px 0;padding:17px;border:1px solid #59436b;border-radius:19px;background:linear-gradient(145deg,#1d1626,#100d15 82%);box-shadow:0 12px 28px #0004}
+.baran-home-discover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.baran-home-discover-card{position:relative;display:block;min-width:0;min-height:172px;padding:0;overflow:hidden;text-align:right;border:1px solid #59436b;border-radius:15px;background:#17121e;color:#fff}
+.baran-home-discover-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.baran-home-discover-card:active img{transform:scale(1.04)}
+.baran-home-discover-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,6,12,.96),rgba(12,8,17,.58) 58%,rgba(10,7,14,.08))}
+.baran-home-discover-copy{position:absolute;inset:auto 13px 12px;display:flex;flex-direction:column;gap:5px}
+.baran-home-discover-copy strong{font-size:19px;color:#f4eafa}
+.baran-home-discover-copy small{font-size:11px;color:#d8c9e4;line-height:1.6}
+.baran-home-discover-copy b{margin-top:3px;font-size:11px;color:#d5b4ed}
+.baran-home-discover-note{margin:12px 2px 0;color:#b9a9c9;font-size:11px;line-height:1.8}
+@media(min-width:700px){.baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-home-discover-card{min-height:205px}}
+@media(max-width:360px){.baran-home-discover{padding:12px}.baran-home-discover-grid{gap:8px}.baran-home-discover-card{min-height:150px}.baran-home-discover-copy{inset:auto 9px 9px}.baran-home-discover-copy strong{font-size:16px}.baran-home-discover-copy small{font-size:10px}}
+</style>
 </head>
 <body>
 
@@ -2508,6 +2523,32 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <span class="baran-shipping-number">03</span>
         </button>
       </div>
+
+      <section class="baran-home-discover" aria-labelledby="baranHomeDiscoverTitle">
+        <div class="baran-home-section-intro">
+          <span class="baran-section-index">EXPLORE STORE</span>
+          <div><h2 id="baranHomeDiscoverTitle">تصفّح كتالوج المتجر</h2><p>كل الأقسام والباقات صارت أمامك مباشرة من الواجهة الرئيسية</p></div>
+        </div>
+        <div class="baran-home-discover-grid">
+          <button class="baran-home-discover-card" type="button" onclick="showSection('automaticGames',null)">
+            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&amp;q=85" alt="قسم الألعاب" loading="lazy">
+            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b>استعرض الباقات ←</b></span>
+          </button>
+          <button class="baran-home-discover-card" type="button" onclick="showSection('appsStore',null)">
+            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85" alt="قسم التطبيقات" loading="lazy">
+            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b>استعرض الباقات ←</b></span>
+          </button>
+          <button class="baran-home-discover-card" type="button" onclick="showSection('telecomStore',null)">
+            <img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=900&amp;q=85" alt="قسم الاتصالات" loading="lazy">
+            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b>استعرض الباقات ←</b></span>
+          </button>
+          <button class="baran-home-discover-card" type="button" onclick="showSection('digitalWalletsStore',null)">
+            <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&amp;q=85" alt="قسم المحافظ الرقمية" loading="lazy">
+            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>المحافظ الرقمية</strong><small>USDT · Wish Money · Sham Cash</small><b>استعرض الخدمات ←</b></span>
+          </button>
+        </div>
+        <p class="baran-home-discover-note">تصفّح المنتجات والأسعار والتوفر فقط حالياً؛ أزرار الشراء والشحن تبقى معطّلة حتى اعتماد الجاهزية.</p>
+      </section>
 
       <div class="baran-home-account">
         <div class="baran-home-section-intro">
