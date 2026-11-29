@@ -78,3 +78,100 @@
 @media(prefers-reduced-motion:reduce){
  #appShell .item,#appShell .product-card,#appShell .baran-ia-card{transition:none!important}
 }
+
+
+/* Fix the actual HomsCard app-card markup (not the generic service-card classes). */
+#appsStore .baran-hc-apps-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+  min-width:0!important;
+}
+#appsStore .baran-hc-app-card{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  min-width:0!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:100%!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#appsStore .baran-hc-app-image{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:clamp(88px,25vw,116px)!important;
+  min-height:0!important;
+  max-height:116px!important;
+  padding:8px!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#appsStore .baran-hc-app-image-frame{
+  display:grid!important;
+  place-items:center!important;
+  width:clamp(58px,17vw,76px)!important;
+  height:clamp(58px,17vw,76px)!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  padding:6px!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  border-radius:17px!important;
+}
+#appsStore .baran-hc-app-image-frame img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  transform:none!important;
+}
+#appsStore .baran-hc-app-copy{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  padding:9px!important;
+  overflow-wrap:anywhere!important;
+}
+#appsStore .baran-hc-app-copy strong{font-size:12px!important;line-height:1.45!important}
+#appsStore .baran-hc-app-description{min-height:0!important;-webkit-line-clamp:3!important}
+#appsStore .baran-app-quantity-quote{
+  flex:0 0 auto!important;
+  min-width:0!important;
+  max-width:calc(100% - 16px)!important;
+  margin:0 8px 9px!important;
+  padding:9px!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#appsStore .baran-app-quantity-quote input,
+#appsStore .baran-app-quantity-quote select,
+#appsStore .baran-app-quantity-quote button{
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+@media(min-width:680px){
+  #appsStore .baran-hc-apps-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+  #appsStore .baran-hc-app-image{height:124px!important;max-height:124px!important}
+  #appsStore .baran-hc-app-image-frame{width:82px!important;height:82px!important}
+}
+@media(min-width:1080px){
+  #appsStore .baran-hc-apps-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  #appsStore .baran-hc-app-image{height:138px!important;max-height:138px!important}
+  #appsStore .baran-hc-app-image-frame{width:88px!important;height:88px!important}
+}
+@media(max-width:360px){
+  #appsStore .baran-hc-apps-grid{gap:7px!important}
+  #appsStore .baran-hc-app-image{height:82px!important;max-height:82px!important;padding:5px!important}
+  #appsStore .baran-hc-app-image-frame{width:54px!important;height:54px!important;padding:4px!important}
+  #appsStore .baran-hc-app-copy{padding:7px!important}
+  #appsStore .baran-app-quantity-quote{max-width:calc(100% - 12px)!important;margin:0 6px 7px!important;padding:7px!important}
+}
