@@ -3401,6 +3401,20 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
                   <span class="ops-pill">قراءة فقط · بلا شراء أو شحن</span>
                 </div>
                 <p class="small" style="margin:12px 0">مفاتيح الاتصال محفوظة في Supabase Secrets. هذا القسم لا ينشئ طلبات ولا يخصم رصيداً.</p>
+                <section id="homscardSupplierSnapshot" class="deposit-card" aria-label="ملخص حالة المورد" style="margin:12px 0;border:1px solid #7652a8;background:linear-gradient(145deg,rgba(65,38,91,.34),rgba(16,13,24,.94));">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                    <h3 style="margin:0">📡 حالة المورد والحساب</h3>
+                    <span id="homscardConnectionStatus" class="ops-pill">لم يتم التحقق بعد</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">
+                    <div class="ops-item"><small class="ops-muted">رصيد المورد · مباشر</small><strong id="homscardBalanceValue">لم يتم الفحص</strong></div>
+                    <div class="ops-item"><small class="ops-muted">خصم حسابنا</small><strong id="homscardDiscountValue">لم يتم الفحص</strong></div>
+                    <div class="ops-item"><small class="ops-muted">آخر فحص للحساب</small><strong id="homscardProfileCheckedAt">—</strong></div>
+                    <div class="ops-item"><small class="ops-muted">آخر مزامنة للكتالوج</small><strong id="homscardCatalogSyncedAt">—</strong></div>
+                  </div>
+                  <div id="homscardCatalogHealthSummary" class="ops-muted" style="margin-top:10px">لم يتم تحميل ملخص الكتالوج بعد.</div>
+                  <p class="small" style="margin:8px 0 0">الأوقات محفوظة محلياً في لوحة الإدارة، والرصيد والخصم لا يتحدثان إلا بعد فحص الحساب بنجاح.</p>
+                </section>
                 <section class="deposit-card" id="baranCatalogReadinessReport" style="border:1px solid #7652a8;background:linear-gradient(145deg,rgba(65,38,91,.38),rgba(16,13,24,.96));">
                 <h2>📋 تقرير جاهزية كتالوج المنتجات</h2>
                 <p class="small">يفحص جميع المنتجات دفعة واحدة: الأسعار، ربط المورد، SKU، إعداد API، رصيد المورد، وبوابة التنفيذ. التقرير للقراءة فقط.</p>
