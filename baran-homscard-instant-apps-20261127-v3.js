@@ -4,20 +4,21 @@
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
   let products=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v6_fixed_games";
+  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v7_fixed_games";
   try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products)){products=cached.products;fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts:[];}}catch{}
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
-  const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة":"السعر قيد المراجعة";};
+  const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?4:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س جديدة":"السعر قيد المراجعة";};
   function appendPriceDisplay(node,product,label,reviewText){
     node.replaceChildren(el("small","",label));
     if(reviewText){node.append(el("strong","",reviewText));return;}
     const syp=Number(product?.price_syp??product?.sale_unit_syp);
     if(Number.isFinite(syp)&&syp>0){
+      const digits=String(product?.product_type||"").toLowerCase()==="quantity"?4:2;
       const stack=el("div","baran-ia-price-stack");
       const row=el("div","baran-ia-price-row");
-      row.append(el("strong","baran-ia-price-value",syp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})),el("span","baran-ia-price-currency","ل.س جديدة"));
+      row.append(el("strong","baran-ia-price-value",syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})),el("span","baran-ia-price-currency","ل.س جديدة"));
       stack.append(row);node.append(stack);return;
     }
     node.append(el("span","baran-ia-price-pending","السعر قيد المراجعة"));
