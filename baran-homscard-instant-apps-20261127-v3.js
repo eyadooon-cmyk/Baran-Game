@@ -385,7 +385,7 @@
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
   }
   function observeSection(){
-    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"],["digitalWalletsStore","محافظ"]];
+    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
     sections.forEach(([id,category])=>{
       const section=$(id);if(!section||observedSections.has(section))return;
       observedSections.add(section);
