@@ -8091,7 +8091,7 @@ async function loadBaranGameCatalog(game){
     if(!client?.functions)throw new Error("تعذر الاتصال بكتالوج الألعاب المباشر.");
     const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog"}});
     if(error||!data?.success||!Array.isArray(data.fixed_products))throw new Error(data?.error||error?.message||"تعذر تحديث أسعار الباقات مباشرة.");
-    const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^(?:FREEFIRE_ROBOT_\d+|FREEFIRE_ROBOT_MEMBERSHIP_(?:WEEKLY|MONTHLY)|FREEFIRE_MEMBERSHIP_(?:WEEKLY|MONTHLY))$/;
+    const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
     const packages=data.fixed_products
       .filter(p=>pattern.test(String(p.product_code||""))&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)
       .sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
@@ -8110,14 +8110,14 @@ async function loadBaranGameCatalog(game){
       const button=document.createElement("button");button.type="button";button.className="game-package-option baran-package-button";
       button.dataset.productCode=product.product_code;button.setAttribute("aria-pressed","false");
       const code=String(product.product_code||"");
-      const amount=(code.match(isPubg?/_(\d+)_UC$/i:/_(\d+)$/i)||[])[1]||"";
-      const isMembership=/^FREEFIRE_(?:ROBOT_)?MEMBERSHIP_(?:WEEKLY|MONTHLY)$/.test(code);
+      const amount=(code.match(isPubg?/_(\d+)_UC$/i:/_(\d+)$/i)||[])[1]||(!isPubg?(String(product.name||"").match(/[0-9][0-9,]*/)?.[0]||"").replace(/,/g,""):"");
+      const isMembership=/membership|عضوية/i.test(code+" "+String(product.name||""));
       const isPrime=code.startsWith("PUBG_PRIME_");
       const isPrimePlus=code.startsWith("PUBG_PRIME_PLUS_");
       const isGrowth=code.startsWith("PUBG_GROWTH_");
       const primeMonths=(code.match(/^PUBG_PRIME(?:_PLUS)?_(\d+)M$/i)||[])[1]||"1";
       const art=document.createElement("span");art.className="baran-package-art "+(isPubg?"is-pubg":"is-freefire");art.setAttribute("aria-hidden","true");
-      const quantity=document.createElement("span");quantity.className="baran-package-quantity";quantity.textContent=isMembership?(code.endsWith("_WEEKLY")?"7 أيام":"30 يوم"):isPrimePlus?"Prime Plus "+primeMonths+" شهر":isPrime?"Prime "+primeMonths+" شهر":isGrowth?"حزمة خاصة":amount?(isPubg?amount+" UC":amount+" جوهرة"):(isPubg?"حزمة PUBG":"جواهر");
+      const quantity=document.createElement("span");quantity.className="baran-package-quantity";quantity.textContent=isMembership?(/weekly|أسبوع/i.test(String(product.name||""))?"7 أيام":"30 يوم"):isPrimePlus?"Prime Plus "+primeMonths+" شهر":isPrime?"Prime "+primeMonths+" شهر":isGrowth?"حزمة خاصة":amount?(isPubg?amount+" UC":amount+" جوهرة"):(isPubg?"حزمة PUBG":"جواهر");
       const name=document.createElement("strong");name.textContent=product.name||product.product_code;
       const description=document.createElement("small");description.textContent=product.description||"باقة شحن رقمية";
       const price=document.createElement("span");price.className="game-package-price";price.textContent=baranMoneyText(product);
