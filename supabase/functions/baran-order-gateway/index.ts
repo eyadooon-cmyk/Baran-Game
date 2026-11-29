@@ -729,6 +729,21 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      // A fixed package that passed the live supplier checks above is no longer
+      // pending price review in the unified catalog response. Keep its verified
+      // sale price attached to the same product row consumed by admin/catalog UI.
+      const verifiedFixedById = new Map(fixedProducts.map((item: any) => [String(item.product_id), item]));
+      for (const item of result) {
+        const verified: any = verifiedFixedById.get(String(item.product_id ?? ""));
+        if (!verified) continue;
+        item.price_review_required = false;
+        item.review_reason = null;
+        item.price_usd = verified.price_usd;
+        item.price_syp = verified.price_syp;
+        item.markup_percent = verified.markup_percent;
+        item.price_verified_live = true;
+      }
+
       // Wallet products are mapped from this same live API response.
       const approvedWallets = new Map([
         ["HOMSCARD_WALLET_USDT_BEP20", "usdt"],
