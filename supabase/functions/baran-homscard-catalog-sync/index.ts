@@ -215,6 +215,61 @@ Deno.serve(async (req: Request) => {
       if (absentError) throw new Error("Unable to mark products missing from the latest catalog");
     }
 
+    // Sync only verified, already-priced HomsCard game mappings into supplier_products.
+    // The existing database trigger applies the store's upward-only USD pricing policy
+    // and the existing product trigger recalculates SYP with the current FX buffer.
+    let mappedCostsUpdated = 0;
+    let mappedCostsSkipped = 0;
+    const { data: homscardSupplier, error: supplierLookupError } = await admin
+      .from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
+    if (supplierLookupError) throw new Error("Unable to identify the approved supplier");
+    if (homscardSupplier?.id) {
+      const { data: mappings, error: mappingsError } = await admin
+        .from("supplier_products")
+        .select("id,product_id,supplier_sku,unit_cost,currency,is_preferred")
+        .eq("supplier_id", homscardSupplier.id)
+        .eq("is_preferred", true)
+        .eq("currency", "USD");
+      if (mappingsError) throw new Error("Unable to load approved supplier product mappings");
+      const productIds = [...new Set((mappings ?? []).map((m: any) => m.product_id).filter(Boolean))];
+      const { data: localProducts, error: localProductsError } = productIds.length
+        ? await admin.from("products").select("id,name,category,price_usd").in("id", productIds)
+        : { data: [], error: null };
+      if (localProductsError) throw new Error("Unable to validate local game products");
+      const localById = new Map((localProducts ?? []).map((p: any) => [p.id, p]));
+      const liveBySku = new Map(products.map((p: any) => [String(p.id), p.data]));
+      for (const mapping of mappings ?? []) {
+        const sku = String(mapping.supplier_sku ?? "");
+        const live = liveBySku.get(sku);
+        const local: any = localById.get(mapping.product_id);
+        const supplierCost = Number(live?.price);
+        // No zero/missing/unavailable prices, unpriced local products, non-game
+        // products, or ambiguous mappings are allowed to alter financial data.
+        if (!/^\d{1,10}$/.test(sku) || !live || live.available !== true ||
+            !Number.isFinite(supplierCost) || supplierCost <= 0 ||
+            !local || local.category !== "game" || Number(local.price_usd) <= 0) {
+          mappedCostsSkipped++;
+          continue;
+        }
+        const previousCost = Number(mapping.unit_cost);
+        if (Number.isFinite(previousCost) && Math.abs(previousCost - supplierCost) < 0.0000005) continue;
+        const { error: costUpdateError } = await admin.from("supplier_products")
+          .update({ unit_cost: supplierCost, currency: "USD", updated_at: now })
+          .eq("id", mapping.id);
+        if (costUpdateError) throw new Error("Unable to sync a verified supplier cost");
+        mappedCostsUpdated++;
+        changeEvents.push({
+          sync_run_id: run.id,
+          product_id: sku,
+          product_name: local.name ?? live.name ?? ("منتج " + sku),
+          event_type: "mapped_supplier_cost_updated",
+          old_value: { unit_cost: Number.isFinite(previousCost) ? previousCost : null, currency: "USD" },
+          new_value: { unit_cost: supplierCost, currency: "USD" },
+          detected_at: now,
+        });
+      }
+    }
+
     let changeEventsSaved = true;
     if (changeEvents.length) {
       const { error: eventError } = await admin.from("baran_homscard_catalog_change_events").insert(changeEvents);
@@ -230,7 +285,9 @@ Deno.serve(async (req: Request) => {
     }).eq("id", run.id);
     if (finishError) throw new Error("Unable to finalize catalog sync log");
     return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
-      added, changed, removed, change_events_saved: changeEventsSaved, change_events_count: changeEventsSaved ? changeEvents.length : 0,
+      added, changed, removed, mapped_costs_updated: mappedCostsUpdated,
+      mapped_costs_skipped: mappedCostsSkipped,
+      change_events_saved: changeEventsSaved, change_events_count: changeEventsSaved ? changeEvents.length : 0,
       duration_ms: duration, checked_at: new Date().toISOString() });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown sync error";
