@@ -350,7 +350,7 @@
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   async function loadTelecomCostCatalog(host){
-    if(!host)return;host.replaceChildren(el("div","baran-ia-empty","جارٍ تحميل باقات الاتصالات من HomsCard مباشرة…"));
+    if(!host)return;host.replaceChildren(el("div","baran-ia-empty","جارٍ تحميل باقات الاتصالات من BARAN GAME مباشرة…"));
     try{
       const data=await invoke({action:"homscard_telecom_catalog"}),rows=Array.isArray(data.products)?data.products:[];
       host.replaceChildren();
@@ -391,7 +391,7 @@
         chooser.append(card);
       });
       back.addEventListener("click",()=>{packages.hidden=true;chooser.hidden=false;imageNote.hidden=false;back.hidden=true;packages.replaceChildren();});
-    }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
+    }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات حالياً. حاول مرة أخرى.));}
   }
   function observeSection(){
     const sections=[["pubgStore","PUBG Mobile"],["freeFireStore","Free Fire"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
