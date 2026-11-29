@@ -326,15 +326,28 @@ async function loadSyncStatus(){
   const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status"}});
   if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر قراءة حالة المزامنة.");
   const latest=data.latest;
-  if(!latest){box.textContent="المزامنة التلقائية مهيأة كل 30 دقيقة؛ بانتظار أول سجل.";return;}
+  if(!latest){box.textContent="المزامنة الخادمية مهيأة كل 30 دقيقة؛ بانتظار أول تشغيل مؤكد.";const el=$("homscardConnectionStatus");if(el)el.textContent="بانتظار أول مزامنة";return;}
   const when=latest.completed_at||latest.started_at;
   const date=when?new Date(when).toLocaleString("ar"):"غير محدد";
+  const set=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
   if(latest.status==="success"){
-   box.textContent="المزامنة التلقائية: كل 30 دقيقة · آخر مزامنة ناجحة: "+date+" · المنتجات: "+Number(latest.product_count||0)+" · جديدة: "+Number(latest.added_count||0)+" · تغيّرت: "+Number(latest.changed_count||0)+" · اختفت: "+Number(latest.removed_count||0)+" · إجمالي الموجود حالياً: "+Number(data.present_count||0)+".";
+   const count=Number(data.present_count||0),added=Number(latest.added_count||0),changed=Number(latest.changed_count||0),removed=Number(latest.removed_count||0);
+   box.textContent="المزامنة الخادمية: كل 30 دقيقة · آخر نجاح: "+date+" · إجمالي المنتجات: "+count+" · جديدة: "+added+" · تغيّرت: "+changed+" · اختفت: "+removed+".";
+   set("homscardConnectionStatus","اتصال الكتالوج ناجح · مزامنة حية");
+   set("homscardCatalogSyncedAt",date);
+   set("homscardCatalogHealthSummary","الكتالوج الحي: "+count+" منتجاً محفوظاً · آخر دورة: "+(added+changed+removed)+" تغييراً (جديد/معدّل/مختفٍ).");
+   set("homscardConnectionDetail","تم التحقق من اتصال الكتالوج عبر مزامنة خادمية ناجحة. بيانات الرصيد والخصم تحتاج فحص الحساب المباشر بشكل مستقل.");
+   set("homscardBalanceValue","اضغط «اختبار اتصال الحساب» لجلب الرصيد");
+   set("homscardDiscountValue","اضغط «اختبار اتصال الحساب» لجلب الخصم");
+   set("homscardProfileCheckedAt","لم يُفحص الحساب في هذه الجلسة");
   }else if(latest.status==="running"){
-   box.textContent="المزامنة تعمل الآن منذ "+date+" · إجمالي المنتجات المحفوظة: "+Number(data.present_count||0)+".";
+   box.textContent="المزامنة الخادمية تعمل الآن منذ "+date+" · المنتجات المحفوظة: "+Number(data.present_count||0)+".";
+   set("homscardConnectionStatus","مزامنة الكتالوج قيد التنفيذ");
+   set("homscardCatalogHealthSummary","النسخة المحفوظة حالياً: "+Number(data.present_count||0)+" منتجاً.");
   }else{
-   box.textContent="آخر محاولة مزامنة فشلت بتاريخ "+date+"؛ البيانات السابقة محفوظة كما هي. لا يوجد أي تغيير على أسعار البيع أو الأرصدة أو الطلبات.";
+   box.textContent="آخر محاولة مزامنة فشلت بتاريخ "+date+"؛ النسخة السابقة محفوظة كما هي. لم تتغير أسعار البيع أو الأرصدة أو الطلبات.";
+   set("homscardConnectionStatus","تعذر آخر تحديث · النسخة السابقة محفوظة");
+   set("homscardConnectionDetail","فشل آخر تشغيل للمزامنة؛ راجع تفاصيل الحالة أعلاه. لم يتم تنفيذ أي شراء أو شحن.");
   }
  }catch(e){box.textContent="تعذر تحميل حالة المزامنة: "+(e?.message||"خطأ غير معروف");}
 }
