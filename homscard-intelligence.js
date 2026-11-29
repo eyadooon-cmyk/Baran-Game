@@ -518,8 +518,8 @@ function mount(){
  const pricesView=node("section","hci-view");pricesView.dataset.panel="prices";pricesView.hidden=true;
  const supplierPricesView=node("section","hci-view");supplierPricesView.dataset.panel="supplier-prices";supplierPricesView.hidden=true;
  const supplierMonitor=node("section","hci-change-log");supplierMonitor.id="hciSupplierPriceMonitor";
- makeTitle(supplierPricesView,"مراقب أسعار المورد","تكلفة HomsCard فقط — دون تعديل أسعار البيع أو الصرف");
- supplierPricesView.append(supplierMonitor);
+ const supplierHeading=node("div","hci-view-title");supplierHeading.append(node("span","","مراقب أسعار المورد"),node("small","","تكلفة HomsCard فقط — دون تعديل أسعار البيع أو الصرف"));
+ supplierPricesView.append(supplierHeading,supplierMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
  makeTitle(productsView,"كتالوج HomsCard","كل المنتجات المشمولة بالتدقيق");
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
