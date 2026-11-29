@@ -647,7 +647,7 @@ async function loadSyncStatus(appendEvents=false){
   if(latest.status==="success"){
    const count=Number(data.present_count||0),added=Number(latest.added_count||0),changed=Number(latest.changed_count||0),removed=Number(latest.removed_count||0);
    box.textContent="المزامنة الخادمية: كل 30 دقيقة · آخر نجاح: "+date+" · إجمالي المنتجات: "+count+" · جديدة: "+added+" · تغيّرت: "+changed+" · اختفت: "+removed+".";
-   set("homscardConnectionStatus","اتصال الكتالوج ناجح · مزامنة حية");
+   set("homscardConnectionStatus","مزامنة الكتالوج ناجحة");
    set("homscardCatalogSyncedAt",date);
    set("homscardCatalogHealthSummary","الكتالوج الحي: "+count+" منتجاً محفوظاً · آخر دورة: "+(added+changed+removed)+" تغييراً (جديد/معدّل/مختفٍ).");
    set("homscardConnectionDetail","تم التحقق من اتصال الكتالوج عبر مزامنة خادمية ناجحة. بيانات الرصيد والخصم تحتاج فحص الحساب المباشر بشكل مستقل.");
