@@ -573,6 +573,8 @@ Deno.serve(async (req: Request) => {
         });
         return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
+      const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
+        .map((item: any) => [String(item?.id ?? "").trim(), item]));
 
       const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
         .select("product_id,product_name,product_data,page_data,page_status,updated_at")
@@ -674,6 +676,59 @@ Deno.serve(async (req: Request) => {
         });
       }
 
+      // Fixed PUBG and Free Fire packages: verify stored sale prices against live supplier cost.
+      const { data: fixedRows, error: fixedRowsError } = await admin.from("products")
+        .select("id,product_code,name,description,category,price_usd,markup_percent,catalog_group,sort_order")
+        .eq("is_active", true).gt("price_usd", 0)
+        .or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
+        .order("sort_order", { ascending: true }).limit(250);
+      if (fixedRowsError) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
+      const fixedIds = (fixedRows ?? []).map((p: any) => p.id);
+      const fixedMappingResult = fixedIds.length
+        ? await admin.from("supplier_products")
+            .select("product_id,supplier_sku,currency,is_preferred,input_schema")
+            .eq("supplier_id", variableSupplier.id).eq("is_preferred", true).in("product_id", fixedIds)
+        : { data: [], error: null };
+      if (fixedMappingResult.error) return json({ success: false, error: "تعذر التحقق من ربط باقات الألعاب." }, 503);
+      const fixedMappingByProduct = new Map((fixedMappingResult.data ?? []).map((m: any) => [String(m.product_id), m]));
+      const fixedProducts = [];
+      for (const product of fixedRows ?? []) {
+        const code = String(product.product_code ?? "").toUpperCase();
+        if (!/^PUBG_MOBILE_\d+_UC$/.test(code) && !/^FREEFIRE_ROBOT_\d+$/.test(code)) continue;
+        const mapping: any = fixedMappingByProduct.get(String(product.id));
+        if (!mapping || mapping.currency !== "USD") continue;
+        const sku = String(mapping.supplier_sku ?? "").trim();
+        if (!/^\d{1,10}$/.test(sku)) continue;
+        const live = liveById.get(sku);
+        const liveCost = Number(live?.price);
+        const params = Array.isArray(live?.params)
+          ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
+        if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
+            !Number.isFinite(liveCost) || liveCost <= 0 ||
+            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
+        const productMarkup = Number(product.markup_percent ?? markup);
+        const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
+        const saleUsd = Number(Number(product.price_usd).toFixed(2));
+        if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
+            saleUsd + 0.000001 < minimumSaleUsd) continue;
+        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
+        fixedProducts.push({
+          product_id: product.id,
+          product_code: code,
+          name: publicText(product.name || code, 120),
+          description: publicText(product.description || live.description || "", 1200),
+          category: "game",
+          price_usd: saleUsd,
+          price_syp: saleSyp,
+          markup_percent: productMarkup,
+          sort_order: Number(product.sort_order) || 0,
+          target_label: publicText(params[0], 80),
+          image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
+          available: true,
+          price_verified_live: true,
+        });
+      }
+
       // Wallet products are mapped from this same live API response.
       const approvedWallets = new Map([
         ["HOMSCARD_WALLET_USDT_BEP20", "usdt"],
@@ -723,6 +778,7 @@ Deno.serve(async (req: Request) => {
         success: true,
         products: result,
         wallet_products: walletProducts,
+        fixed_products: fixedProducts,
         fetched_at: new Date().toISOString(),
         mode: "live_read_only_unified_catalog",
         scope: "games_apps_wallets",
