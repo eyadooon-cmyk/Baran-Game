@@ -38,6 +38,33 @@
     return data;
   }
   function showMessage(node,message,isError){node.textContent=message;node.classList.toggle("is-error",!!isError);node.classList.toggle("is-ok",!isError);}
+  function sortFreeFireProducts(items){
+    const digits=value=>String(value??"").replace(/[٠-٩۰-۹]/g,char=>{
+      const arabic="٠١٢٣٤٥٦٧٨٩",persian="۰۱۲۳۴۵۶۷۸۹";
+      const a=arabic.indexOf(char);return String(a>=0?a:persian.indexOf(char));
+    });
+    const amount=p=>Number((digits(p.name||"").match(/[0-9][0-9,]*/)?.[0]||"").replace(/,/g,""))||0;
+    const group=p=>{
+      const name=String(p.name||"").toLocaleLowerCase("ar");
+      if(/جوهرة|جواهر|diamond|\bjewel\b/.test(name))return 0;
+      if(/عضوية.*أسبوع|عضوية.*اسبوع|weekly/.test(name))return 1;
+      if(/عضوية.*شهر|monthly/.test(name))return 2;
+      if(/ترقية.*مستوى|المستوى|level\s*up/.test(name))return 3;
+      return 4;
+    };
+    return [...items].sort((a,b)=>{
+      const ga=group(a),gb=group(b);if(ga!==gb)return ga-gb;
+      if(ga===0)return amount(a)-amount(b);
+      if(ga===3){
+        const priceA=Number(a.price_usd??a.sale_unit_usd??Infinity);
+        const priceB=Number(b.price_usd??b.sale_unit_usd??Infinity);
+        if(priceA!==priceB)return priceA-priceB;
+        return amount(a)-amount(b);
+      }
+      if(ga===4)return Number(a.sort_order??Infinity)-Number(b.sort_order??Infinity);
+      return 0;
+    });
+  }
   function renderCatalog(host,category){
     if(!host)return;
     host.replaceChildren();
@@ -46,7 +73,7 @@
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const fixedPattern=category==="PUBG Mobile"?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
     const sourceProducts=isFixedGame?fixedGameProducts.filter(p=>fixedPattern.test(String(p.product_code||""))):products;
-    const visibleProducts=sourceProducts.filter(p=>{
+    let visibleProducts=sourceProducts.filter(p=>{
       if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
@@ -64,6 +91,7 @@
       if(category==="محافظ")return normalized==="محافظ";
       return false;
     });
+    if(category==="Free Fire")visibleProducts=sortFreeFireProducts(visibleProducts);
     host.hidden=false;
     const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
     const sectionDescription=category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="PUBG Mobile"?"كتالوج PUBG MOBILE المباشر من BARAN GAME.":category==="Free Fire"?"كتالوج Free Fire المباشر من BARAN GAME.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
