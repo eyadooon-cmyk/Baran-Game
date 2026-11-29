@@ -495,6 +495,17 @@ test("PUBG and Free Fire storefronts render live verified prices in USD and SYP"
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
+test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
+  assert.match(orderGateway, /product_type: "package",\\s*price_usd: saleUsd/);
+  assert.match(instantAppsUi, /function sortFreeFireProducts\\(items\\)/);
+  assert.match(instantAppsUi, /if\\(category==="Free Fire"\\)visibleProducts=sortFreeFireProducts\\(visibleProducts\\)/);
+  assert.match(instantAppsUi, /if\\(ga===0\\)return amount\\(a\\)-amount\\(b\\)/);
+  assert.match(instantAppsUi, /عضوية.*أسبوع/);
+  assert.match(instantAppsUi, /عضوية.*شهر/);
+  assert.match(instantAppsUi, /if\\(ga===3\\)/);
+  assert.match(instantAppsUi, /p\\.product_type==="package"\\?"باقة ثابتة"/);
+});
+
 test("Live HomsCard catalog includes all audited game and app source categories", () => {
   for (const category of ["pubg", "pubg mobile", "ببجي", "free fire", "freefire", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
     assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
