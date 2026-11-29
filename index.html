@@ -8345,8 +8345,8 @@ function baranRenderJawakerQuantityCalculator(card,product){
       if(error)throw error;
       if(!data?.success||!data?.quote)throw new Error(data?.error||"تعذر حساب السعر.");
       const q=data.quote;
-      const total=selectedCurrency==="USD"?formatMoney(q.sale_usd,2)+" $":formatMoney(Number(q.sale_syp),0)+" ل.س";
-      const unit=selectedCurrency==="USD"?formatMoney(Number(q.sale_usd)/qty,8)+" $":formatMoney(Number(q.sale_syp)/qty,8)+" ل.س";
+      const total=formatMoney(Number(q.sale_syp),2)+" ل.س جديدة";
+      const unit=formatMoney(Number(q.sale_syp)/qty,8)+" ل.س جديدة";
       result.textContent="الكمية: "+Number(q.quantity).toLocaleString("en-US")+" توكن\nسعر الوحدة: "+unit+"\nالإجمالي: "+total;
     }catch(error){if(current===sequence)result.textContent="تعذر تحديث السعر حالياً. حاول مجدداً.";}
   }
@@ -9670,7 +9670,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
 @media(max-width:380px){.baran-extra-game-card>img{height:112px}.baran-extra-game-card .item-content{padding:8px}}
 </style>
 
-<script src="./baran-homscard-fixed-checkout.js?v=20261129-hide-provider-identity-v2"></script>
+<script src="./baran-homscard-fixed-checkout.js?v=20261130-syp-only-v3"></script>
 
 <style id="baran-telecom-extra-compact-20261128">
 /* Telecom package cards: compact on every screen, including narrow phones. */
