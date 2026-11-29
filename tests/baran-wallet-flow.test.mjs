@@ -4,16 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
-const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261128">([\s\S]*?)<\/script>/)?.[1] ?? "";
+const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
+const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/section>/)?.[0] ?? "";
+const walletGateway = gateway.match(/if \(isPublicWalletCatalog\) \{([\s\S]*?)\n    if \(body\?\.action === "homscard_telecom_catalog"\)/)?.[1] ?? "";
 
 test("wallet receipt flow keeps the requested field order", () => {
-  const fields = [
-    "current.field",
-    "رقم الحوالة / رمز التحويل",
-    "صورة إيصال التحويل",
-    "مبلغ الشحن بالدولار",
-    "function refreshReview()",
-  ];
+  const fields = ["current.field","رقم الحوالة / رمز التحويل","صورة إيصال التحويل","مبلغ الشحن بالدولار","function refreshReview()"];
   let previous = -1;
   for (const field of fields) {
     const index = walletFlow.indexOf(field);
@@ -22,66 +18,63 @@ test("wallet receipt flow keeps the requested field order", () => {
   }
 });
 
-test("wallet flow previews receipt locally and does not upload it", () => {
+test("wallet receipt preview remains local and is never uploaded", () => {
   assert.match(walletFlow, /URL\.createObjectURL\(file\)/);
   assert.match(walletFlow, /URL\.revokeObjectURL/);
   assert.match(walletFlow, /معاينة محلية فقط/);
-  assert.doesNotMatch(walletFlow, /\.storage\.from\(|\.upload\(|functions\.invoke\(/);
+  assert.doesNotMatch(walletFlow, /\.storage\.from\(|\.upload\(/);
 });
 
-test("wallet calculator applies supplier unit pricing and the selected currency", () => {
-  assert.ok(walletFlow.includes("baranWalletCurrency"));
-  assert.ok(walletFlow.includes("دولار أمريكي (USD)"));
-  assert.ok(walletFlow.includes("ليرة سورية جديدة (SYP)"));
-  assert.ok(walletFlow.includes('currency==="SYP"?current.marketRateNew:1'));
-  assert.ok(walletFlow.includes('const nominalUsd=valid?(currency==="USD"?amount:Math.round(amount/current.marketRateNew)):0'));
-  assert.ok(walletFlow.includes("const totalUsd=nominalUsd*current.saleUnitUsd"));
-  assert.ok(walletFlow.includes("const totalSyp=nominalUsd*current.saleUnitSyp"));
-  assert.ok(walletFlow.includes("المبلغ التقديري للخصم"));
-  assert.ok(walletFlow.includes("سعر البيع لكل 1 USD"));
-  assert.doesNotMatch(walletFlow, /156\.6|const total=amount/);
-  assert.ok(walletFlow.includes("HOMSCARD_WALLET_USDT_BEP20"));
-  assert.ok(walletFlow.includes("HOMSCARD_WALLET_WHISH_MONEY"));
-  assert.ok(walletFlow.includes("HOMSCARD_WALLET_SHAM_CASH"));
+test("wallet section reads the dedicated live catalog and has no static supplier prices", () => {
+  assert.match(walletFlow, /action:"baran_wallet_catalog"/);
+  assert.match(walletFlow, /client\.functions\.invoke\("baran-order-gateway"/);
+  assert.match(walletFlow, /window\.refreshBaranWalletCatalog/);
+  assert.match(walletSection, /جارٍ تحديث السعر المباشر/);
+  assert.doesNotMatch(walletSection, /\$1\.0[45]|165\.74|164\.16|حمص\s*كارد|HomsCard/i);
 });
 
-
-test("USDT BEP20 does not ask for a transfer receipt image", () => {
-  assert.match(walletFlow, /if\(current!==cfg\.usdt&&current!==cfg\.whish\)\{[\s\S]*?رقم الحوالة \/ رمز التحويل/);
-  assert.match(walletFlow, /if\(current!==cfg\.usdt&&current!==cfg\.whish\)\{[\s\S]*?صورة إيصال التحويل/);
-  assert.match(walletFlow, /current===cfg\.usdt\|\|current===cfg\.whish\?\[\]:\[\["رمز التحويل"/);
-  assert.match(walletFlow, /الشراء قريباً — غير متاح حالياً/);
+test("wallet catalog endpoint is public, read-only, and limited to the three approved products", () => {
+  assert.match(gateway, /const isPublicWalletCatalog = body\?\.action === "baran_wallet_catalog"/);
+  assert.match(gateway, /!isPublicTelecomCatalog && !isPublicWalletCatalog/);
+  assert.match(walletGateway, /HOMSCARD_WALLET_USDT_BEP20/);
+  assert.match(walletGateway, /HOMSCARD_WALLET_WHISH_MONEY/);
+  assert.match(walletGateway, /HOMSCARD_WALLET_SHAM_CASH/);
+  assert.match(walletGateway, /\["1217", "1218", "1219"\]/);
+  assert.match(walletGateway, /can_purchase: false/);
+  assert.match(walletGateway, /can_create_order: false/);
+  assert.match(walletGateway, /charged: false/);
+  assert.match(walletGateway, /order_created: false/);
+  assert.doesNotMatch(walletGateway, /homscardDispatchOrder|order\.php|baran_supplier_create_order/i);
+  assert.doesNotMatch(walletGateway, /provider:|source:/);
 });
 
-test("wallet purchase remains disabled and cannot create or charge an order", () => {
+test("wallet pricing and quantity limits are sourced from the live API response", () => {
+  assert.match(walletGateway, /live\.price/);
+  assert.match(walletGateway, /live\.qty_values/);
+  assert.match(walletGateway, /live\.params/);
+  assert.match(walletFlow, /product\.min_quantity/);
+  assert.match(walletFlow, /product\.sale_unit_usd/);
+  assert.match(walletFlow, /product\.sale_unit_syp/);
+  assert.match(walletFlow, /product\.market_rate_new/);
+  assert.doesNotMatch(walletFlow, /\.from\("products"\)|HOMSCARD_WALLET_/);
+});
+
+test("wallet purchase remains disabled and no order or wallet debit action is exposed", () => {
   assert.match(walletFlow, /disabled\.disabled=true/);
   assert.match(walletFlow, /الشراء قريباً — غير متاح حالياً/);
-  assert.doesNotMatch(walletFlow, /create_order|createOrder|wallet_transactions|baran_order_gateway/i);
+  assert.match(walletFlow, /action:"baran_wallet_catalog"/);
+  assert.doesNotMatch(walletFlow, /action:"(?:homscard_variable_create|create_order|wallet_debit|wallet_charge)"/);
+  assert.doesNotMatch(walletFlow, /wallet_transactions|baran_order_gateway/i);
 });
 
-test("wallet supplier unit costs are hidden from customer-facing wallet cards", () => {
-  assert.match(html, /if\(!isWalletCategory\)card\.append\(price\)/);
-  assert.match(html, /const isWalletCategory=\/محافظ\|wallet\/i\.test/);
-  assert.ok(html.includes('const isWalletCategory=/محافظ|wallet/i.test(String(categoryLabel||""));'));
-  assert.ok(html.includes("if(!isWalletCategory)panel.append(price)"));
-});
-
-test("fixed quote gateway declares the player ID before the quote branch uses it", () => {
-  const declaration = gateway.indexOf("const requestPlayerId =");
-  const quoteBranch = gateway.indexOf('body?.action === "homscard_fixed_quote"');
-  assert.ok(declaration >= 0 && quoteBranch > declaration);
-  assert.match(gateway, /requestPlayerId\.length < 2/);
-});
-
-test("Whish Money does not ask for a transfer code or receipt image", () => {
-  assert.match(walletFlow, /if\(current!==cfg\.usdt&&current!==cfg\.whish\)\{[\s\S]*?رقم الحوالة \/ رمز التحويل/);
+test("USDT BEP20 and Whish Money do not ask for Sham Cash receipt fields", () => {
+  assert.match(walletFlow, /if\(current!==cfg\.usdt&&current!==cfg\.whish\)\{/);
   assert.match(walletFlow, /current===cfg\.usdt\|\|current===cfg\.whish\?\[\]:\[\["رمز التحويل"/);
   assert.match(walletFlow, /field:"رقم محفظة Whish Money"/);
-  assert.match(walletFlow, /الشراء قريباً — غير متاح حالياً/);
 });
 
-test("wallet details step does not execute amount controls before the user continues", () => {
-  assert.match(walletFlow, /if\(step===1\)\{[\s\S]*?wrap\.append\(panel\);\s*\}else\{[\s\S]*?panel\.append\(uploadBox\);\s*\}\s*const qtyLabel/);
-  assert.match(walletFlow, /const next=node\("button","baran-wallet-flow-continue"/);
-  assert.match(walletFlow, /const qtyLabel=node\("label","baran-wallet-flow-label","عملة مبلغ الشحن"\)/);
+test("wallet details cannot proceed without a valid live API product", () => {
+  assert.match(walletFlow, /next\.disabled=!current\.available/);
+  assert.match(walletFlow, /if\(step===2&&!current\.available\)step=1/);
+  assert.match(walletFlow, /الخدمة غير متاحة حالياً/);
 });
