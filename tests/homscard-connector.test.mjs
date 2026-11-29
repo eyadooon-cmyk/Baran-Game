@@ -448,8 +448,8 @@ test("PUBG and Free Fire storefronts render only live price-verified fixed packa
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
   assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
-  assert.match(instantAppsUi, /PUBG_MOBILE_\\\\d\+_UC/);
-  assert.match(instantAppsUi, /FREEFIRE_ROBOT_\\\\d\+/);
+  assert.match(instantAppsUi, /PUBG_MOBILE_\\d\+_UC/);
+  assert.match(instantAppsUi, /FREEFIRE_ROBOT_\\d\+/);
   assert.match(instantAppsUi, /السعر المعتمد بالدولار/);
   assert.match(instantAppsUi, /const fixedUsd=Number\(p\?\.price_usd\)/);
   assert.match(instantAppsUi, /v6_fixed_games/);
