@@ -666,13 +666,17 @@ Deno.serve(async (req: Request) => {
           description,
           requires_target: !!targetField,
           target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
-          price_review_required: !hasSupplierCost || productType === "package",
-          review_reason: !hasSupplierCost ? "سعر الوحدة غير متاح" : productType === "package" ? "باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب" : (!hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
-          ...(hasSupplierCost && productType === "quantity" ? {
-            markup_percent: itemMarkup,
-            sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8)),
-            sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
-          } : {}),
+          price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
+          review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
+          ...(hasSupplierCost && (productType === "package" || hasQuantityLimits) ? (() => {
+            const saleUnitUsd = productType === "package"
+              ? Number((cost * (1 + itemMarkup / 100)).toFixed(2))
+              : Number((cost * (1 + itemMarkup / 100)).toFixed(8));
+            const saleUnitSyp = productType === "package"
+              ? Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2))
+              : Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+            return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
+          })() : {}),
           available: true,
         });
       }
