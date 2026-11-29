@@ -27,11 +27,11 @@
   const x=el("button","baran-fixed-close","×");x.type="button";x.addEventListener("click",close);top.append(x);
   const title=el("h2","",clean(product.name||product.product_code));
   const desc=el("p","",clean(product.description||"منتج من BARAN GAME."));
-  const price=el("div","baran-fixed-price",money(product.sale_usd)+" $  ·  "+money(product.sale_syp)+" ل.س جديدة");
+  const price=el("div","baran-fixed-price",money(product.sale_syp)+" ل.س جديدة");
   const form=el("div","baran-fixed-form");
   const label=el("label","","Player ID");const player=document.createElement("input");player.type="text";player.maxLength=100;player.autocomplete="off";player.placeholder="أدخل Player ID";player.dir="ltr";
   const currencyLabel=el("label","","عملة الدفع");const currency=document.createElement("select");
-  [["SYP","ليرة سورية جديدة"],["USD","دولار أمريكي"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o)});
+  [["SYP","ليرة سورية جديدة"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o)});
   const quoteButton=el("button","baran-fixed-quote","مراجعة السعر");quoteButton.type="button";
   const purchase=el("button","baran-fixed-purchase","الشراء غير متاح حالياً");purchase.type="button";purchase.disabled=true;purchase.title="الشراء والشحن متوقفان حالياً";
   const result=el("p","baran-fixed-result","أدخل Player ID ثم راجع السعر. هذه معاينة فقط ولا تخصم رصيداً.");
@@ -41,7 +41,7 @@
    try{
     const d=await invoke({action:"homscard_fixed_quote",product_code:product.product_code,player_id:id,payment_currency:currency.value});
     if(d.can_create_order!==false||d.can_purchase!==false||d.charged!==false||d.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
-    const q=d.quote||{};result.textContent="السعر المؤكد: "+money(currency.value==="USD"?q.sale_usd:q.sale_syp)+(currency.value==="USD"?" $":" ل.س جديدة")+" · Player ID: "+(q.player_id_masked||"مخفي")+" · لا يوجد إنشاء طلب أو خصم.";
+    const q=d.quote||{};result.textContent="السعر المؤكد: "+money(q.sale_syp)+" ل.س جديدة · Player ID: "+(q.player_id_masked||"مخفي")+" · لا يوجد إنشاء طلب أو خصم.";
    }catch(e){result.textContent=clean(e.message||"تعذر مراجعة السعر.")}
    finally{quoteButton.disabled=false}
   });
