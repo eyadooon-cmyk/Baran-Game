@@ -714,6 +714,7 @@ Deno.serve(async (req: Request) => {
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
         fixedProducts.push({
           product_id: product.id,
+          supplier_sku: sku,
           product_code: code,
           name: publicText(product.name || code, 120),
           description: publicText(product.description || live.description || "", 1200),
@@ -732,9 +733,9 @@ Deno.serve(async (req: Request) => {
       // A fixed package that passed the live supplier checks above is no longer
       // pending price review in the unified catalog response. Keep its verified
       // sale price attached to the same product row consumed by admin/catalog UI.
-      const verifiedFixedById = new Map(fixedProducts.map((item: any) => [String(item.product_id), item]));
+      const verifiedFixedBySku = new Map(fixedProducts.map((item: any) => [String(item.supplier_sku), item]));
       for (const item of result) {
-        const verified: any = verifiedFixedById.get(String(item.product_id ?? ""));
+        const verified: any = verifiedFixedBySku.get(String(item.product_id ?? ""));
         if (!verified) continue;
         item.price_review_required = false;
         item.review_reason = null;
