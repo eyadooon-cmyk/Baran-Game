@@ -8089,7 +8089,7 @@ async function loadBaranGameCatalog(game){
     if(!client?.functions)throw new Error("تعذر الاتصال بكتالوج الألعاب المباشر.");
     const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog"}});
     if(error||!data?.success||!Array.isArray(data.fixed_products))throw new Error(data?.error||error?.message||"تعذر تحديث أسعار الباقات مباشرة.");
-    const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_ROBOT_\d+$/;
+    const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^(?:FREEFIRE_ROBOT_\d+|FREEFIRE_ROBOT_MEMBERSHIP_(?:WEEKLY|MONTHLY)|FREEFIRE_MEMBERSHIP_(?:WEEKLY|MONTHLY))$/;
     const packages=data.fixed_products
       .filter(p=>pattern.test(String(p.product_code||""))&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)
       .sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
