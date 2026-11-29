@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://eyadooon-cmyk.github.io",
+  "Access-Control-Allow-Origin": "https://baran-game.pages.dev",
   "Access-Control-Allow-Headers": "content-type, x-baran-hook-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
         const { data: claimed, error: claimError } = await admin.rpc("baran_claim_push_delivery", {
           p_notification_id: notification.id,
           p_subscription_id: sub.id,
-          p_max_attempts: 3
+          p_max_attempts: 5
         });
         if (claimError) {
           console.error("push delivery claim failed", claimError.message);
