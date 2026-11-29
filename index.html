@@ -2507,12 +2507,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </button>
       </div>
 
-      <div class="deposit-card homscard-standalone-catalog" style="margin:22px 0;border:1px solid #76558f;background:linear-gradient(145deg,#21172c,#120e18)">
-        <div class="baran-home-section-intro"><span class="baran-section-index">GAME PRICES</span><div><h2>قائمة أسعار الألعاب</h2><p>أسعار استرشادية للعرض فقط — الشراء والطلب والشحن غير متاح.</p></div></div>
-        <div id="gameProductCatalog" aria-live="polite"><p class="small">جاري تحميل قائمة الأسعار...</p></div>
-        <div id="serviceProductCatalog" class="hidden"></div>
-      </div>
-
       <div class="baran-home-account">
         <div class="baran-home-section-intro">
           <span class="baran-section-index">ACCOUNT</span>
@@ -4156,7 +4150,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   </div>
 </div>
 
-<script src="./products.js?v=20261128-extra-game-images-v4"></script>
+<script src="./products.js?v=20261129-clean-legacy-catalog-v1"></script>
 <script src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
 <script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-dual-currency-v9-live-freefire-catalog-v11-price-rows"></script>
 <script src="./account-security.js"></script>
@@ -5203,7 +5197,6 @@ function showApp(user){
     if("Notification" in window && Notification.permission==="granted")syncBaranPushOnLogin();
     else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
-  if(typeof loadCatalog==="function")loadCatalog();
   if(typeof loadBaranStoreSearchProducts==="function")loadBaranStoreSearchProducts().catch(error=>console.warn("Guest catalog prefetch:",error));
   if(typeof loadCommunity==="function")loadCommunity();
 }
@@ -7737,7 +7730,6 @@ function showGuestStore(){
   const profile=document.querySelector("#sideDrawer .drawer-profile-card");
   if(profile){const name=profile.querySelector(".drawer-profile-details strong");const detail=profile.querySelector(".drawer-profile-details>span");const hint=profile.querySelector(".drawer-profile-details small");if(name)name.textContent="زائر BARAN GAME";if(detail)detail.textContent="تصفّح المتجر بحرية";if(hint)hint.textContent="سجّل الدخول عند إتمام طلبك";}
   showSection("home",null,{fromHistory:true});
-  if(typeof loadCatalog==="function")loadCatalog();
 }
 async function restoreSession(){
   try{
