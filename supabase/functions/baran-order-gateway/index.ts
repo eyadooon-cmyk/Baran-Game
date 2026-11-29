@@ -618,6 +618,8 @@ Deno.serve(async (req: Request) => {
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
+        // Free Fire fixed packages are emitted only through fixed_products below, directly from the live API.
+        if (productType === "package" && /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName)) continue;
         const cost = Number(item?.price);
         if (item?.available !== true) {
           excludedUnavailable++;
@@ -694,7 +696,7 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        if (!/^PUBG_MOBILE_\d+_UC$/.test(code) && !/^(?:FREEFIRE_ROBOT_\d+|FREEFIRE_ROBOT_MEMBERSHIP_(?:WEEKLY|MONTHLY)|FREEFIRE_MEMBERSHIP_(?:WEEKLY|MONTHLY))$/.test(code)) continue;
+        if (!/^PUBG_MOBILE_\d+_UC$/.test(code)) continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
@@ -727,6 +729,45 @@ Deno.serve(async (req: Request) => {
           image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
           available: true,
           price_verified_live: true,
+        });
+      }
+
+      // Free Fire fixed packages are sourced exclusively from the current live API response.
+      // No manually created Free Fire product rows are needed for storefront discovery.
+      for (const live of liveResponse.payload.data ?? []) {
+        const sku = String(live?.id ?? "").trim();
+        const liveName = String(live?.name ?? "").trim();
+        const categoryText = String(live?.category ?? "").trim();
+        if (!/^\d{1,10}$/.test(sku) ||
+            !/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) ||
+            live?.available !== true || String(live?.product_type ?? "").toLowerCase() !== "package") continue;
+        const liveCost = Number(live?.price);
+        const params = Array.isArray(live?.params)
+          ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
+        if (!Number.isFinite(liveCost) || liveCost <= 0 ||
+            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
+        const productMarkup = Number(marginBySku.get(sku) ?? markup);
+        if (!Number.isFinite(productMarkup) || productMarkup < 0) continue;
+        const saleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
+        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
+        const image = typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null;
+        const jewelAmount = Number((liveName.match(/[0-9][0-9,]*/)?.[0] ?? "").replace(/,/g, "")) || 0;
+        fixedProducts.push({
+          product_id: "homscard-live-" + sku,
+          supplier_sku: sku,
+          product_code: "FREEFIRE_LIVE_" + sku,
+          name: publicText(liveName || ("Free Fire " + sku), 120),
+          description: publicText(live.description || "", 1200),
+          category: "game",
+          price_usd: saleUsd,
+          price_syp: saleSyp,
+          markup_percent: productMarkup,
+          sort_order: jewelAmount || (100000 + Number(sku)),
+          target_label: publicText(params[0], 80),
+          image,
+          available: true,
+          price_verified_live: true,
+          source: "baran_live_catalog",
         });
       }
 
