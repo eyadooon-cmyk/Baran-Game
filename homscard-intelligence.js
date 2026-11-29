@@ -260,7 +260,8 @@ function styles(){
  #${ROOT} .hci-change-row{margin:8px 0;padding:10px;border:1px solid #493653;border-radius:11px;background:#17111f}
  #${ROOT} .hci-log-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:9px 0}
  #${ROOT} .hci-log-controls input,#${ROOT} .hci-log-controls select{min-width:0;width:100%;padding:10px;border:1px solid #59436d;border-radius:9px;background:#120d18;color:#f2e7fa;font-size:11px}
- #${ROOT} .hci-log-controls button{grid-column:1/-1}\n #${ROOT} .hci-log-controls button,#${ROOT} .hci-log-more{min-height:40px;padding:8px 12px;border:1px solid #74558c;border-radius:9px;background:#30203d;color:#f5eafa;font-size:11px;font-weight:800}
+ #${ROOT} .hci-log-controls button{grid-column:1/-1}
+ #${ROOT} .hci-log-controls button,#${ROOT} .hci-log-more{min-height:40px;padding:8px 12px;border:1px solid #74558c;border-radius:9px;background:#30203d;color:#f5eafa;font-size:11px;font-weight:800}
  #${ROOT} .hci-log-meta{margin:5px 0;color:#c3b0d1;font-size:10px}
  #${ROOT} .hci-change-details{margin-top:7px;color:#d9c8e7;font-size:10px}
  #${ROOT} .hci-change-details pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;border-radius:8px;background:#100b15;color:#d9c8e7}
