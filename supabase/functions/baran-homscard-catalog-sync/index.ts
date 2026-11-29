@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
 
     if (body.action === "status") {
       const rawSearch = String(body.search ?? "").trim().slice(0, 80);
-      const search = rawSearch.replace(/[^0-9A-Za-z\\u0600-\\u06FF _-]/g, "").trim();
+      const search = rawSearch.replace(/[^0-9A-Za-z\u0600-\u06FF _-]/g, "").trim();
       const eventType = String(body.event_type ?? "").trim();
       const offset = Number.isInteger(body.offset) ? Math.max(0, Math.min(body.offset, 10000)) : 0;
       const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 50)) : 30;
