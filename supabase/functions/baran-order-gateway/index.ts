@@ -766,7 +766,6 @@ Deno.serve(async (req: Request) => {
           image,
           available: true,
           price_verified_live: true,
-          source: "baran_live_catalog",
         });
       }
 
