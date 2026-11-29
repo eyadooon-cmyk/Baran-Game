@@ -42,7 +42,7 @@ test("Jawaker variable tokens stay inside the Jawaker store and retain precise u
 
 test("legacy non-approved game catalog is removed from customer storefront", async () => {
   const products = await readFile(new URL("../products.js", import.meta.url), "utf8");
-  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\\(/);
+  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\(/);
   assert.doesNotMatch(products, /BARAN_EXTRA_GAME_STORES|loadBaranExtraGameCatalog|yalla-ludo|ludo-club|billiards|whiteout|mobile-legends/);
   assert.doesNotMatch(products, /باقة ثابتة من كتالوج حمص كارد|الأسعار من كتالوج حمص كارد/);
 });
