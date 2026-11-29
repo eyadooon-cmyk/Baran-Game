@@ -255,8 +255,8 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(indexHtml, /liveWalletProducts=Array\.isArray\(data\.products\)\?data\.products:\[\]/);
   assert.match(indexHtml, /visible=liveWalletProducts\.filter\(product=>cfg\[product\.wallet_key\]\?\.available===true\)/);
   assert.match(indexHtml, /baran-wallet-live-empty/);
-  assert.match(indexHtml, /can_purchase: false/);
-  assert.match(indexHtml, /can_create_order: false/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });
