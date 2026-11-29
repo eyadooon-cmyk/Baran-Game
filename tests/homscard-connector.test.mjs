@@ -244,14 +244,15 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
-test("HomsCard live variable catalog mounts in games, apps, and wallets while telecom stays separate", () => {
+test("HomsCard live variable catalog stays in games and apps; wallets use their dedicated catalog", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
   assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
   assert.match(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.match(instantAppsUi, /legacyWalletCatalog\.hidden=true/);
+  assert.match(instantAppsUi, /if\(id==="digitalWalletsStore"\)\{[\s\S]*?walletCatalog\.hidden=false;\s*return;/);
   assert.match(instantAppsUi, /baran-variable-products/);
+  assert.match(instantAppsUi, /if\(id==="digitalWalletsStore"\)\{[\s\S]*?return;\s*\}\s*let host=/);
   assert.match(instantAppsUi, /min_quantity/);
   assert.match(instantAppsUi, /max_quantity/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
