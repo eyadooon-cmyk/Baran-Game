@@ -10,6 +10,25 @@
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
   const productUnitPrice=(p)=>{const usd=Number(p?.price_usd??p?.sale_unit_usd),syp=Number(p?.price_syp??p?.sale_unit_syp);if(Number.isFinite(usd)&&usd>0&&Number.isFinite(syp)&&syp>0)return money(usd)+" $ · "+syp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";if(Number.isFinite(usd)&&usd>0)return money(usd)+" $";return "يُحسب حسب الكمية";};
+  function appendPriceDisplay(node,product,label,reviewText){
+    node.replaceChildren(el("small","",label));
+    if(reviewText){node.append(el("strong","",reviewText));return;}
+    const usd=Number(product?.price_usd??product?.sale_unit_usd);
+    const syp=Number(product?.price_syp??product?.sale_unit_syp);
+    const stack=el("div","baran-ia-price-stack");
+    if(Number.isFinite(usd)&&usd>0){
+      const row=el("div","baran-ia-price-row");
+      row.append(el("strong","baran-ia-price-value",money(usd)),el("span","baran-ia-price-currency","USD"));
+      stack.append(row);
+    }
+    if(Number.isFinite(syp)&&syp>0){
+      const row=el("div","baran-ia-price-row");
+      row.append(el("strong","baran-ia-price-value",syp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})),el("span","baran-ia-price-currency","ل.س"));
+      stack.append(row);
+    }
+    if(!stack.childElementCount)stack.append(el("span","baran-ia-price-pending","يُحسب حسب الكمية"));
+    node.append(stack);
+  }
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
   async function invoke(body){
     if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
@@ -68,7 +87,7 @@
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
-      price.append(el("small","",isFixedGame?"السعر بالدولار والليرة":p.price_review_required?"حالة التسعير":"سعر الوحدة"),el("strong","",p.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(p)));
+      appendPriceDisplay(price,p,isFixedGame?"السعر بالدولار والليرة":p.price_review_required?"حالة التسعير":"سعر الوحدة",p.price_review_required?"سعر البيع قيد المراجعة":null);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -164,9 +183,7 @@
     else $("baranIaDetailImage").append(el("span","baran-ia-placeholder","✦"));
     $("baranIaDetailName").textContent=product.name||"المنتج";
     $("baranIaDetailDescription").textContent=product.description||("اشحن "+(product.name||"هذا المنتج")+" بالكمية التي تحتاجها. سيظهر السعر النهائي بعد حساب الكمية وقبل تأكيد الطلب.");
-    $("baranIaDetailPrice").replaceChildren(
-      el("small","",product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي"),
-      el("strong","",product.price_review_required?"سعر البيع قيد المراجعة":productUnitPrice(product)));
+    appendPriceDisplay($("baranIaDetailPrice"),product,product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي",product.price_review_required?"سعر البيع قيد المراجعة":null);
     $("baranIaDetailLimits").textContent=product.product_type==="package"
       ?(product.price_verified_live===true?"باقة ثابتة — السعر مطابق للتكلفة الحية والهامش المعتمد. الشراء والشحن متوقفان حالياً.":"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة.")
       :(Number.isSafeInteger(Number(product.min_quantity))&&Number.isSafeInteger(Number(product.max_quantity))&&Number(product.min_quantity)>0
