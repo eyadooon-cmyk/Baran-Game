@@ -128,3 +128,10 @@ test("HomsCard direct order.php adapter is implemented for fixed packages and Ja
   assert.match(variableUi, /reviewConfirm\.disabled=true/);
   assert.match(variableUi, /purchase\.disabled=true/);
 });
+
+test("fixed customer checkout shows and quotes the new Syrian lira only", () => {
+  assert.match(fixedUi, /money\(product\.sale_syp\)\+" ل\.س جديدة"/);
+  assert.match(fixedUi, /\[\["SYP","ليرة سورية جديدة"\]\]/);
+  assert.match(fixedUi, /money\(q\.sale_syp\)\+" ل\.س جديدة/);
+  assert.doesNotMatch(fixedUi, /sale_usd|q\.sale_usd|USD|دولار/);
+});
