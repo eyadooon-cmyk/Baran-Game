@@ -3142,6 +3142,12 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="admin-hub-tools">
           <label class="admin-hub-search-wrap" for="adminHubSearch"><span>⌕</span><input id="adminHubSearch" type="search" placeholder="ابحث عن قسم… مثل: الطلبات، الأرباح، الموردون" oninput="filterAdminHub(this.value)" autocomplete="off"><button type="button" onclick="clearAdminHubSearch()" aria-label="مسح البحث">×</button></label>
           <div id="adminHubSearchStatus" class="admin-hub-search-status" aria-live="polite">اختر مجالاً للبدء أو اكتب اسم القسم للوصول إليه مباشرة.</div>
+        <section id="baranPushMonitor" class="baran-push-monitor" aria-label="مراقبة إشعارات الهاتف">
+          <h3>🔔 مراقبة إرسال إشعارات الهاتف</h3>
+          <p class="small">متابعة نجاح وفشل إشعارات الهاتف وآخر المحاولات — تظهر هنا مباشرة في لوحة الإدارة.</p>
+          <button id="baranPushMonitorRefresh" type="button" class="secondary">تحديث سجل الإرسال</button>
+          <div id="baranPushMonitorResults" class="small" role="status" aria-live="polite">اضغط تحديث لعرض حالة الإرسال.</div>
+        </section>
         </div>
         <div class="admin-hub-groups">
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>01</span><div><strong>غرفة القيادة والتشغيل</strong><small>الصورة العامة للمتجر، سير الطلبات، ومتابعة الأداء اليومي.</small></div><em>OPERATIONS</em></div><div class="admin-hub-grid">
@@ -3737,12 +3743,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="security-divider"></div>
           <div class="security-section-title"><span>🔔</span><div><h3>تنبيهات الإدارة</h3><p>تنبيهات وصول طلب جديد أو إيداع أو تذكرة دعم.</p></div></div>
           <div id="adminNotifications" class="notification-box">جاري تحميل تنبيهات الإدارة...</div>
-          <section id="baranPushMonitor" class="baran-push-monitor">
-            <h4>مراقبة إرسال إشعارات الهاتف</h4>
-            <p class="small">ملخص محاولات الإرسال والنجاح والفشل وإعادة المحاولة لآخر 7 أيام.</p>
-            <button id="baranPushMonitorRefresh" type="button" class="secondary">تحديث سجل الإرسال</button>
-            <div id="baranPushMonitorResults" class="small" role="status" aria-live="polite">اضغط تحديث لعرض حالة الإرسال.</div>
-          </section>
         </section>
       </div>
 
