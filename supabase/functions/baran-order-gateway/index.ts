@@ -452,7 +452,7 @@ Deno.serve(async (req: Request) => {
           params,
           qty_values: qtyValues,
           image,
-          source: "homscard_live_api",
+          source: "baran_live_catalog",
         });
       }
 
@@ -541,7 +541,7 @@ Deno.serve(async (req: Request) => {
         ready.push({product_id:p.id,product_code:p.product_code,name:p.name,description:p.description||live.description||"",
           category:p.category,supplier_sku:String(m.supplier_sku),target_label:String(params[0]).slice(0,80),
           image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
-          supplier_cost_usd:liveCost,source:"homscard_live_api",sale_usd:saleUsd,sale_syp:saleSyp,
+          supplier_cost_usd:liveCost,source:"baran_live_catalog",sale_usd:saleUsd,sale_syp:saleSyp,
           markup_percent:productMarkup,currency,can_purchase:false});
       }
       if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"BARAN GAME live catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
