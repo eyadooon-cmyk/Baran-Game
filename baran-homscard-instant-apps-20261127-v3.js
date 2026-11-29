@@ -14,8 +14,8 @@
   async function invoke(body){
     if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
-    if(error)throw new Error(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");
-    if(!data?.success)throw new Error(data?.error||"تعذر تحميل البيانات المطلوبة.");
+    if(error){const message=String(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");throw new Error(message.replace(/Homs\\s*Card|حمص\\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
+    if(!data?.success){const message=String(data?.error||"تعذر تحميل البيانات المطلوبة.");throw new Error(message.replace(/Homs\\s*Card|حمص\\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
     return data;
   }
   function showMessage(node,message,isError){node.textContent=message;node.classList.toggle("is-error",!!isError);node.classList.toggle("is-ok",!isError);}
