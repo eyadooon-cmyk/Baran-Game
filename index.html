@@ -10333,3 +10333,16 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
   object-position:center!important;
 }
 </style>
+
+<style id="baro-customer-hidden-final">
+/* Final customer-only BARO lock: outranks legacy #home !important display rules. */
+html body #home .baran-shipping-card.baran-shipping-manual,
+html body #manualGames,
+html body #baroManual,
+html body #manualGames .baro-ai-widget,
+html body #baroManual .baro-ai-widget {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+</style>
