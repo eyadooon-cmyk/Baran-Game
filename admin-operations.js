@@ -583,6 +583,57 @@ function renderOpsSupplierIntegration(integration,suppliers){
       attemptsBox.appendChild(card);
     });
   }
+  renderHomsCardChangeHistory(attemptsBox);
+}
+function renderHomsCardChangeHistory(anchor){
+  if(!anchor||document.getElementById("homscardChangeHistoryPanel"))return;
+  const panel=opsNode("section","ops-item");panel.id="homscardChangeHistoryPanel";
+  const heading=opsNode("strong","","سجل تغييرات كتالوج المورد");
+  const hint=opsNode("div","ops-muted","بحث باسم المنتج أو رقمه، مع تصفية نوع التغيير. السجل للمدير فقط ولا يغيّر بيانات البيع أو الأرصدة.");
+  const controls=opsNode("div","ops-actions");
+  const search=document.createElement("input");search.type="search";search.id="homscardChangeHistorySearch";
+  search.placeholder="اسم المنتج أو رقم المنتج";search.maxLength=80;
+  search.setAttribute("aria-label","بحث في سجل تغييرات الكتالوج");
+  const type=document.createElement("select");type.id="homscardChangeHistoryType";
+  opsOption(type,"","كل أنواع التغييرات");
+  [["supplier_price_changed","تغيّر سعر المورد"],["product_details_changed","تغيّرت تفاصيل المنتج"],["product_added","إضافة منتج"],["product_removed","إزالة منتج"],["availability_changed","تغيّر التوفر"]]
+    .forEach(([value,label])=>opsOption(type,value,label));
+  const apply=opsNode("button","","بحث وتصفية");apply.type="button";
+  const status=opsNode("div","ops-muted","جاري تحميل السجل...");status.id="homscardChangeHistoryStatus";
+  const list=opsNode("div","");list.id="homscardChangeHistoryRows";
+  const more=opsNode("button","secondary","تحميل المزيد");more.type="button";more.hidden=true;
+  controls.append(search,type,apply);panel.append(heading,hint,controls,status,list,more);
+  anchor.insertAdjacentElement("afterend",panel);
+  let offset=0,total=0,busy=false;
+  const labels={supplier_price_changed:"تغيّر سعر المورد",product_details_changed:"تغيّرت تفاصيل المنتج",product_added:"إضافة منتج",product_removed:"إزالة منتج",availability_changed:"تغيّر التوفر"};
+  const compact=value=>{if(value===null||value===undefined)return "—";try{return String(typeof value==="string"?value:JSON.stringify(value)).slice(0,700);}catch(_){return String(value).slice(0,700);}};
+  const load=async reset=>{
+    if(busy)return;busy=true;apply.disabled=true;more.disabled=true;
+    if(reset){offset=0;list.replaceChildren();status.textContent="جاري البحث في سجل التغييرات...";}
+    try{
+      const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{
+        action:"catalog_change_events",search:search.value.trim(),event_type:type.value,offset,limit:25
+      }});
+      if(error)throw new Error(error.message||"تعذر الاتصال.");
+      if(!data?.success)throw new Error(data?.error||"تعذر تحميل سجل التغييرات.");
+      const rows=Array.isArray(data.events)?data.events:[];total=Number(data.count||0);
+      if(reset&&!rows.length)list.appendChild(opsNode("div","ops-muted","لا توجد تغييرات تطابق البحث الحالي."));
+      rows.forEach(item=>{
+        const card=opsNode("article","ops-item");
+        card.append(opsNode("strong","",String(item.product_name||"منتج دون اسم")+" — "+(labels[item.event_type]||item.event_type||"تغيير")),
+          opsNode("div","ops-muted","رقم المنتج: "+opsText(item.product_id)+" | "+opsDate(item.detected_at)));
+        if(item.old_value!==null&&item.old_value!==undefined)card.appendChild(opsNode("div","ops-muted","قبل: "+compact(item.old_value)));
+        if(item.new_value!==null&&item.new_value!==undefined)card.appendChild(opsNode("div","ops-muted","بعد: "+compact(item.new_value)));
+        list.appendChild(card);
+      });
+      offset+=rows.length;status.textContent="النتائج: "+Math.min(offset,total)+" من "+total;
+      more.hidden=offset>=total||rows.length===0;
+    }catch(error){status.textContent="تعذر تحميل السجل: "+(error?.message||"خطأ غير معروف");}
+    finally{busy=false;apply.disabled=false;more.disabled=false;}
+  };
+  apply.onclick=()=>void load(true);more.onclick=()=>void load(false);
+  search.addEventListener("keydown",event=>{if(event.key==="Enter")void load(true);});
+  void load(true);
 }
 async function opsSaveSupplierApiConfig(){
   const message=document.getElementById("opsApiMessage");
