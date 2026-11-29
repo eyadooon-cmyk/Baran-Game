@@ -200,3 +200,38 @@ body.baran-ia-modal-open{overflow:hidden}
 @media(max-width:760px){.baran-telecom-network-packages .baran-ia-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.baran-telecom-cost-card .baran-ia-card-body{padding:10px}.baran-telecom-cost-card .baran-ia-card-body h4{font-size:13px}.baran-telecom-cost-card .baran-ia-unit strong{font-size:14px}.baran-telecom-brand{min-height:54px}.baran-telecom-logo{height:36px}}
 @media(max-width:360px){.baran-telecom-network-packages .baran-ia-grid{gap:8px}.baran-telecom-cost-card .baran-ia-card-body{padding:8px}.baran-telecom-details-button{width:calc(100% - 16px);margin:0 8px 8px}.baran-telecom-cost-card .baran-ia-card-body h4{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.baran-telecom-network-card{transition:none}}
+
+/* 2026-11-29: make USD and SYP prices easy to scan, never concatenate currencies. */
+.baran-variable-products .baran-ia-unit{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  align-items:stretch!important;gap:8px!important;padding:9px!important;
+}
+.baran-variable-products .baran-ia-unit>small{display:block!important;line-height:1.5!important}
+.baran-ia-price-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0}
+.baran-ia-price-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-width:0;padding:7px 9px;border:1px solid #76558d66;border-radius:9px;
+  background:linear-gradient(110deg,#21172c,#17111f);direction:ltr;box-sizing:border-box;
+}
+.baran-ia-price-value{
+  color:#f4e2ff!important;font-size:14px!important;font-weight:1000!important;
+  line-height:1.35!important;direction:ltr!important;font-variant-numeric:tabular-nums;
+}
+.baran-ia-price-currency{
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  min-width:42px;padding:4px 7px;border:1px solid #9a75b766;border-radius:7px;
+  background:#a879c926;color:#e5c9fa;font-size:10px;font-weight:900;direction:rtl;
+}
+.baran-ia-price-pending{color:#d8c5e4;font-size:12px}
+.baran-ia-detail-price{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  align-items:stretch!important;gap:9px!important;
+}
+.baran-ia-detail-price>small{display:block!important}
+.baran-ia-detail-price .baran-ia-price-row{padding:10px 12px}
+.baran-ia-detail-price .baran-ia-price-value{font-size:18px!important}
+@media(max-width:380px){
+  .baran-variable-products .baran-ia-unit{padding:8px!important}
+  .baran-ia-price-row{padding:6px 8px}
+  .baran-ia-price-value{font-size:13px!important}
+}
