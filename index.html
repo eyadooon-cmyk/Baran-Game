@@ -9758,7 +9758,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
     item.quick=[min,Math.min(max,Math.max(min,min*2)),Math.min(max,Math.max(min,min*5)),max].filter((v,i,a)=>a.indexOf(v)===i);
    });
    updateWalletCards();
-   return data.products;
+   return liveWalletProducts;
   })().catch(error=>{catalogError=error instanceof Error?error.message:"تعذر تحديث بيانات المحافظ.";liveWalletProducts=[];keys.forEach(key=>{cfg[key].available=false;});updateWalletCards();throw error;}).finally(()=>{catalogPromise=null;});
   return catalogPromise;
  }
