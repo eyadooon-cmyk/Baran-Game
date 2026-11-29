@@ -168,7 +168,7 @@
     const quoteBox=el("div","baran-ia-quote");quoteBox.id="baranIaQuote";quoteBox.append(el("span","","الإجمالي التقديري"),el("strong","","أدخل المعرّف والكمية لحساب السعر."));
     const currencyLabel=el("label","","عملة الدفع");currencyLabel.htmlFor="baranIaCurrency";
     const currency=document.createElement("select");currency.id="baranIaCurrency";
-    [["USD","دولار أمريكي"],["SYP","ل.س"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
+    [["SYP","ليرة سورية جديدة"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
     currency.addEventListener("change",()=>{paymentCurrency=currency.value;quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     player.addEventListener("input",()=>{quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     const note=el("p","baran-ia-note","كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.");
@@ -195,7 +195,7 @@
     return modal;
   }
   function openProductDetails(product){
-    activeProduct=product;quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="USD";
+    activeProduct=product;quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
     const modal=ensureModal();$("baranIaTitle").textContent="تفاصيل المنتج";
     $("baranIaDetails").hidden=false;$("baranIaProduct").hidden=true;$("baranIaForm").hidden=true;$("baranIaReviewPanel").hidden=true;
     $("baranIaDetailImage").replaceChildren();
@@ -217,7 +217,7 @@
   }
   function openCheckout(product){
     if(product)activeProduct=product;if(!activeProduct)return;product=activeProduct;
-    quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="USD";
+    quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
     const modal=ensureModal();$("baranIaTitle").textContent="حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
@@ -257,9 +257,9 @@
         throw new Error("تعذر مطابقة المنتج مع تسعيرة المورد. حدّث الصفحة وحاول مجدداً؛ لم يتم إنشاء طلب أو خصم رصيد.");
       }
       quote=data.quote;
-      const amount=money(quote.sale_usd)+" $ · "+Number(quote.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";
-      const quotedUnit=Number(quote.sale_usd||0)/Number(quote.quantity||requestedQuantity);
-      const unitSyp=Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity);const unitAmount=money(quotedUnit)+" $ / وحدة · "+unitSyp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س / وحدة";
+      const amount=Number(quote.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة";
+      const unitSyp=Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity);
+      const unitAmount=unitSyp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة / وحدة";
       const productMeta=$("baranIaProduct")?.querySelector("small");
       if(productMeta)productMeta.textContent=unitAmount;
       $("baranIaQuote").replaceChildren(el("span","","الإجمالي التقديري"),el("strong","",amount),el("small","",unitAmount+" · "+Number(quote.quantity).toLocaleString("en-US")+" وحدة"));
