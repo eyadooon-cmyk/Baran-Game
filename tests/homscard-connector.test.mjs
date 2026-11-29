@@ -444,6 +444,19 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('if ((body?.action === "homscard_app_catalog"'),orderGateway.indexOf('if ((body?.action === "homscard_app_quote"')), /provider: "HomsCard"|source: "HomsCard live reseller API"/);
 });
 
+test("PUBG and Free Fire storefronts render only live price-verified fixed packages in USD", () => {
+  assert.match(instantAppsUi, /fixedGameProducts/);
+  assert.match(instantAppsUi, /data\.fixed_products/);
+  assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
+  assert.match(instantAppsUi, /PUBG_MOBILE_\\\\d\+_UC/);
+  assert.match(instantAppsUi, /FREEFIRE_ROBOT_\\\\d\+/);
+  assert.match(instantAppsUi, /السعر المعتمد بالدولار/);
+  assert.match(instantAppsUi, /const fixedUsd=Number\(p\?\.price_usd\)/);
+  assert.match(instantAppsUi, /v6_fixed_games/);
+  assert.match(indexHtml, /fixed-pubg-freefire-usd-v8/);
+  assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
+});
+
 test("Live HomsCard catalog includes all audited game and app source categories", () => {
   for (const category of ["pubg", "pubg mobile", "ببجي", "free fire", "freefire", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
     assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
