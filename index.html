@@ -2546,7 +2546,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </button>
         <button class="item" type="button" onclick="showSection('digitalWalletsStore',null)">
           <span class="baran-auto-category-art baran-auto-wallet-art"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&amp;q=88" alt="خدمات المحافظ الرقمية الخارجية" loading="lazy"></span>
-          <span class="item-content"><strong>المحافظ</strong><span>USDT وWish Money وSham Cash من خدمات المورد</span><span class="small">استعراض خدمات المحافظ ←</span></span>
+          <span class="item-content"><strong>المحافظ</strong><span>USDT وWish Money وSham Cash</span><span class="small">استعراض خدمات المحافظ ←</span></span>
         </button>
       </div>
     </section>
@@ -2563,25 +2563,25 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <span class="baran-service-product-kicker">محفظة رقمية · عرض التفاصيل</span>
             <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#236d5d,#12382f)"><img src="https://cdn.simpleicons.org/tether/FFFFFF" alt="USDT" loading="lazy"></span><strong>USDT BEP20</strong></div>
             <p>تحويل واستلام USDT على شبكة BNB Smart Chain (BEP20) فقط. يتطلب عنوان استقبال صحيحاً على الشبكة نفسها.</p>
-            <span class="baran-service-product-status" data-wallet-price="usdt">سعر 1 USD قيمة اسمية: $1.05 · 165.74 ل.س جديدة</span>
+            <span class="baran-service-product-status" data-wallet-price="usdt">جارٍ تحديث السعر المباشر...</span>
             <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('usdt')">عرض التفاصيل</button>
           </article>
           <article class="baran-service-product baran-service-product-polished">
             <span class="baran-service-product-kicker">محفظة إلكترونية · عرض التفاصيل</span>
             <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#914d80,#3e1b3d)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Whish_Money_(Lebanon).png" alt="Whish Money" loading="lazy"></span><strong>Wish Money · ويش موني</strong></div>
             <p>خدمة ويش موني. جهّز رقم المحفظة كما يظهر في التطبيق مع رمز الدولة الصحيح.</p>
-            <span class="baran-service-product-status" data-wallet-price="whish">سعر 1 USD قيمة اسمية: $1.04 · 164.16 ل.س جديدة</span>
+            <span class="baran-service-product-status" data-wallet-price="whish">جارٍ تحديث السعر المباشر...</span>
             <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('whish')">عرض التفاصيل</button>
           </article>
           <article class="baran-service-product baran-service-product-polished">
             <span class="baran-service-product-kicker">محفظة سورية · عرض التفاصيل</span>
             <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#3e80a3,#172e4a)"><img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&amp;ssl=1" alt="شام كاش" loading="lazy"></span><strong>Sham Cash · شام كاش</strong></div>
             <p>خدمة شام كاش. يلزم عنوان الحساب الدقيق، ويمكن الاستعانة بباركود الحساب للتحقق منه.</p>
-            <span class="baran-service-product-status" data-wallet-price="sham">سعر 1 USD قيمة اسمية: $1.05 · 165.74 ل.س جديدة</span>
+            <span class="baran-service-product-status" data-wallet-price="sham">جارٍ تحديث السعر المباشر...</span>
             <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('sham')">عرض التفاصيل</button>
           </article>
         </div>
-        <p class="baran-wallet-services-note">الأسعار محسوبة من تكلفة الوحدة الفعلية لدى حمص كارد، مع زيادة المنتج 3% وفرق التحويل التجاري 2%. المنتجات متغيرة الكمية ضمن حدود المورد. الشراء والشحن متوقفان؛ لا يتم إنشاء طلب أو خصم رصيد.</p>
+        <p class="baran-wallet-services-note">تُحدَّث الأسعار وحدود الكمية مباشرة، ويُطبَّق تسعير BARAN GAME. الشراء والشحن متوقفان؛ لا يتم إنشاء طلب أو خصم رصيد.</p>
       </section>
     </section>
 
@@ -4830,7 +4830,7 @@ function showSection(id,button,options){
     if(active)link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
+  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
@@ -9731,64 +9731,107 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
 .baran-wallet-flow-step span.active{background:#c18be5}
 @media(max-width:390px){.baran-wallet-flow{padding-left:10px;padding-right:10px}.baran-wallet-flow-panel{padding:12px}}
 </style>
-<script id="baran-wallet-two-step-logic-20261128">
+<script id="baran-wallet-two-step-logic-20261129">
 (function(){
  const cfg={
-  usdt:{name:"USDT BEP20",type:"محفظة عملات رقمية",image:"https://cdn.simpleicons.org/tether/26A17B",min:50,max:7000,quick:[50,100,500,1000],saleUnitUsd:1.05,saleUnitSyp:165.74,marketRateNew:154.75,field:"عنوان USDT على شبكة BEP20",placeholder:"أدخل عنوان BEP20",instructions:["تأكد أن العنوان يستقبل USDT على شبكة BNB Smart Chain (BEP20).","لا تستخدم عنوان شبكة TRC20 أو ERC20 لهذا المنتج.","راجع العنوان حرفاً بحرف قبل المتابعة."],warning:"إرسال عنوان على شبكة خاطئة قد يؤدي إلى فقدان المبلغ."},
-  whish:{name:"Wish Money · ويش موني",type:"محفظة إلكترونية",image:"https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Whish_Money_(Lebanon).png",min:20,max:2999,quick:[20,50,100,500],saleUnitUsd:1.04,saleUnitSyp:164.16,marketRateNew:154.75,field:"رقم محفظة Whish Money",placeholder:"أدخل رقم ويش موني",instructions:["اكتب رقم المحفظة كما يظهر في تطبيق Whish Money.","تأكد من رمز الدولة ورقم الهاتف قبل المتابعة."],warning:"أي خطأ في رقم المحفظة قد يؤدي إلى توجيه المبلغ إلى حساب غير مقصود."},
-  sham:{name:"Sham Cash · شام كاش",type:"محفظة إلكترونية سورية",image:"https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1",min:10,max:1000,quick:[10,20,30,50],saleUnitUsd:1.05,saleUnitSyp:165.74,marketRateNew:154.75,field:"عنوان حساب شام كاش",placeholder:"أدخل عنوان حساب شام كاش",instructions:["أدخل عنوان حساب شام كاش بدقة تامة.","إذا لم تكن متأكداً من العنوان، أرسل صورة الباركود إلى الدعم قبل إنشاء الطلب.","لا تعتمد على اسم المستخدم وحده؛ طابق بيانات الحساب مع التطبيق."],warning:"تحقق من عنوان الحساب قبل أي عملية. لا ترسل بيانات خاطئة حتى لا تفقد أموالك."}
+  usdt:{name:"USDT BEP20",type:"محفظة عملات رقمية",image:"https://cdn.simpleicons.org/tether/26A17B",min:null,max:null,quick:[],saleUnitUsd:null,saleUnitSyp:null,marketRateNew:null,field:"عنوان USDT على شبكة BEP20",placeholder:"أدخل عنوان BEP20",instructions:["تأكد أن العنوان يستقبل USDT على شبكة BNB Smart Chain (BEP20).","لا تستخدم عنوان شبكة TRC20 أو ERC20 لهذا المنتج.","راجع العنوان حرفاً بحرف قبل المتابعة."],warning:"إرسال عنوان على شبكة خاطئة قد يؤدي إلى فقدان المبلغ."},
+  whish:{name:"Wish Money · ويش موني",type:"محفظة إلكترونية",image:"https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Whish_Money_(Lebanon).png",min:null,max:null,quick:[],saleUnitUsd:null,saleUnitSyp:null,marketRateNew:null,field:"رقم محفظة Whish Money",placeholder:"أدخل رقم ويش موني",instructions:["اكتب رقم المحفظة كما يظهر في تطبيق Whish Money.","تأكد من رمز الدولة ورقم الهاتف قبل المتابعة."],warning:"أي خطأ في رقم المحفظة قد يؤدي إلى توجيه المبلغ إلى حساب غير مقصود."},
+  sham:{name:"Sham Cash · شام كاش",type:"محفظة إلكترونية سورية",image:"https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1",min:null,max:null,quick:[],saleUnitUsd:null,saleUnitSyp:null,marketRateNew:null,field:"عنوان حساب شام كاش",placeholder:"أدخل عنوان حساب شام كاش",instructions:["أدخل عنوان حساب شام كاش بدقة تامة.","إذا لم تكن متأكداً من العنوان، أرسل صورة الباركود إلى الدعم قبل أي إجراء.","طابق بيانات الحساب مع التطبيق قبل المتابعة."],warning:"تحقق من عنوان الحساب قبل أي عملية. لا ترسل بيانات خاطئة حتى لا تفقد أموالك."}
  };
- let current=null,qty=10,currency="USD",account="",transferCode="",receiptFile=null,receiptPreviewUrl="";
+ let current=null,qty=0,currency="USD",account="",transferCode="",receiptFile=null,receiptPreviewUrl="",catalogPromise=null,catalogError="";
+ const keys=["usdt","whish","sham"];
  function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
  function close(preserveAttachment=false){document.getElementById("baranWalletFlow")?.remove();document.body.style.overflow="";if(!preserveAttachment){if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptFile=null;transferCode="";}}
- async function refreshWalletPricing(){try{const codes=["HOMSCARD_WALLET_USDT_BEP20","HOMSCARD_WALLET_WHISH_MONEY","HOMSCARD_WALLET_SHAM_CASH"];const {data,error}=await sb.from("products").select("product_code,price_usd,price_syp").in("product_code",codes).eq("is_active",true);if(error||!Array.isArray(data))return;const map={HOMSCARD_WALLET_USDT_BEP20:"usdt",HOMSCARD_WALLET_WHISH_MONEY:"whish",HOMSCARD_WALLET_SHAM_CASH:"sham"};data.forEach(row=>{const key=map[row.product_code],item=cfg[key],usd=Number(row.price_usd),syp=Number(row.price_syp);if(!item||!Number.isFinite(usd)||usd<=0||!Number.isFinite(syp)||syp<=0)return;item.saleUnitUsd=usd;item.saleUnitSyp=syp;item.marketRateNew=syp/usd/1.02;const label=document.querySelector('[data-wallet-price="'+key+'"]');if(label)label.textContent="سعر 1 USD قيمة اسمية: $"+usd.toFixed(2)+" · "+syp.toFixed(2)+" ل.س جديدة";});}catch(_){/* Keep the last verified cached pricing if the catalog is temporarily unavailable. */}}
- function openBaranWalletFlow(key){current=cfg[key];if(!current)return;qty=current.min;currency="USD";account="";transferCode="";if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptFile=null;refreshWalletPricing().finally(()=>{render(1);});}
+ function updateWalletCards(){
+  keys.forEach(key=>{
+   const item=cfg[key],price=document.querySelector('[data-wallet-price="'+key+'"]');
+   if(price)price.textContent=item.available
+    ?"سعر 1 USD قيمة اسمية: $"+item.saleUnitUsd.toFixed(2)+" · "+item.saleUnitSyp.toFixed(2)+" ل.س جديدة"
+    :(catalogError?"تعذر تحديث البيانات المباشرة":"الخدمة غير متاحة حالياً");
+  });
+ }
+ async function refreshWalletCatalog(force=false){
+  if(catalogPromise&&!force)return catalogPromise;
+  catalogPromise=(async()=>{
+   catalogError="";
+   const client=window.baranSupabaseClient||window.sb;
+   if(!client?.functions)throw new Error("تعذر الاتصال بخدمة المحافظ.");
+   const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"baran_wallet_catalog"}});
+   if(error||!data?.success||!Array.isArray(data.products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
+   keys.forEach(key=>{cfg[key].available=false;});
+   data.products.forEach(product=>{
+    const item=cfg[product.wallet_key];if(!item)return;
+    const min=Number(product.min_quantity),max=Number(product.max_quantity),usd=Number(product.sale_unit_usd),syp=Number(product.sale_unit_syp),rate=Number(product.market_rate_new);
+    if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||!Number.isFinite(usd)||usd<=0||!Number.isFinite(syp)||syp<=0||!Number.isFinite(rate)||rate<=0)return;
+    item.min=min;item.max=max;item.saleUnitUsd=usd;item.saleUnitSyp=syp;item.marketRateNew=rate;
+    item.field=String(product.target_label||item.field).slice(0,120);item.available=true;
+    item.quick=[min,Math.min(max,Math.max(min,min*2)),Math.min(max,Math.max(min,min*5)),max].filter((v,i,a)=>a.indexOf(v)===i);
+   });
+   updateWalletCards();
+   return data.products;
+  })().catch(error=>{catalogError=error instanceof Error?error.message:"تعذر تحديث بيانات المحافظ.";keys.forEach(key=>{cfg[key].available=false;});updateWalletCards();throw error;}).finally(()=>{catalogPromise=null;});
+  return catalogPromise;
+ }
+ function openBaranWalletFlow(key){
+  current=cfg[key];if(!current)return;
+  currency="USD";account="";transferCode="";
+  if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptFile=null;
+  refreshWalletCatalog().catch(()=>{}).finally(()=>{qty=current.min||0;render(1);});
+ }
  function render(step){
+  if(step===2&&!current.available)step=1;
   close(true);
   const root=node("div","baran-wallet-flow");root.id="baranWalletFlow";root.dir="rtl";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");
   const wrap=node("div","baran-wallet-flow-wrap");
-  const top=node("div","baran-wallet-flow-top");top.append(node("strong","","BARAN GAME · "+(step===1?"تفاصيل المحفظة":"متطلبات الشراء")));
+  const top=node("div","baran-wallet-flow-top");top.append(node("strong","","BARAN GAME · "+(step===1?"تفاصيل المحفظة":"متطلبات الخدمة")));
   const closeBtn=node("button","baran-wallet-flow-close","×");closeBtn.type="button";closeBtn.setAttribute("aria-label","إغلاق");closeBtn.addEventListener("click",close);top.append(closeBtn);wrap.append(top);
   const progress=node("div","baran-wallet-flow-step");progress.append(node("span",step===1?"active":""),node("span",step===2?"active":""));wrap.append(progress);
   const brand=node("div","baran-wallet-flow-brand");const img=node("img");img.src=current.image;img.alt=current.name;img.onerror=()=>{img.style.display="none";};brand.append(img);
   const brandCopy=node("div");brandCopy.append(node("h2","",current.name),node("p","",current.type));brand.append(brandCopy);wrap.append(brand);
   if(step===1){
    const panel=node("section","baran-wallet-flow-panel");panel.append(node("h3","","تفاصيل الخدمة وتعليمات الاستخدام"));
-   panel.append(node("p","","المبلغ المتاح بالدولار حسب بيانات المنتج: $"+current.min.toLocaleString("en-US")+" إلى "+current.max.toLocaleString("en-US")+" USD."));
-   const list=node("ul");current.instructions.forEach(line=>list.append(node("li","",line)));panel.append(list);
-   panel.append(node("p","", "سعر البيع لكل 1 دولار قيمة اسمية: $"+current.saleUnitUsd.toFixed(2)+" · "+current.saleUnitSyp.toFixed(2)+" ل.س جديدة. المبلغ النهائي يُحسب حسب قيمة الشحن التي تختارها."));
-   panel.append(node("div","baran-wallet-flow-warning",current.warning));
-   panel.append(node("p","","طريقة التنفيذ وتوفر الخدمة قيد التحقق؛ هذه الخطوة لا تنشئ طلباً ولا تخصم أي رصيد."));
-   const next=node("button","baran-wallet-flow-continue","متابعة إلى إدخال المتطلبات");next.type="button";next.addEventListener("click",()=>render(2));panel.append(next);wrap.append(panel);
+   panel.append(node("p","",current.available
+    ?"المبلغ المتاح حسب البيانات المباشرة: "+current.min.toLocaleString("en-US")+" إلى "+current.max.toLocaleString("en-US")+" USD."
+    :(catalogError||"الخدمة غير متاحة حالياً؛ لم تصل بيانات مباشرة مؤكدة.")));
+   if(current.available){
+    const list=node("ul");current.instructions.forEach(line=>list.append(node("li","",line)));panel.append(list);
+    panel.append(node("p","","سعر البيع لكل 1 دولار قيمة اسمية: $"+current.saleUnitUsd.toFixed(2)+" · "+current.saleUnitSyp.toFixed(2)+" ل.س جديدة."));
+    panel.append(node("div","baran-wallet-flow-warning",current.warning));
+    panel.append(node("p","","هذه معاينة للبيانات فقط. الشراء والشحن متوقفان ولا يتم إنشاء طلب أو خصم رصيد."));
+   }
+   const next=node("button","baran-wallet-flow-continue","متابعة إلى إدخال المتطلبات");next.type="button";next.disabled=!current.available;next.addEventListener("click",()=>render(2));panel.append(next);wrap.append(panel);
   }else{
-   const panel=node("section","baran-wallet-flow-panel");panel.append(node("h3","","بيانات الطلب"));
+   const panel=node("section","baran-wallet-flow-panel");panel.append(node("h3","","بيانات الخدمة"));
    const label=node("label","baran-wallet-flow-label",current.field);label.htmlFor="baranWalletAccount";panel.append(label);
    const input=node("input","baran-wallet-flow-input");input.id="baranWalletAccount";input.type="text";input.autocomplete="off";input.placeholder=current.placeholder;input.value=account;input.addEventListener("input",()=>{account=input.value;refreshReview();});panel.append(input);
    if(current!==cfg.usdt&&current!==cfg.whish){
-   const transferLabel=node("label","baran-wallet-flow-label","رقم الحوالة / رمز التحويل");transferLabel.htmlFor="baranWalletTransferCode";panel.append(transferLabel);
-   const transferInput=node("input","baran-wallet-flow-input");transferInput.id="baranWalletTransferCode";transferInput.type="text";transferInput.autocomplete="off";transferInput.maxLength=100;transferInput.placeholder="أدخل رقم الحوالة أو رمز التحويل";transferInput.value=transferCode;transferInput.addEventListener("input",()=>{transferCode=transferInput.value;refreshReview();});panel.append(transferInput);
-   const uploadLabel=node("label","baran-wallet-flow-label","صورة إيصال التحويل");panel.append(uploadLabel);
-   const uploadBox=node("div","baran-wallet-upload");const fileInput=node("input");fileInput.type="file";fileInput.accept="image/png,image/jpeg,image/webp";fileInput.id="baranWalletReceipt";const uploadButton=node("label","baran-wallet-upload-button","＋ إرفاق صورة الإيصال");uploadButton.htmlFor="baranWalletReceipt";const uploadNote=node("small","baran-wallet-upload-note","صورة JPG أو PNG أو WEBP، بحد أقصى 5MB. ستظهر معاينتها هنا؛ الحفظ الآمن مع الطلب غير مفعّل بعد.");const receiptPreview=node("img","baran-wallet-receipt-preview");receiptPreview.alt="معاينة صورة إيصال التحويل";if(receiptPreviewUrl){receiptPreview.src=receiptPreviewUrl;receiptPreview.classList.add("visible");uploadButton.textContent="تغيير صورة الإيصال";}fileInput.addEventListener("change",()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){fileInput.value="";receiptFile=null;if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptPreview.removeAttribute("src");receiptPreview.classList.remove("visible");uploadNote.textContent="الملف غير صالح. اختر صورة JPG أو PNG أو WEBP لا تتجاوز 5MB.";uploadNote.style.color="#ffb9c5";refreshReview();return;}if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptFile=file;receiptPreviewUrl=URL.createObjectURL(file);receiptPreview.src=receiptPreviewUrl;receiptPreview.classList.add("visible");uploadButton.textContent="تغيير صورة الإيصال";uploadNote.textContent=file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB · معاينة محلية فقط";uploadNote.style.color="#cbbbd8";refreshReview();});uploadBox.append(fileInput,uploadButton,uploadNote,receiptPreview);panel.append(uploadBox);
+    const transferLabel=node("label","baran-wallet-flow-label","رقم الحوالة / رمز التحويل");transferLabel.htmlFor="baranWalletTransferCode";panel.append(transferLabel);
+    const transferInput=node("input","baran-wallet-flow-input");transferInput.id="baranWalletTransferCode";transferInput.type="text";transferInput.autocomplete="off";transferInput.maxLength=100;transferInput.placeholder="أدخل رقم الحوالة أو رمز التحويل";transferInput.value=transferCode;transferInput.addEventListener("input",()=>{transferCode=transferInput.value;refreshReview();});panel.append(transferInput);
+    const uploadLabel=node("label","baran-wallet-flow-label","صورة إيصال التحويل");panel.append(uploadLabel);
+    const uploadBox=node("div","baran-wallet-upload");const fileInput=node("input");fileInput.type="file";fileInput.accept="image/png,image/jpeg,image/webp";fileInput.id="baranWalletReceipt";const uploadButton=node("label","baran-wallet-upload-button","＋ إرفاق صورة الإيصال");uploadButton.htmlFor="baranWalletReceipt";const uploadNote=node("small","baran-wallet-upload-note","صورة JPG أو PNG أو WEBP، بحد أقصى 5MB. ستظهر معاينتها هنا؛ الحفظ الآمن مع الطلب غير مفعّل.");const receiptPreview=node("img","baran-wallet-receipt-preview");receiptPreview.alt="معاينة صورة إيصال التحويل";if(receiptPreviewUrl){receiptPreview.src=receiptPreviewUrl;receiptPreview.classList.add("visible");uploadButton.textContent="تغيير صورة الإيصال";}fileInput.addEventListener("change",()=>{const file=fileInput.files&&fileInput.files[0];if(!file)return;if(!/^image\/(png|jpeg|webp)$/.test(file.type)||file.size>5*1024*1024){fileInput.value="";receiptFile=null;if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptPreview.removeAttribute("src");receiptPreview.classList.remove("visible");uploadNote.textContent="الملف غير صالح. اختر صورة JPG أو PNG أو WEBP لا تتجاوز 5MB.";uploadNote.style.color="#ffb9c5";refreshReview();return;}if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptFile=file;receiptPreviewUrl=URL.createObjectURL(file);receiptPreview.src=receiptPreviewUrl;receiptPreview.classList.add("visible");uploadButton.textContent="تغيير صورة الإيصال";uploadNote.textContent=file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB · معاينة محلية فقط";uploadNote.style.color="#cbbbd8";refreshReview();});uploadBox.append(fileInput,uploadButton,uploadNote,receiptPreview);panel.append(uploadBox);
    }
    const qtyLabel=node("label","baran-wallet-flow-label","عملة مبلغ الشحن");qtyLabel.htmlFor="baranWalletCurrency";panel.append(qtyLabel);
    const currencySelect=node("select","baran-wallet-flow-input");currencySelect.id="baranWalletCurrency";
    [["USD","دولار أمريكي (USD)"],["SYP","ليرة سورية جديدة (SYP)"]].forEach(([value,label])=>{const option=node("option","",label);option.value=value;option.selected=value===currency;currencySelect.append(option);});
    panel.append(currencySelect);
-   const amountLabel=node("label","baran-wallet-flow-label",currency==="USD"?"مبلغ الشحن بالدولار":"مبلغ الشحن بالليرة السورية الجديدة");amountLabel.htmlFor="baranWalletQuantity";panel.append(amountLabel);
+   const amountLabel=node("label","baran-wallet-flow-label","مبلغ الشحن بالدولار");amountLabel.htmlFor="baranWalletQuantity";panel.append(amountLabel);
    const qtyRow=node("div","baran-wallet-qty-row");const minus=node("button","","−");minus.type="button";minus.setAttribute("aria-label","تقليل المبلغ");minus.addEventListener("click",()=>setQty((qty??current.min)-1));const quantity=node("input","baran-wallet-flow-input");quantity.id="baranWalletQuantity";quantity.type="number";quantity.inputMode="decimal";quantity.min=String(getLimits().min);quantity.max=String(getLimits().max);quantity.step="1";quantity.value=String(qty);quantity.addEventListener("input",()=>{if(quantity.value===""){qty=null;refreshReview();return;}const n=Number(quantity.value);if(Number.isFinite(n)){qty=n;refreshReview();}});quantity.addEventListener("change",()=>setQty(Number(quantity.value)));const plus=node("button","","+");plus.type="button";plus.setAttribute("aria-label","زيادة المبلغ");plus.addEventListener("click",()=>setQty((qty??current.min)+1));qtyRow.append(minus,quantity,plus);panel.append(qtyRow);
-   const quick=node("div","baran-wallet-quick");current.quick.forEach(v=>{const shown=currency==="USD"?v:Math.round(v*current.marketRateNew);const btn=node("button","",currency==="USD"?"$"+shown.toLocaleString("en-US"):shown.toLocaleString("en-US")+" ل.س");btn.type="button";btn.addEventListener("click",()=>setQty(shown));quick.append(btn);});panel.append(quick);
-   currencySelect.addEventListener("change",()=>{currency=currencySelect.value;amountLabel.textContent=currency==="USD"?"مبلغ الشحن بالدولار":"مبلغ الشحن بالليرة السورية الجديدة";const limits=getLimits();if(qty<limits.min||qty>limits.max)qty=limits.min;quantity.min=String(limits.min);quantity.max=String(limits.max);quantity.value=String(qty);quick.replaceChildren();current.quick.forEach(v=>{const shown=currency==="USD"?v:Math.round(v*current.marketRateNew);const btn=node("button","",currency==="USD"?"$"+shown.toLocaleString("en-US"):shown.toLocaleString("en-US")+" ل.س");btn.type="button";btn.addEventListener("click",()=>setQty(shown));quick.append(btn);});refreshReview();});
+   const quick=node("div","baran-wallet-quick");const renderQuick=()=>{quick.replaceChildren();current.quick.forEach(v=>{const shown=currency==="USD"?v:Math.round(v*current.marketRateNew);const btn=node("button","",currency==="USD"?"$"+shown.toLocaleString("en-US"):shown.toLocaleString("en-US")+" ل.س");btn.type="button";btn.addEventListener("click",()=>setQty(shown));quick.append(btn);});};renderQuick();panel.append(quick);
+   currencySelect.addEventListener("change",()=>{currency=currencySelect.value;amountLabel.textContent=currency==="USD"?"مبلغ الشحن بالدولار":"مبلغ الشحن بالليرة السورية الجديدة";const limits=getLimits();if(qty<limits.min||qty>limits.max)qty=limits.min;quantity.min=String(limits.min);quantity.max=String(limits.max);quantity.value=String(qty);renderQuick();refreshReview();});
    const review=node("div","baran-wallet-review");review.id="baranWalletReview";panel.append(review);
-   const disabled=node("button","baran-wallet-disabled","الشراء قريباً — غير متاح حالياً");disabled.type="button";disabled.disabled=true;panel.append(disabled);
+   const disabled=node("button","baran-wallet-disabled","الشراء قريباً — غير متاح حالياً");disabled.type="button";disabled.disabled=true;disabled.title="الشراء غير متاح حالياً";panel.append(disabled);
    const back=node("button","baran-wallet-flow-back","رجوع إلى التفاصيل");back.type="button";back.style.width="100%";back.style.marginTop="9px";back.addEventListener("click",()=>render(1));panel.append(back);wrap.append(panel);
    function getLimits(){const factor=currency==="SYP"?current.marketRateNew:1;return{min:Math.round(current.min*factor),max:Math.round(current.max*factor)};}
-   function refreshReview(){const box=document.getElementById("baranWalletReview");if(!box)return;box.replaceChildren();const limits=getLimits();const valid=Number.isFinite(Number(qty))&&Number(qty)>=limits.min&&Number(qty)<=limits.max;const amount=valid?Number(qty):0;const nominalUsd=valid?(currency==="USD"?amount:Math.round(amount/current.marketRateNew)):0;const totalUsd=nominalUsd*current.saleUnitUsd;const totalSyp=nominalUsd*current.saleUnitSyp;const fmt=(v,d=2)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});const due=currency==="USD"?"$"+fmt(totalUsd,2):fmt(totalSyp,2)+" ل.س جديدة";[["المحفظة",current.name],["الحساب",account.trim()||"لم يُدخل بعد"],...(current===cfg.usdt||current===cfg.whish?[]:[["رمز التحويل",transferCode.trim()||"لم يُدخل بعد"],["صورة الإيصال",receiptFile?receiptFile.name:"لم تُرفق"]]),["قيمة الشحن المطلوبة",valid?(currency==="USD"?"$"+fmt(amount,0):fmt(amount,0)+" ل.س جديدة"):"أدخل مبلغاً ضمن الحدود"],["القيمة الاسمية بالدولار",valid?"$"+fmt(nominalUsd,0):"—"],["سعر البيع لكل 1 USD","$"+fmt(current.saleUnitUsd,2)],["العملة",currency==="USD"?"الدولار الأمريكي":"الليرة السورية الجديدة"],["المبلغ التقديري للخصم",valid?due:"—"]].forEach(([k,v])=>{const row=node("div","baran-wallet-review-row");row.append(node("span","",k),node("strong","",v));box.append(row);});const totalBox=node("div","baran-wallet-total");totalBox.append(node("small","","المبلغ التقديري المستحق بعد تسعير قيمة الشحن"),node("strong","",valid?due:"—"),node("small","",valid?"يشمل سعر المورد وزيادة المنتج وفرق التحويل التجاري. لا يتم إنشاء طلب أو خصم رصيد.":"تحقق من المبلغ المدخل"));box.append(totalBox);}
+   function refreshReview(){const box=document.getElementById("baranWalletReview");if(!box)return;box.replaceChildren();const limits=getLimits();const valid=Number.isFinite(Number(qty))&&Number(qty)>=limits.min&&Number(qty)<=limits.max;const amount=valid?Number(qty):0;const nominalUsd=valid?(currency==="USD"?amount:Math.round(amount/current.marketRateNew)):0;const totalUsd=nominalUsd*current.saleUnitUsd;const totalSyp=nominalUsd*current.saleUnitSyp;const fmt=(v,d=2)=>Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});const due=currency==="USD"?"$"+fmt(totalUsd,2):fmt(totalSyp,2)+" ل.س جديدة";[["المحفظة",current.name],["الحساب",account.trim()||"لم يُدخل بعد"],...(current===cfg.usdt||current===cfg.whish?[]:[["رمز التحويل",transferCode.trim()||"لم يُدخل بعد"],["صورة الإيصال",receiptFile?receiptFile.name:"لم تُرفق"]]),["قيمة الشحن المطلوبة",valid?(currency==="USD"?"$"+fmt(amount,0):fmt(amount,0)+" ل.س جديدة"):"أدخل مبلغاً ضمن الحدود"],["القيمة الاسمية بالدولار",valid?"$"+fmt(nominalUsd,0):"—"],["سعر البيع لكل 1 USD","$"+fmt(current.saleUnitUsd,2)],["العملة",currency==="USD"?"الدولار الأمريكي":"الليرة السورية الجديدة"],["المبلغ التقديري",valid?due:"—"]].forEach(([k,v])=>{const row=node("div","baran-wallet-review-row");row.append(node("span","",k),node("strong","",v));box.append(row);});const totalBox=node("div","baran-wallet-total");totalBox.append(node("small","","المبلغ التقديري بعد التسعير المباشر"),node("strong","",valid?due:"—"),node("small","",valid?"المعاينة فقط؛ لا يتم إنشاء طلب أو خصم رصيد.":"تحقق من المبلغ المدخل"));box.append(totalBox);}
    function setQty(value){const limits=getLimits();qty=Math.max(limits.min,Math.min(limits.max,Math.round(Number(value)||limits.min)));quantity.value=String(qty);refreshReview();}
    refreshReview();
   }
   root.append(wrap);root.addEventListener("click",e=>{if(e.target===root)close();});document.body.append(root);document.body.style.overflow="hidden";
  }
  window.openBaranWalletFlow=openBaranWalletFlow;
+ window.refreshBaranWalletCatalog=()=>refreshWalletCatalog(true);
+ const walletSection=document.getElementById("digitalWalletsStore");
+ if(walletSection){const observer=new MutationObserver(()=>{if(!walletSection.classList.contains("hidden"))refreshWalletCatalog().catch(()=>{});});observer.observe(walletSection,{attributes:true,attributeFilter:["class"]});if(!walletSection.classList.contains("hidden"))refreshWalletCatalog().catch(()=>{});}
 })();
 </script>
 <style id="baran-wallet-standard-cards-20261128">
