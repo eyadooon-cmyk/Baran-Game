@@ -175,6 +175,25 @@ Deno.serve(async (req: Request) => {
       }).sort((a,b)=>String(a.product_id).localeCompare(String(b.product_id),undefined,{numeric:true}));
       return json({success:true,action,run,count:merged.length,data:merged},200,origin);
     }
+    if (action === "catalog_change_events") {
+      const rawSearch = String(body.search ?? "").trim().slice(0, 80);
+      const search = rawSearch.replace(/[^0-9A-Za-z\\u0600-\\u06FF _.-]/g, "").trim();
+      const eventType = String(body.event_type ?? "").trim();
+      const offset = Number.isInteger(body.offset) ? Math.max(0, Math.min(body.offset, 10000)) : 0;
+      const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 50)) : 25;
+      if (eventType && !/^[a-z][a-z0-9_]{0,63}$/.test(eventType)) return json({ error: "Invalid event type filter" }, 400, origin);
+      let query = admin.from("baran_homscard_catalog_change_events")
+        .select("id,sync_run_id,product_id,product_name,event_type,old_value,new_value,detected_at", { count: "exact" })
+        .order("detected_at", { ascending: false }).range(offset, offset + limit - 1);
+      if (eventType) query = query.eq("event_type", eventType);
+      if (search) query = query.or("product_id.ilike.%" + search + "%,product_name.ilike.%" + search + "%");
+      const { data: events, error: eventsError, count } = await query;
+      if (eventsError) {
+        console.error("HOMSCARD_CHANGE_HISTORY_READ_FAILED", eventsError.message);
+        return json({ error: "تعذر قراءة سجل تغييرات الكتالوج." }, 500, origin);
+      }
+      return json({ success: true, action, events: events ?? [], count: count ?? 0, offset, limit }, 200, origin);
+    }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);
     const query = new URLSearchParams();
     let path = "";
