@@ -9720,7 +9720,6 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
  const keys=["usdt","whish","sham"];
  function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
  function close(preserveAttachment=false){document.getElementById("baranWalletFlow")?.remove();document.body.style.overflow="";if(!preserveAttachment){if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptFile=null;transferCode="";}}
- let liveWalletProducts=[];
  function updateWalletCards(){
   const grid=document.querySelector("#digitalWalletsStore [data-wallet-live-grid]");
   if(!grid)return;
