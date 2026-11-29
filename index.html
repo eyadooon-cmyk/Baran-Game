@@ -8110,7 +8110,7 @@ async function loadBaranGameCatalog(game){
       const button=document.createElement("button");button.type="button";button.className="game-package-option baran-package-button";
       button.dataset.productCode=product.product_code;button.setAttribute("aria-pressed","false");
       const code=String(product.product_code||"");
-      const amount=(code.match(isPubg?/_(\d+)_UC$/i:/_(\d+)$/i)||[])[1]||(!isPubg?(String(product.name||"").match(/[0-9][0-9,]*/)?.[0]||"").replace(/,/g,""):"");
+      const amount=isPubg?((code.match(/_(\d+)_UC$/i)||[])[1]||""):((String(product.name||"").match(/[0-9][0-9,]*/)?.[0]||"").replace(/,/g,""));
       const isMembership=/membership|عضوية/i.test(code+" "+String(product.name||""));
       const isPrime=code.startsWith("PUBG_PRIME_");
       const isPrimePlus=code.startsWith("PUBG_PRIME_PLUS_");
