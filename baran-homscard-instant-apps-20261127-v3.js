@@ -12,7 +12,7 @@
   const productUnitPrice=(p)=>Number(p?.sale_unit_usd)>0?money(p.sale_unit_usd)+" $ · "+Number(p.sale_unit_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:8})+" ل.س جديدة":"يُحسب حسب الكمية";
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
   async function invoke(body){
-    if(!window.baranSupabaseClient?.functions)throw new Error("جلسة المتجر غير جاهزة. حدّث الصفحة وسجّل الدخول.");
+    if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
     if(error)throw new Error(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");
     if(!data?.success)throw new Error(data?.error||"تعذر تحميل البيانات المطلوبة.");
