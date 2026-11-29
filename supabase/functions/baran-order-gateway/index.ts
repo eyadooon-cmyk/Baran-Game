@@ -21,7 +21,7 @@ function parseHomsCardCheck(payload: any, expectedUuid: string) {
   const status = String(row.status ?? "").toLowerCase();
   const supplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
   if (status === "pending") return { kind: "pending" as const, supplierOrderId: supplierOrderId || null };
-  if (status === "cancelled") return { kind: "failed" as const, supplierOrderId: supplierOrderId || null, reason: "HomsCard confirmed the order was cancelled" };
+  if (status === "cancelled") return { kind: "failed" as const, supplierOrderId: supplierOrderId || null, reason: "تم تأكيد إلغاء الطلب من جهة التنفيذ" };
   if (status === "completed") {
     const totalCost = Number(row.price);
     const quantity = Number(row.quantity);
@@ -125,7 +125,7 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
   if(parsed.kind==="failed"){
     const {error}=await admin.rpc("baran_supplier_finalize_order",{
       p_order_id:orderId,p_result:"failed",p_supplier_reference:parsed.supplierOrderId,
-      p_reason:"أكد HomsCard إلغاء الطلب؛ تم طلب استرداد المبلغ لمحفظة الزبون.",
+      p_reason:"تم تأكيد إلغاء الطلب؛ تم طلب استرداد المبلغ لمحفظة الزبون.",
     });
     if(error)throw error;
     return {status:"rejected",message:"أُلغي الطلب لدى المورد وتمت معالجة الاسترداد."};
@@ -181,7 +181,7 @@ async function homscardDispatchOrder(admin:any,created:any,orderId:string,suppli
         114:"تم رفض الطلب؛ تتم معالجة الحالة المالية وفق سجل العملية.",
       };
       const {error}=await admin.rpc("baran_supplier_finalize_order",{
-        p_order_id:orderId,p_result:"failed",p_reason:"رفض مؤكد من HomsCard (code "+code+"): "+reasons[code],
+        p_order_id:orderId,p_result:"failed",p_reason:"رفض مؤكد من جهة التنفيذ (code "+code+"): "+reasons[code],
       });
       if(error)throw error;
       return {status:"rejected",refunded:true,supplier_error_code:code,message:"رفض المورد الطلب وتمت معالجة استرداد رصيد الزبون في باران."};
@@ -196,7 +196,7 @@ async function homscardDispatchOrder(admin:any,created:any,orderId:string,suppli
     }
     const {error}=await admin.rpc("baran_supplier_finalize_order",{
       p_order_id:orderId,p_result:"unknown",
-      p_reason:String(sent.payload?.error?.message||"لم يصل رد نجاح مؤكد من HomsCard؛ لا يمكن إثبات أن الطلب لم يُنشأ.").slice(0,500),
+      p_reason:String(sent.payload?.error?.message||"لم يصل رد نجاح مؤكد؛ لا يمكن إثبات أن الطلب لم يُنشأ.").slice(0,500),
     });
     if(error)throw error;
     return {status:"awaiting_supplier",message:"لم يصل تأكيد نهائي من المورد. أبقينا الطلب قيد التحقق دون إعادة إرسال أو استرداد."};
@@ -1063,13 +1063,13 @@ Deno.serve(async (req: Request) => {
         if(parsed.kind==="failed"){
           const {error}=await admin.rpc("baran_supplier_finalize_order",{
             p_order_id:orderId,p_result:"failed",p_supplier_reference:parsed.supplierOrderId,
-            p_reason:"أكد HomsCard إلغاء الطلب.",
+            p_reason:"تم تأكيد إلغاء الطلب.",
           });
           if(error)throw error;
           return json({success:true,order_id:orderId,status:"rejected",refunded:true});
         }
         const {error:unknownError}=await admin.rpc("baran_supplier_finalize_order",{
-          p_order_id:orderId,p_result:"unknown",p_reason:parsed.reason||"ما زال الطلب pending لدى HomsCard.",
+          p_order_id:orderId,p_result:"unknown",p_reason:parsed.reason||"ما زال الطلب قيد التحقق.",
         });
         if(unknownError)throw unknownError;
         return json({success:true,order_id:orderId,status:"awaiting_supplier",message:"الطلب ما زال قيد التحقق؛ لم نكرر الإرسال أو الاسترداد."});
