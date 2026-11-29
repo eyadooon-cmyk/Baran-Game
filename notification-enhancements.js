@@ -196,7 +196,7 @@
       .baran-push-monitor-card small,.baran-push-monitor-card strong{display:block}
       .baran-push-monitor-card small{color:#b9a9c8;font-size:10px}
       .baran-push-monitor-card strong{margin-top:4px;font-size:18px}
-      .baran-push-monitor-line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #33283d;font-size:11px}
+      .baran-push-monitor-line{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #33283d;font-size:11px}\n      .baran-push-monitor-error{display:block;margin-top:3px;color:#e5a0a0;font-size:10px}
 
       @media(max-width:480px){.baran-notification-pref-grid{grid-template-columns:1fr}}
     `;
@@ -224,11 +224,15 @@
       box.appendChild(grid);
       const note = el("p", { class: "small" }, "عدد سجلات الأجهزة خلال آخر 7 أيام: " + s.total + (s.last_updated ? " · آخر تحديث: " + new Date(s.last_updated).toLocaleString("ar") : ""));
       box.appendChild(note);
+      const statusLabels = { sent: "تم الإرسال", failed: "فشل الإرسال", processing: "قيد الإرسال", expired: "اشتراك منتهٍ", pending: "بانتظار الإرسال" };
       (result.recent || []).slice(0, 6).forEach(row => {
-        const line = el("div", { class: "baran-push-monitor-line" });
-        const left = el("span", {}, row.status + " · " + row.attempt_count + " محاولة");
+        const item = el("div", { class: "baran-push-monitor-line" });
+        const details = el("div", {});
+        const left = el("span", {}, (statusLabels[row.status] || row.status) + " · " + row.attempt_count + " محاولات");
         const right = el("small", {}, row.http_status ? "HTTP " + row.http_status : new Date(row.created_at).toLocaleString("ar"));
-        line.append(left, right); box.appendChild(line);
+        details.append(left);
+        if (row.last_error) details.appendChild(el("small", { class: "baran-push-monitor-error" }, row.last_error));
+        item.append(details, right); box.appendChild(item);
       });
     } catch (error) {
       box.textContent = error.message || "تعذر تحميل سجل الإشعارات.";
