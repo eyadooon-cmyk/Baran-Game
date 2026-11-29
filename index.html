@@ -9977,6 +9977,32 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
 }
 </style>
 
+
+<style id="baran-final-image-fit-20261129">
+/* Final visual guardrails: prevent package artwork from filling/cropping cards. */
+#appsStore .baran-hc-apps-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:9px!important}
+#appsStore .baran-hc-app-card{height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important}
+#appsStore .baran-hc-app-image{height:88px!important;min-height:88px!important;max-height:88px!important;padding:5px!important;overflow:hidden!important}
+#appsStore .baran-hc-app-image-frame{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:4px!important;border-radius:13px!important}
+#appsStore .baran-hc-app-image-frame img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
+#appsStore .baran-hc-app-copy{padding:8px!important;min-width:0!important}
+#appsStore .baran-hc-app-description{min-height:0!important;-webkit-line-clamp:2!important;font-size:10px!important;line-height:1.55!important}
+#appsStore .baran-app-quantity-quote{margin:0 6px 7px!important;padding:7px!important;gap:7px!important;max-width:calc(100% - 12px)!important;box-sizing:border-box!important}
+#appsStore .baran-app-quantity-quote *{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+.baran-jawaker-product-art{height:82px!important;min-height:82px!important;max-height:82px!important;display:grid!important;place-items:center!important;overflow:hidden!important;padding:6px!important}
+.baran-jawaker-product-art img{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
+.baran-game-package-card,.baran-service-product-polished{min-width:0!important;max-width:100%!important;overflow:hidden!important}
+.baran-game-package-card img,.baran-service-product-polished img,.baran-telecom-cost-card img{display:block;max-width:100%!important;max-height:112px!important;width:auto!important;height:auto!important;object-fit:contain!important;object-position:center!important;margin-inline:auto!important}
+.baran-package-button{min-height:0!important;height:auto!important;overflow:hidden!important}
+@media(min-width:680px){
+ #appsStore .baran-hc-apps-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}
+ #appsStore .baran-hc-app-image{height:104px!important;min-height:104px!important;max-height:104px!important}
+ #appsStore .baran-hc-app-image-frame{width:66px!important;height:66px!important;min-width:66px!important;min-height:66px!important}
+}
+@media(min-width:1050px){#appsStore .baran-hc-apps-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:350px){#appsStore .baran-hc-apps-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}#appsStore .baran-hc-app-image{height:76px!important;min-height:76px!important;max-height:76px!important}#appsStore .baran-hc-app-image-frame{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}}
+</style>
+
 </body>
 </html>
 
