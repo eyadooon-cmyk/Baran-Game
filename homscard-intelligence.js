@@ -3,6 +3,7 @@
 const PANEL="homscardProviderPanel", ROOT="homscardIntelligenceCenter", SIZE=30;
 const auditEngine=window.BaranHomsCardAuditEngine;
 let rows=[], filtered=[], page=0, busy=false, runId=null, catalogCount=0;
+let changeLogRows=[], changeLogTotal=0, changeLogSearch="", changeLogType="";
 const $=id=>document.getElementById(id);
 const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n;};
 const data=r=>r.product_data||r;
@@ -257,6 +258,13 @@ function styles(){
  #${ROOT} .hci-status{margin:0 0 13px;padding:11px;border:1px solid #514064;border-radius:11px;background:#120d18;color:#e2cdef;font-size:11px;line-height:1.8}
  #${ROOT} .hci-change-log{margin:0 0 14px;padding:12px;border:1px solid #59436d;border-radius:14px;background:linear-gradient(145deg,#1d1427,#100c16)}
  #${ROOT} .hci-change-row{margin:8px 0;padding:10px;border:1px solid #493653;border-radius:11px;background:#17111f}
+ #${ROOT} .hci-log-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,180px) auto;gap:7px;margin:9px 0}
+ #${ROOT} .hci-log-controls input,#${ROOT} .hci-log-controls select{min-width:0;width:100%;padding:10px;border:1px solid #59436d;border-radius:9px;background:#120d18;color:#f2e7fa;font-size:11px}
+ #${ROOT} .hci-log-controls button,#${ROOT} .hci-log-more{min-height:40px;padding:8px 12px;border:1px solid #74558c;border-radius:9px;background:#30203d;color:#f5eafa;font-size:11px;font-weight:800}
+ #${ROOT} .hci-log-meta{margin:5px 0;color:#c3b0d1;font-size:10px}
+ #${ROOT} .hci-change-details{margin-top:7px;color:#d9c8e7;font-size:10px}
+ #${ROOT} .hci-change-details pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px;border-radius:8px;background:#100b15;color:#d9c8e7}
+ #${ROOT} .hci-log-more{width:100%;margin-top:8px}
  #${ROOT} .hci-change-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
  #${ROOT} .hci-change-head b{color:#e7d2f6;font-size:12px}
  #${ROOT} .hci-change-head small{color:#bbaacb;font-size:10px;text-align:left}
@@ -325,15 +333,27 @@ function readinessReport(){
  if(typeof window.baranLoadCatalogReadinessReport==="function")window.baranLoadCatalogReadinessReport();
  else {const status=document.getElementById("baranCatalogReportStatus");if(status)status.textContent="زر تقرير الجاهزية غير متاح في هذه النسخة. حدّث الصفحة أو راجع تحميل لوحة الإدارة.";}
 }
-function renderChangeLog(events){
+function renderChangeLog(events,total,append=false){
  const box=$("hciChangeLog");if(!box)return;
+ const incoming=Array.isArray(events)?events:[];
+ changeLogRows=append?changeLogRows.concat(incoming):incoming;
+ changeLogTotal=Number.isFinite(Number(total))?Number(total):changeLogRows.length;
  box.replaceChildren();
- const heading=node("div","hci-view-title","🧾 سجل تغيّرات الكتالوج");
- box.appendChild(heading);
+ box.appendChild(node("div","hci-view-title","🧾 سجل تغيّرات الكتالوج"));
+ const controls=node("div","hci-log-controls");
+ const search=document.createElement("input");search.type="search";search.maxLength=80;
+ search.placeholder="ابحث باسم المنتج أو رقمه";search.value=changeLogSearch;
+ search.setAttribute("aria-label","بحث في سجل تغيّرات الكتالوج");
+ const type=document.createElement("select");type.setAttribute("aria-label","تصفية نوع التغيير");
+ [["","كل أنواع التغييرات"],["product_added","منتج جديد"],["product_removed","منتج اختفى"],["product_returned","منتج عاد"],["supplier_price_changed","تغيّر سعر المورد"],["availability_changed","تغيّر التوفر"],["product_details_changed","تغيّرت تفاصيل المنتج"]]
+  .forEach(([value,label])=>{const option=node("option","",label);option.value=value;type.appendChild(option);});
+ type.value=changeLogType;
+ const apply=node("button","","بحث وتصفية");apply.type="button";
+ controls.append(search,type,apply);box.appendChild(controls);
+ box.appendChild(node("p","hci-log-meta","المعروض: "+changeLogRows.length+" من "+changeLogTotal));
  const labels={product_added:"منتج جديد",product_removed:"منتج اختفى من الكتالوج",product_returned:"منتج عاد للظهور",supplier_price_changed:"تغيّر سعر المورد",availability_changed:"تغيّرت حالة التوفر",product_details_changed:"تغيّرت تفاصيل المنتج"};
- const rows=Array.isArray(events)?events:[];
- if(!rows.length){box.appendChild(node("p","hci-muted","لا توجد تغيّرات مسجلة حتى الآن. سيظهر هنا أي منتج جديد أو تغير سعر/توفر أو اختفاء في المزامنات القادمة."));return;}
- rows.forEach(e=>{
+ if(!changeLogRows.length)box.appendChild(node("p","hci-muted","لا توجد تغيّرات تطابق البحث الحالي."));
+ changeLogRows.forEach(e=>{
   const card=node("article","hci-change-row");
   const head=node("div","hci-change-head");
   head.append(node("b","",labels[e.event_type]||"تغيير في المنتج"),node("small","",e.detected_at?new Date(e.detected_at).toLocaleString("ar"):"وقت غير محدد"));
@@ -347,17 +367,28 @@ function renderChangeLog(events){
   else if(e.event_type==="product_returned")detail="عاد إلى الكتالوج بعد أن كان غائباً.";
   else detail="تم رصد تعديل في بيانات المنتج أو إعداداته.";
   card.appendChild(node("p","hci-muted",detail));
+  if(Object.keys(old).length||Object.keys(next).length){
+   const details=node("details","hci-change-details");details.appendChild(node("summary","","عرض القيم قبل وبعد"));
+   details.appendChild(node("pre","",JSON.stringify({before:old,after:next},null,2)));card.appendChild(details);
+  }
   box.appendChild(card);
  });
+ const more=node("button","hci-log-more","تحميل التغييرات الأقدم");more.type="button";
+ more.hidden=changeLogRows.length>=changeLogTotal||incoming.length===0;
+ more.onclick=()=>void loadSyncStatus(true);
+ box.appendChild(more);
+ const runSearch=()=>{changeLogSearch=search.value.trim();changeLogType=type.value;void loadSyncStatus(false);};
+ apply.onclick=runSearch;search.addEventListener("keydown",event=>{if(event.key==="Enter")runSearch();});
 }
-async function loadSyncStatus(){
+async function loadSyncStatus(appendEvents=false){
  const box=$("hciSyncStatus");if(!box)return;
  try{
   const client=typeof sb!=="undefined"?sb:window.sb;
   if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
-  const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status"}});
+  const eventOffset=appendEvents?changeLogRows.length:0;
+  const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status",search:changeLogSearch,event_type:changeLogType,offset:eventOffset,limit:30}});
   if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر قراءة حالة المزامنة.");
-  renderChangeLog(data.events||[]);
+  renderChangeLog(data.events||[],data.events_count??(data.events||[]).length,appendEvents);
   const latest=data.latest;
   if(!latest){box.textContent="المزامنة الخادمية مهيأة كل 30 دقيقة؛ بانتظار أول تشغيل مؤكد.";const el=$("homscardConnectionStatus");if(el)el.textContent="بانتظار أول مزامنة";return;}
   const when=latest.completed_at||latest.started_at;
