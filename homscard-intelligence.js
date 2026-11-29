@@ -251,7 +251,20 @@ function styles(){
  #${ROOT} .hci-hero-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
  #${ROOT} .hci-chip{padding:6px 9px;border:1px solid #584267;border-radius:9px;background:#110c17;color:#ddc8ee;font-size:10px}
  #${ROOT} .hci-body-wrap{padding:13px}
- #${ROOT} .hci-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 13px}
+ #${ROOT} .hci-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:0 0 9px}
+ #${ROOT} .hci-actions .hci-sync{min-height:52px;background:linear-gradient(110deg,#c59be4,#9569b7);color:#180e21;border-color:#e3c9f5;font-weight:1000}
+ #${ROOT} .hci-advanced-actions,#${ROOT} .hci-audit-stats{margin:0 0 14px;border:1px solid #554067;border-radius:13px;background:linear-gradient(145deg,#191221,#100c16);overflow:hidden}
+ #${ROOT} .hci-advanced-actions>summary,#${ROOT} .hci-audit-stats>summary{padding:12px 14px;cursor:pointer;list-style:none;color:#dfc5f0;font-size:11px;font-weight:900}
+ #${ROOT} .hci-advanced-actions>summary::-webkit-details-marker,#${ROOT} .hci-audit-stats>summary::-webkit-details-marker{display:none}
+ #${ROOT} .hci-advanced-actions>summary:after,#${ROOT} .hci-audit-stats>summary:after{content:"＋";float:left;color:#c9a6e5;font-size:16px}
+ #${ROOT} .hci-advanced-actions[open]>summary:after,#${ROOT} .hci-audit-stats[open]>summary:after{content:"−"}
+ #${ROOT} .hci-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px}
+ #${ROOT} .hci-advanced-grid button{min-height:42px;padding:9px;border:1px solid #59446c;border-radius:10px;background:#21172d;color:#e8d8f3;font-size:11px;font-weight:800;white-space:normal}
+ #${ROOT} .hci-audit-stats .hci-stats{padding:0 12px 12px;margin:0}
+ #${ROOT} .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #${ROOT} .hci-view-title{padding-bottom:8px;border-bottom:1px solid #4a3858}
+ #${ROOT} .hci-change-log{margin:0;padding:0;border:0;background:transparent}
+ #${ROOT} .hci-change-log>.hci-view-title{display:none}
  #${ROOT} .hci-actions button{min-height:49px;padding:10px;border:1px solid #74558c;border-radius:12px;background:linear-gradient(145deg,#30203d,#1b1424);color:#f5eafa;font-size:12px;font-weight:850;white-space:normal;line-height:1.6}
  #${ROOT} .hci-actions .hci-primary{grid-column:1/-1;background:linear-gradient(110deg,#c59be4,#9569b7);color:#180e21;border-color:#e3c9f5;font-weight:1000}
  #${ROOT} button:disabled{opacity:.55}
@@ -314,7 +327,7 @@ function styles(){
  #${ROOT} .hci-overview-card span{display:block;margin-top:5px;color:#bfaecc;font-size:10px;line-height:1.7}
  #${ROOT} .hci-readiness-link{width:100%;min-height:47px;margin:4px 0 12px;padding:10px;border:1px solid #a77dc5;border-radius:12px;background:linear-gradient(110deg,#3b2850,#21172e);color:#f6eafa;font-weight:900}
  #${ROOT} .hci-view[hidden]{display:none!important}
- @media(max-width:520px){#${ROOT}{border-radius:16px}#${ROOT} .hci-hero{padding:16px 13px}#${ROOT} .hci-body-wrap{padding:10px}#${ROOT} .hci-actions{grid-template-columns:1fr}#${ROOT} .hci-actions .hci-primary{grid-column:auto}#${ROOT} .hci-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#${ROOT} .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}#${ROOT} .hci-tab{font-size:10px;padding:6px 2px}#${ROOT} .hci-controls{grid-template-columns:1fr}#${ROOT} .hci-overview-grid{grid-template-columns:1fr}#${ROOT} .hci-summary{grid-template-columns:43px minmax(0,1fr) auto;gap:6px}#${ROOT} .hci-img{width:43px;height:43px}#${ROOT} .hci-price{font-size:10px}}
+ @media(max-width:520px){#${ROOT}{border-radius:16px}#${ROOT} .hci-hero{padding:16px 13px}#${ROOT} .hci-body-wrap{padding:10px}#${ROOT} .hci-actions{grid-template-columns:1fr}#${ROOT} .hci-advanced-grid{grid-template-columns:1fr}#${ROOT} .hci-actions .hci-primary{grid-column:auto}#${ROOT} .hci-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#${ROOT} .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}#${ROOT} .hci-tab{font-size:10px;padding:6px 2px}#${ROOT} .hci-controls{grid-template-columns:1fr}#${ROOT} .hci-overview-grid{grid-template-columns:1fr}#${ROOT} .hci-summary{grid-template-columns:43px minmax(0,1fr) auto;gap:6px}#${ROOT} .hci-img{width:43px;height:43px}#${ROOT} .hci-price{font-size:10px}}
  `;
  document.head.appendChild(st);
 }
@@ -498,14 +511,20 @@ function mount(){
  const exp=node("button","","⬇️ تصدير تقرير HomsCard CSV");exp.type="button";exp.id="hciExport";exp.onclick=exportReport;
  const readiness=node("button","","📋 فحص جاهزية المنتجات الـ17");readiness.type="button";readiness.onclick=readinessReport;
  const sync=node("button","hci-sync","🔄 مزامنة الكتالوج الآن");sync.type="button";sync.id="hciSyncNow";sync.onclick=syncNow;
- actions.append(smart,reload,exp,readiness,sync);
+ const advanced=node("details","hci-advanced-actions");
+ const advancedSummary=node("summary","","⚙️ أدوات الفحص والتقارير المتقدمة");
+ advanced.append(advancedSummary);
+ const advancedGrid=node("div","hci-advanced-grid");
+ advancedGrid.append(smart,reload,exp,readiness);
+ advanced.append(advancedGrid);
+ actions.append(sync);
  const status=node("div","hci-status","الاتصال والمزامنة الحية متاحان؛ تنفيذ الشراء والشحن متوقف مؤقتاً.");
  status.id="hciStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const syncStatus=node("div","hci-status","جارٍ تحميل حالة المزامنة الخادمية…");syncStatus.id="hciSyncStatus";syncStatus.setAttribute("role","status");syncStatus.setAttribute("aria-live","polite");
  const changeLog=node("section","hci-change-log");changeLog.id="hciChangeLog";
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
- [["overview","نظرة عامة"],["products","المنتجات"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"],["supplier-prices","مراقب المورد"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
+ [["overview","نظرة عامة"],["products","المنتجات"],["log","سجل التغيّرات"],["supplier-prices","مراقب المورد"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
  const overview=node("section","hci-view");overview.dataset.panel="overview";
  overview.append(node("div","hci-view-title","ملخص العمل"));
  const overviewGrid=node("div","hci-overview-grid");
@@ -517,6 +536,9 @@ function mount(){
  const reviewView=node("section","hci-view");reviewView.dataset.panel="review";reviewView.hidden=true;
  const pricesView=node("section","hci-view");pricesView.dataset.panel="prices";pricesView.hidden=true;
  const supplierPricesView=node("section","hci-view");supplierPricesView.dataset.panel="supplier-prices";supplierPricesView.hidden=true;
+ const logView=node("section","hci-view");logView.dataset.panel="log";logView.hidden=true;
+ logView.append(node("div","hci-view-title","🧾 سجل تغيّرات الكتالوج"));
+ logView.append(changeLog);
  const supplierMonitor=node("section","hci-change-log");supplierMonitor.id="hciSupplierPriceMonitor";
  const supplierHeading=node("div","hci-view-title");supplierHeading.append(node("span","","مراقب أسعار المورد"),node("small","","تكلفة HomsCard فقط — دون تعديل أسعار البيع أو الصرف"));
  supplierPricesView.append(supplierHeading,supplierMonitor);
@@ -567,12 +589,16 @@ function mount(){
   liveAudit.append(liveTitle,liveIntro,liveAuditButton,liveAuditStatus,liveAuditResults);
  }
  const legacy=node("details","hci-legacy-tools");
- const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
+ const legacySummary=node("summary","","🔌 إعدادات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
- wrap.append(actions,status,syncStatus,changeLog,statsBox,tabs,overview,productsView,reviewView,pricesView,supplierPricesView);
- if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
- if(liveAudit)wrap.append(liveAudit);
+ const auditStats=node("details","hci-audit-stats");
+ auditStats.append(node("summary","","📊 تفاصيل إحصائية موسّعة"),statsBox);
+ advanced.append(auditStats);
+ wrap.append(actions,advanced,status,syncStatus,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView);
+ if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
+ if(liveAudit)advanced.append(liveAudit);
  legacy.append(panel);
+ advanced.append(legacy);
  wrap.append(legacy);
  root.append(hero,wrap);
  styles();
