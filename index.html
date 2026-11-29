@@ -4827,6 +4827,8 @@ function showSection(id,button,options){
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
+  if(id==="pubgStore")loadBaranGameCatalog("PUBG");
+  if(id==="freeFireStore")loadBaranGameCatalog("FREEFIRE");
   if(["yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore"].includes(id))loadBaranExtraGameCatalog(id);
   if(id==="chatgptStore")loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖");
   if(id==="vpnStore")loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️");
@@ -4876,8 +4878,8 @@ async function refreshCurrentSection(){
       case "jawakerStore":
         baranStoreSearchProducts=null;baranStoreSearchLoad=null;
         break;
-      case "pubgStore":
-      case "freeFireStore":
+      case "pubgStore": await loadBaranGameCatalog("PUBG"); break;
+      case "freeFireStore": await loadBaranGameCatalog("FREEFIRE"); break;
       case "appsStore":
         if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
         break;
@@ -8109,7 +8111,7 @@ async function loadBaranGameCatalog(game){
       button.dataset.productCode=product.product_code;button.setAttribute("aria-pressed","false");
       const code=String(product.product_code||"");
       const amount=(code.match(isPubg?/_(\d+)_UC$/i:/_(\d+)$/i)||[])[1]||"";
-      const isMembership=code==="FREEFIRE_MEMBERSHIP_WEEKLY"||code==="FREEFIRE_MEMBERSHIP_MONTHLY";
+      const isMembership=/^FREEFIRE_(?:ROBOT_)?MEMBERSHIP_(?:WEEKLY|MONTHLY)$/.test(code);
       const isPrime=code.startsWith("PUBG_PRIME_");
       const isPrimePlus=code.startsWith("PUBG_PRIME_PLUS_");
       const isGrowth=code.startsWith("PUBG_GROWTH_");
