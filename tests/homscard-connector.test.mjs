@@ -484,7 +484,7 @@ test("PUBG and Free Fire storefronts render live verified prices in USD and SYP"
   assert.match(instantAppsUi, /data\.fixed_products/);
   assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
   assert.match(instantAppsUi, /PUBG_MOBILE_\\d\+_UC/);
-  assert.match(instantAppsUi, /FREEFIRE_ROBOT_\\d\+/);
+  assert.match(instantAppsUi, /FREEFIRE_LIVE_\\d\+/);
   assert.match(instantAppsUi, /السعر بالدولار والليرة/);
   assert.match(instantAppsUi, /const usd=Number\(p\?\.price_usd\?\?p\?\.sale_unit_usd\)/);
   assert.match(instantAppsUi, /money\(usd\).*ل\.س/);
