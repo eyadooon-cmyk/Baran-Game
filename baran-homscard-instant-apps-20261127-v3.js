@@ -391,7 +391,7 @@
         chooser.append(card);
       });
       back.addEventListener("click",()=>{packages.hidden=true;chooser.hidden=false;imageNote.hidden=false;back.hidden=true;packages.replaceChildren();});
-    }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات حالياً. حاول مرة أخرى.));}
+    }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات حالياً. حاول مرة أخرى."));}
   }
   function observeSection(){
     const sections=[["pubgStore","PUBG Mobile"],["freeFireStore","Free Fire"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
