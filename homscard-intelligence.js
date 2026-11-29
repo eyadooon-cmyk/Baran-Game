@@ -331,8 +331,9 @@ function renderSupplierPriceMonitor(events,total){
  box.append(heading,node("p","hci-muted","مراقبة مستقلة لتكلفة المورد المسجلة في سجل التغيّرات فقط. لا تُقارن بسعر الدولار أو سعر البيع، ولا تنفّذ أي تعديل على المنتجات."));
  const controls=node("div","hci-log-controls");
  const search=document.createElement("input");search.type="search";search.maxLength=80;search.placeholder="ابحث باسم المنتج أو رقمه";search.value=supplierPriceQuery;
+ const apply=node("button","","تطبيق البحث");apply.type="button";apply.onclick=()=>{supplierPriceQuery=search.value.trim();renderSupplierPriceMonitor(supplierPriceRows,supplierPriceTotal);};
  const refresh=node("button","","تحديث بيانات المراقبة");refresh.type="button";refresh.onclick=()=>void loadSupplierPriceMonitor();
- controls.append(search,refresh);box.append(controls);
+ controls.append(search,apply,refresh);box.append(controls);
  const valid=supplierPriceRows.map(e=>({event:e,change:supplierPriceDelta(e)})).filter(x=>x.change);
  const rises=valid.filter(x=>x.change.delta>0),falls=valid.filter(x=>x.change.delta<0),same=valid.filter(x=>x.change.delta===0);
  const cards=node("div","hci-stats");
@@ -356,7 +357,7 @@ function renderSupplierPriceMonitor(events,total){
  const exportButton=node("button","hci-log-more","تصدير تغيّرات أسعار المورد CSV");exportButton.type="button";
  exportButton.onclick=()=>{const rows=[["product_id","product_name","detected_at","old_supplier_price_usd","new_supplier_price_usd","delta_usd","change_percent"],...filtered.map(({event,change})=>[event.product_id,event.product_name,event.detected_at,change.old,change.next,change.delta,change.pct??""])];const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");const blob=new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=node("a");a.href=url;a.download="baran-homscard-supplier-price-changes.csv";a.click();URL.revokeObjectURL(url);};
  box.append(exportButton,list);
- search.addEventListener("input",()=>{supplierPriceQuery=search.value.trim();renderSupplierPriceMonitor(supplierPriceRows,supplierPriceTotal);});
+ search.addEventListener("keydown",event=>{if(event.key==="Enter")apply.click();});
 }
 async function loadSupplierPriceMonitor(){
  const box=$("hciSupplierPriceMonitor");if(!box)return;
