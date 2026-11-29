@@ -596,10 +596,9 @@ function mount(){
  advanced.append(auditStats);
  wrap.append(actions,advanced,status,syncStatus,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView);
  if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
- if(liveAudit)advanced.append(liveAudit);
+ if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
  advanced.append(legacy);
- wrap.append(legacy);
  root.append(hero,wrap);
  styles();
  void loadSyncStatus();
