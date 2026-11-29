@@ -597,7 +597,7 @@ Deno.serve(async (req: Request) => {
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
 
       const publicText = (value: unknown, limit: number) => String(value ?? "")
-        .replace(/Homs\\s*Card|حمص\\s*كارد/gi, "BARAN GAME")
+        .replace(/Homs\s*Card|حمص\s*كارد/gi, "BARAN GAME")
         .replace(/homscard/gi, "BARAN GAME")
         .trim().slice(0, limit);
       const result = [];
@@ -610,7 +610,7 @@ Deno.serve(async (req: Request) => {
         const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام"]);
         const productName = String(item?.name ?? "");
-        const namedGame = /pubg|ببجي|ببجى|free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(rawCategory + " " + productName);
+        const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName);
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
