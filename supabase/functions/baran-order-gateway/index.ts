@@ -590,11 +590,14 @@ Deno.serve(async (req: Request) => {
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: variableMappings, error: variableMappingsError } = await admin.from("supplier_products")
-        .select("supplier_sku,products(markup_percent)")
+        .select("supplier_sku,products(markup_percent,price_usd)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
-        [String(m.supplier_sku), Number(m.products?.markup_percent ?? markup)]));
+        [String(m.supplier_sku), {
+          markup: Number(m.products?.markup_percent ?? markup),
+          salePriceFloorUsd: Number(m.products?.price_usd ?? 0),
+        }]));
       const latestAudit = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
 
@@ -652,7 +655,9 @@ Deno.serve(async (req: Request) => {
         const targetField = params.length ? { label: String(params[0]).slice(0, 80) } : fieldRules.find(rule => rule.pattern.test(pageText));
         const apiImage = typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : "";
         const image = apiImage;
-        const itemMarkup = marginBySku.get(id) ?? markup;
+        const pricing = marginBySku.get(id);
+        const itemMarkup = Number(pricing?.markup ?? markup);
+        const salePriceFloorUsd = Number(pricing?.salePriceFloorUsd ?? 0);
         const description = publicText(item?.description || "", 1200);
         result.push({
           product_id: id,
@@ -669,8 +674,9 @@ Deno.serve(async (req: Request) => {
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
           ...(hasSupplierCost && (productType === "package" || hasQuantityLimits) ? (() => {
+            const calculatedPackageUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(2));
             const saleUnitUsd = productType === "package"
-              ? Number((cost * (1 + itemMarkup / 100)).toFixed(2))
+              ? Math.max(calculatedPackageUsd, Number.isFinite(salePriceFloorUsd) ? salePriceFloorUsd : 0)
               : Number((cost * (1 + itemMarkup / 100)).toFixed(8));
             const saleUnitSyp = productType === "package"
               ? Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2))
