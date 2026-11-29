@@ -328,6 +328,66 @@ function styles(){
  #${ROOT} .hci-readiness-link{width:100%;min-height:47px;margin:4px 0 12px;padding:10px;border:1px solid #a77dc5;border-radius:12px;background:linear-gradient(110deg,#3b2850,#21172e);color:#f6eafa;font-weight:900}
  #${ROOT} .hci-view[hidden]{display:none!important}
  @media(max-width:520px){#${ROOT}{border-radius:16px}#${ROOT} .hci-hero{padding:16px 13px}#${ROOT} .hci-body-wrap{padding:10px}#${ROOT} .hci-actions{grid-template-columns:1fr}#${ROOT} .hci-advanced-grid{grid-template-columns:1fr}#${ROOT} .hci-actions .hci-primary{grid-column:auto}#${ROOT} .hci-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#${ROOT} .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}#${ROOT} .hci-tab{font-size:10px;padding:6px 2px}#${ROOT} .hci-controls{grid-template-columns:1fr}#${ROOT} .hci-overview-grid{grid-template-columns:1fr}#${ROOT} .hci-summary{grid-template-columns:43px minmax(0,1fr) auto;gap:6px}#${ROOT} .hci-img{width:43px;height:43px}#${ROOT} .hci-price{font-size:10px}}
+
+ /* 2026-11-29 professional workspace refinement */
+ #homscardIntelligenceCenter{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:10px 0 0!important;border-radius:18px!important;box-shadow:0 12px 30px #0006!important}
+ #homscardHubSection{width:100%!important;max-width:none!important;margin:10px 0 16px!important;padding:10px!important;border-radius:18px!important}
+ #homscardHubSection>.deposit-card#homscardProviderPanel{min-height:0!important;width:100%!important;max-width:none!important;margin:10px 0 0!important;padding:12px!important}
+ .admin-subpanel[data-admin-panel="homscard"]{padding:10px!important}
+ .admin-subpanel[data-admin-panel="homscard"]>.admin-subpanel-head{margin:0 0 10px!important;padding:0 0 8px!important;gap:10px!important}
+ .admin-subpanel[data-admin-panel="homscard"]>.admin-workspace-index{margin:8px 0 12px!important;padding:12px!important;border-radius:14px!important}
+ .admin-subpanel[data-admin-panel="homscard"] .admin-workspace-index-links{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:6px!important}
+ .admin-subpanel[data-admin-panel="homscard"] .admin-workspace-index-link{min-width:0!important;padding:8px!important;font-size:11px!important;line-height:1.45!important}
+ #homscardIntelligenceCenter .hci-hero{padding:18px 20px!important}
+ #homscardIntelligenceCenter .hci-heading{margin:8px 0 4px!important;font-size:clamp(21px,2.4vw,29px)!important;letter-spacing:-.25px}
+ #homscardIntelligenceCenter .hci-intro{max-width:980px!important;font-size:12px!important;line-height:1.7!important}
+ #homscardIntelligenceCenter .hci-hero-meta{gap:6px!important;margin-top:10px!important}
+ #homscardIntelligenceCenter .hci-body-wrap{padding:12px!important}
+ #homscardIntelligenceCenter .hci-actions{margin:0 0 9px!important}
+ #homscardIntelligenceCenter .hci-actions .hci-sync{min-height:48px!important}
+ #homscardIntelligenceCenter .hci-advanced-actions{margin-bottom:10px!important}
+ #homscardIntelligenceCenter .hci-status-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:0 0 12px!important}
+ #homscardIntelligenceCenter .hci-status{min-width:0!important;margin:0!important;padding:9px 11px!important;line-height:1.65!important}
+ #homscardIntelligenceCenter .hci-tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important;margin:0 0 10px!important;padding:5px!important}
+ #homscardIntelligenceCenter .hci-tab{min-height:40px!important;font-size:11px!important}
+ #homscardIntelligenceCenter .hci-view-title{margin:8px 0 10px!important}
+ #homscardIntelligenceCenter .hci-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin:10px 0!important}
+ #homscardIntelligenceCenter .hci-overview-card{min-width:0!important;padding:11px!important}
+ #homscardIntelligenceCenter .hci-overview-card span{font-size:10px!important;line-height:1.6!important}
+ #homscardIntelligenceCenter .hci-readiness-link{min-height:42px!important;margin:3px 0 8px!important}
+ #homscardIntelligenceCenter .hci-stats{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin-bottom:10px!important}
+ #homscardIntelligenceCenter .hci-stat{padding:9px 6px!important}
+ #homscardIntelligenceCenter .hci-controls{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;margin:9px 0!important}
+ #homscardIntelligenceCenter .hci-count{margin:8px 0!important}
+ #homscardIntelligenceCenter .hci-results{gap:7px!important}
+ #homscardIntelligenceCenter .hci-change-row{margin:6px 0!important;padding:9px!important}
+ #homscardIntelligenceCenter .hci-legacy-tools{margin:0 0 10px!important}
+ #homscardIntelligenceCenter .hci-readiness-report{margin-top:10px!important;padding:12px!important}
+ #homscardIntelligenceCenter .hci-live-games-audit{margin:10px 0 0!important;padding:13px!important}
+ @media(max-width:900px){
+  .admin-subpanel[data-admin-panel="homscard"] .admin-workspace-index-links{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #homscardIntelligenceCenter .hci-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #homscardIntelligenceCenter .hci-controls{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #homscardIntelligenceCenter .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ }
+ @media(max-width:520px){
+  #homscardHubSection{padding:7px!important;margin:7px 0 12px!important}
+  #homscardHubSection>.deposit-card#homscardProviderPanel{padding:8px!important}
+  .admin-subpanel[data-admin-panel="homscard"]{padding:7px!important}
+  .admin-subpanel[data-admin-panel="homscard"] .admin-workspace-index-links{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .admin-subpanel[data-admin-panel="homscard"] .admin-workspace-index-link{font-size:10px!important;padding:7px!important}
+  #homscardIntelligenceCenter{margin-top:7px!important;border-radius:15px!important}
+  #homscardIntelligenceCenter .hci-hero{padding:15px 12px!important}
+  #homscardIntelligenceCenter .hci-body-wrap{padding:8px!important}
+  #homscardIntelligenceCenter .hci-status-grid{grid-template-columns:1fr!important;gap:6px!important}
+  #homscardIntelligenceCenter .hci-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+  #homscardIntelligenceCenter .hci-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  #homscardIntelligenceCenter .hci-overview-card{padding:9px!important}
+  #homscardIntelligenceCenter .hci-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #homscardIntelligenceCenter .hci-controls{grid-template-columns:1fr!important}
+  #homscardIntelligenceCenter .hci-summary{grid-template-columns:42px minmax(0,1fr) auto!important}
+ }
+
  `;
  document.head.appendChild(st);
 }
@@ -521,6 +581,7 @@ function mount(){
  const status=node("div","hci-status","الاتصال والمزامنة الحية متاحان؛ تنفيذ الشراء والشحن متوقف مؤقتاً.");
  status.id="hciStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const syncStatus=node("div","hci-status","جارٍ تحميل حالة المزامنة الخادمية…");syncStatus.id="hciSyncStatus";syncStatus.setAttribute("role","status");syncStatus.setAttribute("aria-live","polite");
+ const statusGrid=node("div","hci-status-grid");statusGrid.append(status,syncStatus);
  const changeLog=node("section","hci-change-log");changeLog.id="hciChangeLog";
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
@@ -594,7 +655,7 @@ function mount(){
  const auditStats=node("details","hci-audit-stats");
  auditStats.append(node("summary","","📊 تفاصيل إحصائية موسّعة"),statsBox);
  advanced.append(auditStats);
- wrap.append(actions,advanced,status,syncStatus,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView);
+ wrap.append(actions,advanced,statusGrid,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView);
  if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
