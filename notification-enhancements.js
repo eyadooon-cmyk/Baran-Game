@@ -242,14 +242,15 @@
   }
 
   function mountPushMonitor() {
-    const anchor = document.getElementById("adminNotifications");
-    if (!anchor) return;
     let panel = document.getElementById("baranPushMonitor");
     if (!panel) {
-      panel = el("section", { id: "baranPushMonitor", class: "baran-push-monitor" });
+      const hub = document.getElementById("adminHub");
+      const anchor = document.getElementById("adminHubSearchStatus");
+      if (!hub || !anchor) return;
+      panel = el("section", { id: "baranPushMonitor", class: "baran-push-monitor", "aria-label": "مراقبة إشعارات الهاتف" });
       panel.append(
-        el("h4", {}, "مراقبة إرسال إشعارات الهاتف"),
-        el("p", { class: "small" }, "ملخص محاولات الإرسال والنجاح والفشل وإعادة المحاولة لآخر 7 أيام."),
+        el("h3", {}, "🔔 مراقبة إرسال إشعارات الهاتف"),
+        el("p", { class: "small" }, "متابعة نجاح وفشل إشعارات الهاتف وآخر المحاولات — تظهر هنا مباشرة في لوحة الإدارة."),
         el("button", { id: "baranPushMonitorRefresh", type: "button", class: "secondary" }, "تحديث سجل الإرسال"),
         el("div", { id: "baranPushMonitorResults", class: "small", role: "status", "aria-live": "polite" }, "اضغط تحديث لعرض حالة الإرسال.")
       );
