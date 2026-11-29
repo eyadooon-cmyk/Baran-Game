@@ -2280,6 +2280,26 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 @media(min-width:700px){.baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-home-discover-card{min-height:205px}}
 @media(max-width:360px){.baran-home-discover{padding:12px}.baran-home-discover-grid{gap:8px}.baran-home-discover-card{min-height:150px}.baran-home-discover-copy{inset:auto 9px 9px}.baran-home-discover-copy strong{font-size:16px}.baran-home-discover-copy small{font-size:10px}}
 </style>
+<style id="baran-home-clean-catalog">
+.baran-home-v3{gap:0}
+.baran-home-v3 .baran-home-search-wrap{margin:18px 0 20px;padding:18px;border:1px solid #604875;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#8e58b52b,transparent 48%),linear-gradient(145deg,#21172c,#100d16 78%);box-shadow:0 14px 34px #0005}
+.baran-home-v3 .baran-home-section-intro{display:flex;align-items:center;gap:12px}
+.baran-home-v3 .baran-home-section-intro h2{margin:0 0 5px}
+.baran-home-v3 .baran-home-section-intro p{margin:0;line-height:1.7}
+.baran-home-v3 .baran-home-search{margin-top:13px}
+.baran-home-discover{margin:18px 0 22px;padding:18px;border:1px solid #654b79;border-radius:21px;background:radial-gradient(ellipse at 8% 0%,#8650a326,transparent 42%),linear-gradient(150deg,#21172b,#100d16 82%);box-shadow:0 15px 36px #0005}
+.baran-home-discover .baran-home-section-intro{margin-bottom:4px}
+.baran-home-discover-grid{gap:13px}
+.baran-home-discover-card{min-height:184px;border-color:#73558a;box-shadow:0 7px 18px #0005;transition:transform .2s ease,border-color .2s ease}
+.baran-home-discover-card:hover{transform:translateY(-3px);border-color:#c59be2}
+.baran-home-discover-copy{inset:auto 14px 14px}
+.baran-home-discover-copy strong{font-size:20px;text-shadow:0 2px 8px #000}
+.baran-home-discover-copy small{font-size:11px}
+.baran-home-discover-note{padding:10px 12px;border:1px solid #4d3b5d;border-radius:12px;background:#ffffff08}
+@media(min-width:700px){.baran-home-discover-card{min-height:218px}}
+@media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-home-discover-card{min-height:160px}}
+@media(prefers-reduced-motion:reduce){.baran-home-discover-card{transition:none}}
+</style>
 </head>
 <body>
 
@@ -2484,44 +2504,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="store-search-row"><span aria-hidden="true">⌕</span><input id="storeSearchInput" type="search" placeholder="ابحث عن PUBG أو Free Fire أو جواكر..." autocomplete="off" oninput="searchStore(this.value)"><button type="button" class="secondary" onclick="clearStoreSearch()">مسح</button></div>
           <div id="storeSearchResults" class="store-search-results" aria-live="polite"></div>
         </div>
-      </div>
-
-      <div class="baran-shipping-choices" aria-label="طرق الشحن">
-        <div class="baran-home-section-intro">
-          <span class="baran-section-index">TOP-UP</span>
-          <div><h2>اختر القسم المناسب</h2><p>الشحن الآلي للألعاب والخدمات</p></div>
-        </div>
-
-        <button class="baran-shipping-card baran-shipping-auto" type="button" onclick="showSection('games',null)">
-          <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1400&q=85" alt="أجواء ألعاب وشحن إلكتروني" loading="lazy">
-          <span class="baran-shipping-shade"></span>
-          <span class="baran-shipping-content">
-            <small>AUTOMATIC TOP-UP</small>
-            <strong>الشحن الآلي</strong>
-            <em>ادخل إلى بطاقة الألعاب واستعرض ألعاب الشحن الآلي.</em>
-            <b>استعراض الأقسام <i>←</i></b>
-          </span>
-          <span class="baran-shipping-number">01</span>
-        </button>
-
-
-
-        
-
-        
-
-        <button class="baran-shipping-card baran-shipping-manual" type="button" onclick="showSection('manualGames',this)">
-          <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1400&q=85" alt="معدات ألعاب وشحن يدوي" loading="lazy">
-          <span class="baran-shipping-shade"></span>
-          <span class="baran-shipping-content">
-            <small>BARO · MANUAL TOP-UP</small>
-            <strong>الشحن اليدوي</strong>
-            <em id="baranBaroHomeCopy">قسم BARO المستقل — تصفّح المنتجات والأسعار وتحقق من حالة استقبال الطلبات.</em>
-            <b>الدخول إلى الشحن اليدوي <i>←</i></b>
-          </span>
-          <span id="baranBaroStatus" class="baran-baro-status">تحقق من حالة الاستقبال</span>
-          <span class="baran-shipping-number">03</span>
-        </button>
       </div>
 
       <section class="baran-home-discover" aria-labelledby="baranHomeDiscoverTitle">
