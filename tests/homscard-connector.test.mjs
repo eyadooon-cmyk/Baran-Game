@@ -510,3 +510,13 @@ test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
   assert.match(indexHtml, /admin-operations\.js\?v=20261128-live-games-api-audit-v2/);
 });
+
+test("Supplier price monitor reads only supplier-price events and stays separate from FX and retail prices", () => {
+  assert.match(intelligenceUi, /event_type:"supplier_price_changed"/);
+  assert.match(intelligenceUi, /مراقب أسعار المورد/);
+  assert.match(intelligenceUi, /لا تُقارن بسعر الدولار أو سعر البيع/);
+  assert.match(intelligenceUi, /تصدير تغيّرات أسعار المورد CSV/);
+  assert.match(intelligenceUi, /limit:50/);
+  assert.match(intelligenceUi, /supplierPriceDelta/);
+  assert.match(intelligenceUi, /supplier-prices/);
+});
