@@ -450,6 +450,7 @@ async function loadSupplierPriceMonitor(){
 let supplierAccountSnapshot=null;
 async function loadSupplierAccountMonitor(){
  const box=$("hciSupplierAccountMonitor");if(!box)return;
+ supplierAccountSnapshot=null;supplierMonitorSnapshot=null;
  box.replaceChildren(node("p","hci-muted","جارٍ فحص الحساب وقراءة السجل الإداري…"));
  const client=typeof sb!=="undefined"?sb:window.sb;
  if(!client?.functions){box.replaceChildren(node("p","hci-status","جلسة المدير غير متاحة."));return;}
@@ -527,6 +528,7 @@ function catalogCard(r){
 function renderCatalogSnapshot(){
  const box=$("hciCatalogResults");if(!box)return;box.replaceChildren();
  const meta=$("hciCatalogCount");if(meta)meta.textContent="الكتالوج الكامل: "+catalogTotal+" منتجاً · المعروض بهذه الصفحة: "+catalogRows.length;
+ const scopeButton=$("hciScopeCatalog");if(scopeButton)scopeButton.textContent="الكتالوج الكامل · "+catalogTotal;
  catalogRows.forEach(r=>box.appendChild(catalogCard(r)));
  if(!catalogRows.length)box.appendChild(node("div","hci-empty","لا توجد منتجات تطابق البحث أو الفلاتر."));
  const nav=node("div","hci-nav"),prev=node("button","","السابق"),next=node("button","","التالي");
@@ -714,7 +716,7 @@ function mount(){
  [["فحص بيانات المورد","مقارنة نوع المنتج والسعر والتوفر وحقول الإدخال المسجلة في API."],["مراجعة صفحات التفاصيل","مطابقة وصف المورد مع الحقول، وإظهار الصفحات الناجحة أو المتعثرة."],["مراجعة فروقات الأسعار","إظهار اتجاه الفرق بين سعر API وسعر الصفحة دون اعتماد أو تعديل أي سعر."],["قائمة الإجراءات المطلوبة","تحديد المنتجات التي تحتاج مراجعة بشرية وسبب المراجعة دون تنفيذ عمليات حساسة."]].forEach(([title,desc])=>{const c=node("article","hci-overview-card");c.append(node("b","",title),node("span","",desc));overviewGrid.append(c);});
  overview.append(overviewGrid);
  const goProducts=node("button","hci-readiness-link","عرض الكتالوج الكامل (729) ←");goProducts.type="button";goProducts.onclick=()=>{setView("products");setProductScope("catalog");};overview.append(goProducts);
- const goReadiness=node("button","hci-readiness-link","فتح التدقيق التفصيلي للمنتجات الـ17 ←");goReadiness.type="button";goReadiness.onclick=()=>{setView("products");setProductScope("detail");readinessReport();};goReadiness.type="button";goReadiness.onclick=readinessReport;overview.append(goReadiness);
+ const goReadiness=node("button","hci-readiness-link","فتح التدقيق التفصيلي للمنتجات الـ17 ←");goReadiness.type="button";goReadiness.onclick=()=>{setView("products");setProductScope("detail");readinessReport();};overview.append(goReadiness);
  const productsView=node("section","hci-view");productsView.dataset.panel="products";productsView.hidden=true;
  const reviewView=node("section","hci-view");reviewView.dataset.panel="review";reviewView.hidden=true;
  const pricesView=node("section","hci-view");pricesView.dataset.panel="prices";pricesView.hidden=true;
@@ -804,6 +806,7 @@ function mount(){
  advanced.append(legacy);
  root.append(hero,wrap);
  styles();
+ setProductScope("detail");
  void loadSyncStatus();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
