@@ -8116,10 +8116,13 @@ async function loadBaranGameCatalog(game){
         const amountOf=product=>{
           const code=String(product.product_code||"");
           const name=String(product.name||"");
+          // PUBG quantity is encoded in its product code; Free Fire code contains
+          // the supplier SKU, so read the jewel amount from the displayed product name first.
           const match=isPubg
             ? code.match(/_(\d+)_UC$/i)
-            : code.match(/^FREEFIRE_LIVE_(\d+)$/i)||name.match(/[0-9][0-9,]*/);
-          return match?Number(String(match[1]||match[0]).replace(/,/g,"")):Number.POSITIVE_INFINITY;
+            : name.match(/[0-9][0-9,]*/);
+          const amount=match?Number(String(match[1]||match[0]).replace(/,/g,"")):NaN;
+          return Number.isFinite(amount)&&amount>0?amount:Number(product.sort_order)||Number.POSITIVE_INFINITY;
         };
         const difference=amountOf(a)-amountOf(b);
         return Number.isFinite(difference)&&difference!==0
