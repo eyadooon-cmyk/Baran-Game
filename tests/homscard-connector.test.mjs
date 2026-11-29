@@ -200,9 +200,11 @@ test("Supplier directory search does not rebuild or clear the product-link form"
   assert.match(indexHtml, /renderOpsSuppliers\(window\.__baranSuppliersCache\|\|\[\],window\.__baranSupplierLinksCache\|\|\[\],window\.__baranProductsCache\|\|\[\],true\)/);
 });
 
-test("HomsCard AI control center is mounted as a separate visible card and runs a bounded safe workflow", () => {
+test("HomsCard intelligence workspace keeps the bounded safe workflow and searchable catalog change history", () => {
   assert.match(intelligenceUi, /const host=panel\.parentElement;\s*if\(!host\) return;\s*host\.insertBefore\(root,panel\)/);
-  assert.match(intelligenceUi, /تشغيل الفحص الشامل والإصلاح الآمن/);
+  assert.match(intelligenceUi, /سجل تغيّرات الكتالوج/);
+  assert.match(intelligenceUi, /hci-log-controls/);
+  assert.match(intelligenceUi, /action:"status",search:changeLogSearch,event_type:changeLogType/);
   assert.match(intelligenceUi, /products_id:ids/);
   assert.match(intelligenceUi, /action:"get_latest_audit"/);
   assert.match(intelligenceUi, /action:"save_audit_batch"/);
