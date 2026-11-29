@@ -34,7 +34,7 @@ test("player checker loads before both HomsCard checkout interfaces", () => {
 
 test("Jawaker variable tokens stay inside the Jawaker store and retain precise unit pricing", () => {
   assert.match(variable, /normalized==="جواكر"\|\|\/jawaker\|جواكر\/i\.test/);
-  assert.match(variable, /maximumFractionDigits:8\}\)\+" ل\.س جديدة"/);
+  assert.match(variable, /maximumFractionDigits:8\}\)\+" ل\.س"/);
   assert.match(variable, /baran_homscard_variable_catalog_v5_live/);
   assert.match(variable, /host\.hidden=false/);
   assert.match(variable, /لا توجد منتجات متاحة حالياً ضمن هذا القسم/);
