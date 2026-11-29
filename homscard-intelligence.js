@@ -318,26 +318,63 @@ function readinessReport(){
  if(typeof window.baranLoadCatalogReadinessReport==="function")window.baranLoadCatalogReadinessReport();
  else {const status=document.getElementById("baranCatalogReportStatus");if(status)status.textContent="زر تقرير الجاهزية غير متاح في هذه النسخة. حدّث الصفحة أو راجع تحميل لوحة الإدارة.";}
 }
+async function loadSyncStatus(){
+ const box=$("hciSyncStatus");if(!box)return;
+ try{
+  const client=typeof sb!=="undefined"?sb:window.sb;
+  if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
+  const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status"}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر قراءة حالة المزامنة.");
+  const latest=data.latest;
+  if(!latest){box.textContent="المزامنة التلقائية مهيأة كل 30 دقيقة؛ بانتظار أول سجل.";return;}
+  const when=latest.completed_at||latest.started_at;
+  const date=when?new Date(when).toLocaleString("ar"):"غير محدد";
+  if(latest.status==="success"){
+   box.textContent="المزامنة التلقائية: كل 30 دقيقة · آخر مزامنة ناجحة: "+date+" · المنتجات: "+Number(latest.product_count||0)+" · جديدة: "+Number(latest.added_count||0)+" · تغيّرت: "+Number(latest.changed_count||0)+" · اختفت: "+Number(latest.removed_count||0)+" · إجمالي الموجود حالياً: "+Number(data.present_count||0)+".";
+  }else if(latest.status==="running"){
+   box.textContent="المزامنة تعمل الآن منذ "+date+" · إجمالي المنتجات المحفوظة: "+Number(data.present_count||0)+".";
+  }else{
+   box.textContent="آخر محاولة مزامنة فشلت بتاريخ "+date+"؛ البيانات السابقة محفوظة كما هي. لا يوجد أي تغيير على أسعار البيع أو الأرصدة أو الطلبات.";
+  }
+ }catch(e){box.textContent="تعذر تحميل حالة المزامنة: "+(e?.message||"خطأ غير معروف");}
+}
+async function syncNow(){
+ if(busy)return;
+ const client=typeof sb!=="undefined"?sb:window.sb,button=$("hciSyncNow");
+ if(!client?.functions){$("hciStatus").textContent="جلسة المدير غير متاحة؛ لم تبدأ المزامنة.";return;}
+ busy=true;if(button)button.disabled=true;
+ $("hciStatus").textContent="جارٍ جلب الكتالوج الحي ومقارنته بآخر نسخة محفوظة…";
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin"}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"فشلت المزامنة.");
+  $("hciStatus").textContent="اكتملت المزامنة الحية: "+Number(data.product_count||0)+" منتجاً · جديد: "+Number(data.added||0)+" · تغيّر: "+Number(data.changed||0)+" · اختفى: "+Number(data.removed||0)+". لم يتم إنشاء طلب أو تنفيذ شراء أو شحن، ولم تتغير أسعار البيع أو الأرصدة.";
+  await loadSyncStatus();
+ }catch(e){$("hciStatus").textContent="تعذرت المزامنة: "+(e?.message||"خطأ غير معروف")+". احتفظنا بآخر نسخة محفوظة ولم ننفذ أي شراء أو شحن.";}
+ finally{busy=false;if(button)button.disabled=false;}
+}
+
 function mount(){
  const panel=$(PANEL);if(!panel||$(ROOT))return;
  const root=node("section","");root.id=ROOT;
  const hero=node("header","hci-hero");
  hero.append(node("span","hci-eyebrow","✦ BARAN GAME · HOMSCARD INTELLIGENCE"));
  hero.append(node("div","hci-heading","مركز إدارة HomsCard الذكي"));
- hero.append(node("p","hci-intro","لوحة عمل مستقلة لمراجعة كتالوج المورد: حالة المنتجات، بيانات API، صفحات التفاصيل، فروقات الأسعار، النواقص، والتقارير. كل أدوات هذه اللوحة للقراءة والتدقيق فقط؛ لا شراء ولا شحن ولا تعديل أسعار بيع أو أرصدة أو طلبات."));
+ hero.append(node("p","hci-intro","لوحة إدارة مرتبطة مباشرة ببيانات المورد: مزامنة كتالوج حيّة، متابعة تغيّر المنتجات والأسعار والتوفر، ومراجعة صفحات التفاصيل. الاتصال والجلب والمزامنة تعمل؛ تنفيذ الشراء والشحن متوقف مؤقتاً. لا تعديل لأسعار البيع أو الأرصدة أو الطلبات."));
  const meta=node("div","hci-hero-meta");
- ["17 منتجاً معتمداً ضمن نطاق تدقيق HomsCard","قراءة فقط","الشحن والشراء غير مفعّلين"].forEach(x=>meta.append(node("span","hci-chip",x)));
+ ["مزامنة خادمية كل 30 دقيقة","زر مزامنة فورية للمدير","الشراء والشحن متوقفان مؤقتاً"].forEach(x=>meta.append(node("span","hci-chip",x)));
  hero.append(meta);
  const wrap=node("div","hci-body-wrap");
  const actions=node("div","hci-actions");
- const smart=node("button","hci-primary","🚀 تشغيل الفحص الشامل والإصلاح الآمن");
+ const smart=node("button","hci-primary","🚀 تشغيل الفحص الشامل");
  smart.type="button";smart.id="hciSmartRun";smart.onclick=smartRun;
  const reload=node("button","","📂 قراءة آخر تدقيق محفوظ");reload.type="button";reload.id="hciReload";reload.onclick=load;
  const exp=node("button","","⬇️ تصدير تقرير HomsCard CSV");exp.type="button";exp.id="hciExport";exp.onclick=exportReport;
  const readiness=node("button","","📋 فحص جاهزية المنتجات الـ17");readiness.type="button";readiness.onclick=readinessReport;
- actions.append(smart,reload,exp,readiness);
- const status=node("div","hci-status","ابدأ بقراءة آخر تدقيق محفوظ أو شغّل الفحص الشامل. لا يبدأ أي فحص تلقائياً.");
+ const sync=node("button","hci-sync","🔄 مزامنة الكتالوج الآن");sync.type="button";sync.id="hciSyncNow";sync.onclick=syncNow;
+ actions.append(smart,reload,exp,readiness,sync);
+ const status=node("div","hci-status","الاتصال والمزامنة الحية متاحان؛ تنفيذ الشراء والشحن متوقف مؤقتاً.");
  status.id="hciStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
+ const syncStatus=node("div","hci-status","جارٍ تحميل حالة المزامنة الخادمية…");syncStatus.id="hciSyncStatus";syncStatus.setAttribute("role","status");syncStatus.setAttribute("aria-live","polite");
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
  [["overview","نظرة عامة"],["products","المنتجات"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
@@ -400,7 +437,7 @@ function mount(){
  const legacy=node("details","hci-legacy-tools");
  const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
- wrap.append(actions,status,statsBox,tabs,overview,productsView,reviewView,pricesView);
+ wrap.append(actions,status,syncStatus,statsBox,tabs,overview,productsView,reviewView,pricesView);
  if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
@@ -409,5 +446,5 @@ function mount(){
  styles();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
-window.BaranHomsCardIntelligence={reload:load};
+window.BaranHomsCardIntelligence={reload:load,syncNow,loadSyncStatus};
 })();
