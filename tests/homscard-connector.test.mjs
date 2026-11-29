@@ -227,7 +227,7 @@ test("HomsCard intelligence workspace keeps the bounded safe workflow and search
   assert.match(intelligenceUi, /const targets=working;/);
   assert.match(intelligenceUi, /hciCatalogControls/);
   assert.match(intelligenceUi, /action:"catalog_snapshot"/);
-  assert.match(intelligenceUi, /الكتالوج الكامل · 17/);
+  assert.match(intelligenceUi, /الكتالوج الكامل · "\+catalogTotal/);
   assert.match(intelligenceUi, /action:"supplier_monitor"/);
   assert.match(intelligenceUi, /سجل آخر 10 قراءات للرصيد/);
   assert.match(intelligenceUi, /حالات الربط والتنفيذ/);
