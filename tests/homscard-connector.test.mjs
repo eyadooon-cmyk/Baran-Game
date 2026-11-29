@@ -244,17 +244,21 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
 });
 
-test("HomsCard live variable catalog stays in games and apps; wallets use their dedicated catalog", () => {
+test("Wallet storefront renders only the live API catalog and never mounts the manual wallet cards", () => {
   assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
   assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
-  assert.match(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
+  assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.match(instantAppsUi, /if\(id==="digitalWalletsStore"\)\{[\s\S]*?walletCatalog\.hidden=false;\s*return;/);
-  assert.match(instantAppsUi, /baran-variable-products/);
-  assert.match(instantAppsUi, /if\(id==="digitalWalletsStore"\)\{[\s\S]*?return;\s*\}\s*let host=/);
-  assert.match(instantAppsUi, /min_quantity/);
-  assert.match(instantAppsUi, /max_quantity/);
+  assert.match(indexHtml, /action:"baran_wallet_catalog"/);
+  assert.match(indexHtml, /data-wallet-live-grid/);
+  assert.match(indexHtml, /data-wallet-live-count/);
+  assert.match(indexHtml, /count\.textContent=visible\.length\+" خدمة"/);
+  assert.match(indexHtml, /liveWalletProducts=Array\.isArray\(data\.products\)\?data\.products:\[\]/);
+  assert.match(indexHtml, /visible=liveWalletProducts\.filter\(product=>cfg\[product\.wallet_key\]\?\.available===true\)/);
+  assert.match(indexHtml, /baran-wallet-live-empty/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });

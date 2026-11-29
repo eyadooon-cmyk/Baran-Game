@@ -2556,31 +2556,9 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <section class="baran-wallet-services" aria-labelledby="baranWalletServicesTitle">
         <div class="baran-wallet-services-heading">
           <div><span class="baran-wallet-services-kicker">DIGITAL WALLETS</span><h2 id="baranWalletServicesTitle">اختر محفظتك</h2><p>كل محفظة لها تفاصيل ومتطلبات مستقلة.</p></div>
-          <span class="baran-wallet-services-count">03 خدمات</span>
+          <span class="baran-wallet-services-count" data-wallet-live-count>جارٍ التحديث</span>
         </div>
-        <div class="baran-service-product-grid baran-wallet-standard-grid">
-          <article class="baran-service-product baran-service-product-polished">
-            <span class="baran-service-product-kicker">محفظة رقمية · عرض التفاصيل</span>
-            <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#236d5d,#12382f)"><img src="https://cdn.simpleicons.org/tether/FFFFFF" alt="USDT" loading="lazy"></span><strong>USDT BEP20</strong></div>
-            <p>تحويل واستلام USDT على شبكة BNB Smart Chain (BEP20) فقط. يتطلب عنوان استقبال صحيحاً على الشبكة نفسها.</p>
-            <span class="baran-service-product-status" data-wallet-price="usdt">جارٍ تحديث السعر المباشر...</span>
-            <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('usdt')">عرض التفاصيل</button>
-          </article>
-          <article class="baran-service-product baran-service-product-polished">
-            <span class="baran-service-product-kicker">محفظة إلكترونية · عرض التفاصيل</span>
-            <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#914d80,#3e1b3d)"><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Whish_Money_(Lebanon).png" alt="Whish Money" loading="lazy"></span><strong>Wish Money · ويش موني</strong></div>
-            <p>خدمة ويش موني. جهّز رقم المحفظة كما يظهر في التطبيق مع رمز الدولة الصحيح.</p>
-            <span class="baran-service-product-status" data-wallet-price="whish">جارٍ تحديث السعر المباشر...</span>
-            <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('whish')">عرض التفاصيل</button>
-          </article>
-          <article class="baran-service-product baran-service-product-polished">
-            <span class="baran-service-product-kicker">محفظة سورية · عرض التفاصيل</span>
-            <div class="baran-service-product-head"><span class="baran-service-brand-visual" style="--brand-bg:linear-gradient(145deg,#3e80a3,#172e4a)"><img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&amp;ssl=1" alt="شام كاش" loading="lazy"></span><strong>Sham Cash · شام كاش</strong></div>
-            <p>خدمة شام كاش. يلزم عنوان الحساب الدقيق، ويمكن الاستعانة بباركود الحساب للتحقق منه.</p>
-            <span class="baran-service-product-status" data-wallet-price="sham">جارٍ تحديث السعر المباشر...</span>
-            <button class="baran-service-select-button" type="button" onclick="openBaranWalletFlow('sham')">عرض التفاصيل</button>
-          </article>
-        </div>
+        <div class="baran-service-product-grid baran-wallet-standard-grid" data-wallet-live-grid aria-live="polite"><div class="baran-wallet-live-loading">جارٍ جلب المحافظ والباقات من الكتالوج المباشر...</div></div>
         <p class="baran-wallet-services-note">تُحدَّث الأسعار وحدود الكمية مباشرة، ويُطبَّق تسعير BARAN GAME. الشراء والشحن متوقفان؛ لا يتم إنشاء طلب أو خصم رصيد.</p>
       </section>
     </section>
@@ -4165,7 +4143,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script src="./products.js?v=20261128-extra-game-images-v4"></script>
 <script src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
-<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-wallet-dedicated-catalog-v5"></script>
+<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261129-wallet-live-api-render-v6"></script>
 <script src="./account-security.js"></script>
 <script src="./profile-settings.js?v=20261107-1"></script>
 <script src="./community.js?v=20261117-attachments-gate-1"></script>
@@ -9738,16 +9716,33 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
   whish:{name:"Wish Money · ويش موني",type:"محفظة إلكترونية",image:"https://commons.wikimedia.org/wiki/Special:FilePath/Logo_Whish_Money_(Lebanon).png",min:null,max:null,quick:[],saleUnitUsd:null,saleUnitSyp:null,marketRateNew:null,field:"رقم محفظة Whish Money",placeholder:"أدخل رقم ويش موني",instructions:["اكتب رقم المحفظة كما يظهر في تطبيق Whish Money.","تأكد من رمز الدولة ورقم الهاتف قبل المتابعة."],warning:"أي خطأ في رقم المحفظة قد يؤدي إلى توجيه المبلغ إلى حساب غير مقصود."},
   sham:{name:"Sham Cash · شام كاش",type:"محفظة إلكترونية سورية",image:"https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1",min:null,max:null,quick:[],saleUnitUsd:null,saleUnitSyp:null,marketRateNew:null,field:"عنوان حساب شام كاش",placeholder:"أدخل عنوان حساب شام كاش",instructions:["أدخل عنوان حساب شام كاش بدقة تامة.","إذا لم تكن متأكداً من العنوان، أرسل صورة الباركود إلى الدعم قبل أي إجراء.","طابق بيانات الحساب مع التطبيق قبل المتابعة."],warning:"تحقق من عنوان الحساب قبل أي عملية. لا ترسل بيانات خاطئة حتى لا تفقد أموالك."}
  };
- let current=null,qty=0,currency="USD",account="",transferCode="",receiptFile=null,receiptPreviewUrl="",catalogPromise=null,catalogError="";
+ let current=null,qty=0,currency="USD",account="",transferCode="",receiptFile=null,receiptPreviewUrl="",catalogPromise=null,catalogError="",liveWalletProducts=[];
  const keys=["usdt","whish","sham"];
  function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
  function close(preserveAttachment=false){document.getElementById("baranWalletFlow")?.remove();document.body.style.overflow="";if(!preserveAttachment){if(receiptPreviewUrl)URL.revokeObjectURL(receiptPreviewUrl);receiptPreviewUrl="";receiptFile=null;transferCode="";}}
  function updateWalletCards(){
-  keys.forEach(key=>{
-   const item=cfg[key],price=document.querySelector('[data-wallet-price="'+key+'"]');
-   if(price)price.textContent=item.available
-    ?"سعر 1 USD قيمة اسمية: $"+item.saleUnitUsd.toFixed(2)+" · "+item.saleUnitSyp.toFixed(2)+" ل.س جديدة"
-    :(catalogError?"تعذر تحديث البيانات المباشرة":"الخدمة غير متاحة حالياً");
+  const grid=document.querySelector("#digitalWalletsStore [data-wallet-live-grid]");
+  if(!grid)return;
+  grid.replaceChildren();
+  const visible=liveWalletProducts.filter(product=>cfg[product.wallet_key]?.available===true);
+  const count=document.querySelector("#digitalWalletsStore [data-wallet-live-count]");
+  if(count)count.textContent=visible.length+" خدمة";
+  if(!visible.length){
+   grid.append(node("div","baran-wallet-live-empty",catalogError?"تعذر تحديث المحافظ الآن. حاول التحديث بعد قليل.":"لا توجد محافظ متاحة حالياً."));
+   return;
+  }
+  visible.forEach(product=>{
+   const item=cfg[product.wallet_key];
+   const card=node("article","baran-service-product baran-service-product-polished");
+   card.append(node("span","baran-service-product-kicker","محفظة رقمية · BARAN GAME"));
+   const head=node("div","baran-service-product-head");
+   const visual=node("span","baran-service-brand-visual");
+   const img=node("img");img.src=item.image;img.alt=product.name||item.name;img.loading="lazy";img.onerror=()=>{img.style.display="none";};visual.append(img);
+   head.append(visual,node("strong","",String(product.name||item.name).slice(0,100)));card.append(head);
+   card.append(node("p","", "الكمية المتاحة: "+item.min.toLocaleString("en-US")+" – "+item.max.toLocaleString("en-US")+" USD"));
+   card.append(node("span","baran-service-product-status","سعر الوحدة: $"+item.saleUnitUsd.toFixed(2)+" · "+item.saleUnitSyp.toFixed(2)+" ل.س جديدة"));
+   const button=node("button","baran-service-select-button","عرض التفاصيل");button.type="button";button.addEventListener("click",()=>openBaranWalletFlow(product.wallet_key));card.append(button);
+   grid.append(card);
   });
  }
  async function refreshWalletCatalog(force=false){
@@ -9759,6 +9754,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
    const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"baran_wallet_catalog"}});
    if(error||!data?.success||!Array.isArray(data.products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
    keys.forEach(key=>{cfg[key].available=false;});
+   liveWalletProducts=Array.isArray(data.products)?data.products:[];
    data.products.forEach(product=>{
     const item=cfg[product.wallet_key];if(!item)return;
     const min=Number(product.min_quantity),max=Number(product.max_quantity),usd=Number(product.sale_unit_usd),syp=Number(product.sale_unit_syp),rate=Number(product.market_rate_new);
@@ -9769,7 +9765,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
    });
    updateWalletCards();
    return data.products;
-  })().catch(error=>{catalogError=error instanceof Error?error.message:"تعذر تحديث بيانات المحافظ.";keys.forEach(key=>{cfg[key].available=false;});updateWalletCards();throw error;}).finally(()=>{catalogPromise=null;});
+  })().catch(error=>{catalogError=error instanceof Error?error.message:"تعذر تحديث بيانات المحافظ.";liveWalletProducts=[];keys.forEach(key=>{cfg[key].available=false;});updateWalletCards();throw error;}).finally(()=>{catalogPromise=null;});
   return catalogPromise;
  }
  function openBaranWalletFlow(key){

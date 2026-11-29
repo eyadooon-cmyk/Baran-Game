@@ -29,8 +29,11 @@ test("wallet section reads the dedicated live catalog and has no static supplier
   assert.match(walletFlow, /action:"baran_wallet_catalog"/);
   assert.match(walletFlow, /client\.functions\.invoke\("baran-order-gateway"/);
   assert.match(walletFlow, /window\.refreshBaranWalletCatalog/);
-  assert.match(walletSection, /جارٍ تحديث السعر المباشر/);
-  assert.doesNotMatch(walletSection, /\$1\.0[45]|165\.74|164\.16|حمص\s*كارد|HomsCard/i);
+  assert.match(walletSection, /data-wallet-live-grid/);
+  assert.match(walletSection, /data-wallet-live-count/);
+  assert.match(walletFlow, /visible=liveWalletProducts\.filter\(product=>cfg\[product\.wallet_key\]\?\.available===true\)/);
+  assert.match(walletFlow, /String\(product\.name\|\|item\.name\)/);
+  assert.doesNotMatch(walletSection, /data-wallet-price=|\$1\.0[45]|165\.74|164\.16|حمص\s*كارد|HomsCard/i);
 });
 
 test("wallet catalog endpoint is public, read-only, and limited to the three approved products", () => {

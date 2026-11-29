@@ -385,15 +385,10 @@
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات: "+(error?.message||"خطأ غير معروف")));}
   }
   function observeSection(){
-    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"],["digitalWalletsStore","محافظ"]];
+    const sections=[["automaticGames","ألعاب"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
     sections.forEach(([id,category])=>{
       const section=$(id);if(!section||observedSections.has(section))return;
       observedSections.add(section);
-      if(id==="digitalWalletsStore"){
-        const walletCatalog=section.querySelector(".baran-wallet-services");
-        if(walletCatalog)walletCatalog.hidden=false;
-        return;
-      }
       let host=section.querySelector(".baran-variable-products");
       if(!host&&id==="appsStore")host=$("appsProductCatalog");
       if(host)host.classList.add("baran-variable-products");
