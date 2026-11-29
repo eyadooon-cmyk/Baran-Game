@@ -255,6 +255,13 @@ function styles(){
  #${ROOT} .hci-actions .hci-primary{grid-column:1/-1;background:linear-gradient(110deg,#c59be4,#9569b7);color:#180e21;border-color:#e3c9f5;font-weight:1000}
  #${ROOT} button:disabled{opacity:.55}
  #${ROOT} .hci-status{margin:0 0 13px;padding:11px;border:1px solid #514064;border-radius:11px;background:#120d18;color:#e2cdef;font-size:11px;line-height:1.8}
+ #${ROOT} .hci-change-log{margin:0 0 14px;padding:12px;border:1px solid #59436d;border-radius:14px;background:linear-gradient(145deg,#1d1427,#100c16)}
+ #${ROOT} .hci-change-row{margin:8px 0;padding:10px;border:1px solid #493653;border-radius:11px;background:#17111f}
+ #${ROOT} .hci-change-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+ #${ROOT} .hci-change-head b{color:#e7d2f6;font-size:12px}
+ #${ROOT} .hci-change-head small{color:#bbaacb;font-size:10px;text-align:left}
+ #${ROOT} .hci-change-row>strong{display:block;color:#fff;font-size:12px}
+ #${ROOT} .hci-change-row p{margin:5px 0 0;font-size:11px;line-height:1.7}
  #${ROOT} .hci-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
  #${ROOT} .hci-stat{min-width:0;padding:11px 6px;border:1px solid #4f3b60;border-radius:13px;background:linear-gradient(145deg,#21182b,#130e19);text-align:center}
  #${ROOT} .hci-stat b{display:block;color:#e6cafa;font-size:clamp(18px,4vw,24px);overflow-wrap:anywhere}
