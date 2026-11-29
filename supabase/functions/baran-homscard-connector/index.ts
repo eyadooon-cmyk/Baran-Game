@@ -175,6 +175,42 @@ Deno.serve(async (req: Request) => {
       }).sort((a,b)=>String(a.product_id).localeCompare(String(b.product_id),undefined,{numeric:true}));
       return json({success:true,action,run,count:merged.length,data:merged},200,origin);
     }
+    if (action === "supplier_monitor") {
+      const { data: monitor, error: monitorError } = await admin.rpc("baran_homscard_admin_monitor_snapshot");
+      if (monitorError || !monitor?.success) {
+        console.error("HOMSCARD_ADMIN_MONITOR_READ_FAILED", monitorError?.message ?? "missing monitor data");
+        return json({ success: false, error: "تعذر تحميل سجل حساب المورد." }, 500, origin);
+      }
+      return json({ ...monitor, action }, 200, origin);
+    }
+    if (action === "catalog_snapshot") {
+      const offset = Number.isInteger(body.offset) ? Math.max(0, Math.min(body.offset, 10000)) : 0;
+      const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 50;
+      const rawSearch = String(body.search ?? "").trim().slice(0, 80);
+      const search = rawSearch.replace(/[%_\\\\,()]/g, " ").replace(/[^0-9A-Za-z\\u0600-\\u06FF .-]/g, "").trim();
+      const category = String(body.category ?? "").trim().slice(0, 100);
+      const availability = ["yes", "no", "unknown"].includes(body.availability) ? body.availability : "";
+      let query = admin.from("baran_homscard_catalog_cache")
+        .select("product_id,product_name,product_data,last_seen_at", { count: "exact" })
+        .eq("is_present", true)
+        .order("product_name", { ascending: true })
+        .range(offset, offset + limit - 1);
+      if (search) query = query.or("product_name.ilike.%" + search + "%,product_id.ilike.%" + search + "%");
+      if (category) query = query.eq("product_data->>category", category);
+      if (availability === "yes") query = query.eq("product_data->>available", "true");
+      if (availability === "no") query = query.eq("product_data->>available", "false");
+      if (availability === "unknown") query = query.is("product_data->>available", null);
+      const [{ data: products, error: productsError, count }, { data: categoryRows, error: categoryError }] = await Promise.all([
+        query,
+        admin.from("baran_homscard_catalog_cache").select("product_data").eq("is_present", true).limit(1000),
+      ]);
+      if (productsError || categoryError) return json({ success: false, error: "تعذر قراءة الكتالوج المحفوظ." }, 500, origin);
+      const categories = [...new Set((categoryRows ?? []).map((r: any) => String(r.product_data?.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+      return json({
+        success: true, action, data: products ?? [], count: count ?? 0, offset, limit, categories,
+        note: "Admin-only cached supplier catalog snapshot. Read-only; no supplier order or wallet action."
+      }, 200, origin);
+    }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);
     const query = new URLSearchParams();
     let path = "";

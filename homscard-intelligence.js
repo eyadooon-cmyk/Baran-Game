@@ -2,7 +2,10 @@
 "use strict";
 const PANEL="homscardProviderPanel", ROOT="homscardIntelligenceCenter", SIZE=30;
 const auditEngine=window.BaranHomsCardAuditEngine;
+const AGREED_PRODUCT_IDS=Object.freeze(["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"]);
 let rows=[], filtered=[], page=0, busy=false, runId=null, catalogCount=0;
+let productScope="detail", catalogOffset=0, catalogTotal=0, catalogRows=[], catalogBusy=false;
+let supplierMonitorSnapshot=null;
 let changeLogRows=[], changeLogTotal=0, changeLogSearch="", changeLogType="";
 const $=id=>document.getElementById(id);
 const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=String(txt);return n;};
@@ -162,7 +165,7 @@ function exportReport(){
 }
 
 function categories(){const s=$("hciCategory");s.replaceChildren();const o=node("option","","كل التصنيفات");o.value="";s.appendChild(o);[...new Set(rows.map(r=>data(r).category).filter(Boolean))].sort().forEach(v=>{const x=node("option","",v);x.value=v;s.appendChild(x);});}
-async function load(){if(busy)return;busy=true;$("hciReload").disabled=true;$("hciStatus").textContent="جارٍ قراءة التدقيق المحفوظ من قاعدة البيانات…";try{const client=typeof sb!=="undefined"?sb:window.sb;if(!client?.functions)throw Error("جلسة المدير غير متاحة.");const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"get_latest_audit"}});if(error||!data?.success)throw Error(data?.error||error?.message||"تعذرت القراءة.");if(!Array.isArray(data.data)||!data.data.length)throw Error("لا يوجد تدقيق محفوظ؛ حمّل الكتالوج وافحصه أولاً.");runId=data.run?.run_id||null;catalogCount=Number(data.run?.catalog_count||data.count||data.data.length);const agreedIds=new Set(["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"]);
+async function load(){if(busy)return;busy=true;$("hciReload").disabled=true;$("hciStatus").textContent="جارٍ قراءة التدقيق المحفوظ من قاعدة البيانات…";try{const client=typeof sb!=="undefined"?sb:window.sb;if(!client?.functions)throw Error("جلسة المدير غير متاحة.");const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"get_latest_audit"}});if(error||!data?.success)throw Error(data?.error||error?.message||"تعذرت القراءة.");if(!Array.isArray(data.data)||!data.data.length)throw Error("لا يوجد تدقيق محفوظ؛ حمّل الكتالوج وافحصه أولاً.");runId=data.run?.run_id||null;catalogCount=Number(data.run?.catalog_count||data.count||data.data.length);const agreedIds=new Set(AGREED_PRODUCT_IDS);
 const savedRows=data.data.map(r=>({product_id:String(r.product_id),product_name:r.product_name,product_data:r.product_data||{},page_data:r.page_data||{},page_status:r.page_status||"not_checked",page_error:r.page_error||"",audit_data:r.audit_data||{}}));
 const matched=savedRows.filter(r=>agreedIds.has(r.product_id));
 const missing=[...agreedIds].filter(id=>!matched.some(r=>r.product_id===id));
@@ -172,7 +175,7 @@ stats();categories();filter();$("hciStatus").textContent="تمت قراءة ال
 
 async function smartRun(){
  if(busy)return;
- const ids=["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"];
+ const ids=AGREED_PRODUCT_IDS;
  const client=typeof sb!=="undefined"?sb:window.sb;
  if(!client?.functions){$("hciStatus").textContent="جلسة الإدارة غير متاحة؛ لم يتم تنفيذ أي تغيير.";return;}
  busy=true;
@@ -198,8 +201,8 @@ async function smartRun(){
     page_data:pageOk?oldPage:{},page_status:pageOk?"success":"not_checked",page_error:pageOk?"":(old?.page_error||""),
     audit_data:old?.audit_data||{}};
   });
-  const targets=working.filter(r=>r.page_status!=="success");
-  $("hciStatus").textContent="3/4 — إعادة محاولة الصفحات غير الناجحة فقط: "+targets.length+" من 17…";
+  const targets=working;
+  $("hciStatus").textContent="3/4 — تحديث صفحات المنتجات الـ17 كلها، مع الاحتفاظ بآخر صفحة ناجحة عند تعذر المورد…";
   if(targets.length){
    const pages=await client.functions.invoke("baran-homscard-connector",{body:{action:"product_pages",products_id:targets.map(r=>r.product_id)}});
    if(pages.error||!pages.data?.success||!Array.isArray(pages.data.data))throw Error(pages.data?.error||pages.error?.message||"تعذر إعادة جلب صفحات المنتجات.");
@@ -222,7 +225,7 @@ async function smartRun(){
   runId=newRunId;catalogCount=17;rows=working;stats();categories();filter();
   const ok=rows.filter(r=>r.page_status==="success").length,failed=17-ok;
   const issueCount=rows.filter(r=>assessment(r).level!=="ok"||missing(r).length>0).length;
-  $("hciStatus").textContent="اكتمل المركز الذكي: جُلبت بيانات API للـ15، وحُفظ سجل جديد. صفحات مؤكدة: "+ok+"/17؛ صفحات تحتاج معالجة من المورد: "+failed+"؛ منتجات تحتاج مراجعة: "+issueCount+". تم الحفاظ على الصفحات الناجحة ولم نغيّر أسعار البيع أو الأرصدة أو الطلبات، ولم ننشئ شراءً أو شحناً.";
+  $("hciStatus").textContent="اكتمل تحديث التدقيق التفصيلي: جُلبت بيانات API للـ17، وحُدّثت صفحاتها. صفحات مؤكدة: "+ok+"/17؛ صفحات تحتاج معالجة من المورد: "+failed+"؛ منتجات تحتاج مراجعة: "+issueCount+". حُفظ سجل مستقل للـ17، ولم نغيّر أسعار البيع أو الأرصدة أو الطلبات، ولم ننشئ شراءً أو شحناً.";
  }catch(e){$("hciStatus").textContent="توقف الفحص بأمان: "+(e?.message||"خطأ غير معروف")+". لم يتم تنفيذ شراء أو شحن أو تعديل مالي.";}
  finally{busy=false;["hciSmartRun","hciReload","hciExport"].forEach(id=>{const b=$(id);if(b)b.disabled=false;});}
 }
@@ -447,29 +450,121 @@ async function loadSupplierPriceMonitor(){
 let supplierAccountSnapshot=null;
 async function loadSupplierAccountMonitor(){
  const box=$("hciSupplierAccountMonitor");if(!box)return;
- box.replaceChildren(node("p","hci-muted","جارٍ فحص حساب المورد…"));
+ supplierAccountSnapshot=null;supplierMonitorSnapshot=null;
+ box.replaceChildren(node("p","hci-muted","جارٍ فحص الحساب وقراءة السجل الإداري…"));
+ const client=typeof sb!=="undefined"?sb:window.sb;
+ if(!client?.functions){box.replaceChildren(node("p","hci-status","جلسة المدير غير متاحة."));return;}
+ const errors=[];
  try{
-  const client=typeof sb!=="undefined"?sb:window.sb;
-  if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
   const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"profile"}});
-  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر فحص حساب المورد.");
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر فحص الحساب.");
   const profile=data.data||{};supplierAccountSnapshot={...profile,fetched_at:data.fetched_at||new Date().toISOString()};
-  renderSupplierAccountMonitor();
- }catch(error){box.replaceChildren(node("p","hci-status","فشل فحص الحساب: "+(error?.message||"خطأ غير معروف")+". لم يتم تغيير أي إعداد مالي."));}
+ }catch(error){errors.push("فحص API: "+(error?.message||"تعذر الاتصال"));}
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"supplier_monitor"}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر قراءة سجل المورد.");
+  supplierMonitorSnapshot=data;
+ }catch(error){errors.push("سجل الرصيد والتنبيهات: "+(error?.message||"تعذرت القراءة"));}
+ renderSupplierAccountMonitor(errors);
 }
-function renderSupplierAccountMonitor(){
+function renderSupplierAccountMonitor(errors=[]){
  const box=$("hciSupplierAccountMonitor");if(!box)return;box.replaceChildren();
- const p=supplierAccountSnapshot;
- box.append(node("p","hci-muted","فحص مباشر عبر profile API، مستقل عن مزامنة الكتالوج كل 30 دقيقة. لا ينفّذ شحناً أو دفعاً أو طلبات."));
+ const p=supplierAccountSnapshot,m=supplierMonitorSnapshot||{},cfg=m.config||{},events=Array.isArray(m.events)?m.events:[];
+ const snapshots=Array.isArray(m.snapshots)?m.snapshots:[];
+ box.append(node("p","hci-muted","فحص الحساب مباشر ومستقل عن مزامنة الكتالوج. البيانات التالية للإدارة فقط؛ لا يوجد أي إجراء شراء أو شحن أو دفع."));
  const controls=node("div","hci-log-controls"),refresh=node("button","","فحص الحساب الآن");refresh.type="button";refresh.onclick=()=>void loadSupplierAccountMonitor();controls.append(refresh);box.append(controls);
- if(!p){box.append(node("p","hci-empty","لم يتم فحص الحساب بعد."));return;}
- const grid=node("div","hci-stats");
- const balance=p.balance==null?"غير متاح":Number(p.balance).toLocaleString("en-US",{maximumFractionDigits:8})+" "+String(p.currency||"USD");
- const discount=p.discount==null?"غير متاح":String(p.discount);
- [["رصيد حساب المورد",balance],["خصم حسابنا",discount],["حالة الاتصال","ناجح"],["مستوى VIP","غير متاح من API الحالي"]].forEach(([label,value])=>{const c=node("article","hci-stat");c.append(node("small","",label),node("b","",value));grid.append(c);});
- box.append(grid,node("p","hci-note","مستوى VIP والتقدم للمستوى التالي غير موجودين ضمن الحقول التي يعيدها endpoint الحالي؛ لم نخمنهما أو نعرض بيانات قديمة كأنها حالية."),node("small","hci-muted","آخر فحص: "+new Date(p.fetched_at).toLocaleString("ar")));
+ if(p){
+  const grid=node("div","hci-stats");
+  const balance=p.balance==null?"غير متاح":Number(p.balance).toLocaleString("en-US",{maximumFractionDigits:8})+" "+String(p.currency||"USD");
+  const discount=p.discount==null?"غير متاح":String(p.discount);
+  [["رصيد المورد · فحص مباشر",balance],["خصم حسابنا",discount],["آخر فحص API",new Date(p.fetched_at).toLocaleString("ar")],["مستوى VIP","غير متاح من API الحالي"]].forEach(([label,value])=>{const c=node("article","hci-stat");c.append(node("small","",label),node("b","",value));grid.append(c);});
+  box.append(grid);
+ }else box.append(node("p","hci-status","لم ينجح فحص API المباشر في هذه المحاولة؛ لا نعرض قراءة قديمة على أنها رصيد حالي."));
+ const health=events.find(e=>e.event_type==="health_check");
+ const healthOk=!!p||(health?.details?.http_status===200&&!health?.details?.error);
+ const statusGrid=node("div","hci-stats");
+ const statusItems=[
+  ["استجابة API",healthOk?"استجاب API بنجاح":"لا يوجد نجاح حديث مؤكد"],
+  ["التكامل",cfg.integration_enabled===true?"مفعّل":"غير مفعّل"],
+  ["تنفيذ الطلبات",cfg.execution_enabled===true?"مفعّل":"متوقف"],
+  ["حد تنبيه الرصيد",cfg.low_balance_threshold==null?"غير متاح":Number(cfg.low_balance_threshold).toFixed(2)+" "+String(cfg.balance_currency||"USD")]
+ ];
+ statusItems.forEach(([label,value])=>{const c=node("article","hci-stat");c.append(node("small","",label),node("b","",value));statusGrid.append(c);});
+ box.append(node("div","hci-view-title","حالات الربط والتنفيذ"),statusGrid);
+ const configNote=node("p","hci-note","حالة الاتصال الفني منفصلة عن إعداد التكامل: نجاح استجابة API لا يعني تفعيل التكامل أو السماح بتنفيذ الطلبات. حالة الإعداد المسجلة: "+String(cfg.connection_status||"غير محددة")+".");
+ box.append(configNote);
+ if(cfg.last_error)box.append(node("p","hci-status","آخر خطأ مسجل: "+String(cfg.last_error)));
+ box.append(node("div","hci-view-title","سجل آخر 10 قراءات للرصيد"));
+ if(!snapshots.length)box.append(node("p","hci-empty","لا توجد قراءات محفوظة حتى الآن."));
+ snapshots.forEach(s=>{
+  const row=node("article","hci-change-row");
+  const when=s.checked_at?new Date(s.checked_at).toLocaleString("ar"):"وقت غير محدد";
+  const bal=Number(s.balance).toLocaleString("en-US",{maximumFractionDigits:8})+" "+String(s.currency||"USD");
+  const historicalThreshold=s.threshold==null?"غير مسجل":Number(s.threshold).toFixed(2)+" "+String(s.currency||"USD");
+  row.append(node("b","",bal),node("small","",when),node("p","hci-muted","حالة القراءة: "+String(s.status||"غير محددة")+" · حد التنبيه وقت القراءة: "+historicalThreshold));
+  box.append(row);
+ });
+ box.append(node("p","hci-note","حد التنبيه الحالي مأخوذ من إعداد الحساب أعلاه. حد كل قراءة في السجل تاريخي وقد يختلف عن الحد الحالي؛ لذلك لا نعيد كتابة القراءات القديمة."));
+ box.append(node("div","hci-view-title","سجل التنبيهات وفحوص الاتصال"));
+ const alerts=events.filter(e=>e.severity==="warning"||e.severity==="critical"||(e.event_type==="health_check"&&e.details?.http_status!==200));
+ if(!alerts.length)box.append(node("p","hci-empty","لا توجد تنبيهات تحذيرية محفوظة ضمن آخر الأحداث المعروضة."));
+ alerts.forEach(e=>{const row=node("article","hci-change-row");row.append(node("b","",e.message||"تنبيه مورد"),node("small","",e.created_at?new Date(e.created_at).toLocaleString("ar"):"وقت غير محدد"),node("p","hci-muted","النوع: "+String(e.event_type||"غير محدد")+" · المستوى: "+String(e.severity||"غير محدد")));box.append(row);});
+ if(errors.length)box.append(node("p","hci-status","بعض البيانات لم تُحمّل: "+errors.join(" · ")));
+ box.append(node("small","hci-muted","آخر تحديث لسجل المورد: "+(m.fetched_at?new Date(m.fetched_at).toLocaleString("ar"):"غير متاح")));
 }
 
+function catalogCard(r){
+ const d=r.product_data||{},card=node("details","hci-card"),summary=node("summary","hci-summary");
+ const image=typeof d.image==="string"&&/^https:\/\//i.test(d.image)?d.image:"";
+ if(image){const img=node("img","hci-img");img.src=image;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";summary.append(img);}else summary.append(node("span","hci-img","؟"));
+ const title=node("div","hci-title");title.append(node("b","",d.name||r.product_name||"منتج بلا اسم"),node("small","","ID "+String(r.product_id)+" · "+String(d.category||"بلا تصنيف")),node("em","","كتالوج المورد · "+(d.product_type||"نوع غير محدد")));
+ summary.append(title,node("strong","hci-price",d.price==null?"السعر غير متاح":Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+" USD"));
+ const body=node("div","hci-body"),grid=node("div","hci-grid");
+ const fields=[["التصنيف",d.category||"غير مصنف"],["نوع المنتج",d.product_type||"غير محدد"],["التوفر",d.available===true?"متوفر":d.available===false?"غير متوفر":"غير محدد"],["سعر المورد",d.price==null?"غير متاح":Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+" USD"],["حقول API",Array.isArray(d.params)&&d.params.length?d.params.join("، "):"لا توجد حقول مسجلة"],["آخر ظهور في الكتالوج",r.last_seen_at?new Date(r.last_seen_at).toLocaleString("ar"):"غير محدد"]];
+ grid.append(...fields.map(([label,value])=>{const cell=node("div","hci-cell");cell.append(node("small","",label),node("b","",value));return cell;}));
+ body.append(grid,node("p","hci-note","هذه بيانات كتالوج محفوظة للمراجعة الإدارية فقط؛ لا تمثل تدقيق صفحة المنتج ولا تفعّل البيع أو الشحن."));
+ card.append(summary,body);return card;
+}
+function renderCatalogSnapshot(){
+ const box=$("hciCatalogResults");if(!box)return;box.replaceChildren();
+ const meta=$("hciCatalogCount");if(meta)meta.textContent="الكتالوج الكامل: "+catalogTotal+" منتجاً · المعروض بهذه الصفحة: "+catalogRows.length;
+ const scopeButton=$("hciScopeCatalog");if(scopeButton)scopeButton.textContent="الكتالوج الكامل · "+catalogTotal;
+ catalogRows.forEach(r=>box.appendChild(catalogCard(r)));
+ if(!catalogRows.length)box.appendChild(node("div","hci-empty","لا توجد منتجات تطابق البحث أو الفلاتر."));
+ const nav=node("div","hci-nav"),prev=node("button","","السابق"),next=node("button","","التالي");
+ prev.type=next.type="button";prev.disabled=catalogOffset===0;next.disabled=catalogOffset+catalogRows.length>=catalogTotal;
+ prev.onclick=()=>{catalogOffset=Math.max(0,catalogOffset-30);void loadCatalogSnapshot();};
+ next.onclick=()=>{catalogOffset+=30;void loadCatalogSnapshot();};
+ nav.append(prev,node("span","","عرض "+(catalogTotal?catalogOffset+1:0)+"–"+Math.min(catalogOffset+catalogRows.length,catalogTotal)+" من "+catalogTotal),next);box.append(nav);
+}
+async function loadCatalogSnapshot(reset=false){
+ if(catalogBusy)return;
+ const client=typeof sb!=="undefined"?sb:window.sb,box=$("hciCatalogResults");
+ if(!client?.functions){if(box)box.textContent="جلسة المدير غير متاحة.";return;}
+ if(reset)catalogOffset=0;
+ catalogBusy=true;
+ const status=$("hciCatalogStatus");if(status)status.textContent="جارٍ تحميل صفحة من الكتالوج الكامل المحفوظ…";
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"catalog_snapshot",offset:catalogOffset,limit:30,search:$("hciCatalogSearch")?.value||"",category:$("hciCatalogCategory")?.value||"",availability:$("hciCatalogAvailability")?.value||""}});
+  if(error||!data?.success||!Array.isArray(data.data))throw Error(data?.error||error?.message||"تعذرت قراءة الكتالوج الكامل.");
+  catalogRows=data.data;catalogTotal=Number(data.count||0);
+  const category=$("hciCatalogCategory"),selected=category?.value||"";
+  if(category&&Array.isArray(data.categories)){category.replaceChildren();const all=node("option","","كل التصنيفات");all.value="";category.append(all);data.categories.forEach(value=>{const o=node("option","",value);o.value=value;category.append(o);});category.value=selected;}
+  if(status)status.textContent="مصدر البيانات: نسخة الكتالوج المحفوظة من آخر مزامنة ناجحة. هذا العرض منفصل عن التدقيق التفصيلي للـ17 منتجاً.";
+  renderCatalogSnapshot();
+ }catch(error){if(status)status.textContent="تعذر تحميل الكتالوج: "+(error?.message||"خطأ غير معروف");if(box)box.replaceChildren(node("p","hci-status","تعذر تحميل بيانات الكتالوج."));}
+ finally{catalogBusy=false;}
+}
+function setProductScope(scope){
+ productScope=scope==="catalog"?"catalog":"detail";
+ const full=productScope==="catalog";
+ ["hciDetailControls","hciCount","hciResults"].forEach(id=>{const el=$(id);if(el)el.hidden=full;});
+ ["hciCatalogControls","hciCatalogCount","hciCatalogStatus","hciCatalogResults"].forEach(id=>{const el=$(id);if(el)el.hidden=!full;});
+ const fullButton=$("hciScopeCatalog"),detailButton=$("hciScopeDetail");
+ if(fullButton)fullButton.setAttribute("aria-pressed",String(full));
+ if(detailButton)detailButton.setAttribute("aria-pressed",String(!full));
+ if(full)void loadCatalogSnapshot();else filter();
+}
 function setView(view){
  activeView=view;
  const root=$(ROOT);if(!root)return;
@@ -480,6 +575,7 @@ function setView(view){
  else if(view==="products"){if($("hciRisk"))$("hciRisk").value="";filter();}
  if(view==="supplier-prices")void loadSupplierPriceMonitor();
  if(view==="supplier-account")void loadSupplierAccountMonitor();
+ if(view==="products"&&productScope==="catalog")void loadCatalogSnapshot();
 }
 function readinessReport(){
  const report=document.getElementById("baranCatalogReadinessReport");
@@ -551,7 +647,7 @@ async function loadSyncStatus(appendEvents=false){
   if(latest.status==="success"){
    const count=Number(data.present_count||0),added=Number(latest.added_count||0),changed=Number(latest.changed_count||0),removed=Number(latest.removed_count||0);
    box.textContent="المزامنة الخادمية: كل 30 دقيقة · آخر نجاح: "+date+" · إجمالي المنتجات: "+count+" · جديدة: "+added+" · تغيّرت: "+changed+" · اختفت: "+removed+".";
-   set("homscardConnectionStatus","اتصال الكتالوج ناجح · مزامنة حية");
+   set("homscardConnectionStatus","مزامنة الكتالوج ناجحة");
    set("homscardCatalogSyncedAt",date);
    set("homscardCatalogHealthSummary","الكتالوج الحي: "+count+" منتجاً محفوظاً · آخر دورة: "+(added+changed+removed)+" تغييراً (جديد/معدّل/مختفٍ).");
    set("homscardConnectionDetail","تم التحقق من اتصال الكتالوج عبر مزامنة خادمية ناجحة. بيانات الرصيد والخصم تحتاج فحص الحساب المباشر بشكل مستقل.");
@@ -587,13 +683,13 @@ function mount(){
  const hero=node("header","hci-hero");
  hero.append(node("span","hci-eyebrow","✦ BARAN GAME · HOMSCARD INTELLIGENCE"));
  hero.append(node("div","hci-heading","مركز إدارة HomsCard الذكي"));
- hero.append(node("p","hci-intro","لوحة إدارة مرتبطة مباشرة ببيانات المورد: مزامنة كتالوج حيّة، متابعة تغيّر المنتجات والأسعار والتوفر، ومراجعة صفحات التفاصيل. الاتصال والجلب والمزامنة تعمل؛ تنفيذ الشراء والشحن متوقف مؤقتاً. لا تعديل لأسعار البيع أو الأرصدة أو الطلبات."));
+ hero.append(node("p","hci-intro","مركز إدارة يفرّق بين الكتالوج الكامل المحفوظ والتدقيق التفصيلي للـ17 منتجاً المتفق عليها، مع سجل حساب المورد وحالات API والتكامل والتنفيذ. الشراء والشحن متوقفان؛ لا تعديل لأسعار البيع أو الأرصدة أو BARO."));
  const meta=node("div","hci-hero-meta");
  ["مزامنة خادمية كل 30 دقيقة","زر مزامنة فورية للمدير","الشراء والشحن متوقفان مؤقتاً"].forEach(x=>meta.append(node("span","hci-chip",x)));
  hero.append(meta);
  const wrap=node("div","hci-body-wrap");
  const actions=node("div","hci-actions");
- const smart=node("button","hci-primary","🚀 تشغيل الفحص الشامل");
+ const smart=node("button","hci-primary","↻ تحديث التدقيق التفصيلي للـ17");
  smart.type="button";smart.id="hciSmartRun";smart.onclick=smartRun;
  const reload=node("button","","📂 قراءة آخر تدقيق محفوظ");reload.type="button";reload.id="hciReload";reload.onclick=load;
  const exp=node("button","","⬇️ تصدير تقرير HomsCard CSV");exp.type="button";exp.id="hciExport";exp.onclick=exportReport;
@@ -619,8 +715,8 @@ function mount(){
  const overviewGrid=node("div","hci-overview-grid");
  [["فحص بيانات المورد","مقارنة نوع المنتج والسعر والتوفر وحقول الإدخال المسجلة في API."],["مراجعة صفحات التفاصيل","مطابقة وصف المورد مع الحقول، وإظهار الصفحات الناجحة أو المتعثرة."],["مراجعة فروقات الأسعار","إظهار اتجاه الفرق بين سعر API وسعر الصفحة دون اعتماد أو تعديل أي سعر."],["قائمة الإجراءات المطلوبة","تحديد المنتجات التي تحتاج مراجعة بشرية وسبب المراجعة دون تنفيذ عمليات حساسة."]].forEach(([title,desc])=>{const c=node("article","hci-overview-card");c.append(node("b","",title),node("span","",desc));overviewGrid.append(c);});
  overview.append(overviewGrid);
- const goProducts=node("button","hci-readiness-link","عرض جميع المنتجات الـ17 ←");goProducts.type="button";goProducts.onclick=()=>setView("products");overview.append(goProducts);
- const goReadiness=node("button","hci-readiness-link","فتح تقرير جاهزية الكتالوج الـ17 ←");goReadiness.type="button";goReadiness.onclick=readinessReport;overview.append(goReadiness);
+ const goProducts=node("button","hci-readiness-link","عرض الكتالوج الكامل (729) ←");goProducts.type="button";goProducts.onclick=()=>{setView("products");setProductScope("catalog");};overview.append(goProducts);
+ const goReadiness=node("button","hci-readiness-link","فتح التدقيق التفصيلي للمنتجات الـ17 ←");goReadiness.type="button";goReadiness.onclick=()=>{setView("products");setProductScope("detail");readinessReport();};overview.append(goReadiness);
  const productsView=node("section","hci-view");productsView.dataset.panel="products";productsView.hidden=true;
  const reviewView=node("section","hci-view");reviewView.dataset.panel="review";reviewView.hidden=true;
  const pricesView=node("section","hci-view");pricesView.dataset.panel="prices";pricesView.hidden=true;
@@ -636,7 +732,7 @@ function mount(){
  const supplierAccountMonitor=node("section","hci-change-log");supplierAccountMonitor.id="hciSupplierAccountMonitor";
  supplierAccountView.append(supplierAccountHeading,supplierAccountMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
- makeTitle(productsView,"كتالوج HomsCard","كل المنتجات المشمولة بالتدقيق");
+ makeTitle(productsView,"الكتالوج والتدقيق التفصيلي","729 منتجاً في الكتالوج الكامل · 17 منتجاً في التدقيق العميق");
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
  makeTitle(pricesView,"مقارنة الأسعار","الفروق المحسوبة بين صفحة المورد وAPI");
  const controls=node("div","hci-controls");
@@ -645,11 +741,26 @@ function mount(){
  const typ=node("select");typ.id="hciType";[["","كل الأنواع"],["كمية متغيرة","كمية متغيرة"],["كمية متغيرة ناقصة الحدود","quantity بحدود ناقصة"],["باقة ثابتة","باقات ثابتة مؤكدة"],["باقة","نوع package"],["غير محسوم","نوع غير محسوم"]].forEach(([v,l])=>{const o=node("option","",l);o.value=v;typ.append(o);});
  const av=node("select");av.id="hciAvailability";[["","كل حالات التوفر"],["yes","متوفر"],["no","غير متوفر"],["unknown","غير محدد"]].forEach(([v,l])=>{const o=node("option","",l);o.value=v;av.append(o);});
  const risk=node("select");risk.id="hciRisk";[["","كل مستويات المراجعة"],["critical","مشاكل أساسية"],["review","تحتاج مراجعة"],["ok","لا توجد إشارات خطر"]].forEach(([v,l])=>{const o=node("option","",l);o.value=v;risk.append(o);});
- controls.append(search,cat,typ,av,risk);
+ const scopeSwitch=node("div","hci-log-controls");
+ const scopeCatalog=node("button","","الكتالوج الكامل · 729");scopeCatalog.type="button";scopeCatalog.id="hciScopeCatalog";scopeCatalog.onclick=()=>setProductScope("catalog");
+ const scopeDetail=node("button","","التدقيق التفصيلي · 17");scopeDetail.type="button";scopeDetail.id="hciScopeDetail";scopeDetail.onclick=()=>setProductScope("detail");
+ scopeSwitch.append(scopeCatalog,scopeDetail);productsView.append(scopeSwitch);
+ controls.id="hciDetailControls";controls.append(search,cat,typ,av,risk);
  productsView.append(controls);
  const count=node("div","hci-count");count.id="hciCount";
  const results=node("div","hci-results");results.id="hciResults";
  productsView.append(count,results);
+ const catalogControls=node("div","hci-controls");catalogControls.id="hciCatalogControls";catalogControls.hidden=true;
+ const catalogSearch=node("input");catalogSearch.id="hciCatalogSearch";catalogSearch.type="search";catalogSearch.placeholder="ابحث باسم المنتج أو رقمه";
+ const catalogCategory=node("select");catalogCategory.id="hciCatalogCategory";
+ const catalogAvailability=node("select");catalogAvailability.id="hciCatalogAvailability";[["","كل حالات التوفر"],["yes","متوفر"],["no","غير متوفر"],["unknown","غير محدد"]].forEach(([v,l])=>{const o=node("option","",l);o.value=v;catalogAvailability.append(o);});
+ const catalogApply=node("button","","بحث وتصفية");catalogApply.type="button";catalogApply.onclick=()=>void loadCatalogSnapshot(true);
+ catalogControls.append(catalogSearch,catalogCategory,catalogAvailability,catalogApply);productsView.append(catalogControls);
+ const catalogCountLabel=node("div","hci-count");catalogCountLabel.id="hciCatalogCount";catalogCountLabel.hidden=true;productsView.append(catalogCountLabel);
+ const catalogStatus=node("p","hci-muted","الكتالوج الكامل منفصل عن التدقيق التفصيلي.");catalogStatus.id="hciCatalogStatus";catalogStatus.hidden=true;productsView.append(catalogStatus);
+ const catalogResults=node("div","hci-results");catalogResults.id="hciCatalogResults";catalogResults.hidden=true;productsView.append(catalogResults);
+ catalogSearch.addEventListener("keydown",event=>{if(event.key==="Enter")void loadCatalogSnapshot(true);});
+ catalogCategory.onchange=()=>void loadCatalogSnapshot(true);catalogAvailability.onchange=()=>void loadCatalogSnapshot(true);
  const reviewCount=node("div","hci-count");reviewCount.id="hciReviewCount";
  const reviewResults=node("div","hci-results");reviewResults.id="hciReviewResults";reviewView.append(reviewCount,reviewResults);
  const priceCount=node("div","hci-count");priceCount.id="hciPriceCount";
@@ -688,12 +799,14 @@ function mount(){
  auditStats.append(node("summary","","📊 تفاصيل إحصائية موسّعة"),statsBox);
  advanced.append(auditStats);
  wrap.append(actions,advanced,statusGrid,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView,supplierAccountView);
+ setProductScope("detail");
  if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
  advanced.append(legacy);
  root.append(hero,wrap);
  styles();
+ setProductScope("detail");
  void loadSyncStatus();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
