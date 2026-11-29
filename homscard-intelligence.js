@@ -443,6 +443,33 @@ async function loadSupplierPriceMonitor(){
   renderSupplierPriceMonitor(data.events||[],data.events_count??0);
  }catch(error){box.replaceChildren(node("p","hci-status","تعذر تحميل المراقب: "+(error?.message||"خطأ غير معروف")));}
 }
+
+let supplierAccountSnapshot=null;
+async function loadSupplierAccountMonitor(){
+ const box=$("hciSupplierAccountMonitor");if(!box)return;
+ box.replaceChildren(node("p","hci-muted","جارٍ فحص حساب المورد…"));
+ try{
+  const client=typeof sb!=="undefined"?sb:window.sb;
+  if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"profile"}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر فحص حساب المورد.");
+  const profile=data.data||{};supplierAccountSnapshot={...profile,fetched_at:data.fetched_at||new Date().toISOString()};
+  renderSupplierAccountMonitor();
+ }catch(error){box.replaceChildren(node("p","hci-status","فشل فحص الحساب: "+(error?.message||"خطأ غير معروف")+". لم يتم تغيير أي إعداد مالي."));}
+}
+function renderSupplierAccountMonitor(){
+ const box=$("hciSupplierAccountMonitor");if(!box)return;box.replaceChildren();
+ const p=supplierAccountSnapshot;
+ box.append(node("p","hci-muted","فحص مباشر عبر profile API، مستقل عن مزامنة الكتالوج كل 30 دقيقة. لا ينفّذ شحناً أو دفعاً أو طلبات."));
+ const controls=node("div","hci-log-controls"),refresh=node("button","","فحص الحساب الآن");refresh.type="button";refresh.onclick=()=>void loadSupplierAccountMonitor();controls.append(refresh);box.append(controls);
+ if(!p){box.append(node("p","hci-empty","لم يتم فحص الحساب بعد."));return;}
+ const grid=node("div","hci-stats");
+ const balance=p.balance==null?"غير متاح":Number(p.balance).toLocaleString("en-US",{maximumFractionDigits:8})+" "+String(p.currency||"USD");
+ const discount=p.discount==null?"غير متاح":String(p.discount);
+ [["رصيد حساب المورد",balance],["خصم حسابنا",discount],["حالة الاتصال","ناجح"],["مستوى VIP","غير متاح من API الحالي"]].forEach(([label,value])=>{const c=node("article","hci-stat");c.append(node("small","",label),node("b","",value));grid.append(c);});
+ box.append(grid,node("p","hci-note","مستوى VIP والتقدم للمستوى التالي غير موجودين ضمن الحقول التي يعيدها endpoint الحالي؛ لم نخمنهما أو نعرض بيانات قديمة كأنها حالية."),node("small","hci-muted","آخر فحص: "+new Date(p.fetched_at).toLocaleString("ar")));
+}
+
 function setView(view){
  activeView=view;
  const root=$(ROOT);if(!root)return;
@@ -452,6 +479,7 @@ function setView(view){
  else if(view==="prices"){if($("hciRisk"))$("hciRisk").value="";filter();}
  else if(view==="products"){if($("hciRisk"))$("hciRisk").value="";filter();}
  if(view==="supplier-prices")void loadSupplierPriceMonitor();
+ if(view==="supplier-account")void loadSupplierAccountMonitor();
 }
 function readinessReport(){
  const report=document.getElementById("baranCatalogReadinessReport");
@@ -585,7 +613,7 @@ function mount(){
  const changeLog=node("section","hci-change-log");changeLog.id="hciChangeLog";
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
- [["overview","نظرة عامة"],["products","المنتجات"],["log","سجل التغيّرات"],["supplier-prices","مراقب المورد"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
+ [["overview","نظرة عامة"],["products","المنتجات"],["log","سجل التغيّرات"],["supplier-prices","مراقب المورد"],["supplier-account","حساب المورد"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
  const overview=node("section","hci-view");overview.dataset.panel="overview";
  overview.append(node("div","hci-view-title","ملخص العمل"));
  const overviewGrid=node("div","hci-overview-grid");
@@ -603,6 +631,10 @@ function mount(){
  const supplierMonitor=node("section","hci-change-log");supplierMonitor.id="hciSupplierPriceMonitor";
  const supplierHeading=node("div","hci-view-title");supplierHeading.append(node("span","","مراقب أسعار المورد"),node("small","","تكلفة HomsCard فقط — دون تعديل أسعار البيع أو الصرف"));
  supplierPricesView.append(supplierHeading,supplierMonitor);
+ const supplierAccountView=node("section","hci-view");supplierAccountView.dataset.panel="supplier-account";supplierAccountView.hidden=true;
+ const supplierAccountHeading=node("div","hci-view-title");supplierAccountHeading.append(node("span","","مراقب حساب المورد"),node("small","","الرصيد والخصم وحالة الحساب — فحص مستقل"));
+ const supplierAccountMonitor=node("section","hci-change-log");supplierAccountMonitor.id="hciSupplierAccountMonitor";
+ supplierAccountView.append(supplierAccountHeading,supplierAccountMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
  makeTitle(productsView,"كتالوج HomsCard","كل المنتجات المشمولة بالتدقيق");
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
@@ -655,7 +687,7 @@ function mount(){
  const auditStats=node("details","hci-audit-stats");
  auditStats.append(node("summary","","📊 تفاصيل إحصائية موسّعة"),statsBox);
  advanced.append(auditStats);
- wrap.append(actions,advanced,statusGrid,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView);
+ wrap.append(actions,advanced,statusGrid,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView,supplierAccountView);
  if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
