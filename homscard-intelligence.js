@@ -318,6 +318,31 @@ function readinessReport(){
  if(typeof window.baranLoadCatalogReadinessReport==="function")window.baranLoadCatalogReadinessReport();
  else {const status=document.getElementById("baranCatalogReportStatus");if(status)status.textContent="زر تقرير الجاهزية غير متاح في هذه النسخة. حدّث الصفحة أو راجع تحميل لوحة الإدارة.";}
 }
+function renderChangeLog(events){
+ const box=$("hciChangeLog");if(!box)return;
+ box.replaceChildren();
+ const heading=node("div","hci-view-title","🧾 سجل تغيّرات الكتالوج");
+ box.appendChild(heading);
+ const labels={product_added:"منتج جديد",product_removed:"منتج اختفى من الكتالوج",product_returned:"منتج عاد للظهور",supplier_price_changed:"تغيّر سعر المورد",availability_changed:"تغيّرت حالة التوفر",product_details_changed:"تغيّرت تفاصيل المنتج"};
+ const rows=Array.isArray(events)?events:[];
+ if(!rows.length){box.appendChild(node("p","hci-muted","لا توجد تغيّرات مسجلة حتى الآن. سيظهر هنا أي منتج جديد أو تغير سعر/توفر أو اختفاء في المزامنات القادمة."));return;}
+ rows.forEach(e=>{
+  const card=node("article","hci-change-row");
+  const head=node("div","hci-change-head");
+  head.append(node("b","",labels[e.event_type]||"تغيير في المنتج"),node("small","",e.detected_at?new Date(e.detected_at).toLocaleString("ar"):"وقت غير محدد"));
+  card.append(head,node("strong","","#"+String(e.product_id)+" · "+String(e.product_name||"منتج")));
+  const old=e.old_value||{},next=e.new_value||{};
+  let detail="";
+  if(e.event_type==="supplier_price_changed")detail="سعر المورد: "+(old.price??"غير معروف")+" USD ← "+(next.price??"غير معروف")+" USD";
+  else if(e.event_type==="availability_changed")detail="التوفر: "+(old.available===true?"متوفر":old.available===false?"غير متوفر":"غير محدد")+" ← "+(next.available===true?"متوفر":next.available===false?"غير متوفر":"غير محدد");
+  else if(e.event_type==="product_added")detail="السعر: "+(next.price??"غير معروف")+" USD · التوفر: "+(next.available===true?"متوفر":next.available===false?"غير متوفر":"غير محدد");
+  else if(e.event_type==="product_removed")detail="أزيل من قائمة المنتجات الموجودة حالياً؛ تم الاحتفاظ بسجل المنتج السابق.";
+  else if(e.event_type==="product_returned")detail="عاد إلى الكتالوج بعد أن كان غائباً.";
+  else detail="تم رصد تعديل في بيانات المنتج أو إعداداته.";
+  card.appendChild(node("p","hci-muted",detail));
+  box.appendChild(card);
+ });
+}
 async function loadSyncStatus(){
  const box=$("hciSyncStatus");if(!box)return;
  try{
@@ -325,6 +350,7 @@ async function loadSyncStatus(){
   if(!client?.functions)throw Error("جلسة المدير غير متاحة.");
   const {data,error}=await client.functions.invoke("baran-homscard-catalog-sync",{body:{source:"admin",action:"status"}});
   if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر قراءة حالة المزامنة.");
+  renderChangeLog(data.events||[]);
   const latest=data.latest;
   if(!latest){box.textContent="المزامنة الخادمية مهيأة كل 30 دقيقة؛ بانتظار أول تشغيل مؤكد.";const el=$("homscardConnectionStatus");if(el)el.textContent="بانتظار أول مزامنة";return;}
   const when=latest.completed_at||latest.started_at;
@@ -388,6 +414,7 @@ function mount(){
  const status=node("div","hci-status","الاتصال والمزامنة الحية متاحان؛ تنفيذ الشراء والشحن متوقف مؤقتاً.");
  status.id="hciStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const syncStatus=node("div","hci-status","جارٍ تحميل حالة المزامنة الخادمية…");syncStatus.id="hciSyncStatus";syncStatus.setAttribute("role","status");syncStatus.setAttribute("aria-live","polite");
+ const changeLog=node("section","hci-change-log");changeLog.id="hciChangeLog";
  const statsBox=node("div","hci-stats");statsBox.id="hciStats";
  const tabs=node("nav","hci-tabs");tabs.setAttribute("aria-label","أقسام مركز HomsCard");
  [["overview","نظرة عامة"],["products","المنتجات"],["review","تحتاج مراجعة"],["prices","فروقات الأسعار"]].forEach(([view,label])=>{const b=node("button","hci-tab",label);b.type="button";b.dataset.view=view;b.setAttribute("aria-selected",String(view==="overview"));b.onclick=()=>setView(view);tabs.append(b);});
@@ -450,7 +477,7 @@ function mount(){
  const legacy=node("details","hci-legacy-tools");
  const legacySummary=node("summary","","🔌 أدوات الاتصال والكتالوج المباشر");
  legacy.append(legacySummary);
- wrap.append(actions,status,syncStatus,statsBox,tabs,overview,productsView,reviewView,pricesView);
+ wrap.append(actions,status,syncStatus,changeLog,statsBox,tabs,overview,productsView,reviewView,pricesView);
  if(report){report.classList.add("hci-readiness-report");wrap.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
