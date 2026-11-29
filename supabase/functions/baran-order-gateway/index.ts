@@ -238,7 +238,7 @@ Deno.serve(async (req: Request) => {
     const isPublicWalletCatalog = body?.action === "baran_wallet_catalog";
     let user: any = null;
 
-    // Public visitors may read the telecom catalog only. Every other gateway action
+    // Public visitors may read the limited telecom and wallet catalogs only. Every other gateway action
     // still requires a valid authenticated session.
     if (!isPublicTelecomCatalog && !isPublicWalletCatalog) {
       const authHeader = req.headers.get("Authorization") ?? "";
