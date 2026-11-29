@@ -211,7 +211,7 @@ test("HomsCard intelligence workspace keeps the bounded safe workflow and search
   assert.match(intelligenceUi, /action:"save_audit_batch"/);
   assert.match(intelligenceUi, /const ids=\["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"\]/);
   assert.match(intelligenceUi, /targets=working\.filter\(r=>r\.page_status!=="success"\)/);
-  assert.match(intelligenceUi, /لا شراء ولا شحن ولا تعديل أسعار بيع أو أرصدة أو طلبات/);
+  assert.match(intelligenceUi, /معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد/);
 });
 
 test("HomsCard catalog history search is administrator-only, filtered, and paginated", () => {
