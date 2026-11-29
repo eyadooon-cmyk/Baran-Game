@@ -29,7 +29,7 @@
       const normalized=source.replace(/^ال/,"");
       const identity=source+" "+String(p.name||"");
       const isPubg=/pubg|ببجي|ببجى/i.test(identity);
-      const isFreeFire=/free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(identity);
+      const isFreeFire=/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(identity);
       const isJawaker=normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
       const isApp=appCategories.has(normalized)||appCategories.has(source);
       const isGame=gameCategories.has(normalized)||isPubg||isFreeFire;
