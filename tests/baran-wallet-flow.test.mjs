@@ -9,7 +9,7 @@ const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/se
 const walletGateway = gateway.match(/if \(\(body\?\.action === "homscard_app_catalog"[\s\S]*?wallet_products: walletProducts,[\s\S]*?\n      \}\);/)?.[0] ?? "";
 
 test("wallet receipt flow keeps the requested field order", () => {
-  const fields = ["current.field","رقم الحوالة / رمز التحويل","صورة إيصال التحويل","مبلغ الشحن بالدولار","function refreshReview()"];
+  const fields = ["current.field","رقم الحوالة / رمز التحويل","صورة إيصال التحويل","مبلغ الشحن بالليرة السورية الجديدة","function refreshReview()"];
   let previous = -1;
   for (const field of fields) {
     const index = walletFlow.indexOf(field);
