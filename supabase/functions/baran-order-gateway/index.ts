@@ -235,11 +235,12 @@ Deno.serve(async (req: Request) => {
     try { body = JSON.parse(rawBody); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
     const requestPlayerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
     const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog";
+    const isPublicWalletCatalog = body?.action === "baran_wallet_catalog";
     let user: any = null;
 
     // Public visitors may read the telecom catalog only. Every other gateway action
     // still requires a valid authenticated session.
-    if (!isPublicTelecomCatalog) {
+    if (!isPublicTelecomCatalog && !isPublicWalletCatalog) {
       const authHeader = req.headers.get("Authorization") ?? "";
       const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
       if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
@@ -254,7 +255,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog) {
+    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog) {
       const { data: control, error: controlError } = await admin.from("customer_account_controls")
         .select("status,banned_until").eq("user_id", user.id).maybeSingle();
       if (controlError) return json({ error: "تعذر التحقق من حالة حماية الحساب." }, 500);
@@ -287,6 +288,105 @@ Deno.serve(async (req: Request) => {
 
     // Live, read-only HomsCard telecom catalog. Prices come from /products.php
     // after the reseller account discount; never use the stored page-audit price.
+    // Public, read-only wallet catalog. Only the three BARAN-approved wallet SKUs are exposed.
+    // Supplier credentials and raw catalog data remain server-side; this action never creates orders.
+    if (isPublicWalletCatalog) {
+      const approved = new Map([
+        ["HOMSCARD_WALLET_USDT_BEP20", "usdt"],
+        ["HOMSCARD_WALLET_WHISH_MONEY", "whish"],
+        ["HOMSCARD_WALLET_SHAM_CASH", "sham"],
+      ]);
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?available=1", "GET");
+      } catch (error) {
+        console.error("BARAN_WALLET_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر تحديث بيانات المحافظ مباشرة الآن." }, 503);
+      }
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
+          !Array.isArray(liveResponse.payload?.data)) {
+        console.error("BARAN_WALLET_LIVE_CATALOG_BAD_RESPONSE", {
+          http_status: liveResponse.http_status,
+          response_status: liveResponse.payload?.status ?? null,
+        });
+        return json({ success: false, error: "لم تصل بيانات مباشرة صالحة للمحافظ." }, 503);
+      }
+
+      const { data: productRows, error: productsError } = await admin.from("products")
+        .select("id,product_code,name,markup_percent")
+        .eq("is_active", true).in("product_code", [...approved.keys()]);
+      if (productsError) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
+      const { data: settings, error: settingsError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
+        .eq("id", "main").maybeSingle();
+      if (settingsError || !settings) return json({ success: false, error: "تعذر تحميل إعدادات التسعير." }, 503);
+      const marketRate = Number(settings.market_exchange_rate);
+      const buffer = Number(settings.fx_buffer_percent);
+      const defaultMarkup = Number(settings.product_markup_percent);
+      if (![marketRate, buffer, defaultMarkup].every(Number.isFinite) ||
+          marketRate <= 0 || buffer < 0 || defaultMarkup < 0) {
+        return json({ success: false, error: "إعدادات تسعير المحافظ غير صالحة." }, 503);
+      }
+      const { data: walletSupplier, error: supplierError } = await admin.from("suppliers")
+        .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
+      if (supplierError || !walletSupplier) return json({ success: false, error: "تعذر التحقق من ربط المحافظ." }, 503);
+      const productIds = (productRows ?? []).map((row: any) => row.id);
+      const { data: mappings, error: mappingsError } = await admin.from("supplier_products")
+        .select("product_id,supplier_sku,is_preferred")
+        .eq("supplier_id", walletSupplier.id).eq("is_preferred", true).in("product_id", productIds);
+      if (mappingsError) return json({ success: false, error: "تعذر التحقق من ربط المحافظ." }, 503);
+      const mappingByProduct = new Map((mappings ?? []).map((row: any) => [String(row.product_id), row]));
+      const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
+        .map((item: any) => [String(item?.id ?? "").trim(), item]));
+      const products = [];
+      for (const product of productRows ?? []) {
+        const walletKey = approved.get(String(product.product_code));
+        const mapping: any = mappingByProduct.get(String(product.id));
+        if (!walletKey || !mapping) continue;
+        const sku = String(mapping.supplier_sku ?? "").trim();
+        if (!["1217", "1218", "1219"].includes(sku)) continue;
+        const live = liveById.get(sku);
+        if (!live || live.available !== true ||
+            String(live.category ?? "").trim() !== "محافظ" ||
+            String(live.product_type ?? "").toLowerCase() !== "quantity") continue;
+        const cost = Number(live.price);
+        const limits = live.qty_values && typeof live.qty_values === "object" && !Array.isArray(live.qty_values)
+          ? live.qty_values : {};
+        const min = Number(limits.min), max = Number(limits.max);
+        const markup = Number(product.markup_percent ?? defaultMarkup);
+        if (!Number.isFinite(cost) || cost <= 0 ||
+            !Number.isSafeInteger(min) || !Number.isSafeInteger(max) ||
+            min < 1 || max < min || !Number.isFinite(markup) || markup < 0) continue;
+        const params = Array.isArray(live.params)
+          ? live.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 4)
+          : [];
+        const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
+        const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
+        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        products.push({
+          wallet_key: walletKey,
+          name: String(product.name ?? "").trim().slice(0, 100),
+          min_quantity: min,
+          max_quantity: max,
+          target_label: targetLabel,
+          sale_unit_usd: saleUnitUsd,
+          sale_unit_syp: saleUnitSyp,
+          market_rate_new: marketRate / 100,
+          available: true,
+        });
+      }
+      return json({
+        success: true,
+        mode: "live_read_only_wallet_catalog",
+        fetched_at: new Date().toISOString(),
+        products,
+        can_purchase: false,
+        can_create_order: false,
+        charged: false,
+        order_created: false,
+      });
+    }
+
     if (body?.action === "homscard_telecom_catalog") {
       let supplierResponse: { http_status: number; payload: any };
       try {
