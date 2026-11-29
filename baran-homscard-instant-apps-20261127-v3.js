@@ -25,7 +25,7 @@
     const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
-    const fixedPattern=category==="PUBG Mobile"?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_ROBOT_\d+$/;
+    const fixedPattern=category==="PUBG Mobile"?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
     const sourceProducts=isFixedGame?fixedGameProducts.filter(p=>fixedPattern.test(String(p.product_code||""))):products;
     const visibleProducts=sourceProducts.filter(p=>{
       if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
