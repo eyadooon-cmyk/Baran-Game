@@ -444,16 +444,19 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('if ((body?.action === "homscard_app_catalog"'),orderGateway.indexOf('if ((body?.action === "homscard_app_quote"')), /provider: "HomsCard"|source: "HomsCard live reseller API"/);
 });
 
-test("PUBG and Free Fire storefronts render only live price-verified fixed packages in USD", () => {
+test("PUBG and Free Fire storefronts render live verified prices in USD and SYP", () => {
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
   assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
   assert.match(instantAppsUi, /PUBG_MOBILE_\\d\+_UC/);
   assert.match(instantAppsUi, /FREEFIRE_ROBOT_\\d\+/);
-  assert.match(instantAppsUi, /السعر المعتمد بالدولار/);
-  assert.match(instantAppsUi, /const fixedUsd=Number\(p\?\.price_usd\)/);
+  assert.match(instantAppsUi, /السعر بالدولار والليرة/);
+  assert.match(instantAppsUi, /const usd=Number\(p\?\.price_usd\?\?p\?\.sale_unit_usd\)/);
+  assert.match(instantAppsUi, /money\(usd\).*ل\.س/);
+  assert.match(instantAppsUi, /const amount=money\(quote\.sale_usd\).*quote\.sale_syp/);
+  assert.doesNotMatch(instantAppsUi, /ل\.س جديدة|ليرة سورية جديدة/);
   assert.match(instantAppsUi, /v6_fixed_games/);
-  assert.match(indexHtml, /fixed-pubg-freefire-usd-v8/);
+  assert.match(indexHtml, /dual-currency-v9/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
