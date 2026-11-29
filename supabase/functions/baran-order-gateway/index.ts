@@ -120,7 +120,7 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
       p_supplier_unit_cost:parsed.totalCost/parsed.quantity,p_cost_currency:"USD",p_reason:null,
     });
     if(error)throw error;
-    return {status:"completed",message:"تم تأكيد تنفيذ الطلب من HomsCard."};
+    return {status:"completed",message:"تم تأكيد تنفيذ الطلب."};
   }
   if(parsed.kind==="failed"){
     const {error}=await admin.rpc("baran_supplier_finalize_order",{
@@ -132,7 +132,7 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
   }
   const {error}=await admin.rpc("baran_supplier_finalize_order",{
     p_order_id:orderId,p_result:"unknown",
-    p_reason:parsed.reason||"الطلب ما زال pending أو لم تصل نتيجة مؤكدة من HomsCard.",
+    p_reason:parsed.reason||"الطلب قيد التحقق أو لم تصل نتيجة مؤكدة بعد.",
   });
   if(error)throw error;
   return {status:"awaiting_supplier",message:"الطلب قيد التنفيذ أو التحقق؛ لن نكرر الإرسال أو الاسترداد قبل تأكيد النتيجة."};
@@ -172,13 +172,13 @@ async function homscardDispatchOrder(admin:any,created:any,orderId:string,suppli
     const code=Number(sent.payload?.error?.code);
     if(homscardConfirmedRejection(code)){
       const reasons:Record<number,string>={
-        100:"رصيد حساب HomsCard غير كافٍ؛ رفض المورد الطلب.",
+        100:"تعذر تنفيذ الطلب بسبب عدم كفاية رصيد التنفيذ.",
         103:"بيانات اللاعب المطلوبة غير مكتملة؛ رفض المورد الطلب.",
-        109:"معرّف المنتج غير موجود لدى HomsCard.",
-        110:"المنتج غير متاح لدى HomsCard.",
+        109:"المنتج غير متاح حالياً.",
+        110:"المنتج غير متاح حالياً.",
         112:"الكمية أقل من الحد الأدنى لدى المورد.",
         113:"الكمية أكبر من الحد الأعلى لدى المورد.",
-        114:"أكد HomsCard رفض الطلب؛ يعالج المورد إعادة المبلغ إلى رصيد حسابه.",
+        114:"تم رفض الطلب؛ تتم معالجة الحالة المالية وفق سجل العملية.",
       };
       const {error}=await admin.rpc("baran_supplier_finalize_order",{
         p_order_id:orderId,p_result:"failed",p_reason:"رفض مؤكد من HomsCard (code "+code+"): "+reasons[code],
@@ -394,7 +394,7 @@ Deno.serve(async (req: Request) => {
         supplierResponse = await homscardRequest("/products.php?available=1", "GET");
       } catch (error) {
         console.error("HOMSCARD_TELECOM_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
-        return json({ success: false, error: "تعذر الاتصال بكتالوج HomsCard المباشر. لم نعرض أسعاراً قديمة." }, 503);
+        return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر. لم نعرض أسعاراً قديمة." }, 503);
       }
       const payload = supplierResponse.payload;
       if (supplierResponse.http_status !== 200 || payload?.status !== "OK" || !Array.isArray(payload?.data)) {
@@ -403,7 +403,7 @@ Deno.serve(async (req: Request) => {
           supplier_status: payload?.status ?? null,
           supplier_error_code: payload?.error?.code ?? null,
         });
-        return json({ success: false, error: "لم يصل رد صالح من كتالوج HomsCard المباشر. لم نعرض بيانات مخزنة." }, 503);
+        return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
 
       const products = [];
@@ -498,16 +498,16 @@ Deno.serve(async (req: Request) => {
 
       const {data:supplier,error:supplierError}=await admin.from("suppliers")
         .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
-      if(supplierError||!supplier)return json({success:false,error:"مورد HomsCard غير متاح."},503);
+      if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
       let liveResponse: { http_status: number; payload: any };
       try {
         liveResponse = await homscardRequest("/products.php?available=1", "GET");
       } catch (error) {
         console.error("HOMSCARD_FIXED_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
-        return json({success:false,error:"تعذر تحديث كتالوج الألعاب من HomsCard مباشرة. لم نعرض أسعاراً قديمة."},503);
+        return json({success:false,error:"تعذر تحديث كتالوج الألعاب مباشرة. لم نعرض أسعاراً قديمة."},503);
       }
       if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!Array.isArray(liveResponse.payload?.data))
-        return json({success:false,error:"رد كتالوج HomsCard المباشر غير صالح. لم نعرض بيانات مخزنة."},503);
+        return json({success:false,error:"لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة."},503);
       const liveById=new Map<string,any>((liveResponse.payload.data??[]).map((item:any)=>[String(item?.id??""),item]));
 
       const {data:productRows,error:productsError}=await admin.from("products")
@@ -520,7 +520,7 @@ Deno.serve(async (req: Request) => {
       const {data:mappings,error:mappingError}=await admin.from("supplier_products")
         .select("product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema")
         .eq("supplier_id",supplier.id).eq("is_preferred",true).in("product_id",ids);
-      if(mappingError)return json({success:false,error:"تعذر قراءة ربط منتجات HomsCard."},503);
+      if(mappingError)return json({success:false,error:"تعذر قراءة إعدادات المنتجات."},503);
       const mappingByProduct=new Map((mappings??[]).map((m:any)=>[String(m.product_id),m]));
       const ready=[];
       for(const p of productRows??[]){
@@ -544,7 +544,7 @@ Deno.serve(async (req: Request) => {
           supplier_cost_usd:liveCost,source:"homscard_live_api",sale_usd:saleUsd,sale_syp:saleSyp,
           markup_percent:productMarkup,currency,can_purchase:false});
       }
-      if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"HomsCard live reseller API",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
+      if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"BARAN GAME live catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
       const selected=ready.find((p:any)=>p.product_code===productCode);
       if(!selected)return json({success:false,error:"المنتج الثابت غير معتمد حالياً أو يحتاج تحديث تدقيق المورد."},404);
       const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
@@ -823,7 +823,7 @@ Deno.serve(async (req: Request) => {
         .select("product_id,product_name,product_data,page_data,page_status,updated_at")
         .eq("product_id", productId).eq("page_status", "success")
         .order("updated_at", { ascending: false }).limit(8);
-      if (auditError) return json({ success: false, error: "تعذر قراءة تدقيق منتج HomsCard." }, 503);
+      if (auditError) return json({ success: false, error: "تعذر قراءة بيانات تدقيق المنتج." }, 503);
       const audited = (auditRows ?? []).find((row: any) =>
         ["ألعاب", "تطبيقات", "اتصالات", "محافظ"].some(value => String(row?.product_data?.category || "").trim().replace(/^ال/, "").startsWith(value)) &&
         row?.product_data?.product_type === "quantity" &&
@@ -840,12 +840,12 @@ Deno.serve(async (req: Request) => {
       const limits = pageText.match(/الكمية[\s\S]{0,100}?من\s*([0-9,]+)\s*إلى\s*([0-9,]+)/);
       const minQuantity = Number(audited.product_data?.qty_values?.min ?? limits?.[1]?.replace(/,/g, ""));
       const maxQuantity = Number(audited.product_data?.qty_values?.max ?? limits?.[2]?.replace(/,/g, ""));
-      if (!Number.isFinite(minQuantity) || !Number.isFinite(maxQuantity)) return json({ success: false, error: "حدود الكمية لم تُستخرج بشكل موثوق من صفحة المورد." }, 503);
+      if (!Number.isFinite(minQuantity) || !Number.isFinite(maxQuantity)) return json({ success: false, error: "تعذر التحقق من حدود الكمية لهذا المنتج." }, 503);
       if (!Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) || minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity) {
         return json({ success: false, error: "الكمية لهذا المنتج يجب أن تكون بين " + minQuantity.toLocaleString("en-US") + " و" + maxQuantity.toLocaleString("en-US") + "." }, 400);
       }
       const unitCost = Number(audited.product_data.price);
-      if (!Number.isFinite(unitCost) || unitCost <= 0) return json({ success: false, error: "سعر وحدة المورد غير صالح." }, 503);
+      if (!Number.isFinite(unitCost) || unitCost <= 0) return json({ success: false, error: "تعذر التحقق من سعر الوحدة." }, 503);
 
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
@@ -859,7 +859,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
-      if (variableSupplierError || !variableSupplier) return json({ success: false, error: "مورد HomsCard غير متاح." }, 503);
+      if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: marginMapping, error: marginMappingError } = await admin.from("supplier_products")
         .select("products(markup_percent)")
         .eq("supplier_id", variableSupplier.id).eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
@@ -905,7 +905,7 @@ Deno.serve(async (req: Request) => {
         charged: false,
         order_created: false,
         quote,
-        message: "تم حساب سعر المعاينة فقط من تكلفة وحدة HomsCard وإعدادات باران. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد.",
+        message: "تم حساب سعر المعاينة وفق إعدادات BARAN GAME. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد.",
       });
     }
 
@@ -915,7 +915,7 @@ Deno.serve(async (req: Request) => {
         return json({
           success: false,
           code: "HOMSCARD_READ_ONLY",
-          error: "الشراء والشحن متوقفان حالياً. تم تجهيز ربط HomsCard المباشر، لكن بوابة التنفيذ مغلقة.",
+          error: "الشراء والشحن متوقفان حالياً. بوابة التنفيذ مغلقة.",
           can_purchase: false,
           can_create_order: false,
           charged: false,
@@ -937,7 +937,7 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"بيانات طلب الكمية المخصصة غير صالحة أو المنتج خارج نطاق الألعاب المعتمدة."},400);
       let liveResponse:{http_status:number;payload:any};
       try{liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(productId),"GET");}
-      catch(error){console.error("HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من منتج HomsCard؛ لم يتم إنشاء طلب أو خصم رصيد."},503);}
+      catch(error){console.error("HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من المنتج؛ لم يتم إنشاء طلب أو خصم رصيد."},503);}
       const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
       const live=liveRows.find((item:any)=>String(item?.id??"")===productId);
       const min=Number(live?.qty_values?.min),max=Number(live?.qty_values?.max),cost=Number(live?.price);
@@ -946,7 +946,7 @@ Deno.serve(async (req: Request) => {
          live.available!==true||live.product_type!=="quantity"||!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||
          min<1||max<min||quantity<min||quantity>max||!Number.isFinite(cost)||cost<=0||
          params.length!==1||!/player\s*id/i.test(params[0]))
-        return json({success:false,error:"بيانات المنتج أو التوفر أو حدود الكمية لدى HomsCard لا تطابق شروط الطلب المباشر؛ لم يتم الخصم."},409);
+        return json({success:false,error:"بيانات المنتج أو التوفر أو حدود الكمية لا تطابق شروط الطلب المباشر؛ لم يتم الخصم."},409);
       const {data:auditRow,error:auditError}=await admin.from("baran_homscard_audit_items")
         .select("product_data,page_data,updated_at").eq("product_id",productId).eq("page_status","success")
         .order("updated_at",{ascending:false}).limit(1).maybeSingle();
@@ -957,7 +957,7 @@ Deno.serve(async (req: Request) => {
          auditRow.product_data?.product_type!=="quantity"||auditRow.product_data?.available!==true||
          Math.abs(auditedCost-cost)>0.000001||auditedMin!==min||auditedMax!==max||
          !/player\s*id/i.test(String(auditRow.page_data?.text||"")))
-        return json({success:false,error:"تدقيق المنتج أو تكلفته المحفوظة لا يطابق HomsCard المباشر أو تجاوز 24 ساعة؛ أوقفنا الطلب قبل الخصم."},409);
+        return json({success:false,error:"بيانات تدقيق المنتج أو تكلفته غير مطابقة أو تجاوزت 24 ساعة؛ أوقفنا الطلب قبل الخصم."},409);
       const {data:created,error:createError}=await admin.rpc("baran_create_homscard_variable_order",{
         p_user_id:user.id,p_product_id:productId,p_quantity:quantity,p_payment_currency:currency,
         p_player_id:playerId,p_request_id:requestId,
@@ -966,7 +966,7 @@ Deno.serve(async (req: Request) => {
       const orderId=String(created?.order_id||""),supplierUuid=String(created?.supplier_order_uuid||"");
       const supplierSku=String(created?.supplier_sku||productId);
       if(!orderId||!supplierUuid||supplierSku!==productId)
-        return json({success:false,error:"بيانات طلب HomsCard غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
+        return json({success:false,error:"بيانات الطلب غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
       const result=await homscardDispatchOrder(admin,created,orderId,supplierSku,supplierUuid,quantity,playerId);
       return json({success:true,order_id:orderId,...result});
     }
@@ -987,7 +987,7 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"المنتج الثابت غير معتمد حالياً."},404);
       const {data:supplier,error:supplierError}=await admin.from("suppliers")
         .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
-      if(supplierError||!supplier)return json({success:false,error:"مورد HomsCard غير متاح."},503);
+      if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
       const {data:mapping,error:mappingError}=await admin.from("supplier_products")
         .select("supplier_sku,unit_cost,currency,is_preferred")
         .eq("supplier_id",supplier.id).eq("product_id",product.id).eq("is_preferred",true).maybeSingle();
@@ -1010,7 +1010,7 @@ Deno.serve(async (req: Request) => {
       const orderId=String(created?.order_id||""),supplierSku=String(created?.supplier_sku||""),
         supplierUuid=String(created?.supplier_order_uuid||"");
       if(supplierSku!==String(mapping.supplier_sku)||!orderId||!supplierUuid)
-        return json({success:false,error:"بيانات متابعة HomsCard غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
+        return json({success:false,error:"بيانات متابعة الطلب غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
       const result=await homscardDispatchOrder(admin,created,orderId,supplierSku,supplierUuid,1,playerId);
       return json({success:true,order_id:orderId,...result});
     }
@@ -1027,7 +1027,7 @@ Deno.serve(async (req: Request) => {
         const {data:product,error:productError}=await admin.from("products")
           .select("catalog_group").eq("product_code",order.product_code).maybeSingle();
         if(productError||product?.catalog_group!=="homscard_fixed")
-          return json({success:false,error:"هذا الطلب ليس من كتالوج HomsCard الثابت."},403);
+          return json({success:false,error:"هذا الطلب ليس من كتالوج المنتجات الثابتة."},403);
         if(Number(order.quantity)!==1)
           return json({success:false,error:"كمية الطلب لا تطابق نظام المنتجات الثابتة."},409);
       }
@@ -1035,11 +1035,11 @@ Deno.serve(async (req: Request) => {
         .select("supplier_order_uuid,supplier_id,supplier_delivery,dispatch_state")
         .eq("order_id",orderId).maybeSingle();
       if(fulfillmentError||!fulfillment?.supplier_order_uuid||!fulfillment.supplier_id)
-        return json({success:false,error:"لا توجد بيانات متابعة HomsCard لهذا الطلب."},404);
+        return json({success:false,error:"لا توجد بيانات متابعة لهذا الطلب."},404);
       const {data:orderSupplier,error:supplierError}=await admin.from("suppliers")
         .select("name").eq("id",fulfillment.supplier_id).maybeSingle();
       if(supplierError||String(orderSupplier?.name||"").toLowerCase()!=="homscard")
-        return json({success:false,error:"مورد هذا الطلب لا يطابق HomsCard؛ أوقفنا الاستعلام."},403);
+        return json({success:false,error:"بيانات المورد لهذا الطلب غير مطابقة؛ أوقفنا الاستعلام."},403);
       if(["succeeded","refunded","failed"].includes(String(fulfillment.dispatch_state))){
         return json({success:true,order_id:orderId,status:order.status,dispatch_state:fulfillment.dispatch_state,delivery:fulfillment.supplier_delivery});
       }
