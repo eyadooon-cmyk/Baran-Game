@@ -447,7 +447,7 @@ test("Live HomsCard catalog includes all audited game and app source categories"
   for (const category of ["pubg", "pubg mobile", "ببجي", "free fire", "freefire", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
     assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
   }
-  assert.match(orderGateway, /source_category: rawCategory/);
+  assert.match(orderGateway, /source_category: publicText\(rawCategory, 80\)/);
   assert.match(instantAppsUi, /gameCategories\.has\(normalized\)/);
   assert.match(instantAppsUi, /appCategories\.has\(normalized\)/);
   assert.match(instantAppsUi, /if\(category==="محافظ"\)return normalized==="محافظ"/);
