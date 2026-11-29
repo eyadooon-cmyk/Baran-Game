@@ -464,7 +464,7 @@ Deno.serve(async (req: Request) => {
       return json({
         success: true,
         provider: "BARAN GAME",
-        source: "HomsCard live reseller API",
+        source: "BARAN GAME live reseller catalog",
         mode: "live_read_only_supplier_cost_catalog",
         fetched_at: new Date().toISOString(),
         can_purchase: false,
@@ -992,7 +992,7 @@ Deno.serve(async (req: Request) => {
         .select("supplier_sku,unit_cost,currency,is_preferred")
         .eq("supplier_id",supplier.id).eq("product_id",product.id).eq("is_preferred",true).maybeSingle();
       if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku)))
-        return json({success:false,error:"ربط SKU وتكلفة HomsCard غير مكتمل."},503);
+        return json({success:false,error:"ربط رمز المنتج والتكلفة غير مكتمل."},503);
       const liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(String(mapping.supplier_sku)),"GET");
       const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
       const live=liveRows.find((item:any)=>String(item?.id??"")===String(mapping.supplier_sku));
@@ -1001,7 +1001,7 @@ Deno.serve(async (req: Request) => {
       if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||live.available!==true||
          live.product_type!=="package"||!Number.isFinite(liveCost)||liveCost<=0||
          Math.abs(liveCost-mappedCost)>0.000001||params.length!==1||!/player\s*id/i.test(params[0]))
-        return json({success:false,error:"تغيرت بيانات HomsCard أو التكلفة أو التوفر؛ أوقفنا الطلب قبل الخصم."},409);
+        return json({success:false,error:"تغيرت بيانات المنتج أو التكلفة أو التوفر؛ أوقفنا الطلب قبل الخصم."},409);
       const {data:created,error:createError}=await admin.rpc("baran_create_homscard_fixed_order",{
         p_user_id:user.id,p_product_code:productCode,p_player_id:playerId,
         p_payment_currency:currency,p_request_id:requestId,
@@ -1096,7 +1096,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: supplier, error: supplierError } = await admin.from("suppliers")
         .select("id").eq("name", "HomsCard").eq("is_active", true).maybeSingle();
-      if (supplierError || !supplier) return json({ success: false, error: "تعذر التحقق من مورد HomsCard." }, 503);
+      if (supplierError || !supplier) return json({ success: false, error: "تعذر التحقق من جاهزية الربط." }, 503);
       const { data: mapping, error: mappingError } = await admin.from("supplier_products")
         .select("supplier_sku,unit_cost,currency")
         .eq("product_id", product.id).eq("supplier_id", supplier.id)
