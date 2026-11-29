@@ -31,7 +31,7 @@
       const isPubg=/pubg|ببجي|ببجى/i.test(identity);
       const isFreeFire=/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(identity);
       const isJawaker=normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
-      const isApp=appCategories.has(normalized)||appCategories.has(source);
+      const isApp=normalized.startsWith("تطبيقات")||appCategories.has(normalized)||appCategories.has(source);
       const isGame=gameCategories.has(normalized)||isPubg||isFreeFire;
       if(category==="PUBG Mobile")return isPubg&&!isFreeFire;
       if(category==="Free Fire")return isFreeFire;
