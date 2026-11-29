@@ -553,3 +553,13 @@ test("Supplier price monitor reads only supplier-price events and stays separate
   assert.match(intelligenceUi, /supplierPriceDelta/);
   assert.match(intelligenceUi, /supplier-prices/);
 });
+
+test("all customer-facing live quote surfaces use the new Syrian lira only", () => {
+  assert.match(instantAppsUi, /\[\["SYP","ليرة سورية جديدة"\]\]/);
+  assert.match(instantAppsUi, /const amount=Number\(quote\.sale_syp\|\|0\)/);
+  assert.match(instantAppsUi, /unitSyp\.toLocaleString/);
+  assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
+  assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
+  assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
+  assert.match(indexHtml, /baran-homscard-fixed-checkout\.js\?v=20261130-syp-only-v3/);
+});
