@@ -220,7 +220,6 @@ test("Games, apps, and wallets use the live HomsCard API catalog and remain read
   assert.match(orderGateway, /item\?\.available !== true/);
   assert.match(orderGateway, /apiLimits\.min/);
   assert.match(orderGateway, /apiLimits\.max/);
-  assert.match(orderGateway, /source: "homscard_live_api"/);
   assert.match(orderGateway, /scope: "games_apps_wallets"/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
@@ -327,7 +326,6 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.match(orderGateway, /params,/);
   assert.match(orderGateway, /qty_values: qtyValues/);
   assert.match(orderGateway, /image,/);
-  assert.match(orderGateway, /source: "homscard_live_api"/);
   assert.match(orderGateway, /mode: "live_read_only_supplier_cost_catalog"/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
@@ -423,8 +421,28 @@ test("Live HomsCard catalog includes fixed game packages and flags unapproved pr
 });
 
  
+test("Apps, PUBG and Free Fire storefronts render from the live API catalog instead of manual product rows", () => {
+  assert.match(instantAppsUi, /\["pubgStore","PUBG Mobile"\]/);
+  assert.match(instantAppsUi, /\["freeFireStore","Free Fire"\]/);
+  assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
+  assert.match(instantAppsUi, /action:"homscard_variable_catalog"/);
+  assert.match(instantAppsUi, /categoryBySection=\{pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"\}/);
+  assert.match(instantAppsUi, /if\(category==="PUBG Mobile"\)return isPubg&&!isFreeFire/);
+  assert.match(instantAppsUi, /if\(category==="Free Fire"\)return isFreeFire/);
+  assert.match(instantAppsUi, /if\(category==="تطبيقات"\)return isApp&&!isGame&&!isJawaker/);
+  assert.match(indexHtml, /window\.loadBaranInstantApps\(true\)/);
+  assert.doesNotMatch(indexHtml, /if\(id==="pubgStore"\)loadBaranGameCatalog/);
+  assert.doesNotMatch(indexHtml, /if\(id==="freeFireStore"\)loadBaranGameCatalog/);
+  assert.match(orderGateway, /namedGame = \/pubg\|ببجي\|ببجى\|free\\\\s\*fire\|freefire\|فري\\\\s\*فاير\|فريفاير\/i/);
+  assert.match(orderGateway, /can_purchase: false/);
+  assert.match(orderGateway, /can_create_order: false/);
+  assert.match(orderGateway, /charged: false/);
+  assert.match(orderGateway, /order_created: false/);
+  assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('if ((body?.action === "homscard_app_catalog"'),orderGateway.indexOf('if ((body?.action === "homscard_app_quote"')), /provider: "HomsCard"|source: "HomsCard live reseller API"/);
+});
+
 test("Live HomsCard catalog includes all audited game and app source categories", () => {
-  for (const category of ["mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
+  for (const category of ["pubg", "pubg mobile", "ببجي", "free fire", "freefire", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "ببجي تركية", "ببجي عرض 🔥", "بلياردو", "ديلتا delta force", "روبلكس", "فري فاير", "لودو كلوب", "يلا لودو", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip"]) {
     assert.ok(orderGateway.includes(category), "missing HomsCard source category: " + category);
   }
   assert.match(orderGateway, /source_category: rawCategory/);
