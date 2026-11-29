@@ -4827,8 +4827,6 @@ function showSection(id,button,options){
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
-  if(id==="pubgStore")loadBaranGameCatalog("PUBG");
-  if(id==="freeFireStore")loadBaranGameCatalog("FREEFIRE");
   if(["yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore"].includes(id))loadBaranExtraGameCatalog(id);
   if(id==="chatgptStore")loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖");
   if(id==="vpnStore")loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️");
@@ -4878,8 +4876,10 @@ async function refreshCurrentSection(){
       case "jawakerStore":
         baranStoreSearchProducts=null;baranStoreSearchLoad=null;
         break;
-      case "pubgStore": await loadBaranGameCatalog("PUBG"); break;
-      case "freeFireStore": await loadBaranGameCatalog("FREEFIRE"); break;
+      case "pubgStore":
+      case "freeFireStore":
+        if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
+        break;
       case "appsStore":
         if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
         break;
