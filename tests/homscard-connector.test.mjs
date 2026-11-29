@@ -9,6 +9,7 @@ const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf
 const intelligenceUi = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const catalogSyncWorker = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const auditMigration = await readFile(new URL("../supabase/migrations/20261126100000_add_homscard_audit_storage.sql", import.meta.url), "utf8");
+const supplierMonitorMigration = await readFile(new URL("../supabase/migrations/20261129145837_homscard_admin_monitor_snapshot_20261129.sql", import.meta.url), "utf8");
 const variableOrderMigration = await readFile(new URL("../supabase/migrations/20261127000100_homscard_variable_order_lifecycle.sql", import.meta.url), "utf8");
 const orderGateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const instantAppsUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
@@ -20,11 +21,23 @@ test("HomsCard connector is admin-authenticated and keeps credentials server-sid
   assert.doesNotMatch(source, /YOUR_API_TOKEN|hc_x{4,}/i);
 });
 
-test("HomsCard connector supports read-only profile and products only", () => {
+test("HomsCard connector keeps admin-only account and cached catalog monitors read-only", () => {
   assert.match(source, /action === "profile"/);
   assert.match(source, /action === "products"/);
+  assert.match(source, /action === "supplier_monitor"/);
+  assert.match(source, /action === "catalog_snapshot"/);
   assert.match(source, /Order creation is intentionally disabled/);
   assert.doesNotMatch(source, /\/order\.php/);
+});
+
+test("HomsCard account history RPC is restricted to service_role and returns bounded private history", () => {
+  assert.match(source, /baran_homscard_admin_monitor_snapshot/);
+  assert.match(supplierMonitorMigration, /security definer/i);
+  assert.match(supplierMonitorMigration, /auth\.role\(\).*service_role/s);
+  assert.match(supplierMonitorMigration, /limit 10/i);
+  assert.match(supplierMonitorMigration, /limit 30/i);
+  assert.match(supplierMonitorMigration, /revoke all on function .* from public, anon, authenticated/i);
+  assert.match(supplierMonitorMigration, /grant execute on function .* to service_role/i);
 });
 
 test("HomsCard connector supports the documented optional HMAC request signature", () => {
@@ -209,8 +222,15 @@ test("HomsCard intelligence workspace keeps the bounded safe workflow and search
   assert.match(intelligenceUi, /products_id:ids/);
   assert.match(intelligenceUi, /action:"get_latest_audit"/);
   assert.match(intelligenceUi, /action:"save_audit_batch"/);
-  assert.match(intelligenceUi, /const ids=\["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"\]/);
-  assert.match(intelligenceUi, /targets=working\.filter\(r=>r\.page_status!=="success"\)/);
+  assert.match(intelligenceUi, /const AGREED_PRODUCT_IDS=Object\.freeze\(\["78","79","80","81","82","83","92","93","94","95","96","483","865","89","90","91","649"\]\)/);
+  assert.match(intelligenceUi, /const ids=AGREED_PRODUCT_IDS/);
+  assert.match(intelligenceUi, /const targets=working;/);
+  assert.match(intelligenceUi, /hciCatalogControls/);
+  assert.match(intelligenceUi, /action:"catalog_snapshot"/);
+  assert.match(intelligenceUi, /الكتالوج الكامل · 17/);
+  assert.match(intelligenceUi, /action:"supplier_monitor"/);
+  assert.match(intelligenceUi, /سجل آخر 10 قراءات للرصيد/);
+  assert.match(intelligenceUi, /حالات الربط والتنفيذ/);
   assert.match(intelligenceUi, /معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد/);
 });
 
