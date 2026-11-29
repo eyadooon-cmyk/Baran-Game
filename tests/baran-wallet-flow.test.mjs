@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const walletMigration = await readFile(new URL("../supabase/migrations/20261130000100_restore_homscard_wallet_catalog.sql", import.meta.url), "utf8");
 const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
 const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/section>/)?.[0] ?? "";
 const walletGateway = gateway.match(/if \(\(body\?\.action === "homscard_app_catalog"[\s\S]*?wallet_products: walletProducts,[\s\S]*?\n      \}\);/)?.[0] ?? "";
@@ -80,4 +81,20 @@ test("wallet details cannot proceed without a valid live API product", () => {
   assert.match(walletFlow, /next\.disabled=!current\.available/);
   assert.match(walletFlow, /if\(step===2&&!current\.available\)step=1/);
   assert.match(walletFlow, /الخدمة غير متاحة حالياً/);
+});
+
+test("wallet catalog restores the three approved products and preferred supplier mappings", () => {
+  for (const code of ["HOMSCARD_WALLET_USDT_BEP20","HOMSCARD_WALLET_WHISH_MONEY","HOMSCARD_WALLET_SHAM_CASH"]) {
+    assert.ok(walletMigration.includes(code));
+  }
+  for (const sku of ["1217","1218","1219"]) assert.ok(walletMigration.includes("'"+sku+"'"));
+  assert.match(walletMigration, /products_category_check[\s\S]*'wallet'/);
+  assert.match(walletMigration, /category\s*=\s*'wallet'/);
+  assert.match(walletMigration, /markup_percent\s*=\s*5\.000/);
+  assert.match(walletMigration, /is_preferred\s*=\s*true/);
+  assert.match(walletMigration, /catalog_visible\s*=\s*false/);
+  assert.match(walletMigration, /raise exception/);
+  assert.match(gateway, /wallet_products: walletProducts/);
+  assert.match(gateway, /can_purchase: false/);
+  assert.match(gateway, /can_create_order: false/);
 });
