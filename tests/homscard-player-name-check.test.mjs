@@ -40,17 +40,11 @@ test("Jawaker variable tokens stay inside the Jawaker store and retain precise u
   assert.match(variable, /لا توجد منتجات متاحة حالياً ضمن هذا القسم/);
 });
 
-test("Extra game cards render verified read-only HomsCard prices", async () => {
+test("legacy non-approved game catalog is removed from customer storefront", async () => {
   const products = await readFile(new URL("../products.js", import.meta.url), "utf8");
-  for (const key of ["yalla-ludo","ludo-club","billiards","whiteout","mobile-legends"]) {
-    assert.ok(products.includes('key:"'+key+'"'));
-  }
-  assert.ok(products.includes('.eq("catalog_visible",true)'));
-  assert.ok(products.includes("async function loadBaranExtraGameCatalog(sectionId)"));
-  assert.ok(products.includes("baranSortExtraPackages"));
-  assert.ok(products.includes("button.disabled=true"));
-  assert.ok(products.includes("غير جاهز للطلب أو الشحن"));
-  assert.ok(!products.includes('card.querySelector(".baran-game-coming")'));
+  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\\(/);
+  assert.doesNotMatch(products, /BARAN_EXTRA_GAME_STORES|loadBaranExtraGameCatalog|yalla-ludo|ludo-club|billiards|whiteout|mobile-legends/);
+  assert.doesNotMatch(products, /باقة ثابتة من كتالوج حمص كارد|الأسعار من كتالوج حمص كارد/);
 });
 
 test("Jawaker variable orders remain blocked server-side while tokens stay in the read-only live catalog", async () => {
