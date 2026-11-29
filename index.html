@@ -8111,7 +8111,21 @@ async function loadBaranGameCatalog(game){
     const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
     const packages=data.fixed_products
       .filter(p=>pattern.test(String(p.product_code||""))&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)
-      .sort((a,b)=>(Number(a.sort_order)||0)-(Number(b.sort_order)||0));
+      .sort((a,b)=>{
+        // ترتيب الباقات حسب كمية UC/الجواهر الفعلية، وليس sort_order القديم.
+        const amountOf=product=>{
+          const code=String(product.product_code||"");
+          const name=String(product.name||"");
+          const match=isPubg
+            ? code.match(/_(\\d+)_UC$/i)
+            : code.match(/^FREEFIRE_LIVE_(\\d+)$/i)||name.match(/[0-9][0-9,]*/);
+          return match?Number(String(match[1]||match[0]).replace(/,/g,"")):Number.POSITIVE_INFINITY;
+        };
+        const difference=amountOf(a)-amountOf(b);
+        return Number.isFinite(difference)&&difference!==0
+          ? difference
+          : (Number(a.sort_order)||0)-(Number(b.sort_order)||0);
+      });
     container.replaceChildren(heading);
     if(!packages.length){
       const empty=document.createElement("p");empty.className="small";
