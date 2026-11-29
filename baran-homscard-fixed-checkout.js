@@ -5,6 +5,7 @@
  const $=s=>document.querySelector(s),el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
  let catalog=null,loading=null,selected=null;
  const money=(n,d=2)=>Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+  const clean=value=>String(value??"").replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME");
  async function invoke(body){
   const client=window.baranSupabaseClient||window.sb;
   if(!client?.functions)throw Error("جلسة المتجر غير جاهزة. حدّث الصفحة وسجّل الدخول.");
@@ -14,7 +15,7 @@
  }
  async function load(){
   if(catalog)return catalog;if(loading)return loading;
-  loading=invoke({action:"homscard_fixed_catalog"}).then(d=>catalog=Array.isArray(d.products)?d.products:[]).finally(()=>loading=null);
+  loading=invoke({action:"homscard_fixed_catalog"}).then(d=>catalog=Array.isArray(d.products)?d.products.map(p=>({...p,name:clean(p.name),description:clean(p.description)})):[]).finally(()=>loading=null);
   return loading;
  }
  function close(){document.getElementById("baranFixedCheckout")?.remove();document.body.classList.remove("baran-fixed-modal-open");}
@@ -24,8 +25,8 @@
   const panel=el("div","baran-fixed-panel");
   const top=el("div","baran-fixed-top");top.append(el("strong","","BARAN GAME · المنتجات الثابتة"));
   const x=el("button","baran-fixed-close","×");x.type="button";x.addEventListener("click",close);top.append(x);
-  const title=el("h2","",product.name||product.product_code);
-  const desc=el("p","",product.description||"منتج ثابت من BARAN GAME.");
+  const title=el("h2","",clean(product.name||product.product_code));
+  const desc=el("p","",clean(product.description||"منتج من BARAN GAME."));
   const price=el("div","baran-fixed-price",money(product.sale_usd)+" $  ·  "+money(product.sale_syp)+" ل.س جديدة");
   const form=el("div","baran-fixed-form");
   const label=el("label","","Player ID");const player=document.createElement("input");player.type="text";player.maxLength=100;player.autocomplete="off";player.placeholder="أدخل Player ID";player.dir="ltr";
@@ -41,7 +42,7 @@
     const d=await invoke({action:"homscard_fixed_quote",product_code:product.product_code,player_id:id,payment_currency:currency.value});
     if(d.can_create_order!==false||d.can_purchase!==false||d.charged!==false||d.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
     const q=d.quote||{};result.textContent="السعر المؤكد: "+money(currency.value==="USD"?q.sale_usd:q.sale_syp)+(currency.value==="USD"?" $":" ل.س جديدة")+" · Player ID: "+(q.player_id_masked||"مخفي")+" · لا يوجد إنشاء طلب أو خصم.";
-   }catch(e){result.textContent=String(e.message||"تعذر مراجعة السعر.").replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME")}
+   }catch(e){result.textContent=clean(e.message||"تعذر مراجعة السعر.")}
    finally{quoteButton.disabled=false}
   });
   form.append(label,player,currencyLabel,currency,quoteButton,purchase,result);
@@ -65,7 +66,7 @@
    const products=await load();const product=products.find(p=>(code&&p.product_code===code)||(productId&&String(p.product_id)===String(productId)));
    if(!product)throw Error("هذا المنتج غير متاح حالياً ضمن كتالوج BARAN GAME.");
    open(product);
-  }catch(e){alert(String(e.message||"تعذر فتح المنتج الثابت.").replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"))}
+  }catch(e){alert(clean(e.message||"تعذر فتح المنتج الثابت."))}
  },true);
  const style=el("style");style.id="baran-fixed-checkout-style";style.textContent=`
  .baran-fixed-overlay{position:fixed;inset:0;z-index:2147483600;background:#09070fdd;display:grid;place-items:center;padding:14px;overflow:auto}
