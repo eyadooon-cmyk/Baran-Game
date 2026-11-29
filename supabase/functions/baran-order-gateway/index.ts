@@ -573,6 +573,8 @@ Deno.serve(async (req: Request) => {
         });
         return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
+      const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
+        .map((item: any) => [String(item?.id ?? "").trim(), item]));
 
       const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
         .select("product_id,product_name,product_data,page_data,page_status,updated_at")
