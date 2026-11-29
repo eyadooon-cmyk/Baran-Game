@@ -244,7 +244,8 @@ test("HomsCard app checkout displays a server quote without creating an order or
 });
 
 test("Wallet storefront renders only the live API catalog and never mounts the manual wallet cards", () => {
-  assert.match(instantAppsUi, /\["automaticGames","ألعاب"\]/);
+  assert.match(instantAppsUi, /\["pubgStore","PUBG Mobile"\]/);
+  assert.match(instantAppsUi, /\["freeFireStore","Free Fire"\]/);
   assert.match(instantAppsUi, /\["appsStore","تطبيقات"\]/);
   assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
   assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
