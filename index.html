@@ -8112,22 +8112,32 @@ async function loadBaranGameCatalog(game){
     const packages=data.fixed_products
       .filter(p=>pattern.test(String(p.product_code||""))&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)
       .sort((a,b)=>{
-        // ترتيب الباقات حسب كمية UC/الجواهر الفعلية، وليس sort_order القديم.
-        const amountOf=product=>{
-          const code=String(product.product_code||"");
+        if(isPubg){
+          const amountOf=product=>{
+            const match=String(product.product_code||"").match(/_(\d+)_UC$/i);
+            const amount=match?Number(match[1]):NaN;
+            return Number.isFinite(amount)&&amount>0?amount:Number(product.sort_order)||Number.POSITIVE_INFINITY;
+          };
+          return amountOf(a)-amountOf(b);
+        }
+        // Free Fire contains jewel packs, level-up packs and memberships.
+        // Sort jewel packs first by their actual jewel amount; never mistake
+        // a level number or supplier SKU for a jewel quantity.
+        const jewelAmountOf=product=>{
           const name=String(product.name||"");
-          // PUBG quantity is encoded in its product code; Free Fire code contains
-          // the supplier SKU, so read the jewel amount from the displayed product name first.
-          const match=isPubg
-            ? code.match(/_(\d+)_UC$/i)
-            : name.match(/[0-9][0-9,]*/);
-          const amount=match?Number(String(match[1]||match[0]).replace(/,/g,"")):NaN;
-          return Number.isFinite(amount)&&amount>0?amount:Number(product.sort_order)||Number.POSITIVE_INFINITY;
+          if(!/(?:jewel|diamond|جوهرة|جواهر|دايموند)/i.test(name))return null;
+          const match=name.match(/[0-9][0-9,]*/);
+          if(!match)return null;
+          const amount=Number(match[0].replace(/,/g,""));
+          return Number.isFinite(amount)&&amount>0?amount:null;
         };
-        const difference=amountOf(a)-amountOf(b);
-        return Number.isFinite(difference)&&difference!==0
-          ? difference
-          : (Number(a.sort_order)||0)-(Number(b.sort_order)||0);
+        const aJewel=jewelAmountOf(a),bJewel=jewelAmountOf(b);
+        if(aJewel!==null&&bJewel!==null)return aJewel-bJewel;
+        if(aJewel!==null)return -1;
+        if(bJewel!==null)return 1;
+        const priceDifference=Number(a.price_usd)-Number(b.price_usd);
+        if(Number.isFinite(priceDifference)&&priceDifference!==0)return priceDifference;
+        return String(a.product_code||"").localeCompare(String(b.product_code||""),undefined,{numeric:true});
       });
     container.replaceChildren(heading);
     if(!packages.length){
