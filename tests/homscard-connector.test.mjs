@@ -420,12 +420,12 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
   assert.match(instantAppsUi, /باقات وخدمات سيريتل/);
   assert.match(instantAppsUi, /باقات وخدمات MTN/);
   assert.match(instantAppsUi, /baran-telecom-network-back/);
-  assert.match(instantAppsUi, /جميع الباقات معروضة للمعاينة فقط، وحالة الشحن: غير متاح حالياً/);
+  assert.match(instantAppsUi, /جميع الباقات معروضة للمعاينة فقط؛ الشراء والشحن متوقفان حالياً/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(network.key,true\)/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(p.network\)/);
-  assert.match(instantAppsUi, /baran-telecom-status is-unavailable/);
+  assert.match(instantAppsUi, /baran-telecom-status is-preview/);
   assert.match(instantAppsCss, /\.baran-telecom-brand-art/);
-  assert.match(instantAppsCss, /\.baran-telecom-status\.is-unavailable/);
+  assert.match(instantAppsCss, /\.baran-telecom-status\.is-preview/);
   assert.match(instantAppsUi, /referrerPolicy="no-referrer"/);
   assert.match(instantAppsCss, /\.baran-telecom-network-choices/);
   assert.match(instantAppsCss, /\.baran-telecom-network-card/);
@@ -502,7 +502,7 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
   assert.match(instantAppsUi, /v9_apps_separated_telecom_live_syp/);
-  assert.match(indexHtml, /20261130-apps-telecom-live-scope-v15/);
+  assert.match(indexHtml, /20261130-apps-telecom-live-scope-v16/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
@@ -572,7 +572,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261130-apps-telecom-live-scope-v15/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261130-apps-telecom-live-scope-v16/);
 });
 
 
