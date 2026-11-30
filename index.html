@@ -2300,6 +2300,24 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 @media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-home-discover-card{min-height:160px}}
 @media(prefers-reduced-motion:reduce){.baran-home-discover-card{transition:none}}
 </style>
+
+<style id="baran-login-polish-v3-20261130">
+/* Login-only refinements: preserve auth IDs, handlers, providers and security flow. */
+#authScreen .auth-card{position:relative}
+#authScreen .auth-benefits{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;margin:-7px 0 20px;padding:10px 12px;border:1px solid rgba(177,139,201,.18);border-radius:13px;background:rgba(9,6,14,.34);color:#cbb8da;font-size:10px;font-weight:800}
+#authScreen .auth-benefits i{width:3px;height:3px;border-radius:50%;background:#a879c9;box-shadow:0 0 8px #c79be8}
+#authScreen .baran-login-password-wrap{position:relative;display:flex;align-items:center;width:100%;margin:13px 0}
+#authScreen .baran-login-password-wrap #password{flex:1 1 auto;width:100%;min-width:0;margin:0!important;padding-left:82px!important}
+#authScreen .baran-password-toggle{position:absolute;left:9px;top:50%;transform:translateY(-50%);min-width:61px;min-height:34px;padding:6px 9px;border:1px solid #59436d;border-radius:9px;background:#24182f;color:#d9bce9;font-size:11px;font-weight:800}
+#authScreen .baran-password-toggle:focus-visible{outline:2px solid #d5b5ed;outline-offset:2px}
+#authScreen #email{direction:ltr;text-align:left}
+#authScreen #message[role],#authScreen #message{overflow-wrap:anywhere}
+#authScreen #loginButton:not(:disabled):hover{filter:brightness(1.06);box-shadow:0 14px 32px rgba(141,82,184,.38),inset 0 1px rgba(255,255,255,.6)!important}
+#authScreen button:disabled{cursor:wait;filter:saturate(.7)}
+@media(max-width:520px){#authScreen .auth-benefits{gap:7px;padding:9px 7px;font-size:9px}#authScreen .baran-password-toggle{left:8px}}
+@media(prefers-reduced-motion:reduce){#authScreen .baran-password-toggle{transition:none!important}}
+</style>
+
 </head>
 <body>
 
@@ -2318,7 +2336,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <p class="small" style="text-align:center">عالم BARAN GAME بانتظارك — سجّل دخولك وتابع ألعابك وخدماتك بكل سهولة.</p>
     <div class="auth-benefits" aria-label="مزايا Baran Game"><span>⚡ شحن أسرع</span><i></i><span>🎮 عالمك الرقمي</span><i></i><span>🛡️ تجربة موثوقة</span></div>
     <input id="email" type="email" placeholder="أدخل بريدك الإلكتروني" autocomplete="email">
-    <input id="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password">
+    <div class="baran-login-password-wrap"><input id="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"><button id="toggleLoginPassword" class="baran-password-toggle" type="button" onclick="toggleLoginPasswordVisibility()" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button></div>
     <button id="loginButton" class="full" onclick="signIn()">دخول إلى حسابي</button>
     <button id="googleLoginButton" class="full secondary" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
     <button id="signupButton" class="full secondary" onclick="openSignupScreen()">إنشاء حسابك</button>
@@ -5306,6 +5324,18 @@ async function reportFailedLogin(email){
     });
   }catch(error){console.warn("تعذر إرسال إشارة محاولة الدخول الفاشلة.");}
 }
+function toggleLoginPasswordVisibility(){
+  const field=document.getElementById("password");
+  const button=document.getElementById("toggleLoginPassword");
+  if(!field||!button)return;
+  const reveal=field.type==="password";
+  field.type=reveal?"text":"password";
+  button.textContent=reveal?"إخفاء":"إظهار";
+  button.setAttribute("aria-label",reveal?"إخفاء كلمة المرور":"إظهار كلمة المرور");
+  button.setAttribute("aria-pressed",String(reveal));
+  field.focus({preventScroll:true});
+}
+
 async function signIn(){
   const email=document.getElementById("email").value.trim();
   const password=document.getElementById("password").value;
