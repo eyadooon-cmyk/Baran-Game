@@ -120,7 +120,7 @@ test("HomsCard direct order.php adapter is implemented for fixed packages and Ja
   assert.match(gateway, /live\.product_type!=="quantity"/);
   assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /live\.available!==true/);
-  const gate = gateway.indexOf('if (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")');
+  const gate = gateway.indexOf('if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&');
   const variableHandler = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', gate + 1);
   const fixedHandler = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', gate + 1);
   assert.ok(gate >= 0 && variableHandler > gate && fixedHandler > gate);
