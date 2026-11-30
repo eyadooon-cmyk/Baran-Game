@@ -66,3 +66,12 @@ test("native lock screen is biometric-first with a password fallback", () => {
 test("native PIN entry validates six to twelve digits", () => {
   assert.ok(source.includes('if(!/^\\d{6,12}$/.test(pin))'));
 });
+
+test("PIN and password are grouped behind a clear alternative sign-in action", () => {
+  assert.match(source, /baranLockAlternativesToggle/);
+  assert.match(source, /طريقة أخرى؟ استخدم PIN أو كلمة المرور/);
+  assert.match(source, /id="baranLockAlternatives" hidden/);
+  assert.match(source, /إخفاء طرق الدخول الأخرى/);
+  assert.match(source, /فتح باستخدام PIN/);
+  assert.match(source, /الدخول بكلمة المرور/);
+});
