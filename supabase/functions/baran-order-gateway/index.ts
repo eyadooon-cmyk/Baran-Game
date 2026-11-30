@@ -756,7 +756,7 @@ Deno.serve(async (req: Request) => {
           ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
         if (!Number.isFinite(liveCost) || liveCost <= 0 ||
             !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
-        const productMarkup = Number(marginBySku.get(sku) ?? markup);
+        const productMarkup = Number(marginBySku.get(sku)?.markup ?? markup);
         if (!Number.isFinite(productMarkup) || productMarkup < 0) continue;
         const saleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
