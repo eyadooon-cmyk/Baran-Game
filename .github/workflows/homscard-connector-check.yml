@@ -5,6 +5,11 @@ on:
     paths:
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
+      - "supabase/functions/baran-purchase-controls/**"
+      - "supabase/migrations/20261201000100_independent_purchase_controls.sql"
+      - "supabase/migrations/20261201000200_prepare_freefire_fixed_products.sql"
+      - "baran-purchase-controls.js"
+      - "tests/purchase-controls.test.mjs"
       - "baran-homscard-instant-apps.js"
       - "baran-homscard-instant-apps.css"
       - "supabase/migrations/*homscard*"
@@ -73,6 +78,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run independent purchase control tests
+        run: node --test tests/purchase-controls.test.mjs
       - name: Run HomsCard safety and analysis tests
         run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs
       - name: Run fixed and variable checkout contract tests
@@ -92,6 +99,7 @@ jobs:
         run: |
           deno check supabase/functions/baran-homscard-connector/index.ts
           deno check supabase/functions/baran-order-gateway/index.ts
+          deno check supabase/functions/baran-purchase-controls/index.ts
       - name: Check admin and intelligence JavaScript syntax
         run: |
           node --check admin-operations.js
@@ -101,3 +109,4 @@ jobs:
           node --check baran-homscard-instant-apps-20261127-v3.js
           node --check baran-homscard-fixed-checkout.js
           node --check baran-homscard-player-name-check.js
+          node --check baran-purchase-controls.js
