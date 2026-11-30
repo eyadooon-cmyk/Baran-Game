@@ -776,14 +776,9 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
-          ...(hasSupplierCost && (productType === "package" || hasQuantityLimits) ? (() => {
-            const calculatedPackageUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(2));
-            const saleUnitUsd = productType === "package"
-              ? Math.max(calculatedPackageUsd, Number.isFinite(salePriceFloorUsd) ? salePriceFloorUsd : 0)
-              : Number((cost * (1 + itemMarkup / 100)).toFixed(8));
-            const saleUnitSyp = productType === "package"
-              ? Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2))
-              : Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+          ...(hasSupplierCost && hasQuantityLimits ? (() => {
+            const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
+            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
