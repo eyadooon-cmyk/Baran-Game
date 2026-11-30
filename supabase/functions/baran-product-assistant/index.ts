@@ -80,44 +80,51 @@ function parseStructured(part: string): { product_code: string; name: string; ca
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
+  const reply = (body: unknown, status = 200) => json(body, status, origin);
   if (req.method === "OPTIONS") {
     if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
     return new Response("ok", { headers: corsHeaders(origin) });
   }
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
-  if (req.method !== "POST") return respond({ error: "Method not allowed" }, 405, origin);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return reply({ error: "Origin not allowed" }, 403);
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? readKeyObject("SUPABASE_PUBLISHABLE_KEYS");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     const secretKey = readKeyObject("SUPABASE_SECRET_KEYS");
-    if (!url || !anonKey || !serviceKey) return respond({ error: "Server configuration is incomplete" }, 500);
+    if (!url || !anonKey || !serviceKey) return reply({ error: "Server configuration is incomplete" }, 500);
 
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    if (!token) return respond({ error: "Authentication required" }, 401);
+    if (!token) return reply({ error: "Authentication required" }, 401);
     const userClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await userClient.auth.getUser(token);
     const user = authData?.user;
-    if (authError || !user) return respond({ error: "Invalid session" }, 401);
+    if (authError || !user) return reply({ error: "Invalid session" }, 401);
 
     const admin = createClient(url, secretKey ?? serviceKey, {
       global: { headers: { Authorization: "Bearer " + serviceKey } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: isAdmin, error: adminError } = await admin.rpc("admin_is_user", { p_user_id: user.id });
-    if (adminError) return respond({ error: "تعذر التحقق من صلاحية المدير." }, 500);
-    if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
+    if (adminError) return reply({ error: "تعذر التحقق من صلاحية المدير." }, 500);
+    if (isAdmin !== true) return reply({ error: "Administrator access required" }, 403);
 
     let body: { command?: string };
-    try { body = await req.respond(); } catch { return respond({ error: "Invalid JSON" }, 400); }
+    try {
+      const parsed: unknown = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return reply({ error: "Invalid JSON" }, 400);
+      }
+      body = parsed as { command?: string };
+    } catch { return reply({ error: "Invalid JSON" }, 400); }
     const command = typeof body.command === "string" ? body.command.trim().slice(0, 500) : "";
-    if (command.length < 3) return respond({ error: "اكتب وصف المنتجات التي تريد إضافتها." }, 400);
+    if (command.length < 3) return reply({ error: "اكتب وصف المنتجات التي تريد إضافتها." }, 400);
 
     const { data: existingRows, error: existingError } = await admin.from("products")
       .select("product_code,name,sort_order").limit(1000);
-    if (existingError) return respond({ error: "تعذر قراءة كتالوج المنتجات للتحقق من التكرار." }, 502);
+    if (existingError) return reply({ error: "تعذر قراءة كتالوج المنتجات للتحقق من التكرار." }, 502);
     const existingCodes = new Set((existingRows ?? []).map((p: any) => String(p.product_code || "").toUpperCase()));
     const existingNames = new Set((existingRows ?? []).map((p: any) => normalize(String(p.name || ""))));
     const maxSort = Math.max(99, ...(existingRows ?? []).map((p: any) => Number(p.sort_order) || 0));
@@ -165,11 +172,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!candidates.length) {
-      return respond({
+      return reply({
         error: "ما قدرت أحدد منتجات مؤكدة من النص. اكتب كل منتج بسطر، أو استخدم الصيغة: CODE | اسم المنتج | game/ai/vpn/gift_card/app | وصف اختياري. لم يتم حفظ أي شيء."
       }, 422);
     }
-    if (candidates.length > 30) return respond({ error: "الحد الأقصى 30 منتجاً في المعاينة الواحدة." }, 400);
+    if (candidates.length > 30) return reply({ error: "الحد الأقصى 30 منتجاً في المعاينة الواحدة." }, 400);
 
     const seenNames = new Set<string>();
     const products: any[] = [];
@@ -189,7 +196,7 @@ Deno.serve(async (req: Request) => {
       let suffix = 2;
       while (existingCodes.has(code) || products.some((p) => p.product_code === code)) code = baseCode + "_" + suffix++;
       if (!/^[A-Z0-9][A-Z0-9_-]{1,59}$/.test(code)) {
-        return respond({ error: "تعذر إنشاء رمز صالح لأحد المنتجات. أعد كتابة اسم المنتج أو أدخل رمزاً واضحاً." }, 422);
+        return reply({ error: "تعذر إنشاء رمز صالح لأحد المنتجات. أعد كتابة اسم المنتج أو أدخل رمزاً واضحاً." }, 422);
       }
       products.push({
         product_code: code, category, name,
@@ -199,7 +206,7 @@ Deno.serve(async (req: Request) => {
       });
       existingCodes.add(code);
     }
-    if (!products.length) return respond({ error: "كل المنتجات المقترحة موجودة مسبقاً أو مكررة؛ لم أجهز إضافة جديدة.", skipped_duplicates: skippedDuplicates }, 409);
+    if (!products.length) return reply({ error: "كل المنتجات المقترحة موجودة مسبقاً أو مكررة؛ لم أجهز إضافة جديدة.", skipped_duplicates: skippedDuplicates }, 409);
 
     const { error: usageError } = await admin.from("ai_usage_events").insert({
       function_name: "baran-product-assistant", feature: "product_catalog_assistant",
@@ -209,9 +216,9 @@ Deno.serve(async (req: Request) => {
     });
     if (usageError) console.error("baran-product-assistant: internal usage log failed", usageError.message);
 
-    return respond({ products, count: products.length, skipped_duplicates: skippedDuplicates, prices: "empty", engine: "internal-rules-v1" });
+    return reply({ products, count: products.length, skipped_duplicates: skippedDuplicates, prices: "empty", engine: "internal-rules-v1" });
   } catch (error) {
     console.error("baran-product-assistant: unhandled error", error instanceof Error ? error.message : "unknown");
-    return respond({ error: "حدث خطأ داخلي أثناء تجهيز معاينة المنتجات." }, 500);
+    return reply({ error: "حدث خطأ داخلي أثناء تجهيز معاينة المنتجات." }, 500);
   }
 });
