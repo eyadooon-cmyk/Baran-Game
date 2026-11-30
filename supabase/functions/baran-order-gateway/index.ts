@@ -900,14 +900,60 @@ Deno.serve(async (req: Request) => {
         item.price_verified_live = true;
       }
 
+      // Wallet products are mapped from this same live API response.
+      const approvedWallets = new Map([
+        ["HOMSCARD_WALLET_USDT_BEP20", "usdt"],
+        ["HOMSCARD_WALLET_WHISH_MONEY", "whish"],
+        ["HOMSCARD_WALLET_SHAM_CASH", "sham"],
+      ]);
+      const { data: walletRows, error: walletRowsError } = await admin.from("products")
+        .select("id,product_code,name,markup_percent")
+        .eq("is_active", true).in("product_code", [...approvedWallets.keys()]);
+      if (walletRowsError) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
+      const walletIds = (walletRows ?? []).map((row: any) => row.id);
+      const walletMappingResult = walletIds.length
+        ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred")
+            .eq("supplier_id", variableSupplier.id).eq("is_preferred", true).in("product_id", walletIds)
+        : { data: [], error: null };
+      if (walletMappingResult.error) return json({ success: false, error: "تعذر التحقق من ربط المحافظ." }, 503);
+      const walletMappingByProduct = new Map((walletMappingResult.data ?? []).map((row: any) => [String(row.product_id), row]));
+      const walletLiveById = new Map<string, any>((liveResponse.payload.data ?? []).map((item: any) => [String(item?.id ?? "").trim(), item]));
+      const walletProducts = [];
+      for (const product of walletRows ?? []) {
+        const walletKey = approvedWallets.get(String(product.product_code));
+        const mapping: any = walletMappingByProduct.get(String(product.id));
+        if (!walletKey || !mapping) continue;
+        const sku = String(mapping.supplier_sku ?? "").trim();
+        if (!["1217", "1218", "1219"].includes(sku)) continue;
+        const live = walletLiveById.get(sku);
+        if (!live || live.available !== true || String(live.category ?? "").trim() !== "محافظ" ||
+            String(live.product_type ?? "").toLowerCase() !== "quantity") continue;
+        const cost = Number(live.price);
+        const limits = live.qty_values && typeof live.qty_values === "object" && !Array.isArray(live.qty_values) ? live.qty_values : {};
+        const min = Number(limits.min), max = Number(limits.max);
+        const walletMarkup = Number(product.markup_percent ?? markup);
+        if (!Number.isFinite(cost) || cost <= 0 || !Number.isSafeInteger(min) || !Number.isSafeInteger(max) ||
+            min < 1 || max < min || !Number.isFinite(walletMarkup) || walletMarkup < 0) continue;
+        const params = Array.isArray(live.params) ? live.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 4) : [];
+        const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
+        const saleUnitUsd = Number((cost * (1 + walletMarkup / 100)).toFixed(8));
+        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        walletProducts.push({
+          wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
+          min_quantity: min, max_quantity: max, target_label: targetLabel,
+          sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp,
+          market_rate_new: marketRate / 100, available: true,
+        });
+      }
       return json({
         success: true,
         products: result,
         app_products: appProducts,
+        wallet_products: walletProducts,
         fixed_products: fixedProducts,
         fetched_at: new Date().toISOString(),
         mode: "live_read_only_unified_catalog",
-        scope: "approved_games_plus_live_apps",
+        scope: "games_apps_wallets",
         can_purchase: false,
         can_create_order: false,
         charged: false,
