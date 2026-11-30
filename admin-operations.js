@@ -1365,9 +1365,9 @@ async function homscardInspect8BallPoolPages(){
   }
 }
 async function homscardInspectAgreedProductPages(){
-  const status=document.getElementById("opsHomsAutoAuditStatus");
-  const button=document.getElementById("opsHomsAgreedPageAuditButton");
-  if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){if(status)status.textContent="حمّل كتالوج HomsCard أولاً.";return;}
+  const status=document.getElementById("opsHomsAgreedPageAuditTopStatus")||document.getElementById("opsHomsAutoAuditStatus");
+  const button=document.getElementById("opsHomsAgreedPageAuditTopButton")||document.getElementById("opsHomsAgreedPageAuditButton");
+  if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){if(status)status.textContent="ما تم تحميل الكتالوج بعد. اضغط أولاً «📦 جلب المنتجات من HomsCard» داخل مركز حمص كارد، وانتظر ظهور عدد المنتجات، ثم اضغط زر الفحص مرة ثانية. لم يبدأ فحص الصفحات ولم يتم تنفيذ أي طلب.";return;}
   const byId=new Map(homscardCatalogCache.filter(p=>p&&/^\d{1,10}$/.test(String(p.id??""))).map(p=>[String(p.id),p]));
   const missing=HOMSCARD_AGREED_PRODUCT_IDS.filter(id=>!byId.has(id));
   const products=HOMSCARD_AGREED_PRODUCT_IDS.filter(id=>byId.has(id)).map(id=>byId.get(id));
@@ -1405,6 +1405,7 @@ async function homscardInspectAgreedProductPages(){
     if(status)status.textContent="توقف فحص المنتجات المحددة: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن.";
   }finally{if(button)button.disabled=false;}
 }
+window.homscardInspectAgreedProductPages=homscardInspectAgreedProductPages;
 async function homscardInspectProductPages(){
   const status=document.getElementById("opsHomsAutoAuditStatus");
   const button=document.getElementById("opsHomsPageAuditButton");
