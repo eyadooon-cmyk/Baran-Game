@@ -33,8 +33,10 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
   assert.match(gateway, /const isSupportedCategory = \["ألعاب", "جواكر", "تطبيقات", "محافظ"\]/);
   assert.match(gateway, /category === "جواكر" \? "ألعاب" : publicText\(rawCategory, 80\)/);
   assert.match(gateway, /marginBySku\.get\(id\)/);
-  assert.ok(gateway.includes('sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8))'));
-  assert.ok(gateway.includes('sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8))'));
+  assert.ok(gateway.includes('const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));'));
+  assert.ok(gateway.includes('sale_unit_usd: saleUnitUsd'));
+  assert.ok(gateway.includes('sale_unit_syp: saleUnitSyp'));
+  assert.ok(gateway.includes('const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));'));
 });
 
 test("fixed quote is read-only and cannot create orders or charge wallets", () => {
