@@ -33,7 +33,8 @@
   };
   const setupPanel = () => {
     const host=document.querySelector("#accountSecuritySettings .account-security-content");
-    if(!host || document.getElementById("baranDeviceUnlockSettings")) return;
+    if(!host) return;
+    if(document.getElementById("baranDeviceUnlockSettings")){const cfg=read();message("baranDeviceUnlockStatus",[cfg.pin?"PIN مفعّل":"PIN غير مفعّل",cfg.credential?"بصمة الجهاز مفعّلة":"بصمة الجهاز غير مفعّلة"].join(" · "));return;}
     const panel=document.createElement("div");
     panel.className="account-security-card";
     panel.id="baranDeviceUnlockSettings";
@@ -155,6 +156,7 @@
     }
   };
   const observer=new MutationObserver(renderLock);
+  window.baranDeviceUnlockHasConfigured = userId => { try { const cfg=JSON.parse(localStorage.getItem("baran.deviceUnlock.v1."+userId)||"{}"); return !!(cfg.pin||cfg.credential); } catch (_) { return false; } };
   const start=()=>{
     setupPanel();
     const screen=document.getElementById("lockScreen");
