@@ -3471,6 +3471,13 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
                   <button type="button" class="secondary" id="opsHomsProductsButton" onclick="opsTestHomsCard('products')">📦 جلب المنتجات من HomsCard</button>
                 </div>
                 <div id="opsHomsCardResult" class="ops-list" aria-live="polite">بانتظار اختبار الاتصال.</div>
+                <section id="opsHomsLaunchControls" class="deposit-card" style="margin:12px 0;padding:14px;border:1px solid #8a65b5;border-radius:14px;background:linear-gradient(145deg,rgba(74,42,105,.34),rgba(17,14,25,.96))" aria-live="polite">
+                  <strong>🔐 اعتماد تشغيل HomsCard — Free Fire فقط</strong>
+                  <p class="small" style="margin:7px 0">تجهيز الربط لا يفتح الشراء. اعتماد التشغيل لا يسمح إلا بالباقات الخمس الثابتة بعد فحص اتصال ورصيد حديثين وتدقيق الأسعار والتوفر وPlayer ID.</p>
+                  <div id="opsHomsLaunchStatus" class="ops-muted" style="margin:8px 0">جارٍ تحميل حالة مفاتيح التشغيل...</div>
+                  <div id="opsHomsLaunchActions" class="ops-actions" style="display:grid;gap:8px"></div>
+                  <div id="opsHomsLaunchMessage" class="small" role="status" aria-live="polite" style="margin-top:8px"></div>
+                </section>
                 <div class="homscard-audit-launch" style="margin:12px 0;padding:12px;border:1px solid #80619a;border-radius:12px;background:rgba(65,38,91,.22)">
                   <div class="ops-actions" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
                     <button type="button" class="secondary full" id="opsHomsLiveGamesAuditButton" onclick="homscardRunLiveAgreedGamesAudit()">🎮 فحص الألعاب المتفق عليها مباشرة من HomsCard API</button>
@@ -4208,7 +4215,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script src="./community.js?v=20261117-attachments-gate-1"></script>
 <script src="./communication-center.js?v=20261117-unified-2"></script>
 <script src="./baran-assistant.js?v=20261124-toggle-v2"></script>
-<script src="./admin-operations.js?v=20261201-approved-19-sku-audit-v1"></script>
+<script src="./admin-operations.js?v=20261201-homscard-launch-controls-v2"></script>
 <script src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
 <script src="./homscard-intelligence.js?v=20261129-full-monitor-audit-v2"></script>
 <script src="./admin-assistant.js?v=20261130-admin-routing-v1"></script>
