@@ -21,9 +21,10 @@ test("fixed HomsCard catalog uses live API availability, cost, and Player ID fie
   assert.match(gateway, /live\.available!==true/);
   assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /liveCost/);
-  assert.match(gateway, /MEMBERSHIP\|SUBSCRIPTION\|WEEKLY/);
+  assert.match(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
+  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
   assert.match(gateway, /is_preferred",true/);
-  assert.match(gateway, /JAWAKER_TOKENS/);
+  assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
   assert.match(gateway, /target_label:String\(params\[0\]\)/);
 });
 
