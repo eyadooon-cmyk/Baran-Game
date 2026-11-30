@@ -170,12 +170,13 @@ test("HomsCard page audit summary reports authoritative totals without hiding un
   assert.match(adminUi, /totalFailed.*homscardCatalogCache\.length/);
 });
 
-test("Agreed HomsCard page audit is restricted to the exact 15 approved product IDs", () => {
-  const ids = ["18","3","280","8","910","37","43","1","893","25","49","45","283","282","458"];
+test("Agreed HomsCard page audit is restricted to the exact 19 approved PUBG, Free Fire and Jawaker SKUs", () => {
+  const ids = ["78","79","80","81","82","83","89","90","91","649","1289","1290","95","96","92","93","94","483","484"];
   assert.match(adminUi, /HOMSCARD_AGREED_PRODUCT_IDS=Object\.freeze\(/);
   for (const id of ids) assert.ok(adminUi.includes('"'+id+'"'));
   assert.match(adminUi, /products_id:HOMSCARD_AGREED_PRODUCT_IDS/);
-  assert.match(adminUi, /products\.length!==15/);
+  assert.match(adminUi, /products\.length!==HOMSCARD_AGREED_PRODUCT_IDS\.length/);
+  assert.match(adminUi, /approved-19 SKU page audit/);
   assert.match(adminUi, /opsHomsAgreedPageAuditButton/);
   assert.match(adminUi, /homscardPersistAuditRows\(products,auditRows\)/);
 });

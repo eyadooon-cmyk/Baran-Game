@@ -1310,7 +1310,7 @@ async function homscardMergeSavedSuccessfulPages(){
   }
   return restored;
 }
-const HOMSCARD_AGREED_PRODUCT_IDS=Object.freeze(["18","3","280","8","910","37","43","1","893","25","49","45","283","282","458"]);
+const HOMSCARD_AGREED_PRODUCT_IDS=Object.freeze(["78","79","80","81","82","83","89","90","91","649","1289","1290","95","96","92","93","94","483","484"]);
 async function homscardInspect8BallPoolPages(){
   const status=document.getElementById("opsHomsAutoAuditStatus");
   const button=document.getElementById("opsHoms8BallPoolPageAuditButton");
@@ -1372,11 +1372,11 @@ async function homscardInspectAgreedProductPages(){
   const missing=HOMSCARD_AGREED_PRODUCT_IDS.filter(id=>!byId.has(id));
   const products=HOMSCARD_AGREED_PRODUCT_IDS.filter(id=>byId.has(id)).map(id=>byId.get(id));
   if(missing.length){if(status)status.textContent="توقف الفحص الآمن: لم أجد هذه المعرّفات في الكتالوج الحالي: "+missing.join(", ")+". لم يبدأ أي طلب فحص.";return;}
-  if(products.length!==15){if(status)status.textContent="توقف الفحص: العدد المحدد ليس 15. لم يبدأ أي طلب.";return;}
+  if(products.length!==HOMSCARD_AGREED_PRODUCT_IDS.length){if(status)status.textContent="توقف الفحص: عدد المنتجات لا يطابق قائمة SKU المعتمدة. لم يبدأ أي طلب.";return;}
   if(button)button.disabled=true;
   let inspected=0,failed=0;
   try{
-    if(status)status.textContent="فحص المنتجات الـ15 المتفق عليها فقط…";
+    if(status)status.textContent="فحص باقات PUBG وFree Fire وجواكر المعتمدة (19 SKU) فقط…";
     if(!homscardAuditRunId)homscardAuditRunId=crypto.randomUUID();
     const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"product_pages",products_id:HOMSCARD_AGREED_PRODUCT_IDS}});
     if(error)throw new Error(error.message||"تعذر جلب صفحات المنتجات");
@@ -1398,10 +1398,10 @@ async function homscardInspectAgreedProductPages(){
     }
     const auditRows=products.map(p=>homscardAutoAuditOne(p));
     await homscardPersistAuditRows(products,auditRows);
-    if(status)status.textContent="انتهى فحص المنتجات الـ15 المحددة فقط: نجح استخراج "+inspected+" صفحة، وتعذر استخراج "+failed+". لم يتم فحص أو تعديل بقية الكتالوج، ولم يُنشأ أي طلب أو شحن.";
+    if(status)status.textContent="انتهى فحص منتجات PUBG وFree Fire وجواكر الـ19 المحددة فقط: نجح استخراج "+inspected+" صفحة، وتعذر استخراج "+failed+". لم يتم فحص أو تعديل بقية الكتالوج، ولم يُنشأ أي طلب أو شحن.";
     if(typeof renderHomsCardCatalog==="function")renderHomsCardCatalog();
   }catch(error){
-    console.error("[HomsCard agreed-15 page audit]",error);
+    console.error("[HomsCard approved-19 SKU page audit]",error);
     if(status)status.textContent="توقف فحص المنتجات المحددة: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن.";
   }finally{if(button)button.disabled=false;}
 }
@@ -1620,7 +1620,7 @@ function homscardEnsureAutoAuditUi(){
   button.type="button";
   button.onclick=homscardRunAutomaticAudit;
   let agreedPageButton=document.getElementById("opsHomsAgreedPageAuditButton");
-  if(!agreedPageButton){agreedPageButton=opsNode("button","secondary full","🎯 فحص صفحات المنتجات الـ15 المتفق عليها فقط");agreedPageButton.id="opsHomsAgreedPageAuditButton";panel.appendChild(agreedPageButton);}
+  if(!agreedPageButton){agreedPageButton=opsNode("button","secondary full","🎯 فحص صفحات PUBG وFree Fire وجواكر المعتمدة (19 SKU)");agreedPageButton.id="opsHomsAgreedPageAuditButton";panel.appendChild(agreedPageButton);}
   agreedPageButton.type="button";
   agreedPageButton.onclick=homscardInspectAgreedProductPages;
   agreedPageButton.disabled=!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length;
