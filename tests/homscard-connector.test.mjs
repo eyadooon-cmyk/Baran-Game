@@ -257,6 +257,7 @@ test("Approved game catalog and live apps are isolated; wallet products are not 
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /appProducts=Array\.isArray\(data\.app_products\)/);
   assert.match(instantAppsUi, /:category==="تطبيقات"\?appProducts:products/);
+  assert.match(instantAppsUi, /product\.preview_only===true/);
   assert.doesNotMatch(instantAppsUi, /const BARAN_USD_SYP_RATE=15657/);
 });
 
