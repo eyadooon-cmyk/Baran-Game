@@ -283,7 +283,7 @@
       const wrap=document.createElement("div");wrap.className="baran-lock-pin";
       wrap.innerHTML='<label for="baranDevicePinEntry">رمز PIN الخاص بهذا الجهاز</label><input id="baranDevicePinEntry" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="••••••" aria-label="رمز PIN الخاص بهذا الجهاز"><button id="baranDevicePinSubmit" type="button">فتح باستخدام PIN</button>';
       const input=wrap.querySelector("input"),button=wrap.querySelector("button");
-      const unlock=async()=>{const pin=input.value.trim();if(!/^\\d{6,12}$/.test(pin)){message("lockMessage","أدخل PIN من 6 إلى 12 رقماً.");return;}button.disabled=true;try{const hash=await derivePin(pin,fromB64u(cfg.pin.salt));if(hash!==cfg.pin.hash)throw new Error("رمز PIN غير صحيح.");showApp(currentUser);}catch(e){message("lockMessage",e.message||"تعذر فتح المتجر.");}finally{button.disabled=false;}};
+      const unlock=async()=>{const pin=input.value.trim();if(!/^\d{6,12}$/.test(pin)){message("lockMessage","أدخل PIN من 6 إلى 12 رقماً.");return;}button.disabled=true;try{const hash=await derivePin(pin,fromB64u(cfg.pin.salt));if(hash!==cfg.pin.hash)throw new Error("رمز PIN غير صحيح.");showApp(currentUser);}catch(e){message("lockMessage",e.message||"تعذر فتح المتجر.");}finally{button.disabled=false;}};
       button.addEventListener("click",unlock);input.addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
       pinArea.appendChild(wrap);
     }
