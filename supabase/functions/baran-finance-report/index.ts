@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set(["https://eyadooon-cmyk.github.io", "https://baran-game.pages.dev"]);
 const MAX_ROWS = 1000;
+// New financial cycle starts at midnight Syria time on 2026-11-30.
+const REPORT_START = "2026-11-30T00:00:00+03:00";
 const headersFor = (origin = "") => {
   const h: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -72,11 +74,11 @@ Deno.serve(async (req: Request) => {
     }
 
     const [ordersQ, manualQ, fulfillmentQ, expensesQ, baroLedgerQ] = await Promise.all([
-      admin.from("orders").select("id,status,created_at,total_price_usd,total_price_syp,payment_currency").order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("leo_manual_orders").select("id,status,payment_status,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("orders").select("id,status,created_at,total_price_usd,total_price_syp,payment_currency").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("leo_manual_orders").select("id,status,payment_status,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
       admin.from("order_fulfillment").select("order_id,supplier_total_cost,supplier_cost_currency,supplier_status,dispatch_state").limit(MAX_ROWS),
-      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("baro_manual_finance_entries").select("entry_type,amount,currency,amount_usd_equivalent,status,created_at").order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("baro_manual_finance_entries").select("entry_type,amount,currency,amount_usd_equivalent,status,created_at").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS)
     ]);
 
     const reads = [
@@ -180,12 +182,16 @@ Deno.serve(async (req: Request) => {
       "تكاليف BARO الناقصة ضمن المكتمل: " + missingBaroCosts,
       "دفتر BARO المالي: " + baroLedger.length + " قيداً | الحالات: " + (Object.keys(baroLedgerByStatus).length ? JSON.stringify(baroLedgerByStatus) : "لا توجد قيود"),
       "",
-      "5) ما ينقص للدقة",
+      "5) نطاق التقرير",
+      "يعرض هذا التقرير العمليات المسجلة ابتداءً من 30-11-2026 الساعة 00:00 بتوقيت سوريا فقط. كل ما قبل بداية الدورة مستبعد من الحسابات.",
+      "لا تُعامل موافقات الإيداع أو الأرصدة الافتتاحية كإيرادات أو مبيعات.",
+      "",
+      "6) ما ينقص للدقة",
       "• تأكيد اكتمال كل السجلات والفترة الزمنية؛ بعض الاستعلامات محدودة بآخر " + MAX_ROWS + " سجل.",
       "• ربط كل طلب مكتمل بتكلفة المورد الفعلية وبعملة التكلفة الصحيحة.",
       "• تسجيل كل المصاريف التشغيلية والرسوم والعمولات والمرتجعات والتعويضات.",
       "• مراجعة قيود البيع اليدوية غير المربوطة بطلب، وعدم جمعها مع الطلبات قبل منع التكرار.",
-      "• مطابقة دفتر BARO منفصلاً مع طلباته وحركاته وعدم دمجه مع الحساب العام.",
+      "• التأكد من تسجيل كل عمليات الدورة الجديدة منذ تاريخ البداية، ومطابقة الطلبات مع تكاليف المورد والدفاتر.",
       "• لا يوجد تحويل بين USD وSYP في هذا التقرير؛ المقارنة والطرح داخل العملة نفسها فقط.",
       "",
       "تنبيه اكتمال: " + (unavailable.length ? "تعذر قراءة: " + unavailable.join("، ") : "كل مصادر القراءة استجابت.")
@@ -194,7 +200,7 @@ Deno.serve(async (req: Request) => {
     ];
 
     return reply({
-      success: true, read_only: true, engine: "baran-finance-report-v1",
+      success: true, read_only: true, engine: "baran-finance-report-v2",
       checked_at: new Date().toISOString(),
       summary: { orders: orders.length, completed_orders: completedOrders.length, missing_costs: completedOrdersMissingCost,
         expenses: expenseRows.length, baro_orders: manual.length, baro_completed: completedManual.length,
