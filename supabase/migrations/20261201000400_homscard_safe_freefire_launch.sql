@@ -203,7 +203,7 @@ begin
 
 
   insert into private.baran_supplier_events(supplier_id,event_type,severity,message,details)
-  values(v_supplier_id,'execution_control',case when p_enabled then 'warning' else 'info' end,
+  values(v_supplier_id,'configuration',case when p_enabled then 'warning' else 'info' end,
     case when p_enabled then 'تم اعتماد تشغيل الشراء لباقات Free Fire الثابتة الخمس فقط'
          else 'تم إيقاف الشراء والتنفيذ لباقات Free Fire الخمس' end,
     jsonb_build_object('enabled',p_enabled,'reason',v_reason,'actor_id',p_actor_id,
