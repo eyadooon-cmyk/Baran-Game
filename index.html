@@ -7829,7 +7829,8 @@ async function restoreSession(){
             welcomeUser={...welcomeUser,user_metadata:{...metadata,baran_welcome_pending:true}};
           }
         }
-        showApp(welcomeUser);
+        if(window.baranDeviceUnlockHasConfigured?.(welcomeUser.id)) await prepareLock();
+        else showApp(welcomeUser);
       }else{
         await prepareLock();
       }
