@@ -95,7 +95,7 @@
   const setupPanel = () => {
     const host=document.querySelector("#accountSecuritySettings .account-security-content");
     if(!host) return;
-    if(document.getElementById("baranDeviceUnlockSettings")){const cfg=read();message("baranDeviceUnlockStatus",[cfg.pin?"PIN مفعّل":"PIN غير مفعّل",cfg.credential?"بصمة الجهاز مفعّلة":"بصمة الجهاز غير مفعّلة"].join(" · "));return;}
+    if(document.getElementById("baranDeviceUnlockSettings")) return;
     const panel=document.createElement("div");
     panel.className="account-security-card";
     panel.id="baranDeviceUnlockSettings";
