@@ -8,6 +8,7 @@ on:
       - "supabase/functions/baran-purchase-controls/**"
       - "supabase/migrations/20261201000100_independent_purchase_controls.sql"
       - "supabase/migrations/20261201000200_prepare_freefire_fixed_products.sql"
+      - "supabase/migrations/20261201000300_approve_freefire_sale_prices.sql"
       - "baran-purchase-controls.js"
       - "tests/purchase-controls.test.mjs"
       - "baran-homscard-instant-apps.js"
