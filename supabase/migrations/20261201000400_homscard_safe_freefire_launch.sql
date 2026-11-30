@@ -180,9 +180,9 @@ begin
 
   for v_scope in
     select * from (values
-      ('store','checkout'),
-      ('supplier','homscard'),
-      ('game','freefire'),
+      ('store','checkout',true),
+      ('supplier','homscard',true),
+      ('game','freefire',true),
       ('product','95',true),('product','96',true),('product','92',true),('product','93',true),('product','94',true),
       ('game','pubg',false),('game','jawaker',false)
     ) as x(scope,scope_key,allow_enable)
