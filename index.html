@@ -7829,7 +7829,9 @@ async function restoreSession(){
             welcomeUser={...welcomeUser,user_metadata:{...metadata,baran_welcome_pending:true}};
           }
         }
-        if(window.baranDeviceUnlockHasConfigured?.(welcomeUser.id)) await prepareLock();
+        let hasDeviceUnlock=false;
+        try{const localUnlock=JSON.parse(localStorage.getItem("baran.deviceUnlock.v1."+welcomeUser.id)||"{}");hasDeviceUnlock=!!(localUnlock.pin||localUnlock.credential);}catch(_){hasDeviceUnlock=false;}
+        if(hasDeviceUnlock) await prepareLock();
         else showApp(welcomeUser);
       }else{
         await prepareLock();
