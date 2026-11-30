@@ -139,7 +139,6 @@ test("admin offline assistant source stays aligned with the protected production
   assert.ok(assistant.includes("تصنيف مالي — يحتاج مراجعة بشرية"));
   assert.ok(assistant.includes("ticket.subject||\"\""));
   assert.ok(assistant.includes("تصنيف أمني أو خصوصية أو بيانات حساسة"));
-  assert.ok(assistant.includes("تصنيف أمني أو خصوصية أو بيانات حساسة"));
   assert.ok(assistant.includes('mode:"offline_readonly"'));
   assert.ok(assistant.includes('.from("admin_audit_log").insert'));
   for (const table of ["orders", "products", "wallet_transactions", "deposit_requests", "leo_manual_orders"]) {
