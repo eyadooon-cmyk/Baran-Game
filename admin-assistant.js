@@ -187,6 +187,68 @@
     ["🚀", "مخطط التطوير", "ضع خطة تطوير عملية لـ Baran Game اعتماداً على حالة المتجر الفعلية: ما الذي يمنع الإطلاق، ما الأولوية التالية، وما الذي يمكن تأجيله. قسّم الخطة إلى مراحل صغيرة مع معيار نجاح لكل مرحلة، ولا تفترض أن ميزة غير منفذة تعمل."]
   ];;
 
+  async function runProductCatalogAudit() {
+    if (busy) return;
+    if (typeof sb === "undefined" || !sb) {
+      addMessage("تعذر الاتصال بقاعدة بيانات المتجر. حدّث الصفحة وسجّل الدخول من جديد.", "bot", true);
+      return;
+    }
+    busy = true;
+    const input = document.getElementById("baranAdminAssistantInput");
+    const button = document.getElementById("baranAdminAssistantSend");
+    if (input) input.disabled = true;
+    if (button) button.disabled = true;
+    addMessage("🛍️ تدقيق كتالوج المنتجات — قراءة فقط", "user");
+    const pending = addMessage("جاري قراءة الكتالوج وفحص الرموز والأسماء والأسعار والتصنيفات والظهور والترتيب…", "bot");
+    try {
+      const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+      const session = sessionData?.session;
+      if (sessionError || !session?.access_token) throw new Error("انتهت جلسة الدخول. سجّل دخولك مجدداً.");
+      const response = await fetch(SUPABASE_URL + "/functions/v1/baran-product-audit", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + session.access_token,
+          "apikey": SUPABASE_KEY,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ action: "audit" })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.summary) throw new Error(result.error || "تعذر تدقيق كتالوج المنتجات.");
+      const s = result.summary;
+      const lines = [
+        "🟣 تقرير تدقيق الكتالوج — قراءة مباشرة فقط",
+        "وقت الفحص: " + new Date(result.checked_at || Date.now()).toLocaleString("ar"),
+        "إجمالي المنتجات: " + s.total + " | النشطة: " + s.active + " | غير النشطة: " + s.inactive,
+        "ظاهرة للزبائن حسب catalog_visible: " + s.visible + " | مخفية: " + s.not_visible,
+        "أسماء مكررة: " + s.duplicate_names + " | رموز غير صالحة: " + s.invalid_codes,
+        "تصنيفات غير معروفة: " + s.invalid_categories + " | أوصاف فارغة: " + s.empty_descriptions,
+        "أسعار USD فارغة/صفرية: " + s.missing_usd_prices + " | أسعار SYP فارغة/صفرية: " + s.missing_syp_prices,
+        "تعارضات ترتيب sort_order: " + s.duplicate_sort_orders,
+        "",
+        "الملاحظات والتوصيات:"
+      ];
+      (result.findings || []).forEach((item, index) => lines.push((index + 1) + ". " + item));
+      lines.push("", "المنتجات التي تحتاج مراجعة:");
+      (result.review_items || []).slice(0, 30).forEach((p, index) => {
+        const flags = (p.issues || []).join("، ");
+        lines.push((index + 1) + ". " + p.product_code + " — " + p.name + " | " + (flags || "لا توجد ملاحظة"));
+      });
+      lines.push("", "🔒 قراءة فقط: لم يتم حفظ أو تعديل أو إخفاء أو تفعيل أي منتج، ولم يتم تغيير أي سعر أو رصيد أو طلب أو إعداد شراء أو BARO.");
+      if (pending) pending.remove();
+      addMessage(lines.join("\n"), "bot");
+      const status = document.getElementById("baranAdminAssistantStatus");
+      if (status) status.textContent = "اكتمل تدقيق الكتالوج — قراءة فقط — " + new Date(result.checked_at || Date.now()).toLocaleString("ar");
+    } catch (error) {
+      if (pending) pending.remove();
+      addMessage(error?.message || "تعذر تشغيل تدقيق المنتجات.", "bot", true);
+    } finally {
+      busy = false;
+      if (input) { input.disabled = false; input.focus(); }
+      if (button) button.disabled = false;
+    }
+  }
+
   async function installAiUsagePanel() {
     const host = document.getElementById("baranAdminAssistant");
     if (!host || document.getElementById("baranAiUsagePanel")) return;
@@ -260,7 +322,7 @@
       button.type = "button";
       button.textContent = emoji + " " + label;
       button.style.cssText = "width:100%;min-height:46px;padding:10px;font-size:13px";
-      button.addEventListener("click", () => { void send(prompt); });
+      button.addEventListener("click", () => { if (label === "مدير المنتجات") void runProductCatalogAudit(); else void send(prompt); });
       grid.appendChild(button);
     });
     const safety = document.createElement("div");
