@@ -37,8 +37,8 @@ test("Free Fire product skeletons stay inactive, hidden, and have no customer pr
   assert.match(seed, /is_active=false/);
 });
 
-test("approved Free Fire sale prices are exact, profitable against verified cost, FX-buffered, and remain hidden", () => {
-  for (const [code, price] of [["FREEFIRE_ROBOT_110","1.00"],["FREEFIRE_ROBOT_210","1.99"],["FREEFIRE_ROBOT_583","4.98"],["FREEFIRE_ROBOT_1188","9.86"],["FREEFIRE_ROBOT_2420","19.71"]]) {
+test("restored legacy Free Fire sale prices match the storefront and retain the original FX formula", () => {
+  for (const [code, price] of [["FREEFIRE_ROBOT_110","0.99"],["FREEFIRE_ROBOT_210","1.99"],["FREEFIRE_ROBOT_583","4.97"],["FREEFIRE_ROBOT_1188","9.93"],["FREEFIRE_ROBOT_2420","19.86"]]) {
     assert.ok(approvedPrices.includes("('" + code + "', " + price + "::numeric)"));
   }
   assert.match(approvedPrices, /sp\.unit_cost < approved\.sale_usd/);
