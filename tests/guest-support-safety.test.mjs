@@ -130,3 +130,15 @@ test("registered-customer manual-review queue links directly to its support tick
   assert.ok(app.includes("سبب التحويل/المعالجة"));
   assert.ok(app.includes("لم يرسل المساعد رداً نهائياً"));
 });
+
+test("admin offline assistant source stays aligned with the protected production version", () => {
+  assert.match(assistant, /ALLOWED_ORIGINS = new Set\\(\\["https:\\/\\/eyadooon-cmyk\\.github\\.io", "https:\\/\\/baran-game\\.pages\\.dev"\\]\\)/);
+  assert.match(assistant, /auth\\.getUser\\(token\\)/);
+  assert.match(assistant, /admin_is_user/);
+  assert.match(assistant, /isAdmin!==true/);
+  assert.match(assistant, /تصنيف مالي — يحتاج مراجعة بشرية/);
+  assert.match(assistant, /تصنيف أمني أو خصوصية أو بيانات حساسة/);
+  assert.match(assistant, /mode:"offline_readonly"/);
+  assert.match(assistant, /admin_audit_log"\\)\\.insert/);
+  assert.doesNotMatch(assistant, /\\.from\\("(?:orders|products|wallet_transactions|deposit_requests|leo_manual_orders)"\\)\\.(?:insert|update|upsert|delete)/);
+});
