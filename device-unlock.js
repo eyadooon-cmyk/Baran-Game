@@ -21,10 +21,71 @@
   const message = (id,text) => { const el=document.getElementById(id); if(el && el.textContent!==text)el.textContent=text; };
   const confirmPassword = async () => {
     if(!currentUser?.email) throw new Error("تعذر تحديد الحساب الحالي.");
-    const password=prompt("للتأكيد، أدخل كلمة مرور حساب BARAN GAME الحالية:");
-    if(!password) throw new Error("تم إلغاء العملية.");
-    const {error}=await sb.auth.signInWithPassword({email:currentUser.email,password});
-    if(error) throw new Error("كلمة المرور غير صحيحة.");
+    const host=document.getElementById("baranDeviceUnlockSettings");
+    if(!host) throw new Error("تعذر فتح نافذة التأكيد.");
+    let box=document.getElementById("baranDevicePasswordConfirm");
+    if(!box){
+      box=document.createElement("div");box.id="baranDevicePasswordConfirm";
+      box.style.cssText="display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid var(--border-color,#777);border-radius:12px";
+      box.innerHTML='<label for="baranDeviceConfirmPassword">أكد كلمة مرور حسابك للمتابعة</label><input id="baranDeviceConfirmPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button id="baranDeviceConfirmButton" class="full" type="button">تأكيد كلمة المرور</button><button id="baranDeviceCancelConfirm" class="full secondary" type="button">إلغاء</button>';
+      host.appendChild(box);
+    }
+    box.hidden=false;
+    const field=box.querySelector("#baranDeviceConfirmPassword"), ok=box.querySelector("#baranDeviceConfirmButton"), cancel=box.querySelector("#baranDeviceCancelConfirm");
+    field.value="";field.focus();
+    return new Promise((resolve,reject)=>{
+      const cleanup=()=>{ok.removeEventListener("click",submit);cancel.removeEventListener("click",abort);field.removeEventListener("keydown",key);ok.disabled=false;};
+      const abort=()=>{cleanup();box.hidden=true;reject(new Error("تم إلغاء العملية."));};
+      const key=e=>{if(e.key==="Enter"){e.preventDefault();submit();}};
+      const submit=async()=>{
+        const password=field.value;
+        if(!password){message("baranDeviceUnlockStatus","أدخل كلمة المرور للمتابعة.");return;}
+        ok.disabled=true;
+        try{
+          const email=currentUser.email;
+          const {data,error}=await sb.auth.signInWithPassword({email,password});
+          if(error||!data?.user?.id||data.user.id!==currentUser.id)throw new Error("تعذر تأكيد كلمة المرور. تحقق منها وحاول مجدداً.");
+          cleanup();field.value="";box.hidden=true;resolve();
+        }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر تأكيد كلمة المرور.");ok.disabled=false;}
+      };
+      ok.addEventListener("click",submit);cancel.addEventListener("click",abort);field.addEventListener("keydown",key);
+    });
+  };
+  const registerBiometricNow = async button => {
+    if(!currentUser?.id || !currentUser?.email){message("baranDeviceUnlockStatus","انتهت الجلسة. سجّل الدخول مجدداً.");return;}
+    if(!window.PublicKeyCredential || !navigator.credentials?.create || !window.isSecureContext){message("baranDeviceUnlockStatus","يلزم متصفح يدعم بصمة الويب واتصال HTTPS.");return;}
+    button.disabled=true;
+    const user=currentUser, challenge=randomBytes(32);
+    let userId;
+    try{userId=Uint8Array.from(user.id.replace(/-/g,"").match(/.{2}/g).map(x=>parseInt(x,16)));}
+    catch(_){message("baranDeviceUnlockStatus","تعذر تجهيز بيانات الحساب.");button.disabled=false;return;}
+    // Start WebAuthn synchronously inside this second tap; do not await network work first.
+    let pending;
+    try{
+      pending=navigator.credentials.create({publicKey:{
+        challenge,rp:{name:"BARAN GAME",id:location.hostname},
+        user:{id:userId,name:user.email,displayName:user.user_metadata?.full_name||user.email},
+        pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+        authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"discouraged",userVerification:"required"},
+        timeout:60000,attestation:"none"
+      }});
+    }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر بدء نافذة البصمة.");button.disabled=false;return;}
+    try{
+      const cred=await pending;
+      if(!cred?.response?.getPublicKey)throw new Error("لم يستطع المتصفح توفير مفتاح البصمة. حدّث Chrome وحاول مجدداً.");
+      const client=JSON.parse(new TextDecoder().decode(cred.response.clientDataJSON));
+      if(client.type!=="webauthn.create"||client.challenge!==b64u(challenge)||client.origin!==location.origin)throw new Error("تعذر التحقق من تسجيل بصمة هذا الجهاز.");
+      const authData=new Uint8Array(cred.response.getAuthenticatorData());
+      if(authData.length<37 || !(authData[32]&0x04))throw new Error("لم يتم تأكيد التحقق الحيوي من الجهاز.");
+      if(currentUser?.id!==user.id)throw new Error("تغير الحساب أثناء العملية. سجّل الدخول مجدداً.");
+      const old=read(),publicKey=cred.response.getPublicKey();
+      write({...old,credential:{id:b64u(cred.rawId),publicKey:b64u(publicKey),algorithm:cred.response.getPublicKeyAlgorithm(),counter:new DataView(authData.buffer,authData.byteOffset).getUint32(33)}});
+      const saved=read();
+      if(saved.credential?.id!==b64u(cred.rawId))throw new Error("لم يتم حفظ إعداد البصمة على هذا الجهاز.");
+      message("baranDeviceUnlockStatus","تم تفعيل بصمة الجهاز بنجاح.");
+      setupPanel();
+    }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر تفعيل البصمة.");}
+    finally{button.disabled=false;}
   };
   const derivePin = async (pin,salt) => {
     const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);
@@ -59,24 +120,12 @@
         if(!window.PublicKeyCredential || !navigator.credentials?.create)throw new Error("هذا المتصفح لا يدعم بصمة الويب. جرّب Chrome على جهاز يدعم قفل الشاشة.");
         if(!window.isSecureContext)throw new Error("يلزم فتح المتجر عبر HTTPS.");
         await confirmPassword();
-        const challenge=randomBytes(32);
-        const userId=Uint8Array.from(currentUser.id.replace(/-/g,"").match(/.{2}/g).map(x=>parseInt(x,16)));
-        const cred=await navigator.credentials.create({publicKey:{
-          challenge,rp:{name:"BARAN GAME",id:location.hostname},
-          user:{id:userId,name:currentUser.email,displayName:currentUser.user_metadata?.full_name||currentUser.email},
-          pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
-          authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"discouraged",userVerification:"required"},
-          timeout:60000,attestation:"none"
-        }});
-        if(!cred?.response?.getPublicKey)throw new Error("لم يستطع المتصفح توفير مفتاح البصمة. حدّث Chrome وحاول مجدداً.");
-        const client=JSON.parse(new TextDecoder().decode(cred.response.clientDataJSON));
-        if(client.type!=="webauthn.create"||client.challenge!==b64u(challenge)||client.origin!==location.origin)throw new Error("تعذر التحقق من تسجيل بصمة هذا الجهاز.");
-        const authData=new Uint8Array(cred.response.getAuthenticatorData());
-        if(authData.length<37 || !(authData[32]&0x04))throw new Error("لم يتم تأكيد التحقق الحيوي من الجهاز.");
-        const old=read();
-        write({...old,credential:{id:b64u(cred.rawId),publicKey:b64u(cred.response.getPublicKey()),algorithm:cred.response.getPublicKeyAlgorithm(),counter:new DataView(authData.buffer,authData.byteOffset).getUint32(33)}});
-        message("baranDeviceUnlockStatus","تم تفعيل بصمة الجهاز بنجاح. ستظهر كخيار لفتح الجلسة المحفوظة.");
-      }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر تفعيل البصمة.");}
+        const status=document.getElementById("baranDeviceUnlockStatus");
+        status.textContent="";
+        const begin=document.createElement("button");begin.type="button";begin.className="full";begin.textContent="ابدأ تسجيل البصمة الآن";
+        status.append("تم تأكيد كلمة المرور. اضغط الزر التالي لبدء نافذة البصمة مباشرةً: ",begin);
+        begin.addEventListener("click",()=>registerBiometricNow(begin),{once:true});
+      }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر بدء تفعيل البصمة.");}
       finally{button.disabled=false;}
     });
     document.getElementById("baranRemoveDeviceUnlock").addEventListener("click",()=>{
