@@ -667,7 +667,7 @@ Deno.serve(async (req: Request) => {
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
-        if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
+        if (!isSupportedCategory || (productType !== "quantity" && productType !== "package")) continue;
 
         // Applications are emitted in their own live-only array. They never share
         // the approved game/Jawaker product list and never use old local product rows.
@@ -967,7 +967,75 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if ((body?.action === "homscard_app_quote" || body?.action === "homscard_variable_quote")) {
+    if (body?.action === "homscard_app_quote") {
+      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
+      const quantity = Number(body.quantity);
+      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+      if (!/^\\d{1,10}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
+          playerId.length > 100) {
+        return json({ success: false, error: "بيانات التطبيق أو الكمية غير صالحة." }, 400);
+      }
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?products_id=" + encodeURIComponent(productId), "GET");
+      } catch (error) {
+        console.error("HOMSCARD_APP_LIVE_QUOTE_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر تحديث سعر التطبيق من الكتالوج الحي." }, 503);
+      }
+      const liveRows = Array.isArray(liveResponse.payload?.data) ? liveResponse.payload.data : [];
+      const live = liveRows.find((item: any) => String(item?.id ?? "").trim() === productId);
+      const liveName = String(live?.name ?? "");
+      const liveCategory = String(live?.category ?? "");
+      const identity = liveCategory + " " + liveName;
+      const categoryKey = liveCategory.toLocaleLowerCase("en").trim();
+      const isApp = !/محافظ|wallet|اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\\bMTN\\b|pubg|ببجي|free\\s*fire|freefire|فري\\s*فاير|جواكر|jawaker/i.test(identity) &&
+        (/^تطبيقات/.test(liveCategory.replace(/^ال/, "")) ||
+         /^(apps?|applications?|ddlive|imo|iptv|livu|look|meyo|mixu|sugo tr|tumile|watch|yalla live|netflix)$/i.test(categoryKey));
+      const productType = String(live?.product_type ?? "").toLowerCase();
+      const unitCost = Number(live?.price);
+      const limits = live?.qty_values && typeof live.qty_values === "object" ? live.qty_values : {};
+      const minQuantity = productType === "quantity" ? Number(limits.min) : 1;
+      const maxQuantity = productType === "quantity" ? Number(limits.max) : 1;
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !live ||
+          live.available !== true || !isApp || (productType !== "quantity" && productType !== "package") ||
+          !Number.isFinite(unitCost) || unitCost <= 0 ||
+          !Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) ||
+          minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity) {
+        return json({ success: false, error: "بيانات التطبيق أو توفره أو حدود الكمية لا تطابق الكتالوج الحي." }, 409);
+      }
+      if (productType === "package" && quantity !== 1)
+        return json({ success: false, error: "هذه باقة ثابتة؛ الكمية الصحيحة هي 1." }, 400);
+      const { data: settings, error: settingsError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
+      if (settingsError || !settings) return json({ success: false, error: "إعدادات تسعير التطبيقات غير متاحة." }, 503);
+      const marketRate = Number(settings.market_exchange_rate), bufferPercent = Number(settings.fx_buffer_percent);
+      if (![marketRate, bufferPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0)
+        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
+      const { data: appSupplier, error: appSupplierError } = await admin.from("suppliers")
+        .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
+      if (appSupplierError || !appSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
+      const { data: appMapping, error: appMappingError } = await admin.from("supplier_products")
+        .select("products(markup_percent)").eq("supplier_id", appSupplier.id)
+        .eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
+      if (appMappingError) return json({ success: false, error: "تعذر قراءة إعداد هامش التطبيق." }, 503);
+      const mappedApp: any = Array.isArray(appMapping?.products) ? appMapping.products[0] : appMapping?.products;
+      const markupPercent = Number(mappedApp?.markup_percent ?? settings.product_markup_percent);
+      if (!Number.isFinite(markupPercent) || markupPercent < 0)
+        return json({ success: false, error: "هامش ربح التطبيق غير صالح." }, 503);
+      const totalCost = unitCost * quantity;
+      const saleUsd = Number((totalCost * (1 + markupPercent / 100)).toFixed(4));
+      const saleSyp = Number((saleUsd * marketRate * (1 + bufferPercent / 100) / 100).toFixed(2));
+      const quote = {
+        product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity,
+        max_quantity: maxQuantity, sale_usd: saleUsd, sale_syp: saleSyp,
+        currency: "SYP_NEW", markup_percent: markupPercent, source: "live_supplier_api",
+      };
+      return json({ success: true, mode: "live_read_only_quote", can_create_order: false,
+        can_purchase: false, charged: false, order_created: false, quote,
+        message: "تم حساب السعر من بيانات التطبيق الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
+    }
+
+    if (body?.action === "homscard_variable_quote") {
       const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
       const quantity = Number(body.quantity);
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
