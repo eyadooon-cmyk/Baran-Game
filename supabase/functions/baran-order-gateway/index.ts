@@ -101,8 +101,11 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
-const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
+const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94"]);
 const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
+  ["FREEFIRE_ROBOT_110", "95"], ["FREEFIRE_ROBOT_210", "96"],
+  ["FREEFIRE_ROBOT_583", "92"], ["FREEFIRE_ROBOT_1188", "93"],
+  ["FREEFIRE_ROBOT_2420", "94"],
   ["PUBG_MOBILE_60_UC", "78"], ["PUBG_MOBILE_325_UC", "79"],
   ["PUBG_MOBILE_660_UC", "80"], ["PUBG_MOBILE_1800_UC", "81"],
   ["PUBG_MOBILE_3850_UC", "82"], ["PUBG_MOBILE_8100_UC", "83"],
@@ -1108,7 +1111,7 @@ Deno.serve(async (req: Request) => {
     // Customer checkout is explicitly disabled. Keep this server-side gate ahead of
     // both order creation handlers so a direct API call cannot bypass disabled UI buttons.
     if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&
-        (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")) {
+        body?.action === "homscard_variable_create_order") {
       return json({
         success: false,
         code: "HOMSCARD_READ_ONLY",
@@ -1190,8 +1193,17 @@ Deno.serve(async (req: Request) => {
       if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku)))
         return json({success:false,error:"ربط رمز المنتج والتكلفة غير مكتمل."},503);
       const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
-      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku)
-        return json({success:false,error:"ربط المنتج خارج قائمة SKU الثابتة المعتمدة."},503);
+      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku ||
+         !HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(String(mapping.supplier_sku)) ||
+         !productCode.startsWith("FREEFIRE_ROBOT_"))
+        return json({success:false,error:"ربط المنتج خارج قائمة باقات Free Fire الخمس المعتمدة."},503);
+      const {data:purchaseAllowed,error:controlError}=await admin.rpc("baran_purchase_control_allows",{
+        p_game:"freefire",p_supplier:"homscard",p_product_sku:String(mapping.supplier_sku),
+      });
+      if(controlError||purchaseAllowed!==true)
+        return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,
+          can_purchase:false,charged:false,order_created:false,
+          error:"الشراء متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة."},409);
       const liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(String(mapping.supplier_sku)),"GET");
       const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
       const live=liveRows.find((item:any)=>String(item?.id??"")===String(mapping.supplier_sku));

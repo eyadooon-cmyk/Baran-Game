@@ -357,12 +357,16 @@ test("HomsCard quantity shortcuts are derived from each product limits and are n
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
 });
 
-test("HomsCard variable and fixed order creation are hard-blocked while storefront is preview-only", () => {
-  assert.match(orderGateway, /body\?\.action === "homscard_variable_create_order" \|\| body\?\.action === "homscard_fixed_create_order"/);
+test("Variable HomsCard checkout remains read-only while fixed Free Fire orders require all four independent controls", () => {
+  assert.match(orderGateway, /body\?\.action === "homscard_variable_create_order"/);
   assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(orderGateway, /order_created: false/);
+  assert.match(orderGateway, /baran_purchase_control_allows/);
+  assert.match(orderGateway, /p_game:"freefire",p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
+  assert.match(orderGateway, /PURCHASE_CONTROL_BLOCKED/);
+  assert.match(orderGateway, /!productCode\.startsWith\("FREEFIRE_ROBOT_"\)/);
 });
 
 test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
