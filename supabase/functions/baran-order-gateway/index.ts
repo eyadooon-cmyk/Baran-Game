@@ -1042,6 +1042,21 @@ Deno.serve(async (req: Request) => {
     }
 
 
+    // Customer checkout is explicitly disabled. Keep this server-side gate ahead of
+    // both order creation handlers so a direct API call cannot bypass disabled UI buttons.
+    if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&
+        (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")) {
+      return json({
+        success: false,
+        code: "HOMSCARD_READ_ONLY",
+        can_create_order: false,
+        can_purchase: false,
+        charged: false,
+        order_created: false,
+        error: "الكتالوج للمعاينة فقط. الشراء والشحن متوقفان حالياً.",
+      }, 409);
+    }
+
     if (body?.action === "homscard_variable_create_order") {
       const productId=typeof body.product_id==="string"?body.product_id.trim():"";
       const quantity=Number(body.quantity);
