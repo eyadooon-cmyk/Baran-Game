@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-const ORIGIN = "https://eyadooon-cmyk.github.io";
-const headers = {"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store"};
+const ALLOWED_ORIGINS = new Set(["https://eyadooon-cmyk.github.io", "https://baran-game.pages.dev"]);
+const headers = {"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store"};
 function readKeyObject(name:string):string|undefined {
  const raw=Deno.env.get(name);
  if(!raw)return undefined;
@@ -13,12 +13,8 @@ const countBy=(rows:any[],key:(r:any)=>string)=>{const out:Record<string,number>
 const fmt=(o:Record<string,number>)=>Object.entries(o).length?Object.entries(o).map(([k,v])=>k+": "+v).join("، "):"لا توجد سجلات";
 const has=(q:string,words:string[])=>words.some(w=>q.includes(w));
 function guestSupportDraft(ticket:any):string {
- const raw=String((ticket.subject||"")+" "+(ticket.initial_message||ticket.message||"")).toLowerCase();
+ const raw=String(ticket.initial_message||ticket.message||"").toLowerCase();
  const text=raw.replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي");
- if(/رصيد|محفظه|محفظة|شحن|حواله|حوالة|تحويل|دفع|دفعت|خصم|سحب|استرداد|استرجاع|فاتوره|فاتورة|شام ?كاش|sham ?cash|wallet|balance|payment|paid|refund|chargeback|top.?up|deposit|withdraw|transaction|invoice/.test(text))
-  return "تصنيف مالي — يحتاج مراجعة بشرية قبل أي رد نهائي. لا تنفذ أو تعدّل رصيداً أو دفعة أو استرداداً أو طلب شحن. المسودة الآمنة: أهلاً فيك، وصلنا استفسارك المتعلق بالعملية المالية، وحوّلناه لمراجعة فريق الدعم المختص. لا ترسل كلمة المرور أو رمز التحقق أو بيانات البطاقة. سنراجع التفاصيل المتاحة في النظام ونتابع معك عبر التذكرة.";
- if(/احتيال|نصب|سرقه|اختراق|تهديد|ابتزاز|محامي|قانوني|خصوصيه|بياناتي|حذف الحساب|fraud|scam|hacked|stolen|legal|privacy|delete account|رمز التحقق|كود التحقق|otp|pin|api[_ -]?key|access[_ -]?token|credit ?card|card ?number|بطاقه بنكيه/.test(text))
-  return "تصنيف أمني أو خصوصية أو بيانات حساسة — يحتاج مراجعة بشرية. لا تطلب كلمة مرور أو رمز تحقق أو بيانات بطاقة، ولا ترسل تعليمات لتغيير صلاحيات أو بيانات الحساب.";
  if((/نسيت|ناسي|ضاعت/.test(text)&&/كلمه المرور|كلمة السر|باسورد|password/.test(text)) || /تسجيل الدخول|ما عم اقدر فوت|ما بقدر سجل|login|password reset/.test(text))
   return "أهلاً فيك ❤️ إذا نسيت كلمة المرور، اضغط «استعادة كلمة المرور» من شاشة الدخول، واكتب البريد المرتبط بحسابك، ثم افحص صندوق الوارد والرسائل غير المرغوب فيها. لا ترسل كلمة مرورك أو رمز التحقق لأي شخص. إذا لم يصلك الرابط، أخبرنا بالرسالة التي تظهر لك.";
  if(/ما بيفتح|ما عم يفتح|الموقع|الصفحه|التطبيق|loading|not loading/.test(text))
@@ -28,9 +24,9 @@ function guestSupportDraft(ticket:any):string {
  return "أهلاً فيك، وصلتنا رسالتك ورح يراجع فريق BARAN GAME المشكلة ويتابع معك عبر رقم التذكرة. إذا في تفاصيل إضافية غير حساسة، أرسلها هون. لا ترسل كلمة المرور أو رموز التحقق.";
 }
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS"){const o=req.headers.get("Origin");if(o&&o!==ORIGIN)return new Response("Forbidden",{status:403});return new Response("ok",{headers});}
+ if(req.method==="OPTIONS"){const o=req.headers.get("Origin");if(o&&!ALLOWED_ORIGINS.has(o))return new Response("Forbidden",{status:403});return new Response("ok",{headers});}
  if(req.method!=="POST")return reply({error:"Method not allowed"},405);
- const origin=req.headers.get("Origin");if(origin&&origin!==ORIGIN)return reply({error:"Origin not allowed"},403);
+ const origin=req.headers.get("Origin");if(origin&&!ALLOWED_ORIGINS.has(origin))return reply({error:"Origin not allowed"},403);
  try{
   const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY")??readKeyObject("SUPABASE_PUBLISHABLE_KEYS"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!anon||!service)return reply({error:"Server configuration incomplete"},500);
