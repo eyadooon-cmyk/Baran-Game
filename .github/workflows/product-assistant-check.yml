@@ -6,6 +6,7 @@ on:
       - 'supabase/functions/baran-product-audit/**'
       - 'supabase/functions/baran-finance-report/**'
       - 'admin-assistant.js'
+      - 'index.html'
       - 'tests/product-assistant-safety.test.mjs'
       - 'tests/product-audit-safety.test.mjs'
       - 'tests/finance-report-safety.test.mjs'
