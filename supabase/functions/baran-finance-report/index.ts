@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set(["https://eyadooon-cmyk.github.io", "https://baran-game.pages.dev"]);
 const MAX_ROWS = 1000;
+// New financial cycle starts at midnight Syria time on 2026-11-30.
+const REPORT_START = "2026-11-30T00:00:00+03:00";
 const headersFor = (origin = "") => {
   const h: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -71,21 +73,18 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "طلب تقرير مالي غير صالح." }, 400);
     }
 
-    const [ordersQ, manualQ, fulfillmentQ, expensesQ, baroLedgerQ, auditQ, treasuryQ] = await Promise.all([
-      admin.from("orders").select("id,status,created_at,total_price_usd,total_price_syp,payment_currency").order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("leo_manual_orders").select("id,status,payment_status,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").order("created_at", { ascending: false }).limit(MAX_ROWS),
+    const [ordersQ, manualQ, fulfillmentQ, expensesQ, baroLedgerQ] = await Promise.all([
+      admin.from("orders").select("id,status,created_at,total_price_usd,total_price_syp,payment_currency").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("leo_manual_orders").select("id,status,payment_status,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
       admin.from("order_fulfillment").select("order_id,supplier_total_cost,supplier_cost_currency,supplier_status,dispatch_state").limit(MAX_ROWS),
-      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("baro_manual_finance_entries").select("entry_type,amount,currency,amount_usd_equivalent,status,created_at").order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("admin_audit_log").select("action,entity_type,entity_id,details,created_at").in("action", ["deposit_approved","treasury_entry_created","baro_finance_entry_created","baro_manual_wallet_order_review"]).order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("admin_treasury_entries").select("entry_type,title,amount,currency,reference,created_at").order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
+      admin.from("baro_manual_finance_entries").select("entry_type,amount,currency,amount_usd_equivalent,status,created_at").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS)
     ]);
 
     const reads = [
       { name: "orders", q: ordersQ }, { name: "BARO manual orders", q: manualQ },
       { name: "supplier fulfillment costs", q: fulfillmentQ }, { name: "admin finance entries", q: expensesQ },
-      { name: "BARO finance ledger", q: baroLedgerQ }, { name: "admin audit history", q: auditQ },
-      { name: "general treasury ledger", q: treasuryQ },
+      { name: "BARO finance ledger", q: baroLedgerQ },
     ];
     const unavailable = reads.filter(x => x.q.error).map(x => x.name);
     if (ordersQ.error) return reply({ error: "تعذرت قراءة سجل الطلبات؛ لا يمكن إعداد تحليل مالي موثوق. لم يتم أي تعديل." }, 502);
@@ -95,8 +94,6 @@ Deno.serve(async (req: Request) => {
     const fulfillment = fulfillmentQ.data ?? [];
     const finance = expensesQ.data ?? [];
     const baroLedger = baroLedgerQ.data ?? [];
-    const auditRows = auditQ.data ?? [];
-    const treasuryRows = treasuryQ.data ?? [];
     const completedOrders = orders.filter((o: any) => isComplete(o.status));
     const pendingOrders = orders.filter((o: any) => !isComplete(o.status));
     const completedManual = manual.filter((o: any) =>
@@ -146,20 +143,6 @@ Deno.serve(async (req: Request) => {
       add(baroSales, "SYP", o.customer_price_syp);
       add(baroCosts, "USD", o.supplier_cost_usd_snapshot ?? o.supplier_cost_usd);
     }
-    const auditedDeposits = auditRows.filter((e: any) => e.action === "deposit_approved");
-    const auditedDepositTotals = emptyTotals();
-    for (const e of auditedDeposits) add(auditedDepositTotals, e.details?.currency, e.details?.amount);
-    const auditedBaroCompleted = new Set(auditRows
-      .filter((e: any) => e.action === "baro_manual_wallet_order_review" && e.details?.to === "completed" && e.details?.sale_entry_posted === true)
-      .map((e: any) => String(e.entity_id)));
-    const auditedOpeningBalances = auditRows.filter((e: any) =>
-      (e.action === "treasury_entry_created" && e.details?.entry_type === "opening_balance") ||
-      (e.action === "baro_finance_entry_created" && e.details?.entry_type === "opening_balance"));
-    const auditedGeneralOpening = emptyTotals(), auditedBaroOpening = emptyTotals();
-    for (const e of auditedOpeningBalances) {
-      if (e.action === "treasury_entry_created") add(auditedGeneralOpening, e.details?.currency, e.details?.amount);
-      if (e.action === "baro_finance_entry_created") add(auditedBaroOpening, e.details?.currency, e.details?.amount);
-    }
     const baroLedgerByStatus: Record<string, number> = {};
     for (const e of baroLedger) {
       const key = String(e.status ?? "غير محدد");
@@ -199,19 +182,16 @@ Deno.serve(async (req: Request) => {
       "تكاليف BARO الناقصة ضمن المكتمل: " + missingBaroCosts,
       "دفتر BARO المالي: " + baroLedger.length + " قيداً | الحالات: " + (Object.keys(baroLedgerByStatus).length ? JSON.stringify(baroLedgerByStatus) : "لا توجد قيود"),
       "",
-      "5) قرائن تاريخية من سجل التدقيق — ليست بديلاً عن الدفاتر المالية",
-      "موافقات إيداع مسجلة في سجل التدقيق: " + auditedDeposits.length + " | مجموع مبالغها: " + money(auditedDepositTotals.USD, "USD") + " | " + money(auditedDepositTotals.SYP, "SYP") + " (الإيداع شحن محفظة وليس مبيعاً، لذلك لا يدخل في الأرباح).",
-      "طلبات BARO التي يظهر سجل التدقيق اكتمالها مع تسجيل البيع: " + auditedBaroCompleted.size + " مقابل " + completedManual.length + " طلباً في جدول الطلبات الحالي.",
-      "أرصدة افتتاحية ظاهرة في سجل التدقيق — العامة: " + money(auditedGeneralOpening.USD, "USD") + " | " + money(auditedGeneralOpening.SYP, "SYP") + "؛ BARO: " + money(auditedBaroOpening.USD, "USD") + " | " + money(auditedBaroOpening.SYP, "SYP") + ". هذه أرصدة افتتاحية وليست إيرادات.",
-      "قيود الخزينة العامة الحالية: " + treasuryRows.length + " | قيود BARO الحالية: " + baroLedger.length + ".",
-      "⚠️ تعارض بيانات: سجل التدقيق يحتوي أحداث إيداع/خزينة/طلبات BARO، بينما جداول الطلبات والدفاتر المرتبطة بها فارغة. لا يمكن اعتماد صفر المبيعات أو الربح كحقيقة نهائية قبل مطابقة هذا التعارض.",
+      "5) نطاق التقرير",
+      "يعرض هذا التقرير العمليات المسجلة ابتداءً من 30-11-2026 الساعة 00:00 بتوقيت سوريا فقط. كل ما قبل بداية الدورة مستبعد من الحسابات.",
+      "لا تُعامل موافقات الإيداع أو الأرصدة الافتتاحية كإيرادات أو مبيعات.",
       "",
       "6) ما ينقص للدقة",
       "• تأكيد اكتمال كل السجلات والفترة الزمنية؛ بعض الاستعلامات محدودة بآخر " + MAX_ROWS + " سجل.",
       "• ربط كل طلب مكتمل بتكلفة المورد الفعلية وبعملة التكلفة الصحيحة.",
       "• تسجيل كل المصاريف التشغيلية والرسوم والعمولات والمرتجعات والتعويضات.",
       "• مراجعة قيود البيع اليدوية غير المربوطة بطلب، وعدم جمعها مع الطلبات قبل منع التكرار.",
-      "• مطابقة سجل التدقيق مع سجلات الإيداع والخزينة وطلبات BARO؛ توجد أحداث تاريخية لا تقابلها سجلات حالية في الجداول الأساسية.",
+      "• التأكد من تسجيل كل عمليات الدورة الجديدة منذ تاريخ البداية، ومطابقة الطلبات مع تكاليف المورد والدفاتر.",
       "• لا يوجد تحويل بين USD وSYP في هذا التقرير؛ المقارنة والطرح داخل العملة نفسها فقط.",
       "",
       "تنبيه اكتمال: " + (unavailable.length ? "تعذر قراءة: " + unavailable.join("، ") : "كل مصادر القراءة استجابت.")
@@ -220,7 +200,7 @@ Deno.serve(async (req: Request) => {
     ];
 
     return reply({
-      success: true, read_only: true, engine: "baran-finance-report-v1",
+      success: true, read_only: true, engine: "baran-finance-report-v2",
       checked_at: new Date().toISOString(),
       summary: { orders: orders.length, completed_orders: completedOrders.length, missing_costs: completedOrdersMissingCost,
         expenses: expenseRows.length, baro_orders: manual.length, baro_completed: completedManual.length,
