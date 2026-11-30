@@ -262,15 +262,17 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
 });
 
 test("HomsCard app checkout displays a server quote without creating an order or charging a wallet", () => {
-  assert.match(instantAppsUi, /action:"homscard_variable_quote"/);
+  assert.match(instantAppsUi, /preview_only===true\?"homscard_app_quote":"homscard_variable_quote"/);
   assert.match(instantAppsUi, /معرّف الحساب/);
   assert.match(instantAppsUi, /الكمية المطلوبة/);
   assert.match(instantAppsUi, /مراجعة السعر/);
   assert.match(instantAppsUi, /product\.requires_target/);
   assert.match(orderGateway, /requires_target/);
+  assert.match(orderGateway, /body\?\.action === "homscard_app_quote"/);
+  assert.match(orderGateway, /HOMSCARD_APP_LIVE_QUOTE_FAILED/);
   assert.match(orderGateway, /target_label/);
   assert.doesNotMatch(instantAppsUi, /تسليم فوري/);
-  assert.match(orderGateway, /mode: "read_only_quote"/);
+  assert.match(orderGateway, /mode: "live_read_only_quote"/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
