@@ -8,7 +8,7 @@ const headers = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body, { status, headers }));
+  new Response(JSON.stringify(body), { status, headers });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
