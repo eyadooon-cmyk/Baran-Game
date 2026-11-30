@@ -247,7 +247,7 @@
     let panel=document.getElementById("baranNativeLockPanel");
     if(!panel){
       panel=document.createElement("div");panel.id="baranNativeLockPanel";
-      panel.innerHTML='<div class="baran-lock-brand"><span>𝗕𝗔𝗥𝗔𝗡</span><b>𝗚𝗔𝗠𝗘</b></div><div class="baran-lock-emblem" aria-hidden="true">B</div><h2 class="baran-lock-heading">أهلاً بعودتك</h2><p class="baran-lock-subtitle">افتح متجرك بأمان وسرعة</p><div class="baran-lock-account"><i></i><span id="baranLockAccountLabel"></span></div><div id="baranLockPrimaryActions"></div><div id="baranLockPinArea"></div><div class="baran-lock-links"><button id="baranLockPasswordToggle" class="baran-lock-link" type="button">الدخول بكلمة المرور</button></div><div id="baranLockPasswordArea" class="baran-lock-fallback" hidden><label for="lockPassword">كلمة مرور الحساب</label></div><p id="baranLockStatus" class="baran-lock-status" role="status" aria-live="polite"></p><button id="baranLockSignOut" class="baran-lock-logout" type="button">تسجيل الخروج</button>';
+      panel.innerHTML='<div class="baran-lock-brand"><span>𝗕𝗔𝗥𝗔𝗡</span><b>𝗚𝗔𝗠𝗘</b></div><div class="baran-lock-emblem" aria-hidden="true">B</div><h2 class="baran-lock-heading">أهلاً بعودتك</h2><p class="baran-lock-subtitle">افتح متجرك بأمان وسرعة</p><div class="baran-lock-account"><i></i><span id="baranLockAccountLabel"></span></div><div id="baranLockPrimaryActions"></div><button id="baranLockAlternativesToggle" class="baran-lock-link" type="button">طريقة أخرى؟ استخدم PIN أو كلمة المرور</button><div id="baranLockAlternatives" hidden><div id="baranLockPinArea"></div><div class="baran-lock-links"><button id="baranLockPasswordToggle" class="baran-lock-link" type="button">الدخول بكلمة المرور</button></div><div id="baranLockPasswordArea" class="baran-lock-fallback" hidden><label for="lockPassword">كلمة مرور الحساب</label></div></div><p id="baranLockStatus" class="baran-lock-status" role="status" aria-live="polite"></p><button id="baranLockSignOut" class="baran-lock-logout" type="button">تسجيل الخروج</button>';
       card.prepend(panel);
       const oldLogo=card.querySelector(":scope > .logo"),oldTitle=card.querySelector(":scope > #lockTitle"),oldDescription=card.querySelector(":scope > #lockDescription");
       if(oldLogo)oldLogo.hidden=true;if(oldTitle)oldTitle.hidden=true;if(oldDescription)oldDescription.hidden=true;
@@ -258,6 +258,11 @@
       if(messageEl)panel.querySelector("#baranLockStatus").appendChild(messageEl);
       const legacyLogout=Array.from(card.querySelectorAll("button")).find(x=>(x.getAttribute("onclick")||"").includes("signOut"));
       if(legacyLogout)legacyLogout.hidden=true;
+      panel.querySelector("#baranLockAlternativesToggle").addEventListener("click",()=>{
+        const alternatives=panel.querySelector("#baranLockAlternatives");
+        alternatives.hidden=!alternatives.hidden;
+        panel.querySelector("#baranLockAlternativesToggle").textContent=alternatives.hidden?"طريقة أخرى؟ استخدم PIN أو كلمة المرور":"إخفاء طرق الدخول الأخرى";
+      });
       panel.querySelector("#baranLockPasswordToggle").addEventListener("click",()=>{
         passwordArea.hidden=!passwordArea.hidden;
         panel.querySelector("#baranLockPasswordToggle").textContent=passwordArea.hidden?"الدخول بكلمة المرور":"إخفاء كلمة المرور";
@@ -272,6 +277,10 @@
     const oldMessage=document.getElementById("lockMessage");
     if(oldMessage && oldMessage.parentElement!==status)status.appendChild(oldMessage);
     const passwordArea=panel.querySelector("#baranLockPasswordArea");
+    const alternatives=panel.querySelector("#baranLockAlternatives");
+    const alternativesToggle=panel.querySelector("#baranLockAlternativesToggle");
+    alternatives.hidden=!!(cfg.credential||cfg.pin);
+    alternativesToggle.hidden=!!(!cfg.credential&&!cfg.pin);
     if(!cfg.credential&&!cfg.pin)passwordArea.hidden=false;
     if(cfg.credential){
       const biometric=document.createElement("button");biometric.type="button";biometric.className="baran-lock-primary";
