@@ -107,7 +107,7 @@ body.baran-ia-modal-open{overflow:hidden}
 .baran-telecom-cost-card .baran-ia-card-body{display:grid;gap:9px}
 .baran-telecom-cost-card .baran-ia-unit strong{direction:ltr;text-align:left}
 .baran-telecom-status{display:inline-flex;align-items:center;width:max-content;max-width:100%;padding:5px 10px;border:1px solid #4d8b69;border-radius:999px;background:#18372d;color:#b9f4d8;font-size:11px;font-weight:850}
-.baran-telecom-status.is-unavailable{border-color:#765a5a;background:#382323;color:#f1b8b8}
+.baran-telecom-status.is-preview{border-color:#72569a;background:#30213f;color:#e3c9ff}
 
 
 /* Telecom network identity logos */
