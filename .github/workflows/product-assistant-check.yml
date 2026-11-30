@@ -3,7 +3,12 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/baran-product-assistant/**'
+      - 'supabase/functions/baran-finance-report/**'
+      - 'admin-assistant.js'
+      - 'tests/finance-report-safety.test.mjs'
       - 'supabase/functions/baran-product-audit/**'
+      - 'supabase/functions/baran-finance-report/**'
+      - 'tests/finance-report-safety.test.mjs'
       - 'admin-assistant.js'
       - 'tests/product-assistant-safety.test.mjs'
       - '.github/workflows/product-assistant-check.yml'
@@ -27,4 +32,4 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/baran-product-assistant/index.ts
       - run: deno check supabase/functions/baran-product-audit/index.ts
-      - run: node --test tests/product-assistant-safety.test.mjs tests/product-audit-safety.test.mjs
+      - run: node --test tests/product-assistant-safety.test.mjs tests/product-audit-safety.test.mjs tests/finance-report-safety.test.mjs
