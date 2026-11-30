@@ -11,6 +11,11 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
+function roundUsdUpToCent(value: number): number {
+  if (!Number.isFinite(value) || value < 0) return Number.NaN;
+  return Math.ceil(value * 100 - 1e-8) / 100;
+}
+
 function parseHomsCardCheck(payload: any, expectedUuid: string) {
   if (!payload || payload.status !== "OK" || !Array.isArray(payload.data))
     return { kind: "unknown" as const, reason: "Malformed or unsuccessful supplier response" };
@@ -557,9 +562,9 @@ Deno.serve(async (req: Request) => {
         if(!live||live.available!==true||live.product_type!=="package"||!Number.isFinite(liveCost)||liveCost<=0||
            !params.some((v:string)=>/player\s*id/i.test(v)))continue;
         const productMarkup=Number(p.markup_percent ?? markup);
-        const minimumSaleUsd=Number((liveCost*(1+productMarkup/100)).toFixed(2));
+        const minimumSaleUsd=liveCost*(1+productMarkup/100);
         const saleUsd=Number(Number(p.price_usd).toFixed(2));
-        if(!(saleUsd>0)||!Number.isFinite(productMarkup)||productMarkup<0||saleUsd+0.000001<minimumSaleUsd)continue;
+        if(!(saleUsd>0)||!Number.isFinite(productMarkup)||productMarkup<0||saleUsd+1e-9<minimumSaleUsd)continue;
         const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
         ready.push({product_id:p.id,product_code:p.product_code,name:p.name,description:p.description||live.description||"",
           category:p.category,supplier_sku:String(m.supplier_sku),target_label:String(params[0]).slice(0,80),
@@ -578,7 +583,7 @@ Deno.serve(async (req: Request) => {
         const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
         if(!Number.isFinite(liveCost)||liveCost<=0||
            !params.some((v:string)=>/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v)))continue;
-        const saleUsd=Number((liveCost*(1+markup/100)).toFixed(2));
+        const saleUsd=roundUsdUpToCent(liveCost*(1+markup/100));
         const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
         ready.push({
           product_id:"homscard-live-"+sku,product_code:"FREEFIRE_LIVE_"+sku,
@@ -817,10 +822,10 @@ Deno.serve(async (req: Request) => {
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
         const productMarkup = Number(product.markup_percent ?? markup);
-        const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
+        const minimumSaleUsd = liveCost * (1 + productMarkup / 100);
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
         if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd) continue;
+            saleUsd + 1e-9 < minimumSaleUsd) continue;
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
         fixedProducts.push({
           product_id: product.id,
@@ -857,7 +862,7 @@ Deno.serve(async (req: Request) => {
             !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
         const productMarkup = Number(marginBySku.get(sku)?.markup ?? markup);
         if (!Number.isFinite(productMarkup) || productMarkup < 0) continue;
-        const saleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
+        const saleUsd = roundUsdUpToCent(liveCost * (1 + productMarkup / 100));
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
         const image = typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null;
         const jewelAmount = Number((liveName.match(/[0-9][0-9,]*/)?.[0] ?? "").replace(/,/g, "")) || 0;
