@@ -1,43 +1,44 @@
--- Restore the original automatic-finance sale prices visible in the approved storefront.
--- SYP is calculated by the existing store FX formula: USD * market rate * (1 + FX buffer) / 100.
--- Do not modify the exchange rate, FX buffer, or product markup settings.
--- Keep products hidden/inactive until supplier readiness and launch controls are explicitly enabled.
+-- Restore the original automatic-finance pricing formula for the five Free Fire packages.
+-- USD sale = round(HomsCard unit_cost * (1 + product markup / 100), 2).
+-- SYP display = USD sale * market_exchange_rate * (1 + fx_buffer_percent / 100) / 100.
+-- Keep exchange rate, FX buffer, and markup settings unchanged.
+-- Products remain hidden/inactive until supplier readiness and launch controls are explicitly enabled.
 do $$
 declare
   v_count integer;
 begin
   select count(*)
     into v_count
-  from (values
-    ('FREEFIRE_ROBOT_110', 0.99::numeric),
-    ('FREEFIRE_ROBOT_210', 1.99::numeric),
-    ('FREEFIRE_ROBOT_583', 4.97::numeric),
-    ('FREEFIRE_ROBOT_1188', 9.93::numeric),
-    ('FREEFIRE_ROBOT_2420', 19.86::numeric)
-  ) approved(product_code, sale_usd)
-  join public.products p on p.product_code = approved.product_code
+  from public.products p
   join public.supplier_products sp on sp.product_id = p.id
   join public.suppliers s on s.id = sp.supplier_id and lower(s.name) = 'homscard'
-  where sp.unit_cost > 0
-    and sp.unit_cost < approved.sale_usd;
+  cross join public.store_settings ss
+  where p.product_code in (
+    'FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420'
+  )
+    and ss.id = 'main'
+    and sp.unit_cost > 0
+    and coalesce(p.markup_percent, ss.product_markup_percent) > 0
+    and round(sp.unit_cost * (1 + coalesce(p.markup_percent, ss.product_markup_percent) / 100), 2) > sp.unit_cost;
 
   if v_count <> 5 then
-    raise exception 'Free Fire price restore blocked: expected five verified HomsCard mappings with positive cost below restored sale price; found %', v_count;
+    raise exception 'Free Fire price restore blocked: expected five verified HomsCard mappings with positive cost and markup; found %', v_count;
   end if;
 
   if not exists (
     select 1 from public.store_settings
     where id = 'main' and market_exchange_rate > 0
-      and fx_buffer_percent >= 0
+      and fx_buffer_percent >= 0 and product_markup_percent > 0
   ) then
-    raise exception 'Free Fire price restore blocked: valid store FX settings are missing';
+    raise exception 'Free Fire price restore blocked: valid legacy finance settings are missing';
   end if;
 end $$;
 
 update public.products p
-set price_usd = approved.sale_usd,
+set price_usd = pricing.sale_usd,
     price_syp = round(
-      approved.sale_usd * (
+      pricing.sale_usd * (
         ss.market_exchange_rate * (1 + ss.fx_buffer_percent / 100) / 100
       ), 2
     ),
@@ -45,13 +46,18 @@ set price_usd = approved.sale_usd,
     is_active = false,
     catalog_visible = false,
     updated_at = now()
-from (values
-  ('FREEFIRE_ROBOT_110', 0.99::numeric),
-  ('FREEFIRE_ROBOT_210', 1.99::numeric),
-  ('FREEFIRE_ROBOT_583', 4.97::numeric),
-  ('FREEFIRE_ROBOT_1188', 9.93::numeric),
-  ('FREEFIRE_ROBOT_2420', 19.86::numeric)
-) as approved(product_code, sale_usd)
+from public.supplier_products sp
+join public.suppliers s on s.id = sp.supplier_id and lower(s.name) = 'homscard'
 cross join public.store_settings ss
-where p.product_code = approved.product_code
+cross join lateral (
+  select round(sp.unit_cost * (1 + coalesce(p.markup_percent, ss.product_markup_percent) / 100), 2) as sale_usd
+) pricing
+where sp.product_id = p.id
+  and p.product_code in (
+    'FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420'
+  )
+  and sp.is_preferred = true
+  and sp.currency = 'USD'
+  and sp.unit_cost > 0
   and ss.id = 'main';
