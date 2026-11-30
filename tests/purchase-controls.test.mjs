@@ -37,15 +37,15 @@ test("Free Fire product skeletons stay inactive, hidden, and have no customer pr
   assert.match(seed, /is_active=false/);
 });
 
-test("restored legacy automatic pricing uses supplier cost plus the existing markup and FX formula", () => {
+test("restored legacy automatic pricing uses the supplier cost plus existing markup and FX formula", () => {
   for (const expected of ["110=$0.99","210=$1.99","583=$4.97","1188=$9.93","2420=$19.86"]) {
     assert.ok(restoredPrices.includes(expected));
   }
-  assert.match(restoredPrices, /sp\\.unit_cost \\* \\(1 \\+ coalesce\\(p\\.markup_percent, ss\\.product_markup_percent\\) \\/ 100\\)/);
-  assert.match(restoredPrices, /market_exchange_rate \\* \\(1 \\+ ss\\.fx_buffer_percent \\/ 100\\)/);
-  assert.match(restoredPrices, /is_active = false/);
-  assert.match(restoredPrices, /catalog_visible = false/);
-  assert.match(restoredPrices, /v_count <> 5/);
+  assert.ok(restoredPrices.includes("round(sp.unit_cost * (1 + coalesce(p.markup_percent, ss.product_markup_percent) / 100), 2)"));
+  assert.ok(restoredPrices.includes("ss.market_exchange_rate * (1 + ss.fx_buffer_percent / 100) / 100"));
+  assert.ok(restoredPrices.includes("is_active = false"));
+  assert.ok(restoredPrices.includes("catalog_visible = false"));
+  assert.ok(restoredPrices.includes("v_count <> 5"));
 });
 
 test("admin control UI calls the protected Edge Function and asks for a reason", () => {
