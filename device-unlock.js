@@ -32,7 +32,8 @@
     }
     box.hidden=false;
     const field=box.querySelector("#baranDeviceConfirmPassword"), ok=box.querySelector("#baranDeviceConfirmButton"), cancel=box.querySelector("#baranDeviceCancelConfirm");
-    await window.baranEnsureTurnstile("device","baranDeviceTurnstile");\n    field.value="";field.focus();
+    await window.baranEnsureTurnstile("device","baranDeviceTurnstile");
+    field.value="";field.focus();
     return new Promise((resolve,reject)=>{
       const cleanup=()=>{ok.removeEventListener("click",submit);cancel.removeEventListener("click",abort);field.removeEventListener("keydown",key);ok.disabled=false;};
       const abort=()=>{cleanup();box.hidden=true;reject(new Error("تم إلغاء العملية."));};
@@ -48,7 +49,8 @@
           const verifier=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
             auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
           });
-          const captchaToken=await window.baranTurnstileToken("device");\n          const {data,error}=await verifier.auth.signInWithPassword({email,password,options:{captchaToken}});
+          const captchaToken=await window.baranTurnstileToken("device");
+          const {data,error}=await verifier.auth.signInWithPassword({email,password,options:{captchaToken}});
           if(error){
             const code=String(error.code||"").toLowerCase();
             const detail=String(error.message||"").toLowerCase();
