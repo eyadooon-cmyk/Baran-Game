@@ -519,6 +519,42 @@ async function syncSyriaMarketCatalog(){
   finally{if(button)button.disabled=false;}
 }
 
+async function opsHomsCardLaunchAction(action,enabled=true){
+  const message=document.getElementById("opsApiMessage");
+  const reason=action==="launch_freefire"?(window.prompt(enabled
+    ?"سبب اعتماد تشغيل الشراء لباقات Free Fire الخمس فقط:"
+    :"سبب إيقاف شراء Free Fire:")||"").trim():"";
+  if(action==="launch_freefire"&&reason.length<5){
+    if(message)message.textContent="اكتب سبباً واضحاً من 5 أحرف على الأقل.";
+    return;
+  }
+  if(action==="launch_freefire"&&!window.confirm(enabled
+    ?"سيتم فتح الشراء للباقات الخمس الثابتة لفري فاير فقط، مع إبقاء PUBG وجواكر والشراء المتغير مغلقاً. هل تؤكد؟"
+    :"سيتم إيقاف شراء فري فاير وإخفاء باقاته الخمس. هل تؤكد؟"))return;
+  if(action==="prepare_homscard"&&!window.confirm("سيتم تجهيز تكامل HomsCard للقراءة والفحص فقط. لن يتم فتح الشراء أو تنفيذ أي طلب. متابعة؟"))return;
+  const buttons=[...document.querySelectorAll("[data-homscard-launch-action]")];
+  buttons.forEach(button=>button.disabled=true);
+  if(message)message.textContent=action==="prepare_homscard"
+    ?"جاري تجهيز اتصال HomsCard للقراءة فقط..."
+    :(enabled?"جاري التحقق واعتماد تشغيل فري فاير...":"جاري إيقاف شراء فري فاير...");
+  try{
+    const {data,error}=await sb.functions.invoke("baran-purchase-controls",{
+      body:action==="prepare_homscard"?{action}:{action,enabled,reason}
+    });
+    if(error)throw new Error(error.message||"تعذر تنفيذ الإجراء.");
+    if(!data?.success)throw new Error(data?.error||"لم يكتمل الإجراء.");
+    if(message)message.textContent=action==="prepare_homscard"
+      ?"تم تجهيز الربط للقراءة فقط. اضغط الآن «فحص اتصال حمص كارد» لتحديث الرصيد والفحص الحي؛ بعدها اعتمد تشغيل فري فاير."
+      :(enabled
+        ?"تم اعتماد تشغيل باقات Free Fire الخمس فقط. PUBG وجواكر والشراء المتغير ما زالت مغلقة."
+        :"تم إيقاف شراء فري فاير وإخفاء الباقات الخمس.");
+    await loadAdminPanel();
+  }catch(error){
+    if(message)message.textContent="لم يتم التغيير: "+(error?.message||"خطأ غير معروف");
+    buttons.forEach(button=>button.disabled=false);
+  }
+}
+
 function renderOpsSupplierIntegration(integration,suppliers){
   const select=document.getElementById("opsApiSupplierSelect");
   const statusBox=document.getElementById("opsApiStatus");
@@ -555,6 +591,22 @@ function renderOpsSupplierIntegration(integration,suppliers){
       card.append(opsNode("div","ops-muted","التنفيذ الحقيقي: "+(c.execution_enabled?"مفعّل":"متوقف للحماية")));
       card.append(opsNode("div","ops-muted","آخر فحص رصيد: "+opsDate(c.last_balance_check_at)+" | الرصيد: "+(c.last_balance===null?"غير معروف":opsMoney(c.last_balance,c.balance_currency))));
       if(c.last_error)card.append(opsNode("div","ops-muted","آخر خطأ: "+c.last_error));
+      if(String(supplier?.name||"").toLowerCase()==="homscard"){
+        const actions=opsNode("div","ops-actions");
+        if(!c.integration_enabled){
+          const prepare=opsNode("button","secondary","تجهيز الربط للقراءة فقط");
+          prepare.type="button";prepare.dataset.homscardLaunchAction="prepare";
+          prepare.onclick=()=>opsHomsCardLaunchAction("prepare_homscard");
+          actions.appendChild(prepare);
+        }else{
+          const launch=opsNode("button","",c.execution_enabled?"إيقاف شراء Free Fire":"اعتماد تشغيل Free Fire");
+          launch.type="button";launch.dataset.homscardLaunchAction="launch";
+          launch.onclick=()=>opsHomsCardLaunchAction("launch_freefire",!c.execution_enabled);
+          actions.appendChild(launch);
+          if(!c.execution_enabled)actions.appendChild(opsNode("div","ops-muted","قبل الاعتماد: نفّذ فحص الملف الشخصي المباشر لتحديث الرصيد خلال آخر 10 دقائق."));
+        }
+        card.appendChild(actions);
+      }
       statusBox.appendChild(card);
     });
   }
