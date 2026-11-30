@@ -8,6 +8,7 @@ on:
       - 'baran-guest-support.js'
       - 'baran-guest-support-admin.js'
       - 'supabase/functions/baran-guest-support/**'
+      - 'supabase/functions/baran-admin-offline/**'
       - 'supabase/migrations/*baran_guest_support*'
       - 'tests/guest-support-safety.test.mjs'
       - '.github/workflows/guest-support-safety.yml'
