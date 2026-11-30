@@ -132,13 +132,17 @@ test("registered-customer manual-review queue links directly to its support tick
 });
 
 test("admin offline assistant source stays aligned with the protected production version", () => {
-  assert.match(assistant, /ALLOWED_ORIGINS = new Set\\(\\["https:\\/\\/eyadooon-cmyk\\.github\\.io", "https:\\/\\/baran-game\\.pages\\.dev"\\]\\)/);
-  assert.match(assistant, /auth\\.getUser\\(token\\)/);
-  assert.match(assistant, /admin_is_user/);
-  assert.match(assistant, /isAdmin!==true/);
-  assert.match(assistant, /تصنيف مالي — يحتاج مراجعة بشرية/);
-  assert.match(assistant, /تصنيف أمني أو خصوصية أو بيانات حساسة/);
-  assert.match(assistant, /mode:"offline_readonly"/);
-  assert.match(assistant, /admin_audit_log"\\)\\.insert/);
-  assert.doesNotMatch(assistant, /\\.from\\("(?:orders|products|wallet_transactions|deposit_requests|leo_manual_orders)"\\)\\.(?:insert|update|upsert|delete)/);
+  assert.ok(assistant.includes('ALLOWED_ORIGINS = new Set(["https://eyadooon-cmyk.github.io", "https://baran-game.pages.dev"])'));
+  assert.ok(assistant.includes("auth.getUser(token)"));
+  assert.ok(assistant.includes("admin_is_user"));
+  assert.ok(assistant.includes("isAdmin!==true"));
+  assert.ok(assistant.includes("تصنيف مالي — يحتاج مراجعة بشرية"));
+  assert.ok(assistant.includes("تصنيف أمني أو خصوصية أو بيانات حساسة"));
+  assert.ok(assistant.includes('mode:"offline_readonly"'));
+  assert.ok(assistant.includes('.from("admin_audit_log").insert'));
+  for (const table of ["orders", "products", "wallet_transactions", "deposit_requests", "leo_manual_orders"]) {
+    for (const operation of ["insert", "update", "upsert", "delete"]) {
+      assert.equal(assistant.includes(`.from("${table}").${operation}`), false);
+    }
+  }
 });
