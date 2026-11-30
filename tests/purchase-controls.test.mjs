@@ -37,15 +37,15 @@ test("Free Fire product skeletons stay inactive, hidden, and have no customer pr
   assert.match(seed, /is_active=false/);
 });
 
-test("restored legacy Free Fire sale prices match the storefront and retain the original FX formula", () => {
-  for (const [code, price] of [["FREEFIRE_ROBOT_110","0.99"],["FREEFIRE_ROBOT_210","1.99"],["FREEFIRE_ROBOT_583","4.97"],["FREEFIRE_ROBOT_1188","9.93"],["FREEFIRE_ROBOT_2420","19.86"]]) {
-    assert.ok(approvedPrices.includes("('" + code + "', " + price + "::numeric)"));
+test("restored legacy automatic pricing uses supplier cost plus the existing markup and FX formula", () => {
+  for (const expected of ["110=$0.99","210=$1.99","583=$4.97","1188=$9.93","2420=$19.86"]) {
+    assert.ok(restoredPrices.includes(expected));
   }
-  assert.match(approvedPrices, /sp\.unit_cost < approved\.sale_usd/);
-  assert.match(approvedPrices, /market_exchange_rate \* \(1 \+ ss\.fx_buffer_percent \/ 100\)/);
-  assert.match(approvedPrices, /is_active = false/);
-  assert.match(approvedPrices, /catalog_visible = false/);
-  assert.match(approvedPrices, /v_count <> 5/);
+  assert.match(restoredPrices, /sp\\.unit_cost \\* \\(1 \\+ coalesce\\(p\\.markup_percent, ss\\.product_markup_percent\\) \\/ 100\\)/);
+  assert.match(restoredPrices, /market_exchange_rate \\* \\(1 \\+ ss\\.fx_buffer_percent \\/ 100\\)/);
+  assert.match(restoredPrices, /is_active = false/);
+  assert.match(restoredPrices, /catalog_visible = false/);
+  assert.match(restoredPrices, /v_count <> 5/);
 });
 
 test("admin control UI calls the protected Edge Function and asks for a reason", () => {
