@@ -1227,10 +1227,15 @@ function homscardAutoAuditOne(p){
   const typeVariable=/^(quantity|variable|top.?up|recharge|amount|custom)$/i.test(type);
   const hasDuration=subscriptionWords.test(identity)||typeSubscription;
   const hasExplicitSubscription=explicitSubscriptionWords.test(identity)||typeSubscription;
+  const isFreeFireMembershipPackage=type==="package"&&/^(عضوية\s*(?:اسبوعية|أسبوعية|شهرية))$/i.test(name.trim())&&/فري\s*فاير/i.test(category)&&/player\s*id/i.test(paramText);
   const hasVariableEvidence=options.length>0||typeVariable;
   const hasPackEvidence=/(شدات|جواهر|توكن|كوين|عملات|uc|diamond|gem|token|coin|credits|points)/i.test(identity)&&/\d/.test(identity);
   let kind="غير محسوم",confidence="منخفض",reason="المعلومات المتاحة لا تكفي لتحديد طريقة البيع دون تخمين.";
-  if(typeVariable){
+  if(isFreeFireMembershipPackage){
+    kind="باقة ثابتة مؤكدة من API";
+    confidence="مرتفع";
+    reason="واجهة HomsCard API تصنف عضوية Free Fire كـ package ثابتة وتطلب Player ID؛ المدة جزء من اسم الباقة وليست كمية قابلة للإدخال.";
+  }else if(typeVariable){
     kind="كمية متغيرة محتملة";
     confidence=options.length?"متوسط":"منخفض";
     reason=options.length?"نوع المورد quantity وتوجد قيم كمية منظمة؛ هذا لا يثبت أن السعر سعر وحدة.":"نوع المورد quantity لكن خيارات الكمية غير متاحة.";
@@ -1276,6 +1281,7 @@ function homscardAutoAuditSelfTests(){
     [{name:"شحن حسب الكمية",product_type:"quantity",qty_values:[100,500],price:0.2}, "كمية متغيرة محتملة"],
     [{name:"شحن",qty_values:100,price:0.2}, "كمية متغيرة محتملة"],
     [{name:"اشتراك شهري",product_type:"package"}, "اشتراك بمدة محتملة"],
+    [{name:"عضوية شهرية",category:"فري فاير",product_type:"package",params:["Player ID"],price:10}, "باقة ثابتة مؤكدة من API"],
     [{name:"VPN Premium 30 days",product_type:"package"}, "غير محسوم"],
     [{name:"VPN subscription 30 days",product_type:"package"}, "اشتراك بمدة محتملة"],
     [{name:"Game credits",product_type:"package"}, "غير محسوم"],
