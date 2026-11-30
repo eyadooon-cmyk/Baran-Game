@@ -101,6 +101,15 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
+const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
+const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
+  ["PUBG_MOBILE_60_UC", "78"], ["PUBG_MOBILE_325_UC", "79"],
+  ["PUBG_MOBILE_660_UC", "80"], ["PUBG_MOBILE_1800_UC", "81"],
+  ["PUBG_MOBILE_3850_UC", "82"], ["PUBG_MOBILE_8100_UC", "83"],
+  ["JAWAKER_BOOSTER_RED", "89"], ["JAWAKER_BOOSTER_BLUE", "90"],
+  ["JAWAKER_BOOSTER_BLACK", "91"], ["JAWAKER_BOOSTER_GOLD", "649"],
+  ["JAWAKER_PREMIUM_SILVER", "1289"], ["JAWAKER_PREMIUM_PLUS", "1290"],
+]);
 
 async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,quantity:number,payload:any){
   const rows=Array.isArray(payload?.data)?payload.data:
@@ -525,8 +534,9 @@ Deno.serve(async (req: Request) => {
       for(const p of productRows??[]){
         const m:any=mappingByProduct.get(String(p.id));
         if(!m||m.currency!=="USD")continue;
-        // Keep only products already approved in the store; subscriptions and Jawaker variable tokens stay separate.
-        if(/MEMBERSHIP|SUBSCRIPTION|WEEKLY/i.test(String(p.product_code))||String(p.product_code).toUpperCase()==="JAWAKER_TOKENS")continue;
+        const code=String(p.product_code??"").toUpperCase();
+        const approvedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        if(!approvedSku||String(m.supplier_sku)!==approvedSku)continue;
         const live=liveById.get(String(m.supplier_sku));
         const liveCost=Number(live?.price);
         const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
@@ -542,6 +552,29 @@ Deno.serve(async (req: Request) => {
           image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
           supplier_cost_usd:liveCost,source:"baran_live_catalog",sale_usd:saleUsd,sale_syp:saleSyp,
           markup_percent:productMarkup,currency,can_purchase:false});
+      }
+      for(const live of liveResponse.payload.data??[]){
+        const sku=String(live?.id??"").trim();
+        if(!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(sku))continue;
+        const liveName=String(live?.name??"").trim();
+        const categoryText=String(live?.category??"").trim();
+        if((!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText+" "+liveName)&&!["483","484"].includes(sku))||
+           live?.available!==true||String(live?.product_type??"").toLowerCase()!=="package")continue;
+        const liveCost=Number(live?.price);
+        const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+        if(!Number.isFinite(liveCost)||liveCost<=0||
+           !params.some((v:string)=>/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v)))continue;
+        const saleUsd=Number((liveCost*(1+markup/100)).toFixed(2));
+        const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
+        ready.push({
+          product_id:"homscard-live-"+sku,product_code:"FREEFIRE_LIVE_"+sku,
+          name:String(liveName||("Free Fire "+sku)).slice(0,120),
+          description:String(live.description||"").slice(0,1200),category:"game",
+          supplier_sku:sku,target_label:String(params[0]).slice(0,80),
+          image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
+          supplier_cost_usd:liveCost,source:"baran_live_catalog",sale_usd:saleUsd,sale_syp:saleSyp,
+          markup_percent:markup,currency,can_purchase:false,
+        });
       }
       if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"BARAN GAME live catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
       const selected=ready.find((p:any)=>p.product_code===productCode);
@@ -620,8 +653,9 @@ Deno.serve(async (req: Request) => {
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
-        // Free Fire fixed packages are emitted only through fixed_products below, directly from the live API.
-        if (productType === "package" && /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName)) continue;
+        const isJawakerToken = id === "865" && /jawaker|جواكر/i.test(rawCategory + " " + productName);
+        // Only the approved Jawaker variable-quantity SKU is emitted here; fixed game packages use fixed_products.
+        if (!isJawakerToken || productType !== "quantity") continue;
         const cost = Number(item?.price);
         if (item?.available !== true) {
           excludedUnavailable++;
@@ -705,11 +739,12 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        if (!/^PUBG_MOBILE_\d+_UC$/.test(code)) continue;
+        const approvedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        if (!approvedSku) continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
-        if (!/^\d{1,10}$/.test(sku)) continue;
+        if (sku !== approvedSku) continue;
         const live = liveById.get(sku);
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
@@ -748,7 +783,7 @@ Deno.serve(async (req: Request) => {
         const sku = String(live?.id ?? "").trim();
         const liveName = String(live?.name ?? "").trim();
         const categoryText = String(live?.category ?? "").trim();
-        if (!/^\d{1,10}$/.test(sku) ||
+        if (!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(sku) ||
             (!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) && !["483", "484"].includes(sku)) ||
             live?.available !== true || String(live?.product_type ?? "").toLowerCase() !== "package") continue;
         const liveCost = Number(live?.price);
@@ -865,115 +900,75 @@ Deno.serve(async (req: Request) => {
       const quantity = Number(body.quantity);
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      if (!/^[0-9]{1,10}$/.test(productId)) return json({ success: false, error: "معرّف المنتج غير صالح." }, 400);
+      if (!HOMSCARD_APPROVED_VARIABLE_GAME_SKUS.has(productId))
+        return json({ success: false, error: "هذا المنتج خارج قائمة الكميات المتغيرة المعتمدة." }, 403);
       if (!Number.isSafeInteger(quantity) || quantity <= 0) return json({ success: false, error: "أدخل كمية صحيحة." }, 400);
       if (playerId.length > 100) return json({ success: false, error: "بيانات الحساب أطول من المسموح." }, 400);
       if (!["USD","SYP"].includes(currency)) return json({ success: false, error: "عملة الدفع غير مدعومة." }, 400);
-
-      const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
-        .select("product_id,product_name,product_data,page_data,page_status,updated_at")
-        .eq("product_id", productId).eq("page_status", "success")
-        .order("updated_at", { ascending: false }).limit(8);
-      if (auditError) return json({ success: false, error: "تعذر قراءة بيانات تدقيق المنتج." }, 503);
-      const audited = (auditRows ?? []).find((row: any) =>
-        ["ألعاب", "تطبيقات", "اتصالات", "محافظ"].some(value => String(row?.product_data?.category || "").trim().replace(/^ال/, "").startsWith(value)) &&
-        row?.product_data?.product_type === "quantity" &&
-        row?.product_data?.available === true &&
-        Number(row?.product_data?.price) > 0 &&
-        typeof row?.page_data?.text === "string" &&
-        new Date(row.updated_at).getTime() >= Date.now() - 24 * 60 * 60 * 1000
-      );
-      if (!audited) return json({ success: false, error: "تكلفة أو تفاصيل هذا المنتج غير مؤكدة حالياً." }, 503);
-      const pageText = String(audited.page_data.text);
-      const requiresTarget = (Array.isArray(audited.product_data?.params) && audited.product_data.params.length > 0) ||
-        /player\s*id|معرّف اللاعب|ايدي اللاعب|رقم الهاتف|رقم الموبايل|phone|mobile|رقم المحفظة|wallet|معرّف الحساب|رقم الحساب|account\s*id|user\s*id|\buid\b/i.test(pageText);
-      // Quote-only preview: allow pricing before target ID is entered. The order RPC still enforces required account fields.
-      const limits = pageText.match(/الكمية[\s\S]{0,100}?من\s*([0-9,]+)\s*إلى\s*([0-9,]+)/);
-      const minQuantity = Number(audited.product_data?.qty_values?.min ?? limits?.[1]?.replace(/,/g, ""));
-      const maxQuantity = Number(audited.product_data?.qty_values?.max ?? limits?.[2]?.replace(/,/g, ""));
-      if (!Number.isFinite(minQuantity) || !Number.isFinite(maxQuantity)) return json({ success: false, error: "تعذر التحقق من حدود الكمية لهذا المنتج." }, 503);
-      if (!Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) || minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity) {
-        return json({ success: false, error: "الكمية لهذا المنتج يجب أن تكون بين " + minQuantity.toLocaleString("en-US") + " و" + maxQuantity.toLocaleString("en-US") + "." }, 400);
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?products_id=" + encodeURIComponent(productId), "GET");
+      } catch (error) {
+        console.error("HOMSCARD_JAWAKER_LIVE_QUOTE_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر تحديث سعر جواكر من الربط الحي." }, 503);
       }
-      const unitCost = Number(audited.product_data.price);
-      if (!Number.isFinite(unitCost) || unitCost <= 0) return json({ success: false, error: "تعذر التحقق من سعر الوحدة." }, 503);
-
+      const liveRows = Array.isArray(liveResponse.payload?.data) ? liveResponse.payload.data : [];
+      const live = liveRows.find((item: any) => String(item?.id ?? "").trim() === productId);
+      const liveName = String(live?.name ?? ""), liveCategory = String(live?.category ?? "");
+      const minQuantity = Number(live?.qty_values?.min), maxQuantity = Number(live?.qty_values?.max);
+      const unitCost = Number(live?.price);
+      const params = Array.isArray(live?.params) ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !live ||
+          live.available !== true || live.product_type !== "quantity" ||
+          !/jawaker|جواكر/i.test(liveCategory + " " + liveName) ||
+          !Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) ||
+          minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity ||
+          !Number.isFinite(unitCost) || unitCost <= 0 || params.length !== 1 ||
+          !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0])) {
+        return json({ success: false, error: "بيانات أو سعر أو حدود جواكر لا تطابق المنتج الحي المعتمد." }, 409);
+      }
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
-        .eq("id", "main").maybeSingle();
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate);
-      const bufferPercent = Number(settings.fx_buffer_percent);
-      const markupPercent = Number(settings.product_markup_percent);
-      if (![marketRate,bufferPercent,markupPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0 || markupPercent < 0) {
-        return json({ success: false, error: "إعدادات سعر الصرف أو هامش الربح غير صالحة." }, 503);
-      }
+      const marketRate = Number(settings.market_exchange_rate), bufferPercent = Number(settings.fx_buffer_percent);
+      if (![marketRate, bufferPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0)
+        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: marginMapping, error: marginMappingError } = await admin.from("supplier_products")
-        .select("products(markup_percent)")
-        .eq("supplier_id", variableSupplier.id).eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
-      if (marginMappingError) return json({ success: false, error: "تعذر قراءة هامش ربح المنتج." }, 503);
-      const mappedProduct: any = Array.isArray(marginMapping?.products)
-        ? marginMapping.products[0]
-        : marginMapping?.products;
-      const productMarkupPercent = Number(mappedProduct?.markup_percent ?? markupPercent);
-      if (!Number.isFinite(productMarkupPercent) || productMarkupPercent < 0)
-        return json({ success: false, error: "هامش ربح المنتج غير صالح." }, 503);
+        .select("products(markup_percent)").eq("supplier_id", variableSupplier.id)
+        .eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
+      if (marginMappingError || !marginMapping)
+        return json({ success: false, error: "ربط SKU جواكر المعتمد غير موجود." }, 503);
+      const mappedProduct: any = Array.isArray(marginMapping.products) ? marginMapping.products[0] : marginMapping.products;
+      const markupPercent = Number(mappedProduct?.markup_percent ?? settings.product_markup_percent);
+      if (!Number.isFinite(markupPercent) || markupPercent < 0)
+        return json({ success: false, error: "هامش ربح جواكر غير صالح." }, 503);
       const commercialRate = marketRate * (1 + bufferPercent / 100);
       const totalCost = unitCost * quantity;
       const round = (value: number, digits: number) => Number((value + Number.EPSILON).toFixed(digits));
-      const saleUsd = round(totalCost * (1 + productMarkupPercent / 100), 4);
-      const saleSyp = Number((totalCost * (1 + productMarkupPercent / 100) * commercialRate / 100).toFixed(2));
+      const saleUsd = round(totalCost * (1 + markupPercent / 100), 4);
+      const saleSyp = Number((totalCost * (1 + markupPercent / 100) * commercialRate / 100).toFixed(2));
       const { data: adminRecord, error: adminCheckError } = await admin.from("admin_users")
         .select("user_id").eq("user_id", user.id).maybeSingle();
       if (adminCheckError) return json({ success: false, error: "تعذر التحقق من صلاحية الإدارة." }, 500);
-      const isAdmin = !!adminRecord;
       const quote: Record<string, unknown> = {
-        product_id: productId,
-        product_name: audited.product_name,
-        quantity,
-        min_quantity: minQuantity,
-        max_quantity: maxQuantity,
-        sale_usd: saleUsd,
-        sale_syp: saleSyp,
-        commercial_rate: round(commercialRate / 100, 2),
-        markup_percent: productMarkupPercent,
-        currency,
+        product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity, max_quantity: maxQuantity,
+        sale_usd: saleUsd, sale_syp: saleSyp, commercial_rate: round(commercialRate / 100, 2),
+        markup_percent: markupPercent, currency, source: "live_supplier_api",
       };
-      if (isAdmin) {
+      if (adminRecord) {
         quote.cost_usd = round(totalCost, 6);
         quote.profit_usd = round(saleUsd - totalCost, 6);
         quote.profit_syp = Number(((saleUsd - totalCost) * commercialRate / 100).toFixed(2));
         quote.is_admin = true;
       }
-      return json({
-        success: true,
-        mode: "read_only_quote",
-        can_create_order: false,
-        can_purchase: false,
-        charged: false,
-        order_created: false,
-        quote,
-        message: "تم حساب سعر المعاينة وفق إعدادات BARAN GAME. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد.",
-      });
+      return json({ success: true, mode: "live_read_only_quote", can_create_order: false, can_purchase: false,
+        charged: false, order_created: false, quote,
+        message: "تم حساب السعر من بيانات المورد الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
     }
 
-
-    if (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order") {
-      if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED) {
-        return json({
-          success: false,
-          code: "HOMSCARD_READ_ONLY",
-          error: "الشراء والشحن متوقفان حالياً. بوابة التنفيذ مغلقة.",
-          can_purchase: false,
-          can_create_order: false,
-          charged: false,
-          order_created: false,
-        }, 423);
-      }
-    }
 
     if (body?.action === "homscard_variable_create_order") {
       const productId=typeof body.product_id==="string"?body.product_id.trim():"";
@@ -1044,6 +1039,9 @@ Deno.serve(async (req: Request) => {
         .eq("supplier_id",supplier.id).eq("product_id",product.id).eq("is_preferred",true).maybeSingle();
       if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku)))
         return json({success:false,error:"ربط رمز المنتج والتكلفة غير مكتمل."},503);
+      const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
+      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku)
+        return json({success:false,error:"ربط المنتج خارج قائمة SKU الثابتة المعتمدة."},503);
       const liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(String(mapping.supplier_sku)),"GET");
       const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
       const live=liveRows.find((item:any)=>String(item?.id??"")===String(mapping.supplier_sku));
@@ -1131,74 +1129,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "jawaker_quote") {
-      const quantity = Number(body.quantity);
-      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
-      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      if (!Number.isSafeInteger(quantity) || quantity < 10000 || quantity > 10000000) {
-        return json({ success: false, error: "الكمية يجب أن تكون عدداً صحيحاً بين 10,000 و10,000,000." }, 400);
-      }
-      if (!["USD", "SYP"].includes(currency)) return json({ success: false, error: "عملة الدفع غير مدعومة." }, 400);
-
-      const { data: product, error: productError } = await admin.from("products")
-        .select("id,product_code,name,category,is_active,markup_percent")
-        .eq("product_code", "JAWAKER_TOKENS").eq("is_active", true).maybeSingle();
-      if (productError || !product || product.category !== "game") {
-        return json({ success: false, error: "منتج جواكر توكنز غير متاح حالياً." }, 404);
-      }
-      const { data: supplier, error: supplierError } = await admin.from("suppliers")
-        .select("id").eq("name", "HomsCard").eq("is_active", true).maybeSingle();
-      if (supplierError || !supplier) return json({ success: false, error: "تعذر التحقق من جاهزية الربط." }, 503);
-      const { data: mapping, error: mappingError } = await admin.from("supplier_products")
-        .select("supplier_sku,unit_cost,currency")
-        .eq("product_id", product.id).eq("supplier_id", supplier.id)
-        .eq("supplier_sku", "865").maybeSingle();
-      if (mappingError || !mapping || mapping.currency !== "USD" || !Number.isFinite(Number(mapping.unit_cost)) || Number(mapping.unit_cost) <= 0) {
-        return json({ success: false, error: "تكلفة جواكر توكنز غير معتمدة في ربط المورد." }, 503);
-      }
-      const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
-        .eq("id", "main").maybeSingle();
-      if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate);
-      const bufferPercent = Number(settings.fx_buffer_percent);
-      const markupPercent = Number(product.markup_percent ?? settings.product_markup_percent);
-      if (![marketRate, bufferPercent, markupPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0 || markupPercent < 0) {
-        return json({ success: false, error: "إعدادات سعر الصرف أو هامش الربح غير صالحة." }, 503);
-      }
-      const commercialRate = marketRate * (1 + bufferPercent / 100);
-      const unitCost = Number(mapping.unit_cost);
-      const totalCost = unitCost * quantity;
-      const exactSaleUsd = totalCost * (1 + markupPercent / 100);
-      const exactSaleSyp = exactSaleUsd * commercialRate / 100;
-      const round = (value: number, digits: number) => Number((value + Number.EPSILON).toFixed(digits));
-      const { data: adminRecord, error: adminCheckError } = await admin.from("admin_users")
-        .select("user_id").eq("user_id", user.id).maybeSingle();
-      if (adminCheckError) return json({ success: false, error: "تعذر التحقق من صلاحية الإدارة." }, 500);
-      const isAdmin = !!adminRecord;
-      const quote: Record<string, unknown> = {
-        quantity,
-        sale_usd: round(exactSaleUsd, 2),
-        sale_syp: Number(exactSaleSyp.toFixed(2)),
-        commercial_rate: round(commercialRate / 100, 2),
-        markup_percent: markupPercent,
-        currency,
-      };
-      if (isAdmin) {
-        quote.cost_usd = round(totalCost, 6);
-        quote.profit_usd = round(exactSaleUsd - totalCost, 6);
-        quote.profit_syp = Number(((exactSaleUsd - totalCost) * commercialRate / 100).toFixed(2));
-        quote.is_admin = true;
-      }
-      return json({
-        success: true,
-        mode: "read_only_quote",
-        can_create_order: false,
-        can_purchase: false,
-        charged: false,
-        order_created: false,
-        quote,
-        message: "تم حساب سعر المعاينة فقط. لم يتم إنشاء طلب أو الاتصال بواجهة تنفيذ المورد أو خصم رصيد.",
-      });
+      return json({success:false,code:"LIVE_QUOTE_REQUIRED",error:"تم إيقاف مسار التسعير القديم. استخدم تسعير SKU 865 من الربط الحي."},409);
     }
 
     if (body?.action !== "preflight") {
