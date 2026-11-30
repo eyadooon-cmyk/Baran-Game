@@ -77,7 +77,8 @@ test("launch RPC enables only five fixed Free Fire products and explicitly leave
   for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
     assert.ok(launchMigration.includes(code));
   }
-  assert.match(launchMigration, /scope='game' and scope_key in \('pubg','jawaker'\)/);
+  assert.match(launchMigration, /\\('game','pubg',false\\)/);
+  assert.match(launchMigration, /\\('game','jawaker',false\\)/);
   assert.match(launchMigration, /variable_checkout_enabled',false/);
   assert.match(launchMigration, /baran_purchase_control_events/);
   assert.match(launchMigration, /admin_audit_log/);
