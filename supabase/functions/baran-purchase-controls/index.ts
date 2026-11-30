@@ -8,7 +8,7 @@ const headers = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers });
+  new Response(JSON.stringify(body, { status, headers }));
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
         p_actor_id: auth.user.id,
       });
       if (error) return json({ success: false, error: error.message }, 400);
-      return json({ ...data, next_step: "افحص الملف الشخصي مباشرة من لوحة HomsCard، ثم نفّذ اعتماد Free Fire." });
+      return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي مباشرة من لوحة HomsCard، ثم نفّذ اعتماد Free Fire." });
     }
 
     if (body?.action === "launch_freefire") {
@@ -69,9 +69,7 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "مفتاح HomsCard API غير موجود في أسرار الخادم." }, 503);
       }
       const { data, error } = await admin.rpc("baran_admin_set_freefire_launch", {
-        p_enabled: enabled,
-        p_actor_id: auth.user.id,
-        p_reason: reason,
+        p_enabled: enabled, p_actor_id: auth.user.id, p_reason: reason,
       });
       if (error) return json({ success: false, error: error.message }, 400);
       return json(data ?? { success: false });
@@ -83,7 +81,7 @@ Deno.serve(async (req: Request) => {
       const enabled = body.enabled;
       const reason = typeof body.reason === "string" ? body.reason.trim() : "";
       if (!["store", "supplier", "game", "product"].includes(scope) ||
-          typeof enabled !== "boolean || reason.length < 5 || reason.length > 500) {
+          typeof enabled !== "boolean" || reason.length < 5 || reason.length > 500) {
         return json({ success: false, error: "بيانات مفتاح التحكم أو سبب التغيير غير صالحة." }, 400);
       }
       const { data, error } = await admin.rpc("baran_set_purchase_control", {
