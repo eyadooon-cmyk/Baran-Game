@@ -11,12 +11,12 @@ with approved(supplier_sku, product_code, product_name, sort_order) as (
 )
 insert into public.products (
   product_code, category, name, description, price_usd, price_syp,
-  is_active, sort_order, catalog_group, catalog_visible, markup_percent
+  is_active, sort_order, catalog_group, catalog_visible
 )
 select
   a.product_code,'game',a.product_name,
   'شحن جواهر Free Fire عبر Player ID. السعر قيد الاعتماد؛ الشراء متوقف حالياً.',
-  0,0,false,a.sort_order,'homscard_fixed',false,4
+  0,0,false,a.sort_order,'homscard_fixed',false
 from approved a
 on conflict (product_code) do nothing;
 
