@@ -7829,7 +7829,10 @@ async function restoreSession(){
             welcomeUser={...welcomeUser,user_metadata:{...metadata,baran_welcome_pending:true}};
           }
         }
-        showApp(welcomeUser);
+        let hasDeviceUnlock=false;
+        try{const localUnlock=JSON.parse(localStorage.getItem("baran.deviceUnlock.v1."+welcomeUser.id)||"{}");hasDeviceUnlock=!!(localUnlock.pin||localUnlock.credential);}catch(_){hasDeviceUnlock=false;}
+        if(hasDeviceUnlock) await prepareLock();
+        else showApp(welcomeUser);
       }else{
         await prepareLock();
       }
@@ -10432,3 +10435,5 @@ html body #baroManual .baro-ai-widget {
   pointer-events: none !important;
 }
 </style>
+
+<script src="./device-unlock.js?v=20261130-device-unlock-v1"></script>

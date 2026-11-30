@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const source = readFileSync(new URL("../device-unlock.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+test("device PIN is salted and derived with PBKDF2", () => {
+  assert.match(source, /PBKDF2/);
+  assert.match(source, /iterations:310000/);
+  assert.match(source, /salt:b64u\(salt\),hash/);
+  assert.doesNotMatch(source, /localStorage\.setItem\([^\n]*pin\s*[,)]/);
+});
+
+test("biometric unlock requires platform authenticator user verification", () => {
+  assert.match(source, /authenticatorAttachment:"platform"/);
+  assert.match(source, /userVerification:"required"/);
+  assert.match(source, /navigator\.credentials\.create/);
+  assert.match(source, /navigator\.credentials\.get/);
+});
+
+test("assertions validate challenge, origin, relying party and signature", () => {
+  for (const fragment of [
+    'client.type!=="webauthn.get"',
+    "client.challenge!==b64u(challenge)",
+    "client.origin!==location.origin",
+    'crypto.subtle.digest("SHA-256",new TextEncoder().encode(location.hostname))',
+    "crypto.subtle.verify(verifyAlgorithm,key,signature,signed)"
+  ]) assert.ok(source.includes(fragment), "missing validation: " + fragment);
+});
+
+test("quick unlock remains device-local and password fallback stays available", () => {
+  assert.match(source, /convenience lock/i);
+  assert.match(source, /does not replace server-side Supabase authentication/i);
+  assert.match(html, /id="lockPassword"/);
+  assert.match(html, /submitLock\(\)/);
+  assert.match(html, /device-unlock\.js\?v=/);
+});
+
+test("Google session restore only uses quick unlock when configured", () => {
+  assert.match(html, /localStorage\.getItem\("baran\.deviceUnlock\.v1\."\+welcomeUser\.id\)/);
+});
