@@ -563,3 +563,19 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
   assert.match(indexHtml, /baran-homscard-fixed-checkout\.js\?v=20261130-syp-only-v3/);
 });
+
+
+test("HomsCard game storefront is restricted to the exact approved SKU allowlists", () => {
+  assert.match(orderGateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
+  assert.match(orderGateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
+  assert.match(orderGateway, /const isJawakerToken = id === "865"/);
+  assert.match(orderGateway, /live_supplier_api/);
+  assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
+  assert.match(orderGateway, /LIVE_QUOTE_REQUIRED/);
+  assert.match(instantAppsUi, /v8_approved_live_scope/);
+  assert.match(instantAppsUi, /approvedFreeFireCodes/);
+  assert.match(instantAppsUi, /approvedJawakerCodes/);
+  for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {
+    assert.ok(orderGateway.includes('"'+sku+'"'), "missing approved SKU "+sku);
+  }
+});
