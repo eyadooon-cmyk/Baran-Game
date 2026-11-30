@@ -1227,7 +1227,7 @@ function homscardAutoAuditOne(p){
   const typeVariable=/^(quantity|variable|top.?up|recharge|amount|custom)$/i.test(type);
   const hasDuration=subscriptionWords.test(identity)||typeSubscription;
   const hasExplicitSubscription=explicitSubscriptionWords.test(identity)||typeSubscription;
-  const isFreeFireMembershipPackage=type==="package"&&/^(عضوية\\s*(?:اسبوعية|أسبوعية|شهرية))$/i.test(name.trim())&&/فري\\s*فاير/i.test(category)&&/player\\s*id/i.test(paramText);
+  const isFreeFireMembershipPackage=type==="package"&&/^(عضوية\s*(?:اسبوعية|أسبوعية|شهرية))$/i.test(name.trim())&&/فري\s*فاير/i.test(category)&&/player\\s*id/i.test(paramText);
   const hasVariableEvidence=options.length>0||typeVariable;
   const hasPackEvidence=/(شدات|جواهر|توكن|كوين|عملات|uc|diamond|gem|token|coin|credits|points)/i.test(identity)&&/\d/.test(identity);
   let kind="غير محسوم",confidence="منخفض",reason="المعلومات المتاحة لا تكفي لتحديد طريقة البيع دون تخمين.";
