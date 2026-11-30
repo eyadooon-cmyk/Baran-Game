@@ -33,3 +33,11 @@ test("financial analysis bypasses the legacy action classifier and calls its ded
   assert.match(client, /functions\/v1\/baran-finance-report/);
   assert.match(client, /السجلات/);
 });
+
+test("financial report cross-checks audit history without treating deposits as sales", () => {
+  assert.match(edge, /admin\.from\("admin_audit_log"\)/);
+  assert.match(edge, /admin\.from\("admin_treasury_entries"\)/);
+  assert.match(edge, /auditedDeposits/);
+  assert.match(edge, /الإيداع شحن محفظة وليس مبيعاً/);
+  assert.match(edge, /تعارض بيانات/);
+});
