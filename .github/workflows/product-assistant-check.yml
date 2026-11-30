@@ -1,18 +1,26 @@
-name: Product assistant Edge Function checks
+name: Product assistant and financial report checks
 on:
   pull_request:
     paths:
       - 'supabase/functions/baran-product-assistant/**'
       - 'supabase/functions/baran-product-audit/**'
+      - 'supabase/functions/baran-finance-report/**'
       - 'admin-assistant.js'
       - 'tests/product-assistant-safety.test.mjs'
+      - 'tests/product-audit-safety.test.mjs'
+      - 'tests/finance-report-safety.test.mjs'
       - '.github/workflows/product-assistant-check.yml'
   push:
     branches:
       - main
     paths:
       - 'supabase/functions/baran-product-assistant/**'
+      - 'supabase/functions/baran-product-audit/**'
+      - 'supabase/functions/baran-finance-report/**'
+      - 'admin-assistant.js'
       - 'tests/product-assistant-safety.test.mjs'
+      - 'tests/product-audit-safety.test.mjs'
+      - 'tests/finance-report-safety.test.mjs'
       - '.github/workflows/product-assistant-check.yml'
 jobs:
   product-assistant:
@@ -27,4 +35,5 @@ jobs:
           deno-version: v2.x
       - run: deno check supabase/functions/baran-product-assistant/index.ts
       - run: deno check supabase/functions/baran-product-audit/index.ts
-      - run: node --test tests/product-assistant-safety.test.mjs tests/product-audit-safety.test.mjs
+      - run: deno check supabase/functions/baran-finance-report/index.ts
+      - run: node --test tests/product-assistant-safety.test.mjs tests/product-audit-safety.test.mjs tests/finance-report-safety.test.mjs
