@@ -4,7 +4,7 @@
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
   let products=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v7_fixed_games";
+  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v8_approved_live_scope";
   try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products)){products=cached.products;fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts:[];}}catch{}
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
@@ -65,8 +65,15 @@
     const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
-    const fixedPattern=category==="PUBG Mobile"?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
-    const sourceProducts=isFixedGame?fixedGameProducts.filter(p=>fixedPattern.test(String(p.product_code||""))):products;
+    const isJawakerCatalog=category==="جواكر";
+    const approvedPubgCodes=new Set(["PUBG_MOBILE_60_UC","PUBG_MOBILE_325_UC","PUBG_MOBILE_660_UC","PUBG_MOBILE_1800_UC","PUBG_MOBILE_3850_UC","PUBG_MOBILE_8100_UC"]);
+    const approvedFreeFireCodes=new Set(["FREEFIRE_LIVE_95","FREEFIRE_LIVE_96","FREEFIRE_LIVE_92","FREEFIRE_LIVE_93","FREEFIRE_LIVE_94","FREEFIRE_LIVE_483","FREEFIRE_LIVE_484"]);
+    const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
+    const sourceProducts=isFixedGame
+      ?fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):approvedFreeFireCodes.has(String(p.product_code||"")))
+      :isJawakerCatalog
+        ?[...fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))),...products.filter(p=>String(p.product_id||"")==="865")]
+        :products;
     let visibleProducts=sourceProducts.filter(p=>{
       if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
@@ -74,7 +81,7 @@
       const identity=source+" "+String(p.name||"");
       const isPubg=/pubg|ببجي|ببجى/i.test(identity);
       const isFreeFire=/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(identity);
-      const isJawaker=normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
+      const isJawaker=String(p.product_code||"").startsWith("JAWAKER_")||String(p.product_id||"")==="865"||normalized==="جواكر"||/jawaker|جواكر/i.test(String(p.name||""));
       const isApp=normalized.startsWith("تطبيقات")||appCategories.has(normalized)||appCategories.has(source);
       const isGame=gameCategories.has(normalized)||isPubg||isFreeFire;
       if(category==="PUBG Mobile")return isPubg&&!isFreeFire;
@@ -109,7 +116,7 @@
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
-      appendPriceDisplay(price,p,isFixedGame?"السعر بالليرة السورية الجديدة":p.price_review_required?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",p.price_review_required?"سعر البيع قيد المراجعة":null);
+      appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":p.price_review_required?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",p.price_review_required?"سعر البيع قيد المراجعة":null);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
