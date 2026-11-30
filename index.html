@@ -8147,7 +8147,7 @@ async function loadBaranGameCatalog(game){
     // مع تكلفة المورّد الحالية؛ لا نستخدم أسعاراً قديمة من ذاكرة المتصفح.
     const client=window.baranSupabaseClient||window.sb;
     if(!client?.functions)throw new Error("تعذر الاتصال بكتالوج الألعاب المباشر.");
-    const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"baran_wallet_catalog"}});
+    const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog"}});
     if(error||!data?.success||!Array.isArray(data.fixed_products))throw new Error(data?.error||error?.message||"تعذر تحديث أسعار الباقات مباشرة.");
     const pattern=isPubg?/^PUBG_MOBILE_\d+_UC$/:/^FREEFIRE_LIVE_\d+$/;
     const packages=data.fixed_products
@@ -9853,7 +9853,7 @@ function baranRenderHomsCardAppQuantityQuote(card,p){
    catalogError="";
    const client=window.baranSupabaseClient||window.sb;
    if(!client?.functions)throw new Error("تعذر الاتصال بخدمة المحافظ.");
-   const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog"}});
+   const {data,error}=await client.functions.invoke("baran-order-gateway",{body:{action:"baran_wallet_catalog"}});
    if(error||!data?.success||!Array.isArray(data.products))throw new Error(data?.error||error?.message||"تعذر تحديث بيانات المحافظ مباشرة.");
    keys.forEach(key=>{cfg[key].available=false;});
    liveWalletProducts=Array.isArray(data.products)?data.products:[];
