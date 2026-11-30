@@ -54,3 +54,15 @@ test("device password reauthentication includes a fresh Turnstile CAPTCHA token"
   assert.match(source, /baranTurnstileToken\("device"\)/);
   assert.match(source, /signInWithPassword\(\{email,password,options:\{captchaToken\}\}\)/);
 });
+
+test("native lock screen is biometric-first with a password fallback", () => {
+  assert.match(source, /baranNativeLockPanel/);
+  assert.match(source, /فتح بالبصمة/);
+  assert.match(source, /الدخول بكلمة المرور/);
+  assert.match(source, /baran-lock-pin/);
+  assert.match(source, /baran-lock-emblem/);
+  assert.match(source, /baranLockSignOut/);
+});
+test("native PIN entry validates six to twelve digits", () => {
+  assert.ok(source.includes('if(!/^\\d{6,12}$/.test(pin))'));
+});
