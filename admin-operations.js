@@ -1620,7 +1620,7 @@ function homscardEnsureAutoAuditUi(){
   button.type="button";
   button.onclick=homscardRunAutomaticAudit;
   let agreedPageButton=document.getElementById("opsHomsAgreedPageAuditButton");
-  if(!agreedPageButton){agreedPageButton=opsNode("button","secondary full","🎯 فحص صفحات المنتجات الـ15 المتفق عليها فقط");agreedPageButton.id="opsHomsAgreedPageAuditButton";panel.appendChild(agreedPageButton);}
+  if(!agreedPageButton){agreedPageButton=opsNode("button","secondary full","🎯 فحص صفحات PUBG وFree Fire وجواكر المعتمدة (19 SKU)");agreedPageButton.id="opsHomsAgreedPageAuditButton";panel.appendChild(agreedPageButton);}
   agreedPageButton.type="button";
   agreedPageButton.onclick=homscardInspectAgreedProductPages;
   agreedPageButton.disabled=!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length;
