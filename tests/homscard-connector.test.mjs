@@ -288,11 +288,13 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(instantAppsUi, /\["jawakerStore","جواكر"\]/);
   assert.doesNotMatch(instantAppsUi, /\["digitalWalletsStore","محافظ"\]/);
   assert.doesNotMatch(instantAppsUi, /\["telecomStore","اتصالات"\]/);
-  assert.match(indexHtml, /action:"homscard_variable_catalog"/);
+  const walletFlow = indexHtml.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
+  assert.match(walletFlow, /body:\{action:"baran_wallet_catalog"\}/);
+  assert.match(walletFlow, /Array\.isArray\(data\.products\)/);
+  assert.match(walletFlow, /liveWalletProducts=Array\.isArray\(data\.products\)\?data\.products:\[\]/);
   assert.match(indexHtml, /data-wallet-live-grid/);
   assert.match(indexHtml, /data-wallet-live-count/);
   assert.match(indexHtml, /count\.textContent=visible\.length\+" خدمة"/);
-  assert.match(indexHtml, /liveWalletProducts=Array\.isArray\(data\.wallet_products\)\?data\.wallet_products:\[\]/);
   assert.match(indexHtml, /visible=liveWalletProducts\.filter\(product=>cfg\[product\.wallet_key\]\?\.available===true\)/);
   assert.match(indexHtml, /baran-wallet-live-empty/);
   assert.match(orderGateway, /can_purchase: false/);
