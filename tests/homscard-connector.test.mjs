@@ -458,7 +458,7 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
 
  
 test("Live HomsCard catalog includes fixed game packages and flags unapproved prices without enabling purchase", () => {
-  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
+  assert.match(orderGateway, /productType !== "quantity" && productType !== "package"/);
   assert.match(orderGateway, /product_type: productType/);
   assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| \(productType === "quantity" && !hasQuantityLimits\)/);
   assert.match(orderGateway, /price_verified_live: true/);
