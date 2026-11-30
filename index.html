@@ -7769,6 +7769,10 @@ function closeGuestAccountPrompt(){
 }
 // Public browsing keeps account-only destinations and writes behind the sign-in gate.
 function showGuestStore(){
+  if(passwordRecoveryActive){
+    if(typeof showPasswordRecovery==="function")showPasswordRecovery();
+    return;
+  }
   document.getElementById("sessionBoot")?.classList.add("done");
   currentUser=null;
   window.baranGuestMode=true;
