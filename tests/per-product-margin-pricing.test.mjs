@@ -45,3 +45,16 @@ test("Admin can view and edit product margin safely", () => {
   assert.match(products, /productMarkupPercent/);
   assert.match(products, /markup_percent:markupPercent/);
 });
+
+test("USD price floors preserve the full product margin after cent rounding", () => {
+  assert.match(gateway, /function roundUsdUpToCent\(value: number\): number/);
+  assert.match(gateway, /Math\.ceil\(value \* 100 - 1e-8\) \/ 100/);
+  assert.match(gateway, /const minimumSaleUsd=liveCost\*\(1\+productMarkup\/100\);/);
+  assert.match(gateway, /const minimumSaleUsd = liveCost \* \(1 \+ productMarkup \/ 100\);/);
+  assert.doesNotMatch(gateway, /minimumSaleUsd[^;]*toFixed\(2\)/);
+  const ceilCent = (value) => Math.ceil(value * 100 - 1e-8) / 100;
+  assert.equal(ceilCent(0.93359143 * 1.03), 0.97);
+  assert.equal(ceilCent(1.76255095 * 1.05), 1.86);
+  assert.equal(ceilCent(25.6200906 * 1.04), 26.65);
+  assert.equal(ceilCent(5.14807527 * 1.04), 5.36);
+});
