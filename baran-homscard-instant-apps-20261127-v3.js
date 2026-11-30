@@ -3,9 +3,9 @@
   const GATEWAY="baran-order-gateway";
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
-  let products=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v8_approved_live_scope";
-  try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products)){products=cached.products;fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts:[];}}catch{}
+  let products=[],appProducts=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
+  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v9_apps_separated_telecom_live_syp";
+  try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products)){products=cached.products;appProducts=Array.isArray(cached.appProducts)?cached.appProducts:[];fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts:[];}}catch{}
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
@@ -73,7 +73,7 @@
       ?fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):approvedFreeFireCodes.has(String(p.product_code||"")))
       :isJawakerCatalog
         ?[...fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))),...products.filter(p=>String(p.product_id||"")==="865")]
-        :products;
+        :category==="تطبيقات"?appProducts:products;
     let visibleProducts=sourceProducts.filter(p=>{
       if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
@@ -127,8 +127,9 @@
     if(catalogPromise)return catalogPromise;
     catalogPromise=invoke({action:"homscard_variable_catalog"}).then(data=>{
       products=Array.isArray(data.products)?data.products:[];
+      appProducts=Array.isArray(data.app_products)?data.app_products:[];
       fixedGameProducts=Array.isArray(data.fixed_products)?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
-      try{sessionStorage.setItem(CATALOG_CACHE_KEY,JSON.stringify({savedAt:Date.now(),products,fixedGameProducts}));}catch{}
+      try{sessionStorage.setItem(CATALOG_CACHE_KEY,JSON.stringify({savedAt:Date.now(),products,appProducts,fixedGameProducts}));}catch{}
       const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
       document.querySelectorAll(".baran-variable-products").forEach(host=>{
         const section=host.closest("section");
@@ -341,11 +342,11 @@
   function closeTelecomModal(){
     if(!telecomModal)return;telecomModal.hidden=true;document.body.classList.remove("baran-ia-modal-open");activeTelecomProduct=null;
   }
-  const BARAN_USD_SYP_RATE=15657;
-  const toSyp=(usd)=>Math.round(Number(usd)*BARAN_USD_SYP_RATE);
   function telecomPrice(p){
-    const value=toSyp(p.supplier_cost_usd);
-    return Number.isFinite(value)?value.toLocaleString("en-US")+" ل.س":"—";
+    const value=Number(p?.sale_price_syp);
+    return Number.isFinite(value)&&value>0
+      ?value.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة"
+      :"السعر غير متاح";
   }
   function showTelecomPurchase(p){
     const modal=ensureTelecomModal(),details=$("baranTelecomDetails"),purchase=$("baranTelecomPurchase");
@@ -402,7 +403,7 @@
       host.replaceChildren();
       const head=el("div","baran-ia-heading"),copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),el("h3","","باقات سيريتل وMTN"),
-        el("p","","الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح. الصور وتفاصيل الباقات للمعاينة فقط."));
+        el("p","","الأسعار بالليرة السورية الجديدة حسب إعدادات سعر الصرف واحتياطي الصرف المعتمد، دون هامش ربح. المعاينة فقط."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
       const chooser=el("div","baran-telecom-network-choices");
@@ -479,7 +480,7 @@
   window.loadBaranInstantApps=(refresh=false)=>{
     observeSection();
     if(!refresh)return;
-    products=[];fixedGameProducts=[];catalogPromise=null;
+    products=[];appProducts=[];fixedGameProducts=[];catalogPromise=null;
     const section=document.querySelector("main > section[id]:not(.hidden)");
     const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
     const category=categoryBySection[section?.id];
