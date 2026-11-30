@@ -520,7 +520,7 @@ async function syncSyriaMarketCatalog(){
 }
 
 async function opsHomsCardLaunchAction(action,enabled=true){
-  const message=document.getElementById("opsApiMessage");
+  const message=document.getElementById("opsHomsLaunchMessage")||document.getElementById("opsApiMessage");
   const reason=action==="launch_freefire"?(window.prompt(enabled
     ?"سبب اعتماد تشغيل الشراء لباقات Free Fire الخمس فقط:"
     :"سبب إيقاف شراء Free Fire:")||"").trim():"";
@@ -555,12 +555,46 @@ async function opsHomsCardLaunchAction(action,enabled=true){
   }
 }
 
+function renderOpsHomsLaunchControls(configs,suppliers){
+  const panel=document.getElementById("opsHomsLaunchControls");
+  const status=document.getElementById("opsHomsLaunchStatus");
+  const actions=document.getElementById("opsHomsLaunchActions");
+  if(!panel||!status||!actions)return;
+  actions.replaceChildren();
+  const supplier=(suppliers||[]).find(s=>String(s.name||"").toLowerCase().includes("homscard"));
+  const config=supplier?(configs||[]).find(c=>c.supplier_id===supplier.id):null;
+  if(!supplier||!config){
+    status.textContent="لم تصل إعدادات HomsCard من سجل الإدارة بعد. حدّث لوحة الإدارة أو افحص اتصال المورد.";
+    return;
+  }
+  status.textContent="حالة الربط: "+(config.integration_enabled?"مجهّز":"غير مجهّز")
+    +" · التنفيذ: "+(config.execution_enabled?"مفعّل":"متوقف للحماية")
+    +" · آخر فحص رصيد: "+opsDate(config.last_balance_check_at)
+    +" · الرصيد المحفوظ: "+(config.last_balance===null?"غير معروف":opsMoney(config.last_balance,config.balance_currency));
+  if(!config.integration_enabled){
+    const prepare=opsNode("button","secondary full","⚙️ تجهيز الربط للقراءة فقط");
+    prepare.type="button";prepare.dataset.homscardLaunchAction="prepare";
+    prepare.onclick=()=>opsHomsCardLaunchAction("prepare_homscard");
+    actions.appendChild(prepare);
+    actions.appendChild(opsNode("div","ops-muted","بعد التجهيز نفّذ فحص الحساب المباشر من الزر الموجود أعلاه. لن يتم فتح الشراء بهذه الخطوة."));
+  }else{
+    const launch=opsNode("button",config.execution_enabled?"secondary full":"full",
+      config.execution_enabled?"⛔ إيقاف شراء Free Fire":"🚀 اعتماد تشغيل Free Fire");
+    launch.type="button";launch.dataset.homscardLaunchAction="launch";
+    launch.onclick=()=>opsHomsCardLaunchAction("launch_freefire",!config.execution_enabled);
+    actions.appendChild(launch);
+    if(!config.execution_enabled)actions.appendChild(opsNode("div","ops-muted",
+      "يلزم فحص حساب مباشر ورصيد ناجح خلال آخر 10 دقائق قبل الاعتماد. سيبقى PUBG وجواكر والشراء المتغير مغلقاً."));
+  }
+}
+
 function renderOpsSupplierIntegration(integration,suppliers){
   const select=document.getElementById("opsApiSupplierSelect");
   const statusBox=document.getElementById("opsApiStatus");
   const eventsBox=document.getElementById("opsApiEvents");
   const attemptsBox=document.getElementById("opsApiAttempts");
   const configs=Array.isArray(integration.configs)?integration.configs:[];
+  renderOpsHomsLaunchControls(configs,suppliers);
   if(select){
     const old=select.value;select.replaceChildren();opsOption(select,"","اختر المورد");
     suppliers.forEach(s=>opsOption(select,s.id,s.name));
@@ -591,22 +625,6 @@ function renderOpsSupplierIntegration(integration,suppliers){
       card.append(opsNode("div","ops-muted","التنفيذ الحقيقي: "+(c.execution_enabled?"مفعّل":"متوقف للحماية")));
       card.append(opsNode("div","ops-muted","آخر فحص رصيد: "+opsDate(c.last_balance_check_at)+" | الرصيد: "+(c.last_balance===null?"غير معروف":opsMoney(c.last_balance,c.balance_currency))));
       if(c.last_error)card.append(opsNode("div","ops-muted","آخر خطأ: "+c.last_error));
-      if(String(supplier?.name||"").toLowerCase()==="homscard"){
-        const actions=opsNode("div","ops-actions");
-        if(!c.integration_enabled){
-          const prepare=opsNode("button","secondary","تجهيز الربط للقراءة فقط");
-          prepare.type="button";prepare.dataset.homscardLaunchAction="prepare";
-          prepare.onclick=()=>opsHomsCardLaunchAction("prepare_homscard");
-          actions.appendChild(prepare);
-        }else{
-          const launch=opsNode("button","",c.execution_enabled?"إيقاف شراء Free Fire":"اعتماد تشغيل Free Fire");
-          launch.type="button";launch.dataset.homscardLaunchAction="launch";
-          launch.onclick=()=>opsHomsCardLaunchAction("launch_freefire",!c.execution_enabled);
-          actions.appendChild(launch);
-          if(!c.execution_enabled)actions.appendChild(opsNode("div","ops-muted","قبل الاعتماد: نفّذ فحص الملف الشخصي المباشر لتحديث الرصيد خلال آخر 10 دقائق."));
-        }
-        card.appendChild(actions);
-      }
       statusBox.appendChild(card);
     });
   }
