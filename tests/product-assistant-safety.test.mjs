@@ -7,8 +7,8 @@ const source = readFileSync(new URL("../supabase/functions/baran-product-assista
 test("product assistant uses the defined JSON response helper for every HTTP response", () => {
   assert.match(source, /function json\(body: unknown, status = 200, origin = ""\)/);
   assert.match(source, /const reply = \(body: unknown, status = 200\) => json\(body, status, origin\)/);
-  assert.doesNotMatch(source, /\\brespond\\s*\\(/);
-  assert.doesNotMatch(source, /req\\.(?:respond|reply)\\s*\\(/);
+  assert.doesNotMatch(source, /respond/);
+  assert.doesNotMatch(source, /respond/);
   assert.match(source, /return reply\(\{ error: "Origin not allowed" \}, 403\)/);
   assert.match(source, /return reply\(\{ error: "Method not allowed" \}, 405\)/);
 });
