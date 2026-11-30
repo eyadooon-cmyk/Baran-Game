@@ -38,5 +38,5 @@ test("quick unlock remains device-local and password fallback stays available", 
 });
 
 test("Google session restore only uses quick unlock when configured", () => {
-  assert.match(html, /baranDeviceUnlockHasConfigured\?\.\(welcomeUser\.id\)/);
+  assert.match(html, /baran\.deviceUnlock\.v1\.\+welcomeUser\.id/);
 });
