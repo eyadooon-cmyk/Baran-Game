@@ -483,8 +483,8 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
   assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
-  assert.match(instantAppsUi, /PUBG_MOBILE_\\d\+_UC/);
-  assert.match(instantAppsUi, /FREEFIRE_LIVE_\\d\+/);
+  assert.match(instantAppsUi, /approvedPubgCodes=new Set/);
+  assert.match(instantAppsUi, /approvedFreeFireCodes=new Set/);
   assert.match(instantAppsUi, /السعر بالليرة السورية الجديدة/);
   assert.match(instantAppsUi, /const syp=Number\(product\?\.price_syp\?\?product\?\.sale_unit_syp\)/);
   assert.match(instantAppsUi, /quote\.sale_syp/);
