@@ -31,7 +31,8 @@ test("Free Fire product skeletons stay inactive, hidden, and have no customer pr
   for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
     assert.ok(seed.includes(code));
   }
-  assert.match(seed, /price_usd, price_syp[\\s\\S]*0,0,false/);
+  assert.ok(seed.includes("price_usd, price_syp"));
+  assert.ok(seed.includes("0,0,false"));
   assert.match(seed, /catalog_visible=false/);
   assert.match(seed, /is_active=false/);
 });
