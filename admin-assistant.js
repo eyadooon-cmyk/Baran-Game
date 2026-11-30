@@ -46,6 +46,28 @@
       const { data: sessionData, error: sessionError } = await sb.auth.getSession();
       const session = sessionData?.session;
       if (sessionError || !session) throw new Error("انتهت جلسة الدخول. سجّل دخولك من جديد.");
+      // Financial analysis is a dedicated, authenticated read-only route. It must
+      // run before the legacy action classifier (which can mistake "السجلات" for "سجل").
+      if (isFinancialReadOnlyQuery(clean)) {
+        const response = await fetch(SUPABASE_URL + "/functions/v1/baran-finance-report", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + session.access_token,
+            "apikey": SUPABASE_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ action: "report" })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.reply) throw new Error(result.error || "تعذر تجهيز التقرير المالي المباشر.");
+        if (pending) pending.remove();
+        addMessage(result.reply, "bot");
+        history.push({ role: "assistant", content: result.reply });
+        history = history.slice(-10);
+        const status = document.getElementById("baranAdminAssistantStatus");
+        if (status) status.textContent = "تحليل مالي مباشر — قراءة فقط — " + new Date(result.checked_at || Date.now()).toLocaleString("ar");
+        return;
+      }
       // All non-mutating admin assistant conversations use the deterministic internal engine.
       // Only explicit, allow-listed admin actions continue to the preview/approval workflow.
       if (!isLikelyAdminAction(clean)) {
@@ -360,6 +382,12 @@
 
   function isOfflineReadOnlyQuery(command) {
     return /(?:تقرير|ملخص|حالة|افحص|فحص|راجع|اعرض|قائمة|تحليل|حلل|كم عدد|عدد|مراقبة|الأولويات|الأولوية|التذاكر|الطلبات|المنتجات|الموردين|المورد|الربح|الأرباح|المبيعات|التقييمات|سجل التدقيق|الأمان|جاهزية المتجر|وضع المتجر|شو بتتذكر|شو تتذكر|الذاكرة|قرارات المشروع|المشاكل|مشكلة|عطل|أعطال|تشخيص|المؤجل|المؤجلة|شو ناقص|شو لازم|شو صار)/i.test(command);
+  }
+  function isFinancialReadOnlyQuery(command) {
+    const financial = /(?:مال(?:ي|ية)|مبيعات|المبيعات|إيراد|ايراد|تكلفة|تكاليف|مصاريف|مصروفات|أرباح|ارباح|ربح|صافي)/i.test(command);
+    const analysis = /(?:حلل|تحليل|تقرير|قراءة فقط|من السجلات|افصل|ميّز|ميز|اشرح|ما ينقص|دون أي حركة|بدون تعديل)/i.test(command);
+    const explicitMutation = /(?:ضيف مصروف|أضف مصروف|اضف مصروف|سجل مصروف|سجّل مصروف|اعتمد|ارفض|حوّل|حول|نفّذ|نفذ|عدّل|عدل|غيّر|غير|اربط|افتح|أغلق)/i.test(command);
+    return financial && analysis && !explicitMutation;
   }
   function isLikelyAdminAction(command) {
     // Structured create commands must enter the safe preview flow even when
