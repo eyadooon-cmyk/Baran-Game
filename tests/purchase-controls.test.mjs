@@ -100,3 +100,18 @@ test("admin HomsCard panel offers preparation, live-check guidance, launch, and 
   assert.match(adminOps, /إيقاف شراء Free Fire/);
   assert.match(adminOps, /baran-purchase-controls/);
 });
+
+
+test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+  assert.match(html, /id="opsHomsLaunchControls"/);
+  assert.match(html, /id="opsHomsLaunchActions"/);
+  assert.match(html, /id="opsHomsLaunchMessage"/);
+  assert.match(html, /admin-operations\.js\?v=20261201-homscard-launch-controls-v2/);
+  assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
+  assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
+  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
+  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
+  assert.match(adminOps, /إيقاف شراء Free Fire/);
+});
