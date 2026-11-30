@@ -43,8 +43,21 @@
         ok.disabled=true;
         try{
           const email=currentUser.email;
-          const {data,error}=await sb.auth.signInWithPassword({email,password});
-          if(error||!data?.user?.id||data.user.id!==currentUser.id)throw new Error("تعذر تأكيد كلمة المرور. تحقق منها وحاول مجدداً.");
+          // Verify credentials with an isolated client so this check cannot replace
+          // or disturb the user's active BARAN session.
+          const verifier=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+            auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
+          });
+          const {data,error}=await verifier.auth.signInWithPassword({email,password});
+          if(error){
+            const code=String(error.code||"").toLowerCase();
+            const detail=String(error.message||"").toLowerCase();
+            if(code==="invalid_credentials"||detail.includes("invalid login credentials")){
+              throw new Error("رفضت خدمة تسجيل الدخول كلمة المرور لهذا البريد. تأكد أن الحساب يستخدم كلمة مرور وليس دخول Google فقط.");
+            }
+            throw new Error("تعذر التحقق حالياً بسبب مشكلة اتصال أو مصادقة. حاول بعد قليل.");
+          }
+          if(!data?.user?.id||data.user.id!==currentUser.id)throw new Error("بيانات الدخول تخص حساباً مختلفاً عن الحساب المفتوح حالياً.");
           cleanup();field.value="";box.hidden=true;resolve();
         }catch(e){message("baranDeviceUnlockStatus",e.message||"تعذر تأكيد كلمة المرور.");ok.disabled=false;}
       };
