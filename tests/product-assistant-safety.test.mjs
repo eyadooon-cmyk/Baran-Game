@@ -8,7 +8,7 @@ test("product assistant uses the defined JSON response helper for every HTTP res
   assert.match(source, /function json\(body: unknown, status = 200, origin = ""\)/);
   assert.match(source, /const reply = \(body: unknown, status = 200\) => json\(body, status, origin\)/);
   assert.doesNotMatch(source, /respond/);
-  assert.doesNotMatch(source, /respond/);
+  assert.doesNotMatch(source, /req[.]reply/);
   assert.match(source, /return reply\(\{ error: "Origin not allowed" \}, 403\)/);
   assert.match(source, /return reply\(\{ error: "Method not allowed" \}, 405\)/);
 });
