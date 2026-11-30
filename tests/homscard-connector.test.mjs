@@ -246,19 +246,18 @@ test("HomsCard catalog history search is administrator-only, filtered, and pagin
   assert.match(catalogSyncWorker, /schedule: "\*\/30 \* \* \* \*"/);
 });
 
-test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
+test("Approved game catalog and live apps are isolated; wallet products are not mixed into this response", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
-  assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
-  assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
-  assert.match(orderGateway, /liveResponse\.payload\?\.data/);
-  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
-  assert.match(orderGateway, /item\?\.available !== true/);
-  assert.match(orderGateway, /apiLimits\.min/);
-  assert.match(orderGateway, /apiLimits\.max/);
-  assert.match(orderGateway, /scope: "games_apps_wallets"/);
+  assert.match(orderGateway, /app_products: appProducts/);
+  assert.match(orderGateway, /scope: "approved_games_plus_live_apps"/);
+  assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
+  assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
+  assert.doesNotMatch(orderGateway, /wallet_products: walletProducts/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
-  assert.doesNotMatch(orderGateway, /allowedAppIds/);
+  assert.match(instantAppsUi, /appProducts=Array\.isArray\(data\.app_products\)/);
+  assert.match(instantAppsUi, /:category==="تطبيقات"\?appProducts:products/);
+  assert.doesNotMatch(instantAppsUi, /const BARAN_USD_SYP_RATE=15657/);
 });
 
 test("HomsCard app checkout displays a server quote without creating an order or charging a wallet", () => {
@@ -296,6 +295,15 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
+});
+
+test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
+  assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
+  assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
+  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_no_markup/);
+  assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
+  assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
 });
 
 test("mobile-first HomsCard app storefront assets are mounted", () => {
