@@ -40,3 +40,8 @@ test("quick unlock remains device-local and password fallback stays available", 
 test("Google session restore only uses quick unlock when configured", () => {
   assert.match(html, /localStorage\.getItem\("baran\.deviceUnlock\.v1\."\+welcomeUser\.id\)/);
 });
+
+test("settings status updates do not retrigger the MutationObserver indefinitely", () => {
+  assert.match(source, /el\s*&&\s*el\.textContent!==text\)el\.textContent=text/);
+  assert.match(source, /new MutationObserver\(setupPanel\)\.observe\(settings,\{childList:true,subtree:true\}\)/);
+});
