@@ -112,7 +112,13 @@ Deno.serve(async (req: Request) => {
     if (isAdmin !== true) return reply({ error: "Administrator access required" }, 403);
 
     let body: { command?: string };
-    try { body = await req.reply(); } catch { return reply({ error: "Invalid JSON" }, 400); }
+    try {
+      const parsed: unknown = await req.json();
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return reply({ error: "Invalid JSON" }, 400);
+      }
+      body = parsed as { command?: string };
+    } catch { return reply({ error: "Invalid JSON" }, 400); }
     const command = typeof body.command === "string" ? body.command.trim().slice(0, 500) : "";
     if (command.length < 3) return reply({ error: "اكتب وصف المنتجات التي تريد إضافتها." }, 400);
 
