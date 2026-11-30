@@ -246,13 +246,13 @@ test("HomsCard catalog history search is administrator-only, filtered, and pagin
   assert.match(catalogSyncWorker, /schedule: "\*\/30 \* \* \* \*"/);
 });
 
-test("Approved game catalog and live apps are isolated; wallet products are not mixed into this response", () => {
+test("Approved game catalog and live apps are isolated; existing wallet catalog contract is preserved", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
   assert.match(orderGateway, /app_products: appProducts/);
-  assert.match(orderGateway, /scope: "approved_games_plus_live_apps"/);
+  assert.match(orderGateway, /scope: "games_apps_wallets"/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
   assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
-  assert.doesNotMatch(orderGateway, /wallet_products: walletProducts/);
+  assert.match(orderGateway, /wallet_products: walletProducts/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /appProducts=Array\.isArray\(data\.app_products\)/);
