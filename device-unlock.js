@@ -140,6 +140,7 @@
   const renderLock = () => {
     const screen=document.getElementById("lockScreen"),card=screen?.querySelector(".lock-card");
     if(!screen||!card||screen.classList.contains("hidden")||!currentUser)return;
+    setupPanel();
     let tools=document.getElementById("baranDeviceUnlockActions");
     if(!tools){tools=document.createElement("div");tools.id="baranDeviceUnlockActions";tools.style.cssText="display:grid;gap:8px;margin-top:12px";card.insertBefore(tools,document.getElementById("lockMessage"));}
     tools.replaceChildren();
