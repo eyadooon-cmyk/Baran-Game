@@ -3,7 +3,7 @@
   "use strict";
   const SITE_KEY="0x4AAAAAAGNY2P5q5hGyUECS";
   const widgets={};
-  const tokens={login:"",signup:"",reset:""};
+  const tokens={login:"",signup:"",reset:"",device:""};
   let readyResolve;
   const ready=new Promise(resolve=>{readyResolve=resolve;});
   function load(){
@@ -56,6 +56,21 @@
     });
     renderVisible();
   }
+  window.baranEnsureTurnstile=async function(name,containerId){
+    await ready;
+    if(!window.turnstile)throw new Error("تعذر تحميل التحقق الأمني. حدّث الصفحة وحاول مجدداً.");
+    const container=document.getElementById(containerId);
+    if(!container)throw new Error("تعذر تجهيز نافذة التحقق الأمني.");
+    if(widgets[name]===undefined){
+      widgets[name]=window.turnstile.render(container,{
+        sitekey:SITE_KEY,theme:"dark",size:"flexible",
+        callback(token){tokens[name]=token;},
+        "expired-callback"(){tokens[name]="";},
+        "error-callback"(){tokens[name]="";}
+      });
+    }
+    return true;
+  };
   window.baranTurnstileToken=async function(name){
     await ready;
     if(!window.turnstile||widgets[name]===undefined||!tokens[name]){
