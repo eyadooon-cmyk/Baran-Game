@@ -279,7 +279,7 @@
     const passwordArea=panel.querySelector("#baranLockPasswordArea");
     const alternatives=panel.querySelector("#baranLockAlternatives");
     const alternativesToggle=panel.querySelector("#baranLockAlternativesToggle");
-    alternatives.hidden=!!(cfg.credential||cfg.pin);
+    alternatives.hidden=!!cfg.credential;
     alternativesToggle.hidden=!!(!cfg.credential&&!cfg.pin);
     if(!cfg.credential&&!cfg.pin)passwordArea.hidden=false;
     if(cfg.credential){
