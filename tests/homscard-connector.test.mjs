@@ -246,31 +246,33 @@ test("HomsCard catalog history search is administrator-only, filtered, and pagin
   assert.match(catalogSyncWorker, /schedule: "\*\/30 \* \* \* \*"/);
 });
 
-test("Games, apps, and wallets use the live HomsCard API catalog and remain read-only", () => {
+test("Approved game catalog and live apps are isolated; existing wallet catalog contract is preserved", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
-  assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
-  assert.match(orderGateway, /mode:"live_read_only_fixed_catalog"/);
-  assert.match(orderGateway, /liveResponse\.payload\?\.data/);
-  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
-  assert.match(orderGateway, /item\?\.available !== true/);
-  assert.match(orderGateway, /apiLimits\.min/);
-  assert.match(orderGateway, /apiLimits\.max/);
+  assert.match(orderGateway, /app_products: appProducts/);
   assert.match(orderGateway, /scope: "games_apps_wallets"/);
+  assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
+  assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
+  assert.match(orderGateway, /wallet_products: walletProducts/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
-  assert.doesNotMatch(orderGateway, /allowedAppIds/);
+  assert.match(instantAppsUi, /appProducts=Array\.isArray\(data\.app_products\)/);
+  assert.match(instantAppsUi, /:category==="تطبيقات"\?appProducts:products/);
+  assert.match(instantAppsUi, /product\.preview_only===true/);
+  assert.doesNotMatch(instantAppsUi, /const BARAN_USD_SYP_RATE=15657/);
 });
 
 test("HomsCard app checkout displays a server quote without creating an order or charging a wallet", () => {
-  assert.match(instantAppsUi, /action:"homscard_variable_quote"/);
+  assert.match(instantAppsUi, /preview_only===true\?"homscard_app_quote":"homscard_variable_quote"/);
   assert.match(instantAppsUi, /معرّف الحساب/);
   assert.match(instantAppsUi, /الكمية المطلوبة/);
   assert.match(instantAppsUi, /مراجعة السعر/);
   assert.match(instantAppsUi, /product\.requires_target/);
-  assert.match(orderGateway, /requiresTarget/);
+  assert.match(orderGateway, /requires_target/);
+  assert.match(orderGateway, /body\?\.action === "homscard_app_quote"/);
+  assert.match(orderGateway, /HOMSCARD_APP_LIVE_QUOTE_FAILED/);
   assert.match(orderGateway, /target_label/);
   assert.doesNotMatch(instantAppsUi, /تسليم فوري/);
-  assert.match(orderGateway, /mode: "read_only_quote"/);
+  assert.match(orderGateway, /mode: "live_read_only_quote"/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
@@ -296,6 +298,15 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /async function loadTelecomCostCatalog/);
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
+});
+
+test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
+  assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
+  assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
+  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_no_markup/);
+  assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
+  assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
 });
 
 test("mobile-first HomsCard app storefront assets are mounted", () => {
@@ -358,7 +369,7 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.match(orderGateway, /payload\?\.status !== "OK"/);
   assert.match(orderGateway, /item\?\.available !== true/);
   assert.match(orderGateway, /item\?\.product_type !== "package"/);
-  assert.match(orderGateway, /supplier_cost_usd: cost/);
+  assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
   assert.match(orderGateway, /params,/);
   assert.match(orderGateway, /qty_values: qtyValues/);
   assert.match(orderGateway, /image,/);
@@ -370,7 +381,7 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf("// Fixed HomsCard products")), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /الأسعار بالليرة السورية حسب سعر الصرف المعتمد، دون أرباح/);
+  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة حسب إعدادات سعر الصرف واحتياطي الصرف المعتمد، دون هامش ربح/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
@@ -395,10 +406,10 @@ test("Telecom and wallet catalogs are readable by guests while other gateway act
 });
 
 test("HomsCard telecom prices use API reseller account cost without markup", () => {
-  assert.match(orderGateway, /pricing: "api_account_cost_only_no_markup"/);
+  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_no_markup"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
-  assert.match(instantAppsUi, /BARAN_USD_SYP_RATE=15657/);
-  assert.match(instantAppsUi, /toSyp\(p\.supplier_cost_usd\)/);
+  assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
+  assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
   assert.match(instantAppsUi, /السعر بالليرة السورية/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf("async function loadTelecomCostCatalog"), instantAppsUi.indexOf("function observeSection")), /price_review_required|supplier_cost_usd.*USD/);
 });
@@ -447,10 +458,10 @@ test("Every Syriatel and MTN telecom package requires a Syrian phone number inde
 
  
 test("Live HomsCard catalog includes fixed game packages and flags unapproved prices without enabling purchase", () => {
-  assert.match(orderGateway, /\["quantity", "package"\]\.includes\(productType\)/);
+  assert.match(orderGateway, /productType !== "quantity" && productType !== "package"/);
   assert.match(orderGateway, /product_type: productType/);
-  assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| productType === "package"/);
-  assert.match(orderGateway, /باقة ثابتة تحتاج اعتماد سعر البيع وبيانات الحساب/);
+  assert.match(orderGateway, /price_review_required: !hasSupplierCost \|\| \(productType === "quantity" && !hasQuantityLimits\)/);
+  assert.match(orderGateway, /price_verified_live: true/);
   assert.match(orderGateway, /included_fixed_package_count/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
@@ -490,8 +501,8 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
-  assert.match(instantAppsUi, /v6_fixed_games/);
-  assert.match(indexHtml, /syp-only-v10/);
+  assert.match(instantAppsUi, /v9_apps_separated_telecom_live_syp/);
+  assert.match(indexHtml, /20261130-apps-telecom-live-scope-v15/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
@@ -561,7 +572,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261130-approved-live-scope-v14/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261130-apps-telecom-live-scope-v15/);
 });
 
 
@@ -572,7 +583,7 @@ test("HomsCard game storefront is restricted to the exact approved SKU allowlist
   assert.match(orderGateway, /live_supplier_api/);
   assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
   assert.match(orderGateway, /LIVE_QUOTE_REQUIRED/);
-  assert.match(instantAppsUi, /v8_approved_live_scope/);
+  assert.match(instantAppsUi, /v9_apps_separated_telecom_live_syp/);
   assert.match(instantAppsUi, /approvedFreeFireCodes/);
   assert.match(instantAppsUi, /approvedJawakerCodes/);
   for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {

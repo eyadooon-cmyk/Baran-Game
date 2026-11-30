@@ -21,9 +21,10 @@ test("fixed HomsCard catalog uses live API availability, cost, and Player ID fie
   assert.match(gateway, /live\.available!==true/);
   assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /liveCost/);
-  assert.match(gateway, /MEMBERSHIP\|SUBSCRIPTION\|WEEKLY/);
+  assert.match(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
+  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
   assert.match(gateway, /is_preferred",true/);
-  assert.match(gateway, /JAWAKER_TOKENS/);
+  assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
   assert.match(gateway, /target_label:String\(params\[0\]\)/);
 });
 
@@ -32,8 +33,10 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
   assert.match(gateway, /const isSupportedCategory = \["ألعاب", "جواكر", "تطبيقات", "محافظ"\]/);
   assert.match(gateway, /category === "جواكر" \? "ألعاب" : publicText\(rawCategory, 80\)/);
   assert.match(gateway, /marginBySku\.get\(id\)/);
-  assert.ok(gateway.includes('sale_unit_usd: Number((cost * (1 + itemMarkup / 100)).toFixed(8))'));
-  assert.ok(gateway.includes('sale_unit_syp: Number((cost * (1 + itemMarkup / 100) * marketRate * (1 + buffer / 100) / 100).toFixed(8))'));
+  assert.ok(gateway.includes('const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));'));
+  assert.ok(gateway.includes('sale_unit_usd: saleUnitUsd'));
+  assert.ok(gateway.includes('sale_unit_syp: saleUnitSyp'));
+  assert.ok(gateway.includes('const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));'));
 });
 
 test("fixed quote is read-only and cannot create orders or charge wallets", () => {
@@ -117,7 +120,7 @@ test("HomsCard direct order.php adapter is implemented for fixed packages and Ja
   assert.match(gateway, /live\.product_type!=="quantity"/);
   assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /live\.available!==true/);
-  const gate = gateway.indexOf('if (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")');
+  const gate = gateway.indexOf('if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&');
   const variableHandler = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', gate + 1);
   const fixedHandler = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', gate + 1);
   assert.ok(gate >= 0 && variableHandler > gate && fixedHandler > gate);

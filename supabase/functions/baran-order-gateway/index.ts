@@ -415,6 +415,14 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
 
+      const { data: pricingSettings, error: pricingSettingsError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent").eq("id", "main").maybeSingle();
+      if (pricingSettingsError || !pricingSettings) return json({ success: false, error: "إعدادات تسعير الاتصالات غير متاحة." }, 503);
+      const marketRate = Number(pricingSettings.market_exchange_rate);
+      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
+      if (!Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(fxBuffer) || fxBuffer < 0)
+        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
+
       const products = [];
       let excludedUnavailable = 0;
       let excludedUnmatched = 0;
@@ -439,6 +447,11 @@ Deno.serve(async (req: Request) => {
           excludedUnmatched++;
           continue;
         }
+        const salePriceSyp = Number((cost * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+        if (!Number.isFinite(salePriceSyp) || salePriceSyp <= 0) {
+          excludedUnmatched++;
+          continue;
+        }
         const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim())
           ? item.image.trim() : null;
         const params = Array.isArray(item?.params)
@@ -455,7 +468,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name,
           network,
-          supplier_cost_usd: cost,
+          sale_price_syp: salePriceSyp,
           available: true,
           product_type: "package",
           params,
@@ -466,7 +479,7 @@ Deno.serve(async (req: Request) => {
 
       products.sort((a: any, b: any) =>
         a.network.localeCompare(b.network, "ar") ||
-        Number(a.supplier_cost_usd) - Number(b.supplier_cost_usd) ||
+        Number(a.sale_price_syp) - Number(b.sale_price_syp) ||
         a.name.localeCompare(b.name, "ar")
       );
       return json({
@@ -479,7 +492,8 @@ Deno.serve(async (req: Request) => {
         can_create_order: false,
         charged: false,
         order_created: false,
-        pricing: "api_account_cost_only_no_markup",
+        pricing: "store_market_rate_plus_fx_buffer_no_markup",
+        currency: "SYP_NEW",
         excluded_unavailable_count: excludedUnavailable,
         excluded_unmatched_count: excludedUnmatched,
         products,
@@ -639,7 +653,8 @@ Deno.serve(async (req: Request) => {
         .replace(/homscard/gi, "BARAN GAME")
         .trim().slice(0, limit);
       const result: Array<Record<string, any>> = [];
-      let excludedUnavailable = 0, excludedMissingLimits = 0;
+      const appProducts: Array<Record<string, any>> = [];
+      let excludedUnavailable = 0, excludedMissingLimits = 0, excludedAppProducts = 0;
       for (const item of liveResponse.payload.data) {
         const id = String(item?.id ?? "").trim();
         const rawCategory = String(item?.category ?? "").trim();
@@ -652,7 +667,61 @@ Deno.serve(async (req: Request) => {
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
-        if (!isSupportedCategory || !["quantity", "package"].includes(productType)) continue;
+        if (!isSupportedCategory || (productType !== "quantity" && productType !== "package")) continue;
+
+        // Applications are emitted in their own live-only array. They never share
+        // the approved game/Jawaker product list and never use old local product rows.
+        const appIdentity = rawCategory + " " + productName;
+        const isWalletCategory = /محافظ|wallet/i.test(appIdentity);
+        const isTelecomCategory = /اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\bMTN\b/i.test(appIdentity);
+        const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
+          (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
+        if (isAppCategory) {
+          const appCost = Number(item?.price);
+          if (item?.available !== true || !Number.isFinite(appCost) || appCost <= 0 ||
+              !/^\d{1,10}$/.test(id) || !String(item?.name ?? "").trim()) {
+            excludedAppProducts++;
+            continue;
+          }
+          const limits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
+            ? item.qty_values : {};
+          const appMin = Number(limits.min), appMax = Number(limits.max);
+          const hasAppLimits = productType === "quantity" && Number.isSafeInteger(appMin) &&
+            Number.isSafeInteger(appMax) && appMin >= 1 && appMax >= appMin;
+          if (productType === "quantity" && !hasAppLimits) excludedMissingLimits++;
+          const appParams = Array.isArray(item?.params)
+            ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0).slice(0, 8)
+            : [];
+          const appPricing = marginBySku.get(id);
+          const appMarkup = Number(appPricing?.markup ?? markup);
+          if (!Number.isFinite(appMarkup) || appMarkup < 0) {
+            excludedAppProducts++;
+            continue;
+          }
+          const saleUnitUsd = Number((appCost * (1 + appMarkup / 100)).toFixed(8));
+          const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+          appProducts.push({
+            product_id: id,
+            name: publicText(item?.name, 120),
+            category: publicText(rawCategory, 80),
+            source_category: publicText(rawCategory, 80),
+            product_type: productType,
+            min_quantity: hasAppLimits ? appMin : null,
+            max_quantity: hasAppLimits ? appMax : null,
+            image: typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null,
+            description: publicText(item?.description || "", 1200),
+            requires_target: appParams.length > 0,
+            target_label: publicText(appParams[0] || "بيانات الحساب (إن لزمت)", 80),
+            ...(productType === "package" ? { price_syp: Number(saleUnitSyp.toFixed(2)) } : { sale_unit_syp: saleUnitSyp }),
+            price_review_required: productType === "quantity" && !hasAppLimits,
+            review_reason: productType === "quantity" && !hasAppLimits ? "حدود الكمية غير مكتملة من API" : null,
+            available: true,
+            preview_only: true,
+            source: "homscard_live_api",
+          });
+          continue;
+        }
+
         const isJawakerToken = id === "865" && /jawaker|جواكر/i.test(rawCategory + " " + productName);
         // Only the approved Jawaker variable-quantity SKU is emitted here; fixed game packages use fixed_products.
         if (!isJawakerToken || productType !== "quantity") continue;
@@ -707,14 +776,9 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
-          ...(hasSupplierCost && (productType === "package" || hasQuantityLimits) ? (() => {
-            const calculatedPackageUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(2));
-            const saleUnitUsd = productType === "package"
-              ? Math.max(calculatedPackageUsd, Number.isFinite(salePriceFloorUsd) ? salePriceFloorUsd : 0)
-              : Number((cost * (1 + itemMarkup / 100)).toFixed(8));
-            const saleUnitSyp = productType === "package"
-              ? Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2))
-              : Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+          ...(hasSupplierCost && hasQuantityLimits ? (() => {
+            const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
+            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
@@ -879,6 +943,7 @@ Deno.serve(async (req: Request) => {
       return json({
         success: true,
         products: result,
+        app_products: appProducts,
         wallet_products: walletProducts,
         fixed_products: fixedProducts,
         fetched_at: new Date().toISOString(),
@@ -890,12 +955,82 @@ Deno.serve(async (req: Request) => {
         order_created: false,
         excluded_unavailable_count: excludedUnavailable,
         excluded_missing_limits_count: excludedMissingLimits,
+        excluded_app_products_count: excludedAppProducts,
+        included_app_products_count: appProducts.length,
         included_fixed_package_count: result.filter((item: any) => item.product_type === "package").length,
         price_review_required_count: result.filter((item: any) => item.price_review_required).length,
       });
     }
 
-    if ((body?.action === "homscard_app_quote" || body?.action === "homscard_variable_quote")) {
+    if (body?.action === "homscard_app_quote") {
+      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
+      const quantity = Number(body.quantity);
+      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+      if (!/^\\d{1,10}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
+          playerId.length > 100) {
+        return json({ success: false, error: "بيانات التطبيق أو الكمية غير صالحة." }, 400);
+      }
+      let liveResponse: { http_status: number; payload: any };
+      try {
+        liveResponse = await homscardRequest("/products.php?products_id=" + encodeURIComponent(productId), "GET");
+      } catch (error) {
+        console.error("HOMSCARD_APP_LIVE_QUOTE_FAILED", error instanceof Error ? error.message : String(error));
+        return json({ success: false, error: "تعذر تحديث سعر التطبيق من الكتالوج الحي." }, 503);
+      }
+      const liveRows = Array.isArray(liveResponse.payload?.data) ? liveResponse.payload.data : [];
+      const live = liveRows.find((item: any) => String(item?.id ?? "").trim() === productId);
+      const liveName = String(live?.name ?? "");
+      const liveCategory = String(live?.category ?? "");
+      const identity = liveCategory + " " + liveName;
+      const categoryKey = liveCategory.toLocaleLowerCase("en").trim();
+      const isApp = !/محافظ|wallet|اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\\bMTN\\b|pubg|ببجي|free\\s*fire|freefire|فري\\s*فاير|جواكر|jawaker/i.test(identity) &&
+        (/^تطبيقات/.test(liveCategory.replace(/^ال/, "")) ||
+         /^(apps?|applications?|ddlive|imo|iptv|livu|look|meyo|mixu|sugo tr|tumile|watch|yalla live|netflix)$/i.test(categoryKey));
+      const productType = String(live?.product_type ?? "").toLowerCase();
+      const unitCost = Number(live?.price);
+      const limits = live?.qty_values && typeof live.qty_values === "object" ? live.qty_values : {};
+      const minQuantity = productType === "quantity" ? Number(limits.min) : 1;
+      const maxQuantity = productType === "quantity" ? Number(limits.max) : 1;
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !live ||
+          live.available !== true || !isApp || (productType !== "quantity" && productType !== "package") ||
+          !Number.isFinite(unitCost) || unitCost <= 0 ||
+          !Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) ||
+          minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity) {
+        return json({ success: false, error: "بيانات التطبيق أو توفره أو حدود الكمية لا تطابق الكتالوج الحي." }, 409);
+      }
+      if (productType === "package" && quantity !== 1)
+        return json({ success: false, error: "هذه باقة ثابتة؛ الكمية الصحيحة هي 1." }, 400);
+      const { data: settings, error: settingsError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
+      if (settingsError || !settings) return json({ success: false, error: "إعدادات تسعير التطبيقات غير متاحة." }, 503);
+      const marketRate = Number(settings.market_exchange_rate), bufferPercent = Number(settings.fx_buffer_percent);
+      if (![marketRate, bufferPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0)
+        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
+      const { data: appSupplier, error: appSupplierError } = await admin.from("suppliers")
+        .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
+      if (appSupplierError || !appSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
+      const { data: appMapping, error: appMappingError } = await admin.from("supplier_products")
+        .select("products(markup_percent)").eq("supplier_id", appSupplier.id)
+        .eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
+      if (appMappingError) return json({ success: false, error: "تعذر قراءة إعداد هامش التطبيق." }, 503);
+      const mappedApp: any = Array.isArray(appMapping?.products) ? appMapping.products[0] : appMapping?.products;
+      const markupPercent = Number(mappedApp?.markup_percent ?? settings.product_markup_percent);
+      if (!Number.isFinite(markupPercent) || markupPercent < 0)
+        return json({ success: false, error: "هامش ربح التطبيق غير صالح." }, 503);
+      const totalCost = unitCost * quantity;
+      const saleUsd = Number((totalCost * (1 + markupPercent / 100)).toFixed(4));
+      const saleSyp = Number((saleUsd * marketRate * (1 + bufferPercent / 100) / 100).toFixed(2));
+      const quote = {
+        product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity,
+        max_quantity: maxQuantity, sale_usd: saleUsd, sale_syp: saleSyp,
+        currency: "SYP_NEW", markup_percent: markupPercent, source: "live_supplier_api",
+      };
+      return json({ success: true, mode: "live_read_only_quote", can_create_order: false,
+        can_purchase: false, charged: false, order_created: false, quote,
+        message: "تم حساب السعر من بيانات التطبيق الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
+    }
+
+    if (body?.action === "homscard_variable_quote") {
       const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
       const quantity = Number(body.quantity);
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
@@ -969,6 +1104,21 @@ Deno.serve(async (req: Request) => {
         message: "تم حساب السعر من بيانات المورد الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
     }
 
+
+    // Customer checkout is explicitly disabled. Keep this server-side gate ahead of
+    // both order creation handlers so a direct API call cannot bypass disabled UI buttons.
+    if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&
+        (body?.action === "homscard_variable_create_order" || body?.action === "homscard_fixed_create_order")) {
+      return json({
+        success: false,
+        code: "HOMSCARD_READ_ONLY",
+        can_create_order: false,
+        can_purchase: false,
+        charged: false,
+        order_created: false,
+        error: "الكتالوج للمعاينة فقط. الشراء والشحن متوقفان حالياً.",
+      }, 409);
+    }
 
     if (body?.action === "homscard_variable_create_order") {
       const productId=typeof body.product_id==="string"?body.product_id.trim():"";

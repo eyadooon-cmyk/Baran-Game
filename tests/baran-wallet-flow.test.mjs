@@ -8,6 +8,7 @@ const walletMigration = await readFile(new URL("../supabase/migrations/202611300
 const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
 const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/section>/)?.[0] ?? "";
 const walletGateway = gateway.match(/if \(\(body\?\.action === "homscard_app_catalog"[\s\S]*?wallet_products: walletProducts,[\s\S]*?\n      \}\);/)?.[0] ?? "";
+const walletProductPush = gateway.match(/walletProducts\.push\(\{[\s\S]*?\}\);/)?.[0] ?? "";
 
 test("wallet receipt flow keeps the requested field order", () => {
   const fields = ["current.field","رقم الحوالة / رمز التحويل","صورة إيصال التحويل","مبلغ الشحن بالليرة السورية الجديدة","function refreshReview()"];
@@ -49,7 +50,8 @@ test("wallet catalog endpoint is public, read-only, and limited to the three app
   assert.match(walletGateway, /charged: false/);
   assert.match(walletGateway, /order_created: false/);
   assert.doesNotMatch(walletGateway, /homscardDispatchOrder|order\.php|baran_supplier_create_order/i);
-  assert.doesNotMatch(walletGateway, /provider:|source:/);
+  assert.match(walletProductPush, /wallet_key: walletKey/);
+  assert.doesNotMatch(walletProductPush, /provider:|source:/);
 });
 
 test("wallet pricing and quantity limits are sourced from the live API response", () => {
@@ -93,7 +95,7 @@ test("wallet catalog restores the three approved products and preferred supplier
   assert.match(walletMigration, /markup_percent\s*=\s*5\.000/);
   assert.match(walletMigration, /is_preferred\s*=\s*true/);
   assert.match(walletMigration, /catalog_visible\s*=\s*false/);
-  assert.match(walletMigration, /raise exception/);
+  assert.match(walletMigration, /raise exception/i);
   assert.match(gateway, /wallet_products: walletProducts/);
   assert.match(gateway, /can_purchase: false/);
   assert.match(gateway, /can_create_order: false/);
