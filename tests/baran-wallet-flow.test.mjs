@@ -30,14 +30,12 @@ test("wallet catalog is limited to the three approved products and never creates
   assert.doesNotMatch(walletGateway, /homscardDispatchOrder|order\.php|baran_supplier_create_order/i);
 });
 
-test("wallet receipt is explicitly a local preview and is not falsely presented as submitted", () => {
-  assert.match(walletFlow, /URL\.createObjectURL\(file\)/);
-  assert.match(walletFlow, /URL\.revokeObjectURL/);
-  assert.match(walletFlow, /معاينة محلية فقط/);
-  assert.match(walletFlow, /لن يُرسل الإيصال لأن طلب التحويل غير مفعّل حالياً/);
-  assert.doesNotMatch(walletFlow, /\.storage\.from\(|\.upload\(/);
-  assert.match(walletMigration, /'baran-wallet-receipts'[\s\S]*?false/);
-  assert.match(walletMigration, /Deliberately no client-facing storage\.objects policies/);
+test("wallet deposit flow does not request or imply a receipt image upload", () => {
+  assert.doesNotMatch(walletFlow, /baranWalletReceipt|صورة إيصال التحويل|إرفاق صورة الإيصال|receiptPreviewUrl|receiptFile/);
+  assert.doesNotMatch(walletFlow, /\\.storage\\.from\\(|\\.upload\\(/);
+  assert.match(walletFlow, /رقم الحوالة أو رمز التحويل/);
+  assert.match(walletMigration, /'baran-wallet-receipts'[\\s\\S]*?false/);
+  assert.match(walletMigration, /Deliberately no client-facing storage\\.objects policies/);
 });
 
 test("wallet checkout stays disabled and cannot charge or create an order", () => {
