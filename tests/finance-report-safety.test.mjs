@@ -34,10 +34,12 @@ test("financial analysis bypasses the legacy action classifier and calls its ded
   assert.match(client, /السجلات/);
 });
 
-test("financial report cross-checks audit history without treating deposits as sales", () => {
-  assert.match(edge, /admin\.from\("admin_audit_log"\)/);
-  assert.match(edge, /admin\.from\("admin_treasury_entries"\)/);
-  assert.match(edge, /auditedDeposits/);
-  assert.match(edge, /الإيداع شحن محفظة وليس مبيعاً/);
-  assert.match(edge, /تعارض بيانات/);
+test("financial report includes only the new financial cycle and excludes legacy audit history", () => {
+  assert.match(edge, /const REPORT_START = "2026-11-30T00:00:00\+03:00"/);
+  assert.match(edge, /admin\.from\("orders"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
+  assert.match(edge, /admin\.from\("leo_manual_orders"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
+  assert.match(edge, /admin\.from\("admin_finance_entries"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
+  assert.match(edge, /admin\.from\("baro_manual_finance_entries"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
+  assert.doesNotMatch(edge, /admin\.from\("admin_audit_log"\)/);
+  assert.match(edge, /كل ما قبل بداية الدورة مستبعد من الحسابات/);
 });
