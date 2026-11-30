@@ -18,7 +18,7 @@
     if (!currentUser?.id) throw new Error("سجّل الدخول أولاً.");
     localStorage.setItem(keyFor(currentUser.id), JSON.stringify({...value,version:VERSION}));
   };
-  const message = (id,text) => { const el=document.getElementById(id); if(el)el.textContent=text; };
+  const message = (id,text) => { const el=document.getElementById(id); if(el && el.textContent!==text)el.textContent=text; };
   const confirmPassword = async () => {
     if(!currentUser?.email) throw new Error("تعذر تحديد الحساب الحالي.");
     const password=prompt("للتأكيد، أدخل كلمة مرور حساب BARAN GAME الحالية:");
