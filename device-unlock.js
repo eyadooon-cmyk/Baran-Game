@@ -27,12 +27,12 @@
     if(!box){
       box=document.createElement("div");box.id="baranDevicePasswordConfirm";
       box.style.cssText="display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid var(--border-color,#777);border-radius:12px";
-      box.innerHTML='<label for="baranDeviceConfirmPassword">أكد كلمة مرور حسابك للمتابعة</label><input id="baranDeviceConfirmPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور"><button id="baranDeviceConfirmButton" class="full" type="button">تأكيد كلمة المرور</button><button id="baranDeviceCancelConfirm" class="full secondary" type="button">إلغاء</button>';
+      box.innerHTML='<label for="baranDeviceConfirmPassword">أكد كلمة مرور حسابك للمتابعة</label><input id="baranDeviceConfirmPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور"><div id="baranDeviceTurnstile" class="baran-turnstile-box" style="display:flex;justify-content:center;min-height:65px"></div><button id="baranDeviceConfirmButton" class="full" type="button">تأكيد كلمة المرور</button><button id="baranDeviceCancelConfirm" class="full secondary" type="button">إلغاء</button>';
       host.appendChild(box);
     }
     box.hidden=false;
     const field=box.querySelector("#baranDeviceConfirmPassword"), ok=box.querySelector("#baranDeviceConfirmButton"), cancel=box.querySelector("#baranDeviceCancelConfirm");
-    field.value="";field.focus();
+    await window.baranEnsureTurnstile("device","baranDeviceTurnstile");\n    field.value="";field.focus();
     return new Promise((resolve,reject)=>{
       const cleanup=()=>{ok.removeEventListener("click",submit);cancel.removeEventListener("click",abort);field.removeEventListener("keydown",key);ok.disabled=false;};
       const abort=()=>{cleanup();box.hidden=true;reject(new Error("تم إلغاء العملية."));};
@@ -48,7 +48,7 @@
           const verifier=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
             auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}
           });
-          const {data,error}=await verifier.auth.signInWithPassword({email,password});
+          const captchaToken=await window.baranTurnstileToken("device");\n          const {data,error}=await verifier.auth.signInWithPassword({email,password,options:{captchaToken}});
           if(error){
             const code=String(error.code||"").toLowerCase();
             const detail=String(error.message||"").toLowerCase();
