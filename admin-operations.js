@@ -584,7 +584,7 @@ function renderOpsHomsLaunchControls(configs,suppliers){
     launch.onclick=()=>opsHomsCardLaunchAction("launch_freefire",!config.execution_enabled);
     actions.appendChild(launch);
     if(!config.execution_enabled)actions.appendChild(opsNode("div","ops-muted",
-      "يلزم فحص حساب مباشر ورصيد ناجح خلال آخر 10 دقائق قبل الاعتماد. سيبقى PUBG وجواكر والشراء المتغير مغلقاً."));
+      "يلزم فحص الملف الشخصي المباشر ورصيد ناجح خلال آخر 10 دقائق قبل الاعتماد. سيبقى PUBG وجواكر والشراء المتغير مغلقاً."));
   }
 }
 
