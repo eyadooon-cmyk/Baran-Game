@@ -45,3 +45,12 @@ test("settings status updates do not retrigger the MutationObserver indefinitely
   assert.match(source, /el\s*&&\s*el\.textContent!==text\)el\.textContent=text/);
   assert.match(source, /new MutationObserver\(setupPanel\)\.observe\(settings,\{childList:true,subtree:true\}\)/);
 });
+
+test("device password reauthentication includes a fresh Turnstile CAPTCHA token", () => {
+  const turnstile = readFileSync(new URL("../baran-turnstile-auth.js", import.meta.url), "utf8");
+  assert.match(turnstile, /device:""/);
+  assert.match(turnstile, /window\.baranEnsureTurnstile=async function/);
+  assert.match(source, /baranEnsureTurnstile\("device","baranDeviceTurnstile"\)/);
+  assert.match(source, /baranTurnstileToken\("device"\)/);
+  assert.match(source, /signInWithPassword\(\{email,password,options:\{captchaToken\}\}\)/);
+});
