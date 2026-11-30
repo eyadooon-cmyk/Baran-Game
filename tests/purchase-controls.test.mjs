@@ -7,6 +7,9 @@ const controls = await readFile(new URL("../supabase/migrations/20261201000100_i
 const seed = await readFile(new URL("../supabase/migrations/20261201000200_prepare_freefire_fixed_products.sql", import.meta.url), "utf8");
 const approvedPrices = await readFile(new URL("../supabase/migrations/20261201000300_approve_freefire_sale_prices.sql", import.meta.url), "utf8");
 const ui = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+const launchMigration = await readFile(new URL("../supabase/migrations/20261201000400_homscard_safe_freefire_launch.sql", import.meta.url), "utf8");
+const launchFunction = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
+const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 
 test("only the five approved Free Fire package SKUs can pass the fixed-order allowlist", () => {
   assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94"\]\)/);
@@ -53,4 +56,47 @@ test("admin control UI calls the protected Edge Function and asks for a reason",
   assert.match(ui, /action:"snapshot"/);
   assert.match(ui, /action:"set"/);
   assert.match(ui, /prompt\(/);
+});
+
+
+test("HomsCard launch is fail-closed and requires fresh live profile and balance checks", () => {
+  assert.match(launchMigration, /baran_admin_prepare_homscard_integration/);
+  assert.match(launchMigration, /baran_admin_set_freefire_launch/);
+  assert.match(launchMigration, /last_health_check_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /last_balance_check_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /checked_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /v_verified_count <> 5/);
+  assert.match(launchMigration, /product_type'='package'/);
+  assert.match(launchMigration, /Player ID/i);
+  assert.match(launchMigration, /execution_enabled=true/);
+  assert.match(launchMigration, /grant execute on function public\.baran_admin_set_freefire_launch[\s\S]*to service_role/i);
+  assert.match(launchMigration, /revoke all on function public\.baran_admin_set_freefire_launch[\s\S]*from public,anon,authenticated/i);
+});
+
+test("launch RPC enables only five fixed Free Fire products and explicitly leaves PUBG and Jawaker closed", () => {
+  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
+    assert.ok(launchMigration.includes(code));
+  }
+  assert.match(launchMigration, /\('game','pubg',false\)/);
+  assert.match(launchMigration, /\('game','jawaker',false\)/);
+  assert.match(launchMigration, /variable_checkout_enabled',false/);
+  assert.match(launchMigration, /baran_purchase_control_events/);
+  assert.match(launchMigration, /admin_audit_log/);
+});
+
+test("admin launch actions are authenticated and never expose the service role key", () => {
+  assert.match(launchFunction, /auth\.getUser\(token\)/);
+  assert.match(launchFunction, /admin_users/);
+  assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
+  assert.match(launchFunction, /baran_admin_set_freefire_launch/);
+  assert.match(launchFunction, /Deno\.env\.get\("HOMSCARD_API_TOKEN"\)/);
+  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
+});
+
+test("admin HomsCard panel offers preparation, live-check guidance, launch, and stop controls", () => {
+  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
+  assert.match(adminOps, /فحص الملف الشخصي المباشر/);
+  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
+  assert.match(adminOps, /إيقاف شراء Free Fire/);
+  assert.match(adminOps, /baran-purchase-controls/);
 });
