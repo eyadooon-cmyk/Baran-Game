@@ -411,7 +411,7 @@
       const chooser=el("div","baran-telecom-network-choices");
       const packages=el("div","baran-telecom-network-packages");packages.hidden=true;
       const back=el("button","baran-telecom-network-back","← العودة لشركات الاتصالات");back.type="button";back.hidden=true;
-      const imageNote=el("p","baran-telecom-image-note","جميع الباقات معروضة للمعاينة فقط، وحالة الشحن: غير متاح حالياً.");
+      const imageNote=el("p","baran-telecom-image-note","جميع الباقات معروضة للمعاينة فقط؛ الشراء والشحن متوقفان حالياً.");
       host.append(chooser,imageNote,back,packages);
       const networks=[{key:"سيريتل",label:"سيريتل",sub:"باقات وخدمات سيريتل"},{key:"MTN",label:"MTN سوريا",sub:"باقات وخدمات MTN"}];
       networks.forEach(network=>{
@@ -430,7 +430,7 @@
             else art.append(telecomBrandArtwork(p.network));
             const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-            body.append(price,el("span","baran-telecom-status is-unavailable","غير متاح حالياً"));
+            body.append(price,el("span","baran-telecom-status is-preview","متاح لدى المورد · الشراء متوقف"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
             if(image)card.append(telecomNetworkLogo(p.network));
             card.append(art,body,details);grid.append(card);
