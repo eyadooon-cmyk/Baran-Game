@@ -70,6 +70,7 @@ declare
   v_verified_count integer;
   v_scope record;
   v_old boolean;
+  v_target boolean;
   v_reason text := btrim(coalesce(p_reason,''));
 begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then
@@ -182,24 +183,24 @@ begin
       ('store','checkout'),
       ('supplier','homscard'),
       ('game','freefire'),
-      ('product','95'),('product','96'),('product','92'),('product','93'),('product','94')
-    ) as x(scope,scope_key)
+      ('product','95',true),('product','96',true),('product','92',true),('product','93',true),('product','94',true),
+      ('game','pubg',false),('game','jawaker',false)
+    ) as x(scope,scope_key,allow_enable)
   loop
     select enabled into v_old from private.baran_purchase_controls
      where scope=v_scope.scope and scope_key=v_scope.scope_key for update;
+    v_target := case when v_scope.allow_enable then p_enabled else false end;
     update private.baran_purchase_controls
-       set enabled=p_enabled,note=v_reason,updated_by=p_actor_id,updated_at=now()
+       set enabled=v_target,note=case when v_scope.allow_enable then v_reason else 'مقفول: الإطلاق الحالي لفري فاير فقط' end,
+           updated_by=p_actor_id,updated_at=now()
      where scope=v_scope.scope and scope_key=v_scope.scope_key;
-    if found and v_old is distinct from p_enabled then
+    if found and v_old is distinct from v_target then
       insert into private.baran_purchase_control_events(scope,scope_key,old_enabled,new_enabled,reason,actor_id)
-      values(v_scope.scope,v_scope.scope_key,v_old,p_enabled,v_reason,p_actor_id);
+      values(v_scope.scope,v_scope.scope_key,v_old,v_target,
+        case when v_scope.allow_enable then v_reason else 'إبقاء PUBG وJawaker مغلقين أثناء إطلاق Free Fire' end,p_actor_id);
     end if;
   end loop;
 
-  -- Other games are explicitly kept closed.
-  update private.baran_purchase_controls
-     set enabled=false,note='مقفول: الإطلاق الحالي لفري فاير فقط',updated_by=p_actor_id,updated_at=now()
-   where (scope='game' and scope_key in ('pubg','jawaker'));
 
   insert into private.baran_supplier_events(supplier_id,event_type,severity,message,details)
   values(v_supplier_id,'execution_control',case when p_enabled then 'warning' else 'info' end,
