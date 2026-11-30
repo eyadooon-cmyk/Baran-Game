@@ -137,6 +137,8 @@ test("admin offline assistant source stays aligned with the protected production
   assert.ok(assistant.includes("admin_is_user"));
   assert.ok(assistant.includes("isAdmin!==true"));
   assert.ok(assistant.includes("تصنيف مالي — يحتاج مراجعة بشرية"));
+  assert.ok(assistant.includes("ticket.subject||\"\""));
+  assert.ok(assistant.includes("تصنيف أمني أو خصوصية أو بيانات حساسة"));
   assert.ok(assistant.includes("تصنيف أمني أو خصوصية أو بيانات حساسة"));
   assert.ok(assistant.includes('mode:"offline_readonly"'));
   assert.ok(assistant.includes('.from("admin_audit_log").insert'));
