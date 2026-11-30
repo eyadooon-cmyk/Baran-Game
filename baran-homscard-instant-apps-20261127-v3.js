@@ -261,7 +261,7 @@
     const sequence=++quoteSequence;
     const button=document.querySelector(".baran-ia-review");button.disabled=true;showMessage($("baranIaStatus"),"جاري تحديث السعر حسب الكمية...",false);
     try{
-      const data=await invoke({action:"homscard_variable_quote",product_id:requestedProduct.product_id,quantity:requestedQuantity,player_id:playerId,payment_currency:requestedCurrency});
+      const data=await invoke({action:requestedProduct.preview_only===true?"homscard_app_quote":"homscard_variable_quote",product_id:requestedProduct.product_id,quantity:requestedQuantity,player_id:playerId,payment_currency:requestedCurrency});
       if(sequence!==quoteSequence||activeProduct!==requestedProduct||quantity!==requestedQuantity||paymentCurrency!==requestedCurrency)return;
       if(String(data?.quote?.product_id??"")!==String(requestedProduct.product_id??"") ||
          String(data?.quote?.product_name??"").trim()!==String(requestedProduct.name??"").trim()) {
