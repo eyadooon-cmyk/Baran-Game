@@ -67,11 +67,22 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   assert.match(variable, /p\.product_code='JAWAKER_TOKENS'/);
   assert.match(variable, /v_product_markup/);
   assert.match(variable, /coalesce\(v_product_markup,ss\.product_markup_percent\)/);
-  assert.match(variable, /price_usd=greatest\(products\.price_usd,excluded\.price_usd\)/);
-  assert.match(variable, /price_syp=greatest\(products\.price_syp,excluded\.price_syp\)/);
+  assert.match(variable, /v_catalog_visible is distinct from false/);
+  assert.match(variable, /v_mapping_input/);
+  assert.match(variable, /round\(v_sale_unit\*p_quantity,4\)/);
+  assert.match(variable, /round\(v_sale_unit\*v_rate\*p_quantity,2\)/);
+  assert.match(variable, /unit_price_usd,unit_price_syp,total_price_usd,total_price_syp/);
+  assert.doesNotMatch(variable, /insert into public\.products/i);
+  assert.doesNotMatch(variable, /update public\.supplier_products/i);
   assert.match(variable, /v_prepare->>'supplier_id'/);
   assert.match(variable, /v_attempt_id is null or v_supplier_uuid is null/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_variable_order[\s\S]*TO service_role/i);
   assert.match(variable, /round\(v_sale_unit\*v_rate,6\)/);
   assert.match(migration, /\('product','865',false/);
+});
+
+
+test("both checkout RPCs write immutable order price snapshots", () => {
+  assert.match(migration, /exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp/);
+  assert.match(migration, /v_exchange_rate/);
 });
