@@ -4865,7 +4865,12 @@ function showSection(id,button,options){
   }
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
-  if(id==="account"&&currentUser?.id)refreshBaranAccountVipBadge(currentUser.id);
+  if(id==="account"&&currentUser?.id){
+    refreshBaranAccountVipBadge(currentUser.id);
+    if(typeof loadProfileDetails==="function")void loadProfileDetails();
+    if(typeof loadBaranMemberCode==="function")void loadBaranMemberCode();
+  }
+  if(id==="support"&&currentUser&&typeof loadCommunity==="function")void loadCommunity();
   if(id==="favorites")renderBaranFavorites();
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
@@ -4934,7 +4939,7 @@ async function refreshCurrentSection(){
       case "chatgptStore": await loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖"); break;
       case "vpnStore": await loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️"); break;
       case "giftCardsStore": await loadBaranServiceCatalog("gift_card","giftCardProductCatalog","بطاقات الهدايا","🎁"); break;
-      case "wallet": await loadWallet(); break;
+      case "wallet": await loadWallet(); if(typeof loadDepositRequests==="function")await loadDepositRequests(); break;
       case "orders": await loadMyOrders(); break;
       case "rewards": if(typeof loadMyRewards==="function")await loadMyRewards(); break;
       case "settings": if(typeof refreshBaranPushSettingsStatus==="function")await refreshBaranPushSettingsStatus(); break;
@@ -4943,6 +4948,9 @@ async function refreshCurrentSection(){
         break;
       case "paymentMethods":
       case "shamCashPayment": await loadDepositRequests(); break;
+      case "support":
+        if(typeof loadCommunity==="function")await loadCommunity(true);
+        break;
       case "notifications":
         if(typeof loadCustomerNotifications==="function")await loadCustomerNotifications();
         break;
@@ -5233,8 +5241,7 @@ function showApp(user){
   document.getElementById("appShell").classList.remove("hidden");
   const assistantFab=document.getElementById("aiAssistantFab");if(assistantFab)assistantFab.classList.remove("hidden");
   document.getElementById("accountInfo").textContent=maskBaranEmail(user.email);
-  if(typeof loadProfileDetails==="function")loadProfileDetails();
-  loadBaranMemberCode();
+  // Account profile and membership data load only when the account screen is opened.
   showSection("home",document.querySelector("nav button"));
   loadWallet();
   checkAdminAccess();
@@ -5245,7 +5252,7 @@ function showApp(user){
     else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
   // Keep the full search catalog lazy: fetch it only when the customer searches.
-  if(typeof loadCommunity==="function")loadCommunity();
+  // Community data is loaded only when the support section is opened.
 }
 
 function openSignupScreen(){
@@ -5869,7 +5876,7 @@ async function loadWallet(){
     if(homeUsd)homeUsd.textContent=usdText;
     if(homeSyp)homeSyp.textContent=sypText;
     if(homeStatus)homeStatus.textContent="تم تحديث أرصدتك من المحفظة بأمان.";
-    await loadDepositRequests();
+    // Deposit requests and transaction history load only when the wallet area is opened.
 
   }catch(error){
     say("حدث خطأ أثناء تحميل المحفظة: "+error.message);
@@ -7139,17 +7146,14 @@ async function loadAdminPanel(scope="all"){
       return result;
     }
     if(scope==="customer-experience"){
-      const [customerResult,orderResult,experienceResult]=await Promise.all([
-        callAdminApi("GET",null,"customers"),
-        callAdminApi("GET",null,"orders"),
-        callAdminApi("GET",null,"customer-experience")
-      ]);
+      const experienceResult=await callAdminApi("GET",null,"customer-experience");
       const experienceData={
-        customers:customerResult.customers||[],
-        orders:orderResult.orders||[],
+        customers:[],
+        orders:[],
         feedback:experienceResult.feedback||[],
         loyalty_customers:experienceResult.loyalty_customers||[],
-        customer_security_events:experienceResult.customer_security_events||[]
+        customer_security_events:experienceResult.customer_security_events||[],
+        summary_scope_limited:true
       };
       window.baranCustomerExperienceData=experienceData;
       if(typeof renderOpsCustomers==="function")renderOpsCustomers(experienceData.customers);
