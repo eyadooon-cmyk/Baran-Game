@@ -4866,6 +4866,11 @@ function showSection(id,button,options){
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
   if(id==="account"&&currentUser?.id)refreshBaranAccountVipBadge(currentUser.id);
+  if(id==="account"&&currentUser?.id){
+    if(typeof loadProfileDetails==="function")void loadProfileDetails();
+    if(typeof loadBaranMemberCode==="function")void loadBaranMemberCode();
+  }
+  if(id==="support"&&currentUser&&typeof loadCommunity==="function")void loadCommunity();
   if(id==="favorites")renderBaranFavorites();
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
@@ -5233,8 +5238,7 @@ function showApp(user){
   document.getElementById("appShell").classList.remove("hidden");
   const assistantFab=document.getElementById("aiAssistantFab");if(assistantFab)assistantFab.classList.remove("hidden");
   document.getElementById("accountInfo").textContent=maskBaranEmail(user.email);
-  if(typeof loadProfileDetails==="function")loadProfileDetails();
-  loadBaranMemberCode();
+  // Account profile and membership data load only when the account screen is opened.
   showSection("home",document.querySelector("nav button"));
   loadWallet();
   checkAdminAccess();
