@@ -522,8 +522,36 @@ function catalogCard(r){
  const body=node("div","hci-body"),grid=node("div","hci-grid");
  const fields=[["التصنيف",d.category||"غير مصنف"],["نوع المنتج",d.product_type||"غير محدد"],["التوفر",d.available===true?"متوفر":d.available===false?"غير متوفر":"غير محدد"],["سعر المورد",d.price==null?"غير متاح":Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+" USD"],["حقول API",Array.isArray(d.params)&&d.params.length?d.params.join("، "):"لا توجد حقول مسجلة"],["آخر ظهور في الكتالوج",r.last_seen_at?new Date(r.last_seen_at).toLocaleString("ar"):"غير محدد"]];
  grid.append(...fields.map(([label,value])=>{const cell=node("div","hci-cell");cell.append(node("small","",label),node("b","",value));return cell;}));
- body.append(grid,node("p","hci-note","هذه بيانات كتالوج محفوظة للمراجعة الإدارية فقط؛ لا تمثل تدقيق صفحة المنتج ولا تفعّل البيع أو الشحن."));
+ const intakeButton=node("button","hci-intake-button","فحص سريع واعتماد مبدئي");
+ intakeButton.type="button";intakeButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void quickIntakeProduct(r,intakeButton,body);});
+ const intakeResult=node("div","hci-intake-result");intakeResult.hidden=true;
+ body.append(grid,node("p","hci-note","بيانات الكتالوج محفوظة للمراجعة. الفحص السريع يتحقق من المنتج والصفحة والتصنيف والربط، ولا يفعّل الشراء أو الشحن."),intakeButton,intakeResult);
  card.append(summary,body);return card;
+}
+async function quickIntakeProduct(row,button,host){
+ const client=typeof sb!=="undefined"?sb:window.sb;
+ if(!client?.functions){const status=$("hciCatalogStatus");if(status)status.textContent="جلسة المدير غير متاحة؛ لم يبدأ الفحص.";return;}
+ const resultBox=host.querySelector(".hci-intake-result");
+ button.disabled=true;button.textContent="جارٍ الفحص…";
+ const status=$("hciCatalogStatus");if(status)status.textContent="فحص المنتج #"+String(row.product_id)+" فقط؛ لن نعيد تحميل الكتالوج الكامل…";
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"quick_intake",product_id:String(row.product_id)}});
+  if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر إكمال الفحص السريع.");
+  const r=data.result;resultBox.replaceChildren();
+  const head=node("strong",r.status==="ready_for_manual_approval"?"hci-intake-ready":"hci-intake-review",r.status_label||"نتيجة الفحص");
+  resultBox.append(head,node("p","hci-note","التصنيف: "+String(r.classification?.label||"غير محسوم")+" · الثقة: "+String(r.classification?.confidence||"غير محددة")));
+  const list=node("ul","hci-intake-checks");
+  (r.checks||[]).forEach(check=>{const item=node("li",check.ok?"is-ok":"is-blocked",(check.ok?"✓ ":"• ")+String(check.message||check.key));list.append(item);});
+  resultBox.append(list);
+  if(r.page_reused)resultBox.append(node("small","hci-note","تم استخدام فحص صفحة محفوظ سابقاً؛ لم نكرر طلب المورد."));
+  if(r.blockers?.length)resultBox.append(node("p","hci-note","المطلوب فقط: "+r.blockers.join(" · ")));
+  resultBox.append(node("p","hci-note","فحص إداري فقط: لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء."));
+  resultBox.hidden=false;
+  if(status)status.textContent=r.status_label+" للمنتج #"+String(row.product_id)+" · تم حفظ نتيجة الفحص.";
+ }catch(error){
+  resultBox.replaceChildren(node("p","hci-note","تعذر الفحص: "+(error?.message||"خطأ غير معروف")));
+  resultBox.hidden=false;if(status)status.textContent="فشل فحص المنتج #"+String(row.product_id)+"؛ لم يتم اعتماد أي تغيير.";
+ }finally{button.disabled=false;button.textContent="إعادة الفحص السريع";}
 }
 function renderCatalogSnapshot(){
  const box=$("hciCatalogResults");if(!box)return;box.replaceChildren();
