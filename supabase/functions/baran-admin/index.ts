@@ -4,6 +4,13 @@ const ALLOWED_ORIGINS = new Set([
   "https://eyadooon-cmyk.github.io",
   "https://baran-game.pages.dev",
 ]);
+function isAllowedOrigin(origin: string): boolean {
+  // Permit only one-label Cloudflare Pages previews belonging to this project.
+  // Never use a broad *.pages.dev wildcard.
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/.test(origin);
+}
+
 function corsHeaders(origin = ""): Record<string, string> {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -12,7 +19,7 @@ function corsHeaders(origin = ""): Record<string, string> {
     "Vary": "Origin",
     "Cache-Control": "no-store",
   };
-  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 

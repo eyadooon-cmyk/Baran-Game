@@ -9,6 +9,7 @@ on:
       - "finance-treasury.js"
       - "tests/admin-lazy-scopes.test.mjs"
       - "tests/admin-customer-pagination.test.mjs"
+      - "tests/admin-preview-cors.test.mjs"
       - "supabase/migrations/20261201070000_admin_customer_directory_totals.sql"
       - ".github/workflows/baran-admin-typecheck.yml"
   workflow_dispatch:
@@ -30,4 +31,4 @@ jobs:
       - name: Type-check baran-admin Edge Function
         run: deno check supabase/functions/baran-admin/index.ts
       - name: Run admin lazy-loading regression tests
-        run: node --test tests/admin-lazy-scopes.test.mjs tests/admin-customer-pagination.test.mjs
+        run: node --test tests/admin-lazy-scopes.test.mjs tests/admin-customer-pagination.test.mjs tests/admin-preview-cors.test.mjs
