@@ -253,7 +253,7 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
   assert.match(orderGateway, /scope: catalogSection/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
   assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
-  assert.match(orderGateway, /wallet_products: walletProducts/);
+  assert.match(orderGateway, /wallet_products: scopedWallets/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(instantAppsUi, /appProducts=Array\.isArray\(data\.app_products\)/);
