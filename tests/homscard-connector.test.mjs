@@ -596,3 +596,11 @@ test("HomsCard game storefront is restricted to the exact approved SKU allowlist
     assert.ok(orderGateway.includes('"'+sku+'"'), "missing approved SKU "+sku);
   }
 });
+
+test("HomsCard page cache is reused only for the same product identity and within seven days", () => {
+  assert.match(adminUi, /function homscardProductPageFingerprint\(product\)/);
+  assert.match(adminUi, /homscardProductPageFingerprint\(cached\.productData\)===homscardProductPageFingerprint\(product\)/);
+  assert.match(adminUi, /const freshnessMs=7\*24\*60\*60\*1000/);
+  assert.match(adminUi, /if\(!sameProduct\|\|!fresh\)continue/);
+  assert.match(source, /page_product_data:best\.product_data,page_updated_at:best\.updated_at/);
+});
