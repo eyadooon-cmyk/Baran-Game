@@ -125,24 +125,7 @@ $$;
 
 \ir ../../supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql
 
-create or replace function public.test_order_price_snapshot()
-returns trigger language plpgsql set search_path = ''
-as $$
-declare v_price numeric; v_rate numeric;
-begin
-  select price_usd into v_price from public.products where product_code=new.product_code;
-  select market_exchange_rate * (1 + fx_buffer_percent / 100) / 100
-    into v_rate from public.store_settings where id='main';
-  new.exchange_rate := v_rate;
-  new.unit_price_usd := v_price;
-  new.unit_price_syp := round(v_price*v_rate);
-  new.total_price_usd := round(v_price*new.quantity,4);
-  new.total_price_syp := round(v_price*v_rate*new.quantity,2);
-  return new;
-end;
-$$;
-create trigger test_order_price before insert on public.orders
-for each row execute function public.test_order_price_snapshot();
+-- Production orders have no price-populating trigger; RPCs must snapshot all prices explicitly.
 
 insert into public.suppliers(id,name,is_active)
 values ('10000000-0000-0000-0000-000000000001','HomsCard',true);
