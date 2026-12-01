@@ -182,7 +182,7 @@
     [["SYP","ليرة سورية جديدة"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
     currency.addEventListener("change",()=>{paymentCurrency=currency.value;quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     player.addEventListener("input",()=>{quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
-    const note=el("p","baran-ia-note","كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.");
+    const note=el("p","baran-ia-note","كتالوج مباشر ومعاينة أسعار فقط. الشراء والشحن متوقفان.");note.id="baranIaNote";
 
     const status=el("p","baran-ia-status");status.id="baranIaStatus";status.setAttribute("role","status");
     const actions=el("div","baran-ia-actions");
@@ -239,6 +239,7 @@
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
     const fixedFreeFire=isApprovedFixedFreeFire(product);
+    $("baranIaNote").textContent=fixedFreeFire?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. عند الضغط على «تأكيد الشراء والشحن» سيُرسل طلب فعلي، بعد إعادة فحص الباقة والرصيد وبيانات اللاعب؛ وقد يُخصم المبلغ من محفظتك.":"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
     const targetInput=$("baranIaPlayer"),targetLabel=document.querySelector('label[for="baranIaPlayer"]');
     targetInput.value="";targetInput.required=fixedFreeFire||!!product.requires_target;targetInput.hidden=!(fixedFreeFire||product.requires_target);
     targetInput.placeholder=product.target_label||"أدخل Player ID";targetLabel.hidden=!(fixedFreeFire||product.requires_target);targetLabel.textContent=product.target_label||"Player ID";
