@@ -156,3 +156,13 @@ test("fixed customer checkout shows and quotes the new Syrian lira only", () => 
   assert.match(fixedUi, /money\(q\.sale_syp\)\+" ل\.س جديدة/);
   assert.doesNotMatch(fixedUi, /sale_usd|q\.sale_usd|USD|دولار/);
 });
+
+
+test("PUBG and Jawaker fixed checkout uses its own game controls and remains hard-locked", () => {
+  assert.match(gateway, /productCode\.startsWith\("PUBG_"\)\?"pubg"/);
+  assert.match(gateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
+  assert.match(gateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
+  assert.match(gateway, /const liveGameMatches=gameScope==="pubg"/);
+  assert.match(gateway, /gameScope==="jawaker"\?\/jawaker\|جواكر\/i\.test\(liveIdentity\)/);
+  assert.match(gateway, /شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل/);
+});
