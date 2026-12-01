@@ -3752,7 +3752,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <section id="securityDepositsView" class="security-view" role="tabpanel" aria-labelledby="securityDepositsTab">
           <div class="security-section-title"><span>💳</span><div><h3>طلبات شحن الزبائن</h3><p>راجع بيانات التحويل وإثبات شام كاش قبل اتخاذ القرار.</p></div></div>
           <div class="security-note">الموافقة تضيف الرصيد مرة واحدة فقط. لا توافق قبل مطابقة الحوالة فعلياً في شام كاش.</div>
-          <button class="full secondary" type="button" onclick="loadAdminPanel()">↻ تحديث طلبات الإيداع</button>
           <div id="adminMessage" class="small" role="status"></div>
           <div id="adminRequests">جاري تحميل الطلبات...</div>
           <div class="security-divider"></div>
@@ -7083,12 +7082,6 @@ function renderBaranAdminOrders(orders){
 }
 
 async function loadAdminPanel(){
-  if(!baranAdminNotificationPoll){
-    baranAdminNotificationPoll=setInterval(()=>{
-      const adminSection=document.getElementById("admin");
-      if(currentUser&&adminSection&&!adminSection.classList.contains("hidden"))loadAdminPanel();
-    },45000);
-  }
   const container=document.getElementById("adminRequests");
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
