@@ -206,9 +206,11 @@ begin
     raise exception 'إعدادات تسعير باران غير صالحة' using errcode='22023';
   end if;
   v_expected_sale := round(v_mapping.unit_cost * (1 + v_markup / 100), 2);
-  if abs(v_product.price_usd - v_expected_sale) > 0.000001
-     or abs(v_product.price_syp - round(v_expected_sale * v_rate, 2)) > 0.01 then
-    raise exception 'سعر المنتج لا يطابق تكلفة HomsCard أو سعر الصرف التجاري الحالي؛ يلزم تحديث التسعير أولاً' using errcode='55000';
+  -- Accept the automatic pricing system's rounded-up sale price and any
+  -- additional safety margin. Block only when either currency is below its floor.
+  if v_product.price_usd + 0.000001 < v_expected_sale
+     or v_product.price_syp + 0.01 < round(v_expected_sale * v_rate, 2) then
+    raise exception 'سعر المنتج أقل من الحد الأدنى المحسوب من تكلفة HomsCard وهامش الربح وسعر الصرف؛ أوقفنا الطلب قبل الخصم' using errcode='55000';
   end if;
 
   select * into v_config
