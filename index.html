@@ -5253,7 +5253,7 @@ function showApp(user){
     else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
   // Keep the full search catalog lazy: fetch it only when the customer searches.
-  if(typeof loadCommunity==="function")loadCommunity();
+  // Community data is loaded only when the support section is opened.
 }
 
 function openSignupScreen(){
