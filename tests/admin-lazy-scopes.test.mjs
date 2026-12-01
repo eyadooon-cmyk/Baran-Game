@@ -179,10 +179,12 @@ test("account and community data are deferred until their sections open", async 
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
   const showAppStart = html.indexOf("function showApp(user)");
-  const showAppEnd = html.indexOf("\\nfunction openSignupScreen()", showAppStart);
+  const showAppEnd = html.indexOf("function openSignupScreen()", showAppStart);
   assert.ok(showAppStart >= 0 && showAppEnd > showAppStart);
   const showApp = html.slice(showAppStart, showAppEnd);
-  assert.doesNotMatch(showApp, /loadProfileDetails\\(\\)|loadBaranMemberCode\\(\\)|loadCommunity\\(\\)/);
+  assert.ok(!showApp.includes("loadProfileDetails()"));
+  assert.ok(!showApp.includes("loadBaranMemberCode()"));
+  assert.ok(!showApp.includes("loadCommunity()"));
   assert.ok(showApp.includes('showSection("home"'));
 
   const sectionStart = html.indexOf("function showSection(id,button,options)");
