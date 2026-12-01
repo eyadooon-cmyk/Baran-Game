@@ -142,7 +142,7 @@ test("HomsCard saved audit combines the latest catalog with previously successfu
   assert.match(source, /page_data:best\.page_data,page_status:"success",page_error:null/);
   assert.match(source, /successful_page_run_id/);
   assert.match(adminUi, /homscardMergeSavedSuccessfulPages/);
-  assert.match(adminUi, /Preserve current API catalog fields/);
+  assert.match(adminUi, /Restore only a recent successful page for the exact current product identity/);
   assert.match(adminUi, /لم تُستبدل أي صفحة ناجحة بخطأ مؤقت/);
 });
 
