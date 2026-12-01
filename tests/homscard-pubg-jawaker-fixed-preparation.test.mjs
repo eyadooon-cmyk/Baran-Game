@@ -69,6 +69,7 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   assert.match(variable, /coalesce\(v_product_markup,ss\.product_markup_percent\)/);
   assert.match(variable, /v_catalog_visible is distinct from false/);
   assert.match(variable, /v_mapping_input/);
+  assert.match(variable, /sp\.currency='USD' and sp\.unit_cost>0/);
   assert.match(variable, /player\[ _\]\*id/);
   assert.match(migration, /update public\.supplier_products sp[\s\S]*sp\.supplier_sku='865'[\s\S]*coalesce\(sp\.input_schema,'\[\]'::jsonb\)='\[\]'::jsonb/);
   assert.match(variable, /round\(v_sale_unit\*p_quantity,4\)/);
