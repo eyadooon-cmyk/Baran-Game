@@ -48,12 +48,13 @@
       if (Object.prototype.hasOwnProperty.call(segments, segment)) segments[segment] += 1;
     });
     const top = [...customers].sort((a,b) => Number(b.lifetime_spend_usd||0)-Number(a.lifetime_spend_usd||0)).slice(0,3);
+    const limitedSummary = current.summary_scope_limited === true;
     const cards = [
-      ["👥", "إجمالي العملاء", customers.length],
-      ["🛒", "طلبات مكتملة ضمن آخر السجل", completed.length],
-      ["⚠️", "طلبات تحتاج انتباه", failed.length],
+      ["👥", "إجمالي العملاء", limitedSummary ? "افتح دليل العملاء" : customers.length],
+      ["🛒", "طلبات مكتملة ضمن آخر السجل", limitedSummary ? "—" : completed.length],
+      ["⚠️", "طلبات تحتاج انتباه", limitedSummary ? "—" : failed.length],
       ["🎫", "تذاكر وملاحظات محمّلة", feedback.length],
-      ["🔔", "عملاء لديهم اشتراك إشعارات", customers.filter(c => Number(c.push_subscription_count || 0) > 0).length]
+      ["🔔", "عملاء لديهم اشتراك إشعارات", limitedSummary ? "—" : customers.filter(c => Number(c.push_subscription_count || 0) > 0).length]
     ];
     panel.replaceChildren();
     const hero = node("div", "baran-experience-hero");
@@ -109,19 +110,25 @@
     const lower = node("div", "baran-experience-grid");
     const segmentsBox = node("section", "baran-experience-card");
     segmentsBox.append(node("h4", "", "شرائح العملاء"));
-    Object.entries(segments).forEach(([label,count]) => {
-      const row = node("div", "baran-experience-segment");
-      row.append(node("span", "", label === "جديد" ? "جدد" : label));
-      const track = node("span", "baran-experience-track");
-      const fill = node("i");
-      fill.style.width = (customers.length ? Math.round(count/customers.length*100) : 0) + "%";
-      track.append(fill);
-      row.append(track, node("b", "", count));
-      segmentsBox.append(row);
-    });
+    if (limitedSummary) {
+      segmentsBox.append(node("p", "baran-experience-muted", "تصنيف العملاء والإحصائيات الشاملة تظهر عند فتح دليل العملاء، حتى لا نحمّل كامل الحسابات والطلبات عند فتح هذا المركز."));
+    } else {
+      Object.entries(segments).forEach(([label,count]) => {
+        const row = node("div", "baran-experience-segment");
+        row.append(node("span", "", label === "جديد" ? "جدد" : label));
+        const track = node("span", "baran-experience-track");
+        const fill = node("i");
+        fill.style.width = (customers.length ? Math.round(count/customers.length*100) : 0) + "%";
+        track.append(fill);
+        row.append(track, node("b", "", count));
+        segmentsBox.append(row);
+      });
+    }
     const topBox = node("section", "baran-experience-card");
     topBox.append(node("h4", "", "الأعلى إنفاقاً بالدولار"));
-    if (!top.length || top.every(c => !Number(c.lifetime_spend_usd||0))) {
+    if (limitedSummary) {
+      topBox.append(node("p", "baran-experience-muted", "ترتيب الإنفاق يظهر ضمن دليل العملاء بعد تحميل بياناته عند الطلب."));
+    } else if (!top.length || top.every(c => !Number(c.lifetime_spend_usd||0))) {
       topBox.append(node("p", "baran-experience-muted", "لا توجد مشتريات بالدولار كافية للترتيب بعد."));
     } else {
       top.forEach((c,i) => {
@@ -194,7 +201,9 @@
       shortcuts.append(item);
     });
     panel.append(shortcuts);
-    const note = node("p", "baran-experience-footnote", "تنبيه: بيانات الطلبات المعروضة تفصيلية لآخر 100 طلب محمّل في لوحة الإدارة، بينما إجمالي مشتريات العميل محسوب من سجل الطلبات الكامل. لا تُنفّذ هذه اللوحة شحناً أو استرداداً أو تغييراً للأرصدة.");
+    const note = node("p", "baran-experience-footnote", limitedSummary
+      ? "تنبيه: هذا المركز يحمّل التذاكر ومؤشرات الأمان فقط. افتح دليل العملاء أو الطلبات عند الحاجة إلى الإحصائيات التفصيلية؛ لا يتم تحميل السجل الكامل هنا."
+      : "تنبيه: بيانات الطلبات المعروضة تفصيلية لآخر 100 طلب محمّل في لوحة الإدارة، بينما إجمالي مشتريات العميل محسوب من سجل الطلبات الكامل. لا تُنفّذ هذه اللوحة شحناً أو استرداداً أو تغييراً للأرصدة.");
     panel.append(note);
     attachProfileButtons();
   }
