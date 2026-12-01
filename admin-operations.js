@@ -1211,6 +1211,25 @@ function homscardAutoAuditParse(value){
   if(typeof value!=="string")return value;
   try{return JSON.parse(value);}catch(_){return value;}
 }
+function homscardStableAuditValue(value){
+  if(Array.isArray(value))return value.map(homscardStableAuditValue);
+  if(value&&typeof value==="object"){
+    return Object.fromEntries(Object.keys(value).sort().map(key=>[key,homscardStableAuditValue(value[key])]));
+  }
+  return value??null;
+}
+function homscardProductPageFingerprint(product){
+  const identity={
+    id:String(product?.id??""),
+    name:String(product?.name??""),
+    category:String(product?.category??""),
+    description:String(product?.description??""),
+    product_type:String(product?.product_type??""),
+    params:homscardStableAuditValue(product?.params??[]),
+    qty_values:homscardStableAuditValue(product?.qty_values??null)
+  };
+  return JSON.stringify(identity);
+}
 function homscardAutoAuditText(value){
   return String(value??"").normalize("NFKC").toLocaleLowerCase().replace(/[ـًٌٍَُِّْ]/g," ").replace(/\s+/g," ").trim();
 }
@@ -1358,12 +1377,22 @@ function homscardAutoAuditSelfTests(){
 async function homscardMergeSavedSuccessfulPages(){
   const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"get_latest_audit"}});
   if(error||!data?.success)throw new Error(data?.error||error?.message||"تعذر استرجاع الصفحات الناجحة السابقة");
-  const saved=new Map((data.data||[]).filter(row=>row.page_status==="success"&&row.page_data?.extraction_status==="extracted").map(row=>[String(row.product_id),row.page_data]));
+  const saved=new Map((data.data||[]).filter(row=>row.page_status==="success"&&row.page_data?.extraction_status==="extracted").map(row=>[String(row.product_id),{
+    page:row.page_data,
+    productData:row.page_product_data||row.product_data,
+    checkedAt:row.page_updated_at||row.updated_at
+  }]));
   let restored=0;
+  const freshnessMs=7*24*60*60*1000;
   for(const product of homscardCatalogCache){
-    const page=saved.get(String(product.id));
-    if(!page)continue;
-    // Preserve current API catalog fields; only restore verified public-page data.
+    const cached=saved.get(String(product.id));
+    if(!cached?.page||!cached.productData)continue;
+    const sameProduct=homscardProductPageFingerprint(cached.productData)===homscardProductPageFingerprint(product);
+    const checkedAt=Date.parse(cached.checkedAt||"");
+    const fresh=Number.isFinite(checkedAt)&&Date.now()-checkedAt<freshnessMs;
+    if(!sameProduct||!fresh)continue;
+    const page=cached.page;
+    // Restore only a recent successful page for the exact current product identity.
     product.page_title=page.title||"";
     product.page_description=page.description||"";
     product.page_text=page.text||"";
