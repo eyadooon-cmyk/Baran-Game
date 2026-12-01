@@ -110,9 +110,10 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(handler.includes('from("customer_loyalty")'));
   assert.ok(handler.includes('from("customer_security_events")'));
   assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
-  for (const scope of ["customers","orders","customer-experience"]) {
-    assert.ok(index.includes('callAdminApi("GET",null,"' + scope + '")'), "missing customer experience dependency: " + scope);
-  }
+  const experienceLoader = index.slice(index.indexOf('if(scope==="customer-experience"){'), index.indexOf('if(scope==="overview"){', index.indexOf('if(scope==="customer-experience"){')));
+  assert.ok(experienceLoader.includes('callAdminApi("GET",null,"customer-experience")'));
+  assert.doesNotMatch(experienceLoader, /callAdminApi\("GET",null,"(?:customers|orders)"\)/);
+  assert.ok(experienceLoader.includes("summary_scope_limited:true"));
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
   assert.ok(index.includes('id==="customer-experience"?"customer-experience"'));
 });
