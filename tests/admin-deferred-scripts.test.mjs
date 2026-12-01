@@ -18,8 +18,8 @@ test("large admin-only panels are deferred without async reordering", () => {
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
   ]) {
     const attrs = scriptTag(path);
-    assert.match(attrs, /\\bdefer\\b/);
-    assert.doesNotMatch(attrs, /\\basync\\b/);
+    assert.match(attrs, /\bdefer\b/);
+    assert.doesNotMatch(attrs, /\basync\b/);
   }
 });
 
