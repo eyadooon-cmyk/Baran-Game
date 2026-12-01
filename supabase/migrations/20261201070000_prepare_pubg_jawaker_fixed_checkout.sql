@@ -368,7 +368,7 @@ begin
   if not found or v_audit.updated_at < now()-interval '24 hours'
      or coalesce(v_audit.product_data->>'product_type','') <> 'quantity'
      or coalesce((v_audit.product_data->>'available')::boolean,false) is not true
-     or coalesce(v_audit.page_data->>'text','') !~* 'player\\s*id' then
+     or coalesce(v_audit.page_data->>'text','') !~* 'player\s*id' then
     raise exception 'بيانات المنتج لدى HomsCard غير محدثة أو غير متاحة' using errcode='55000';
   end if;
 
@@ -394,11 +394,8 @@ begin
     raise exception 'الكمية أو سعر المورد خارج الحدود المعتمدة' using errcode='22023';
   end if;
   if jsonb_array_length(v_params) <> 1
-     or coalesce(v_params->>0,'') !~* 'player\\s*id' then
+     or coalesce(v_params->>0,'') !~* 'player\s*id' then
     raise exception 'منتج جواكر المتغير يجب أن يطلب Player ID فقط' using errcode='55000';
-  end if;
-  if jsonb_array_length(v_params) > 1 then
-    raise exception 'هذا المنتج يتطلب أكثر من حقل حساب؛ يلزم إعداد مخصص قبل الشراء' using errcode='55000';
   end if;
   if jsonb_array_length(v_params)=1 and (v_player is null or length(v_player)<2) then
     raise exception 'أدخل بيانات الحساب المطلوبة لهذا المنتج' using errcode='22023';
