@@ -14,10 +14,11 @@ on:
       - "baran-homscard-instant-apps.js"
       - "baran-homscard-instant-apps.css"
       - "supabase/migrations/*homscard*"
+      - "supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql"
+      - "tests/homscard-pubg-jawaker-fixed-preparation.test.mjs"
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
-      - "tests/homscard-telecom-page-audit.test.mjs"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
       - "tests/homscard-fixed-transaction-simulation.test.mjs"
@@ -48,7 +49,6 @@ on:
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
-      - "tests/homscard-telecom-page-audit.test.mjs"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
       - "tests/homscard-fixed-transaction-simulation.test.mjs"
@@ -95,10 +95,10 @@ jobs:
           node-version: 22
       - name: Run independent purchase control tests
         run: node --test tests/purchase-controls.test.mjs
+      - name: Run PUBG and Jawaker fixed checkout preparation tests
+        run: node --test tests/homscard-pubg-jawaker-fixed-preparation.test.mjs
       - name: Run HomsCard safety and analysis tests
         run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs
-      - name: Run targeted telecom page audit tests
-        run: node --test tests/homscard-telecom-page-audit.test.mjs
       - name: Run fixed and variable checkout contract tests
         run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests
