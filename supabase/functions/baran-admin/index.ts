@@ -143,6 +143,16 @@ Deno.serve(async (req: Request) => {
       return respond({ orders: enriched });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "recovery") {
+      const { data: recoveryAudit, error: recoveryAuditError } = await admin.from("account_recovery_audit")
+        .select("id,target_user_id,admin_id,action,target_email,verified_facts,verification_notes,created_at")
+        .order("created_at", { ascending: false }).limit(30);
+      if (recoveryAuditError) {
+        console.error("baran-admin: scoped recovery audit failed", recoveryAuditError.message);
+        return respond({ error: "تعذر تحميل سجل استعادة الحسابات." }, 500);
+      }
+      return respond({ recovery_audit: recoveryAudit ?? [] });
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "support") {
       const [feedbackResult, queueResult] = await Promise.all([
         admin.from("customer_feedback")
