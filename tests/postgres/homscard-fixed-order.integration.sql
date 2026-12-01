@@ -343,6 +343,9 @@ begin
   if v_count <> 2 then raise exception 'expected two total orders after fixed and variable checkout'; end if;
   select count(*) into v_count from public.wallet_transactions;
   if v_count <> 2 then raise exception 'expected exactly two ledger rows after fixed and variable checkout'; end if;
+  if (select price_syp from public.products where product_code='HOMSCARD_VAR_865') <> 0.010608 then
+    raise exception 'Jawaker variable product price did not use the commercial SYP-per-new-lira scale';
+  end if;
 end;
 $$;
 
