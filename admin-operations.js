@@ -1547,10 +1547,13 @@ async function homscardInspectTelecomProductPages(){
     if(output){
       output.replaceChildren();
       output.appendChild(opsNode("p","ops-muted","نتائج تدقيق الصفحات المحددة فقط — 19 MTN وSKU 625 لسيريتل. نجاح استخراج الصفحة لا يعني أن المنتج متاح للشراء."));
+      const syriatel=products.find(product=>String(product.id)==="625");
+      if(syriatel)output.appendChild(opsNode("p","ops-muted","سيريتل SKU 625 — نوع المورد: "+String(syriatel.product_type||"غير محدد")+"؛ آخر توفر محفوظ: "+(syriatel.available===true?"متاح":syriatel.available===false?"غير متاح":"غير محدد")+"."));
       for(const product of products){
         const target=targetPattern.test(product.page_text)?"حقل الاستهداف ظاهر":"حقل الاستهداف غير مؤكد";
         const detail=opsNode("div","ops-item",
-          String(product.name||product.id)+" · صفحة "+(product.page_status==="success"?"مستخرجة":"تعذر استخراجها")+
+          String(product.name||product.id)+" · النوع: "+String(product.product_type||"غير محدد")+
+          " · صفحة "+(product.page_status==="success"?"مستخرجة":"تعذر استخراجها")+
           " · توفر الصفحة: "+product.page_availability+
           " · آخر توفر محفوظ: "+(product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد")+
           " · "+target);
