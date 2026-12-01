@@ -251,7 +251,7 @@ begin
   if v_balance <> 100 then raise exception 'supplier mismatch wallet changed'; end if;
 
   -- A non-numeric HomsCard SKU must fail before any order or wallet write.
-  update public.supplier_products set supplier_sku='SKU-60';
+  update public.supplier_products set supplier_sku='SKU-60' where product_id='20000000-0000-0000-0000-000000000001';
   begin
     perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected invalid supplier SKU rejection';
@@ -261,7 +261,7 @@ begin
   select count(*) into v_count from public.orders;
   select balance_usd into v_balance from public.wallets where user_id=v_user;
   if v_count <> 0 or v_balance <> 100 then raise exception 'invalid SKU left financial side effects'; end if;
-  update public.supplier_products set supplier_sku='78';
+  update public.supplier_products set supplier_sku='78' where product_id='20000000-0000-0000-0000-000000000001';
 
   -- A queued response without an attempt id must roll back all writes.
   update public.test_supplier_control set create_attempt=false;
