@@ -32,6 +32,16 @@ test("finance scope returns only the data required by finance views", () => {
   assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(|finance_add|treasury_add/);
 });
 
+test("recovery audit has its own read-only scope", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "recovery"');
+  const end = admin.indexOf('searchParams.get("scope") === "support"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /from\("account_recovery_audit"\)/);
+  assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+  assert.match(index, /callAdminApi\("GET",null,"recovery"\)/);
+});
+
 test("support inbox has its own read-only scope", () => {
   const start = admin.indexOf('searchParams.get("scope") === "support"');
   const end = admin.indexOf('searchParams.get("scope") === "finance"', start + 1);
