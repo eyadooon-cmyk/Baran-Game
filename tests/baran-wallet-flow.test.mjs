@@ -7,7 +7,7 @@ const gateway = await readFile(new URL("../supabase/functions/baran-order-gatewa
 const walletMigration = await readFile(new URL("../supabase/migrations/20261130000100_restore_homscard_wallet_catalog.sql", import.meta.url), "utf8");
 const walletFlow = html.match(/<script id="baran-wallet-two-step-logic-20261129">([\s\S]*?)<\/script>/)?.[1] ?? "";
 const walletSection = html.match(/<section id="digitalWalletsStore"[\s\S]*?<\/section>/)?.[0] ?? "";
-const walletGateway = gateway.match(/if \(\(body\?\.action === "homscard_app_catalog"[\s\S]*?wallet_products: walletProducts,[\s\S]*?\n      \}\);/)?.[0] ?? "";
+const walletGateway = gateway.match(/const approvedWallets = new Map\([\s\S]*?wallet_products: scopedWallets,[\s\S]*?\n      \}\);/)?.[0] ?? "";
 const walletProductPush = gateway.match(/walletProducts\.push\(\{[\s\S]*?\}\);/)?.[0] ?? "";
 
 test("wallet receipt flow keeps the requested field order", () => {
@@ -96,7 +96,7 @@ test("wallet catalog restores the three approved products and preferred supplier
   assert.match(walletMigration, /is_preferred\s*=\s*true/);
   assert.match(walletMigration, /catalog_visible\s*=\s*false/);
   assert.match(walletMigration, /raise exception/i);
-  assert.match(gateway, /wallet_products: walletProducts/);
+  assert.match(gateway, /wallet_products: scopedWallets/);
   assert.match(gateway, /can_purchase: false/);
   assert.match(gateway, /can_create_order: false/);
 });
