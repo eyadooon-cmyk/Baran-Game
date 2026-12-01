@@ -53,6 +53,14 @@ test("support inbox has its own read-only scope", () => {
   assert.match(index, /callAdminApi\("GET",null,"support"\)/);
 });
 
+test("admin entry and scoped actions avoid the full dashboard reload", () => {
+  assert.ok(index.includes('loadAdminPanel(\'overview\')'));
+  assert.ok(index.includes('await loadAdminPanel("support")'));
+  assert.ok(index.includes('await loadAdminPanel("recovery")'));
+  assert.ok(index.includes('await loadAdminPanel("deposits")'));
+  assert.ok(index.includes('await loadAdminPanel("finance")'));
+});
+
 test("orders and deposits keep separate read-only scopes", () => {
   assert.match(admin, /searchParams\.get\("scope"\) === "orders"/);
   assert.match(admin, /searchParams\.get\("scope"\) === "deposits"/);
