@@ -355,6 +355,10 @@ begin
   if (select price_syp from public.products where product_code='JAWAKER_TOKENS') <> 0.010812 then
     raise exception 'Jawaker variable product price did not use the commercial SYP-per-new-lira scale';
   end if;
+  if (select price_usd from public.products where product_code='JAWAKER_TOKENS') <> 0.000106
+     or (select markup_percent from public.products where product_code='JAWAKER_TOKENS') <> 6.0 then
+    raise exception 'Jawaker variable order did not preserve the mapped per-product markup';
+  end if;
 end;
 $$;
 
