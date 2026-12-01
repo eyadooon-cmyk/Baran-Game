@@ -1491,6 +1491,12 @@ async function homscardInspectTelecomProductPages(){
       return {...row.product_data,id, page_title:"",page_description:"",page_text:"",page_images:[],
         page_availability:"unknown",page_extraction_status:"not_checked",page_status:"not_checked",page_error:""};
     });
+    const wrongIdentity=products.find(product=>{
+      const identity=String(product.name||"")+" "+String(product.category||"");
+      return String(product.id)==="625"?!/سيريتل|syriatel/i.test(identity):!/MTN|أم تي ان/i.test(identity);
+    });
+    if(wrongIdentity)throw new Error("توقف الفحص الآمن: هوية المنتج المحفوظ لا تطابق شبكة الاتصالات المتوقعة للمعرّف "+wrongIdentity.id+".");
+
     if(status)status.textContent="جارٍ فحص صفحات 19 منتج MTN وصفحة سيريتل SKU 625 فقط؛ لا يوجد تحديث للكتالوج ولا أي طلب شراء…";
     const {data:pages,error}=await sb.functions.invoke("baran-homscard-connector",{
       body:{action:"product_pages",products_id:HOMSCARD_TELECOM_PAGE_AUDIT_IDS}
@@ -1546,12 +1552,12 @@ async function homscardInspectTelecomProductPages(){
         const detail=opsNode("div","ops-item",
           String(product.name||product.id)+" · صفحة "+(product.page_status==="success"?"مستخرجة":"تعذر استخراجها")+
           " · توفر الصفحة: "+product.page_availability+
-          " · الكتالوج: "+(product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد")+
+          " · آخر توفر محفوظ: "+(product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد")+
           " · "+target);
         output.appendChild(detail);
       }
     }
-    if(status)status.textContent="اكتمل تدقيق صفحات الاتصالات المختارة فقط: نجح استخراج "+inspected+"، وتعذر "+failed+"؛ الصفحة تشير إلى التوفر في "+available+"، وغير متاحة في "+unavailable+"، وغير محسومة في "+unknown+"؛ حقل الهاتف/Player ID ظاهر في "+targetFound+" صفحة. حُفظت النتائج في سجل مستقل. لم يُحمّل الكتالوج ولم يُنشأ طلب أو يُخصم رصيد.";
+    if(status)status.textContent="اكتمل تدقيق صفحات الاتصالات المختارة فقط: نجح استخراج "+inspected+"، وتعذر "+failed+"؛ صفحات المورد تشير إلى التوفر في "+available+"، وغير متاحة في "+unavailable+"، وغير محسومة في "+unknown+"؛ حقل الهاتف/Player ID ظاهر في "+targetFound+" صفحة. حُفظت النتائج في سجل مستقل. لم يُحمّل الكتالوج ولم يُنشأ طلب أو يُخصم رصيد.";
   }catch(error){
     console.error("[HomsCard selected telecom page audit]",error);
     if(status)status.textContent="توقف تدقيق صفحات الاتصالات: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن أو خصم.";
