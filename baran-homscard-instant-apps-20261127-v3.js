@@ -3,9 +3,28 @@
   const GATEWAY="baran-order-gateway";
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
-  let products=[],appProducts=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,catalogPromise=null,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_KEY="baran_homscard_variable_catalog_v10_freefire_fixed_checkout";
-  try{const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_KEY)||"null");if(cached&&Date.now()-cached.savedAt<10*60*1000&&Array.isArray(cached.products)){products=cached.products;appProducts=Array.isArray(cached.appProducts)?cached.appProducts:[];fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts:[];}}catch{}
+  const catalogPromises=new Map(),catalogLoadedAt=new Map();
+  let products=[],appProducts=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
+  const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
+  const CATALOG_CACHE_TTL=2*60*1000;
+  const CATALOG_CACHE_MAX_AGE=10*60*1000;
+  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps"}[category]||null);
+  function resetCatalogArrays(){products=[];appProducts=[];fixedGameProducts=[];}
+  function restoreCatalogCache(category){
+    const scope=catalogScopeForCategory(category);
+    if(!scope)return false;
+    resetCatalogArrays();
+    try{
+      const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_PREFIX+scope)||"null");
+      const age=Date.now()-Number(cached?.savedAt);
+      if(!cached||!Number.isFinite(age)||age<0||age>CATALOG_CACHE_MAX_AGE)return false;
+      products=Array.isArray(cached.products)?cached.products:[];
+      appProducts=Array.isArray(cached.appProducts)?cached.appProducts:[];
+      fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
+      catalogLoadedAt.set(scope,Number(cached.savedAt));
+      return true;
+    }catch{return false;}
+  }
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
@@ -125,30 +144,39 @@
     });
     host.append(grid);
   }
-  async function refreshCatalog(){
-    if(catalogPromise)return catalogPromise;
-    catalogPromise=invoke({action:"homscard_variable_catalog"}).then(data=>{
-      products=Array.isArray(data.products)?data.products:[];
-      appProducts=Array.isArray(data.app_products)?data.app_products:[];
-      fixedGameProducts=Array.isArray(data.fixed_products)?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
-      try{sessionStorage.setItem(CATALOG_CACHE_KEY,JSON.stringify({savedAt:Date.now(),products,appProducts,fixedGameProducts}));}catch{}
-      const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
-      document.querySelectorAll(".baran-variable-products").forEach(host=>{
-        const section=host.closest("section");
-        const category=categoryBySection[section?.id];
-        if(!category){host.hidden=true;return;}
-        if(host.isConnected)renderCatalog(host,category);
-      });
-      return products;
-    }).finally(()=>{catalogPromise=null;});
-    return catalogPromise;
+  function applyCatalogSectionData(scope,data){
+    products=scope==="jawaker"&&Array.isArray(data.products)?data.products:[];
+    appProducts=scope==="apps"&&Array.isArray(data.app_products)?data.app_products:[];
+    fixedGameProducts=["pubg","freefire","jawaker"].includes(scope)&&Array.isArray(data.fixed_products)
+      ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
+  }
+  async function refreshCatalog(category){
+    const scope=catalogScopeForCategory(category);
+    if(!scope)throw new Error("قسم الكتالوج غير معروف.");
+    if(catalogPromises.has(scope))return catalogPromises.get(scope);
+    const pending=invoke({action:"homscard_variable_catalog",catalog_section:scope}).then(data=>{
+      if(!data||data.success===false)throw new Error(data?.error||"تعذر تحميل هذا القسم.");
+      applyCatalogSectionData(scope,data);
+      const savedAt=Date.now();
+      catalogLoadedAt.set(scope,savedAt);
+      try{sessionStorage.setItem(CATALOG_CACHE_PREFIX+scope,JSON.stringify({savedAt,products,appProducts,fixedGameProducts}));}catch{}
+      return data;
+    }).finally(()=>catalogPromises.delete(scope));
+    catalogPromises.set(scope,pending);
+    return pending;
   }
   async function loadCatalog(host,category){
     if(!host)return;
-    if(products.length||fixedGameProducts.length)renderCatalog(host,category);
+    const scope=catalogScopeForCategory(category);
+    if(!scope){host.replaceChildren(el("div","baran-ia-empty","هذا القسم غير متاح حالياً."));return;}
+    const restored=restoreCatalogCache(category);
+    const hasCache=restored||catalogLoadedAt.has(scope);
+    const loadedAt=catalogLoadedAt.get(scope)||0;
+    if(hasCache)renderCatalog(host,category);
     else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
-    try{await refreshCatalog();if(host.isConnected)renderCatalog(host,category);}
-    catch(error){if(!products.length)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
+    if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
+    try{await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category);}
+    catch(error){if(!hasCache)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
   function ensureModal(){
     let modal=$(ROOT_ID);if(modal)return modal;
@@ -508,10 +536,15 @@
   window.loadBaranInstantApps=(refresh=false)=>{
     observeSection();
     if(!refresh)return;
-    products=[];appProducts=[];fixedGameProducts=[];catalogPromise=null;
     const section=document.querySelector("main > section[id]:not(.hidden)");
     const categoryBySection={pubgStore:"PUBG Mobile",freeFireStore:"Free Fire",appsStore:"تطبيقات",jawakerStore:"جواكر"};
     const category=categoryBySection[section?.id];
+    const scope=catalogScopeForCategory(category);
+    if(scope){
+      resetCatalogArrays();
+      catalogLoadedAt.delete(scope);
+      try{sessionStorage.removeItem(CATALOG_CACHE_PREFIX+scope);}catch{}
+    }
     const host=section?.querySelector(".baran-variable-products");
     if(category&&host)loadCatalog(host,category);
   };
