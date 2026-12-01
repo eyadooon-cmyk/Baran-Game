@@ -3367,12 +3367,12 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="finance-section-heading"><div><span class="finance-kicker">CUSTOMER WALLETS</span><h3>أرصدة محافظ الزبائن</h3><p class="small">الأرصدة مأخوذة مباشرة من محافظ الحسابات المسجلة.</p></div><span class="finance-section-icon">👛</span></div>
         <div id="customerWalletTotals" class="customer-directory-stats"></div>
       </div>
-      <input id="opsCustomerSearch" type="search" maxlength="120" placeholder="ابحث برقم العضوية BG-000001 أو الاسم أو الهاتف..." oninput="filterBaranCustomerDirectory()">
+      <input id="opsCustomerSearch" type="search" maxlength="120" placeholder="ابحث برقم العضوية أو الاسم أو الهاتف..." oninput="searchBaranCustomerDirectory(this.value)">
       <select id="opsCustomerSort" aria-label="ترتيب الزبائن" onchange="filterBaranCustomerDirectory()">
-        <option value="newest">ترتيب حسب الأحدث</option>
-        <option value="any_balance">أصحاب الرصيد أولاً</option>
-        <option value="usd">الأعلى رصيداً بالدولار</option>
-        <option value="syp">الأعلى رصيداً بالليرة</option>
+        <option value="newest">الأحدث ضمن الصفحة</option>
+        <option value="any_balance">أصحاب الرصيد أولاً ضمن الصفحة</option>
+        <option value="usd">الأعلى رصيداً بالدولار ضمن الصفحة</option>
+        <option value="syp">الأعلى رصيداً بالليرة ضمن الصفحة</option>
       </select>
       <select id="opsCustomerStatusFilter" aria-label="تصفية حسب حالة العميل" onchange="filterBaranCustomerDirectory()">
         <option value="all">كل حالات العملاء</option>
@@ -3382,7 +3382,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <option value="inactive">عملاء غير نشطين</option>
         <option value="banned">حسابات موقوفة</option>
       </select>
-      <div id="opsCustomers" class="customer-directory-list">جاري تحميل المستخدمين...</div>
+      <div id="opsCustomers" class="customer-directory-list">جاري تحميل المستخدمين...</div><div id="baranCustomerPagination" class="ops-actions" aria-label="صفحات دليل العملاء"></div>
       
       </div>
 
@@ -3399,11 +3399,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="finance-section-heading"><div><span class="finance-kicker">BARAN GAME · USER DIRECTORY</span><h3>دليل حسابات المستخدمين</h3><p class="small">ابحث عن أي حساب وافتح ملفه الشامل مباشرة. البيانات للعرض الإداري فقط.</p></div><span class="finance-section-icon">🗂️</span></div>
           <div id="baranUserDirectoryStats" class="customer-directory-stats"></div>
         </div>
-        <input id="baranUserDirectorySearch" type="search" maxlength="120" placeholder="ابحث بالبريد أو الاسم أو الهاتف أو رقم العضوية..." oninput="renderBaranUserDirectory()">
+        <input id="baranUserDirectorySearch" type="search" maxlength="120" placeholder="ابحث برقم العضوية أو الاسم أو الهاتف..." oninput="searchBaranCustomerDirectory(this.value)">
         <select id="baranUserDirectorySort" aria-label="ترتيب المستخدمين" onchange="renderBaranUserDirectory()">
           <option value="newest">الأحدث تسجيلاً</option><option value="usd">الأعلى رصيداً بالدولار</option><option value="syp">الأعلى رصيداً بالليرة</option>
         </select>
-        <div id="baranUserDirectoryList" class="customer-directory-list" aria-live="polite">جاري تحميل المستخدمين...</div>
+        <div id="baranUserDirectoryList" class="customer-directory-list" aria-live="polite">جاري تحميل المستخدمين...</div><div id="baranUserDirectoryPagination" class="ops-actions" aria-label="صفحات دليل المستخدمين"></div>
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="orders">
@@ -5982,12 +5982,18 @@ async function callFxRatesApi(payload=null){
 }
 window.callFxRatesApi=callFxRatesApi;
 
-async function callAdminApi(method="GET",payload=null,scope=null){
+async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   const {data:{session},error:sessionError}=await sb.auth.getSession();
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
     if(scope==="overview"||scope==="deposits"||scope==="customers")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="customers"){
+      const params=new URLSearchParams();
+      params.set("page",String(options.page||1));
+      if(options.search)params.set("search",String(options.search).slice(0,120));
+      endpoint+="&"+params.toString();
+    }
     const period=scope?null:document.getElementById("financeReportPeriod");
     if(period){
       if(!period.value){
@@ -6704,18 +6710,45 @@ function renderAdminDepositRequestList(container,requests,isOwner=false){
 }
 
 let baranCustomerDirectory=[];
-function renderBaranCustomerDirectory(customers){
+let baranCustomerDirectoryStats={users:0,balance_usd:0,balance_syp:0};
+let baranCustomerPagination={page:1,page_size:40,total:0,has_previous:false,has_next:false};
+let baranCustomerSearchTimer=null;
+function searchBaranCustomerDirectory(value){
+  const query=String(value||"").slice(0,120);
+  ["opsCustomerSearch","baranUserDirectorySearch"].forEach(id=>{const input=document.getElementById(id);if(input&&input.value!==query)input.value=query;});
+  clearTimeout(baranCustomerSearchTimer);
+  baranCustomerSearchTimer=setTimeout(()=>loadAdminPanel("customers",{page:1,search:query}),350);
+}
+function changeBaranCustomerPage(page){
+  const query=document.getElementById("opsCustomerSearch")?.value||document.getElementById("baranUserDirectorySearch")?.value||"";
+  loadAdminPanel("customers",{page,search:query});
+}
+function renderCustomerDirectoryPagination(id){
+  const host=document.getElementById(id);if(!host)return;host.replaceChildren();
+  const page=Number(baranCustomerPagination.page||1),total=Number(baranCustomerPagination.total||0);
+  const pages=Math.max(1,Math.ceil(total/Number(baranCustomerPagination.page_size||40)));
+  const label=document.createElement("span");label.className="small";
+  label.textContent="صفحة "+page+" من "+pages+" · "+total.toLocaleString("en-US")+" عميل";
+  const previous=document.createElement("button");previous.type="button";previous.className="secondary";
+  previous.textContent="السابق";previous.disabled=!baranCustomerPagination.has_previous;
+  previous.onclick=()=>changeBaranCustomerPage(page-1);
+  const next=document.createElement("button");next.type="button";next.className="secondary";
+  next.textContent="التالي";next.disabled=!baranCustomerPagination.has_next;
+  next.onclick=()=>changeBaranCustomerPage(page+1);
+  host.append(previous,label,next);
+}
+function renderBaranCustomerDirectory(customers,pagination={},stats={}){
   baranCustomerDirectory=Array.isArray(customers)?customers:[];
+  baranCustomerPagination=pagination||baranCustomerPagination;
+  baranCustomerDirectoryStats=stats||baranCustomerDirectoryStats;
   window.baranCustomerDirectory=baranCustomerDirectory;
   const totals=document.getElementById("customerWalletTotals");
   if(totals){
     totals.replaceChildren();
-    const sumUsd=baranCustomerDirectory.reduce((sum,item)=>sum+Number(item.balance_usd||0),0);
-    const sumSyp=baranCustomerDirectory.reduce((sum,item)=>sum+Number(item.balance_syp||0),0);
     const cards=[
-      ["👥","عدد المستخدمين",baranCustomerDirectory.length.toLocaleString("en-US")],
-      ["💵","إجمالي أرصدة الدولار",financeMoney(sumUsd,"USD")],
-      ["💰","إجمالي أرصدة الليرة",financeMoney(sumSyp,"SYP")]
+      ["👥","عدد المستخدمين",Number(baranCustomerDirectoryStats.users||baranCustomerPagination.total||0).toLocaleString("en-US")],
+      ["💵","إجمالي أرصدة الدولار",financeMoney(baranCustomerDirectoryStats.balance_usd,"USD")],
+      ["💰","إجمالي أرصدة الليرة",financeMoney(baranCustomerDirectoryStats.balance_syp,"SYP")]
     ];
     cards.forEach(([icon,label,value],index)=>{
       const card=document.createElement("div");card.className="customer-stat-card"+(index===0?" customer-stat-primary":"");
@@ -6728,6 +6761,8 @@ function renderBaranCustomerDirectory(customers){
   }
   filterBaranCustomerDirectory();
   renderBaranUserDirectory();
+  renderCustomerDirectoryPagination("baranCustomerPagination");
+  renderCustomerDirectoryPagination("baranUserDirectoryPagination");
   if(typeof window.refreshBaranCustomerSegments==="function")window.refreshBaranCustomerSegments();
 }
 function renderBaranUserDirectory(){
@@ -6740,7 +6775,7 @@ function renderBaranUserDirectory(){
   const mode=sort?.value||"newest";
   rows.sort((a,b)=>mode==="usd"?Number(b.balance_usd||0)-Number(a.balance_usd||0):mode==="syp"?Number(b.balance_syp||0)-Number(a.balance_syp||0):new Date(b.created_at||0)-new Date(a.created_at||0));
   const stats=document.getElementById("baranUserDirectoryStats");
-  if(stats){stats.replaceChildren();[["👥","إجمالي الحسابات",baranCustomerDirectory.length],["💵","أرصدة الدولار",financeMoney(baranCustomerDirectory.reduce((n,x)=>n+Number(x.balance_usd||0),0),"USD")],["💰","أرصدة الليرة",financeMoney(baranCustomerDirectory.reduce((n,x)=>n+Number(x.balance_syp||0),0),"SYP")]].forEach(([ico,label,value])=>{const el=document.createElement("div");el.className="customer-stat-card";const icon=document.createElement("span");icon.className="customer-stat-icon";icon.textContent=ico;const copy=document.createElement("div");copy.className="customer-stat-copy";const title=document.createElement("span");title.textContent=label;const amount=document.createElement("strong");amount.textContent=String(value);copy.append(title,amount);el.append(icon,copy);stats.appendChild(el);});}
+  if(stats){stats.replaceChildren();[["👥","إجمالي الحسابات",Number(baranCustomerDirectoryStats.users||baranCustomerPagination.total||0)],["💵","أرصدة الدولار",financeMoney(baranCustomerDirectoryStats.balance_usd,"USD")],["💰","أرصدة الليرة",financeMoney(baranCustomerDirectoryStats.balance_syp,"SYP")]].forEach(([ico,label,value])=>{const el=document.createElement("div");el.className="customer-stat-card";const icon=document.createElement("span");icon.className="customer-stat-icon";icon.textContent=ico;const copy=document.createElement("div");copy.className="customer-stat-copy";const title=document.createElement("span");title.textContent=label;const amount=document.createElement("strong");amount.textContent=String(value);copy.append(title,amount);el.append(icon,copy);stats.appendChild(el);});}
   box.replaceChildren();
   if(!rows.length){const empty=document.createElement("div");empty.className="customer-directory-empty";empty.textContent=query?"ما لقينا مستخدماً مطابقاً للبحث.":"لا توجد حسابات لعرضها.";box.appendChild(empty);return;}
   rows.forEach((item,index)=>{
@@ -7085,7 +7120,7 @@ function renderBaranAdminOrders(orders){
   }).join("");
 }
 
-async function loadAdminPanel(scope="all"){
+async function loadAdminPanel(scope="all",customerOptions={}){
   const container=document.getElementById("adminRequests");
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
@@ -7122,8 +7157,10 @@ async function loadAdminPanel(scope="all"){
       return stats;
     }
     if(scope==="customers"){
-      const result=await callAdminApi("GET",null,"customers");
-      renderBaranCustomerDirectory(result.customers||[]);
+      const page=Number(customerOptions.page||1);
+      const search=String(customerOptions.search??document.getElementById("opsCustomerSearch")?.value??document.getElementById("baranUserDirectorySearch")?.value??"").slice(0,120);
+      const result=await callAdminApi("GET",null,"customers",{page,search});
+      renderBaranCustomerDirectory(result.customers||[],result.pagination||{},result.stats||{});
       return result;
     }
     if(scope==="deposits"){
