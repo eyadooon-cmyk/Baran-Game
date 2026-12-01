@@ -28,7 +28,7 @@ insert into private.baran_purchase_controls(scope,scope_key,enabled,note) values
  ('game','freefire',true,'test gate');
 create or replace function public.baran_purchase_control_allows(p_game text,p_supplier text,p_product_sku text)
 returns boolean language sql stable security definer set search_path=''
-as $
+as $test$
  select coalesce((select bool_and(c.enabled) from private.baran_purchase_controls c
   where (c.scope='store' and c.scope_key='checkout')
      or (c.scope='supplier' and c.scope_key=lower(coalesce(p_supplier,'')))
@@ -39,7 +39,7 @@ as $
      or (c.scope='supplier' and c.scope_key=lower(coalesce(p_supplier,'')))
      or (c.scope='game' and c.scope_key=lower(coalesce(p_game,'')))
      or (c.scope='product' and c.scope_key=coalesce(p_product_sku,'')));
-$;
+$test$;
 
 create table public.suppliers (
   id uuid primary key, name text not null, is_active boolean not null default true
@@ -121,7 +121,7 @@ begin
 end;
 $$;
 
-\ir ../../supabase/migrations/20261127000200_homscard_fixed_order_lifecycle.sql
+\ir ../../supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql
 
 create or replace function public.test_order_price_snapshot()
 returns trigger language plpgsql set search_path = ''
