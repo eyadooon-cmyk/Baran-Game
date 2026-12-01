@@ -123,6 +123,7 @@ begin
 end;
 $$;
 
+
 \ir ../../supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql
 
 do $test$
