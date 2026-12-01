@@ -4915,19 +4915,8 @@ async function refreshCurrentSection(){
   button.title="جاري تحديث القسم...";
   try{
     switch(id){
-      case "home":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranStoreSearchProducts();
-        break;
-      case "games":
-      case "automaticGames":
-      case "services":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranStoreSearchProducts();
-        break;
-      case "jawakerStore":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        break;
+      // The global search catalog is intentionally not fetched by section refresh.
+      // Search loads it only after the customer enters a query.
       case "pubgStore":
       case "freeFireStore":
         if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
@@ -5255,7 +5244,7 @@ function showApp(user){
     if("Notification" in window && Notification.permission==="granted")syncBaranPushOnLogin();
     else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
-  if(typeof loadBaranStoreSearchProducts==="function")loadBaranStoreSearchProducts().catch(error=>console.warn("Guest catalog prefetch:",error));
+  // Keep the full search catalog lazy: fetch it only when the customer searches.
   if(typeof loadCommunity==="function")loadCommunity();
 }
 
