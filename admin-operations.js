@@ -1569,6 +1569,97 @@ async function homscardInspectTelecomProductPages(){
   }
 }
 window.homscardInspectTelecomProductPages=homscardInspectTelecomProductPages;
+async function homscardInspectSyriatelPackagePages(){
+  const status=document.getElementById("opsHomsAutoAuditStatus");
+  const button=document.getElementById("opsHomsSyriatelPackageAuditButton");
+  const output=document.getElementById("opsHomsTelecomPageAuditResults");
+  if(button)button.disabled=true;
+  if(output)output.replaceChildren();
+  try{
+    if(status)status.textContent="جارٍ تحديد باقات سيريتل من سجل الكتالوج المحفوظ فقط؛ سيتم استثناء الفواتير وسيريتل كاش…";
+    const {data:audit,error:auditError}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"get_latest_audit"}});
+    if(auditError||!audit?.success||!Array.isArray(audit.data))throw new Error(audit?.error||auditError?.message||"تعذر قراءة سجل التدقيق المحفوظ");
+    const products=audit.data.map(row=>({...row.product_data,id:String(row.product_id)})).filter(product=>{
+      const identity=String(product.name||"")+" "+String(product.category||"");
+      return /^\d{1,10}$/.test(String(product.id)) &&
+        /سيريتل|سيرياتيل|syriatel/i.test(identity) &&
+        String(product.product_type||"").toLowerCase()==="package" &&
+        !/فواتير|كاش|cash|invoice/i.test(String(product.name||""));
+    });
+    const unique=[...new Map(products.map(product=>[String(product.id),product])).values()];
+    if(!unique.length)throw new Error("لم تُعثر على باقات سيريتل مؤكدة في سجل الكتالوج المحفوظ؛ لم يتم الاتصال بصفحات المورد.");
+    const batches=[];
+    for(let i=0;i<unique.length;i+=20)batches.push(unique.slice(i,i+20));
+    if(status)status.textContent="تم تحديد "+unique.length+" باقة سيريتل. جارٍ فحص الصفحات على دفعات صغيرة؛ لا فواتير ولا كاش ولا طلبات شراء…";
+    const pageById=new Map();
+    for(const batch of batches){
+      const {data:pages,error}=await sb.functions.invoke("baran-homscard-connector",{
+        body:{action:"product_pages",products_id:batch.map(product=>String(product.id))}
+      });
+      if(error||!pages?.success||!Array.isArray(pages.data))throw new Error(pages?.error||error?.message||"تعذر جلب صفحات باقات سيريتل");
+      pages.data.forEach(page=>pageById.set(String(page.id),page));
+    }
+    const inspected=unique.map(product=>{
+      const page=pageById.get(String(product.id));
+      const text=String(page?.text||"");
+      const extraction=page?.extraction_status||page?.page_status||"unverified";
+      return {
+        ...product,
+        page_title:page?.title||"",
+        page_description:page?.description||"",
+        page_text:text,
+        page_images:Array.isArray(page?.images)?page.images:[],
+        page_availability:page?.availability||"unknown",
+        page_extraction_status:extraction,
+        page_status:page?.success===true&&extraction==="extracted"?"success":"failed",
+        page_error:page?.error||page?.extraction_note||(!page?"لم يرجع الموصل نتيجة لهذا المعرّف":"")
+      };
+    });
+    const runId=crypto.randomUUID();
+    const auditRows=inspected.map(product=>{
+      const result=homscardAutoAuditOne(product);
+      return {
+        product_id:String(product.id),product_name:String(product.name||product.id).slice(0,500),
+        product_data:Object.fromEntries(Object.entries(product).filter(([key])=>!key.startsWith("page_"))),
+        page_data:{title:product.page_title,description:product.page_description,text:product.page_text,
+          images:product.page_images,availability:product.page_availability,extraction_status:product.page_extraction_status},
+        page_status:product.page_status,page_error:product.page_error,
+        audit_data:{kind:result.kind,confidence:result.confidence,reason:result.reason,options:result.options,
+          keys:result.keys,account:result.account,missing:result.missing}
+      };
+    });
+    const {data:saved,error:saveError}=await sb.functions.invoke("baran-homscard-connector",{
+      body:{action:"save_audit_batch",run_id:runId,catalog_count:auditRows.length,rows:auditRows}
+    });
+    if(saveError||!saved?.success)throw new Error(saved?.error||saveError?.message||"تعذر حفظ تدقيق باقات سيريتل");
+    const available=inspected.filter(product=>product.page_availability==="available").length;
+    const unavailable=inspected.filter(product=>product.page_availability==="unavailable").length;
+    const unknown=inspected.length-available-unavailable;
+    const success=inspected.filter(product=>product.page_status==="success").length;
+    const failed=inspected.length-success;
+    const targetPattern=/player\s*id|معرّف اللاعب|ايدي اللاعب|رقم الهاتف|phone\s*number|mobile\s*number/i;
+    const targetFound=inspected.filter(product=>targetPattern.test(product.page_text)).length;
+    if(output){
+      output.replaceChildren();
+      output.appendChild(opsNode("p","ops-muted","تدقيق باقات سيريتل فقط. استُبعدت فواتير سيريتل SKU 625 وسيريتل كاش SKU 627 وأي منتج ليس من نوع package."));
+      inspected.forEach(product=>{
+        output.appendChild(opsNode("div","ops-item",
+          String(product.name||product.id)+" · SKU "+product.id+
+          " · الصفحة: "+(product.page_status==="success"?"مستخرجة":"فشل الاستخراج")+
+          " · التوفر بالصفحة: "+product.page_availability+
+          " · الاستهداف: "+(targetPattern.test(product.page_text)?"ظاهر":"غير مؤكد")));
+      });
+    }
+    if(status)status.textContent="اكتمل تدقيق باقات سيريتل: "+success+"/"+inspected.length+" صفحة مستخرجة، "+failed+" فشل؛ متاح حسب الصفحة "+available+"، غير متاح "+unavailable+"، غير محسوم "+unknown؛" .replace("؛","")+"؛ حقل الهاتف/الاستهداف ظاهر في "+targetFound+" صفحة. حُفظت النتائج بسجل مستقل. لم يُنفذ شراء أو شحن أو خصم.";
+  }catch(error){
+    console.error("[HomsCard Syriatel package page audit]",error);
+    if(status)status.textContent="توقف تدقيق باقات سيريتل: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن أو خصم.";
+  }finally{
+    if(button)button.disabled=false;
+  }
+}
+window.homscardInspectSyriatelPackagePages=homscardInspectSyriatelPackagePages;
+
 async function homscardInspectProductPages(){
   const status=document.getElementById("opsHomsAutoAuditStatus");
   const button=document.getElementById("opsHomsPageAuditButton");
@@ -1893,6 +1984,11 @@ function homscardEnsureTelecomPageAuditUi(){
   button.type="button";
   button.onclick=homscardInspectTelecomProductPages;
   button.disabled=false;
+  let syriatelButton=document.getElementById("opsHomsSyriatelPackageAuditButton");
+  if(!syriatelButton){syriatelButton=opsNode("button","secondary full","📱 تدقيق صفحات باقات سيريتل فقط (استثناء الفواتير والكاش)");syriatelButton.id="opsHomsSyriatelPackageAuditButton";panel.appendChild(syriatelButton);}
+  syriatelButton.type="button";
+  syriatelButton.onclick=homscardInspectSyriatelPackagePages;
+  syriatelButton.disabled=false;
   let status=document.getElementById("opsHomsAutoAuditStatus");
   if(!status){status=opsNode("div","ops-muted","تدقيق صفحات الاتصالات المحددة فقط؛ لا يتم تحميل الكتالوج أو تنفيذ طلبات.");status.id="opsHomsAutoAuditStatus";panel.appendChild(status);}
   status.setAttribute("role","status");
