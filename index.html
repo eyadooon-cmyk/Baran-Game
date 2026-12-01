@@ -4284,6 +4284,8 @@ function switchSecurityDepositTab(tab){
   securityButton.classList.toggle("active",!deposits);
   depositsButton.setAttribute("aria-selected",String(deposits));
   securityButton.setAttribute("aria-selected",String(!deposits));
+  // تحميل سجل الأمان والتنبيهات عند فتح تبويبه فقط؛ تبويب الإيداعات يبقى خفيفاً.
+  if(!deposits&&currentUser&&typeof loadAdminPanel==="function")void loadAdminPanel("all");
 }
 
 
