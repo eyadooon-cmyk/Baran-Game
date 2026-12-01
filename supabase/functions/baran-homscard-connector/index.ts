@@ -268,6 +268,9 @@ Deno.serve(async (req: Request) => {
             : { kind: "unresolved", label: "نوع غير محسوم", confidence: "low" };
 
       const checks: Array<{ key: string; ok: boolean; message: string }> = [];
+      const lastSeenMs = Date.parse(String(cached.last_seen_at ?? ""));
+      const cacheFresh = Number.isFinite(lastSeenMs) && Date.now() - lastSeenMs <= 45 * 60 * 1000;
+      checks.push({ key: "catalog_freshness", ok: cacheFresh, message: cacheFresh ? "بيانات المورد محدثة خلال آخر 45 دقيقة" : "نسخة الكتالوج أقدم من 45 دقيقة؛ انتظر المزامنة الناجحة التالية" });
       checks.push({ key: "available", ok: d.available === true, message: d.available === true ? "المنتج متاح حسب API" : "التوفر غير مؤكد أو المنتج غير متاح" });
       const supplierPrice = Number(d.price);
       checks.push({ key: "supplier_price", ok: Number.isFinite(supplierPrice) && supplierPrice > 0, message: Number.isFinite(supplierPrice) && supplierPrice > 0 ? "سعر المورد موجب" : "سعر المورد صفر أو غير صالح" });
@@ -301,7 +304,7 @@ Deno.serve(async (req: Request) => {
         status_label: blockers.length ? "يحتاج مراجعة" : "جاهز للاعتماد اليدوي",
         product_id: productId, product_name: String(d.name ?? cached.product_name ?? ""),
         classification, checks, blockers, page_reused: pageReused,
-        checked_at: new Date().toISOString(),
+        checked_at: new Date().toISOString(), catalog_last_seen_at: cached.last_seen_at ?? null,
         safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
       };
       const runId = crypto.randomUUID();
