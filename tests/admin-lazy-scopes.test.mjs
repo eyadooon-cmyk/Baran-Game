@@ -32,6 +32,17 @@ test("finance scope returns only the data required by finance views", () => {
   assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(|finance_add|treasury_add/);
 });
 
+test("support inbox has its own read-only scope", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "support"');
+  const end = admin.indexOf('searchParams.get("scope") === "finance"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /from\("customer_feedback"\)/);
+  assert.match(handler, /from\("baran_auto_support_queue"\)/);
+  assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+  assert.match(index, /callAdminApi\("GET",null,"support"\)/);
+});
+
 test("orders and deposits keep separate read-only scopes", () => {
   assert.match(admin, /searchParams\.get\("scope"\) === "orders"/);
   assert.match(admin, /searchParams\.get\("scope"\) === "deposits"/);
