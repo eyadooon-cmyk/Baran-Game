@@ -14,7 +14,7 @@ on:
       - "baran-homscard-instant-apps.js"
       - "baran-homscard-instant-apps.css"
       - "supabase/migrations/*homscard*"
-      - "supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql"
+      - "supabase/migrations/20261201150000_prepare_pubg_jawaker_fixed_checkout.sql"
       - "tests/homscard-pubg-jawaker-fixed-preparation.test.mjs"
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
