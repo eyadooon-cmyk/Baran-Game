@@ -198,3 +198,21 @@ test("account and community data are deferred until their sections open", async 
   assert.ok(community.includes("currentUser?.id===userId"));
   assert.ok(community.includes("Date.now()-baranCommunityLoadedAt<60000"));
 });
+
+
+test("wallet history is not fetched during initial balance load", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const walletStart = html.indexOf("async function loadWallet(){");
+  const walletEnd = html.indexOf("let baranNotificationSelectedCustomer", walletStart);
+  assert.ok(walletStart >= 0 && walletEnd > walletStart);
+  const wallet = html.slice(walletStart, walletEnd);
+  assert.ok(!wallet.includes("loadDepositRequests()"));
+  const sectionStart = html.indexOf("function showSection(id,button,options)");
+  const sectionEnd = html.indexOf("async function refreshCurrentSection()", sectionStart);
+  const section = html.slice(sectionStart, sectionEnd);
+  assert.ok(section.includes('["wallet","paymentMethods","shamCashPayment"].includes(id)'));
+  assert.ok(section.includes("void loadDepositRequests()"));
+  const refreshStart = html.indexOf("async function refreshCurrentSection()");
+  const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
+  assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
+});
