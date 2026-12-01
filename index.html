@@ -2395,7 +2395,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button onclick="showSection('wallet',this)">المحفظة</button>
     <button onclick="showSection('account',this)">حسابي</button>
     <button onclick="showSection('support',this)">آراء ودعم</button>
-    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this);loadAdminPanel()">لوحة الإدارة</button>
+    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this);loadAdminPanel('overview')">لوحة الإدارة</button>
     <button id="staffPortalNavButton" class="hidden" onclick="openStaffPortal(this)">بوابة المشرفة</button>
     <button id="staffTasksNavButton" class="hidden" onclick="openStaffTasks(this)">🗂️ مهامي</button>
     <button id="staffAssistantNavButton" class="hidden" onclick="openStaffAssistant(this)">🤖 مساعدتي الذكي</button>
@@ -5032,7 +5032,7 @@ function closeSideMenu(){
 function navigateDrawer(id){
   closeSideMenu();
   showSection(id,null);
-  if(id==="admin")loadAdminPanel();
+  if(id==="admin")loadAdminPanel("overview");
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeSideMenu()});
 
@@ -6391,7 +6391,7 @@ async function sendRecoveryReset(){
       verified_facts:facts,verification_notes:notes
     });
     message.textContent=result.message||"تم إرسال رابط الاستعادة.";
-    await loadAdminPanel();
+    await loadAdminPanel("recovery");
   }catch(error){message.textContent="تعذر إرسال الرابط: "+error.message;}
   finally{button.disabled=false;}
 }
@@ -6542,7 +6542,7 @@ async function deleteAdminSupportTicket(id,button){
   button.disabled=true;button.textContent="جاري الحذف...";
   try{
     await callAdminApi("POST",{action:"support_ticket_delete",feedback_id:id});
-    await loadAdminPanel();
+    await loadAdminPanel("support");
   }catch(error){
     button.disabled=false;button.textContent="🗑️ حذف التذكرة والرد الآلي";
     window.alert("تعذر الحذف: "+error.message);
@@ -6557,7 +6557,7 @@ async function saveAdminFeedback(id,reply,status,button){
     await callAdminApi("POST",{action:"feedback_update",feedback_id:id,feedback_status:status,admin_reply:reply});
     const message=card?.querySelector(".ops-muted:last-child");
     if(message)message.textContent="✅ تم حفظ الرد والحالة.";
-    await loadAdminPanel();
+    await loadAdminPanel("support");
   }catch(error){
     const message=card?.querySelector(".ops-muted:last-child");
     if(message)message.textContent="تعذر الحفظ: "+error.message;
@@ -7421,7 +7421,7 @@ async function reviewDeposit(requestId,decision){
     message.textContent=decision==="approved"
       ?"تمت الموافقة وإضافة "+Number(result.amount).toLocaleString("en-US")+" "+result.currency+" مرة واحدة."
       :"تم رفض الطلب.";
-    await loadAdminPanel();
+    await loadAdminPanel("deposits");
   }catch(error){
     message.textContent="لم يكتمل الإجراء: "+error.message;
   }
