@@ -110,9 +110,10 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(handler.includes('from("customer_loyalty")'));
   assert.ok(handler.includes('from("customer_security_events")'));
   assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
-  for (const scope of ["customers","orders","customer-experience"]) {
-    assert.ok(index.includes('callAdminApi("GET",null,"' + scope + '")'), "missing customer experience dependency: " + scope);
-  }
+  const experienceLoader = index.slice(index.indexOf('if(scope==="customer-experience"){'), index.indexOf('if(scope==="overview"){', index.indexOf('if(scope==="customer-experience"){')));
+  assert.ok(experienceLoader.includes('callAdminApi("GET",null,"customer-experience")'));
+  assert.doesNotMatch(experienceLoader, /callAdminApi\("GET",null,"(?:customers|orders)"\)/);
+  assert.ok(experienceLoader.includes("summary_scope_limited:true"));
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
   assert.ok(index.includes('id==="customer-experience"?"customer-experience"'));
 });
@@ -239,4 +240,30 @@ test("wallet history is not fetched during initial balance load", async () => {
   const refreshStart = html.indexOf("async function refreshCurrentSection()");
   const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
   assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
+});
+
+test("customer directory is paginated, searchable and avoids full Auth scans", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "customers"');
+  const end = admin.indexOf('if (req.method === "GET")', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /const pageSize = 40/);
+  assert.match(handler, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(handler, /count: "exact"/);
+  assert.match(handler, /admin_customer_directory_totals/);
+  assert.doesNotMatch(handler, /auth\.admin\.listUsers/);
+  assert.match(handler, /auth\.admin\.getUserById\(customerId\)/);
+  assert.match(handler, /\.in\("user_id", customerIds\)/);
+  assert.match(index, /searchBaranCustomerDirectory\(this\.value\)/);
+  assert.match(index, /changeBaranCustomerPage\(page\+1\)/);
+});
+
+test("loyalty scope enriches only its latest bounded rows", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "loyalty"');
+  const end = admin.indexOf('searchParams.get("scope") === "customer-experience"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /\.limit\(100\)/);
+  assert.match(handler, /\.in\("id", userIds\)/);
+  assert.doesNotMatch(handler, /from\("profiles"\)[\s\S]*\.range\(/);
 });
