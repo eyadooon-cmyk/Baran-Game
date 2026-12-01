@@ -164,6 +164,12 @@ values ('30000000-0000-0000-0000-000000000001',100,100000);
 insert into public.test_supplier_control(supplier_id,queued)
 values ('10000000-0000-0000-0000-000000000001',true);
 
+insert into public.products(product_code,name,category,description,catalog_group,price_usd,price_syp,markup_percent)
+values ('JAWAKER_TOKENS','Jawaker Tokens','game','Variable Jawaker token test','homscard_variable',0,0,6.0);
+insert into public.supplier_products(supplier_id,product_id,supplier_sku,is_preferred,currency,unit_cost)
+select '10000000-0000-0000-0000-000000000001',id,'865',true,'USD',0.00010593
+from public.products where product_code='JAWAKER_TOKENS';
+
 insert into public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status)
 values ('865','Jawaker Tokens',
   '{"category":"جواكر","product_type":"quantity","available":true,"price":0.0001,"qty_values":{"min":10000,"max":10000000},"params":["Player ID"]}',
@@ -336,14 +342,17 @@ begin
     raise exception 'Jawaker variable retry was not recognized as duplicate';
   end if;
   select balance_usd into v_balance from public.wallets where user_id=v_user;
-  if v_balance <> 97.99 then
-    raise exception 'expected one variable debit of USD 1.04, got wallet balance %',v_balance;
+  if v_balance <> 97.97 then
+    raise exception 'expected one variable debit of USD 1.06 using the product markup, got wallet balance %',v_balance;
   end if;
   select count(*) into v_count from public.orders;
   if v_count <> 2 then raise exception 'expected two total orders after fixed and variable checkout'; end if;
+  if (select product_code from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 'JAWAKER_TOKENS' then
+    raise exception 'variable order did not reuse the existing Jawaker product mapping';
+  end if;
   select count(*) into v_count from public.wallet_transactions;
   if v_count <> 2 then raise exception 'expected exactly two ledger rows after fixed and variable checkout'; end if;
-  if (select price_syp from public.products where product_code='HOMSCARD_VAR_865') <> 0.010608 then
+  if (select price_syp from public.products where product_code='JAWAKER_TOKENS') <> 0.010812 then
     raise exception 'Jawaker variable product price did not use the commercial SYP-per-new-lira scale';
   end if;
 end;
