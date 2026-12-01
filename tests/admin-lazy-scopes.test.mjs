@@ -173,3 +173,23 @@ test("full-store search catalog is not prefetched at login or by section refresh
   assert.ok(searchStart >= 0 && searchEnd > searchStart);
   assert.match(html.slice(searchStart, searchEnd), /loadBaranStoreSearchProducts\(\)/);
 });
+
+
+test("account and community data are deferred until their sections open", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
+  const showAppStart = html.indexOf("function showApp(user)");
+  const showAppEnd = html.indexOf("\nfunction openSignupScreen()", showAppStart);
+  assert.ok(showAppStart >= 0 && showAppEnd > showAppStart);
+  const showApp = html.slice(showAppStart, showAppEnd);
+  assert.doesNotMatch(showApp, /loadProfileDetails\(\)|loadBaranMemberCode\(\)|loadCommunity\(\)/);
+  assert.match(showApp, /showSection\("home"/);
+
+  const sectionStart = html.indexOf("function showSection(id,button,options)");
+  const sectionEnd = html.indexOf("async function refreshCurrentSection()", sectionStart);
+  const section = html.slice(sectionStart, sectionEnd);
+  assert.match(section, /if\(id==="account"&&currentUser\?\.id\)[\s\S]*loadProfileDetails/);
+  assert.match(section, /if\(id==="support"&&currentUser[\s\S]*loadCommunity/);
+  assert.match(community, /baranCommunityLoadedAt/);
+  assert.match(community, /Date\.now\(\)-baranCommunityLoadedAt<60000/);
+});
