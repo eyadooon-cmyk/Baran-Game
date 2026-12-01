@@ -249,7 +249,7 @@ test("HomsCard catalog history search is administrator-only, filtered, and pagin
 
 test("Approved game catalog and live apps are isolated; existing wallet catalog contract is preserved", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
-  assert.match(orderGateway, /app_products: appProducts/);
+  assert.match(orderGateway, /app_products: scopedApps/);
   assert.match(orderGateway, /scope: "games_apps_wallets"/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
   assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
@@ -507,7 +507,7 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
-  assert.match(instantAppsUi, /v10_freefire_fixed_checkout/);
+  assert.match(instantAppsUi, /action:\\"homscard_fixed_create_order\\"/);
   assert.match(indexHtml, /20261201-fixed-ff-wallet-error-v18/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
@@ -589,7 +589,7 @@ test("HomsCard game storefront is restricted to the exact approved SKU allowlist
   assert.match(orderGateway, /live_supplier_api/);
   assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
   assert.match(orderGateway, /LIVE_QUOTE_REQUIRED/);
-  assert.match(instantAppsUi, /v10_freefire_fixed_checkout/);
+  assert.match(instantAppsUi, /action:\\"homscard_fixed_create_order\\"/);
   assert.match(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES/);
   assert.match(instantAppsUi, /approvedJawakerCodes/);
   for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {
