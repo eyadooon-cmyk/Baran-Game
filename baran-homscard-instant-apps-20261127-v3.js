@@ -175,7 +175,7 @@
     if(hasCache)renderCatalog(host,category);
     else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
     if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
-    try{await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category);}
+    try{const data=await refreshCatalog(category);applyCatalogSectionData(scope,data);if(host.isConnected)renderCatalog(host,category);}
     catch(error){if(!hasCache)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
   function ensureModal(){
