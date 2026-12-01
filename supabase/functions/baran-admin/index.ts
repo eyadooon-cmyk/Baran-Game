@@ -83,6 +83,33 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
+      const [
+        { count: userCount, error: userCountError },
+        { count: orderCount, error: orderCountError },
+        { count: productCount, error: productCountError },
+        { count: pendingOrderCount, error: pendingOrderCountError },
+      ] = await Promise.all([
+        admin.from("profiles").select("id", { count: "exact", head: true }),
+        admin.from("orders").select("id", { count: "exact", head: true }),
+        admin.from("products").select("id", { count: "exact", head: true }),
+        admin.from("orders").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      ]);
+      const queryError = userCountError || orderCountError || productCountError || pendingOrderCountError;
+      if (queryError) {
+        console.error("baran-admin: overview summary failed", queryError.message);
+        return respond({ error: "تعذر تحميل ملخص لوحة القيادة." }, 500);
+      }
+      return respond({
+        stats: {
+          users: userCount ?? 0,
+          orders: orderCount ?? 0,
+          products: productCount ?? 0,
+          pending_orders: pendingOrderCount ?? 0,
+        },
+      });
+    }
+
     if (req.method === "GET") {
       const { data: requests, error } = await admin
         .from("deposit_requests")
