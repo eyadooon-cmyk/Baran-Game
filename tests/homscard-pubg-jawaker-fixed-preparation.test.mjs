@@ -64,7 +64,9 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   assert.match(variable, /v_params->>0/);
   assert.match(variable, /player\\s\*id/);
   assert.match(variable, /market_exchange_rate\*\(1\+ss\.fx_buffer_percent\/100\)\/100/);
-  assert.match(variable, /coalesce\(p\.markup_percent,ss\.product_markup_percent\)/);
+  assert.match(variable, /p\.product_code='JAWAKER_TOKENS'/);
+  assert.match(variable, /v_product_markup/);
+  assert.match(variable, /coalesce\(v_product_markup,ss\.product_markup_percent\)/);
   assert.match(variable, /v_prepare->>'supplier_id'/);
   assert.match(variable, /v_attempt_id is null or v_supplier_uuid is null/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_variable_order[\s\S]*TO service_role/i);
