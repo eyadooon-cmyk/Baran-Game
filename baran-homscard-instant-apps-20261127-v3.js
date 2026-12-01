@@ -216,14 +216,16 @@
     $("baranIaDetailName").textContent=product.name||"المنتج";
     $("baranIaDetailDescription").textContent=product.description||("اشحن "+(product.name||"هذا المنتج")+" بالكمية التي تحتاجها. سيظهر السعر النهائي بعد حساب الكمية وقبل تأكيد الطلب.");
     appendPriceDisplay($("baranIaDetailPrice"),product,product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي",product.price_review_required?"سعر البيع قيد المراجعة":null);
-    $("baranIaDetailLimits").textContent=product.preview_only===true
-      ?"بيانات مباشرة من كتالوج المورد. هذه معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد."
-      :product.product_type==="package"
-        ?(product.price_verified_live===true?"باقة ثابتة — السعر مطابق للتكلفة الحية والهامش المعتمد. الشراء والشحن متوقفان حالياً.":"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة.")
-        :(Number.isSafeInteger(Number(product.min_quantity))&&Number.isSafeInteger(Number(product.max_quantity))&&Number(product.min_quantity)>0
-          ?"حدود الكمية: "+Number(product.min_quantity).toLocaleString("en-US")+" – "+Number(product.max_quantity).toLocaleString("en-US")
-          :"حدود الكمية غير مكتملة؛ المنتج قيد المراجعة.");
     const fixedFreeFire=isApprovedFixedFreeFire(product);
+    $("baranIaDetailLimits").textContent=fixedFreeFire
+      ?"باقة Free Fire ثابتة ومعتمدة. أدخل Player ID ثم راجع السعر المباشر قبل تأكيد الشراء."
+      :product.preview_only===true
+        ?"بيانات مباشرة من كتالوج المورد. هذه معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد."
+        :product.product_type==="package"
+          ?(product.price_verified_live===true?"باقة ثابتة — السعر مطابق للتكلفة الحية والهامش المعتمد.":"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة.")
+          :(Number.isSafeInteger(Number(product.min_quantity))&&Number.isSafeInteger(Number(product.max_quantity))&&Number(product.min_quantity)>0
+            ?"حدود الكمية: "+Number(product.min_quantity).toLocaleString("en-US")+" – "+Number(product.max_quantity).toLocaleString("en-US")
+            :"حدود الكمية غير مكتملة؛ المنتج قيد المراجعة.");
     $("baranIaDetailTarget").textContent=(product.requires_target||fixedFreeFire)
       ?"بيانات الحساب المطلوبة: "+(product.target_label||"Player ID")
       :"بيانات الحساب/التسليم غير مؤكدة بعد؛ لا يمكن اعتماد المنتج للشحن.";
