@@ -3,11 +3,28 @@ const feedbackStatusLabels={pending:"جديد / قيد المراجعة",in_prog
 
 let baranNotificationPoll=null;
 let baranNotificationsLoading=false;
+let baranCommunityLoadPromise=null;
+let baranCommunityLoadPromiseUser=null;
+let baranCommunityLoadedAt=0;
+let baranCommunityLoadedFor=null;
 
-async function loadCommunity(){
+async function loadCommunity(force=false){
   if(!currentUser)return;
-  await Promise.all([loadCompletedOrders(),loadMyFeedback(),loadPublicReviews(),loadMyNotifications()]);
-  startBaranNotificationPolling();
+  const userId=currentUser.id;
+  if(baranCommunityLoadedFor!==userId){baranCommunityLoadedAt=0;baranCommunityLoadedFor=userId;}
+  if(baranCommunityLoadPromise&&baranCommunityLoadPromiseUser===userId)return baranCommunityLoadPromise;
+  if(!force&&Date.now()-baranCommunityLoadedAt<60000)return;
+  const task=(async()=>{
+    await Promise.all([loadCompletedOrders(),loadMyFeedback(),loadPublicReviews(),loadMyNotifications()]);
+    if(currentUser?.id===userId)baranCommunityLoadedAt=Date.now();
+    if(currentUser?.id===userId)startBaranNotificationPolling();
+  })();
+  baranCommunityLoadPromise=task;
+  baranCommunityLoadPromiseUser=userId;
+  try{return await task;}
+  finally{
+    if(baranCommunityLoadPromise===task){baranCommunityLoadPromise=null;baranCommunityLoadPromiseUser=null;}
+  }
 }
 
 function startBaranNotificationPolling(){

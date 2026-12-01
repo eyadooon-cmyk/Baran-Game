@@ -4216,9 +4216,9 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script src="./communication-center.js?v=20261117-unified-2"></script>
 <script src="./baran-assistant.js?v=20261124-toggle-v2"></script>
 <script src="./admin-operations.js?v=20261201-homscard-launch-controls-v2"></script>
-<script src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
-<script src="./homscard-intelligence.js?v=20261129-full-monitor-audit-v2"></script>
-<script src="./admin-assistant.js?v=20261130-admin-routing-v1"></script>
+<script defer src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
+<script defer src="./homscard-intelligence.js?v=20261129-full-monitor-audit-v2"></script>
+<script defer src="./admin-assistant.js?v=20261130-admin-routing-v1"></script>
 <script src="./automatic-fulfillment.js?v=20261116-auto-1"></script>
 <script src="./baro.js?v=20261123-selected-game-view-0eb45a5"></script>
 <script src="./baro-management.js?v=20261119-external-sales-2"></script>
@@ -4865,7 +4865,12 @@ function showSection(id,button,options){
   }
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
-  if(id==="account"&&currentUser?.id)refreshBaranAccountVipBadge(currentUser.id);
+  if(id==="account"&&currentUser?.id){
+    refreshBaranAccountVipBadge(currentUser.id);
+    if(typeof loadProfileDetails==="function")void loadProfileDetails();
+    if(typeof loadBaranMemberCode==="function")void loadBaranMemberCode();
+  }
+  if(id==="support"&&currentUser&&typeof loadCommunity==="function")void loadCommunity();
   if(id==="favorites")renderBaranFavorites();
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
@@ -4915,19 +4920,8 @@ async function refreshCurrentSection(){
   button.title="جاري تحديث القسم...";
   try{
     switch(id){
-      case "home":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranStoreSearchProducts();
-        break;
-      case "games":
-      case "automaticGames":
-      case "services":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        await loadBaranStoreSearchProducts();
-        break;
-      case "jawakerStore":
-        baranStoreSearchProducts=null;baranStoreSearchLoad=null;
-        break;
+      // The global search catalog is intentionally not fetched by section refresh.
+      // Search loads it only after the customer enters a query.
       case "pubgStore":
       case "freeFireStore":
         if(typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
@@ -4945,7 +4939,7 @@ async function refreshCurrentSection(){
       case "chatgptStore": await loadBaranServiceCatalog("ai","chatgptProductCatalog","باقات ChatGPT","🤖"); break;
       case "vpnStore": await loadBaranServiceCatalog("vpn","vpnProductCatalog","باقات VPN","🛡️"); break;
       case "giftCardsStore": await loadBaranServiceCatalog("gift_card","giftCardProductCatalog","بطاقات الهدايا","🎁"); break;
-      case "wallet": await loadWallet(); break;
+      case "wallet": await loadWallet(); if(typeof loadDepositRequests==="function")await loadDepositRequests(); break;
       case "orders": await loadMyOrders(); break;
       case "rewards": if(typeof loadMyRewards==="function")await loadMyRewards(); break;
       case "settings": if(typeof refreshBaranPushSettingsStatus==="function")await refreshBaranPushSettingsStatus(); break;
@@ -4954,6 +4948,9 @@ async function refreshCurrentSection(){
         break;
       case "paymentMethods":
       case "shamCashPayment": await loadDepositRequests(); break;
+      case "support":
+        if(typeof loadCommunity==="function")await loadCommunity(true);
+        break;
       case "notifications":
         if(typeof loadCustomerNotifications==="function")await loadCustomerNotifications();
         break;
@@ -5244,8 +5241,7 @@ function showApp(user){
   document.getElementById("appShell").classList.remove("hidden");
   const assistantFab=document.getElementById("aiAssistantFab");if(assistantFab)assistantFab.classList.remove("hidden");
   document.getElementById("accountInfo").textContent=maskBaranEmail(user.email);
-  if(typeof loadProfileDetails==="function")loadProfileDetails();
-  loadBaranMemberCode();
+  // Account profile and membership data load only when the account screen is opened.
   showSection("home",document.querySelector("nav button"));
   loadWallet();
   checkAdminAccess();
@@ -5255,8 +5251,8 @@ function showApp(user){
     if("Notification" in window && Notification.permission==="granted")syncBaranPushOnLogin();
     else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
-  if(typeof loadBaranStoreSearchProducts==="function")loadBaranStoreSearchProducts().catch(error=>console.warn("Guest catalog prefetch:",error));
-  if(typeof loadCommunity==="function")loadCommunity();
+  // Keep the full search catalog lazy: fetch it only when the customer searches.
+  // Community data is loaded only when the support section is opened.
 }
 
 function openSignupScreen(){
@@ -5427,6 +5423,7 @@ async function unregisterBaranPushNotifications(){
   }catch(error){console.warn("تعذر إزالة اشتراك الإشعارات من هذا الجهاز:",error);}
 }
 async function signOut(){
+  stopBaranNotificationPolling();
   // Keep this device subscription available for other accounts on the same phone.
   await sb.auth.signOut({scope:"local"});
   currentUser=null;
@@ -5880,7 +5877,7 @@ async function loadWallet(){
     if(homeUsd)homeUsd.textContent=usdText;
     if(homeSyp)homeSyp.textContent=sypText;
     if(homeStatus)homeStatus.textContent="تم تحديث أرصدتك من المحفظة بأمان.";
-    await loadDepositRequests();
+    // Deposit requests and transaction history load only when the wallet area is opened.
 
   }catch(error){
     say("حدث خطأ أثناء تحميل المحفظة: "+error.message);
@@ -7185,17 +7182,14 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       return result;
     }
     if(scope==="customer-experience"){
-      const [customerResult,orderResult,experienceResult]=await Promise.all([
-        callAdminApi("GET",null,"customers"),
-        callAdminApi("GET",null,"orders"),
-        callAdminApi("GET",null,"customer-experience")
-      ]);
+      const experienceResult=await callAdminApi("GET",null,"customer-experience");
       const experienceData={
-        customers:customerResult.customers||[],
-        orders:orderResult.orders||[],
+        customers:[],
+        orders:[],
         feedback:experienceResult.feedback||[],
         loyalty_customers:experienceResult.loyalty_customers||[],
-        customer_security_events:experienceResult.customer_security_events||[]
+        customer_security_events:experienceResult.customer_security_events||[],
+        summary_scope_limited:true
       };
       window.baranCustomerExperienceData=experienceData;
       if(typeof renderOpsCustomers==="function")renderOpsCustomers(experienceData.customers);
@@ -7708,9 +7702,10 @@ function closeCustomerNotifications(restoreFocus=true){
 })();
 function startBaranNotificationPolling(){
   stopBaranNotificationPolling();
+  if(!currentUser||document.visibilityState!=="visible")return;
   loadCustomerNotifications();
   baranCustomerNotificationPoll=setInterval(()=>{
-    if(currentUser)loadCustomerNotifications();
+    if(currentUser&&document.visibilityState==="visible")loadCustomerNotifications();
   },45000);
 }
 function stopBaranNotificationPolling(){
@@ -7719,6 +7714,13 @@ function stopBaranNotificationPolling(){
     baranCustomerNotificationPoll=null;
   }
 }
+document.addEventListener("visibilitychange",()=>{
+  if(!currentUser||document.visibilityState!=="visible"){
+    stopBaranNotificationPolling();
+    return;
+  }
+  if(!baranCustomerNotificationPoll)startBaranNotificationPolling();
+});
 
 
 const BARAN_VAPID_PUBLIC_KEY="BAtxGc6U7PqhXRtXZYbvN88hiQtIqzmNb41r90DzdO8kL7WZMvZv9ofDfK9c8R4GFL7-Vpvpjb-AqyBd_cRZlE0";
@@ -9468,7 +9470,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 </style>
 
 <script defer src="./admin-command-center.js?v=20261119-command-v1"></script>
-<script src="./customer-experience-suite.js?v=20261119-customer-experience-separated-v2"></script>
+<script defer src="./customer-experience-suite.js?v=20261119-customer-experience-separated-v2"></script>
 <script src="./customer-center.js?v=20261119-customer-center-session-ui"></script>
 <script src="./direct-chat.js?v=20261119-whatsapp-page-v3"></script>
 <style id="baran-push-invite-polish-20261119">
@@ -9544,10 +9546,10 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 </script>
 
 <script src="./baran-visitor-analytics.js?v=20261124-admin-exclusion-1"></script>
-<script src="./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"></script>
+<script defer src="./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"></script>
 <script src="./baran-turnstile-auth.js?v=20261130-device-captcha-1"></script>
 <script src="./baran-guest-support.js?v=20261125-auto-reply-1"></script>
-<script src="./baran-guest-support-admin.js?v=20261125-unified-support-2"></script>
+<script defer src="./baran-guest-support-admin.js?v=20261125-unified-support-2"></script>
 
 <style id="baran-support-composer-mobile-fix">
 /* Keep support reply input readable and the send button on its own row. */
