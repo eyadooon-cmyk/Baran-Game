@@ -40,6 +40,13 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
 });
 
 test("fixed quote validates purchase without creating an order or charging the wallet", () => {
+  assert.match(gateway, /mode:"fixed_quote_ready"/);
+  assert.match(gateway, /can_create_order:true,can_purchase:true/);
+  assert.match(gateway, /charged:false,order_created:false/);
+  assert.match(gateway, /لم يُنشأ طلب ولم يُخصم أي رصيد بعد/);
+});
+
+test("fixed quote handler contains no order dispatch or wallet debit", () => {
   const quoteStart = gateway.indexOf('if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote")');
   const createStart = gateway.indexOf('body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"', quoteStart + 1);
   assert.ok(quoteStart >= 0 && createStart > quoteStart);
