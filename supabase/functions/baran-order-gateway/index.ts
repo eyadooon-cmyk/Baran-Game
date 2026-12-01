@@ -1282,6 +1282,12 @@ Deno.serve(async (req: Request) => {
          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||
          playerId.length<2||playerId.length>100)
         return json({success:false,error:"بيانات طلب الكمية المخصصة غير صالحة أو المنتج خارج نطاق الألعاب المعتمدة."},400);
+      const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
+        p_game:"jawaker",p_supplier:"homscard",p_product_sku:productId,
+      });
+      if(purchaseControlError||purchaseAllowed!==true)
+        return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,can_purchase:false,
+          charged:false,order_created:false,error:"الشراء متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة."},409);
       let liveResponse:{http_status:number;payload:any};
       try{liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(productId),"GET");}
       catch(error){console.error("HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من المنتج؛ لم يتم إنشاء طلب أو خصم رصيد."},503);}
