@@ -155,21 +155,21 @@ test("scoped storefront catalog responses remain read-only", async () => {
 test("full-store search catalog is not prefetched at login or by section refresh", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const showAppStart = html.indexOf("function showApp(user)");
-  const showAppEnd = html.indexOf("\\nfunction openSignupScreen()", showAppStart);
+  const showAppEnd = html.indexOf("\nfunction openSignupScreen()", showAppStart);
   assert.ok(showAppStart >= 0 && showAppEnd > showAppStart);
   const showApp = html.slice(showAppStart, showAppEnd);
-  assert.doesNotMatch(showApp, /loadBaranStoreSearchProducts\\(\\)/);
+  assert.doesNotMatch(showApp, /loadBaranStoreSearchProducts\(\)/);
   assert.match(showApp, /full search catalog lazy/i);
 
   const refreshStart = html.indexOf("async function refreshCurrentSection()");
-  const refreshEnd = html.indexOf("\\nfunction ", refreshStart + 10);
+  const refreshEnd = html.indexOf("\nfunction ", refreshStart + 10);
   assert.ok(refreshStart >= 0 && refreshEnd > refreshStart);
   const refresh = html.slice(refreshStart, refreshEnd);
-  assert.doesNotMatch(refresh, /await loadBaranStoreSearchProducts\\(\\)/);
+  assert.doesNotMatch(refresh, /await loadBaranStoreSearchProducts\(\)/);
   assert.doesNotMatch(refresh, /baranStoreSearchProducts=null/);
 
   const searchStart = html.indexOf("async function searchStore(value)");
-  const searchEnd = html.indexOf("\\nfunction ", searchStart + 10);
+  const searchEnd = html.indexOf("\nfunction ", searchStart + 10);
   assert.ok(searchStart >= 0 && searchEnd > searchStart);
-  assert.match(html.slice(searchStart, searchEnd), /loadBaranStoreSearchProducts\\(\\)/);
+  assert.match(html.slice(searchStart, searchEnd), /loadBaranStoreSearchProducts\(\)/);
 });
