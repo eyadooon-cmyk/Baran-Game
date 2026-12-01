@@ -213,7 +213,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "quick_intake") {
       const productId = String(body.product_id ?? "").trim();
-      if (!/^\\d{1,10}$/.test(productId)) return json({ success: false, error: "معرّف المنتج غير صالح." }, 400, origin);
+      if (!/^\d{1,10}$/.test(productId)) return json({ success: false, error: "معرّف المنتج غير صالح." }, 400, origin);
 
       const { data: cached, error: cacheError } = await admin.from("baran_homscard_catalog_cache")
         .select("product_id,product_name,product_data,last_seen_at,is_present")
