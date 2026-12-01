@@ -58,6 +58,20 @@ test("fixed quote handler contains no order dispatch or wallet debit", () => {
   assert.match(quoteHandler, /لم يُنشأ طلب ولم يُخصم أي رصيد بعد/);
 });
 
+test("Jawaker variable order enforces independent game and SKU purchase controls before supplier preflight", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_variable_create_order")');
+  const end = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = gateway.slice(start, end);
+  const control = handler.indexOf('admin.rpc("baran_purchase_control_allows"');
+  const supplierPreflight = handler.indexOf('homscardRequest("/products.php?products_id="');
+  assert.ok(control >= 0 && supplierPreflight > control);
+  assert.match(handler, /p_game:"jawaker",p_supplier:"homscard",p_product_sku:productId/);
+  assert.match(handler, /purchaseControlError\|\|purchaseAllowed!==true/);
+  assert.match(handler, /code:"PURCHASE_CONTROL_BLOCKED"/);
+  assert.match(handler, /charged:false,order_created:false/);
+});
+
 test("fixed and variable products use separate customer interfaces", () => {
   assert.match(fixedUi, /baranFixedCheckout/);
   assert.match(fixedUi, /homscard_fixed_catalog/);
