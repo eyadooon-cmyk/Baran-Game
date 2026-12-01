@@ -24,7 +24,7 @@ test("new PUBG and Jawaker controls are created disabled", () => {
   const insert = migration.slice(migration.indexOf("insert into private.baran_purchase_controls"));
   assert.match(insert, /\('game','pubg',false/);
   assert.match(insert, /\('game','jawaker',false/);
-  for (const sku of ["78","79","80","81","82","83","89","90","91","649","1289","1290"]) {
+  for (const sku of ["78","79","80","81","82","83","89","90","91","649","1289","1290","865"]) {
     assert.match(insert, new RegExp("\\('product','" + sku + "',false"));
   }
   assert.match(migration, /on conflict\(scope,scope_key\) do nothing/);
@@ -65,5 +65,7 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   assert.match(variable, /coalesce\(p\.markup_percent,ss\.product_markup_percent\)/);
   assert.match(variable, /v_prepare->>'supplier_id'/);
   assert.match(variable, /v_attempt_id is null or v_supplier_uuid is null/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.baran_create_homscard_variable_order[\\s\\S]*TO service_role/i);
+  assert.match(variable, /round\\(v_sale_unit\\*v_rate,6\\)/);
   assert.match(migration, /\('product','865',false/);
 });
