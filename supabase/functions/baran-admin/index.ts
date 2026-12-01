@@ -140,27 +140,38 @@ Deno.serve(async (req: Request) => {
     }
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "customers") {
-      const pageSize = 500;
+      const params = new URL(req.url).searchParams;
+      const requestedPage = Number(params.get("page") || 1);
+      const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
+      const pageSize = 40;
+      const offset = (page - 1) * pageSize;
+      const search = (params.get("search") || "").replace(/[^\\p{L}\\p{N}\\s-]/gu, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
       if (adminRowsError) {
         console.error("baran-admin: scoped customer admin exclusion failed", adminRowsError.message);
         return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
       }
-      const adminUserIds = new Set((adminRows ?? []).map((row) => row.user_id));
-      const customerProfiles: Array<{id:string;member_code:string|null;full_name:string|null;phone:string|null;created_at:string}> = [];
-      for (let from = 0; ; from += pageSize) {
-        const { data: page, error } = await admin.from("profiles")
-          .select("id,member_code,full_name,phone,created_at")
-          .order("created_at", { ascending: false }).order("id", { ascending: true })
-          .range(from, from + pageSize - 1);
-        if (error) {
-          console.error("baran-admin: scoped customer profiles failed", error.message);
-          return respond({ error: "تعذر تحميل قائمة الزبائن." }, 500);
-        }
-        customerProfiles.push(...(page ?? []).filter((profile) => !adminUserIds.has(profile.id)));
-        if (!page || page.length < pageSize) break;
+      const adminUserIds = (adminRows ?? []).map((row) => row.user_id).filter(Boolean);
+      let profileQuery = admin.from("profiles")
+        .select("id,member_code,full_name,phone,created_at", { count: "exact" })
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (adminUserIds.length) profileQuery = profileQuery.not("id", "in", "(" + adminUserIds.join(",") + ")");
+      if (search) profileQuery = profileQuery.or("member_code.ilike.%"+search+"%,full_name.ilike.%"+search+"%,phone.ilike.%"+search+"%");
+      const [{ data: customerProfiles, count: customerCount, error: profilesError }, { data: totals, error: totalsError }] = await Promise.all([
+        profileQuery,
+        admin.rpc("admin_customer_directory_totals", { p_admin_id: user.id }),
+      ]);
+      if (profilesError) {
+        console.error("baran-admin: scoped customer page failed", profilesError.message);
+        return respond({ error: "تعذر تحميل صفحة دليل العملاء." }, 500);
       }
-      const customerIds = customerProfiles.map((profile) => profile.id);
+      if (totalsError) {
+        console.error("baran-admin: customer totals failed", totalsError.message);
+        return respond({ error: "تعذر تحميل إجماليات أرصدة العملاء." }, 500);
+      }
+      const profiles = customerProfiles ?? [];
+      const customerIds = profiles.map((profile) => profile.id);
       const customerWalletByUser = new Map<string, {balance_usd:number|string|null;balance_syp:number|string|null}>();
       const pushSubscriptionCounts = new Map<string, number>();
       const customerOrderStats = new Map<string, {count:number;spendUsd:number;spendSyp:number;lastOrderAt:string|null}>();
@@ -170,43 +181,20 @@ Deno.serve(async (req: Request) => {
       const customerVipByUser = new Map<string, {is_vip:boolean;updated_at:string|null}>();
       const loyaltyByUser = new Map<string, number>();
 
-      // Batch per customer IDs so unrelated/system rows are not scanned into the response.
-      for (let offset = 0; offset < customerIds.length; offset += 200) {
-        const ids = customerIds.slice(offset, offset + 200);
+      if (customerIds.length) {
         const [wallets, controls, notes, vipTags, loyalty] = await Promise.all([
-          admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", ids),
-          admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", ids),
-          admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", ids),
-          admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", ids),
-          admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", ids),
+          admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", customerIds),
+          admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", customerIds),
+          admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", customerIds),
+          admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", customerIds),
+          admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", customerIds),
         ]);
         const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
         if (queryError) {
-          console.error("baran-admin: scoped customer batch failed", queryError.message);
-          return respond({ error: "تعذر تحميل تفاصيل دليل العملاء." }, 500);
+          console.error("baran-admin: scoped customer page enrichment failed", queryError.message);
+          return respond({ error: "تعذر تحميل تفاصيل صفحة العملاء." }, 500);
         }
         for (const row of wallets.data ?? []) customerWalletByUser.set(row.user_id, row);
-        for (let from = 0; ; from += pageSize) {
-          const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
-            .select("user_id").in("user_id", ids).range(from, from + pageSize - 1);
-          if (subscriptionError) {
-            console.error("baran-admin: scoped customer subscriptions failed", subscriptionError.message);
-            return respond({ error: "تعذر تحميل حالات اشتراكات الإشعارات." }, 500);
-          }
-          for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
-          if (!subscriptionPage || subscriptionPage.length < pageSize) break;
-        }
-        for (let from = 0; ; from += pageSize) {
-          const { data: presencePage, error: presenceError } = await admin.from("customer_presence")
-            .select("user_id,last_seen_at").in("user_id", ids)
-            .order("last_seen_at", { ascending: false }).range(from, from + pageSize - 1);
-          if (presenceError) {
-            console.error("baran-admin: scoped customer presence failed", presenceError.message);
-            return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
-          }
-          for (const row of presencePage ?? []) if (!customerLastSeenByUser.has(row.user_id) && row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
-          if (!presencePage || presencePage.length < pageSize) break;
-        }
         for (const row of controls.data ?? []) {
           const activeBan = row.status === "banned" && (!row.banned_until || new Date(row.banned_until).getTime() > Date.now());
           accountControlsByUser.set(row.user_id, activeBan ? row : { ...row, status: "active" });
@@ -214,11 +202,30 @@ Deno.serve(async (req: Request) => {
         for (const row of notes.data ?? []) customerNotesByUser.set(row.user_id, row);
         for (const row of vipTags.data ?? []) customerVipByUser.set(row.user_id, row);
         for (const row of loyalty.data ?? []) loyaltyByUser.set(row.user_id, Number(row.points_balance ?? 0));
-        for (let from = 0; ; from += pageSize) {
+
+        for (let from = 0; ; from += 500) {
+          const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
+            .select("user_id").in("user_id", customerIds).range(from, from + 499);
+          if (subscriptionError) {
+            console.error("baran-admin: customer subscription page failed", subscriptionError.message);
+            return respond({ error: "تعذر تحميل حالات اشتراكات الإشعارات." }, 500);
+          }
+          for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
+          if (!subscriptionPage || subscriptionPage.length < 500) break;
+        }
+        const { data: presenceRows, error: presenceError } = await admin.from("customer_presence")
+          .select("user_id,last_seen_at").in("user_id", customerIds);
+        if (presenceError) {
+          console.error("baran-admin: customer presence page failed", presenceError.message);
+          return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
+        }
+        for (const row of presenceRows ?? []) if (row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
+
+        for (let from = 0; ; from += 500) {
           const { data: orderPage, error: orderError } = await admin.from("orders")
             .select("user_id,total_price_usd,total_price_syp,created_at")
-            .in("user_id", ids).order("created_at", { ascending: false })
-            .range(from, from + pageSize - 1);
+            .in("user_id", customerIds).order("created_at", { ascending: false })
+            .range(from, from + 499);
           if (orderError) {
             console.error("baran-admin: scoped customer order stats failed", orderError.message);
             return respond({ error: "تعذر تحميل إحصائيات نشاط العملاء." }, 500);
@@ -231,24 +238,22 @@ Deno.serve(async (req: Request) => {
             if (!current.lastOrderAt && order.created_at) current.lastOrderAt = order.created_at;
             customerOrderStats.set(order.user_id, current);
           }
-          if (!orderPage || orderPage.length < pageSize) break;
+          if (!orderPage || orderPage.length < 500) break;
         }
       }
 
-      // Fetch Auth users in pages instead of issuing one Auth request per customer.
+      // Auth enrichment is limited to the visible page; no full Auth directory scan.
       const authUsersById = new Map<string, any>();
-      for (let page = 1; ; page += 1) {
-        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
-        if (error) {
-          console.error("baran-admin: scoped customer auth page failed", error.message);
-          return respond({ error: "تعذر تحميل بيانات حسابات العملاء." }, 500);
-        }
-        const users = data?.users ?? [];
-        for (const authUser of users) if (!adminUserIds.has(authUser.id)) authUsersById.set(authUser.id, authUser);
-        if (users.length < 1000) break;
+      for (let offset = 0; offset < customerIds.length; offset += 10) {
+        const batch = await Promise.all(customerIds.slice(offset, offset + 10).map(async (customerId) => {
+          const { data, error } = await admin.auth.admin.getUserById(customerId);
+          if (error) console.error("baran-admin: customer auth page lookup failed", error.message);
+          return [customerId, data?.user ?? null] as const;
+        }));
+        for (const [customerId, authUser] of batch) if (authUser) authUsersById.set(customerId, authUser);
       }
 
-      const customers = customerProfiles.map((profile) => {
+      const customers = profiles.map((profile) => {
         const authUser = authUsersById.get(profile.id);
         const wallet = customerWalletByUser.get(profile.id);
         const activity = customerOrderStats.get(profile.id);
@@ -279,7 +284,12 @@ Deno.serve(async (req: Request) => {
           account_control: accountControlsByUser.get(profile.id) ?? { status: "active", reason: null, banned_until: null },
         };
       });
-      return respond({ customers, stats: { users: customers.length } });
+      const total = Number(customerCount ?? 0);
+      return respond({
+        customers,
+        stats: { users: Number(totals?.users ?? total), balance_usd: Number(totals?.balance_usd ?? 0), balance_syp: Number(totals?.balance_syp ?? 0) },
+        pagination: { page, page_size: pageSize, total, has_previous: page > 1, has_next: offset + profiles.length < total },
+      });
     }
 
     if (req.method === "GET") {
