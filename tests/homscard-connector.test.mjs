@@ -345,7 +345,7 @@ test("HomsCard variable product details remain visible while every purchase cont
   assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /شراء الآن/);
-  assert.match(instantAppsUi, /detailsBuy\.disabled=true/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=!fixedGame/);
   assert.match(instantAppsUi, /purchase\.disabled=true/);
   assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
@@ -365,9 +365,11 @@ test("Variable HomsCard checkout remains read-only while fixed Free Fire orders 
   assert.match(orderGateway, /charged: false/);
   assert.match(orderGateway, /order_created: false/);
   assert.match(orderGateway, /baran_purchase_control_allows/);
-  assert.match(orderGateway, /p_game:"freefire",p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
+  assert.match(orderGateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
+  assert.match(orderGateway, /const gameScope=productCode\.startsWith\("PUBG_"\)\?"pubg"/);
+  assert.match(orderGateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
+  assert.match(orderGateway, /شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل/);
   assert.match(orderGateway, /PURCHASE_CONTROL_BLOCKED/);
-  assert.match(orderGateway, /!productCode\.startsWith\("FREEFIRE_ROBOT_"\)/);
 });
 
 test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
