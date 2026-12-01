@@ -29,7 +29,7 @@
   async function invoke(body){
     if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
-    if(error){const message=String(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
+    if(error){const status=Number(error?.context?.status||error?.status||0);const message=status===402?"رصيد محفظتك غير كافٍ لشراء هذه الباقة. اشحن رصيدك ثم أعد المحاولة.":status===503?"تعذر التحقق من رصيد محفظتك حالياً. لم يتم إنشاء طلب أو خصم أي رصيد.":String(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
     if(!data?.success){const message=String(data?.error||"تعذر تحميل البيانات المطلوبة.");throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
     return data;
   }
@@ -248,7 +248,7 @@
     document.querySelector(".baran-ia-quantity-row").hidden=fixedFreeFire;$("baranIaPresets").hidden=fixedFreeFire;
      window.BaranPlayerNameCheck?.attach(targetInput,{product_code:product.product_code,name:product.name});
     $("baranIaStatus").textContent="";$("baranIaCurrency").value=paymentCurrency;$("baranIaPurchase").disabled=true;$("baranIaPurchase").textContent=fixedFreeFire?"تأكيد الشراء والشحن":"مراجعة الطلب";$("baranIaReviewConfirm").textContent="متابعة";$("baranIaReviewConfirm").disabled=true;$("baranIaCheck").hidden=true;
-    $("baranIaQuote").replaceChildren(el("span","","الإجمالي التقديري"),el("strong","","أدخل الكمية لحساب السعر."));
+    $("baranIaQuote").replaceChildren(el("span","",fixedFreeFire?"مراجعة باقة ثابتة":"الإجمالي التقديري"),el("strong","",fixedFreeFire?"أدخل Player ID لمراجعة السعر.":"أدخل الكمية لحساب السعر."));
     const presets=$("baranIaPresets");presets.replaceChildren(el("small","baran-ia-presets-label","كميات سريعة — اختيارات للكمية وليست باقات ثابتة"));
     const min=Number(product.min_quantity),max=Number(product.max_quantity);
     const step=min>=10000?10000:min>=1000?1000:min>=200?100:min;
