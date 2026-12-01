@@ -30,7 +30,8 @@ test("secondary admin modules are deferred in order, not async", () => {
 });
 
 test("deferred admin assistant starts after Supabase client setup", () => {
-  assert.ok(index.indexOf("const SUPABASE_URL=") < index.indexOf("admin-assistant.js"));
+  assert.ok(index.indexOf("admin-assistant.js") < index.indexOf("const SUPABASE_URL="));
+  assert.match(adminAssistant, /if \(!window\.baranSupabaseClient\) return/);
   assert.match(adminAssistant, /document\.addEventListener\("DOMContentLoaded", initializeAdminEnhancements/);
   assert.match(adminAssistant, /window\.initializeBaranAdminEnhancements = initializeAdminEnhancements/);
 });
