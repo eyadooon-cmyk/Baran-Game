@@ -12,7 +12,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
 function isNonFinalDeliveryMessage(value: string): boolean {
-  const normalized = value.toLowerCase().replace(/[\\s.!؟?،,:;_-]+/g, " ").trim();
+  const normalized = value.toLowerCase().replace(/[\s.!؟?،,:;_-]+/g, " ").trim();
   const nonFinalMessages = new Set([
     "processing", "processing order", "pending", "pending order", "in progress",
     "order in progress", "order is processing", "order is being processed",
