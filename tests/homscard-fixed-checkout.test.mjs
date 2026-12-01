@@ -42,7 +42,7 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
 test("fixed quote validates purchase without creating an order or charging the wallet", () => {
   assert.match(gateway, /mode:"fixed_quote_ready"/);
   assert.match(gateway, /can_create_order:purchaseReady,can_purchase:purchaseReady/);
-  assert.match(gateway, /const purchaseReady=HOMSCARD_CUSTOMER_CHECKOUT_ENABLED&&purchaseAllowed===true/);
+  assert.match(gateway, /const purchaseReady=\(gameScope==="freefire"\|\|HOMSCARD_CUSTOMER_CHECKOUT_ENABLED\)&&purchaseAllowed===true/);
   assert.match(gateway, /charged:false,order_created:false/);
   assert.match(gateway, /لم يُنشأ طلب ولم يُخصم أي رصيد/);
 });
