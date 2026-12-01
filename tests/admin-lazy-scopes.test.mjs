@@ -6,7 +6,7 @@ const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 
 test("admin finance panel requests only the finance scope", () => {
-  assert.match(index, /id==="finance"\?"finance":\(id==="support"\|\|id==="financial-support"\)\?"support":"all"/);
+  assert.ok(index.includes('id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":"all"'));
   assert.match(index, /callAdminApi\("GET",null,"finance"\)/);
   assert.match(index, /scope==="finance"\)\?document\.getElementById\("financeReportPeriod"\)/);
   assert.match(index, /await loadAdminPanel\("finance"\)/);
