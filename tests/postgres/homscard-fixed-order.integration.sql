@@ -45,7 +45,7 @@ create table public.suppliers (
   id uuid primary key, name text not null, is_active boolean not null default true
 );
 create table public.products (
-  id uuid primary key, product_code text unique not null, name text not null,
+  id uuid primary key default gen_random_uuid(), product_code text unique not null, name text not null,
   is_active boolean not null default true, catalog_group text,
   price_usd numeric not null, price_syp numeric not null default 0,
   markup_percent numeric, category text, description text, updated_at timestamptz default now()
