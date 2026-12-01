@@ -83,6 +83,92 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "suppliers") {
+      const [suppliersResult, linksResult, productsResult, integrationResult] = await Promise.all([
+        admin.from("suppliers")
+          .select("id,name,contact_name,contact_phone,contact_email,notes,is_active,created_at,updated_at")
+          .order("name"),
+        admin.from("supplier_products")
+          .select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at")
+          .order("updated_at", { ascending: false }),
+        admin.from("products")
+          .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: false }),
+        admin.rpc("baran_admin_supplier_integration_data", { p_admin_id: user.id }),
+      ]);
+      if (suppliersResult.error || linksResult.error || productsResult.error || integrationResult.error) {
+        console.error("baran-admin: scoped suppliers load failed",
+          suppliersResult.error?.message || linksResult.error?.message ||
+          productsResult.error?.message || integrationResult.error?.message);
+        return respond({ error: "تعذر تحميل إدارة الموردين." }, 500);
+      }
+      return respond({
+        suppliers: suppliersResult.data ?? [],
+        supplier_products: linksResult.data ?? [],
+        products: productsResult.data ?? [],
+        supplier_integration: integrationResult.data ?? {},
+      });
+    }
+
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "loyalty") {
+      const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
+      if (adminRowsError) {
+        console.error("baran-admin: scoped loyalty admin exclusion failed", adminRowsError.message);
+        return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
+      }
+      const adminUserIds = new Set((adminRows ?? []).map((row) => row.user_id));
+      const customers: Array<{id:string;member_code:string|null;full_name:string|null}> = [];
+      const pageSize = 500;
+      for (let from = 0; ; from += pageSize) {
+        const { data: page, error } = await admin.from("profiles")
+          .select("id,member_code,full_name")
+          .order("created_at", { ascending: false }).order("id", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (error) {
+          console.error("baran-admin: scoped loyalty customers failed", error.message);
+          return respond({ error: "تعذر تحميل أعضاء برنامج الولاء." }, 500);
+        }
+        customers.push(...(page ?? []).filter((profile) => !adminUserIds.has(profile.id)));
+        if (!page || page.length < pageSize) break;
+      }
+      const { data: loyaltyRows, error: loyaltyError } = await admin.from("customer_loyalty")
+        .select("user_id,points_balance,lifetime_earned,updated_at")
+        .order("updated_at", { ascending: false }).limit(100);
+      if (loyaltyError) {
+        console.error("baran-admin: scoped loyalty balances failed", loyaltyError.message);
+        return respond({ error: "تعذر تحميل أرصدة نقاط الولاء." }, 500);
+      }
+      return respond({
+        customers,
+        loyalty_customers: (loyaltyRows ?? []).filter((row) => !adminUserIds.has(row.user_id)),
+      });
+    }
+
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "customer-experience") {
+      const [feedbackResult, loyaltyResult, securityResult] = await Promise.all([
+        admin.from("customer_feedback")
+          .select("id,user_id,feedback_type,ticket_code,subject,message,rating,order_id,status,priority,assigned_admin_id,admin_reply,admin_read_at,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(100),
+        admin.from("customer_loyalty")
+          .select("user_id,points_balance,lifetime_earned,updated_at")
+          .order("updated_at", { ascending: false }).limit(100),
+        admin.from("customer_security_events")
+          .select("id,user_id,actor_id,event_type,severity,details,created_at")
+          .order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (feedbackResult.error || loyaltyResult.error || securityResult.error) {
+        console.error("baran-admin: scoped customer experience load failed",
+          feedbackResult.error?.message || loyaltyResult.error?.message || securityResult.error?.message);
+        return respond({ error: "تعذر تحميل مؤشرات تجربة العملاء." }, 500);
+      }
+      return respond({
+        feedback: feedbackResult.data ?? [],
+        loyalty_customers: loyaltyResult.data ?? [],
+        customer_security_events: securityResult.data ?? [],
+      });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "orders") {
       const { data: orders, error: ordersError } = await admin
         .from("orders")
