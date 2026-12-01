@@ -42,6 +42,8 @@ jobs:
           node --check admin-operations.js
       - name: Check direct chat Edge Function syntax
         run: deno check supabase/functions/baran-direct-chat/index.ts
+      - name: Test paginated customer directory and aggregate security
+        run: node --test tests/admin-customer-pagination.test.mjs
       - name: Check page wiring and separated customer experience panel
         run: |
           node --input-type=module <<'NODE'
