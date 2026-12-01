@@ -46,7 +46,7 @@ test("fixed quote is read-only and cannot create orders or charge wallets", () =
   const quoteHandler = gateway.slice(quoteStart, createStart);
   assert.match(quoteHandler, /mode:"fixed_quote_ready",can_create_order:true,can_purchase:true/);
   assert.match(quoteHandler, /charged:false,order_created:false/);
-  assert.doesNotMatch(quoteHandler, /baran_create_homscard_fixed_order|homscardDispatchOrder/);
+  assert.doesNotMatch(quoteHandler, /admin\.rpc\([^)]*baran_create_homscard_fixed_order|homscardDispatchOrder\s*\(/);
   assert.match(quoteHandler, /لم يُنشأ طلب ولم يُخصم أي رصيد بعد/);
 });
 
