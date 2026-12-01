@@ -4948,6 +4948,9 @@ async function refreshCurrentSection(){
         break;
       case "paymentMethods":
       case "shamCashPayment": await loadDepositRequests(); break;
+      case "support":
+        if(typeof loadCommunity==="function")await loadCommunity(true);
+        break;
       case "notifications":
         if(typeof loadCustomerNotifications==="function")await loadCustomerNotifications();
         break;
