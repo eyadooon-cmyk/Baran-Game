@@ -34,7 +34,7 @@ test("classification requires explicit API product type and valid quantity bound
 });
 
 test("ready state requires availability, positive price, valid type, verified page, and preferred USD mapping", () => {
-  for (const key of ["catalog_freshness", "available", "supplier_price", "classification", "product_page", "mapping"]) {
+  for (const key of ["catalog_freshness", "available", "supplier_price", "classification", "product_page", "page_availability", "mapping"]) {
     assert.match(intake, new RegExp('key: "' + key + '"'));
   }
   assert.match(intake, /mapping\.is_preferred === true/);
