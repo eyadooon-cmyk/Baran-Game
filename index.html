@@ -3411,7 +3411,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <hr style="border-color:#40334b;margin:24px 0">
       <h2>متابعة الطلبات 📦</h2>
       <p class="small">عرض إداري لطلبات الزبائن وبياناتها وحالتها. تحديث الحالات سيبقى عبر إجراء إداري موثّق.</p>
-      <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadAdminPanel()">↻ تحديث الطلبات</button><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
+      <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadAdminPanel('orders')">↻ تحديث الطلبات</button><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
       <div id="opsOrders" class="ops-list">جاري تحميل الطلبات...</div>
       
       </div>
@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5987,7 +5987,7 @@ async function callAdminApi(method="GET",payload=null,scope=null){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders")endpoint+="?scope="+encodeURIComponent(scope);
     const period=scope?null:document.getElementById("financeReportPeriod");
     if(period){
       if(!period.value){
@@ -7090,7 +7090,12 @@ async function loadAdminPanel(scope="all"){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="customers"){
+  if(scope==="orders"){
+    const ordersBox=document.getElementById("opsOrders");
+    const ordersSummary=document.getElementById("opsOrdersSummary");
+    if(ordersBox)ordersBox.textContent="جاري تحميل الطلبات...";
+    if(ordersSummary)ordersSummary.textContent="جاري جلب آخر الطلبات...";
+  }else if(scope==="customers"){
     const customersBox=document.getElementById("opsCustomers");
     const directoryBox=document.getElementById("baranUserDirectoryList");
     if(customersBox)customersBox.textContent="جاري تحميل دليل العملاء...";
@@ -7135,6 +7140,11 @@ async function loadAdminPanel(scope="all"){
       if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
       return result;
     }
+    if(scope==="orders"){
+      const result=await callAdminApi("GET",null,"orders");
+      renderBaranAdminOrders(result.orders||[]);
+      return result;
+    }
     const result=await callAdminApi("GET");
     renderBaranAdminOrders(result.orders||[]);
     renderShamCashAutoControl(result.shamcash_control||null);
@@ -7163,7 +7173,12 @@ async function loadAdminPanel(scope="all"){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="customers"){
+    if(scope==="orders"){
+      const ordersBox=document.getElementById("opsOrders");
+      const ordersSummary=document.getElementById("opsOrdersSummary");
+      if(ordersBox)ordersBox.textContent="تعذر تحميل الطلبات: "+error.message;
+      if(ordersSummary)ordersSummary.textContent="فشل التحديث.";
+    }else if(scope==="customers"){
       const customersBox=document.getElementById("opsCustomers");
       const directoryBox=document.getElementById("baranUserDirectoryList");
       if(customersBox)customersBox.textContent="تعذر تحميل دليل العملاء: "+error.message;
