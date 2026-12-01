@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5987,7 +5987,7 @@ async function callAdminApi(method="GET",payload=null,scope=null){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers")endpoint+="?scope="+encodeURIComponent(scope);
     const period=scope?null:document.getElementById("financeReportPeriod");
     if(period){
       if(!period.value){
@@ -7089,9 +7089,16 @@ async function loadAdminPanel(scope="all"){
   const container=document.getElementById("adminRequests");
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
-  container.textContent="جاري تحميل طلبات شحن الزبائن...";
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(ownerContainer)ownerContainer.textContent="جاري تحميل طلبات شحن المالك...";
+  if(scope==="customers"){
+    const customersBox=document.getElementById("opsCustomers");
+    const directoryBox=document.getElementById("baranUserDirectoryList");
+    if(customersBox)customersBox.textContent="جاري تحميل دليل العملاء...";
+    if(directoryBox)directoryBox.textContent="جاري تحميل دليل المستخدمين...";
+  }else{
+    container.textContent="جاري تحميل طلبات شحن الزبائن...";
+    if(ownerContainer)ownerContainer.textContent="جاري تحميل طلبات شحن المالك...";
+  }
   message.textContent="";
   try{
     if(scope==="overview"){
@@ -7113,6 +7120,11 @@ async function loadAdminPanel(scope="all"){
         });
       }
       return stats;
+    }
+    if(scope==="customers"){
+      const result=await callAdminApi("GET",null,"customers");
+      renderBaranCustomerDirectory(result.customers||[]);
+      return result;
     }
     if(scope==="deposits"){
       const result=await callAdminApi("GET",null,"deposits");
@@ -7151,8 +7163,15 @@ async function loadAdminPanel(scope="all"){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    container.textContent="تعذر تحميل لوحة الإدارة: "+error.message;
-    if(scope==="all")document.getElementById("financeSummary").textContent="تعذر تحميل الحسابات المالية.";
+    if(scope==="customers"){
+      const customersBox=document.getElementById("opsCustomers");
+      const directoryBox=document.getElementById("baranUserDirectoryList");
+      if(customersBox)customersBox.textContent="تعذر تحميل دليل العملاء: "+error.message;
+      if(directoryBox)directoryBox.textContent="تعذر تحميل دليل المستخدمين: "+error.message;
+    }else{
+      container.textContent="تعذر تحميل لوحة الإدارة: "+error.message;
+      if(scope==="all")document.getElementById("financeSummary").textContent="تعذر تحميل الحسابات المالية.";
+    }
   }
 }
 
