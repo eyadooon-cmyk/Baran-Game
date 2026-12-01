@@ -671,6 +671,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
+      const catalogSection = String(body?.catalog_section ?? "all").trim().toLowerCase();
+      const allowedCatalogSections = new Set(["all", "pubg", "freefire", "jawaker", "apps", "wallets"]);
+      if (!allowedCatalogSections.has(catalogSection)) {
+        return json({ success: false, error: "قسم الكتالوج المطلوب غير معروف." }, 400);
+      }
       // Games (variable quantity), apps, and wallets read the live reseller catalog.
       // Saved page audits are only fallbacks for fields absent from the live API.
       let liveResponse: { http_status: number; payload: any };
@@ -1011,15 +1016,27 @@ Deno.serve(async (req: Request) => {
           market_rate_new: marketRate / 100, available: true,
         });
       }
+      // Return only the requested storefront section. The legacy "all" response
+      // remains available for existing internal callers during the migration.
+      const scopedProducts = catalogSection === "all" || catalogSection === "jawaker"
+        ? result.filter((item: any) => catalogSection === "all" || String(item.product_id) === "865")
+        : [];
+      const scopedApps = catalogSection === "all" || catalogSection === "apps" ? appProducts : [];
+      const scopedWallets = catalogSection === "all" || catalogSection === "wallets" ? walletProducts : [];
+      const scopedFixed = catalogSection === "all" ? fixedProducts
+        : catalogSection === "pubg" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("PUBG_"))
+        : catalogSection === "freefire" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("FREEFIRE_"))
+        : catalogSection === "jawaker" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("JAWAKER_"))
+        : [];
       return json({
         success: true,
-        products: result,
-        app_products: appProducts,
-        wallet_products: walletProducts,
-        fixed_products: fixedProducts,
+        products: scopedProducts,
+        app_products: scopedApps,
+        wallet_products: scopedWallets,
+        fixed_products: scopedFixed,
         fetched_at: new Date().toISOString(),
         mode: "live_read_only_unified_catalog",
-        scope: "games_apps_wallets",
+        scope: catalogSection,
         can_purchase: false,
         can_create_order: false,
         charged: false,
@@ -1027,9 +1044,9 @@ Deno.serve(async (req: Request) => {
         excluded_unavailable_count: excludedUnavailable,
         excluded_missing_limits_count: excludedMissingLimits,
         excluded_app_products_count: excludedAppProducts,
-        included_app_products_count: appProducts.length,
-        included_fixed_package_count: result.filter((item: any) => item.product_type === "package").length,
-        price_review_required_count: result.filter((item: any) => item.price_review_required).length,
+        included_app_products_count: scopedApps.length,
+        included_fixed_package_count: scopedFixed.length,
+        price_review_required_count: scopedProducts.filter((item: any) => item.price_review_required).length,
       });
     }
 
