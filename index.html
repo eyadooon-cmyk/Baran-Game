@@ -4546,7 +4546,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel();
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5980,11 +5980,12 @@ async function callFxRatesApi(payload=null){
 }
 window.callFxRatesApi=callFxRatesApi;
 
-async function callAdminApi(method="GET",payload=null){
+async function callAdminApi(method="GET",payload=null,scope=null){
   const {data:{session},error:sessionError}=await sb.auth.getSession();
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
+    if(scope==="overview")endpoint+="?scope=overview";
     const period=document.getElementById("financeReportPeriod");
     if(period){
       if(!period.value){
@@ -7082,13 +7083,7 @@ function renderBaranAdminOrders(orders){
   }).join("");
 }
 
-async function loadAdminPanel(){
-  if(!baranAdminNotificationPoll){
-    baranAdminNotificationPoll=setInterval(()=>{
-      const adminSection=document.getElementById("admin");
-      if(currentUser&&adminSection&&!adminSection.classList.contains("hidden"))loadAdminPanel();
-    },45000);
-  }
+async function loadAdminPanel(scope="all"){
   const container=document.getElementById("adminRequests");
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
@@ -7097,6 +7092,26 @@ async function loadAdminPanel(){
   if(ownerContainer)ownerContainer.textContent="جاري تحميل طلبات شحن المالك...";
   message.textContent="";
   try{
+    if(scope==="overview"){
+      const stats=await callAdminApi("GET",null,"overview");
+      const statsBox=document.getElementById("opsStats");
+      if(statsBox){
+        statsBox.replaceChildren();
+        const cards=[
+          ["العملاء",stats.stats?.users??0],
+          ["الطلبات",stats.stats?.orders??0],
+          ["المنتجات",stats.stats?.products??0],
+          ["الطلبات المعلقة",stats.stats?.pending_orders??0]
+        ];
+        cards.forEach(([label,value])=>{
+          const card=document.createElement("article");card.className="ops-card";
+          const title=document.createElement("span");title.className="ops-label";title.textContent=label;
+          const amount=document.createElement("strong");amount.className="ops-value";amount.textContent=Number(value).toLocaleString("ar");
+          card.append(title,amount);statsBox.appendChild(card);
+        });
+      }
+      return stats;
+    }
     const result=await callAdminApi("GET");
     renderBaranAdminOrders(result.orders||[]);
     renderShamCashAutoControl(result.shamcash_control||null);
