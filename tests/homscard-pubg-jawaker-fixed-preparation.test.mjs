@@ -49,3 +49,21 @@ test("the migration keeps atomic wallet/order processing and supplier hard gates
   assert.match(migration, /revoke all on function public\.baran_create_homscard_fixed_order[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function public\.baran_create_homscard_fixed_order[\s\S]*to service_role/i);
 });
+
+test("Jawaker variable SKU 865 remains independently gated and audit-bound", () => {
+  const start = migration.indexOf("create or replace function public.baran_create_homscard_variable_order");
+  const end = migration.indexOf("revoke all on function public.baran_create_homscard_variable_order", start);
+  const variable = migration.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(variable, /p_product_id <> '865'/);
+  assert.match(variable, /baran_purchase_control_allows\('jawaker','homscard',p_product_id\)/);
+  assert.match(variable, /v_category like 'جواكر%'/);
+  assert.match(variable, /page_status='success'/);
+  assert.match(variable, /now\(\)-interval '24 hours'/);
+  assert.match(variable, /v_params->>0,'') !~\* 'player\\s\*id'/);
+  assert.match(variable, /market_exchange_rate\*\(1\+ss\.fx_buffer_percent\/100\)\/100/);
+  assert.match(variable, /coalesce\(p\.markup_percent,ss\.product_markup_percent\)/);
+  assert.match(variable, /v_prepare->>'supplier_id'/);
+  assert.match(variable, /v_attempt_id is null or v_supplier_uuid is null/);
+  assert.match(migration, /\('product','865',false/);
+});
