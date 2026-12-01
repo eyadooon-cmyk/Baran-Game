@@ -554,6 +554,13 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote") {
       const isQuote = body.action === "homscard_fixed_quote";
       const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
+      const requestedGame = productCode.startsWith("PUBG_") ? "pubg" :
+        productCode.startsWith("JAWAKER_") ? "jawaker" :
+        productCode.startsWith("FREEFIRE_") ? "freefire" : null;
+      if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED && requestedGame && requestedGame !== "freefire") {
+        return json({success:false,code:"HOMSCARD_READ_ONLY",can_create_order:false,can_purchase:false,
+          charged:false,order_created:false,error:"شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل."},409);
+      }
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
       if (isQuote && (!/^[A-Z0-9_]{3,80}$/.test(productCode) || !/^[0-9]{5,24}$/.test(requestPlayerId)))
         return json({success:false,error:"اختر منتجاً ثابتاً وأدخل Player ID صالحاً."},400);
