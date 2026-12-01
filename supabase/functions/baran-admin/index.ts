@@ -173,22 +173,40 @@ Deno.serve(async (req: Request) => {
       // Batch per customer IDs so unrelated/system rows are not scanned into the response.
       for (let offset = 0; offset < customerIds.length; offset += 200) {
         const ids = customerIds.slice(offset, offset + 200);
-        const [wallets, subscriptions, controls, notes, vipTags, loyalty, presence] = await Promise.all([
+        const [wallets, controls, notes, vipTags, loyalty] = await Promise.all([
           admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", ids),
-          admin.from("baran_push_subscriptions").select("user_id").in("user_id", ids),
           admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", ids),
           admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", ids),
           admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", ids),
           admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", ids),
-          admin.from("customer_presence").select("user_id,last_seen_at").in("user_id", ids).order("last_seen_at", { ascending: false }),
         ]);
-        const queryError = wallets.error || subscriptions.error || controls.error || notes.error || vipTags.error || loyalty.error || presence.error;
+        const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
         if (queryError) {
           console.error("baran-admin: scoped customer batch failed", queryError.message);
           return respond({ error: "تعذر تحميل تفاصيل دليل العملاء." }, 500);
         }
         for (const row of wallets.data ?? []) customerWalletByUser.set(row.user_id, row);
-        for (const row of subscriptions.data ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
+        for (let from = 0; ; from += pageSize) {
+          const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
+            .select("user_id").in("user_id", ids).range(from, from + pageSize - 1);
+          if (subscriptionError) {
+            console.error("baran-admin: scoped customer subscriptions failed", subscriptionError.message);
+            return respond({ error: "تعذر تحميل حالات اشتراكات الإشعارات." }, 500);
+          }
+          for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
+          if (!subscriptionPage || subscriptionPage.length < pageSize) break;
+        }
+        for (let from = 0; ; from += pageSize) {
+          const { data: presencePage, error: presenceError } = await admin.from("customer_presence")
+            .select("user_id,last_seen_at").in("user_id", ids)
+            .order("last_seen_at", { ascending: false }).range(from, from + pageSize - 1);
+          if (presenceError) {
+            console.error("baran-admin: scoped customer presence failed", presenceError.message);
+            return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
+          }
+          for (const row of presencePage ?? []) if (!customerLastSeenByUser.has(row.user_id) && row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
+          if (!presencePage || presencePage.length < pageSize) break;
+        }
         for (const row of controls.data ?? []) {
           const activeBan = row.status === "banned" && (!row.banned_until || new Date(row.banned_until).getTime() > Date.now());
           accountControlsByUser.set(row.user_id, activeBan ? row : { ...row, status: "active" });
@@ -196,7 +214,6 @@ Deno.serve(async (req: Request) => {
         for (const row of notes.data ?? []) customerNotesByUser.set(row.user_id, row);
         for (const row of vipTags.data ?? []) customerVipByUser.set(row.user_id, row);
         for (const row of loyalty.data ?? []) loyaltyByUser.set(row.user_id, Number(row.points_balance ?? 0));
-        for (const row of presence.data ?? []) if (!customerLastSeenByUser.has(row.user_id) && row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
         for (let from = 0; ; from += pageSize) {
           const { data: orderPage, error: orderError } = await admin.from("orders")
             .select("user_id,total_price_usd,total_price_syp,created_at")
