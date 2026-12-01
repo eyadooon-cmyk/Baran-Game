@@ -46,7 +46,7 @@ create table public.suppliers (
 );
 create table public.products (
   id uuid primary key default gen_random_uuid(), product_code text unique not null, name text not null,
-  is_active boolean not null default true, catalog_group text,
+  is_active boolean not null default true, catalog_visible boolean not null default false, catalog_group text,
   price_usd numeric not null, price_syp numeric not null default 0,
   markup_percent numeric, category text, description text, updated_at timestamptz default now()
 );
@@ -164,15 +164,16 @@ values ('30000000-0000-0000-0000-000000000001',100,100000);
 insert into public.test_supplier_control(supplier_id,queued)
 values ('10000000-0000-0000-0000-000000000001',true);
 
-insert into public.products(product_code,name,category,description,catalog_group,price_usd,price_syp,markup_percent)
-values ('JAWAKER_TOKENS','Jawaker Tokens','game','Variable Jawaker token test','homscard_variable',0,0,6.0);
-insert into public.supplier_products(supplier_id,product_id,supplier_sku,is_preferred,currency,unit_cost)
-select '10000000-0000-0000-0000-000000000001',id,'865',true,'USD',0.00010593
+insert into public.products(product_code,name,category,description,catalog_group,price_usd,price_syp,markup_percent,is_active,catalog_visible)
+values ('JAWAKER_TOKENS','Jawaker Tokens','game','Variable Jawaker token test',null,0,0,6.0,true,false);
+insert into public.supplier_products(supplier_id,product_id,supplier_sku,is_preferred,currency,unit_cost,input_schema)
+select '10000000-0000-0000-0000-000000000001',id,'865',true,'USD',0.00010593,
+  '[{"name":"Player ID","required":true}]'::jsonb
 from public.products where product_code='JAWAKER_TOKENS';
 
 insert into public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status)
 values ('865','Jawaker Tokens',
-  '{"category":"جواكر","product_type":"quantity","available":true,"price":0.0001,"qty_values":{"min":10000,"max":10000000},"params":["Player ID"]}',
+  '{"category":"جواكر","product_type":"quantity","available":true,"price":0.00010593,"qty_values":{"min":10000,"max":10000000},"params":["Player ID"]}',
   '{"text":"Enter Player ID"}','success');
 
 -- The new game and SKU controls are inserted disabled by default.
@@ -342,8 +343,8 @@ begin
     raise exception 'Jawaker variable retry was not recognized as duplicate';
   end if;
   select balance_usd into v_balance from public.wallets where user_id=v_user;
-  if v_balance <> 97.97 then
-    raise exception 'expected one variable debit of USD 1.06 using the product markup, got wallet balance %',v_balance;
+  if v_balance <> 97.9071 then
+    raise exception 'expected one variable debit of USD 1.1229 using the product markup, got wallet balance %',v_balance;
   end if;
   select count(*) into v_count from public.orders;
   if v_count <> 2 then raise exception 'expected two total orders after fixed and variable checkout'; end if;
@@ -352,12 +353,22 @@ begin
   end if;
   select count(*) into v_count from public.wallet_transactions;
   if v_count <> 2 then raise exception 'expected exactly two ledger rows after fixed and variable checkout'; end if;
-  if (select price_syp from public.products where product_code='JAWAKER_TOKENS') <> 0.010812 then
-    raise exception 'Jawaker variable product price did not use the commercial SYP-per-new-lira scale';
-  end if;
-  if (select price_usd from public.products where product_code='JAWAKER_TOKENS') <> 0.000106
+  if (select price_usd from public.products where product_code='JAWAKER_TOKENS') <> 0
+     or (select price_syp from public.products where product_code='JAWAKER_TOKENS') <> 0
+     or (select catalog_visible from public.products where product_code='JAWAKER_TOKENS') is distinct from false
+     or (select catalog_group from public.products where product_code='JAWAKER_TOKENS') is not null
      or (select markup_percent from public.products where product_code='JAWAKER_TOKENS') <> 6.0 then
-    raise exception 'Jawaker variable order did not preserve the mapped per-product markup';
+    raise exception 'Jawaker variable checkout modified catalog pricing or visibility';
+  end if;
+  if (select unit_price_usd from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.0001
+     or (select total_price_usd from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 1.1229
+     or (select unit_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.01
+     or (select total_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 114.54 then
+    raise exception 'Jawaker variable order did not persist its calculated price snapshot';
+  end if;
+  if (select unit_cost from public.supplier_products where supplier_sku='865') <> 0.00010593
+     or (select input_schema from public.supplier_products where supplier_sku='865') <> '[{"name":"Player ID","required":true}]'::jsonb then
+    raise exception 'Jawaker variable checkout modified the supplier mapping';
   end if;
 end;
 $$;
