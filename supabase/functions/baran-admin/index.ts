@@ -83,6 +83,66 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "orders") {
+      const { data: orders, error: ordersError } = await admin
+        .from("orders")
+        .select("id,user_id,product_code,player_id,quantity,status,created_at,exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (ordersError) {
+        console.error("baran-admin: scoped orders query failed", ordersError.message);
+        return respond({ error: "تعذر تحميل الطلبات." }, 500);
+      }
+
+      const rows = orders ?? [];
+      if (rows.length === 0) return respond({ orders: [] });
+
+      const orderIds = rows.map((item) => item.id);
+      const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
+      const [
+        { data: fulfillmentRows, error: fulfillmentError },
+        { data: profiles, error: profilesError },
+      ] = await Promise.all([
+        admin.from("order_fulfillment")
+          .select("order_id,supplier_reference,supplier_status")
+          .in("order_id", orderIds),
+        admin.from("profiles")
+          .select("id,full_name,phone")
+          .in("id", userIds),
+      ]);
+
+      if (fulfillmentError || profilesError) {
+        console.error("baran-admin: scoped order enrichment failed",
+          fulfillmentError?.message || profilesError?.message);
+        return respond({ error: "تعذر تحميل تفاصيل الطلبات." }, 500);
+      }
+
+      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item]));
+      const emailByUser = new Map<string, string | null>();
+      await Promise.all(userIds.map(async (userId) => {
+        const { data, error: userLookupError } = await admin.auth.admin.getUserById(userId);
+        if (userLookupError) {
+          console.error("baran-admin: scoped order customer lookup failed", userLookupError.message);
+        }
+        emailByUser.set(userId, data?.user?.email ?? null);
+      }));
+
+      const enriched = rows.map((item) => {
+        const profile = profileByUser.get(item.user_id);
+        return {
+          ...item,
+          customer_email: emailByUser.get(item.user_id) ?? null,
+          customer_name: profile?.full_name ?? null,
+          customer_phone: profile?.phone ?? null,
+          fulfillment: fulfillmentByOrder.get(item.id) ?? null,
+        };
+      });
+
+      return respond({ orders: enriched });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
       const [
         { count: userCount, error: userCountError },
