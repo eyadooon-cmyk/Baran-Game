@@ -445,7 +445,8 @@ begin
          v_catalog_visible,v_mapping_cost,v_mapping_input
     from public.supplier_products sp
     join public.products p on p.id=sp.product_id
-   where sp.supplier_id=v_supplier_id and sp.supplier_sku=p_product_id and sp.is_preferred=true
+   where sp.supplier_id=v_supplier_id and sp.supplier_sku=p_product_id
+     and sp.is_preferred=true and sp.currency='USD' and sp.unit_cost>0
    order by (p.product_code='JAWAKER_TOKENS') desc,p.updated_at desc limit 1;
   if not found or v_product_code <> 'JAWAKER_TOKENS'
      or v_product_active is not true or v_catalog_visible is distinct from false then
