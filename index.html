@@ -3917,7 +3917,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </section>
         <section class="finance-section">
           <div class="finance-section-heading"><div><span class="finance-kicker">PRODUCT PERFORMANCE</span><h3 id="financeReportHeading">تقرير أرباح المنتجات</h3><p class="small">قارن المبيعات وتكلفة المورد والربح الإجمالي لكل منتج خلال الشهر المحدد.</p></div><span class="finance-section-icon">📈</span></div>
-          <div class="finance-filter-row"><label for="financeReportPeriod">فترة التقرير</label><input id="financeReportPeriod" type="month" aria-label="اختر شهر وسنة التقرير" onchange="loadAdminPanel()"><button class="secondary" type="button" onclick="loadAdminPanel()">تحديث التقرير</button></div>
+          <div class="finance-filter-row"><label for="financeReportPeriod">فترة التقرير</label><input id="financeReportPeriod" type="month" aria-label="اختر شهر وسنة التقرير" onchange="loadAdminPanel('finance')"><button class="secondary" type="button" onclick="loadAdminPanel('finance')">تحديث التقرير</button></div>
           <div id="financeProductReport" class="ops-list finance-report-list">جاري تحميل تقرير المنتجات...</div>
         </section>
         <section class="finance-section finance-entry-section">
@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5987,8 +5987,8 @@ async function callAdminApi(method="GET",payload=null,scope=null){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders")endpoint+="?scope="+encodeURIComponent(scope);
-    const period=scope?null:document.getElementById("financeReportPeriod");
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance")endpoint+="?scope="+encodeURIComponent(scope);
+    const period=(!scope||scope==="finance")?document.getElementById("financeReportPeriod"):null;
     if(period){
       if(!period.value){
         const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Damascus",year:"numeric",month:"2-digit"}).formatToParts(new Date());
@@ -7090,7 +7090,16 @@ async function loadAdminPanel(scope="all"){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="orders"){
+  if(scope==="finance"){
+    const financeSummary=document.getElementById("financeSummary");
+    const financeReport=document.getElementById("financeProductReport");
+    const treasurySummary=document.getElementById("treasurySummary");
+    const treasuryEntries=document.getElementById("treasuryEntries");
+    if(financeSummary)financeSummary.textContent="جاري تحميل الحسابات المالية...";
+    if(financeReport)financeReport.textContent="جاري تحميل تقرير المنتجات...";
+    if(treasurySummary)treasurySummary.textContent="جاري تحميل الخزينة...";
+    if(treasuryEntries)treasuryEntries.textContent="جاري تحميل سجل الخزينة...";
+  }else if(scope==="orders"){
     const ordersBox=document.getElementById("opsOrders");
     const ordersSummary=document.getElementById("opsOrdersSummary");
     if(ordersBox)ordersBox.textContent="جاري تحميل الطلبات...";
@@ -7140,6 +7149,13 @@ async function loadAdminPanel(scope="all"){
       if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
       return result;
     }
+    if(scope==="finance"){
+      const result=await callAdminApi("GET",null,"finance");
+      renderFinance(result.finance||{});
+      if(typeof window.renderFinancePricingPolicy==="function")window.renderFinancePricingPolicy(result);
+      if(typeof window.renderTreasury==="function")window.renderTreasury(result.treasury||{});
+      return result;
+    }
     if(scope==="orders"){
       const result=await callAdminApi("GET",null,"orders");
       renderBaranAdminOrders(result.orders||[]);
@@ -7173,7 +7189,16 @@ async function loadAdminPanel(scope="all"){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="orders"){
+    if(scope==="finance"){
+      const financeSummary=document.getElementById("financeSummary");
+      const financeReport=document.getElementById("financeProductReport");
+      const treasurySummary=document.getElementById("treasurySummary");
+      const treasuryEntries=document.getElementById("treasuryEntries");
+      if(financeSummary)financeSummary.textContent="تعذر تحميل الحسابات المالية: "+error.message;
+      if(financeReport)financeReport.textContent="تعذر تحميل تقرير المنتجات.";
+      if(treasurySummary)treasurySummary.textContent="تعذر تحميل الخزينة.";
+      if(treasuryEntries)treasuryEntries.textContent="تعذر تحميل سجل الخزينة.";
+    }else if(scope==="orders"){
       const ordersBox=document.getElementById("opsOrders");
       const ordersSummary=document.getElementById("opsOrdersSummary");
       if(ordersBox)ordersBox.textContent="تعذر تحميل الطلبات: "+error.message;
@@ -7345,7 +7370,7 @@ async function submitFinanceEntry(){
       const el=document.getElementById(id);if(el)el.value="";
     });
     document.getElementById("financeQuantity").value="1";
-    await loadAdminPanel();
+    await loadAdminPanel("finance");
     message.textContent="تم حفظ الحركة وتحديث الحسابات.";
   }catch(error){
     message.textContent="تعذر حفظ الحركة: "+error.message;
