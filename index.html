@@ -7150,18 +7150,16 @@ async function loadAdminPanel(scope="all"){
       return result;
     }
     if(scope==="customer-experience"){
-      const [customerResult,orderResult,supportResult,loyaltyResult,experienceResult]=await Promise.all([
+      const [customerResult,orderResult,experienceResult]=await Promise.all([
         callAdminApi("GET",null,"customers"),
         callAdminApi("GET",null,"orders"),
-        callAdminApi("GET",null,"support"),
-        callAdminApi("GET",null,"loyalty"),
         callAdminApi("GET",null,"customer-experience")
       ]);
       const experienceData={
         customers:customerResult.customers||[],
         orders:orderResult.orders||[],
-        feedback:supportResult.feedback||[],
-        loyalty_customers:loyaltyResult.loyalty_customers||[],
+        feedback:experienceResult.feedback||[],
+        loyalty_customers:experienceResult.loyalty_customers||[],
         customer_security_events:experienceResult.customer_security_events||[]
       };
       window.baranCustomerExperienceData=experienceData;
