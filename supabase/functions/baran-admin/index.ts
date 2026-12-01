@@ -143,6 +143,33 @@ Deno.serve(async (req: Request) => {
       return respond({ orders: enriched });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "support") {
+      const [feedbackResult, queueResult] = await Promise.all([
+        admin.from("customer_feedback")
+          .select("id,user_id,feedback_type,ticket_code,subject,message,rating,order_id,status,priority,assigned_admin_id,admin_reply,admin_read_at,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(100),
+        admin.from("baran_auto_support_queue")
+          .select("id,feedback_id,ticket_code,state,reason,generated_reply,attempts,last_error,created_at,updated_at,processed_at")
+          .order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (feedbackResult.error || queueResult.error) {
+        console.error("baran-admin: scoped support load failed", feedbackResult.error?.message || queueResult.error?.message);
+        return respond({ error: "تعذر تحميل صندوق رسائل الدعم." }, 500);
+      }
+      const feedbackRows = feedbackResult.data ?? [];
+      const userIds = [...new Set(feedbackRows.map((item) => item.user_id).filter(Boolean))];
+      const emailByUser = new Map<string, string | null>();
+      for (let offset = 0; offset < userIds.length; offset += 10) {
+        const batch = userIds.slice(offset, offset + 10);
+        await Promise.all(batch.map(async (userId) => {
+          const { data, error: lookupError } = await admin.auth.admin.getUserById(userId);
+          if (lookupError) console.error("baran-admin: scoped support email lookup failed", lookupError.message);
+          emailByUser.set(userId, data?.user?.email ?? null);
+        }));
+      }
+      const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
+      return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "finance") {
       const reportParams = new URL(req.url).searchParams;
       const damascusParts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Damascus", year: "numeric", month: "numeric" }).formatToParts(new Date());
