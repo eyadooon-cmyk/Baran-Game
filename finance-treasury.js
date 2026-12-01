@@ -44,7 +44,7 @@
       await callAdminApi("POST",{action:"treasury_add",treasury_entry_type:type,title,amount,currency,reference,notes});
       $("treasuryTitle").value="";$("treasuryAmount").value="";$("treasuryReference").value="";$("treasuryNotes").value="";
       status.textContent="تم تسجيل الحركة. جاري تحديث الخزينة...";
-      await loadAdminPanel();
+      await loadAdminPanel("finance");
       status.textContent="تم حفظ الحركة وتحديث رصيد الخزينة.";
     }catch(error){status.textContent="تعذر الحفظ: "+(error?.message||"خطأ غير معروف");}
     finally{button.disabled=false;}

@@ -87,7 +87,7 @@
         const latestData = await window.callFxRatesApi();
         renderFxMonitor(latestData, result.status === "rate_decrease_pending" ? "السوق انخفض؛ لم نخفض سعر المتجر. التخفيض يحتاج قرار المدير." : (result.status === "success" ? "تمت مطابقة المصدرين وتحديث سعر السوق عند الارتفاع فقط." : (result.message || "لم نعتمد سعراً جديداً.")));
         if (result.status === "success" || result.status === "rate_decrease_pending") {
-          if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel();
+          if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel("finance");
         }
       } catch (error) {
         status.textContent = "تعذر الفحص: " + (error?.message || "خطأ غير معروف");
@@ -233,7 +233,7 @@
         });
         if (!result?.pricing_policy) throw new Error("لم يؤكد الخادم حفظ سياسة التسعير.");
         status.textContent = "تم حفظ سياسة التسعير. لم يتم تغيير أسعار المنتجات.";
-        if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel();
+        if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel("finance");
       } catch (error) {
         status.textContent = "تعذر الحفظ: " + (error?.message || "خطأ غير معروف");
       } finally {
