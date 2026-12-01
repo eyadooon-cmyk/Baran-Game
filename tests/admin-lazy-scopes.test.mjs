@@ -150,3 +150,25 @@ test("scoped storefront catalog responses remain read-only", async () => {
     assert.ok(response.includes(field), "missing read-only flag: " + field);
   }
 });
+
+
+test("concurrent HomsCard sections render from isolated scoped data without shared catalog arrays", async () => {
+  const storefront = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+  const renderStart = storefront.indexOf("function renderCatalog(host,category,scopedData)");
+  const applyStart = storefront.indexOf("function applyCatalogSectionData(scope,data)", renderStart);
+  const refreshStart = storefront.indexOf("async function refreshCatalog(category)", applyStart);
+  const loadStart = storefront.indexOf("async function loadCatalog(host,category)", refreshStart);
+  assert.ok(renderStart >= 0 && applyStart > renderStart && refreshStart > applyStart && loadStart > refreshStart);
+  const render = storefront.slice(renderStart, applyStart);
+  const apply = storefront.slice(applyStart, refreshStart);
+  const refresh = storefront.slice(refreshStart, loadStart);
+  assert.match(render, /const catalog=scopedData\|\|catalogDataByScope\.get/);
+  assert.match(render, /catalog\.fixedGameProducts/);
+  assert.match(render, /catalog\.appProducts/);
+  assert.match(render, /catalog\.products/);
+  assert.match(apply, /catalogDataByScope\.set\(scope,scopedData\)/);
+  assert.match(apply, /return scopedData/);
+  assert.match(refresh, /JSON\.stringify\(\{savedAt,\.\.\.scopedData\}\)/);
+  assert.doesNotMatch(storefront, /let products=\[\],appProducts=\[\],fixedGameProducts=\[\]/);
+  assert.doesNotMatch(storefront, /products=scopedData\.products/);
+});
