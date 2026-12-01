@@ -3,11 +3,19 @@ const feedbackStatusLabels={pending:"جديد / قيد المراجعة",in_prog
 
 let baranNotificationPoll=null;
 let baranNotificationsLoading=false;
+let baranCommunityLoadPromise=null;
+let baranCommunityLoadedAt=0;
 
-async function loadCommunity(){
+async function loadCommunity(force=false){
   if(!currentUser)return;
-  await Promise.all([loadCompletedOrders(),loadMyFeedback(),loadPublicReviews(),loadMyNotifications()]);
-  startBaranNotificationPolling();
+  if(baranCommunityLoadPromise)return baranCommunityLoadPromise;
+  if(!force&&Date.now()-baranCommunityLoadedAt<60000)return;
+  baranCommunityLoadPromise=(async()=>{
+    await Promise.all([loadCompletedOrders(),loadMyFeedback(),loadPublicReviews(),loadMyNotifications()]);
+    baranCommunityLoadedAt=Date.now();
+    startBaranNotificationPolling();
+  })().finally(()=>{baranCommunityLoadPromise=null;});
+  return baranCommunityLoadPromise;
 }
 
 function startBaranNotificationPolling(){
