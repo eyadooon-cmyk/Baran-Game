@@ -25,7 +25,7 @@ on:
       - "baran-homscard-player-name-check.js"
       - "tests/homscard-player-name-check.test.mjs"
       - "tests/homscard-catalog-backend-load.test.mjs"
-      - "tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs"
+      - "tests/admin-deferred-scripts.test.mjs"
       - "tests/admin-secondary-deferred-scripts.test.mjs"
       - "baran-homscard-instant-apps-20261127-v3.js"
       - "homscard-analysis.js"
@@ -90,7 +90,7 @@ jobs:
       - name: Run HomsCard safety and analysis tests
         run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs
       - name: Run fixed and variable checkout contract tests
-        run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs
+        run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests
         run: node --test tests/baran-wallet-flow.test.mjs
       - name: Run isolated fixed-order transaction simulation
