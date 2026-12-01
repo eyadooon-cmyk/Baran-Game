@@ -2,6 +2,7 @@ const feedbackTypeLabels={review:"تقييم عميل",suggestion:"اقتراح 
 const feedbackStatusLabels={pending:"جديد / قيد المراجعة",in_progress:"قيد المعالجة",approved:"تم اعتماد التقييم",rejected:"مرفوض",completed:"تم الحل / الإغلاق"};
 
 let baranNotificationPoll=null;
+let baranNotificationsLoading=false;
 
 async function loadCommunity(){
   if(!currentUser)return;
@@ -12,8 +13,10 @@ async function loadCommunity(){
 function startBaranNotificationPolling(){
   if(baranNotificationPoll)clearInterval(baranNotificationPoll);
   baranNotificationPoll=setInterval(()=>{
-    if(currentUser)loadMyNotifications();
-  },45000);
+    if(document.visibilityState==="visible"&&currentUser&&!baranNotificationsLoading){
+      void loadMyNotifications();
+    }
+  },90000);
 }
 
 function stopBaranNotificationPolling(){
@@ -30,13 +33,17 @@ function openCustomerNotifications(){
 }
 
 async function loadMyNotifications(){
+  if(baranNotificationsLoading)return;
   const box=document.getElementById("myNotifications");
   if(!box)return;
   if(!currentUser){
     box.textContent="سجّل الدخول لعرض إشعاراتك.";
     return;
   }
+  baranNotificationsLoading=true;
   box.textContent="جاري تحميل إشعاراتك...";
+  let notificationTimeoutId=null;
+  const notificationAbortController=new AbortController();
   const retry=document.createElement("button");
   retry.type="button";
   retry.className="notification-read-action";
@@ -46,9 +53,16 @@ async function loadMyNotifications(){
     const query=sb.from("baran_notifications")
       .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
       .eq("recipient_id",currentUser.id).eq("audience","customer")
-      .order("created_at",{ascending:false}).limit(30);
-    const timeout=new Promise((_,reject)=>window.setTimeout(()=>reject(new Error("انتهت مهلة الاتصال")),12000));
+      .order("created_at",{ascending:false}).limit(30)
+      .abortSignal(notificationAbortController.signal);
+    const timeout=new Promise((_,reject)=>{
+      notificationTimeoutId=window.setTimeout(()=>{
+        notificationAbortController.abort();
+        reject(new Error("انتهت مهلة الاتصال"));
+      },12000);
+    });
     const {data,error}=await Promise.race([query,timeout]);
+    if(notificationTimeoutId!==null)window.clearTimeout(notificationTimeoutId);
     if(error)throw error;
     const items=data||[],unread=items.filter(item=>!item.read_at);
     const badge=document.getElementById("notificationCount");
@@ -98,6 +112,9 @@ async function loadMyNotifications(){
       :"تعذر تحميل الإشعارات حالياً. حاول مرة أخرى.";
     retry.onclick=()=>loadMyNotifications();
     box.append(message,retry);
+  }finally{
+    if(notificationTimeoutId!==null)window.clearTimeout(notificationTimeoutId);
+    baranNotificationsLoading=false;
   }
 }
 

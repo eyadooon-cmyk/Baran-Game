@@ -131,11 +131,7 @@ async function loadOpsMonitor(){
     baranMonitorBusy=false;
   }
 }
-if(typeof window!=="undefined"&&!window.__baranServiceMonitorUiTimer){
-  window.__baranServiceMonitorUiTimer=window.setInterval(()=>{
-    if(document.visibilityState==="visible"&&currentUser)void loadOpsMonitor();
-  },60000);
-}
+// لا نبدأ مراقبة الإدارة بمؤقّت عام؛ يتم جلبها عند تحميل لوحة الإدارة فقط.
 
 
 function updateAdminDrawerBadges(stats){
