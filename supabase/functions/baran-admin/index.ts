@@ -83,6 +83,145 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "orders") {
+      const { data: orders, error: ordersError } = await admin
+        .from("orders")
+        .select("id,user_id,product_code,player_id,quantity,status,created_at,exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (ordersError) {
+        console.error("baran-admin: scoped orders query failed", ordersError.message);
+        return respond({ error: "تعذر تحميل الطلبات." }, 500);
+      }
+
+      const rows = orders ?? [];
+      if (rows.length === 0) return respond({ orders: [] });
+
+      const orderIds = rows.map((item) => item.id);
+      const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
+      const [
+        { data: fulfillmentRows, error: fulfillmentError },
+        { data: profiles, error: profilesError },
+      ] = await Promise.all([
+        admin.from("order_fulfillment")
+          .select("order_id,supplier_reference,supplier_status")
+          .in("order_id", orderIds),
+        admin.from("profiles")
+          .select("id,full_name,phone")
+          .in("id", userIds),
+      ]);
+
+      if (fulfillmentError || profilesError) {
+        console.error("baran-admin: scoped order enrichment failed",
+          fulfillmentError?.message || profilesError?.message);
+        return respond({ error: "تعذر تحميل تفاصيل الطلبات." }, 500);
+      }
+
+      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item]));
+      const emailByUser = new Map<string, string | null>();
+      await Promise.all(userIds.map(async (userId) => {
+        const { data, error: userLookupError } = await admin.auth.admin.getUserById(userId);
+        if (userLookupError) {
+          console.error("baran-admin: scoped order customer lookup failed", userLookupError.message);
+        }
+        emailByUser.set(userId, data?.user?.email ?? null);
+      }));
+
+      const enriched = rows.map((item) => {
+        const profile = profileByUser.get(item.user_id);
+        return {
+          ...item,
+          customer_email: emailByUser.get(item.user_id) ?? null,
+          customer_name: profile?.full_name ?? null,
+          customer_phone: profile?.phone ?? null,
+          fulfillment: fulfillmentByOrder.get(item.id) ?? null,
+        };
+      });
+
+      return respond({ orders: enriched });
+    }
+
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "recovery") {
+      const { data: recoveryAudit, error: recoveryAuditError } = await admin.from("account_recovery_audit")
+        .select("id,target_user_id,admin_id,action,target_email,verified_facts,verification_notes,created_at")
+        .order("created_at", { ascending: false }).limit(30);
+      if (recoveryAuditError) {
+        console.error("baran-admin: scoped recovery audit failed", recoveryAuditError.message);
+        return respond({ error: "تعذر تحميل سجل استعادة الحسابات." }, 500);
+      }
+      return respond({ recovery_audit: recoveryAudit ?? [] });
+    }
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "support") {
+      const [feedbackResult, queueResult] = await Promise.all([
+        admin.from("customer_feedback")
+          .select("id,user_id,feedback_type,ticket_code,subject,message,rating,order_id,status,priority,assigned_admin_id,admin_reply,admin_read_at,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(100),
+        admin.from("baran_auto_support_queue")
+          .select("id,feedback_id,ticket_code,state,reason,generated_reply,attempts,last_error,created_at,updated_at,processed_at")
+          .order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (feedbackResult.error || queueResult.error) {
+        console.error("baran-admin: scoped support load failed", feedbackResult.error?.message || queueResult.error?.message);
+        return respond({ error: "تعذر تحميل صندوق رسائل الدعم." }, 500);
+      }
+      const feedbackRows = feedbackResult.data ?? [];
+      const userIds = [...new Set(feedbackRows.map((item) => item.user_id).filter(Boolean))];
+      const emailByUser = new Map<string, string | null>();
+      for (let offset = 0; offset < userIds.length; offset += 10) {
+        const batch = userIds.slice(offset, offset + 10);
+        await Promise.all(batch.map(async (userId) => {
+          const { data, error: lookupError } = await admin.auth.admin.getUserById(userId);
+          if (lookupError) console.error("baran-admin: scoped support email lookup failed", lookupError.message);
+          emailByUser.set(userId, data?.user?.email ?? null);
+        }));
+      }
+      const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
+      return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
+    }
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "finance") {
+      const reportParams = new URL(req.url).searchParams;
+      const damascusParts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Damascus", year: "numeric", month: "numeric" }).formatToParts(new Date());
+      const damascusYear = Number(damascusParts.find((part) => part.type === "year")?.value);
+      const damascusMonth = Number(damascusParts.find((part) => part.type === "month")?.value);
+      const reportMonth = reportParams.has("finance_month") ? Number(reportParams.get("finance_month")) : damascusMonth;
+      const reportYear = reportParams.has("finance_year") ? Number(reportParams.get("finance_year")) : damascusYear;
+      if (!Number.isInteger(reportMonth) || reportMonth < 1 || reportMonth > 12 || !Number.isInteger(reportYear) || reportYear < 2020 || reportYear > 2100) return respond({ error: "فترة التقرير غير صحيحة." }, 400);
+      const [financeResult, treasuryResult, reportResult, settingsResult, suppliersResult] = await Promise.all([
+        admin.rpc("admin_finance_data", { p_admin_id: user.id }),
+        admin.rpc("admin_treasury_data", { p_admin_id: user.id }),
+        admin.rpc("admin_finance_product_report", { p_admin_id: user.id, p_month: reportMonth, p_year: reportYear }),
+        admin.from("store_settings").select("market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
+        admin.from("suppliers").select("id,name,is_active").eq("is_active", true),
+      ]);
+      const financeError = financeResult.error, treasuryError = treasuryResult.error, reportError = reportResult.error, settingsError = settingsResult.error, suppliersError = suppliersResult.error;
+      if (financeError || treasuryError || reportError || settingsError || suppliersError) {
+        console.error("baran-admin: scoped finance load failed", financeError?.message || treasuryError?.message || reportError?.message || settingsError?.message || suppliersError?.message);
+        return respond({ error: "تعذر تحميل بيانات الحسابات المالية." }, 500);
+      }
+      const homsCardSupplierIds = (suppliersResult.data ?? []).filter((supplier) => String(supplier.name || "").trim().toLowerCase() === "homscard").map((supplier) => supplier.id);
+      let supplierProducts: Array<Record<string, unknown>> = [];
+      let products: Array<Record<string, unknown>> = [];
+      if (homsCardSupplierIds.length) {
+        const linksResult = await admin.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at").in("supplier_id", homsCardSupplierIds);
+        if (linksResult.error) { console.error("baran-admin: scoped finance supplier links failed", linksResult.error.message); return respond({ error: "تعذر تحميل روابط أسعار المورد." }, 500); }
+        supplierProducts = linksResult.data ?? [];
+        const productIds = [...new Set(supplierProducts.map((link) => String(link.product_id || "")).filter(Boolean))];
+        if (productIds.length) {
+          const linkedProducts = await admin.from("products").select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at").in("id", productIds);
+          if (linkedProducts.error) { console.error("baran-admin: scoped finance products failed", linkedProducts.error.message); return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500); }
+          products = linkedProducts.data ?? [];
+        }
+      }
+      const settings = settingsResult.data;
+      const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
+      return respond({
+        finance: { ...(financeResult.data ?? {}), product_report: reportResult.data ?? [], product_report_month: reportMonth, product_report_year: reportYear },
+        treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
+        pricing_policy: { market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
+      });
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
       const [
         { count: userCount, error: userCountError },

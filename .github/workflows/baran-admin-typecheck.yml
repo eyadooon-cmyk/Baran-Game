@@ -1,0 +1,31 @@
+name: Baran admin Edge Function type-check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/baran-admin/**"
+      - "index.html"
+      - "finance-pricing.js"
+      - "finance-treasury.js"
+      - "tests/admin-lazy-scopes.test.mjs"
+      - ".github/workflows/baran-admin-typecheck.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check baran-admin Edge Function
+        run: deno check supabase/functions/baran-admin/index.ts
+      - name: Run admin lazy-loading regression tests
+        run: node --test tests/admin-lazy-scopes.test.mjs

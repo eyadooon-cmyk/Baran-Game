@@ -2395,7 +2395,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button onclick="showSection('wallet',this)">المحفظة</button>
     <button onclick="showSection('account',this)">حسابي</button>
     <button onclick="showSection('support',this)">آراء ودعم</button>
-    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this);loadAdminPanel()">لوحة الإدارة</button>
+    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this);loadAdminPanel('overview')">لوحة الإدارة</button>
     <button id="staffPortalNavButton" class="hidden" onclick="openStaffPortal(this)">بوابة المشرفة</button>
     <button id="staffTasksNavButton" class="hidden" onclick="openStaffTasks(this)">🗂️ مهامي</button>
     <button id="staffAssistantNavButton" class="hidden" onclick="openStaffAssistant(this)">🤖 مساعدتي الذكي</button>
@@ -3340,7 +3340,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <h2>💰 تذاكر الشؤون المالية</h2>
         <p class="small">كل تذاكر الزبائن المتعلقة بالحوالات وشام كاش والإيداع والسحب والمحفظة والأرصدة والاسترداد. هذه التذاكر تحتاج مراجعتك؛ لا يتم تأكيد حوالة أو تعديل رصيد تلقائياً.</p>
         <div id="baranFinancialSupportStats" class="ops-grid"><div class="ops-card">جاري تحميل التذاكر المالية...</div></div>
-        <div class="ops-actions"><button class="secondary" type="button" onclick="loadAdminPanel()">🔄 تحديث التذاكر المالية</button></div>
+        <div class="ops-actions"><button class="secondary" type="button" onclick="loadAdminPanel('support')">🔄 تحديث التذاكر المالية</button></div>
         <div id="baranFinancialSupportQueue" class="ops-list">جاري تحميل التذاكر...</div>
       </section>
 
@@ -3411,7 +3411,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <hr style="border-color:#40334b;margin:24px 0">
       <h2>متابعة الطلبات 📦</h2>
       <p class="small">عرض إداري لطلبات الزبائن وبياناتها وحالتها. تحديث الحالات سيبقى عبر إجراء إداري موثّق.</p>
-      <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadAdminPanel()">↻ تحديث الطلبات</button><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
+      <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadAdminPanel('orders')">↻ تحديث الطلبات</button><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
       <div id="opsOrders" class="ops-list">جاري تحميل الطلبات...</div>
       
       </div>
@@ -3837,14 +3837,14 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           </div>
           <div id="supportAutoView" class="support-view">
             <section id="baranAutoSupportPanel" class="deposit-card support-section" aria-label="متابعة الردود الآلية">
-              <div class="support-section-head"><div><h2>🤖 مركز متابعة المساعد</h2><p class="small">تابع الردود التي أرسلها المساعد، والتذاكر التي تحتاج تدخلك، وأسباب التحويل.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel()">🔄 تحديث</button></div>
+              <div class="support-section-head"><div><h2>🤖 مركز متابعة المساعد</h2><p class="small">تابع الردود التي أرسلها المساعد، والتذاكر التي تحتاج تدخلك، وأسباب التحويل.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel('support')">🔄 تحديث</button></div>
               <div id="baranAutoSupportStats" class="ops-grid"><div class="ops-card">جاري تحميل الإحصائيات...</div></div>
               <div id="baranAutoSupportQueue" class="ops-list">جاري تحميل التذاكر...</div>
             </section>
           </div>
           <div id="supportTicketsView" class="support-view hidden">
             <section class="deposit-card support-section" aria-label="رسائل الزبائن والتذاكر">
-              <div class="support-section-head"><div><h2>💬 صندوق رسائل الزبائن</h2><p class="small">ابحث عن التذكرة، راجع الرسالة، ثم اكتب الرد وحدد الحالة. لا يُرسل الرد قبل الضغط على حفظ.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel()">🔄 تحديث</button></div>
+              <div class="support-section-head"><div><h2>💬 صندوق رسائل الزبائن</h2><p class="small">ابحث عن التذكرة، راجع الرسالة، ثم اكتب الرد وحدد الحالة. لا يُرسل الرد قبل الضغط على حفظ.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel('support')">🔄 تحديث</button></div>
               <div class="support-filters">
                 <div class="ops-form"><label for="adminFeedbackSearch">🔎 البحث في الرسائل</label><input id="adminFeedbackSearch" type="search" maxlength="160" placeholder="رقم التذكرة أو كلمة من الرسالة..." oninput="filterAdminFeedback()"></div>
                 <div class="ops-form">
@@ -3917,7 +3917,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </section>
         <section class="finance-section">
           <div class="finance-section-heading"><div><span class="finance-kicker">PRODUCT PERFORMANCE</span><h3 id="financeReportHeading">تقرير أرباح المنتجات</h3><p class="small">قارن المبيعات وتكلفة المورد والربح الإجمالي لكل منتج خلال الشهر المحدد.</p></div><span class="finance-section-icon">📈</span></div>
-          <div class="finance-filter-row"><label for="financeReportPeriod">فترة التقرير</label><input id="financeReportPeriod" type="month" aria-label="اختر شهر وسنة التقرير" onchange="loadAdminPanel()"><button class="secondary" type="button" onclick="loadAdminPanel()">تحديث التقرير</button></div>
+          <div class="finance-filter-row"><label for="financeReportPeriod">فترة التقرير</label><input id="financeReportPeriod" type="month" aria-label="اختر شهر وسنة التقرير" onchange="loadAdminPanel('finance')"><button class="secondary" type="button" onclick="loadAdminPanel('finance')">تحديث التقرير</button></div>
           <div id="financeProductReport" class="ops-list finance-report-list">جاري تحميل تقرير المنتجات...</div>
         </section>
         <section class="finance-section finance-entry-section">
@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5032,7 +5032,7 @@ function closeSideMenu(){
 function navigateDrawer(id){
   closeSideMenu();
   showSection(id,null);
-  if(id==="admin")loadAdminPanel();
+  if(id==="admin")loadAdminPanel("overview");
 }
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeSideMenu()});
 
@@ -5533,7 +5533,7 @@ async function submitOwnerUsdSaleRequest(){
     input.value="";
     message.textContent="تم إرسال طلب شحن الدولار للزبون للمراجعة. لم يُخصم أو يُضف أي رصيد بعد.";
     clearOwnerUsdSaleRecipient();
-    await loadAdminPanel();
+    await loadAdminPanel("deposits");
   }catch(error){
     if(uploadedPath){try{await sb.storage.from("shamcash-receipts").remove([uploadedPath]);}catch(cleanupError){}}
     message.textContent=error.message||"تعذر إرسال الطلب.";
@@ -5987,14 +5987,14 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support"||scope==="recovery")endpoint+="?scope="+encodeURIComponent(scope);
     if(scope==="customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
       if(options.search)params.set("search",String(options.search).slice(0,120));
       endpoint+="&"+params.toString();
     }
-    const period=scope?null:document.getElementById("financeReportPeriod");
+    const period=(!scope||scope==="finance")?document.getElementById("financeReportPeriod"):null;
     if(period){
       if(!period.value){
         const parts=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Damascus",year:"numeric",month:"2-digit"}).formatToParts(new Date());
@@ -6397,7 +6397,7 @@ async function sendRecoveryReset(){
       verified_facts:facts,verification_notes:notes
     });
     message.textContent=result.message||"تم إرسال رابط الاستعادة.";
-    await loadAdminPanel();
+    await loadAdminPanel("recovery");
   }catch(error){message.textContent="تعذر إرسال الرابط: "+error.message;}
   finally{button.disabled=false;}
 }
@@ -6548,7 +6548,7 @@ async function deleteAdminSupportTicket(id,button){
   button.disabled=true;button.textContent="جاري الحذف...";
   try{
     await callAdminApi("POST",{action:"support_ticket_delete",feedback_id:id});
-    await loadAdminPanel();
+    await loadAdminPanel("support");
   }catch(error){
     button.disabled=false;button.textContent="🗑️ حذف التذكرة والرد الآلي";
     window.alert("تعذر الحذف: "+error.message);
@@ -6563,7 +6563,7 @@ async function saveAdminFeedback(id,reply,status,button){
     await callAdminApi("POST",{action:"feedback_update",feedback_id:id,feedback_status:status,admin_reply:reply});
     const message=card?.querySelector(".ops-muted:last-child");
     if(message)message.textContent="✅ تم حفظ الرد والحالة.";
-    await loadAdminPanel();
+    await loadAdminPanel("support");
   }catch(error){
     const message=card?.querySelector(".ops-muted:last-child");
     if(message)message.textContent="تعذر الحفظ: "+error.message;
@@ -7125,7 +7125,31 @@ async function loadAdminPanel(scope="all",customerOptions={}){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="customers"){
+  if(scope==="recovery"){
+    const auditBox=document.getElementById("recoveryAuditList");
+    if(auditBox)auditBox.textContent="جاري تحميل سجل الاستعادة...";
+  }else if(scope==="support"){
+    const feedbackBox=document.getElementById("adminFeedback");
+    const autoQueue=document.getElementById("baranAutoSupportQueue");
+    const financialQueue=document.getElementById("baranFinancialSupportQueue");
+    if(feedbackBox)feedbackBox.textContent="جاري تحميل رسائل الزبائن...";
+    if(autoQueue)autoQueue.textContent="جاري تحميل سجل الردود الآلية...";
+    if(financialQueue)financialQueue.textContent="جاري تحميل التذاكر المالية...";
+  }else if(scope==="finance"){
+    const financeSummary=document.getElementById("financeSummary");
+    const financeReport=document.getElementById("financeProductReport");
+    const treasurySummary=document.getElementById("treasurySummary");
+    const treasuryEntries=document.getElementById("treasuryEntries");
+    if(financeSummary)financeSummary.textContent="جاري تحميل الحسابات المالية...";
+    if(financeReport)financeReport.textContent="جاري تحميل تقرير المنتجات...";
+    if(treasurySummary)treasurySummary.textContent="جاري تحميل الخزينة...";
+    if(treasuryEntries)treasuryEntries.textContent="جاري تحميل سجل الخزينة...";
+  }else if(scope==="orders"){
+    const ordersBox=document.getElementById("opsOrders");
+    const ordersSummary=document.getElementById("opsOrdersSummary");
+    if(ordersBox)ordersBox.textContent="جاري تحميل الطلبات...";
+    if(ordersSummary)ordersSummary.textContent="جاري جلب آخر الطلبات...";
+  }else if(scope==="customers"){
     const customersBox=document.getElementById("opsCustomers");
     const directoryBox=document.getElementById("baranUserDirectoryList");
     if(customersBox)customersBox.textContent="جاري تحميل دليل العملاء...";
@@ -7172,6 +7196,30 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
       return result;
     }
+    if(scope==="recovery"){
+      const result=await callAdminApi("GET",null,"recovery");
+      renderRecoveryAudit(result.recovery_audit||[]);
+      return result;
+    }
+    if(scope==="support"){
+      const result=await callAdminApi("GET",null,"support");
+      if(typeof renderAdminFeedback==="function")renderAdminFeedback(result.feedback||[]);
+      renderBaranAutoSupportQueue(result.auto_support_queue||[],result.feedback||[]);
+      renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
+      return result;
+    }
+    if(scope==="finance"){
+      const result=await callAdminApi("GET",null,"finance");
+      renderFinance(result.finance||{});
+      if(typeof window.renderFinancePricingPolicy==="function")window.renderFinancePricingPolicy(result);
+      if(typeof window.renderTreasury==="function")window.renderTreasury(result.treasury||{});
+      return result;
+    }
+    if(scope==="orders"){
+      const result=await callAdminApi("GET",null,"orders");
+      renderBaranAdminOrders(result.orders||[]);
+      return result;
+    }
     const result=await callAdminApi("GET");
     renderBaranAdminOrders(result.orders||[]);
     renderShamCashAutoControl(result.shamcash_control||null);
@@ -7200,7 +7248,31 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="customers"){
+    if(scope==="recovery"){
+      const auditBox=document.getElementById("recoveryAuditList");
+      if(auditBox)auditBox.textContent="تعذر تحميل سجل الاستعادة: "+error.message;
+    }else if(scope==="support"){
+      const feedbackBox=document.getElementById("adminFeedback");
+      const autoQueue=document.getElementById("baranAutoSupportQueue");
+      const financialQueue=document.getElementById("baranFinancialSupportQueue");
+      if(feedbackBox)feedbackBox.textContent="تعذر تحميل رسائل الزبائن: "+error.message;
+      if(autoQueue)autoQueue.textContent="تعذر تحميل سجل الردود الآلية.";
+      if(financialQueue)financialQueue.textContent="تعذر تحميل التذاكر المالية.";
+    }else if(scope==="finance"){
+      const financeSummary=document.getElementById("financeSummary");
+      const financeReport=document.getElementById("financeProductReport");
+      const treasurySummary=document.getElementById("treasurySummary");
+      const treasuryEntries=document.getElementById("treasuryEntries");
+      if(financeSummary)financeSummary.textContent="تعذر تحميل الحسابات المالية: "+error.message;
+      if(financeReport)financeReport.textContent="تعذر تحميل تقرير المنتجات.";
+      if(treasurySummary)treasurySummary.textContent="تعذر تحميل الخزينة.";
+      if(treasuryEntries)treasuryEntries.textContent="تعذر تحميل سجل الخزينة.";
+    }else if(scope==="orders"){
+      const ordersBox=document.getElementById("opsOrders");
+      const ordersSummary=document.getElementById("opsOrdersSummary");
+      if(ordersBox)ordersBox.textContent="تعذر تحميل الطلبات: "+error.message;
+      if(ordersSummary)ordersSummary.textContent="فشل التحديث.";
+    }else if(scope==="customers"){
       const customersBox=document.getElementById("opsCustomers");
       const directoryBox=document.getElementById("baranUserDirectoryList");
       if(customersBox)customersBox.textContent="تعذر تحميل دليل العملاء: "+error.message;
@@ -7367,7 +7439,7 @@ async function submitFinanceEntry(){
       const el=document.getElementById(id);if(el)el.value="";
     });
     document.getElementById("financeQuantity").value="1";
-    await loadAdminPanel();
+    await loadAdminPanel("finance");
     message.textContent="تم حفظ الحركة وتحديث الحسابات.";
   }catch(error){
     message.textContent="تعذر حفظ الحركة: "+error.message;
@@ -7386,7 +7458,7 @@ async function reviewDeposit(requestId,decision){
     message.textContent=decision==="approved"
       ?"تمت الموافقة وإضافة "+Number(result.amount).toLocaleString("en-US")+" "+result.currency+" مرة واحدة."
       :"تم رفض الطلب.";
-    await loadAdminPanel();
+    await loadAdminPanel("deposits");
   }catch(error){
     message.textContent="لم يكتمل الإجراء: "+error.message;
   }
