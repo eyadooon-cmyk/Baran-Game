@@ -205,7 +205,7 @@
     const detailPrice=el("div","baran-ia-detail-price","");detailPrice.id="baranIaDetailPrice";
     const detailLimits=el("p","baran-ia-detail-limits","");detailLimits.id="baranIaDetailLimits";
     const detailTarget=el("p","baran-ia-detail-target","");detailTarget.id="baranIaDetailTarget";
-    const detailsBuy=el("button","baran-ia-details-buy","شراء الآن");detailsBuy.type="button";detailsBuy.disabled=true;detailsBuy.title="متاح لباقات Free Fire الخمس المعتمدة فقط";detailsBuy.addEventListener("click",()=>{if(isApprovedFixedGame(activeProduct))openCheckout(activeProduct);});
+    const detailsBuy=el("button","baran-ia-details-buy","شراء الآن");detailsBuy.type="button";detailsBuy.disabled=true;detailsBuy.title="مراجعة باقة ثابتة معتمدة";detailsBuy.addEventListener("click",()=>{if(isApprovedFixedGame(activeProduct))openCheckout(activeProduct);});
     details.append(detailImage,detailName,detailDescription,detailPrice,detailLimits,detailTarget,detailsBuy);
     const form=el("div","baran-ia-form");form.id="baranIaForm";form.hidden=true;
     const idLabel=el("label","","بيانات الحساب");idLabel.htmlFor="baranIaPlayer";
@@ -284,7 +284,10 @@
     const modal=ensureModal();$("baranIaTitle").textContent=fixedGame?"تأكيد باقة "+gameLabel:"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
-    $("baranIaNote").textContent=fixedGame?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. بعد اجتياز الفحوصات واعتماد التشغيل فقط سيظهر خيار تأكيد الشراء؛ حالياً الشراء مغلق لببجي وجواكر.":"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
+    const fixedFreeFire=isApprovedFixedFreeFire(product);
+    $("baranIaNote").textContent=fixedGame
+      ?(fixedFreeFire?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. بعد اجتياز الفحوصات ومفاتيح التشغيل سيظهر تأكيد الشراء.":"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. الشراء لببجي وجواكر مغلق حتى اعتماد التشغيل.")
+      :"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
     const targetInput=$("baranIaPlayer"),targetLabel=document.querySelector('label[for="baranIaPlayer"]');
     targetInput.value="";targetInput.required=fixedGame||!!product.requires_target;targetInput.hidden=!(fixedGame||product.requires_target);
     targetInput.placeholder=product.target_label||"أدخل Player ID";targetLabel.hidden=!(fixedGame||product.requires_target);targetLabel.textContent=product.target_label||"Player ID";
