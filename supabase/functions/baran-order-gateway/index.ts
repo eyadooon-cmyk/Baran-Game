@@ -509,7 +509,7 @@ Deno.serve(async (req: Request) => {
       const isQuote = body.action === "homscard_fixed_quote";
       const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      if (isQuote && (!/^[A-Z0-9_]{3,80}$/.test(productCode) || requestPlayerId.length < 2 || requestPlayerId.length > 100))
+      if (isQuote && (!/^[A-Z0-9_]{3,80}$/.test(productCode) || !/^[0-9]{5,24}$/.test(requestPlayerId)))
         return json({success:false,error:"اختر منتجاً ثابتاً وأدخل Player ID صالحاً."},400);
       if (!["USD","SYP"].includes(currency))
         return json({success:false,error:"عملة الدفع غير مدعومة."},400);
@@ -524,6 +524,19 @@ Deno.serve(async (req: Request) => {
       const {data:supplier,error:supplierError}=await admin.from("suppliers")
         .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
       if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
+      if(isQuote){
+        let profileResponse:{http_status:number;payload:any};
+        try{profileResponse=await homscardRequest("/profile.php","GET");}
+        catch{return json({success:false,error:"تعذر تحديث فحص رصيد المورد المباشر. لم نفتح الشراء."},503);}
+        const profile=profileResponse.payload?.data??{},supplierBalance=Number(profile.balance);
+        if(profileResponse.http_status!==200||profileResponse.payload?.status!=="OK"||!Number.isFinite(supplierBalance)||supplierBalance<0)
+          return json({success:false,error:"لم يصل فحص رصيد حديث وموثوق من المورد. لم نفتح الشراء."},503);
+        const [{error:healthError},{error:balanceError}]=await Promise.all([
+          admin.rpc("baran_supplier_record_health_check",{p_supplier_id:supplier.id,p_is_healthy:true,p_http_status:profileResponse.http_status,p_error_message:null}),
+          admin.rpc("baran_supplier_record_balance",{p_supplier_id:supplier.id,p_balance:supplierBalance,p_currency:"USD",p_details:{source:"homscard_fixed_quote_profile",discount:profile.discount??null}}),
+        ]);
+        if(healthError||balanceError){console.error("HOMSCARD_FIXED_QUOTE_SNAPSHOT_FAILED",healthError?.message??balanceError?.message);return json({success:false,error:"تعذر حفظ فحص المورد الحديث؛ أوقفنا الشراء."},503);}
+      }
       let liveResponse: { http_status: number; payload: any };
       try {
         liveResponse = await homscardRequest("/products.php?available=1", "GET");
@@ -838,6 +851,7 @@ Deno.serve(async (req: Request) => {
           markup_percent: productMarkup,
           sort_order: Number(product.sort_order) || 0,
           target_label: publicText(params[0], 80),
+          requires_target: true,
           image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
           available: true,
           price_verified_live: true,
@@ -877,6 +891,7 @@ Deno.serve(async (req: Request) => {
           markup_percent: productMarkup,
           sort_order: jewelAmount || (100000 + Number(sku)),
           target_label: publicText(params[0], 80),
+          requires_target: true,
           image,
           available: true,
           price_verified_live: true,
@@ -1177,7 +1192,7 @@ Deno.serve(async (req: Request) => {
       const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
       if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !["USD","SYP"].includes(currency) ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
-          playerId.length < 2 || playerId.length > 100)
+          !/^[0-9]{5,24}$/.test(playerId))
         return json({success:false,error:"بيانات الطلب الثابت غير صالحة."},400);
       const {data:product,error:productError}=await admin.from("products")
         .select("id,price_usd,markup_percent,is_active,catalog_group")

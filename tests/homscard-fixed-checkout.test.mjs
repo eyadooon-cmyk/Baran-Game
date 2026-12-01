@@ -60,6 +60,11 @@ test("fixed and variable products use separate customer interfaces", () => {
   assert.match(variableUi, /baranIaReviewPanel/);
   assert.match(variableUi, /reviewConfirm\.disabled=true/);
   assert.match(variableUi, /detailsBuy\.disabled=true/);
+  assert.match(variableUi, /homscard_fixed_quote/);
+  assert.match(variableUi, /homscard_fixed_create_order/);
+  assert.match(variableUi, /homscard_fixed_check_order/);
+  assert.match(variableUi, /FREEFIRE_ROBOT_110/);
+  assert.match(variableUi, /FREEFIRE_ROBOT_2420/);
   assert.doesNotMatch(variableUi, /action:"homscard_variable_create_order"/);
   assert.match(fixedUi, /purchase\.disabled=true/);
   assert.match(fixedUi, /الشراء غير متاح حالياً/);
@@ -128,6 +133,8 @@ test("HomsCard direct order.php adapter is implemented for fixed packages and Ja
   assert.ok(gateway.indexOf("homscardDispatchOrder(admin", fixedHandler) > fixedHandler);
   assert.match(fixedUi, /purchase\.disabled=true/);
   assert.match(variableUi, /detailsBuy\.disabled=true/);
+  assert.match(variableUi, /disabled=!fixedFreeFire/);
+  assert.match(variableUi, /homscard_fixed_create_order/);
   assert.match(variableUi, /reviewConfirm\.disabled=true/);
   assert.match(variableUi, /purchase\.disabled=true/);
 });
