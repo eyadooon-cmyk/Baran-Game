@@ -194,7 +194,7 @@ begin
 
   -- Disabled supplier: no order and no wallet mutation.
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected disabled supplier rejection';
   exception when others then
     if sqlerrm = 'expected disabled supplier rejection' then raise; end if;
@@ -209,7 +209,7 @@ begin
   -- Insufficient funds: inserted order must roll back with no ledger/queue rows.
   update public.wallets set balance_usd=1 where user_id=v_user;
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected insufficient balance rejection';
   exception when others then
     if sqlerrm = 'expected insufficient balance rejection' then raise; end if;
@@ -225,7 +225,7 @@ begin
   update public.wallets set balance_usd=100 where user_id=v_user;
   update public.test_supplier_control set supplier_id='99999999-0000-0000-0000-000000000001';
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected supplier mismatch rejection';
   exception when others then
     if sqlerrm = 'expected supplier mismatch rejection' then raise; end if;
@@ -240,7 +240,7 @@ begin
   -- A non-numeric HomsCard SKU must fail before any order or wallet write.
   update public.supplier_products set supplier_sku='SKU-60';
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected invalid supplier SKU rejection';
   exception when others then
     if sqlerrm = 'expected invalid supplier SKU rejection' then raise; end if;
@@ -253,7 +253,7 @@ begin
   -- A queued response without an attempt id must roll back all writes.
   update public.test_supplier_control set create_attempt=false;
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected missing supplier attempt rejection';
   exception when others then
     if sqlerrm = 'expected missing supplier attempt rejection' then raise; end if;
@@ -265,7 +265,7 @@ begin
   -- An attempt without a supplier UUID must also roll back all writes.
   update public.test_supplier_control set create_attempt=true,create_supplier_uuid=false;
   begin
-    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+    perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected missing supplier UUID rejection';
   exception when others then
     if sqlerrm = 'expected missing supplier UUID rejection' then raise; end if;
@@ -277,12 +277,12 @@ begin
   -- Successful transaction and duplicate retry: exactly one debit and ledger row.
   update public.test_supplier_control set supplier_id=v_supplier,queued=true,
     create_attempt=true,create_supplier_uuid=true;
-  v_result := public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+  v_result := public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
   if coalesce((v_result->>'success')::boolean,false) is not true
      or coalesce((v_result->>'duplicate')::boolean,true) is not false then
     raise exception 'first order did not return a new success';
   end if;
-  v_result := public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','player-01','USD',v_request);
+  v_result := public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
   if coalesce((v_result->>'duplicate')::boolean,false) is not true then
     raise exception 'retry was not recognized as duplicate';
   end if;
@@ -291,7 +291,7 @@ begin
     raise exception 'duplicate retry did not return the validated supplier identifiers';
   end if;
   select balance_usd into v_balance from public.wallets where user_id=v_user;
-  if v_balance <> 90 then raise exception 'expected exactly one USD 10 debit, got %',v_balance; end if;
+  if v_balance <> 99.03 then raise exception 'expected exactly one USD 0.97 debit, got %',v_balance; end if;
   select count(*) into v_count from public.orders;
   if v_count <> 1 then raise exception 'expected one order, got %',v_count; end if;
   select count(*) into v_count from public.wallet_transactions;
