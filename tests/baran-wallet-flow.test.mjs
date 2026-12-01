@@ -96,7 +96,7 @@ test("wallet catalog restores the three approved products and preferred supplier
   assert.match(walletMigration, /is_preferred\s*=\s*true/);
   assert.match(walletMigration, /catalog_visible\s*=\s*false/);
   assert.match(walletMigration, /raise exception/i);
-  assert.match(gateway, /wallet_products: walletProducts/);
+  assert.match(gateway, /wallet_products: scopedWallets/);
   assert.match(gateway, /can_purchase: false/);
   assert.match(gateway, /can_create_order: false/);
 });
