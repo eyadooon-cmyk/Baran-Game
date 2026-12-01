@@ -352,9 +352,9 @@ begin
      or (select markup_percent from public.products where product_code='JAWAKER_TOKENS') <> 6.0 then
     raise exception 'Jawaker variable checkout modified catalog pricing or visibility';
   end if;
-  if (select unit_price_usd from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.0001
+  if (select unit_price_usd from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.00011229
      or (select total_price_usd from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 1.1229
-     or (select unit_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.01
+     or (select unit_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 0.011454
      or (select total_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 114.54 then
     raise exception 'Jawaker variable order did not persist its calculated price snapshot';
   end if;
