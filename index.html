@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5987,7 +5987,7 @@ async function callAdminApi(method="GET",payload=null,scope=null){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support"||scope==="recovery")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience")endpoint+="?scope="+encodeURIComponent(scope);
     const period=(!scope||scope==="finance")?document.getElementById("financeReportPeriod"):null;
     if(period){
       if(!period.value){
@@ -7090,7 +7090,20 @@ async function loadAdminPanel(scope="all"){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="recovery"){
+  if(scope==="suppliers"){
+    const suppliersBox=document.getElementById("opsSuppliers");
+    const linksBox=document.getElementById("opsSupplierProducts");
+    if(suppliersBox)suppliersBox.textContent="جاري تحميل دليل الموردين...";
+    if(linksBox)linksBox.textContent="جاري تحميل روابط المنتجات والأسعار...";
+  }else if(scope==="loyalty"){
+    const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
+    const loyaltyStats=document.getElementById("opsLoyaltyStats");
+    if(loyaltyBox)loyaltyBox.textContent="جاري تحميل أرصدة النقاط...";
+    if(loyaltyStats)loyaltyStats.textContent="جاري تحميل إحصائيات الولاء...";
+  }else if(scope==="customer-experience"){
+    const experienceBox=document.getElementById("baranExperienceSuite");
+    if(experienceBox)experienceBox.textContent="جاري تحميل مؤشرات تجربة العملاء...";
+  }else if(scope==="recovery"){
     const auditBox=document.getElementById("recoveryAuditList");
     if(auditBox)auditBox.textContent="جاري تحميل سجل الاستعادة...";
   }else if(scope==="support"){
@@ -7125,6 +7138,37 @@ async function loadAdminPanel(scope="all"){
   }
   message.textContent="";
   try{
+    if(scope==="suppliers"){
+      const result=await callAdminApi("GET",null,"suppliers");
+      if(typeof renderOpsSuppliers==="function")renderOpsSuppliers(result.suppliers||[],result.supplier_products||[],result.products||[]);
+      if(typeof renderOpsSupplierIntegration==="function")renderOpsSupplierIntegration(result.supplier_integration||{},result.suppliers||[]);
+      return result;
+    }
+    if(scope==="loyalty"){
+      const result=await callAdminApi("GET",null,"loyalty");
+      if(typeof renderOpsLoyalty==="function")renderOpsLoyalty(result.customers||[],result.loyalty_customers||[]);
+      return result;
+    }
+    if(scope==="customer-experience"){
+      const [customerResult,orderResult,supportResult,loyaltyResult,experienceResult]=await Promise.all([
+        callAdminApi("GET",null,"customers"),
+        callAdminApi("GET",null,"orders"),
+        callAdminApi("GET",null,"support"),
+        callAdminApi("GET",null,"loyalty"),
+        callAdminApi("GET",null,"customer-experience")
+      ]);
+      const experienceData={
+        customers:customerResult.customers||[],
+        orders:orderResult.orders||[],
+        feedback:supportResult.feedback||[],
+        loyalty_customers:loyaltyResult.loyalty_customers||[],
+        customer_security_events:experienceResult.customer_security_events||[]
+      };
+      window.baranCustomerExperienceData=experienceData;
+      if(typeof renderOpsCustomers==="function")renderOpsCustomers(experienceData.customers);
+      if(typeof window.renderBaranCustomerExperience==="function")window.renderBaranCustomerExperience(experienceData);
+      return experienceData;
+    }
     if(scope==="overview"){
       const stats=await callAdminApi("GET",null,"overview");
       const statsBox=document.getElementById("opsStats");
@@ -7211,7 +7255,20 @@ async function loadAdminPanel(scope="all"){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="recovery"){
+    if(scope==="suppliers"){
+      const suppliersBox=document.getElementById("opsSuppliers");
+      const linksBox=document.getElementById("opsSupplierProducts");
+      if(suppliersBox)suppliersBox.textContent="تعذر تحميل إدارة الموردين: "+error.message;
+      if(linksBox)linksBox.textContent="تعذر تحميل روابط المنتجات.";
+    }else if(scope==="loyalty"){
+      const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
+      const loyaltyStats=document.getElementById("opsLoyaltyStats");
+      if(loyaltyBox)loyaltyBox.textContent="تعذر تحميل نقاط الولاء: "+error.message;
+      if(loyaltyStats)loyaltyStats.textContent="تعذر تحميل إحصائيات الولاء.";
+    }else if(scope==="customer-experience"){
+      const experienceBox=document.getElementById("baranExperienceSuite");
+      if(experienceBox)experienceBox.textContent="تعذر تحميل تجربة العملاء: "+error.message;
+    }else if(scope==="recovery"){
       const auditBox=document.getElementById("recoveryAuditList");
       if(auditBox)auditBox.textContent="تعذر تحميل سجل الاستعادة: "+error.message;
     }else if(scope==="support"){
