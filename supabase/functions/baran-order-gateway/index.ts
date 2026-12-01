@@ -787,6 +787,8 @@ Deno.serve(async (req: Request) => {
         const isTelecomCategory = /اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\bMTN\b/i.test(appIdentity);
         const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
           (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
+        if (catalogSection === "apps" ? !isAppCategory : isAppCategory) continue;
+        if (catalogSection !== "all" && catalogSection !== "jawaker" && catalogSection !== "apps") continue;
         if (isAppCategory) {
           const appCost = Number(item?.price);
           if (item?.available !== true || !Number.isFinite(appCost) || appCost <= 0 ||
