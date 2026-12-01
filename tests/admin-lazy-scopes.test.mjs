@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+
+test("admin finance panel requests only the finance scope", () => {
+  assert.match(index, /id==="finance"\?"finance":"all"/);
+  assert.match(index, /callAdminApi\("GET",null,"finance"\)/);
+  assert.match(index, /scope==="finance"\)\?document\.getElementById\("financeReportPeriod"\)/);
+  assert.match(index, /await loadAdminPanel\("finance"\)/);
+});
+
+test("finance scope returns only the data required by finance views", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "finance"');
+  const end = admin.indexOf('searchParams.get("scope") === "overview"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  for (const required of [
+    'admin.rpc("admin_finance_data"',
+    'admin.rpc("admin_treasury_data"',
+    'admin.rpc("admin_finance_product_report"',
+    'from("store_settings")',
+    'from("suppliers")',
+    'from("supplier_products")',
+    'from("products")',
+    'finance:',
+    'treasury:',
+    'pricing_policy:'
+  ]) assert.ok(handler.includes(required), "missing finance field/query: " + required);
+  assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(|finance_add|treasury_add/);
+});
+
+test("orders and deposits keep separate read-only scopes", () => {
+  assert.match(admin, /searchParams\.get\("scope"\) === "orders"/);
+  assert.match(admin, /searchParams\.get\("scope"\) === "deposits"/);
+  assert.match(index, /callAdminApi\("GET",null,"orders"\)/);
+  assert.match(index, /callAdminApi\("GET",null,"deposits"\)/);
+});
