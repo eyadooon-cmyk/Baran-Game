@@ -317,6 +317,7 @@ declare
   v_product_name text;
   v_cost numeric;
   v_markup numeric;
+  v_product_markup numeric;
   v_sale_unit numeric;
   v_rate numeric;
   v_min integer;
@@ -344,7 +345,7 @@ begin
   select * into v_existing from public.orders
    where user_id=p_user_id and client_request_id=p_request_id for update;
   if found then
-    if v_existing.product_code <> ('HOMSCARD_VAR_'||p_product_id)
+    if v_existing.product_code not in ('HOMSCARD_VAR_'||p_product_id,'JAWAKER_TOKENS')
        or v_existing.quantity <> p_quantity
        or v_existing.payment_currency <> p_payment_currency
        or coalesce(v_existing.player_id,'') <> coalesce(nullif(btrim(coalesce(p_player_id,'')),''),'') then
@@ -404,6 +405,12 @@ begin
   select s.id into v_supplier_id
     from public.suppliers s where lower(s.name)='homscard' and s.is_active=true limit 1;
   if v_supplier_id is null then raise exception 'مورد HomsCard غير مفعّل' using errcode='55000'; end if;
+  select p.product_code,p.markup_percent into v_product_code,v_product_markup
+    from public.supplier_products sp
+    join public.products p on p.id=sp.product_id
+   where sp.supplier_id=v_supplier_id and sp.supplier_sku=p_product_id and sp.is_preferred=true
+   order by (p.product_code='JAWAKER_TOKENS') desc,p.updated_at desc limit 1;
+  v_product_code := coalesce(v_product_code,'HOMSCARD_VAR_'||p_product_id);
   if not public.baran_purchase_control_allows('jawaker','homscard',p_product_id) then
     raise exception 'شراء جواكر المتغير متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة' using errcode='42501';
   end if;
@@ -417,17 +424,13 @@ begin
     raise exception 'تنفيذ HomsCard غير مفعّل أو غير جاهز؛ لم يتم إنشاء طلب أو خصم رصيد' using errcode='55000';
   end if;
 
-  select coalesce(p.markup_percent,ss.product_markup_percent),
+  select coalesce(v_product_markup,ss.product_markup_percent),
          ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100
-    into v_markup,v_rate
-    from public.store_settings ss
-    left join public.products p on p.product_code='HOMSCARD_VAR_'||p_product_id
-   where ss.id='main';
+    into v_markup,v_rate from public.store_settings ss where ss.id='main';
   if v_markup is null or v_markup<0 or v_rate is null or v_rate<=0 then
     raise exception 'إعدادات التسعير غير صالحة' using errcode='22023';
   end if;
   v_sale_unit := round(v_cost*(1+v_markup/100),8);
-  v_product_code := 'HOMSCARD_VAR_'||p_product_id;
   v_product_name := left(coalesce(nullif(v_audit.product_name,''),v_audit.product_data->>'name','منتج HomsCard'),120);
 
   insert into public.products(product_code,category,name,description,price_usd,price_syp,is_active,catalog_group)
