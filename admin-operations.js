@@ -1650,7 +1650,7 @@ async function homscardInspectSyriatelPackagePages(){
           " · الاستهداف: "+(targetPattern.test(product.page_text)?"ظاهر":"غير مؤكد")));
       });
     }
-    if(status)status.textContent="اكتمل تدقيق باقات سيريتل: "+success+"/"+inspected.length+" صفحة مستخرجة، "+failed+" فشل؛ متاح حسب الصفحة "+available+"، غير متاح "+unavailable+"، غير محسوم "+unknown؛" .replace("؛","")+"؛ حقل الهاتف/الاستهداف ظاهر في "+targetFound+" صفحة. حُفظت النتائج بسجل مستقل. لم يُنفذ شراء أو شحن أو خصم.";
+    if(status)status.textContent="اكتمل تدقيق باقات سيريتل: "+success+"/"+inspected.length+" صفحة مستخرجة، "+failed+" فشل؛ متاح حسب الصفحة "+available+"، غير متاح "+unavailable+"، غير محسوم "+unknown+"؛ حقل الهاتف/الاستهداف ظاهر في "+targetFound+" صفحة. حُفظت النتائج بسجل مستقل. لم يُنفذ شراء أو شحن أو خصم.";
   }catch(error){
     console.error("[HomsCard Syriatel package page audit]",error);
     if(status)status.textContent="توقف تدقيق باقات سيريتل: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن أو خصم.";
