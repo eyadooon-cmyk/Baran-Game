@@ -439,7 +439,7 @@ begin
     round(v_sale_unit*v_rate,6),true,'homscard_variable')
   on conflict(product_code) do update set
     category=excluded.category,name=excluded.name,description=excluded.description,
-    price_usd=excluded.price_usd,price_syp=excluded.price_syp,is_active=true,
+    price_usd=greatest(products.price_usd,excluded.price_usd),price_syp=greatest(products.price_syp,excluded.price_syp),is_active=true,
     catalog_group='homscard_variable',updated_at=now();
 
   insert into public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema,notes)
