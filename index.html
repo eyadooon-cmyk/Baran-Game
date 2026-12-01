@@ -5533,7 +5533,7 @@ async function submitOwnerUsdSaleRequest(){
     input.value="";
     message.textContent="تم إرسال طلب شحن الدولار للزبون للمراجعة. لم يُخصم أو يُضف أي رصيد بعد.";
     clearOwnerUsdSaleRecipient();
-    await loadAdminPanel();
+    await loadAdminPanel("deposits");
   }catch(error){
     if(uploadedPath){try{await sb.storage.from("shamcash-receipts").remove([uploadedPath]);}catch(cleanupError){}}
     message.textContent=error.message||"تعذر إرسال الطلب.";
