@@ -703,7 +703,7 @@ Deno.serve(async (req: Request) => {
       if(purchaseControlError)
         return json({success:false,code:"PURCHASE_CONTROL_CHECK_FAILED",can_create_order:false,can_purchase:false,
           charged:false,order_created:false,error:"تعذر التحقق من مفاتيح الشراء؛ لم ننشئ طلباً ولم نخصم رصيداً."},503);
-      const purchaseReady=HOMSCARD_CUSTOMER_CHECKOUT_ENABLED&&purchaseAllowed===true;
+      const purchaseReady=(gameScope==="freefire"||HOMSCARD_CUSTOMER_CHECKOUT_ENABLED)&&purchaseAllowed===true;
       const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
         sale_usd:selected.sale_usd,sale_syp:selected.sale_syp,currency,markup_percent:selected.markup_percent,
         commercial_rate:Number((marketRate*(1+buffer/100)/100).toFixed(4))};
