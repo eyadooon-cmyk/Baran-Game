@@ -520,6 +520,35 @@ Deno.serve(async (req: Request) => {
       if(![marketRate,buffer,markup].every(Number.isFinite)||marketRate<=0||buffer<0||markup<0)
         return json({success:false,error:"إعدادات التسعير غير صالحة."},503);
 
+      // Reject insufficient customer funds before slow supplier profile/catalog requests.
+      // This is a read-only check: it never creates an order or reserves/debits a wallet.
+      if(isQuote){
+        const [{data:wallet,error:walletError},{data:walletProduct,error:walletProductError}]=await Promise.all([
+          admin.from("wallets").select("balance_syp,balance_usd").eq("user_id",user.id).maybeSingle(),
+          admin.from("products").select("product_code,price_usd,is_active,catalog_group")
+            .eq("product_code",productCode).maybeSingle(),
+        ]);
+        if(walletError||walletProductError){
+          console.error("HOMSCARD_FIXED_QUOTE_WALLET_PREFLIGHT_FAILED",walletError?.message??walletProductError?.message);
+          return json({success:false,code:"WALLET_PREFLIGHT_UNAVAILABLE",error:"تعذر التحقق من رصيد محفظتك حالياً. لم يتم إنشاء طلب أو خصم أي رصيد."},503);
+        }
+        if(!walletProduct||walletProduct.is_active!==true||walletProduct.catalog_group!=="homscard_fixed"){
+          return json({success:false,code:"FIXED_PRODUCT_UNAVAILABLE",error:"الباقة الثابتة غير متاحة حالياً."},404);
+        }
+        const preflightSaleUsd=Number(Number(walletProduct.price_usd).toFixed(2));
+        const preflightSaleSyp=Number((preflightSaleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
+        const due=currency==="USD"?preflightSaleUsd:preflightSaleSyp;
+        const balance=Number(currency==="USD"?(wallet?.balance_usd??0):(wallet?.balance_syp??0));
+        if(!Number.isFinite(due)||due<=0||!Number.isFinite(balance)){
+          return json({success:false,code:"WALLET_PREFLIGHT_INVALID",error:"تعذر قراءة سعر الباقة أو رصيد المحفظة بشكل صحيح. لم يتم إنشاء طلب أو خصم أي رصيد."},503);
+        }
+        if(balance+0.000001<due){
+          return json({success:false,code:"INSUFFICIENT_WALLET",can_create_order:false,can_purchase:false,
+            charged:false,order_created:false,currency,amount_due:due,balance,
+            error:"رصيد محفظتك غير كافٍ لشراء هذه الباقة. اشحن رصيدك ثم أعد المحاولة."},402);
+        }
+      }
+
       const {data:supplier,error:supplierError}=await admin.from("suppliers")
         .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
       if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
