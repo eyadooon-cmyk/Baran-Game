@@ -250,7 +250,7 @@ test("HomsCard catalog history search is administrator-only, filtered, and pagin
 test("Approved game catalog and live apps are isolated; existing wallet catalog contract is preserved", () => {
   assert.match(orderGateway, /homscard_variable_catalog/);
   assert.match(orderGateway, /app_products: scopedApps/);
-  assert.match(orderGateway, /scope: "games_apps_wallets"/);
+  assert.match(orderGateway, /scope: catalogSection/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
   assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
   assert.match(orderGateway, /wallet_products: walletProducts/);
