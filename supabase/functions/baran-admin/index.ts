@@ -143,6 +143,48 @@ Deno.serve(async (req: Request) => {
       return respond({ orders: enriched });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "finance") {
+      const reportParams = new URL(req.url).searchParams;
+      const damascusParts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Damascus", year: "numeric", month: "numeric" }).formatToParts(new Date());
+      const damascusYear = Number(damascusParts.find((part) => part.type === "year")?.value);
+      const damascusMonth = Number(damascusParts.find((part) => part.type === "month")?.value);
+      const reportMonth = reportParams.has("finance_month") ? Number(reportParams.get("finance_month")) : damascusMonth;
+      const reportYear = reportParams.has("finance_year") ? Number(reportParams.get("finance_year")) : damascusYear;
+      if (!Number.isInteger(reportMonth) || reportMonth < 1 || reportMonth > 12 || !Number.isInteger(reportYear) || reportYear < 2020 || reportYear > 2100) return respond({ error: "فترة التقرير غير صحيحة." }, 400);
+      const [financeResult, treasuryResult, reportResult, settingsResult, suppliersResult] = await Promise.all([
+        admin.rpc("admin_finance_data", { p_admin_id: user.id }),
+        admin.rpc("admin_treasury_data", { p_admin_id: user.id }),
+        admin.rpc("admin_finance_product_report", { p_admin_id: user.id, p_month: reportMonth, p_year: reportYear }),
+        admin.from("store_settings").select("market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
+        admin.from("suppliers").select("id,name,is_active").eq("is_active", true),
+      ]);
+      const financeError = financeResult.error, treasuryError = treasuryResult.error, reportError = reportResult.error, settingsError = settingsResult.error, suppliersError = suppliersResult.error;
+      if (financeError || treasuryError || reportError || settingsError || suppliersError) {
+        console.error("baran-admin: scoped finance load failed", financeError?.message || treasuryError?.message || reportError?.message || settingsError?.message || suppliersError?.message);
+        return respond({ error: "تعذر تحميل بيانات الحسابات المالية." }, 500);
+      }
+      const homsCardSupplierIds = (suppliersResult.data ?? []).filter((supplier) => String(supplier.name || "").trim().toLowerCase() === "homscard").map((supplier) => supplier.id);
+      let supplierProducts: Array<Record<string, unknown>> = [];
+      let products: Array<Record<string, unknown>> = [];
+      if (homsCardSupplierIds.length) {
+        const linksResult = await admin.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at").in("supplier_id", homsCardSupplierIds);
+        if (linksResult.error) { console.error("baran-admin: scoped finance supplier links failed", linksResult.error.message); return respond({ error: "تعذر تحميل روابط أسعار المورد." }, 500); }
+        supplierProducts = linksResult.data ?? [];
+        const productIds = [...new Set(supplierProducts.map((link) => String(link.product_id || "")).filter(Boolean))];
+        if (productIds.length) {
+          const linkedProducts = await admin.from("products").select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at").in("id", productIds);
+          if (linkedProducts.error) { console.error("baran-admin: scoped finance products failed", linkedProducts.error.message); return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500); }
+          products = linkedProducts.data ?? [];
+        }
+      }
+      const settings = settingsResult.data;
+      const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
+      return respond({
+        finance: { ...(financeResult.data ?? {}), product_report: reportResult.data ?? [], product_report_month: reportMonth, product_report_year: reportYear },
+        treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
+        pricing_policy: { market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
+      });
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
       const [
         { count: userCount, error: userCountError },
