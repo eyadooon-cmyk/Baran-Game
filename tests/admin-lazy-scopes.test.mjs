@@ -192,8 +192,11 @@ test("account and community data are deferred until their sections open", async 
   const section = html.slice(sectionStart, sectionEnd);
   assert.ok(section.includes('if(id==="account"&&currentUser?.id){'));
   assert.ok(section.includes('if(id==="support"&&currentUser&&typeof loadCommunity==="function")'));
-  assert.ok(section.includes('case "support":'));
-  assert.ok(section.includes("await loadCommunity(true)"));
+  const refreshStart = html.indexOf("async function refreshCurrentSection()");
+  const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
+  const refresh = html.slice(refreshStart, refreshEnd);
+  assert.ok(refresh.includes('case "support":'));
+  assert.ok(refresh.includes("await loadCommunity(true)"));
   assert.ok(community.includes("baranCommunityLoadedFor!==userId"));
   assert.ok(community.includes("currentUser?.id===userId"));
   assert.ok(community.includes("Date.now()-baranCommunityLoadedAt<60000"));
