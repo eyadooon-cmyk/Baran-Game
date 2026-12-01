@@ -39,10 +39,16 @@ test("telecom page results are saved in a separate audit run without checkout", 
   assert.doesNotMatch(fn, /homscard_variable_create_order|homscard_fixed_create_order|wallet_transactions/);
 });
 
-test("admin exposes the targeted telecom page-audit button", () => {
-  assert.match(admin, /opsHomsTelecomPageAuditButton/);
-  assert.match(admin, /telecomPageButton\.onclick=homscardInspectTelecomProductPages/);
-  assert.match(admin, /telecomPageButton\.disabled=false/);
+test("admin exposes the targeted telecom page-audit button without loading the catalog", () => {
+  const start = admin.indexOf("function homscardEnsureTelecomPageAuditUi()");
+  const end = admin.indexOf("function homscardInitSupplierSnapshot()", start);
+  assert.ok(start >= 0 && end > start);
+  const ui = admin.slice(start, end);
+  assert.match(ui, /opsHomsTelecomPageAuditButton/);
+  assert.match(ui, /button\.onclick=homscardInspectTelecomProductPages/);
+  assert.match(ui, /button\.disabled=false/);
+  assert.doesNotMatch(ui, /homscardCatalogCache|homscard_app_catalog/);
+  assert.match(admin, /homscardInitSupplierSnapshot\(\)[\s\S]*homscardEnsureTelecomPageAuditUi\(\)/);
   assert.match(admin, /const syriatel=products\.find\(product=>String\(product\.id\)==="625"\)/);
   assert.match(admin, /نوع المورد/);
 });
