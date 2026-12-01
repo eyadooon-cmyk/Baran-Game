@@ -4,16 +4,14 @@
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
   const catalogPromises=new Map(),catalogLoadedAt=new Map(),catalogDataByScope=new Map();
-  let products=[],appProducts=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
+  let activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
   const CATALOG_CACHE_TTL=2*60*1000;
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
   const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps"}[category]||null);
-  function resetCatalogArrays(){products=[];appProducts=[];fixedGameProducts=[];}
   function restoreCatalogCache(category){
     const scope=catalogScopeForCategory(category);
     if(!scope)return false;
-    resetCatalogArrays();
     try{
       const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_PREFIX+scope)||"null");
       const age=Date.now()-Number(cached?.savedAt);
@@ -24,7 +22,6 @@
         fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
       };
       catalogDataByScope.set(scope,scopedData);
-      products=scopedData.products;appProducts=scopedData.appProducts;fixedGameProducts=scopedData.fixedGameProducts;
       catalogLoadedAt.set(scope,Number(cached.savedAt));
       return true;
     }catch{return false;}
@@ -84,8 +81,9 @@
       return 0;
     });
   }
-  function renderCatalog(host,category){
+  function renderCatalog(host,category,scopedData){
     if(!host)return;
+    const catalog=scopedData||catalogDataByScope.get(catalogScopeForCategory(category))||{products:[],appProducts:[],fixedGameProducts:[]};
     host.replaceChildren();
     const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
@@ -95,10 +93,10 @@
 
     const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
     const sourceProducts=isFixedGame
-      ?fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):APPROVED_FIXED_FREEFIRE_CODES.has(String(p.product_code||"")))
+      ?catalog.fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):APPROVED_FIXED_FREEFIRE_CODES.has(String(p.product_code||"")))
       :isJawakerCatalog
-        ?[...fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))),...products.filter(p=>String(p.product_id||"")==="865")]
-        :category==="تطبيقات"?appProducts:products;
+        ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))),...catalog.products.filter(p=>String(p.product_id||"")==="865")]
+        :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
       if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
@@ -156,7 +154,7 @@
         ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
     };
     catalogDataByScope.set(scope,scopedData);
-    products=scopedData.products;appProducts=scopedData.appProducts;fixedGameProducts=scopedData.fixedGameProducts;
+    return scopedData;
   }
   async function refreshCatalog(category){
     const scope=catalogScopeForCategory(category);
@@ -164,11 +162,11 @@
     if(catalogPromises.has(scope))return catalogPromises.get(scope);
     const pending=invoke({action:"homscard_variable_catalog",catalog_section:scope}).then(data=>{
       if(!data||data.success===false)throw new Error(data?.error||"تعذر تحميل هذا القسم.");
-      applyCatalogSectionData(scope,data);
+      const scopedData=applyCatalogSectionData(scope,data);
       const savedAt=Date.now();
       catalogLoadedAt.set(scope,savedAt);
-      try{sessionStorage.setItem(CATALOG_CACHE_PREFIX+scope,JSON.stringify({savedAt,products,appProducts,fixedGameProducts}));}catch{}
-      return data;
+      try{sessionStorage.setItem(CATALOG_CACHE_PREFIX+scope,JSON.stringify({savedAt,...scopedData}));}catch{}
+      return scopedData;
     }).finally(()=>catalogPromises.delete(scope));
     catalogPromises.set(scope,pending);
     return pending;
@@ -179,13 +177,13 @@
     if(!scope){host.replaceChildren(el("div","baran-ia-empty","هذا القسم غير متاح حالياً."));return;}
     const restored=restoreCatalogCache(category);
     const memoryData=catalogDataByScope.get(scope);
-    if(!restored&&memoryData){products=memoryData.products;appProducts=memoryData.appProducts;fixedGameProducts=memoryData.fixedGameProducts;}
-    const hasCache=restored||!!memoryData;
+    const scopedData=restored?catalogDataByScope.get(scope):memoryData;
+    const hasCache=!!scopedData;
     const loadedAt=catalogLoadedAt.get(scope)||0;
-    if(hasCache)renderCatalog(host,category);
+    if(hasCache)renderCatalog(host,category,scopedData);
     else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
     if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
-    try{const data=await refreshCatalog(category);applyCatalogSectionData(scope,data);if(host.isConnected)renderCatalog(host,category);}
+    try{const freshData=await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category,freshData);}
     catch(error){if(!hasCache)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
   function ensureModal(){
