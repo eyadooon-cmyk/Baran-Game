@@ -146,14 +146,27 @@ Deno.serve(async (req: Request) => {
     }
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "customer-experience") {
-      const { data: customerSecurityEvents, error } = await admin.from("customer_security_events")
-        .select("id,user_id,actor_id,event_type,severity,details,created_at")
-        .order("created_at", { ascending: false }).limit(100);
-      if (error) {
-        console.error("baran-admin: scoped customer experience events failed", error.message);
-        return respond({ error: "تعذر تحميل مؤشرات أمان تجربة العملاء." }, 500);
+      const [feedbackResult, loyaltyResult, securityResult] = await Promise.all([
+        admin.from("customer_feedback")
+          .select("id,user_id,feedback_type,ticket_code,subject,message,rating,order_id,status,priority,assigned_admin_id,admin_reply,admin_read_at,created_at,updated_at")
+          .order("created_at", { ascending: false }).limit(100),
+        admin.from("customer_loyalty")
+          .select("user_id,points_balance,lifetime_earned,updated_at")
+          .order("updated_at", { ascending: false }).limit(100),
+        admin.from("customer_security_events")
+          .select("id,user_id,actor_id,event_type,severity,details,created_at")
+          .order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (feedbackResult.error || loyaltyResult.error || securityResult.error) {
+        console.error("baran-admin: scoped customer experience load failed",
+          feedbackResult.error?.message || loyaltyResult.error?.message || securityResult.error?.message);
+        return respond({ error: "تعذر تحميل مؤشرات تجربة العملاء." }, 500);
       }
-      return respond({ customer_security_events: customerSecurityEvents ?? [] });
+      return respond({
+        feedback: feedbackResult.data ?? [],
+        loyalty_customers: loyaltyResult.data ?? [],
+        customer_security_events: securityResult.data ?? [],
+      });
     }
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "orders") {
