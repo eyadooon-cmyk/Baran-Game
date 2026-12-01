@@ -34,6 +34,9 @@ test("fixed checkout validates the automatically configured product markup", () 
   assert.match(migration, /coalesce\(v_product\.markup_percent, ss\.product_markup_percent\)/);
   assert.match(migration, /market_exchange_rate \* \(1 \+ ss\.fx_buffer_percent \/ 100\) \/ 100/);
   assert.match(migration, /v_expected_sale := round\(v_mapping\.unit_cost \* \(1 \+ v_markup \/ 100\), 2\)/);
+  assert.match(migration, /v_product\.price_usd \+ 0\.000001 < v_expected_sale/);
+  assert.match(migration, /v_product\.price_syp \+ 0\.01 < round\(v_expected_sale \* v_rate, 2\)/);
+  assert.doesNotMatch(migration, /abs\(v_product\.price_usd - v_expected_sale\)/);
 });
 
 test("the migration keeps atomic wallet/order processing and supplier hard gates", () => {
