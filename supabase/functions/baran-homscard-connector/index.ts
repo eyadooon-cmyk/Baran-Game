@@ -171,7 +171,7 @@ Deno.serve(async (req: Request) => {
       }
       const merged=[...latestByProduct.entries()].map(([id,latest])=>{
         const best=bestPageByProduct.get(id);
-        return best?{...latest,page_data:best.page_data,page_status:"success",page_error:null,successful_page_run_id:best.run_id}:latest;
+        return best?{...latest,page_data:best.page_data,page_status:"success",page_error:null,successful_page_run_id:best.run_id,page_product_data:best.product_data,page_updated_at:best.updated_at}:latest;
       }).sort((a,b)=>String(a.product_id).localeCompare(String(b.product_id),undefined,{numeric:true}));
       return json({success:true,action,run,count:merged.length,data:merged},200,origin);
     }
