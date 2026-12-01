@@ -1377,6 +1377,7 @@ async function homscardMergeSavedSuccessfulPages(){
   return restored;
 }
 const HOMSCARD_AGREED_PRODUCT_IDS=Object.freeze(["78","79","80","81","82","83","89","90","91","649","1289","1290","95","96","92","93","94","483","484"]);
+const HOMSCARD_TELECOM_PAGE_AUDIT_IDS=Object.freeze(["1365","1366","1367","192","315","581","583","585","586","587","589","590","591","592","593","594","596","597","598","625"]);
 async function homscardInspect8BallPoolPages(){
   const status=document.getElementById("opsHomsAutoAuditStatus");
   const button=document.getElementById("opsHoms8BallPoolPageAuditButton");
@@ -1472,6 +1473,93 @@ async function homscardInspectAgreedProductPages(){
   }finally{if(button)button.disabled=false;}
 }
 window.homscardInspectAgreedProductPages=homscardInspectAgreedProductPages;
+async function homscardInspectTelecomProductPages(){
+  const status=document.getElementById("opsHomsAutoAuditStatus");
+  const button=document.getElementById("opsHomsTelecomPageAuditButton");
+  const output=document.getElementById("opsHomsTelecomPageAuditResults");
+  if(button)button.disabled=true;
+  if(output)output.replaceChildren();
+  try{
+    if(status)status.textContent="جارٍ قراءة سجل التدقيق المحفوظ فقط؛ لن يتم تحميل الكتالوج العام…";
+    const {data:audit,error:auditError}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"get_latest_audit"}});
+    if(auditError||!audit?.success||!Array.isArray(audit.data))throw new Error(audit?.error||auditError?.message||"تعذر قراءة سجل التدقيق المحفوظ");
+    const savedById=new Map(audit.data.map(row=>[String(row.product_id),row]));
+    const missing=HOMSCARD_TELECOM_PAGE_AUDIT_IDS.filter(id=>!savedById.has(id));
+    if(missing.length)throw new Error("توقّف الفحص الآمن؛ معرّفات الاتصالات التالية غير موجودة في سجل التدقيق المحفوظ: "+missing.join("، ")+"، ولم يبدأ أي اتصال بصفحات المورد.");
+    const products=HOMSCARD_TELECOM_PAGE_AUDIT_IDS.map(id=>{
+      const row=savedById.get(id);
+      return {...row.product_data,id, page_title:"",page_description:"",page_text:"",page_images:[],
+        page_availability:"unknown",page_extraction_status:"not_checked",page_status:"not_checked",page_error:""};
+    });
+    if(status)status.textContent="جارٍ فحص صفحات 19 منتج MTN وصفحة سيريتل SKU 625 فقط؛ لا يوجد تحديث للكتالوج ولا أي طلب شراء…";
+    const {data:pages,error}=await sb.functions.invoke("baran-homscard-connector",{
+      body:{action:"product_pages",products_id:HOMSCARD_TELECOM_PAGE_AUDIT_IDS}
+    });
+    if(error||!pages?.success||!Array.isArray(pages.data))throw new Error(pages?.error||error?.message||"تعذر جلب صفحات الاتصالات المحددة");
+    const pageById=new Map(pages.data.map(row=>[String(row.id),row]));
+    let inspected=0,failed=0;
+    for(const product of products){
+      const page=pageById.get(String(product.id));
+      if(page){
+        product.page_title=page.title||"";
+        product.page_description=page.description||"";
+        product.page_text=page.text||"";
+        product.page_images=Array.isArray(page.images)?page.images:[];
+        product.page_availability=page.availability||"unknown";
+        product.page_extraction_status=page.extraction_status||page.page_status||"unverified";
+        product.page_status=page.success===true&&product.page_extraction_status==="extracted"?"success":"failed";
+        product.page_error=page.error||page.extraction_note||"";
+      }else{
+        product.page_status="failed";
+        product.page_extraction_status="missing_response";
+        product.page_error="لم يرجع الموصل نتيجة لهذا المعرّف";
+      }
+      if(product.page_status==="success")inspected++;else failed++;
+    }
+    const runId=crypto.randomUUID();
+    const auditRows=products.map(product=>{
+      const result=homscardAutoAuditOne(product);
+      return {
+        product_id:String(product.id),product_name:String(product.name||"").slice(0,500),
+        product_data:Object.fromEntries(Object.entries(product).filter(([key])=>!key.startsWith("page_"))),
+        page_data:{title:product.page_title,description:product.page_description,text:product.page_text,
+          images:product.page_images,availability:product.page_availability,extraction_status:product.page_extraction_status},
+        page_status:product.page_status,page_error:product.page_error,
+        audit_data:{kind:result.kind,confidence:result.confidence,reason:result.reason,options:result.options,
+          keys:result.keys,account:result.account,missing:result.missing}
+      };
+    });
+    const {data:saved,error:saveError}=await sb.functions.invoke("baran-homscard-connector",{
+      body:{action:"save_audit_batch",run_id:runId,catalog_count:auditRows.length,rows:auditRows}
+    });
+    if(saveError||!saved?.success)throw new Error(saved?.error||saveError?.message||"تعذر حفظ تدقيق صفحات الاتصالات");
+    const targetPattern=/player\s*id|معرّف اللاعب|ايدي اللاعب|رقم الهاتف|phone\s*number|mobile\s*number/i;
+    const targetFound=products.filter(product=>targetPattern.test(product.page_text)).length;
+    const unavailable=products.filter(product=>product.page_availability==="unavailable").length;
+    const available=products.filter(product=>product.page_availability==="available").length;
+    const unknown=products.length-available-unavailable;
+    if(output){
+      output.replaceChildren();
+      output.appendChild(opsNode("p","ops-muted","نتائج تدقيق الصفحات المحددة فقط — 19 MTN وSKU 625 لسيريتل. نجاح استخراج الصفحة لا يعني أن المنتج متاح للشراء."));
+      for(const product of products){
+        const target=targetPattern.test(product.page_text)?"حقل الاستهداف ظاهر":"حقل الاستهداف غير مؤكد";
+        const detail=opsNode("div","ops-item",
+          String(product.name||product.id)+" · صفحة "+(product.page_status==="success"?"مستخرجة":"تعذر استخراجها")+
+          " · توفر الصفحة: "+product.page_availability+
+          " · الكتالوج: "+(product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد")+
+          " · "+target);
+        output.appendChild(detail);
+      }
+    }
+    if(status)status.textContent="اكتمل تدقيق صفحات الاتصالات المختارة فقط: نجح استخراج "+inspected+"، وتعذر "+failed+"؛ الصفحة تشير إلى التوفر في "+available+"، وغير متاحة في "+unavailable+"، وغير محسومة في "+unknown+"؛ حقل الهاتف/Player ID ظاهر في "+targetFound+" صفحة. حُفظت النتائج في سجل مستقل. لم يُحمّل الكتالوج ولم يُنشأ طلب أو يُخصم رصيد.";
+  }catch(error){
+    console.error("[HomsCard selected telecom page audit]",error);
+    if(status)status.textContent="توقف تدقيق صفحات الاتصالات: "+(error?.message||"خطأ غير معروف")+". لم يتم إنشاء أي طلب أو شحن أو خصم.";
+  }finally{
+    if(button)button.disabled=false;
+  }
+}
+window.homscardInspectTelecomProductPages=homscardInspectTelecomProductPages;
 async function homscardInspectProductPages(){
   const status=document.getElementById("opsHomsAutoAuditStatus");
   const button=document.getElementById("opsHomsPageAuditButton");
@@ -1691,6 +1779,14 @@ function homscardEnsureAutoAuditUi(){
   agreedPageButton.type="button";
   agreedPageButton.onclick=homscardInspectAgreedProductPages;
   agreedPageButton.disabled=!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length;
+  let telecomPageButton=document.getElementById("opsHomsTelecomPageAuditButton");
+  if(!telecomPageButton){telecomPageButton=opsNode("button","secondary full","📱 تدقيق صفحات MTN وسيريتل المختارة (20 SKU فقط)");telecomPageButton.id="opsHomsTelecomPageAuditButton";panel.appendChild(telecomPageButton);}
+  telecomPageButton.type="button";
+  telecomPageButton.onclick=homscardInspectTelecomProductPages;
+  telecomPageButton.disabled=false;
+  let telecomPageResults=document.getElementById("opsHomsTelecomPageAuditResults");
+  if(!telecomPageResults){telecomPageResults=opsNode("div","ops-list");telecomPageResults.id="opsHomsTelecomPageAuditResults";panel.appendChild(telecomPageResults);}
+
   let eightBallButton=document.getElementById("opsHoms8BallPoolPageAuditButton");
   if(!eightBallButton){eightBallButton=opsNode("button","secondary full","🎱 فحص باقات 8 Ball Pool السبع فقط (140–146)");eightBallButton.id="opsHoms8BallPoolPageAuditButton";panel.appendChild(eightBallButton);}
   eightBallButton.type="button";
