@@ -3388,7 +3388,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
       <div class="admin-subpanel hidden" data-admin-panel="customer-experience">
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>✦ مركز تجربة العملاء</h2></div>
-        <p class="small">تحليلات نشاط العملاء وشرائحهم وولائهم ومؤشرات الأمان. هذا المركز منفصل عن إدارة الحسابات والأرصدة.</p>
+        <p class="small">تحليلات نشاط العملاء وشرائحهم وولائهم ومؤشرات الأمان. هذا المركز منفصل عن إدارة الحسابات والأرصدة.</p><button class="secondary" type="button" onclick="loadAdminPanel('customer-experience')">↻ تحديث مؤشرات تجربة العملاء</button>
         <div id="baranExperienceSuiteMount"><section id="baranExperienceSuite" class="baran-experience"><p class="small">جاري تحميل مؤشرات تجربة العملاء...</p></section></div>
       </div>
 
@@ -3555,7 +3555,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </section>
       <hr style="border-color:#40334b;margin:24px 0">
       <div class="admin-workgroup-label"><span>05</span><div><strong>دليل الموردين وربط المنتجات</strong><small>سجّل المورد أولاً، ثم اربط المنتجات وتكلفة الشراء وحقول العميل</small></div></div>
-      <details class="supplier-fold" id="supplierDirectoryGroup"><summary>🤝 دليل الموردين وربط المنتجات <span>فتح / إغلاق</span></summary><h2>إدارة الموردين 🤝</h2>
+      <details class="supplier-fold" id="supplierDirectoryGroup"><summary>🤝 دليل الموردين وربط المنتجات <span>فتح / إغلاق</span></summary><h2>إدارة الموردين 🤝</h2><button class="secondary" type="button" onclick="loadAdminPanel('suppliers')">↻ تحديث بيانات الموردين</button>
       <div id="opsSupplierStats" class="ops-stats-grid" aria-live="polite" style="margin:12px 0"></div>
       <label for="opsSupplierSearch">بحث في دليل الموردين</label>
       <input id="opsSupplierSearch" type="search" placeholder="ابحث باسم المورد أو جهة التواصل..." oninput="renderOpsSuppliers(window.__baranSuppliersCache||[],window.__baranSupplierLinksCache||[],window.__baranProductsCache||[],true)">
@@ -3712,7 +3712,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div><span class="baran-club-admin-kicker">BARAN GAME · LOYALTY CONTROL</span><h2>مركز الولاء والمكافآت</h2><p>تابع نشاط برنامج BARAN CLUB وأرصدة الزبائن، وسجّل أي تعديل يدوي للنقاط بسبب واضح. بيانات النقاط تُقرأ من قاعدة البيانات مباشرة.</p></div>
           <span class="baran-club-admin-mark" aria-hidden="true">♛</span>
         </section>
-        <div class="baran-club-admin-section-title"><div><span>OVERVIEW</span><h3>ملخص برنامج الولاء</h3><p>إحصائيات الحسابات والنقاط الحالية.</p></div><button type="button" class="secondary" onclick="loadAdminPanel()">↻ تحديث البيانات</button></div>
+        <div class="baran-club-admin-section-title"><div><span>OVERVIEW</span><h3>ملخص برنامج الولاء</h3><p>إحصائيات الحسابات والنقاط الحالية.</p></div><button type="button" class="secondary" onclick="loadAdminPanel('loyalty')">↻ تحديث البيانات</button></div>
         <div id="opsLoyaltyStats" class="baran-club-admin-stats"><div class="ops-card">جاري تحميل إحصائيات الولاء...</div></div>
         <section class="baran-club-admin-section">
           <div class="baran-club-admin-section-title"><div><span>POINTS CONTROL</span><h3>تعديل نقاط زبون</h3><p>كل تعديل يُرسل إلى الخادم ويُسجّل في سجل التدقيق.</p></div><b>✦</b></div>
