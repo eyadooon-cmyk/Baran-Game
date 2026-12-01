@@ -48,15 +48,17 @@ create table public.products (
   id uuid primary key, product_code text unique not null, name text not null,
   is_active boolean not null default true, catalog_group text,
   price_usd numeric not null, price_syp numeric not null default 0,
-  markup_percent numeric, updated_at timestamptz default now()
+  markup_percent numeric, category text, description text, updated_at timestamptz default now()
 );
 create table public.supplier_products (
   id uuid primary key default gen_random_uuid(), supplier_id uuid not null,
   product_id uuid not null, supplier_sku text not null, is_preferred boolean not null,
-  currency text not null, unit_cost numeric not null
+  currency text not null, unit_cost numeric not null,
+  input_schema jsonb, notes text, updated_at timestamptz default now(),
+  unique(supplier_id,product_id)
 );
 create table public.baran_homscard_audit_items (
-  product_id text not null, product_data jsonb not null, page_data jsonb not null,
+  product_id text not null, product_name text, product_data jsonb not null, page_data jsonb not null,
   updated_at timestamptz not null default now(), page_status text not null
 );
 create table public.store_settings (
@@ -153,7 +155,7 @@ values ('78',
   '{"product_type":"package","available":true,"params":["Player ID"],"price":0.94}',
   '{"text":"Enter Player ID"}','success');
 insert into public.store_settings(id,product_markup_percent,market_exchange_rate,fx_buffer_percent,exchange_rate)
-values ('main',0,10000,2,100);
+values ('main',4,10000,2,100);
 insert into private.baran_supplier_api_configs
 (supplier_id,integration_enabled,execution_enabled,connection_status,create_order_path,order_status_path,auth_secret_name)
 values ('10000000-0000-0000-0000-000000000001',false,false,'disabled','/order.php','/check.php','test_secret');
@@ -161,6 +163,11 @@ insert into public.wallets(user_id,balance_usd,balance_syp)
 values ('30000000-0000-0000-0000-000000000001',100,100000);
 insert into public.test_supplier_control(supplier_id,queued)
 values ('10000000-0000-0000-0000-000000000001',true);
+
+insert into public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status)
+values ('865','Jawaker Tokens',
+  '{"category":"جواكر","product_type":"quantity","available":true,"price":0.0001,"qty_values":{"min":10000,"max":10000000},"params":["Player ID"]}',
+  '{"text":"Enter Player ID"}','success');
 
 -- The new game and SKU controls are inserted disabled by default.
 do $test$
@@ -298,6 +305,44 @@ begin
   if v_count <> 1 then raise exception 'expected one wallet ledger row, got %',v_count; end if;
   select count(*) into v_count from public.order_fulfillment;
   if v_count <> 1 then raise exception 'expected one fulfillment row, got %',v_count; end if;
+
+  -- Jawaker variable checkout must remain blocked until both independent controls are enabled.
+  begin
+    perform public.baran_create_homscard_variable_order(v_user,'865',10000,'USD','123456789','40000000-0000-0000-0000-000000000002');
+    raise exception 'expected Jawaker variable controls to reject checkout';
+  exception when others then
+    if sqlerrm = 'expected Jawaker variable controls to reject checkout' then raise; end if;
+  end;
+  select count(*) into v_count from public.orders;
+  select balance_usd into v_balance from public.wallets where user_id=v_user;
+  if v_count <> 1 or v_balance <> 99.03 then
+    raise exception 'disabled Jawaker variable controls left side effects';
+  end if;
+
+  update private.baran_purchase_controls set enabled=true
+   where (scope='game' and scope_key='jawaker') or (scope='product' and scope_key='865');
+
+  -- A successful variable order uses the Jawaker per-product control and the same commercial FX scale.
+  v_result := public.baran_create_homscard_variable_order(v_user,'865',10000,'USD','123456789',
+    '40000000-0000-0000-0000-000000000002');
+  if coalesce((v_result->>'success')::boolean,false) is not true
+     or coalesce((v_result->>'duplicate')::boolean,true) is not false
+     or v_result->>'supplier_sku' <> '865' then
+    raise exception 'Jawaker variable order did not return a valid new success';
+  end if;
+  v_result := public.baran_create_homscard_variable_order(v_user,'865',10000,'USD','123456789',
+    '40000000-0000-0000-0000-000000000002');
+  if coalesce((v_result->>'duplicate')::boolean,false) is not true then
+    raise exception 'Jawaker variable retry was not recognized as duplicate';
+  end if;
+  select balance_usd into v_balance from public.wallets where user_id=v_user;
+  if v_balance <> 97.99 then
+    raise exception 'expected one variable debit of USD 1.04, got wallet balance %',v_balance;
+  end if;
+  select count(*) into v_count from public.orders;
+  if v_count <> 2 then raise exception 'expected two total orders after fixed and variable checkout'; end if;
+  select count(*) into v_count from public.wallet_transactions;
+  if v_count <> 2 then raise exception 'expected exactly two ledger rows after fixed and variable checkout'; end if;
 end;
 $$;
 
