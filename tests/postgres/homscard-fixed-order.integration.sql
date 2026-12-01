@@ -359,9 +359,12 @@ begin
      or (select total_price_syp from public.orders where client_request_id='40000000-0000-0000-0000-000000000002') <> 114.54 then
     raise exception 'Jawaker variable order did not persist its calculated price snapshot';
   end if;
-  if (select unit_cost from public.supplier_products where supplier_sku='865') <> 0.00010593
-     or (select input_schema from public.supplier_products where supplier_sku='865') <> '[{"name":"Player ID","required":true}]'::jsonb then
-    raise exception 'Jawaker variable checkout modified the supplier mapping';
+  if (select unit_cost from public.supplier_products where supplier_sku='865') is distinct from 0.00010593 then
+    raise exception 'Jawaker variable checkout modified supplier cost';
+  end if;
+  if (select input_schema from public.supplier_products where supplier_sku='865')
+     is distinct from '[{"name":"player_id","type":"text","label":"Player ID","required":true,"max_length":100,"min_length":2}]'::jsonb then
+    raise exception 'Jawaker variable checkout modified supplier input schema';
   end if;
 end;
 $$;
