@@ -56,6 +56,7 @@ declare
   v_params jsonb;
   v_markup numeric;
   v_rate numeric;
+  v_exchange_rate numeric;
   v_expected_sale numeric;
   v_amount numeric;
   v_balance numeric;
@@ -199,8 +200,9 @@ begin
   -- Preserve the automatic per-product markup policy; fall back only when
   -- a product has no explicit markup configured.
   select coalesce(v_product.markup_percent, ss.product_markup_percent),
-         ss.market_exchange_rate * (1 + ss.fx_buffer_percent / 100) / 100
-    into v_markup, v_rate
+         ss.market_exchange_rate * (1 + ss.fx_buffer_percent / 100) / 100,
+         ss.exchange_rate
+    into v_markup, v_rate, v_exchange_rate
     from public.store_settings ss
    where ss.id = 'main';
   if v_markup is null or v_markup < 0 or v_rate is null or v_rate <= 0 then
@@ -236,8 +238,15 @@ begin
    where w.user_id = p_user_id
    for update;
 
-  insert into public.orders(user_id,product_code,player_id,quantity,payment_currency,client_request_id)
-  values(p_user_id,p_product_code,v_player,1,p_payment_currency,p_request_id)
+  insert into public.orders(
+    user_id,product_code,player_id,quantity,payment_currency,client_request_id,
+    exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp
+  )
+  values(
+    p_user_id,p_product_code,v_player,1,p_payment_currency,p_request_id,
+    v_exchange_rate,v_product.price_usd,v_product.price_syp,
+    round(v_product.price_usd,4),round(v_product.price_syp,2)
+  )
   returning * into v_order;
 
   v_amount := case when p_payment_currency = 'USD'
@@ -311,6 +320,11 @@ declare
   v_config private.baran_supplier_api_configs%rowtype;
   v_supplier_id uuid;
   v_product_code text;
+  v_product_id uuid;
+  v_product_active boolean;
+  v_catalog_visible boolean;
+  v_mapping_cost numeric;
+  v_mapping_input jsonb;
   v_category_raw text;
   v_category text;
   v_product_category text;
@@ -320,6 +334,7 @@ declare
   v_product_markup numeric;
   v_sale_unit numeric;
   v_rate numeric;
+  v_exchange_rate numeric;
   v_min integer;
   v_max integer;
   v_params jsonb;
@@ -405,12 +420,27 @@ begin
   select s.id into v_supplier_id
     from public.suppliers s where lower(s.name)='homscard' and s.is_active=true limit 1;
   if v_supplier_id is null then raise exception 'مورد HomsCard غير مفعّل' using errcode='55000'; end if;
-  select p.product_code,p.markup_percent into v_product_code,v_product_markup
+  select p.product_code,p.markup_percent,p.id,p.is_active,p.catalog_visible,
+         sp.unit_cost,sp.input_schema
+    into v_product_code,v_product_markup,v_product_id,v_product_active,
+         v_catalog_visible,v_mapping_cost,v_mapping_input
     from public.supplier_products sp
     join public.products p on p.id=sp.product_id
    where sp.supplier_id=v_supplier_id and sp.supplier_sku=p_product_id and sp.is_preferred=true
    order by (p.product_code='JAWAKER_TOKENS') desc,p.updated_at desc limit 1;
-  v_product_code := coalesce(v_product_code,'HOMSCARD_VAR_'||p_product_id);
+  if not found or v_product_code <> 'JAWAKER_TOKENS'
+     or v_product_active is not true or v_catalog_visible is distinct from false then
+    raise exception 'منتج جواكر المتغير غير مربوط بكتالوج مخفي ومعتمد؛ لم ننشئ منتجاً بديلاً' using errcode='55000';
+  end if;
+  if v_mapping_cost is null or abs(v_mapping_cost-v_cost)>0.000001 then
+    raise exception 'تكلفة ربط المورد لا تطابق آخر تدقيق؛ يلزم تحديث الربط من لوحة الإدارة قبل الطلب' using errcode='55000';
+  end if;
+  if jsonb_typeof(v_mapping_input)<>'array'
+     or jsonb_array_length(v_mapping_input)<>1
+     or coalesce(v_mapping_input->0->>'name','') !~* 'player\\s*id'
+     or coalesce((v_mapping_input->0->>'required')::boolean,false) is not true then
+    raise exception 'إعداد حقل Player ID في ربط المورد غير مكتمل؛ يلزم اعتماده قبل الطلب' using errcode='55000';
+  end if;
   if not public.baran_purchase_control_allows('jawaker','homscard',p_product_id) then
     raise exception 'شراء جواكر المتغير متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة' using errcode='42501';
   end if;
@@ -425,38 +455,30 @@ begin
   end if;
 
   select coalesce(v_product_markup,ss.product_markup_percent),
-         ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100
-    into v_markup,v_rate from public.store_settings ss where ss.id='main';
+         ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100,
+         ss.exchange_rate
+    into v_markup,v_rate,v_exchange_rate
+    from public.store_settings ss where ss.id='main';
   if v_markup is null or v_markup<0 or v_rate is null or v_rate<=0 then
     raise exception 'إعدادات التسعير غير صالحة' using errcode='22023';
   end if;
   v_sale_unit := round(v_cost*(1+v_markup/100),8);
   v_product_name := left(coalesce(nullif(v_audit.product_name,''),v_audit.product_data->>'name','منتج HomsCard'),120);
 
-  insert into public.products(product_code,category,name,description,price_usd,price_syp,is_active,catalog_group)
-  values(v_product_code,v_product_category,v_product_name,
-    'HomsCard variable-quantity product #'||p_product_id,v_sale_unit,
-    round(v_sale_unit*v_rate,6),true,'homscard_variable')
-  on conflict(product_code) do update set
-    category=excluded.category,name=excluded.name,description=excluded.description,
-    price_usd=greatest(products.price_usd,excluded.price_usd),price_syp=greatest(products.price_syp,excluded.price_syp),is_active=true,
-    catalog_group='homscard_variable',updated_at=now();
-
-  insert into public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema,notes)
-  select v_supplier_id,p.id,p_product_id,v_cost,'USD',true,
-    case when jsonb_array_length(v_params)=1 then
-      jsonb_build_array(jsonb_build_object('name',v_params->>0,'required',true))
-    else '[]'::jsonb end,
-    'Synced from the latest successful HomsCard audit'
-  from public.products p where p.product_code=v_product_code
-  on conflict(supplier_id,product_id) do update set
-    supplier_sku=excluded.supplier_sku,unit_cost=excluded.unit_cost,currency='USD',
-    is_preferred=true,input_schema=excluded.input_schema,updated_at=now();
+  -- Keep catalog pricing/visibility and supplier mapping under admin control.
+  -- This RPC only calculates the immutable order price snapshot below.
 
   insert into public.wallets(user_id,balance_usd,balance_syp)
   values(p_user_id,0,0) on conflict(user_id) do nothing;
-  insert into public.orders(user_id,product_code,player_id,quantity,payment_currency,client_request_id)
-  values(p_user_id,v_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+  insert into public.orders(
+    user_id,product_code,player_id,quantity,payment_currency,client_request_id,
+    exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp
+  )
+  values(
+    p_user_id,v_product_code,v_player,p_quantity,p_payment_currency,p_request_id,
+    v_exchange_rate,round(v_sale_unit,4),round(v_sale_unit*v_rate,2),
+    round(v_sale_unit*p_quantity,4),round(v_sale_unit*v_rate*p_quantity,2)
+  )
   returning * into v_order;
 
   v_amount := case when p_payment_currency='USD' then v_order.total_price_usd
