@@ -9,6 +9,8 @@
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
+  const APPROVED_FIXED_FREEFIRE_CODES=new Set(["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]);
+  const isApprovedFixedFreeFire=p=>p?.product_type==="package"&&APPROVED_FIXED_FREEFIRE_CODES.has(String(p.product_code||""));
   const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?4:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س جديدة":"السعر قيد المراجعة";};
   function appendPriceDisplay(node,product,label,reviewText){
     node.replaceChildren(el("small","",label));
@@ -67,11 +69,10 @@
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
     const approvedPubgCodes=new Set(["PUBG_MOBILE_60_UC","PUBG_MOBILE_325_UC","PUBG_MOBILE_660_UC","PUBG_MOBILE_1800_UC","PUBG_MOBILE_3850_UC","PUBG_MOBILE_8100_UC"]);
-    const approvedFreeFireCodes=new Set(["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]);
-    const isApprovedFixedFreeFire=p=>p?.product_type==="package"&&approvedFreeFireCodes.has(String(p.product_code||""));
+
     const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
     const sourceProducts=isFixedGame
-      ?fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):approvedFreeFireCodes.has(String(p.product_code||"")))
+      ?fixedGameProducts.filter(p=>category==="PUBG Mobile"?approvedPubgCodes.has(String(p.product_code||"")):APPROVED_FIXED_FREEFIRE_CODES.has(String(p.product_code||"")))
       :isJawakerCatalog
         ?[...fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))),...products.filter(p=>String(p.product_id||"")==="865")]
         :category==="تطبيقات"?appProducts:products;
