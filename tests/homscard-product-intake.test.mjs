@@ -19,6 +19,7 @@ test("quick intake reads one cached HomsCard product and never downloads the who
 test("quick intake reuses a verified page when product identity is unchanged", () => {
   assert.match(intake, /identity_fingerprint === fingerprint/);
   assert.match(intake, /JSON.stringify\(oldIdentity\) === JSON.stringify\(identity\)/);
+  assert.match(intake, /select\("product_name,product_data,page_data,page_status,audit_data,updated_at"\)/);
   assert.match(intake, /row.page_status !== "success" \|\| row.page_data\?\.extraction_status !== "extracted"/);
   assert.match(intake, /row\.page_data\?\.extraction_status !== "extracted"/);
   assert.match(intake, /page_reused: pageReused/);
