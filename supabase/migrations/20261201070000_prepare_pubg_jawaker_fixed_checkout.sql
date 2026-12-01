@@ -34,8 +34,8 @@ values
   ('product','1290',false,'Jawaker SKU 1290')
 on conflict(scope,scope_key) do nothing;
 
--- Restrict fixed HomsCard checkout to the five approved Free Fire package SKUs.
--- Enforce the 5-24 digit Player ID, purchase controls, commercial SYP price consistency,
+-- Restrict fixed HomsCard checkout to the explicitly approved Free Fire, PUBG, and Jawaker SKU pairs.
+-- Enforce the 5-24 digit Player ID, independent purchase controls, and automatic price floors,
 -- and service-role-only invocation. No product prices or balances are modified.
 CREATE OR REPLACE FUNCTION public.baran_create_homscard_fixed_order(p_user_id uuid, p_product_code text, p_player_id text, p_payment_currency text, p_request_id uuid)
  RETURNS jsonb
