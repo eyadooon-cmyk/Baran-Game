@@ -335,7 +335,7 @@ begin
   if p_user_id is null or p_request_id is null
      or p_product_id is null or p_product_id <> '865' or p_product_id !~ '^[0-9]{1,10}$'
      or p_quantity is null or p_quantity < 1
-     or p_payment_currency not in ('USD','SYP')
+     or p_payment_currency is null or p_payment_currency not in ('USD','SYP')
      or length(coalesce(p_player_id,'')) > 100 then
     raise exception 'بيانات الطلب غير صالحة' using errcode='22023';
   end if;
