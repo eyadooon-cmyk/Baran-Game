@@ -5,6 +5,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://eyadooon-cmyk.github.io",
   "https://64f38ad6.baran-game.pages.dev",
   "https://feature-homscard-auto-produc.baran-game.pages.dev",
+  "https://feature-homscard-one-minute.baran-game.pages.dev",
 ]);
 const json = (body: unknown, status = 200, origin = "https://baran-game.pages.dev") =>
   new Response(JSON.stringify(body), {
@@ -210,6 +211,130 @@ Deno.serve(async (req: Request) => {
         success: true, action, data: products ?? [], count: count ?? 0, offset, limit, categories,
         note: "Admin-only cached supplier catalog snapshot. Read-only; no supplier order or wallet action."
       }, 200, origin);
+    }
+    if (action === "quick_intake") {
+      const productId = String(body.product_id ?? "").trim();
+      if (!/^\d{1,10}$/.test(productId)) return json({ success: false, error: "معرّف المنتج غير صالح." }, 400, origin);
+
+      const { data: cached, error: cacheError } = await admin.from("baran_homscard_catalog_cache")
+        .select("product_id,product_name,product_data,last_seen_at,is_present")
+        .eq("product_id", productId).eq("is_present", true).maybeSingle();
+      if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404, origin);
+
+      const d = cached.product_data ?? {};
+      const identity = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
+        product_type: d.product_type ?? null, qty_values: d.qty_values ?? null, params: d.params ?? [],
+        description: d.description ?? null };
+      const identityFingerprint = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(identity)));
+      const fingerprint = Array.from(new Uint8Array(identityFingerprint), b => b.toString(16).padStart(2, "0")).join("");
+      const { data: previousRows, error: previousError } = await admin.from("baran_homscard_audit_items")
+        .select("product_name,product_data,page_data,page_status,audit_data,updated_at")
+        .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
+      if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
+      const previous = (previousRows ?? []).find((row: any) => {
+        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
+        const pageAgeMs = Date.now() - pageCheckedAt;
+        const pageFresh = Number.isFinite(pageCheckedAt) && pageAgeMs >= 0 && pageAgeMs <= 5 * 60 * 1000;
+        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted"
+          || row.page_data?.availability === "unavailable" || !pageFresh) return false;
+        if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
+        const old = row.product_data ?? {};
+        const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
+          product_type: old.product_type ?? null, qty_values: old.qty_values ?? null, params: old.params ?? [],
+          description: old.description ?? null };
+        return JSON.stringify(oldIdentity) === JSON.stringify(identity);
+      });
+      let pageData = previous?.page_data ?? null;
+      let pageStatus: "success" | "failed" = previous ? "success" : "failed";
+      let pageError: string | null = null;
+      let pageReused = Boolean(previous);
+      if (!previous) {
+        try {
+          const pageResponse = await fetch("https://homscard.com/product.php?id=" + encodeURIComponent(productId), {
+            headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; BaranProductIntake/1.0)" },
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!pageResponse.ok) throw new Error("HTTP " + pageResponse.status);
+          const html = await pageResponse.text();
+          if (!html || html.length > 2_000_000) throw new Error("استجابة صفحة المنتج فارغة أو أكبر من الحد الآمن.");
+          pageData = { ...extractProductPage(html), page_checked_at: new Date().toISOString() };
+          if (pageData.extraction_status === "extracted") pageStatus = "success";
+          else { pageStatus = "failed"; pageError = pageData.extraction_note || "لم يتم التحقق من تفاصيل صفحة المنتج."; }
+        } catch (error) {
+          pageStatus = "failed";
+          pageError = error instanceof Error ? error.message : "تعذر جلب صفحة المنتج.";
+          pageData = { extraction_status: "upstream_error", extraction_note: pageError, images: [] };
+        }
+      }
+
+      const productType = String(d.product_type ?? "").toLowerCase();
+      const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
+      const validBounds = Number.isFinite(Number(qty.min)) && Number.isFinite(Number(qty.max))
+        && Number(qty.min) > 0 && Number(qty.max) >= Number(qty.min);
+      const classification = productType === "package"
+        ? { kind: "fixed_package", label: "باقة ثابتة", confidence: "high" }
+        : productType === "quantity" && validBounds
+          ? { kind: "variable_quantity", label: "كمية متغيرة", confidence: "high" }
+          : productType === "quantity"
+            ? { kind: "variable_quantity_incomplete", label: "كمية متغيرة بحدود ناقصة", confidence: "low" }
+            : { kind: "unresolved", label: "نوع غير محسوم", confidence: "low" };
+
+      const checks: Array<{ key: string; ok: boolean; message: string }> = [];
+      const lastSeenMs = Date.parse(String(cached.last_seen_at ?? ""));
+      const cacheAgeMs = Date.now() - lastSeenMs;
+      const cacheFresh = Number.isFinite(lastSeenMs) && cacheAgeMs >= 0 && cacheAgeMs <= 45 * 60 * 1000;
+      checks.push({ key: "catalog_freshness", ok: cacheFresh, message: cacheFresh ? "بيانات المورد محدثة خلال آخر 45 دقيقة" : "نسخة الكتالوج أقدم من 45 دقيقة؛ انتظر المزامنة الناجحة التالية" });
+      checks.push({ key: "available", ok: d.available === true, message: d.available === true ? "المنتج متاح حسب API" : "التوفر غير مؤكد أو المنتج غير متاح" });
+      const supplierPrice = Number(d.price);
+      checks.push({ key: "supplier_price", ok: Number.isFinite(supplierPrice) && supplierPrice > 0, message: Number.isFinite(supplierPrice) && supplierPrice > 0 ? "سعر المورد موجب" : "سعر المورد صفر أو غير صالح" });
+      checks.push({ key: "classification", ok: classification.confidence === "high", message: classification.label });
+      checks.push({ key: "product_page", ok: pageStatus === "success", message: pageStatus === "success" ? (pageReused ? "تفاصيل الصفحة موثقة ومحفوظة؛ لم نعد جلبها" : "تم التحقق من تفاصيل صفحة المنتج") : (pageError || "صفحة المنتج تحتاج مراجعة") });
+      const pageAvailabilityOk = pageData?.availability !== "unavailable";
+      checks.push({ key: "page_availability", ok: pageAvailabilityOk, message: pageAvailabilityOk ? "صفحة المورد لا تعرض حالة نفاد أو عدم توفر" : "صفحة المورد تعرض أن المنتج غير متاح؛ أوقف الاعتماد" });
+
+      const { data: supplier, error: supplierError } = await admin.from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
+      if (supplierError) return json({ success: false, error: "تعذر التحقق من مورد HomsCard." }, 500, origin);
+      let mapping: any = null, localProduct: any = null;
+      if (supplier?.id) {
+        const { data: mappings, error: mappingError } = await admin.from("supplier_products")
+          .select("id,product_id,supplier_sku,unit_cost,currency,is_preferred")
+          .eq("supplier_id", supplier.id).eq("supplier_sku", productId).limit(5);
+        if (mappingError) return json({ success: false, error: "تعذر التحقق من ربط SKU بالمنتج المحلي." }, 500, origin);
+        mapping = (mappings ?? []).find((row: any) => row.is_preferred === true) ?? (mappings ?? [])[0] ?? null;
+        if (mapping?.product_id) {
+          const { data: local, error: localError } = await admin.from("products")
+            .select("id,name,price_usd,is_active").eq("id", mapping.product_id).maybeSingle();
+          if (localError) return json({ success: false, error: "تعذر التحقق من المنتج المحلي المرتبط." }, 500, origin);
+          localProduct = local;
+        }
+      }
+      const mappingOk = Boolean(mapping && mapping.is_preferred === true && String(mapping.currency).toUpperCase() === "USD"
+        && Number.isFinite(Number(mapping.unit_cost)) && Number(mapping.unit_cost) > 0
+        && localProduct && localProduct.is_active === true && Number(localProduct.price_usd) > 0);
+      checks.push({ key: "mapping", ok: mappingOk, message: mappingOk ? "SKU مرتبط بمنتج محلي نشط وتكلفة USD موجبة" : "لا يوجد ربط مفضل مكتمل بتكلفة USD ومنتج محلي نشط" });
+
+      const blockers = checks.filter(check => !check.ok).map(check => check.message);
+      const result = {
+        status: blockers.length ? "needs_review" : "ready_for_manual_approval",
+        status_label: blockers.length ? "يحتاج مراجعة" : "جاهز للاعتماد اليدوي",
+        product_id: productId, product_name: String(d.name ?? cached.product_name ?? ""),
+        classification, checks, blockers, page_reused: pageReused,
+        checked_at: new Date().toISOString(), catalog_last_seen_at: cached.last_seen_at ?? null,
+        safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
+      };
+      const runId = crypto.randomUUID();
+      const now = new Date().toISOString();
+      const { error: runError } = await admin.from("baran_homscard_audit_runs")
+        .upsert({ run_id: runId, created_by: authData.user.id, catalog_count: 1, updated_at: now }, { onConflict: "run_id" });
+      if (runError) return json({ success: false, error: "تعذر حفظ سجل اعتماد المنتج." }, 500, origin);
+      const { error: saveError } = await admin.from("baran_homscard_audit_items").upsert({
+        run_id: runId, product_id: productId, product_name: result.product_name, product_data: d,
+        page_data: pageData ?? {}, page_status: pageStatus, page_error: pageError,
+        audit_data: { quick_intake: { ...result, identity_fingerprint: fingerprint } }, updated_at: now
+      }, { onConflict: "run_id,product_id" });
+      if (saveError) return json({ success: false, error: "تعذر حفظ نتيجة فحص المنتج." }, 500, origin);
+      return json({ success: true, action, result, audit_run_id: runId,
+        note: "Read-only intake assessment. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200, origin);
     }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);
     const query = new URLSearchParams();
