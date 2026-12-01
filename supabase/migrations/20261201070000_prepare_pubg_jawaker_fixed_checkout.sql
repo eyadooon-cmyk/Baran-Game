@@ -35,6 +35,11 @@ values
   ('product','865',false,'Jawaker variable SKU 865; remains disabled pending explicit approval')
 on conflict(scope,scope_key) do nothing;
 
+-- Variable products can have sub-cent unit prices; preserve precision in order snapshots.
+alter table public.orders
+  alter column unit_price_usd type numeric(18,8) using unit_price_usd::numeric(18,8),
+  alter column unit_price_syp type numeric(18,6) using unit_price_syp::numeric(18,6);
+
 -- Seed only the missing input contract for the existing hidden Jawaker variable product.
 -- Never create a product, expose it, or alter either sale price or supplier cost here.
 update public.supplier_products sp
@@ -218,7 +223,8 @@ begin
     into v_markup, v_rate, v_exchange_rate
     from public.store_settings ss
    where ss.id = 'main';
-  if v_markup is null or v_markup < 0 or v_rate is null or v_rate <= 0 then
+  if v_markup is null or v_markup < 0 or v_rate is null or v_rate <= 0
+     or v_exchange_rate is null or v_exchange_rate <= 0 then
     raise exception 'إعدادات تسعير باران غير صالحة' using errcode='22023';
   end if;
   v_expected_sale := round(v_mapping.unit_cost * (1 + v_markup / 100), 2);
@@ -472,7 +478,8 @@ begin
          ss.exchange_rate
     into v_markup,v_rate,v_exchange_rate
     from public.store_settings ss where ss.id='main';
-  if v_markup is null or v_markup<0 or v_rate is null or v_rate<=0 then
+  if v_markup is null or v_markup<0 or v_rate is null or v_rate<=0
+     or v_exchange_rate is null or v_exchange_rate<=0 then
     raise exception 'إعدادات التسعير غير صالحة' using errcode='22023';
   end if;
   v_sale_unit := round(v_cost*(1+v_markup/100),8);
@@ -489,7 +496,7 @@ begin
   )
   values(
     p_user_id,v_product_code,v_player,p_quantity,p_payment_currency,p_request_id,
-    v_exchange_rate,round(v_sale_unit,4),round(v_sale_unit*v_rate,2),
+    v_exchange_rate,round(v_sale_unit,8),round(v_sale_unit*v_rate,6),
     round(v_sale_unit*p_quantity,4),round(v_sale_unit*v_rate*p_quantity,2)
   )
   returning * into v_order;
