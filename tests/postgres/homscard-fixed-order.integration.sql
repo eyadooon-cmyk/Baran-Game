@@ -125,6 +125,15 @@ $$;
 
 \ir ../../supabase/migrations/20261201070000_prepare_pubg_jawaker_fixed_checkout.sql
 
+do $test$
+begin
+  if (select input_schema from public.supplier_products where supplier_sku='865')
+     <> '[{"name":"player_id","type":"text","label":"Player ID","required":true,"max_length":100,"min_length":2}]'::jsonb then
+    raise exception 'migration did not safely seed the missing Jawaker Player ID input contract';
+  end if;
+end;
+$test$;
+
 -- Production orders have no price-populating trigger; RPCs must snapshot all prices explicitly.
 
 insert into public.suppliers(id,name,is_active)
@@ -150,8 +159,7 @@ values ('10000000-0000-0000-0000-000000000001',true);
 insert into public.products(product_code,name,category,description,catalog_group,price_usd,price_syp,markup_percent,is_active,catalog_visible)
 values ('JAWAKER_TOKENS','Jawaker Tokens','game','Variable Jawaker token test',null,0,0,6.0,true,false);
 insert into public.supplier_products(supplier_id,product_id,supplier_sku,is_preferred,currency,unit_cost,input_schema)
-select '10000000-0000-0000-0000-000000000001',id,'865',true,'USD',0.00010593,
-  '[{"name":"Player ID","required":true}]'::jsonb
+select '10000000-0000-0000-0000-000000000001',id,'865',true,'USD',0.00010593,'[]'::jsonb
 from public.products where product_code='JAWAKER_TOKENS';
 
 insert into public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status)
