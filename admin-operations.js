@@ -279,7 +279,7 @@ function renderOpsOrders(orders){
         try{
           const result=await callAdminApi("POST",{action:"supplier_order_refund",order_id:order.id,failure_reason:reason.trim()});
           alert(result.refund?.already_refunded?"تم اكتشاف أن المبلغ مسترد سابقاً، ولم تتم إضافة رصيد جديد.":"تمت إعادة المبلغ إلى محفظة الزبون مرة واحدة.");
-          await loadAdminPanel();
+          await loadAdminPanel("orders");
         }catch(error){alert("تعذر الاسترداد: "+error.message);refundButton.disabled=false;}
       };
       card.appendChild(refundButton);
@@ -544,7 +544,7 @@ async function opsHomsCardLaunchAction(action,enabled=true){
       :(enabled
         ?"تم اعتماد تشغيل باقات Free Fire الخمس فقط. PUBG وجواكر والشراء المتغير ما زالت مغلقة."
         :"تم إيقاف شراء فري فاير وإخفاء الباقات الخمس.");
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
   }catch(error){
     if(message)message.textContent="لم يتم التغيير: "+(error?.message||"خطأ غير معروف");
     buttons.forEach(button=>button.disabled=false);
@@ -666,7 +666,7 @@ async function opsSaveSupplierApiConfig(){
   try{
     await callAdminApi("POST",payload);
     message.textContent="تم حفظ الإعدادات. التنفيذ التلقائي ما زال متوقفاً، ولم يتم الاتصال بالمورد.";
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
     const select=document.getElementById("opsApiSupplierSelect");if(select)select.value=supplierId;
   }catch(error){message.textContent="تعذر حفظ الإعدادات: "+error.message;}
 }
@@ -679,7 +679,7 @@ async function opsSimulateSupplierApi(){
     const result=await callAdminApi("POST",{action:"supplier_api_simulate",supplier_id:supplierId});
     const s=result.simulation||{};
     message.textContent=(s.message||"اكتمل الفحص المحلي.")+" "+(s.missing_fields?.length?"الحقول الناقصة: "+s.missing_fields.join("، "):"لا توجد حقول أساسية ناقصة.");
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
     const select=document.getElementById("opsApiSupplierSelect");if(select)select.value=supplierId;
   }catch(error){message.textContent="تعذر الفحص المحلي: "+error.message;}
 }
@@ -732,7 +732,7 @@ async function opsSaveSupplier(){
       is_active:document.getElementById("opsSupplierIsActive")?.checked!==false});
     opsResetSupplierForm();
     message.textContent=supplierId?"تم تحديث بيانات المورد.":"تم حفظ المورد.";
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
   }catch(error){message.textContent="تعذر حفظ المورد: "+error.message;}
 }
 function opsResetSupplierForm(){
@@ -750,7 +750,7 @@ async function opsToggleSupplierStatus(supplier){
       contact_name:supplier.contact_name||"",contact_phone:supplier.contact_phone||"",
       contact_email:supplier.contact_email||"",notes:supplier.notes||"",is_active:next});
     message.textContent=next?"تمت إعادة تفعيل المورد.":"تم إيقاف المورد. لم تُحذف روابط المنتجات أو الأسعار.";
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
   }catch(error){message.textContent="تعذر تحديث حالة المورد: "+error.message;}
 }
 async function opsSaveSupplierProduct(){
@@ -774,7 +774,7 @@ async function opsSaveSupplierProduct(){
       input_schema:inputSchema,
       notes:document.getElementById("opsSupplierProductNotes").value});
     message.textContent="تم حفظ ربط المورد وحقول البيانات المطلوبة للطلب.";
-    await loadAdminPanel();
+    await loadAdminPanel("suppliers");
   }catch(error){message.textContent="تعذر حفظ الربط: "+error.message;}
 }
 async function opsUpdateOrder(orderId){
@@ -784,7 +784,7 @@ async function opsUpdateOrder(orderId){
   try{
     await callAdminApi("POST",{action:"order_status_update",order_id:orderId,new_status:status,customer_message:message});
     document.getElementById("adminMessage").textContent="تم تحديث حالة الطلب وتسجيل الحدث.";
-    await loadAdminPanel();
+    await loadAdminPanel("orders");
   }catch(error){document.getElementById("adminMessage").textContent="تعذر تحديث الطلب: "+error.message;}
 }
 async function opsAdjustLoyalty(){
@@ -799,7 +799,7 @@ async function opsAdjustLoyalty(){
     message.textContent="تم تحديث النقاط. الرصيد الجديد: "+result.loyalty.points_balance;
     document.getElementById("opsPointsDelta").value="";
     document.getElementById("opsPointsReason").value="";
-    await loadAdminPanel();
+    await loadAdminPanel("loyalty");
   }catch(error){message.textContent="تعذر تعديل النقاط: "+error.message;}
 }
 
@@ -1001,7 +1001,7 @@ async function opsSaveFulfillment(orderId){
       supplier_id:supplier,supplier_reference:reference,supplier_status:status,internal_notes:notes,
       supplier_unit_cost:cost,supplier_cost_currency:costCurrency});
     document.getElementById("adminMessage").textContent="تم حفظ متابعة المورد (معلومات داخلية).";
-    await loadAdminPanel();
+    await loadAdminPanel("orders");
   }catch(error){document.getElementById("adminMessage").textContent="تعذر حفظ متابعة المورد: "+error.message;}
 }
 
