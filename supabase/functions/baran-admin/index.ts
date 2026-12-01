@@ -110,6 +110,35 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "deposits") {
+      const { data: requests, error } = await admin
+        .from("deposit_requests")
+        .select("id,user_id,amount,currency,transfer_reference,receipt_path,status,created_at,request_source")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error("baran-admin: scoped deposit query failed", error.message, error.code);
+        return respond({ error: "Could not load deposit requests" }, 500);
+      }
+
+      const enriched = await Promise.all((requests ?? []).map(async (item) => {
+        const { data, error: userLookupError } = await admin.auth.admin.getUserById(item.user_id);
+        if (userLookupError) console.error("baran-admin: customer lookup failed", userLookupError.message);
+        let receipt_url: string | null = null;
+        if (item.receipt_path) {
+          const { data: signedReceipt, error: receiptError } = await admin.storage
+            .from("shamcash-receipts")
+            .createSignedUrl(item.receipt_path, 600);
+          if (receiptError) console.error("baran-admin: receipt signing failed", receiptError.message);
+          receipt_url = signedReceipt?.signedUrl ?? null;
+        }
+        return { ...item, customer_email: data?.user?.email ?? null, receipt_url };
+      }));
+
+      return respond({ requests: enriched });
+    }
+
     if (req.method === "GET") {
       const { data: requests, error } = await admin
         .from("deposit_requests")
