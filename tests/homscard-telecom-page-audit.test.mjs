@@ -62,3 +62,27 @@ test("connector product_pages remains a read-only public-page metadata action", 
   assert.match(handler, /product\.php\?id=/);
   assert.match(handler, /Public product-page metadata only\. Read-only; no order or payment action/);
 });
+
+
+test("Syriatel package audit selects saved package SKUs and excludes bills and cash", () => {
+  const start = admin.indexOf("async function homscardInspectSyriatelPackagePages()");
+  const end = admin.indexOf("window.homscardInspectSyriatelPackagePages=", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = admin.slice(start, end);
+  assert.ok(fn.indexOf('action:"get_latest_audit"') < fn.indexOf('action:"product_pages"'));
+  assert.match(fn, /سيريتل\|سيرياتيل\|syriatel/);
+  assert.match(fn, /product_type[\s\S]*package/);
+  assert.match(fn, /فواتير\|كاش\|cash\|invoice/);
+  assert.match(fn, /i\+=20/);
+  assert.match(fn, /action:"save_audit_batch"/);
+  assert.doesNotMatch(fn, /homscardCatalogCache|homscard_variable_create_order|homscard_fixed_create_order|wallet_transactions/);
+});
+
+test("admin exposes a separate Syriatel package audit button", () => {
+  const start = admin.indexOf("function homscardEnsureTelecomPageAuditUi()");
+  const end = admin.indexOf("function homscardInitSupplierSnapshot()", start);
+  assert.ok(start >= 0 && end > start);
+  const ui = admin.slice(start, end);
+  assert.match(ui, /opsHomsSyriatelPackageAuditButton/);
+  assert.match(ui, /syriatelButton\.onclick=homscardInspectSyriatelPackagePages/);
+});
