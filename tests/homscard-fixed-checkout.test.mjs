@@ -39,7 +39,7 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
   assert.ok(gateway.includes('const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));'));
 });
 
-test("fixed quote is read-only and cannot create orders or charge wallets", () => {
+test("fixed quote validates purchase without creating an order or charging the wallet", () => {
   const quoteStart = gateway.indexOf('if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote")');
   const createStart = gateway.indexOf('body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"', quoteStart + 1);
   assert.ok(quoteStart >= 0 && createStart > quoteStart);
