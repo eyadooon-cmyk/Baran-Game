@@ -3,7 +3,7 @@
   const GATEWAY="baran-order-gateway";
   const ROOT_ID="baranInstantAppsRoot";
   const observedSections=new WeakSet();
-  const catalogPromises=new Map(),catalogLoadedAt=new Map();
+  const catalogPromises=new Map(),catalogLoadedAt=new Map(),catalogDataByScope=new Map();
   let products=[],appProducts=[],fixedGameProducts=[],activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
   const CATALOG_CACHE_TTL=2*60*1000;
@@ -18,9 +18,13 @@
       const cached=JSON.parse(sessionStorage.getItem(CATALOG_CACHE_PREFIX+scope)||"null");
       const age=Date.now()-Number(cached?.savedAt);
       if(!cached||!Number.isFinite(age)||age<0||age>CATALOG_CACHE_MAX_AGE)return false;
-      products=Array.isArray(cached.products)?cached.products:[];
-      appProducts=Array.isArray(cached.appProducts)?cached.appProducts:[];
-      fixedGameProducts=Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
+      const scopedData={
+        products:Array.isArray(cached.products)?cached.products:[],
+        appProducts:Array.isArray(cached.appProducts)?cached.appProducts:[],
+        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
+      };
+      catalogDataByScope.set(scope,scopedData);
+      products=scopedData.products;appProducts=scopedData.appProducts;fixedGameProducts=scopedData.fixedGameProducts;
       catalogLoadedAt.set(scope,Number(cached.savedAt));
       return true;
     }catch{return false;}
@@ -145,10 +149,14 @@
     host.append(grid);
   }
   function applyCatalogSectionData(scope,data){
-    products=scope==="jawaker"&&Array.isArray(data.products)?data.products:[];
-    appProducts=scope==="apps"&&Array.isArray(data.app_products)?data.app_products:[];
-    fixedGameProducts=["pubg","freefire","jawaker"].includes(scope)&&Array.isArray(data.fixed_products)
-      ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
+    const scopedData={
+      products:scope==="jawaker"&&Array.isArray(data.products)?data.products:[],
+      appProducts:scope==="apps"&&Array.isArray(data.app_products)?data.app_products:[],
+      fixedGameProducts:["pubg","freefire","jawaker"].includes(scope)&&Array.isArray(data.fixed_products)
+        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
+    };
+    catalogDataByScope.set(scope,scopedData);
+    products=scopedData.products;appProducts=scopedData.appProducts;fixedGameProducts=scopedData.fixedGameProducts;
   }
   async function refreshCatalog(category){
     const scope=catalogScopeForCategory(category);
@@ -170,7 +178,9 @@
     const scope=catalogScopeForCategory(category);
     if(!scope){host.replaceChildren(el("div","baran-ia-empty","هذا القسم غير متاح حالياً."));return;}
     const restored=restoreCatalogCache(category);
-    const hasCache=restored||catalogLoadedAt.has(scope);
+    const memoryData=catalogDataByScope.get(scope);
+    if(!restored&&memoryData){products=memoryData.products;appProducts=memoryData.appProducts;fixedGameProducts=memoryData.fixedGameProducts;}
+    const hasCache=restored||!!memoryData;
     const loadedAt=catalogLoadedAt.get(scope)||0;
     if(hasCache)renderCatalog(host,category);
     else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
@@ -542,7 +552,7 @@
     const scope=catalogScopeForCategory(category);
     if(scope){
       resetCatalogArrays();
-      catalogLoadedAt.delete(scope);
+      catalogLoadedAt.delete(scope);catalogDataByScope.delete(scope);
       try{sessionStorage.removeItem(CATALOG_CACHE_PREFIX+scope);}catch{}
     }
     const host=section?.querySelector(".baran-variable-products");
