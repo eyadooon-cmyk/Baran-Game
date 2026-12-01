@@ -235,8 +235,7 @@ test("wallet history is not fetched during initial balance load", async () => {
   const sectionStart = html.indexOf("function showSection(id,button,options)");
   const sectionEnd = html.indexOf("async function refreshCurrentSection()", sectionStart);
   const section = html.slice(sectionStart, sectionEnd);
-  assert.ok(section.includes('["wallet","paymentMethods","shamCashPayment"].includes(id)'));
-  assert.ok(section.includes("void loadDepositRequests()"));
+  assert.doesNotMatch(section,/loadDepositRequests\(\)/);
   const refreshStart = html.indexOf("async function refreshCurrentSection()");
   const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
   assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
