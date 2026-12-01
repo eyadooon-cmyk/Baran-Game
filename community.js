@@ -5,14 +5,17 @@ let baranNotificationPoll=null;
 let baranNotificationsLoading=false;
 let baranCommunityLoadPromise=null;
 let baranCommunityLoadedAt=0;
+let baranCommunityLoadedFor=null;
 
 async function loadCommunity(force=false){
   if(!currentUser)return;
+  const userId=currentUser.id;
+  if(baranCommunityLoadedFor!==userId){baranCommunityLoadedAt=0;baranCommunityLoadedFor=userId;}
   if(baranCommunityLoadPromise)return baranCommunityLoadPromise;
   if(!force&&Date.now()-baranCommunityLoadedAt<60000)return;
   baranCommunityLoadPromise=(async()=>{
     await Promise.all([loadCompletedOrders(),loadMyFeedback(),loadPublicReviews(),loadMyNotifications()]);
-    baranCommunityLoadedAt=Date.now();
+    if(currentUser?.id===userId)baranCommunityLoadedAt=Date.now();
     startBaranNotificationPolling();
   })().finally(()=>{baranCommunityLoadPromise=null;});
   return baranCommunityLoadPromise;
