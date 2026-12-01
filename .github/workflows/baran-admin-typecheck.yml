@@ -19,3 +19,5 @@ jobs:
           deno-version: v2.x
       - name: Type-check baran-admin Edge Function
         run: deno check supabase/functions/baran-admin/index.ts
+      - name: Run admin lazy-loading regression tests
+        run: node --test tests/admin-lazy-scopes.test.mjs
