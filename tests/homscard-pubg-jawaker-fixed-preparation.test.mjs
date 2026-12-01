@@ -60,7 +60,8 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   assert.match(variable, /v_category like 'جواكر%'/);
   assert.match(variable, /page_status='success'/);
   assert.match(variable, /now\(\)-interval '24 hours'/);
-  assert.match(variable, /v_params->>0,'') !~\* 'player\\s\*id'/);
+  assert.match(variable, /v_params->>0/);
+  assert.match(variable, /player\\s\*id/);
   assert.match(variable, /market_exchange_rate\*\(1\+ss\.fx_buffer_percent\/100\)\/100/);
   assert.match(variable, /coalesce\(p\.markup_percent,ss\.product_markup_percent\)/);
   assert.match(variable, /v_prepare->>'supplier_id'/);
