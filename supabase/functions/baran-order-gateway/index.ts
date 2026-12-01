@@ -114,6 +114,37 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
   return { http_status: response.status, payload };
 }
 
+// Short per-isolate cache prevents repeated full-catalog supplier calls when users
+// open several storefront sections in quick succession. It never serves stale data
+// after expiry or falls back to stale data when the supplier request fails.
+const HOMSCARD_AVAILABLE_CATALOG_TTL_MS = 20_000;
+let homscardAvailableCatalogCache: {
+  expiresAt: number;
+  response: { http_status: number; payload: any };
+} | null = null;
+let homscardAvailableCatalogPending: Promise<{ http_status: number; payload: any }> | null = null;
+
+async function getHomscardAvailableCatalog() {
+  if (homscardAvailableCatalogCache && homscardAvailableCatalogCache.expiresAt > Date.now()) {
+    return homscardAvailableCatalogCache.response;
+  }
+  if (homscardAvailableCatalogPending) return homscardAvailableCatalogPending;
+  const pending = homscardRequest("/products.php?available=1", "GET").then(response => {
+    if (response.http_status === 200 && response.payload?.status === "OK" &&
+        Array.isArray(response.payload?.data)) {
+      homscardAvailableCatalogCache = {
+        expiresAt: Date.now() + HOMSCARD_AVAILABLE_CATALOG_TTL_MS,
+        response,
+      };
+    }
+    return response;
+  }).finally(() => {
+    if (homscardAvailableCatalogPending === pending) homscardAvailableCatalogPending = null;
+  });
+  homscardAvailableCatalogPending = pending;
+  return pending;
+}
+
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
@@ -680,7 +711,7 @@ Deno.serve(async (req: Request) => {
       // Saved page audits are only fallbacks for fields absent from the live API.
       let liveResponse: { http_status: number; payload: any };
       try {
-        liveResponse = await homscardRequest("/products.php?available=1", "GET");
+        liveResponse = await getHomscardAvailableCatalog();
       } catch (error) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
         return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر الآن. لم نعرض بيانات قديمة." }, 503);
@@ -696,11 +727,17 @@ Deno.serve(async (req: Request) => {
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
 
-      const { data: auditRows, error: auditError } = await admin.from("baran_homscard_audit_items")
-        .select("product_id,product_name,product_data,page_data,page_status,updated_at")
-        .eq("page_status", "success")
-        .order("updated_at", { ascending: false }).limit(1000);
-      if (auditError) return json({ success: false, error: "تعذر تحميل بيانات التحقق الإضافية للمنتجات." }, 503);
+      let auditRows: any[] = [];
+      // Only Jawaker's variable SKU consumes page-audit fallback data. Avoid
+      // reading the entire audit history for apps, wallets, or fixed-game sections.
+      if (catalogSection === "all" || catalogSection === "jawaker") {
+        const { data, error } = await admin.from("baran_homscard_audit_items")
+          .select("product_id,product_name,product_data,page_data,page_status,updated_at")
+          .eq("product_id", "865").eq("page_status", "success")
+          .order("updated_at", { ascending: false }).limit(1);
+        if (error) return json({ success: false, error: "تعذر تحميل بيانات التحقق الإضافية للمنتج." }, 503);
+        auditRows = data ?? [];
+      }
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
@@ -750,6 +787,8 @@ Deno.serve(async (req: Request) => {
         const isTelecomCategory = /اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\bMTN\b/i.test(appIdentity);
         const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
           (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
+        if (catalogSection === "apps" ? !isAppCategory : isAppCategory) continue;
+        if (catalogSection !== "all" && catalogSection !== "jawaker" && catalogSection !== "apps") continue;
         if (isAppCategory) {
           const appCost = Number(item?.price);
           if (item?.available !== true || !Number.isFinite(appCost) || appCost <= 0 ||
@@ -860,12 +899,20 @@ Deno.serve(async (req: Request) => {
       }
 
       // Fixed PUBG and Free Fire packages: verify stored sale prices against live supplier cost.
-      const { data: fixedRows, error: fixedRowsError } = await admin.from("products")
-        .select("id,product_code,name,description,category,price_usd,markup_percent,catalog_group,sort_order")
-        .eq("is_active", true).gt("price_usd", 0)
-        .or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
-        .order("sort_order", { ascending: true }).limit(250);
-      if (fixedRowsError) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
+      let fixedRows: any[] = [];
+      if (catalogSection !== "apps" && catalogSection !== "wallets") {
+        let fixedRowsQuery = admin.from("products")
+          .select("id,product_code,name,description,category,price_usd,markup_percent,catalog_group,sort_order")
+          .eq("is_active", true).gt("price_usd", 0)
+          .or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
+          .order("sort_order", { ascending: true }).limit(250);
+        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.like("product_code", "PUBG_%");
+        if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.like("product_code", "FREEFIRE_%");
+        if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.like("product_code", "JAWAKER_%");
+        const { data, error } = await fixedRowsQuery;
+        if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
+        fixedRows = data ?? [];
+      }
       const fixedIds = (fixedRows ?? []).map((p: any) => p.id);
       const fixedMappingResult = fixedIds.length
         ? await admin.from("supplier_products")
@@ -977,20 +1024,25 @@ Deno.serve(async (req: Request) => {
         ["HOMSCARD_WALLET_WHISH_MONEY", "whish"],
         ["HOMSCARD_WALLET_SHAM_CASH", "sham"],
       ]);
-      const { data: walletRows, error: walletRowsError } = await admin.from("products")
-        .select("id,product_code,name,markup_percent")
-        .eq("is_active", true).in("product_code", [...approvedWallets.keys()]);
-      if (walletRowsError) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
-      const walletIds = (walletRows ?? []).map((row: any) => row.id);
-      const walletMappingResult = walletIds.length
-        ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred")
-            .eq("supplier_id", variableSupplier.id).eq("is_preferred", true).in("product_id", walletIds)
-        : { data: [], error: null };
-      if (walletMappingResult.error) return json({ success: false, error: "تعذر التحقق من ربط المحافظ." }, 503);
-      const walletMappingByProduct = new Map((walletMappingResult.data ?? []).map((row: any) => [String(row.product_id), row]));
+      let walletRows: any[] = [];
+      let walletMappingByProduct = new Map<string, any>();
+      if (catalogSection === "all" || catalogSection === "wallets") {
+        const { data, error } = await admin.from("products")
+          .select("id,product_code,name,markup_percent")
+          .eq("is_active", true).in("product_code", [...approvedWallets.keys()]);
+        if (error) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
+        walletRows = data ?? [];
+        const walletIds = walletRows.map((row: any) => row.id);
+        const walletMappingResult = walletIds.length
+          ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred")
+              .eq("supplier_id", variableSupplier.id).eq("is_preferred", true).in("product_id", walletIds)
+          : { data: [], error: null };
+        if (walletMappingResult.error) return json({ success: false, error: "تعذر التحقق من ربط المحافظ." }, 503);
+        walletMappingByProduct = new Map((walletMappingResult.data ?? []).map((row: any) => [String(row.product_id), row]));
+      }
       const walletLiveById = new Map<string, any>((liveResponse.payload.data ?? []).map((item: any) => [String(item?.id ?? "").trim(), item]));
       const walletProducts = [];
-      for (const product of walletRows ?? []) {
+      for (const product of walletRows) {
         const walletKey = approvedWallets.get(String(product.product_code));
         const mapping: any = walletMappingByProduct.get(String(product.id));
         if (!walletKey || !mapping) continue;
