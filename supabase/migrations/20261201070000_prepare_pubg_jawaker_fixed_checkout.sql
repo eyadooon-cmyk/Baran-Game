@@ -433,7 +433,7 @@ begin
   insert into public.products(product_code,category,name,description,price_usd,price_syp,is_active,catalog_group)
   values(v_product_code,v_product_category,v_product_name,
     'HomsCard variable-quantity product #'||p_product_id,v_sale_unit,
-    round(v_sale_unit*v_rate),true,'homscard_variable')
+    round(v_sale_unit*v_rate,6),true,'homscard_variable')
   on conflict(product_code) do update set
     category=excluded.category,name=excluded.name,description=excluded.description,
     price_usd=excluded.price_usd,price_syp=excluded.price_syp,is_active=true,
