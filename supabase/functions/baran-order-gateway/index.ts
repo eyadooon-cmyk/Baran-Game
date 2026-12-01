@@ -685,10 +685,13 @@ Deno.serve(async (req: Request) => {
       const selected=ready.find((p:any)=>p.product_code===productCode);
       if(!selected)return json({success:false,error:"المنتج الثابت غير معتمد حالياً أو يحتاج تحديث تدقيق المورد."},404);
       const selectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
-      if(!selectedSku||!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(selectedSku))
-        return json({success:false,can_create_order:false,can_purchase:false,charged:false,order_created:false,error:"الباقة خارج قائمة Free Fire المعتمدة."},409);
+      const gameScope=productCode.startsWith("PUBG_")?"pubg":
+        productCode.startsWith("JAWAKER_")?"jawaker":
+        productCode.startsWith("FREEFIRE_")?"freefire":null;
+      if(!selectedSku||!gameScope)
+        return json({success:false,can_create_order:false,can_purchase:false,charged:false,order_created:false,error:"الباقة خارج قائمة الألعاب الثابتة المعتمدة."},409);
       const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
-        p_game:"freefire",p_supplier:"homscard",p_product_sku:selectedSku,
+        p_game:gameScope,p_supplier:"homscard",p_product_sku:selectedSku,
       });
       if(purchaseControlError||purchaseAllowed!==true)
         return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,can_purchase:false,
@@ -1330,12 +1333,13 @@ Deno.serve(async (req: Request) => {
       if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku)))
         return json({success:false,error:"ربط رمز المنتج والتكلفة غير مكتمل."},503);
       const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
-      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku ||
-         !HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(String(mapping.supplier_sku)) ||
-         !productCode.startsWith("FREEFIRE_ROBOT_"))
-        return json({success:false,error:"ربط المنتج خارج قائمة باقات Free Fire الخمس المعتمدة."},503);
+      const gameScope=productCode.startsWith("PUBG_")?"pubg":
+        productCode.startsWith("JAWAKER_")?"jawaker":
+        productCode.startsWith("FREEFIRE_")?"freefire":null;
+      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku||!gameScope)
+        return json({success:false,error:"ربط المنتج خارج قائمة باقات الألعاب الثابتة المعتمدة."},503);
       const {data:purchaseAllowed,error:controlError}=await admin.rpc("baran_purchase_control_allows",{
-        p_game:"freefire",p_supplier:"homscard",p_product_sku:String(mapping.supplier_sku),
+        p_game:gameScope,p_supplier:"homscard",p_product_sku:String(mapping.supplier_sku),
       });
       if(controlError||purchaseAllowed!==true)
         return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,
@@ -1346,10 +1350,14 @@ Deno.serve(async (req: Request) => {
       const live=liveRows.find((item:any)=>String(item?.id??"")===String(mapping.supplier_sku));
       const liveCost=Number(live?.price),mappedCost=Number(mapping.unit_cost);
       const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+      const liveIdentity=String(live?.category??"")+" "+String(live?.name??"");
+      const liveGameMatches=gameScope==="pubg"?/pubg|ببجي|ببجى/i.test(liveIdentity):
+        gameScope==="jawaker"?/jawaker|جواكر/i.test(liveIdentity):
+        /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(liveIdentity);
       if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||live.available!==true||
-         live.product_type!=="package"||!Number.isFinite(liveCost)||liveCost<=0||
-         Math.abs(liveCost-mappedCost)>0.000001||params.length!==1||!/player\s*id/i.test(params[0]))
-        return json({success:false,error:"تغيرت بيانات المنتج أو التكلفة أو التوفر؛ أوقفنا الطلب قبل الخصم."},409);
+         live.product_type!=="package"||!liveGameMatches||!Number.isFinite(liveCost)||liveCost<=0||
+         Math.abs(liveCost-mappedCost)>0.000001||params.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]))
+        return json({success:false,error:"تغيرت هوية اللعبة أو بيانات المنتج أو التكلفة أو التوفر؛ أوقفنا الطلب قبل الخصم."},409);
       const {data:created,error:createError}=await admin.rpc("baran_create_homscard_fixed_order",{
         p_user_id:user.id,p_product_code:productCode,p_player_id:playerId,
         p_payment_currency:currency,p_request_id:requestId,
