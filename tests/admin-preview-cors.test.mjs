@@ -5,10 +5,10 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 
 test("baran-admin CORS allows only this project's single-label Pages previews", () => {
-  assert.match(source, /function isAllowedOrigin\(origin: string\): boolean/);
-  assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
-  assert.match(source, /\^https:\\\/\\\/[a-z0-9-\]\+\\\.baran-game\\\.pages\\\.dev\$/);
-  assert.match(source, /if \(isAllowedOrigin\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin;/);
+  assert.ok(source.includes("function isAllowedOrigin(origin: string): boolean"));
+  assert.ok(source.includes("ALLOWED_ORIGINS.has(origin)"));
+  assert.ok(source.includes("/^https:\\\/\\\/[a-z0-9-]+\\\.baran-game\\\.pages\\\.dev$/"));
+  assert.ok(source.includes('if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;'));
 });
 
 test("preview origin policy does not allow unrelated Pages sites or nested domains", () => {
