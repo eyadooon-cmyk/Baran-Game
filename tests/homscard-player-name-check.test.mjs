@@ -37,7 +37,7 @@ test("Jawaker variable tokens stay inside the Jawaker store and retain precise u
   assert.match(variable, /const digits=String\(product\?\.product_type\|\|""\)\.toLowerCase\(\)==="quantity"\?4:2/);
   assert.match(variable, /maximumFractionDigits:digits/);
   assert.match(variable, /ل\.س جديدة/);
-  assert.match(variable, /baran_homscard_variable_catalog_v9_apps_separated_telecom_live_syp/);
+  assert.match(variable, /baran_homscard_variable_catalog_v10_freefire_fixed_checkout/);
   assert.match(variable, /host\.hidden=false/);
   assert.match(variable, /لا توجد منتجات متاحة حالياً ضمن هذا القسم/);
 });
