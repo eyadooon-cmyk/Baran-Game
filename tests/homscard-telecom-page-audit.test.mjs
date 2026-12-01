@@ -43,6 +43,8 @@ test("admin exposes the targeted telecom page-audit button", () => {
   assert.match(admin, /opsHomsTelecomPageAuditButton/);
   assert.match(admin, /telecomPageButton\.onclick=homscardInspectTelecomProductPages/);
   assert.match(admin, /telecomPageButton\.disabled=false/);
+  assert.match(admin, /const syriatel=products\.find\(product=>String\(product\.id\)==="625"\)/);
+  assert.match(admin, /نوع المورد/);
 });
 
 test("connector product_pages remains a read-only public-page metadata action", () => {
