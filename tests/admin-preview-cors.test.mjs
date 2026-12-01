@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+
+test("baran-admin CORS allows only this project's single-label Pages previews", () => {
+  assert.match(source, /function isAllowedOrigin\(origin: string\): boolean/);
+  assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
+  assert.match(source, /\^https:\\\/\\\/[a-z0-9-\]\+\\\.baran-game\\\.pages\\\.dev\$/);
+  assert.match(source, /if \(isAllowedOrigin\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin;/);
+});
+
+test("preview origin policy does not allow unrelated Pages sites or nested domains", () => {
+  const previewOrigin = /^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/;
+  assert.equal(previewOrigin.test("https://55c2501f.baran-game.pages.dev"), true);
+  assert.equal(previewOrigin.test("https://perf-customer-directory-page.baran-game.pages.dev"), true);
+  assert.equal(previewOrigin.test("https://evil.pages.dev"), false);
+  assert.equal(previewOrigin.test("https://baran-game.pages.dev.evil.test"), false);
+  assert.equal(previewOrigin.test("https://nested.preview.baran-game.pages.dev"), false);
+  assert.equal(previewOrigin.test("http://preview.baran-game.pages.dev"), false);
+});
