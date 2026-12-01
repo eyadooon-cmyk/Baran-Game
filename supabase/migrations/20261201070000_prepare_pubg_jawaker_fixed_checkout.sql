@@ -35,6 +35,19 @@ values
   ('product','865',false,'Jawaker variable SKU 865; remains disabled pending explicit approval')
 on conflict(scope,scope_key) do nothing;
 
+-- Seed only the missing input contract for the existing hidden Jawaker variable product.
+-- Never create a product, expose it, or alter either sale price or supplier cost here.
+update public.supplier_products sp
+   set input_schema='[{"name":"player_id","type":"text","label":"Player ID","required":true,"max_length":100,"min_length":2}]'::jsonb,
+       updated_at=now()
+  from public.products p, public.suppliers s
+ where sp.product_id=p.id
+   and sp.supplier_id=s.id
+   and lower(s.name)='homscard'
+   and sp.supplier_sku='865'
+   and p.product_code='JAWAKER_TOKENS'
+   and coalesce(sp.input_schema,'[]'::jsonb)='[]'::jsonb;
+
 -- Restrict fixed HomsCard checkout to the explicitly approved Free Fire, PUBG, and Jawaker SKU pairs.
 -- Enforce the 5-24 digit Player ID, independent purchase controls, and automatic price floors,
 -- and service-role-only invocation. No product prices or balances are modified.
@@ -437,7 +450,7 @@ begin
   end if;
   if jsonb_typeof(v_mapping_input)<>'array'
      or jsonb_array_length(v_mapping_input)<>1
-     or coalesce(v_mapping_input->0->>'name','') !~* 'player\\s*id'
+     or coalesce(v_mapping_input->0->>'label',v_mapping_input->0->>'name','') !~* 'player[ _]*id'
      or coalesce((v_mapping_input->0->>'required')::boolean,false) is not true then
     raise exception 'إعداد حقل Player ID في ربط المورد غير مكتمل؛ يلزم اعتماده قبل الطلب' using errcode='55000';
   end if;
