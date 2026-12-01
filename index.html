@@ -3340,7 +3340,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <h2>💰 تذاكر الشؤون المالية</h2>
         <p class="small">كل تذاكر الزبائن المتعلقة بالحوالات وشام كاش والإيداع والسحب والمحفظة والأرصدة والاسترداد. هذه التذاكر تحتاج مراجعتك؛ لا يتم تأكيد حوالة أو تعديل رصيد تلقائياً.</p>
         <div id="baranFinancialSupportStats" class="ops-grid"><div class="ops-card">جاري تحميل التذاكر المالية...</div></div>
-        <div class="ops-actions"><button class="secondary" type="button" onclick="loadAdminPanel()">🔄 تحديث التذاكر المالية</button></div>
+        <div class="ops-actions"><button class="secondary" type="button" onclick="loadAdminPanel('support')">🔄 تحديث التذاكر المالية</button></div>
         <div id="baranFinancialSupportQueue" class="ops-list">جاري تحميل التذاكر...</div>
       </section>
 
@@ -3837,14 +3837,14 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           </div>
           <div id="supportAutoView" class="support-view">
             <section id="baranAutoSupportPanel" class="deposit-card support-section" aria-label="متابعة الردود الآلية">
-              <div class="support-section-head"><div><h2>🤖 مركز متابعة المساعد</h2><p class="small">تابع الردود التي أرسلها المساعد، والتذاكر التي تحتاج تدخلك، وأسباب التحويل.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel()">🔄 تحديث</button></div>
+              <div class="support-section-head"><div><h2>🤖 مركز متابعة المساعد</h2><p class="small">تابع الردود التي أرسلها المساعد، والتذاكر التي تحتاج تدخلك، وأسباب التحويل.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel('support')">🔄 تحديث</button></div>
               <div id="baranAutoSupportStats" class="ops-grid"><div class="ops-card">جاري تحميل الإحصائيات...</div></div>
               <div id="baranAutoSupportQueue" class="ops-list">جاري تحميل التذاكر...</div>
             </section>
           </div>
           <div id="supportTicketsView" class="support-view hidden">
             <section class="deposit-card support-section" aria-label="رسائل الزبائن والتذاكر">
-              <div class="support-section-head"><div><h2>💬 صندوق رسائل الزبائن</h2><p class="small">ابحث عن التذكرة، راجع الرسالة، ثم اكتب الرد وحدد الحالة. لا يُرسل الرد قبل الضغط على حفظ.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel()">🔄 تحديث</button></div>
+              <div class="support-section-head"><div><h2>💬 صندوق رسائل الزبائن</h2><p class="small">ابحث عن التذكرة، راجع الرسالة، ثم اكتب الرد وحدد الحالة. لا يُرسل الرد قبل الضغط على حفظ.</p></div><button class="secondary support-refresh" type="button" onclick="loadAdminPanel('support')">🔄 تحديث</button></div>
               <div class="support-filters">
                 <div class="ops-form"><label for="adminFeedbackSearch">🔎 البحث في الرسائل</label><input id="adminFeedbackSearch" type="search" maxlength="160" placeholder="رقم التذكرة أو كلمة من الرسالة..." oninput="filterAdminFeedback()"></div>
                 <div class="ops-form">
