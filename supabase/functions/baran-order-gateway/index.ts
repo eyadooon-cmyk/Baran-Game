@@ -877,6 +877,7 @@ Deno.serve(async (req: Request) => {
           markup_percent: productMarkup,
           sort_order: jewelAmount || (100000 + Number(sku)),
           target_label: publicText(params[0], 80),
+          requires_target: true,
           image,
           available: true,
           price_verified_live: true,
