@@ -557,10 +557,8 @@ Deno.serve(async (req: Request) => {
       const requestedGame = productCode.startsWith("PUBG_") ? "pubg" :
         productCode.startsWith("JAWAKER_") ? "jawaker" :
         productCode.startsWith("FREEFIRE_") ? "freefire" : null;
-      if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED && requestedGame && requestedGame !== "freefire") {
-        return json({success:false,code:"HOMSCARD_READ_ONLY",can_create_order:false,can_purchase:false,
-          charged:false,order_created:false,error:"شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل."},409);
-      }
+      // Quotes are read-only: let PUBG/Jawaker reach live validation and show their price.
+      // Actual order creation remains protected by baran_purchase_control_allows for each game/SKU.
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
       if (isQuote && (!/^[A-Z0-9_]{3,80}$/.test(productCode) || !/^[0-9]{5,24}$/.test(requestPlayerId)))
         return json({success:false,error:"اختر منتجاً ثابتاً وأدخل Player ID صالحاً."},400);
@@ -703,7 +701,7 @@ Deno.serve(async (req: Request) => {
       if(purchaseControlError)
         return json({success:false,code:"PURCHASE_CONTROL_CHECK_FAILED",can_create_order:false,can_purchase:false,
           charged:false,order_created:false,error:"تعذر التحقق من مفاتيح الشراء؛ لم ننشئ طلباً ولم نخصم رصيداً."},503);
-      const purchaseReady=(gameScope==="freefire"||HOMSCARD_CUSTOMER_CHECKOUT_ENABLED)&&purchaseAllowed===true;
+      const purchaseReady=purchaseAllowed===true;
       const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
         sale_usd:selected.sale_usd,sale_syp:selected.sale_syp,currency,markup_percent:selected.markup_percent,
         commercial_rate:Number((marketRate*(1+buffer/100)/100).toFixed(4))};

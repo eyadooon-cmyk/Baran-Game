@@ -39,10 +39,12 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
   assert.ok(gateway.includes('const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));'));
 });
 
-test("fixed quote validates purchase without creating an order or charging the wallet", () => {
+test("fixed quote remains read-only but can show live PUBG/Jawaker prices while game controls stay authoritative", () => {
   assert.match(gateway, /mode:"fixed_quote_ready"/);
   assert.match(gateway, /can_create_order:purchaseReady,can_purchase:purchaseReady/);
-  assert.match(gateway, /const purchaseReady=\(gameScope==="freefire"\|\|HOMSCARD_CUSTOMER_CHECKOUT_ENABLED\)&&purchaseAllowed===true/);
+  assert.match(gateway, /const purchaseReady=purchaseAllowed===true/);
+  assert.match(gateway, /baran_purchase_control_allows/);
+  assert.doesNotMatch(gateway, /if \(!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED && requestedGame/);
   assert.match(gateway, /charged:false,order_created:false/);
   assert.match(gateway, /لم يُنشأ طلب ولم يُخصم أي رصيد/);
 });
@@ -176,11 +178,16 @@ test("fixed customer checkout shows and quotes the new Syrian lira only", () => 
 });
 
 
-test("PUBG and Jawaker fixed checkout uses its own game controls and remains hard-locked", () => {
+test("PUBG and Jawaker fixed quote uses per-game controls; order creation remains control-gated", () => {
   assert.match(gateway, /productCode\.startsWith\("PUBG_"\)\?"pubg"/);
   assert.match(gateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
   assert.match(gateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
   assert.match(gateway, /const liveGameMatches=gameScope==="pubg"/);
   assert.match(gateway, /gameScope==="jawaker"\?\/jawaker\|جواكر\/i\.test\(liveIdentity\)/);
-  assert.match(gateway, /شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل/);
+  const fixedOrderStart = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")');
+  assert.ok(fixedOrderStart > 0);
+  const fixedOrderHandler = gateway.slice(fixedOrderStart);
+  assert.match(fixedOrderHandler, /baran_purchase_control_allows/);
+  assert.match(fixedOrderHandler, /purchaseAllowed!==true/);
+  assert.match(fixedOrderHandler, /charged:false,order_created:false/);
 });
