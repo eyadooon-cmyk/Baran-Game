@@ -230,8 +230,15 @@ Deno.serve(async (req: Request) => {
         .select("product_data,page_data,page_status,audit_data,updated_at")
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
       if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
-      const previous = (previousRows ?? []).find((row: any) => row.audit_data?.quick_intake?.identity_fingerprint === fingerprint
-        && row.page_status === "success" && row.page_data?.extraction_status === "extracted");
+      const previous = (previousRows ?? []).find((row: any) => {
+        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted") return false;
+        if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
+        const old = row.product_data ?? {};
+        const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
+          product_type: old.product_type ?? null, qty_values: old.qty_values ?? null, params: old.params ?? [],
+          description: old.description ?? null };
+        return JSON.stringify(oldIdentity) === JSON.stringify(identity);
+      });
       let pageData = previous?.page_data ?? null;
       let pageStatus: "success" | "failed" = previous ? "success" : "failed";
       let pageError: string | null = null;
