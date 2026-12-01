@@ -139,10 +139,10 @@ test("Admin catalog cards expose the extracted supplier description, text and im
 test("HomsCard saved audit combines the latest catalog with previously successful page extractions", () => {
   assert.match(source, /\.limit\(50\)/);
   assert.match(source, /bestPageByProduct/);
-  assert.match(source, /page_data:best\.page_data,page_status:"success"/);
+  assert.match(source, /page_data:best\.page_data,page_status:"success",page_error:null/);
   assert.match(source, /successful_page_run_id/);
   assert.match(adminUi, /homscardMergeSavedSuccessfulPages/);
-  assert.match(adminUi, /Preserve current API catalog fields/);
+  assert.match(adminUi, /Restore only a recent successful page for the exact current product identity/);
   assert.match(adminUi, /لم تُستبدل أي صفحة ناجحة بخطأ مؤقت/);
 });
 
@@ -595,4 +595,12 @@ test("HomsCard game storefront is restricted to the exact approved SKU allowlist
   for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {
     assert.ok(orderGateway.includes('"'+sku+'"'), "missing approved SKU "+sku);
   }
+});
+
+test("HomsCard page cache is reused only for the same product identity and within seven days", () => {
+  assert.match(adminUi, /function homscardProductPageFingerprint\(product\)/);
+  assert.match(adminUi, /homscardProductPageFingerprint\(cached\.productData\)===homscardProductPageFingerprint\(product\)/);
+  assert.match(adminUi, /const freshnessMs=7\*24\*60\*60\*1000/);
+  assert.match(adminUi, /if\(!sameProduct\|\|!fresh\)continue/);
+  assert.match(source, /page_product_data:best\.product_data,page_updated_at:best\.updated_at/);
 });
