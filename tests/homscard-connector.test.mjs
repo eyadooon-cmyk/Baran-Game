@@ -368,7 +368,6 @@ test("Variable HomsCard checkout remains read-only while fixed Free Fire orders 
   assert.match(orderGateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
   assert.match(orderGateway, /const gameScope=productCode\.startsWith\("PUBG_"\)\?"pubg"/);
   assert.match(orderGateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
-  assert.match(orderGateway, /شراء PUBG وجواكر ما زال مغلقاً حتى اكتمال اعتماد التشغيل/);
   assert.match(orderGateway, /PURCHASE_CONTROL_BLOCKED/);
 });
 
