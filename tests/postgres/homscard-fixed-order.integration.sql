@@ -207,7 +207,7 @@ begin
     execution_enabled=true,connection_status='ready' where supplier_id=v_supplier;
 
   -- Insufficient funds: inserted order must roll back with no ledger/queue rows.
-  update public.wallets set balance_usd=1 where user_id=v_user;
+  update public.wallets set balance_usd=0.50 where user_id=v_user;
   begin
     perform public.baran_create_homscard_fixed_order(v_user,'PUBG_MOBILE_60_UC','123456789','USD',v_request);
     raise exception 'expected insufficient balance rejection';
@@ -219,7 +219,7 @@ begin
   select count(*) into v_count from public.wallet_transactions;
   if v_count <> 0 then raise exception 'insufficient-balance ledger was not rolled back'; end if;
   select balance_usd into v_balance from public.wallets where user_id=v_user;
-  if v_balance <> 1 then raise exception 'insufficient-balance wallet changed'; end if;
+  if v_balance <> 0.50 then raise exception 'insufficient-balance wallet changed'; end if;
 
   -- Supplier mismatch: force the helper to report another supplier.
   update public.wallets set balance_usd=100 where user_id=v_user;
