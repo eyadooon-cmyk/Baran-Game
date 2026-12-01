@@ -694,7 +694,7 @@ function renderOpsLoyalty(customers,loyaltyRows){
     const lifetimePoints=loyaltyRows.reduce((sum,row)=>sum+Number(row.lifetime_earned||0),0);
     const activeMembers=loyaltyRows.filter(row=>Number(row.points_balance||0)>0).length;
     statsBox.replaceChildren();
-    [["أعضاء البرنامج",customers.length],["أعضاء لديهم نقاط",activeMembers],["إجمالي النقاط الحالية",totalPoints],["النقاط المكتسبة تاريخياً",lifetimePoints]].forEach(([label,value])=>{
+    [["أعضاء ظاهرون (آخر 100)",customers.length],["أعضاء لديهم نقاط ضمن المعروض",activeMembers],["النقاط الحالية ضمن المعروض",totalPoints],["النقاط المكتسبة ضمن المعروض",lifetimePoints]].forEach(([label,value])=>{
       const card=opsNode("div","ops-card");
       card.append(opsNode("div","ops-muted",label),opsNode("div","ops-value",Number(value).toLocaleString("en-US")));
       statsBox.appendChild(card);
