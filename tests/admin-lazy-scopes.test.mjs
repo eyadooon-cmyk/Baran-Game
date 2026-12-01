@@ -195,3 +195,49 @@ test("full-store search catalog is not prefetched at login or by section refresh
   assert.ok(searchStart >= 0 && searchEnd > searchStart);
   assert.match(html.slice(searchStart, searchEnd), /loadBaranStoreSearchProducts\(\)/);
 });
+
+
+test("account and community data are deferred until their sections open", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
+  const showAppStart = html.indexOf("function showApp(user)");
+  const showAppEnd = html.indexOf("function openSignupScreen()", showAppStart);
+  assert.ok(showAppStart >= 0 && showAppEnd > showAppStart);
+  const showApp = html.slice(showAppStart, showAppEnd);
+  assert.ok(!showApp.includes("loadProfileDetails()"));
+  assert.ok(!showApp.includes("loadBaranMemberCode()"));
+  assert.ok(!showApp.includes("loadCommunity()"));
+  assert.ok(showApp.includes('showSection("home"'));
+
+  const sectionStart = html.indexOf("function showSection(id,button,options)");
+  const sectionEnd = html.indexOf("async function refreshCurrentSection()", sectionStart);
+  assert.ok(sectionStart >= 0 && sectionEnd > sectionStart);
+  const section = html.slice(sectionStart, sectionEnd);
+  assert.ok(section.includes('if(id==="account"&&currentUser?.id){'));
+  assert.ok(section.includes('if(id==="support"&&currentUser&&typeof loadCommunity==="function")'));
+  const refreshStart = html.indexOf("async function refreshCurrentSection()");
+  const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
+  const refresh = html.slice(refreshStart, refreshEnd);
+  assert.ok(refresh.includes('case "support":'));
+  assert.ok(refresh.includes("await loadCommunity(true)"));
+  assert.ok(community.includes("baranCommunityLoadedFor!==userId"));
+  assert.ok(community.includes("currentUser?.id===userId"));
+  assert.ok(community.includes("Date.now()-baranCommunityLoadedAt<60000"));
+});
+
+test("wallet history is not fetched during initial balance load", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const walletStart = html.indexOf("async function loadWallet(){");
+  const walletEnd = html.indexOf("let baranNotificationSelectedCustomer", walletStart);
+  assert.ok(walletStart >= 0 && walletEnd > walletStart);
+  const wallet = html.slice(walletStart, walletEnd);
+  assert.ok(!wallet.includes("loadDepositRequests()"));
+  const sectionStart = html.indexOf("function showSection(id,button,options)");
+  const sectionEnd = html.indexOf("async function refreshCurrentSection()", sectionStart);
+  const section = html.slice(sectionStart, sectionEnd);
+  assert.ok(section.includes('["wallet","paymentMethods","shamCashPayment"].includes(id)'));
+  assert.ok(section.includes("void loadDepositRequests()"));
+  const refreshStart = html.indexOf("async function refreshCurrentSection()");
+  const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
+  assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
+});
