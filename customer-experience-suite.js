@@ -85,7 +85,7 @@
     filterHead.append(filterSelect);
     // Make the push-subscriber statistic an actionable shortcut on mobile.
     const pushStat = stats.children[4];
-    if (pushStat) {
+    if (pushStat && !limitedSummary) {
       pushStat.style.cursor = "pointer";
       pushStat.setAttribute("role", "button");
       pushStat.setAttribute("tabindex", "0");
