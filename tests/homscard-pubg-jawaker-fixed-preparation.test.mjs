@@ -56,6 +56,7 @@ test("Jawaker variable SKU 865 remains independently gated and audit-bound", () 
   const variable = migration.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(variable, /p_product_id <> '865'/);
+  assert.match(variable, /p_payment_currency is null or p_payment_currency not in/);
   assert.match(variable, /baran_purchase_control_allows\('jawaker','homscard',p_product_id\)/);
   assert.match(variable, /v_category like 'جواكر%'/);
   assert.match(variable, /page_status='success'/);
