@@ -49,6 +49,7 @@ on:
       - "baran-homscard-fixed-checkout.js"
       - "baran-homscard-player-name-check.js"
       - "tests/homscard-player-name-check.test.mjs"
+      - "tests/homscard-catalog-backend-load.test.mjs"
       - "baran-homscard-instant-apps-20261127-v3.js"
       - "homscard-analysis.js"
       - "homscard-intelligence.js"
