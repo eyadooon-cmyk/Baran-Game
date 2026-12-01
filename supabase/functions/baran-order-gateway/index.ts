@@ -11,6 +11,19 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
+function isNonFinalDeliveryMessage(value: string): boolean {
+  const normalized = value.toLowerCase().replace(/[\\s.!؟?،,:;_-]+/g, " ").trim();
+  const nonFinalMessages = new Set([
+    "processing", "processing order", "pending", "pending order", "in progress",
+    "order in progress", "order is processing", "order is being processed",
+    "your order is being processed", "please wait",
+    "قيد المعالجة", "قيد التنفيذ", "قيد التحقق", "جاري المعالجة",
+    "جاري التنفيذ", "الطلب قيد المعالجة", "الطلب قيد التنفيذ",
+    "الطلب قيد التحقق", "يرجى الانتظار",
+  ]);
+  return nonFinalMessages.has(normalized);
+}
+
 function parseHomsCardCheck(payload: any, expectedUuid: string) {
   if (!payload || payload.status !== "OK" || !Array.isArray(payload.data))
     return { kind: "unknown" as const, reason: "Malformed or unsuccessful supplier response" };
@@ -26,9 +39,12 @@ function parseHomsCardCheck(payload: any, expectedUuid: string) {
     const totalCost = Number(row.price);
     const quantity = Number(row.quantity);
     const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
-    if (!supplierOrderId || supplierOrderId.length > 160 || !Number.isFinite(totalCost) || totalCost < 0 ||
+    if (!supplierOrderId || !/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
+        !Number.isFinite(totalCost) || totalCost <= 0 ||
         !Number.isSafeInteger(quantity) || quantity < 1 || !delivery || delivery.length > 4000)
-      return { kind: "unknown" as const, reason: "Completed response is missing verified order, cost, quantity, or delivery data" };
+      return { kind: "unknown" as const, reason: "Completed response is missing a valid HomsCard reference, positive cost, quantity, or delivery confirmation" };
+    if (isNonFinalDeliveryMessage(delivery))
+      return { kind: "unknown" as const, reason: "Supplier status says completed but delivery text still describes processing; keep the order under verification" };
     return { kind: "completed" as const, supplierOrderId, totalCost, quantity, delivery };
   }
   return { kind: "unknown" as const, reason: "Unrecognized supplier order status" };
