@@ -40,10 +40,14 @@ test("Jawaker custom quantity is read from the live API and remains under the Ja
 });
 
 test("fixed quote is read-only and cannot create orders or charge wallets", () => {
-  assert.match(gateway, /mode:"read_only_fixed_quote"/);
-  assert.match(gateway, /can_create_order:false,can_purchase:false/);
-  assert.match(gateway, /charged:false,order_created:false/);
-  assert.match(gateway, /لا يوجد إنشاء طلب أو خصم رصيد/);
+  const quoteStart = gateway.indexOf('if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote")');
+  const createStart = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', quoteStart + 1);
+  assert.ok(quoteStart >= 0 && createStart > quoteStart);
+  const quoteHandler = gateway.slice(quoteStart, createStart);
+  assert.match(quoteHandler, /mode:"fixed_quote_ready",can_create_order:true,can_purchase:true/);
+  assert.match(quoteHandler, /charged:false,order_created:false/);
+  assert.doesNotMatch(quoteHandler, /baran_create_homscard_fixed_order|homscardDispatchOrder/);
+  assert.match(quoteHandler, /لم يُنشأ طلب ولم يُخصم أي رصيد بعد/);
 });
 
 test("fixed and variable products use separate customer interfaces", () => {
