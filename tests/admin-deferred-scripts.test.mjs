@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+const experience = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
+const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+
+function scriptTag(path) {
+  const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return index.match(new RegExp("<script\\b([^>]*)src=[\\\"']" + escaped + "[\\\"'][^>]*>"))?.[1] || "";
+}
+
+test("large admin-only panels are deferred without async reordering", () => {
+  for (const path of [
+    "./homscard-intelligence.js?v=20261129-full-monitor-audit-v2",
+    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+  ]) {
+    const attrs = scriptTag(path);
+    assert.match(attrs, /\\bdefer\\b/);
+    assert.doesNotMatch(attrs, /\\basync\\b/);
+  }
+});
+
+test("deferred panels retain their prerequisites and DOM-ready initialization", () => {
+  const analysisTag = index.indexOf("homscard-analysis.js");
+  const intelligenceTag = index.indexOf("homscard-intelligence.js");
+  const configInline = index.indexOf('const SUPABASE_URL=');
+  const experienceTag = index.indexOf("customer-experience-suite.js");
+  assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
+  assert.ok(configInline >= 0 && configInline < experienceTag);
+  assert.match(intelligence, /document\.addEventListener\("DOMContentLoaded",mount/);
+  assert.match(experience, /document\.addEventListener\("DOMContentLoaded"/);
+  assert.match(operations, /window\.renderBaranCustomerExperience\(data\|\|\{\}\)/);
+});
+
+test("admin panel renderer remains optional until the deferred suite has executed", () => {
+  assert.match(operations, /typeof window\.renderBaranCustomerExperience==="function"/);
+});
