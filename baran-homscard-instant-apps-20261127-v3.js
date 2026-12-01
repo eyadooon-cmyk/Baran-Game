@@ -187,7 +187,7 @@
     const actions=el("div","baran-ia-actions");
     const back=el("button","baran-ia-back","رجوع لتفاصيل المنتج");back.type="button";back.addEventListener("click",()=>{form.hidden=true;details.hidden=false;summary.hidden=true;title.textContent="تفاصيل المنتج";});
     const review=el("button","baran-ia-review","مراجعة السعر");review.type="button";review.addEventListener("click",()=>fetchQuote(true));
-    const purchase=el("button","baran-ia-purchase","مراجعة الطلب");purchase.type="button";purchase.disabled=true;purchase.title="الشراء غير متاح حالياً";purchase.id="baranIaPurchase";
+    const purchase=el("button","baran-ia-purchase","تأكيد الشراء والشحن");purchase.type="button";purchase.disabled=true;purchase.title="يتاح فقط بعد نجاح فحص الباقة والرصيد";purchase.id="baranIaPurchase";purchase.addEventListener("click",createOrder);
     const cancel=el("button","baran-ia-cancel","إلغاء");cancel.type="button";cancel.addEventListener("click",closeCheckout);
     const check=el("button","baran-ia-check","تحديث حالة الطلب");check.type="button";check.id="baranIaCheck";check.hidden=true;check.addEventListener("click",()=>checkOrder(false));
     actions.append(back,cancel,review,purchase,check);
@@ -232,7 +232,7 @@
   function openCheckout(product){
     if(product)activeProduct=product;if(!activeProduct)return;product=activeProduct;
     quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
-    const modal=ensureModal();$("baranIaTitle").textContent="حاسبة الكمية";
+    const modal=ensureModal();$("baranIaTitle").textContent=isApprovedFixedFreeFire(product)?"تأكيد باقة Free Fire":"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
     const fixedFreeFire=isApprovedFixedFreeFire(product);
