@@ -345,7 +345,7 @@ test("HomsCard variable product details remain visible while every purchase cont
   assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /شراء الآن/);
-  assert.match(instantAppsUi, /detailsBuy\.disabled=true/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=!fixedGame/);
   assert.match(instantAppsUi, /purchase\.disabled=true/);
   assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
