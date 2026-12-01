@@ -1,6 +1,15 @@
 -- Exact customer directory totals without sending every wallet row to the browser.
 begin;
 
+create index if not exists profiles_created_at_id_directory_idx
+  on public.profiles (created_at desc, id asc);
+
+create index if not exists orders_user_id_created_at_directory_idx
+  on public.orders (user_id, created_at desc);
+
+create index if not exists customer_loyalty_updated_at_directory_idx
+  on public.customer_loyalty (updated_at desc);
+
 create or replace function public.admin_customer_directory_totals(p_admin_id uuid)
 returns jsonb
 language plpgsql
