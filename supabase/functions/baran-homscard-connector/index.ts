@@ -284,6 +284,8 @@ Deno.serve(async (req: Request) => {
       checks.push({ key: "supplier_price", ok: Number.isFinite(supplierPrice) && supplierPrice > 0, message: Number.isFinite(supplierPrice) && supplierPrice > 0 ? "سعر المورد موجب" : "سعر المورد صفر أو غير صالح" });
       checks.push({ key: "classification", ok: classification.confidence === "high", message: classification.label });
       checks.push({ key: "product_page", ok: pageStatus === "success", message: pageStatus === "success" ? (pageReused ? "تفاصيل الصفحة موثقة ومحفوظة؛ لم نعد جلبها" : "تم التحقق من تفاصيل صفحة المنتج") : (pageError || "صفحة المنتج تحتاج مراجعة") });
+      const pageAvailabilityOk = pageData?.availability !== "unavailable";
+      checks.push({ key: "page_availability", ok: pageAvailabilityOk, message: pageAvailabilityOk ? "صفحة المورد لا تعرض حالة نفاد أو عدم توفر" : "صفحة المورد تعرض أن المنتج غير متاح؛ أوقف الاعتماد" });
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
       if (supplierError) return json({ success: false, error: "تعذر التحقق من مورد HomsCard." }, 500, origin);
