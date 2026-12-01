@@ -5423,6 +5423,7 @@ async function unregisterBaranPushNotifications(){
   }catch(error){console.warn("تعذر إزالة اشتراك الإشعارات من هذا الجهاز:",error);}
 }
 async function signOut(){
+  stopBaranNotificationPolling();
   // Keep this device subscription available for other accounts on the same phone.
   await sb.auth.signOut({scope:"local"});
   currentUser=null;
@@ -7701,9 +7702,10 @@ function closeCustomerNotifications(restoreFocus=true){
 })();
 function startBaranNotificationPolling(){
   stopBaranNotificationPolling();
+  if(!currentUser||document.visibilityState!=="visible")return;
   loadCustomerNotifications();
   baranCustomerNotificationPoll=setInterval(()=>{
-    if(currentUser)loadCustomerNotifications();
+    if(currentUser&&document.visibilityState==="visible")loadCustomerNotifications();
   },45000);
 }
 function stopBaranNotificationPolling(){
@@ -7712,6 +7714,13 @@ function stopBaranNotificationPolling(){
     baranCustomerNotificationPoll=null;
   }
 }
+document.addEventListener("visibilitychange",()=>{
+  if(!currentUser||document.visibilityState!=="visible"){
+    stopBaranNotificationPolling();
+    return;
+  }
+  if(!baranCustomerNotificationPoll)startBaranNotificationPolling();
+});
 
 
 const BARAN_VAPID_PUBLIC_KEY="BAtxGc6U7PqhXRtXZYbvN88hiQtIqzmNb41r90DzdO8kL7WZMvZv9ofDfK9c8R4GFL7-Vpvpjb-AqyBd_cRZlE0";
