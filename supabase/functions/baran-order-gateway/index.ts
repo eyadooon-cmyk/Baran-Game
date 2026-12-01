@@ -503,8 +503,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Fixed HomsCard products have a separate catalog and quote contract.
-    // This path is read-only until a dedicated fixed-order transaction is reviewed and enabled.
+    // Fixed HomsCard products use a dedicated, allowlisted Free Fire checkout contract.
     if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote") {
       const isQuote = body.action === "homscard_fixed_quote";
       const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
@@ -609,12 +608,21 @@ Deno.serve(async (req: Request) => {
       if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"BARAN GAME live catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
       const selected=ready.find((p:any)=>p.product_code===productCode);
       if(!selected)return json({success:false,error:"المنتج الثابت غير معتمد حالياً أو يحتاج تحديث تدقيق المورد."},404);
+      const selectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
+      if(!selectedSku||!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(selectedSku))
+        return json({success:false,can_create_order:false,can_purchase:false,charged:false,order_created:false,error:"الباقة خارج قائمة Free Fire المعتمدة."},409);
+      const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
+        p_game:"freefire",p_supplier:"homscard",p_product_sku:selectedSku,
+      });
+      if(purchaseControlError||purchaseAllowed!==true)
+        return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,can_purchase:false,
+          charged:false,order_created:false,error:"الشراء متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة."},409);
       const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
         sale_usd:selected.sale_usd,sale_syp:selected.sale_syp,currency,markup_percent:selected.markup_percent,
         commercial_rate:Number((marketRate*(1+buffer/100)/100).toFixed(4))};
-      return json({success:true,mode:"read_only_fixed_quote",can_create_order:false,can_purchase:false,
+      return json({success:true,mode:"fixed_quote_ready",can_create_order:true,can_purchase:true,
         charged:false,order_created:false,quote,
-        message:"تم تأكيد سعر المنتج الثابت فقط. لا يوجد إنشاء طلب أو خصم رصيد حتى اكتمال مسار الشراء الآمن."});
+        message:"اجتازت الباقة فحص المنتج والسعر والمورد والتحكم. لم يُنشأ طلب ولم يُخصم أي رصيد بعد."});
     }
 
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
