@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const customerTotalsMigration = await readFile(new URL("../supabase/migrations/20261201070000_admin_customer_directory_totals.sql", import.meta.url), "utf8");
 
 test("admin finance panel requests only the finance scope", () => {
   assert.ok(index.includes('id==="finance"?"finance"'));
@@ -266,4 +267,14 @@ test("loyalty scope enriches only its latest bounded rows", () => {
   assert.match(handler, /\.limit\(100\)/);
   assert.match(handler, /\.in\("id", userIds\)/);
   assert.doesNotMatch(handler, /from\("profiles"\)[\s\S]*\.range\(/);
+});
+
+test("customer wallet totals RPC is protected and aggregate-only", () => {
+  assert.match(customerTotalsMigration, /security definer/i);
+  assert.match(customerTotalsMigration, /Administrator access required/);
+  assert.match(customerTotalsMigration, /revoke all on function public\.admin_customer_directory_totals\(uuid\) from public, anon, authenticated/i);
+  assert.match(customerTotalsMigration, /grant execute on function public\.admin_customer_directory_totals\(uuid\) to service_role/i);
+  assert.match(customerTotalsMigration, /sum\(w\.balance_usd\)/i);
+  assert.match(customerTotalsMigration, /sum\(w\.balance_syp\)/i);
+  assert.match(customerTotalsMigration, /orders_user_id_created_at_directory_idx/);
 });
