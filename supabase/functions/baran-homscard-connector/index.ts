@@ -227,7 +227,7 @@ Deno.serve(async (req: Request) => {
       const identityFingerprint = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(identity)));
       const fingerprint = Array.from(new Uint8Array(identityFingerprint), b => b.toString(16).padStart(2, "0")).join("");
       const { data: previousRows, error: previousError } = await admin.from("baran_homscard_audit_items")
-        .select("product_data,page_data,page_status,audit_data,updated_at")
+        .select("product_name,product_data,page_data,page_status,audit_data,updated_at")
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
       if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
       const previous = (previousRows ?? []).find((row: any) => {
@@ -276,7 +276,8 @@ Deno.serve(async (req: Request) => {
 
       const checks: Array<{ key: string; ok: boolean; message: string }> = [];
       const lastSeenMs = Date.parse(String(cached.last_seen_at ?? ""));
-      const cacheFresh = Number.isFinite(lastSeenMs) && Date.now() - lastSeenMs <= 45 * 60 * 1000;
+      const cacheAgeMs = Date.now() - lastSeenMs;
+      const cacheFresh = Number.isFinite(lastSeenMs) && cacheAgeMs >= 0 && cacheAgeMs <= 45 * 60 * 1000;
       checks.push({ key: "catalog_freshness", ok: cacheFresh, message: cacheFresh ? "بيانات المورد محدثة خلال آخر 45 دقيقة" : "نسخة الكتالوج أقدم من 45 دقيقة؛ انتظر المزامنة الناجحة التالية" });
       checks.push({ key: "available", ok: d.available === true, message: d.available === true ? "المنتج متاح حسب API" : "التوفر غير مؤكد أو المنتج غير متاح" });
       const supplierPrice = Number(d.price);
