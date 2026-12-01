@@ -163,14 +163,14 @@ insert into public.test_supplier_control(supplier_id,queued)
 values ('10000000-0000-0000-0000-000000000001',true);
 
 -- The new game and SKU controls are inserted disabled by default.
-do $
+do $test$
 begin
   if (select enabled from private.baran_purchase_controls where scope='game' and scope_key='pubg') is distinct from false
      or (select enabled from private.baran_purchase_controls where scope='product' and scope_key='78') is distinct from false then
     raise exception 'PUBG controls must default to disabled';
   end if;
 end;
-$;
+$test$;
 -- Enable only the one fixture SKU to exercise the transactional happy path.
 update private.baran_purchase_controls set enabled=true
  where (scope='game' and scope_key='pubg') or (scope='product' and scope_key='78');
