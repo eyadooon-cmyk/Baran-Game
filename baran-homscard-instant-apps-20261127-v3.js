@@ -549,7 +549,6 @@
     const category=categoryBySection[section?.id];
     const scope=catalogScopeForCategory(category);
     if(scope){
-      resetCatalogArrays();
       catalogLoadedAt.delete(scope);catalogDataByScope.delete(scope);
       try{sessionStorage.removeItem(CATALOG_CACHE_PREFIX+scope);}catch{}
     }
