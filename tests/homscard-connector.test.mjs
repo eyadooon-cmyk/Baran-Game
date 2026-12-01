@@ -278,7 +278,8 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.doesNotMatch(instantAppsUi, /action:"homscard_variable_create_order"/);
-  assert.match(instantAppsUi, /action:"homscard_variable_check_order"/);
+  assert.match(instantAppsUi, /homscard_fixed_check_order/);
+  assert.match(instantAppsUi, /homscard_variable_check_order/);
 });
 
 test("Wallet storefront renders only the live API catalog and never mounts the manual wallet cards", () => {
@@ -500,13 +501,13 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.match(instantAppsUi, /data\.fixed_products/);
   assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
   assert.match(instantAppsUi, /approvedPubgCodes=new Set/);
-  assert.match(instantAppsUi, /approvedFreeFireCodes=new Set/);
+  assert.match(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES=new Set/);
   assert.match(instantAppsUi, /السعر بالليرة السورية الجديدة/);
   assert.match(instantAppsUi, /const syp=Number\(product\?\.price_syp\?\?product\?\.sale_unit_syp\)/);
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
-  assert.match(instantAppsUi, /v9_apps_separated_telecom_live_syp/);
+  assert.match(instantAppsUi, /v10_freefire_fixed_checkout/);
   assert.match(indexHtml, /20261130-apps-telecom-live-scope-v16/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
@@ -588,8 +589,8 @@ test("HomsCard game storefront is restricted to the exact approved SKU allowlist
   assert.match(orderGateway, /live_supplier_api/);
   assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
   assert.match(orderGateway, /LIVE_QUOTE_REQUIRED/);
-  assert.match(instantAppsUi, /v9_apps_separated_telecom_live_syp/);
-  assert.match(instantAppsUi, /approvedFreeFireCodes/);
+  assert.match(instantAppsUi, /v10_freefire_fixed_checkout/);
+  assert.match(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES/);
   assert.match(instantAppsUi, /approvedJawakerCodes/);
   for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {
     assert.ok(orderGateway.includes('"'+sku+'"'), "missing approved SKU "+sku);
