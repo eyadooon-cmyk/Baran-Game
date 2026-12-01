@@ -4548,7 +4548,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -5987,7 +5987,7 @@ async function callAdminApi(method="GET",payload=null,scope=null){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support"||scope==="recovery")endpoint+="?scope="+encodeURIComponent(scope);
     const period=(!scope||scope==="finance")?document.getElementById("financeReportPeriod"):null;
     if(period){
       if(!period.value){
@@ -7090,7 +7090,10 @@ async function loadAdminPanel(scope="all"){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="support"){
+  if(scope==="recovery"){
+    const auditBox=document.getElementById("recoveryAuditList");
+    if(auditBox)auditBox.textContent="جاري تحميل سجل الاستعادة...";
+  }else if(scope==="support"){
     const feedbackBox=document.getElementById("adminFeedback");
     const autoQueue=document.getElementById("baranAutoSupportQueue");
     const financialQueue=document.getElementById("baranFinancialSupportQueue");
@@ -7156,6 +7159,11 @@ async function loadAdminPanel(scope="all"){
       if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
       return result;
     }
+    if(scope==="recovery"){
+      const result=await callAdminApi("GET",null,"recovery");
+      renderRecoveryAudit(result.recovery_audit||[]);
+      return result;
+    }
     if(scope==="support"){
       const result=await callAdminApi("GET",null,"support");
       if(typeof renderAdminFeedback==="function")renderAdminFeedback(result.feedback||[]);
@@ -7203,7 +7211,10 @@ async function loadAdminPanel(scope="all"){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="support"){
+    if(scope==="recovery"){
+      const auditBox=document.getElementById("recoveryAuditList");
+      if(auditBox)auditBox.textContent="تعذر تحميل سجل الاستعادة: "+error.message;
+    }else if(scope==="support"){
       const feedbackBox=document.getElementById("adminFeedback");
       const autoQueue=document.getElementById("baranAutoSupportQueue");
       const financialQueue=document.getElementById("baranFinancialSupportQueue");
