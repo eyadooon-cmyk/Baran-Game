@@ -4871,7 +4871,6 @@ function showSection(id,button,options){
     if(typeof loadBaranMemberCode==="function")void loadBaranMemberCode();
   }
   if(id==="support"&&currentUser&&typeof loadCommunity==="function")void loadCommunity();
-  if(["wallet","paymentMethods","shamCashPayment"].includes(id)&&typeof loadDepositRequests==="function")void loadDepositRequests();
   if(id==="favorites")renderBaranFavorites();
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
