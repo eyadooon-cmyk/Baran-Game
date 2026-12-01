@@ -232,7 +232,11 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
       if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
       const previous = (previousRows ?? []).find((row: any) => {
-        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted" || row.page_data?.availability === "unavailable") return false;
+        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
+        const pageAgeMs = Date.now() - pageCheckedAt;
+        const pageFresh = Number.isFinite(pageCheckedAt) && pageAgeMs >= 0 && pageAgeMs <= 5 * 60 * 1000;
+        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted"
+          || row.page_data?.availability === "unavailable" || !pageFresh) return false;
         if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
         const old = row.product_data ?? {};
         const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
@@ -253,7 +257,7 @@ Deno.serve(async (req: Request) => {
           if (!pageResponse.ok) throw new Error("HTTP " + pageResponse.status);
           const html = await pageResponse.text();
           if (!html || html.length > 2_000_000) throw new Error("استجابة صفحة المنتج فارغة أو أكبر من الحد الآمن.");
-          pageData = extractProductPage(html);
+          pageData = { ...extractProductPage(html), page_checked_at: new Date().toISOString() };
           if (pageData.extraction_status === "extracted") pageStatus = "success";
           else { pageStatus = "failed"; pageError = pageData.extraction_note || "لم يتم التحقق من تفاصيل صفحة المنتج."; }
         } catch (error) {
