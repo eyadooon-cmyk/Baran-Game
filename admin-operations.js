@@ -1788,13 +1788,7 @@ function homscardEnsureAutoAuditUi(){
   agreedPageButton.type="button";
   agreedPageButton.onclick=homscardInspectAgreedProductPages;
   agreedPageButton.disabled=!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length;
-  let telecomPageButton=document.getElementById("opsHomsTelecomPageAuditButton");
-  if(!telecomPageButton){telecomPageButton=opsNode("button","secondary full","📱 تدقيق صفحات MTN وسيريتل المختارة (20 SKU فقط)");telecomPageButton.id="opsHomsTelecomPageAuditButton";panel.appendChild(telecomPageButton);}
-  telecomPageButton.type="button";
-  telecomPageButton.onclick=homscardInspectTelecomProductPages;
-  telecomPageButton.disabled=false;
-  let telecomPageResults=document.getElementById("opsHomsTelecomPageAuditResults");
-  if(!telecomPageResults){telecomPageResults=opsNode("div","ops-list");telecomPageResults.id="opsHomsTelecomPageAuditResults";panel.appendChild(telecomPageResults);}
+  homscardEnsureTelecomPageAuditUi();
 
   let eightBallButton=document.getElementById("opsHoms8BallPoolPageAuditButton");
   if(!eightBallButton){eightBallButton=opsNode("button","secondary full","🎱 فحص باقات 8 Ball Pool السبع فقط (140–146)");eightBallButton.id="opsHoms8BallPoolPageAuditButton";panel.appendChild(eightBallButton);}
@@ -1891,8 +1885,24 @@ function homscardRenderSupplierSnapshot(state=homscardSupplierSnapshotRead()){
     }
   }
 }
+function homscardEnsureTelecomPageAuditUi(){
+  const panel=document.getElementById("homscardProviderPanel");
+  if(!panel)return;
+  let button=document.getElementById("opsHomsTelecomPageAuditButton");
+  if(!button){button=opsNode("button","secondary full","📱 تدقيق صفحات MTN وسيريتل المختارة (20 SKU فقط)");button.id="opsHomsTelecomPageAuditButton";panel.appendChild(button);}
+  button.type="button";
+  button.onclick=homscardInspectTelecomProductPages;
+  button.disabled=false;
+  let status=document.getElementById("opsHomsAutoAuditStatus");
+  if(!status){status=opsNode("div","ops-muted","تدقيق صفحات الاتصالات المحددة فقط؛ لا يتم تحميل الكتالوج أو تنفيذ طلبات.");status.id="opsHomsAutoAuditStatus";panel.appendChild(status);}
+  status.setAttribute("role","status");
+  status.setAttribute("aria-live","polite");
+  let output=document.getElementById("opsHomsTelecomPageAuditResults");
+  if(!output){output=opsNode("div","ops-list");output.id="opsHomsTelecomPageAuditResults";panel.appendChild(output);}
+}
 function homscardInitSupplierSnapshot(){
   homscardRenderSupplierSnapshot();
+  homscardEnsureTelecomPageAuditUi();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",homscardInitSupplierSnapshot,{once:true});
 else homscardInitSupplierSnapshot();
