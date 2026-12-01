@@ -73,6 +73,7 @@ test("orders and deposits keep separate read-only scopes", () => {
 });
 
 
+
 test("supplier management has an isolated read-only scope", () => {
   const start = admin.indexOf('searchParams.get("scope") === "suppliers"');
   const end = admin.indexOf('searchParams.get("scope") === "loyalty"', start + 1);
@@ -81,10 +82,10 @@ test("supplier management has an isolated read-only scope", () => {
   for (const required of ['from("suppliers")','from("supplier_products")','from("products")','baran_admin_supplier_integration_data','supplier_integration:']) {
     assert.ok(handler.includes(required), "missing supplier data: " + required);
   }
-  assert.doesNotMatch(handler, /\\.insert\\s*\\(|\\.update\\s*\\(|\\.delete\\s*\\(/);
-  assert.match(index, /callAdminApi\\("GET",null,"suppliers"\\)/);
-  assert.match(index, /renderOpsSuppliers\\(/);
-  assert.match(operations, /await loadAdminPanel\\("suppliers"\\)/);
+  assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
+  assert.ok(index.includes('callAdminApi("GET",null,"suppliers")'));
+  assert.ok(index.includes("renderOpsSuppliers("));
+  assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
 });
 
 test("loyalty has an isolated read-only scope and refresh path", () => {
@@ -92,12 +93,12 @@ test("loyalty has an isolated read-only scope and refresh path", () => {
   const end = admin.indexOf('searchParams.get("scope") === "customer-experience"', start + 1);
   assert.ok(start >= 0 && end > start);
   const handler = admin.slice(start, end);
-  assert.match(handler, /from\\("customer_loyalty"\\)/);
-  assert.match(handler, /from\\("profiles"\\)/);
-  assert.doesNotMatch(handler, /\\.insert\\s*\\(|\\.update\\s*\\(|\\.delete\\s*\\(/);
-  assert.match(index, /callAdminApi\\("GET",null,"loyalty"\\)/);
-  assert.match(index, /renderOpsLoyalty\\(/);
-  assert.match(operations, /await loadAdminPanel\\("loyalty"\\)/);
+  assert.ok(handler.includes('from("customer_loyalty")'));
+  assert.ok(handler.includes('from("profiles")'));
+  assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
+  assert.ok(index.includes('callAdminApi("GET",null,"loyalty")'));
+  assert.ok(index.includes("renderOpsLoyalty("));
+  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
 });
 
 test("customer experience loads only the dedicated data scopes it needs", () => {
@@ -105,18 +106,18 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   const end = admin.indexOf('searchParams.get("scope") === "orders"', start + 1);
   assert.ok(start >= 0 && end > start);
   const handler = admin.slice(start, end);
-  assert.match(handler, /from\\("customer_security_events"\\)/);
-  assert.doesNotMatch(handler, /\\.insert\\s*\\(|\\.update\\s*\\(|\\.delete\\s*\\(/);
+  assert.ok(handler.includes('from("customer_security_events")'));
+  assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
   for (const scope of ["customers","orders","support","loyalty","customer-experience"]) {
     assert.ok(index.includes('callAdminApi("GET",null,"' + scope + '")'), "missing customer experience dependency: " + scope);
   }
-  assert.match(index, /renderBaranCustomerExperience\\(experienceData\\)/);
-  assert.match(index, /id==="customer-experience"\\?"customer-experience"/);
+  assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
+  assert.ok(index.includes('id==="customer-experience"?"customer-experience"'));
 });
 
 test("supplier, loyalty and order mutations refresh only their own panel", () => {
-  assert.doesNotMatch(operations, /await loadAdminPanel\\(\\);/);
-  assert.match(operations, /await loadAdminPanel\\("orders"\\)/);
-  assert.match(operations, /await loadAdminPanel\\("suppliers"\\)/);
-  assert.match(operations, /await loadAdminPanel\\("loyalty"\\)/);
+  assert.ok(!operations.includes("await loadAdminPanel();"));
+  assert.ok(operations.includes('await loadAdminPanel("orders")'));
+  assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
+  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
 });
