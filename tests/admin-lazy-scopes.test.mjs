@@ -106,9 +106,11 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   const end = admin.indexOf('searchParams.get("scope") === "orders"', start + 1);
   assert.ok(start >= 0 && end > start);
   const handler = admin.slice(start, end);
+  assert.ok(handler.includes('from("customer_feedback")'));
+  assert.ok(handler.includes('from("customer_loyalty")'));
   assert.ok(handler.includes('from("customer_security_events")'));
   assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
-  for (const scope of ["customers","orders","support","loyalty","customer-experience"]) {
+  for (const scope of ["customers","orders","customer-experience"]) {
     assert.ok(index.includes('callAdminApi("GET",null,"' + scope + '")'), "missing customer experience dependency: " + scope);
   }
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
