@@ -232,7 +232,7 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
       if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
       const previous = (previousRows ?? []).find((row: any) => {
-        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted") return false;
+        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted" || row.page_data?.availability === "unavailable") return false;
         if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
         const old = row.product_data ?? {};
         const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
