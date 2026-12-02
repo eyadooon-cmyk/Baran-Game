@@ -15,6 +15,21 @@ test("fixed HomsCard catalog is separate from variable quantity catalog", () => 
   assert.match(gateway, /homscard_variable_catalog/);
 });
 
+test("Free Fire weekly and monthly memberships are allowlisted as selected fixed products", () => {
+  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
+  assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
+  assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
+  assert.match(gateway, /\["HOMSCARD_483","HOMSCARD_484"\]\.includes\(productCode\)/);
+  assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
+});
+
+test("Free Fire membership products pass the fixed package and selected-product catalog gates", () => {
+  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
+  assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
+  assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
+  assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
+});
+
 test("fixed HomsCard catalog uses live API availability, cost, and Player ID fields", () => {
   assert.match(gateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
   assert.match(gateway, /liveById\.get\(String\(m\.supplier_sku\)\)/);

@@ -148,11 +148,12 @@ async function getHomscardAvailableCatalog() {
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
-const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94"]);
+const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
 const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
   ["FREEFIRE_ROBOT_110", "95"], ["FREEFIRE_ROBOT_210", "96"],
   ["FREEFIRE_ROBOT_583", "92"], ["FREEFIRE_ROBOT_1188", "93"],
   ["FREEFIRE_ROBOT_2420", "94"],
+  ["HOMSCARD_483", "483"], ["HOMSCARD_484", "484"],
   ["PUBG_MOBILE_60_UC", "78"], ["PUBG_MOBILE_325_UC", "79"],
   ["PUBG_MOBILE_660_UC", "80"], ["PUBG_MOBILE_1800_UC", "81"],
   ["PUBG_MOBILE_3850_UC", "82"], ["PUBG_MOBILE_8100_UC", "83"],
@@ -582,7 +583,7 @@ Deno.serve(async (req: Request) => {
       const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
       const requestedGame = productCode.startsWith("PUBG_") ? "pubg" :
         productCode.startsWith("JAWAKER_") ? "jawaker" :
-        productCode.startsWith("FREEFIRE_") ? "freefire" : null;
+        (productCode.startsWith("FREEFIRE_") || ["HOMSCARD_483", "HOMSCARD_484"].includes(productCode)) ? "freefire" : null;
       // Quotes are read-only: let PUBG/Jawaker reach live validation and show their price.
       // Actual order creation remains protected by baran_purchase_control_allows for each game/SKU.
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
@@ -718,7 +719,7 @@ Deno.serve(async (req: Request) => {
       const selectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
       const gameScope=productCode.startsWith("PUBG_")?"pubg":
         productCode.startsWith("JAWAKER_")?"jawaker":
-        productCode.startsWith("FREEFIRE_")?"freefire":null;
+        (productCode.startsWith("FREEFIRE_")||["HOMSCARD_483","HOMSCARD_484"].includes(productCode))?"freefire":null;
       if(!selectedSku||!gameScope)
         return json({success:false,can_create_order:false,can_purchase:false,charged:false,order_created:false,error:"الباقة خارج قائمة الألعاب الثابتة المعتمدة."},409);
       const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
@@ -998,11 +999,13 @@ Deno.serve(async (req: Request) => {
         // Some supplier package names omit the game name (e.g. the 2420-diamond SKU),
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
-        const sectionMatches = catalogSection === "all"
-          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
-          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(sectionIdentity)
-          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)
-          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(sectionIdentity) : false;
+        const selectedFreeFireMembership = selectedLocal && ["483", "484"].includes(String(mapping.supplier_sku ?? ""));
+        const sectionMatches = (selectedFreeFireMembership && ["all", "freefire"].includes(catalogSection)) ||
+          (catalogSection === "all"
+            ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
+            : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(sectionIdentity)
+            : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)
+            : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(sectionIdentity) : false);
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
@@ -1514,7 +1517,7 @@ Deno.serve(async (req: Request) => {
       const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
       const gameScope=productCode.startsWith("PUBG_")?"pubg":
         productCode.startsWith("JAWAKER_")?"jawaker":
-        productCode.startsWith("FREEFIRE_")?"freefire":null;
+        (productCode.startsWith("FREEFIRE_")||["HOMSCARD_483","HOMSCARD_484"].includes(productCode))?"freefire":null;
       if(!expectedSku||String(mapping.supplier_sku)!==expectedSku||!gameScope)
         return json({success:false,error:"ربط المنتج خارج قائمة باقات الألعاب الثابتة المعتمدة."},503);
       const {data:purchaseAllowed,error:controlError}=await admin.rpc("baran_purchase_control_allows",{
