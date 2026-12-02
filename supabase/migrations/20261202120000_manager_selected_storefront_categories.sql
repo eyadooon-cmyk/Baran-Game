@@ -86,7 +86,10 @@ begin
       'products', coalesce((
         select jsonb_agg(jsonb_build_object(
           'product_id', p.id, 'product_code', p.product_code, 'name', p.name,
-          'supplier_sku', sp.supplier_sku, 'source_category', p.category,
+          'supplier_sku', sp.supplier_sku,
+          'supplier_category', (select c.product_data->>'category' from public.baran_homscard_catalog_cache c
+            where c.product_id=sp.supplier_sku and c.is_present=true order by c.last_seen_at desc limit 1),
+          'local_category', p.category,
           'catalog_group', p.catalog_group, 'is_active', p.is_active,
           'catalog_visible', p.catalog_visible,
           'category_id', pl.category_id, 'placement_visible', pl.is_visible
