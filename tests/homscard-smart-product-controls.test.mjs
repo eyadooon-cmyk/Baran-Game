@@ -42,3 +42,12 @@ test("code, voucher, gift-card, account and domain products are excluded from di
   assert.match(connector, /\\\\bcodes\?\\\\b/);
   assert.match(connector, /رايزر|razer gold|\bsteam\b|\bpsn\b/i);
 });
+
+
+test("quick intake requires one Player ID field and rejects code-ready or manual fulfillment pages", () => {
+  assert.match(connector, /key: "input_contract"/);
+  assert.match(connector, /key: "delivery_method"/);
+  assert.match(connector, /كود جاهز/);
+  assert.match(connector, /تنفيذ يدوي/);
+  assert.match(connector, /"input_contract","delivery_method"/);
+});
