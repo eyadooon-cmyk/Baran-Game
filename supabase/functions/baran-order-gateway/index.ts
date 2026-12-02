@@ -880,7 +880,7 @@ Deno.serve(async (req: Request) => {
         }
 
         const pricing = marginBySku.get(id);
-        const selectedLocalVariable = !!pricing?.productCode &&
+        const selectedLocalVariable = !!pricing && !!pricing.productCode &&
           pricing.productActive === true && pricing.catalogVisible === true &&
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
           pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
@@ -928,7 +928,7 @@ Deno.serve(async (req: Request) => {
         const selectedLocalProduct = selectedLocalVariable &&
           hasSupplierCost && hasQuantityLimits &&
           params.length === 1 && /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
-          Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
+          Number(pricing?.salePriceFloorUsd) > 0 && Number(pricing?.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),
