@@ -61,7 +61,7 @@ test("quick intake stores an audit snapshot only and explicitly cannot activate 
 test("admin catalog exposes a one-product quick-intake action and explains that it is not purchase activation", () => {
   assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
-  assert.match(intelligence, /لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء/);
+  assert.match(intelligence, /اعتماد المنتج لاحقاً يخص SKU المختار فقط ولا يفتح مفاتيح المتجر أو المورد العامة/);
 });
 
 test("one-click prepare_link requires a fresh successful quick-intake audit and unchanged product identity", () => {
