@@ -148,6 +148,7 @@ async function getHomscardAvailableCatalog() {
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
+const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
 const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
   ["FREEFIRE_ROBOT_110", "95"], ["FREEFIRE_ROBOT_210", "96"],
   ["FREEFIRE_ROBOT_583", "92"], ["FREEFIRE_ROBOT_1188", "93"],
