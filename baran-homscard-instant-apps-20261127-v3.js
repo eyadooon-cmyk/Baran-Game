@@ -461,12 +461,13 @@
     const params=telecomParams(p);
     const telecomInput=/phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|player\s*id|معرف اللاعب|ايدي اللاعب/i;
     const supported=Boolean(p.product_code)&&params.length===1&&telecomInput.test(params[0]);
+    const inputLabel="رقم الهاتف";
     const field=el("div","baran-telecom-required");
-    field.append(el("h4","",supported?params[0]:"بيانات الحساب المطلوبة"));
-    const wrap=el("label","baran-telecom-field");wrap.append(el("span","",supported?params[0]:"رقم الهاتف"));
-    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode=supported&&/phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i.test(params[0])?"tel":"text";input.dir="ltr";
-    input.placeholder="أدخل "+(supported?params[0]:"بيانات الحساب");input.maxLength=100;input.minLength=2;
-    input.setAttribute("aria-label",supported?params[0]:"بيانات الحساب");wrap.append(input);field.append(wrap);
+    field.append(el("h4","",supported?inputLabel:"بيانات الحساب المطلوبة"));
+    const wrap=el("label","baran-telecom-field");wrap.append(el("span","",supported?inputLabel:"رقم الهاتف"));
+    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode=supported?"tel":"text";input.dir="ltr";
+    input.placeholder="أدخل "+(supported?inputLabel:"بيانات الحساب");input.maxLength=100;input.minLength=2;
+    input.setAttribute("aria-label",supported?inputLabel:"بيانات الحساب");wrap.append(input);field.append(wrap);
     purchase.append(field);
     const note=el("p","baran-telecom-readonly-note",supported
       ?"سيتم التحقق من المنتج والسعر والرصيد قبل إنشاء أي طلب."
@@ -483,7 +484,7 @@
     const clearPending=()=>{try{sessionStorage.removeItem(pendingKey);}catch{}};
     let requestId=readPending(),orderId=null,quoteReady=false;
     quote.addEventListener("click",async()=>{
-      const player=input.value.trim();if(player.length<2){result.textContent="أدخل بيانات Player ID صحيحة.";return;}
+      const player=input.value.trim();if(player.length<2){result.textContent="أدخل رقم هاتف صحيح.";return;}
       quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من المنتج والسعر ومفاتيح الشراء…";
       try{
         const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,payment_currency:"SYP"});

@@ -200,4 +200,6 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(gateway, /product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
   assert.match(telecomUi, /phone\|mobile\|telephone\|رقم\\s\*الهاتف/);
   assert.match(telecomUi, /inputMode=.*?"tel"/);
+  assert.ok(telecomUi.includes('const inputLabel="رقم الهاتف"'));
+  assert.ok(telecomUi.includes('أدخل رقم هاتف صحيح.'));
 });
