@@ -8,7 +8,9 @@ const css = readFileSync(new URL("../admin-store-support-ui.css", import.meta.ur
 test("admin UI polish stylesheet loads after feature styles", () => {
   const feature = html.indexOf('baran-homscard-instant-apps-20261127-v3.css');
   const polish = html.indexOf('admin-store-support-ui.css');
-  assert.ok(feature >= 0 && polish > feature);
+  const visual = html.indexOf('baran-visual-consistency-20261129.css');
+  const headEnd = html.indexOf('</head>');
+  assert.ok(feature >= 0 && visual > feature && polish > visual && polish < headEnd);
 });
 
 test("HomsCard actions use a responsive, non-overlapping grid", () => {
