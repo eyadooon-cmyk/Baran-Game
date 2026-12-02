@@ -129,12 +129,6 @@ test("HomsCard Free Fire launch controls are mounted in the visible independent 
   assert.match(adminOps, /اعتماد تشغيل Free Fire/);
   assert.match(adminOps, /إيقاف شراء Free Fire/);
 });
-/);
-  assert.match(migration, /coalesce\(\(select enabled from private\.baran_purchase_controls where scope='product' and scope_key='94'\),false\)/);
-  assert.match(migration, /v_verified_count <> 7/);
-  assert.match(migration, /'product','483',true/);
-  assert.match(migration, /'product','484',true/);
-});
 
 test("Free Fire product skeletons stay inactive, hidden, and have no customer price before approval", () => {
   for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
