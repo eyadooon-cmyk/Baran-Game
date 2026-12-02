@@ -473,6 +473,25 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(fxBuffer) || fxBuffer < 0)
         return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
 
+      const { data: telecomSupplier, error: telecomSupplierError } = await admin.from("suppliers")
+        .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
+      if (telecomSupplierError) return json({ success: false, error: "تعذر قراءة ربط منتجات الاتصالات." }, 503);
+      const { data: localTelecomProducts, error: localTelecomError } = await admin.from("products")
+        .select("id,product_code,name,price_syp,is_active,catalog_visible")
+        .eq("category", "telecom").eq("is_active", true).eq("catalog_visible", true);
+      if (localTelecomError) return json({ success: false, error: "تعذر قراءة المنتجات المعتمدة للاتصالات." }, 503);
+      const localIds = (localTelecomProducts ?? []).map((p: any) => p.id);
+      const { data: telecomMappings, error: telecomMappingError } = localIds.length && telecomSupplier
+        ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred")
+            .eq("supplier_id", telecomSupplier.id).eq("is_preferred", true).in("product_id", localIds)
+        : { data: [], error: null };
+      if (telecomMappingError) return json({ success: false, error: "تعذر قراءة ربط SKU الاتصالات." }, 503);
+      const localBySku = new Map<string, any>();
+      for (const mapping of telecomMappings ?? []) {
+        const product = (localTelecomProducts ?? []).find((p: any) => String(p.id) === String(mapping.product_id));
+        if (product && mapping.is_preferred === true) localBySku.set(String(mapping.supplier_sku), product);
+      }
+
       const products = [];
       let excludedUnavailable = 0;
       let excludedUnmatched = 0;
@@ -497,17 +516,22 @@ Deno.serve(async (req: Request) => {
           excludedUnmatched++;
           continue;
         }
-        const salePriceSyp = Number((cost * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+        const selectedProduct = localBySku.get(id);
+        const params = Array.isArray(item?.params)
+          ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
+              .slice(0, 8).map((value: string) => value.trim())
+          : [];
+        const selectedForCheckout = Boolean(selectedProduct) && params.length === 1 &&
+          /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+        const salePriceSyp = selectedForCheckout
+          ? Number(selectedProduct.price_syp)
+          : Number((cost * 1.01 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
         if (!Number.isFinite(salePriceSyp) || salePriceSyp <= 0) {
           excludedUnmatched++;
           continue;
         }
         const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim())
           ? item.image.trim() : null;
-        const params = Array.isArray(item?.params)
-          ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
-              .slice(0, 8).map((value: string) => value.trim())
-          : [];
         const qtyValues = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
           ? {
               min: Number.isFinite(Number(item.qty_values.min)) && Number(item.qty_values.min) > 0 ? Number(item.qty_values.min) : null,
@@ -516,6 +540,8 @@ Deno.serve(async (req: Request) => {
           : null;
         products.push({
           product_id: id,
+          product_code: selectedForCheckout ? selectedProduct.product_code : null,
+          selected_for_checkout: selectedForCheckout,
           name,
           network,
           sale_price_syp: salePriceSyp,
