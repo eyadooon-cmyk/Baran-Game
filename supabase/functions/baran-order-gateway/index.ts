@@ -1328,7 +1328,8 @@ Deno.serve(async (req: Request) => {
       let liveResponse:{http_status:number;payload:any};
       try{liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(sku),"GET");}
       catch(error){console.error("HOMSCARD_SELECTED_PRODUCT_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من المنتج؛ لم ننشئ طلباً أو نخصم رصيداً."},503);}
-      const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
+      const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:
+        liveResponse.payload?.data&&typeof liveResponse.payload.data==="object"?[liveResponse.payload.data]:[];
       const live=liveRows.find((item:any)=>String(item?.id??"").trim()===sku);
       const type=String(live?.product_type??"").toLowerCase();
       const cost=Number(live?.price);
