@@ -27,7 +27,7 @@ test("Free Fire membership products pass the fixed package and selected-product 
   assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
   assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
   assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
-  assert.match(fixedUi, /"HOMSCARD_483","HOMSCARD_484"/);
+  assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
 });
 
 test("fixed HomsCard catalog uses live API availability, cost, and Player ID fields", () => {
