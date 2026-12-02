@@ -38,7 +38,7 @@ on:
       - "index.html"
       - ".github/workflows/homscard-connector-check.yml"
   push:
-    branches: [main, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input]
+    branches: [main, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses]
     paths:
       - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
@@ -48,6 +48,7 @@ on:
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
       - "tests/homscard-selected-product-checkout.test.mjs"
+      - "supabase/migrations/20261202193000_allow_homscard_telecom_phone_checkout.sql"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
       - "baran-homscard-player-name-check.js"
