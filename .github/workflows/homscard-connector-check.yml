@@ -44,11 +44,17 @@ on:
       - "index.html"
       - ".github/workflows/homscard-connector-check.yml"
   push:
-    branches: [main, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses, fix/syriatel-phone-input-label]
+    branches: [main, feat/dynamic-homscard-storefront-categories, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses, fix/syriatel-phone-input-label]
     paths:
       - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
+      - "supabase/migrations/20261202120000_manager_selected_storefront_categories.sql"
+      - "baran-storefront-manager.js"
+      - "baran-storefront-catalog.js"
+      - "tests/storefront-category-placement.test.mjs"
+      - "tests/storefront-category-placement-ui.test.mjs"
+      - "tests/storefront-category-placement-customer.test.mjs"
       - "supabase/migrations/*homscard*"
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
