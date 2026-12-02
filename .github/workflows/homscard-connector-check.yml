@@ -17,7 +17,6 @@ on:
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-smart-product-controls.test.mjs"
       - "tests/homscard-product-intake.test.mjs"
-      - "tests/homscard-smart-product-controls.test.mjs"
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
       - "tests/homscard-selected-product-checkout.test.mjs"
@@ -40,6 +39,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
       - "supabase/migrations/*homscard*"
