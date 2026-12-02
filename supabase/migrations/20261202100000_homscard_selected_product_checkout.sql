@@ -1,0 +1,340 @@
+-- Generic HomsCard checkout for administrator-selected and fully verified products.
+-- The selected SKU control is enabled only by the admin intake workflow.
+-- Global store and supplier switches remain independent and fail-closed.
+
+ALTER TABLE private.baran_purchase_controls
+  DROP CONSTRAINT IF EXISTS baran_purchase_controls_scope_key_valid;
+ALTER TABLE private.baran_purchase_controls
+  ADD CONSTRAINT baran_purchase_controls_scope_key_valid CHECK (
+    (scope = 'store' AND scope_key = 'checkout') OR
+    (scope = 'supplier' AND scope_key = 'homscard') OR
+    (scope = 'game' AND scope_key IN ('freefire','pubg','jawaker')) OR
+    (scope = 'product' AND scope_key ~ '^[0-9]{1,10}$')
+  );
+
+-- Allow an administrator to create the per-SKU switch the first time a selected
+-- HomsCard product is approved. Every change remains attributable and audited.
+CREATE OR REPLACE FUNCTION public.baran_set_purchase_control(
+  p_scope text,
+  p_scope_key text,
+  p_enabled boolean,
+  p_reason text,
+  p_actor_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_old boolean;
+  v_key text := lower(btrim(coalesce(p_scope_key,'')));
+BEGIN
+  IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
+    RAISE EXCEPTION 'service role required' USING errcode='42501';
+  END IF;
+  IF p_actor_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.admin_users a WHERE a.user_id=p_actor_id
+  ) THEN
+    RAISE EXCEPTION 'admin actor required' USING errcode='42501';
+  END IF;
+  IF p_reason IS NULL OR length(btrim(p_reason))<5 OR length(p_reason)>500 THEN
+    RAISE EXCEPTION 'A reason of 5-500 characters is required' USING errcode='22023';
+  END IF;
+  IF p_scope NOT IN ('store','supplier','game','product') OR
+     NOT (
+       (p_scope='store' AND v_key='checkout') OR
+       (p_scope='supplier' AND v_key='homscard') OR
+       (p_scope='game' AND v_key IN ('freefire','pubg','jawaker')) OR
+       (p_scope='product' AND v_key ~ '^[0-9]{1,10}$')
+     ) THEN
+    RAISE EXCEPTION 'Unknown purchase control' USING errcode='22023';
+  END IF;
+
+  INSERT INTO private.baran_purchase_controls(scope,scope_key,enabled,note)
+  VALUES(p_scope,v_key,false,'Created for an administrator-selected HomsCard SKU')
+  ON CONFLICT(scope,scope_key) DO NOTHING;
+
+  SELECT enabled INTO v_old
+    FROM private.baran_purchase_controls
+   WHERE scope=p_scope AND scope_key=v_key
+   FOR UPDATE;
+
+  UPDATE private.baran_purchase_controls
+     SET enabled=p_enabled,note=btrim(p_reason),updated_by=p_actor_id,updated_at=now()
+   WHERE scope=p_scope AND scope_key=v_key;
+
+  INSERT INTO private.baran_purchase_control_events(
+    scope,scope_key,old_enabled,new_enabled,reason,actor_id
+  ) VALUES(p_scope,v_key,v_old,p_enabled,btrim(p_reason),p_actor_id);
+
+  RETURN jsonb_build_object('success',true,'scope',p_scope,'scope_key',v_key,'enabled',p_enabled);
+END;
+$function$;
+
+-- Selected HomsCard orders need three independent switches:
+-- store checkout, HomsCard execution, and the exact selected supplier SKU.
+CREATE OR REPLACE FUNCTION public.baran_homscard_selected_purchase_allows(p_product_sku text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT
+    coalesce(bool_and(c.enabled),false)
+    AND count(*)=3
+  FROM private.baran_purchase_controls c
+  WHERE (c.scope='store' AND c.scope_key='checkout')
+     OR (c.scope='supplier' AND c.scope_key='homscard')
+     OR (c.scope='product' AND c.scope_key=coalesce(p_product_sku,''));
+$function$;
+
+CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(
+  p_user_id uuid,
+  p_product_code text,
+  p_quantity integer,
+  p_payment_currency text,
+  p_player_id text,
+  p_request_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_product public.products%rowtype;
+  v_supplier_id uuid;
+  v_mapping public.supplier_products%rowtype;
+  v_audit record;
+  v_config private.baran_supplier_api_configs%rowtype;
+  v_existing public.orders%rowtype;
+  v_order public.orders%rowtype;
+  v_player text := nullif(btrim(coalesce(p_player_id,'')),'');
+  v_params jsonb;
+  v_input jsonb;
+  v_product_type text;
+  v_min integer;
+  v_max integer;
+  v_cost numeric;
+  v_markup numeric;
+  v_rate numeric;
+  v_expected_sale numeric;
+  v_sale_unit numeric;
+  v_amount numeric;
+  v_balance numeric;
+  v_prepare jsonb;
+  v_attempt_id uuid;
+  v_supplier_uuid uuid;
+  v_supplier_sku text;
+  v_transaction_id uuid;
+BEGIN
+  IF p_user_id IS NULL OR p_request_id IS NULL
+     OR p_product_code IS NULL OR p_product_code !~ '^[A-Z0-9_]{3,100}$'
+     OR p_quantity IS NULL OR p_quantity<1 OR p_quantity>100000000
+     OR p_payment_currency NOT IN ('USD','SYP')
+     OR v_player IS NULL OR length(v_player)<2 OR length(v_player)>100 THEN
+    RAISE EXCEPTION 'بيانات الطلب غير صالحة' USING errcode='22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text||':'||p_request_id::text,0));
+
+  SELECT * INTO v_existing
+    FROM public.orders
+   WHERE user_id=p_user_id AND client_request_id=p_request_id
+   FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.product_code<>p_product_code OR v_existing.quantity<>p_quantity
+       OR v_existing.payment_currency<>p_payment_currency
+       OR coalesce(v_existing.player_id,'')<>v_player THEN
+      RAISE EXCEPTION 'معرّف الطلب مستخدم لطلب مختلف.' USING errcode='22023';
+    END IF;
+    SELECT a.id,a.supplier_order_uuid,sp.supplier_sku
+      INTO v_attempt_id,v_supplier_uuid,v_supplier_sku
+      FROM private.baran_supplier_order_attempts a
+      JOIN public.order_fulfillment f ON f.order_id=a.order_id
+      JOIN public.supplier_products sp ON sp.product_id=(
+        SELECT p.id FROM public.products p WHERE p.product_code=v_existing.product_code
+      ) AND sp.supplier_id=f.supplier_id AND sp.is_preferred=true
+     WHERE a.order_id=v_existing.id
+     ORDER BY a.attempt_number DESC LIMIT 1;
+    IF v_attempt_id IS NULL OR v_supplier_uuid IS NULL OR v_supplier_sku IS NULL THEN
+      RAISE EXCEPTION 'محاولة المورد السابقة غير مكتملة؛ أوقفنا التكرار للمراجعة' USING errcode='55000';
+    END IF;
+    RETURN jsonb_build_object('success',true,'duplicate',true,'order_id',v_existing.id,
+      'status',v_existing.status,'supplier_order_uuid',v_supplier_uuid,
+      'supplier_sku',v_supplier_sku,'quantity',v_existing.quantity);
+  END IF;
+
+  SELECT * INTO v_product
+    FROM public.products p
+   WHERE p.product_code=p_product_code
+     AND p.is_active=true
+     AND p.catalog_visible=true
+     AND p.category IN ('game','app','ai','vpn','gift_card','subscription','wallet','telecom')
+     AND p.catalog_group IN ('homscard_fixed','homscard_variable')
+     AND p.price_usd>0 AND p.price_syp>0
+   FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
+  END IF;
+
+  SELECT s.id INTO v_supplier_id
+    FROM public.suppliers s
+   WHERE lower(s.name)='homscard' AND s.is_active=true
+   LIMIT 1;
+  IF v_supplier_id IS NULL THEN
+    RAISE EXCEPTION 'مورد HomsCard غير مفعّل' USING errcode='55000';
+  END IF;
+
+  SELECT * INTO v_mapping
+    FROM public.supplier_products sp
+   WHERE sp.supplier_id=v_supplier_id AND sp.product_id=v_product.id
+     AND sp.is_preferred=true AND sp.currency='USD' AND sp.unit_cost>0
+   FOR SHARE;
+  IF NOT FOUND OR v_mapping.supplier_sku !~ '^[0-9]{1,10}$' THEN
+    RAISE EXCEPTION 'ربط المورد أو رمز SKU غير صالح' USING errcode='55000';
+  END IF;
+
+  IF NOT public.baran_homscard_selected_purchase_allows(v_mapping.supplier_sku) THEN
+    RAISE EXCEPTION 'الشراء متوقف: يلزم فتح مفاتيح المتجر والمورد والمنتج المحدد' USING errcode='42501';
+  END IF;
+
+  SELECT ai.product_id,ai.product_name,ai.product_data,ai.page_data,ai.updated_at
+    INTO v_audit
+    FROM public.baran_homscard_audit_items ai
+   WHERE ai.product_id=v_mapping.supplier_sku AND ai.page_status='success'
+   ORDER BY ai.updated_at DESC LIMIT 1;
+  IF NOT FOUND OR v_audit.updated_at<now()-interval '24 hours'
+     OR coalesce((v_audit.product_data->>'available')::boolean,false) IS NOT TRUE
+     OR coalesce(v_audit.page_data->>'text','') !~* 'player\s*id' THEN
+    RAISE EXCEPTION 'فحص المورد قديم أو المنتج غير متاح أو لا يثبت حقل Player ID' USING errcode='55000';
+  END IF;
+
+  v_product_type:=lower(coalesce(v_audit.product_data->>'product_type',''));
+  v_params:=CASE WHEN jsonb_typeof(v_audit.product_data->'params')='array'
+    THEN v_audit.product_data->'params' ELSE '[]'::jsonb END;
+  IF jsonb_array_length(v_params)<>1 OR coalesce(v_params->>0,'') !~* 'player\s*id' THEN
+    RAISE EXCEPTION 'هذا المنتج لا يطابق حالياً عقد الشحن المدعوم (حقل Player ID واحد فقط)' USING errcode='55000';
+  END IF;
+
+  IF v_product_type='package' THEN
+    IF p_quantity<>1 OR v_product.catalog_group<>'homscard_fixed' THEN
+      RAISE EXCEPTION 'هذه باقة ثابتة والكمية الصحيحة لها 1' USING errcode='22023';
+    END IF;
+  ELSIF v_product_type='quantity' THEN
+    IF v_product.catalog_group<>'homscard_variable' THEN
+      RAISE EXCEPTION 'تصنيف نوع المنتج لا يطابق إعداد الشراء' USING errcode='55000';
+    END IF;
+    v_min:=nullif(v_audit.product_data#>>'{qty_values,min}','')::integer;
+    v_max:=nullif(v_audit.product_data#>>'{qty_values,max}','')::integer;
+    IF v_min IS NULL OR v_max IS NULL OR v_min<1 OR v_max<v_min
+       OR p_quantity<v_min OR p_quantity>v_max THEN
+      RAISE EXCEPTION 'الكمية خارج حدود المورد المحددة' USING errcode='22023';
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'نوع المنتج لدى المورد غير مدعوم للشراء الآلي' USING errcode='55000';
+  END IF;
+
+  IF abs(nullif(v_audit.product_data->>'price','')::numeric-v_mapping.unit_cost)>0.000001 THEN
+    RAISE EXCEPTION 'تكلفة الربط لا تطابق آخر تدقيق للمورد' USING errcode='55000';
+  END IF;
+
+  v_input:=v_mapping.input_schema;
+  IF jsonb_typeof(v_input)<>'array' OR jsonb_array_length(v_input)<>1
+     OR coalesce(v_input->0->>'label',v_input->0->>'name','') !~* 'player\s*id'
+     OR coalesce((v_input->0->>'required')::boolean,false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'حقل Player ID في ربط المورد غير معتمد أو غير إلزامي' USING errcode='55000';
+  END IF;
+
+  SELECT coalesce(v_product.markup_percent,CASE WHEN v_product.category='telecom' THEN 1 ELSE ss.product_markup_percent END),
+         ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100
+    INTO v_markup,v_rate
+    FROM public.store_settings ss WHERE ss.id='main';
+  IF v_markup IS NULL OR v_markup<0 OR v_rate IS NULL OR v_rate<=0 THEN
+    RAISE EXCEPTION 'إعدادات التسعير غير صالحة' USING errcode='22023';
+  END IF;
+  v_expected_sale:=round(v_mapping.unit_cost*(1+v_markup/100),2);
+  IF v_product.price_usd+0.000001<v_expected_sale
+     OR v_product.price_syp+0.01<round(v_expected_sale*v_rate,2) THEN
+    RAISE EXCEPTION 'سعر البيع أقل من تكلفة المورد والهامش واحتياط الصرف؛ أوقفنا الطلب قبل الخصم' USING errcode='55000';
+  END IF;
+  v_sale_unit:=greatest(v_product.price_usd,v_expected_sale);
+
+  SELECT * INTO v_config FROM private.baran_supplier_api_configs c
+   WHERE c.supplier_id=v_supplier_id FOR UPDATE;
+  IF NOT FOUND OR NOT v_config.integration_enabled OR NOT v_config.execution_enabled
+     OR v_config.connection_status<>'ready'
+     OR v_config.create_order_path<>'/order.php'
+     OR v_config.order_status_path<>'/check.php'
+     OR v_config.auth_secret_name IS NULL THEN
+    RAISE EXCEPTION 'تنفيذ HomsCard غير مفعّل أو غير جاهز؛ لم يتم إنشاء طلب أو خصم رصيد' USING errcode='55000';
+  END IF;
+
+  INSERT INTO public.wallets(user_id,balance_usd,balance_syp)
+  VALUES(p_user_id,0,0) ON CONFLICT(user_id) DO NOTHING;
+
+  INSERT INTO public.orders(
+    user_id,product_code,player_id,quantity,payment_currency,client_request_id
+  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+  RETURNING * INTO v_order;
+
+  v_amount:=CASE WHEN p_payment_currency='USD' THEN v_order.total_price_usd ELSE v_order.total_price_syp END;
+  SELECT CASE WHEN p_payment_currency='USD' THEN w.balance_usd ELSE w.balance_syp END
+    INTO v_balance FROM public.wallets w WHERE w.user_id=p_user_id FOR UPDATE;
+  IF v_amount IS NULL OR v_amount<=0 OR v_balance IS NULL OR v_balance<v_amount THEN
+    RAISE EXCEPTION 'رصيد محفظتك غير كافٍ لإتمام الطلب';
+  END IF;
+
+  UPDATE public.wallets SET
+    balance_usd=CASE WHEN p_payment_currency='USD' THEN balance_usd-v_amount ELSE balance_usd END,
+    balance_syp=CASE WHEN p_payment_currency='SYP' THEN balance_syp-v_amount ELSE balance_syp END
+   WHERE user_id=p_user_id;
+
+  INSERT INTO public.wallet_transactions(user_id,amount,currency,transaction_type,description,order_id)
+  VALUES(p_user_id,v_amount,p_payment_currency,'order_payment',
+    'دفع منتج HomsCard محدد #'||left(v_order.id::text,8),v_order.id)
+  RETURNING id INTO v_transaction_id;
+
+  INSERT INTO public.order_fulfillment(order_id,supplier_status,dispatch_state)
+  VALUES(v_order.id,'not_sent','not_queued') ON CONFLICT(order_id) DO NOTHING;
+
+  v_prepare:=public.baran_supplier_prepare_order(v_order.id);
+  IF nullif(v_prepare->>'supplier_id','')::uuid IS DISTINCT FROM v_supplier_id THEN
+    RAISE EXCEPTION 'اختيار المورد داخل مسار التجهيز لا يطابق HomsCard؛ ألغينا الطلب والخصم';
+  END IF;
+  IF coalesce((v_prepare->>'queued')::boolean,false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'تعذر تجهيز الطلب لدى HomsCard: %',coalesce(v_prepare->>'message','unknown');
+  END IF;
+
+  v_attempt_id:=nullif(v_prepare->>'attempt_id','')::uuid;
+  SELECT a.supplier_order_uuid INTO v_supplier_uuid
+    FROM private.baran_supplier_order_attempts a WHERE a.id=v_attempt_id;
+  IF v_attempt_id IS NULL OR v_supplier_uuid IS NULL THEN
+    RAISE EXCEPTION 'تعذر إنشاء محاولة مورد أو UUID صالح؛ ألغينا الطلب والخصم' USING errcode='55000';
+  END IF;
+
+  UPDATE public.order_fulfillment SET supplier_order_uuid=v_supplier_uuid,updated_at=now()
+   WHERE order_id=v_order.id;
+
+  RETURN jsonb_build_object('success',true,'duplicate',false,'order_id',v_order.id,
+    'status','awaiting_supplier','amount_charged',v_amount,'payment_currency',p_payment_currency,
+    'supplier_order_uuid',v_supplier_uuid,'supplier_sku',v_mapping.supplier_sku,
+    'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
+    'wallet_transaction_id',v_transaction_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.baran_set_purchase_control(text,text,boolean,text,uuid)
+  FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_set_purchase_control(text,text,boolean,text,uuid)
+  TO service_role;
+REVOKE ALL ON FUNCTION public.baran_homscard_selected_purchase_allows(text)
+  FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_homscard_selected_purchase_allows(text)
+  TO service_role;
+REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
+  FROM public,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
+  TO service_role;
