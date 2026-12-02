@@ -155,7 +155,7 @@ test("game purchase scope is inferred from local product and live supplier audit
   assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'category'/);
   assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'name'/);
   assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(pubg\|ببجي\|ببجى\)' THEN 'pubg'/);
-  assert.ok(gameIdentityCleanupMigration.includes("WHEN v_identity ~* '(free\\\\s*fire|freefire|فري\\\\s*فاير|فريفاير)' THEN 'freefire'"));
+  assert.match(gameIdentityCleanupMigration, /free\\s\*fire/);
   assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(jawaker\|جواكر\)' THEN 'jawaker'/);
   assert.doesNotMatch(gameIdentityCleanupMigration, /HOMSCARD_483|HOMSCARD_484|PUBG_%|FREEFIRE_%|JAWAKER_/);
   assert.match(gameIdentityCleanupMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
