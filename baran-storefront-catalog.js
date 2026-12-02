@@ -36,7 +36,7 @@
   if(!parents.length){grid.append(node("div","baran-ia-empty","لا توجد أقسام تحتوي على منتجات معتمدة حالياً."));return;}
   const gameArt=[
    {test:/pubg|ببجي/i,image:"https://shfliapiproject.s3.eu-central-1.amazonaws.com/prod/clients_files/images/v2/2025/12/21/09_46_23_1766310383039.webp",mark:"PUBG"},
-   {test:/free\\s*fire|freefire|فري\\s*فاير|فريفاير/i,image:"https://staticg.sportskeeda.com/editor/2022/02/fcc09-16441468734743-1920.jpg",mark:"FREE FIRE"},
+   {test:/free\s*fire|freefire|فري\s*فاير|فريفاير/i,image:"https://staticg.sportskeeda.com/editor/2022/02/fcc09-16441468734743-1920.jpg",mark:"FREE FIRE"},
    {test:/جواكر|jawaker/i,image:"https://jawaker.com/favicon.ico",mark:"جواكر"},
    {test:/بلياردو|billiard|pool/i,image:"",mark:"🎱"}
   ];
