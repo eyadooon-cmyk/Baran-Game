@@ -981,11 +981,14 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
+        // Newly selected products use their local HOMSCARD_<supplier SKU> identity.
+        // They are dynamic and do not need an entry in the historical legacy map.
+        // Old product codes continue to use their exact approved SKU mapping.
         const selectedLocal = /^HOMSCARD_\d{1,10}$/.test(code);
         const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
-        const approvedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code) ?? (selectedLocal ? skuFromLocalCode : null);
-        if (!approvedSku) continue;
-        if (selectedLocal && (product.catalog_visible !== true || product.category !== "game")) continue;
+        const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        if (!approvedSku || product.catalog_visible !== true) continue;
+        if (selectedLocal && product.category !== "game") continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
@@ -1033,46 +1036,6 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(params[0], 80),
           requires_target: true,
           image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
-          available: true,
-          price_verified_live: true,
-        });
-      }
-
-      // Free Fire fixed packages are sourced exclusively from the current live API response.
-      // No manually created Free Fire product rows are needed for storefront discovery.
-      for (const live of liveResponse.payload.data ?? []) {
-        const sku = String(live?.id ?? "").trim();
-        const liveName = String(live?.name ?? "").trim();
-        const categoryText = String(live?.category ?? "").trim();
-        if (!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(sku) ||
-            (!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) && !["483", "484"].includes(sku)) ||
-            live?.available !== true || String(live?.product_type ?? "").toLowerCase() !== "package") continue;
-        const liveCost = Number(live?.price);
-        const params = Array.isArray(live?.params)
-          ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
-        if (!Number.isFinite(liveCost) || liveCost <= 0 ||
-            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
-        const productMarkup = Number(marginBySku.get(sku)?.markup ?? markup);
-        if (!Number.isFinite(productMarkup) || productMarkup < 0) continue;
-        const saleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
-        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
-        const image = typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null;
-        const jewelAmount = Number((liveName.match(/[0-9][0-9,]*/)?.[0] ?? "").replace(/,/g, "")) || 0;
-        fixedProducts.push({
-          product_id: "homscard-live-" + sku,
-          supplier_sku: sku,
-          product_code: "FREEFIRE_LIVE_" + sku,
-          name: publicText(liveName || ("Free Fire " + sku), 120),
-          description: publicText(live.description || "", 1200),
-          category: "game",
-          product_type: "package",
-          price_usd: saleUsd,
-          price_syp: saleSyp,
-          markup_percent: productMarkup,
-          sort_order: jewelAmount || (100000 + Number(sku)),
-          target_label: publicText(params[0], 80),
-          requires_target: true,
-          image,
           available: true,
           price_verified_live: true,
         });

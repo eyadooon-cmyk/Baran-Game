@@ -116,3 +116,9 @@ test("selected product quote uses the live store exchange rate for exact variabl
   assert.match(gateway, /selectedLocalProduct/);
   assert.match(telecomUi, /toLowerCase\(\)==="quantity"\?6:2/);
 });
+
+test("selected fixed game packages use HOMSCARD SKU identity and keep legacy game controls separate", () => {
+  assert.ok(gateway.includes('const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code)'));
+  assert.ok(gateway.includes('selected_homscard_product: true'));
+  assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
+});
