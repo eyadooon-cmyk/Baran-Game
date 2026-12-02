@@ -57,7 +57,7 @@ test("prepare_link checks verified HomsCard page text for manual and code delive
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
-  assert.match(link, /d\.description, verified\.page_data\?\.text/);
+  assert.match(link, /const rawCategory = \[d\.category, d\.name, d\.description, verified\.page_data\?\.text\]/);
   assert.match(link, /كود جاهز/);
   assert.ok(link.includes(String.raw`manual\s+(?:delivery|fulfillment)`));
   assert.ok(link.includes(String.raw`redeem(?:able)?\s+code`));
