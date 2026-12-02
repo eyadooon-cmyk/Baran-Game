@@ -511,7 +511,7 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
   assert.match(instantAppsUi, /action:"homscard_fixed_create_order"/);
-  assert.match(indexHtml, /20261202-dynamic-variable-games-v1/);
+  assert.match(indexHtml, /20261202-dynamic-variable-games-v2/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
@@ -581,7 +581,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-dynamic-variable-games-v1/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-dynamic-variable-games-v2/);
 });
 
 
