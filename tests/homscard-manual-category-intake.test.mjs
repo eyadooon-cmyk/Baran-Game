@@ -33,5 +33,5 @@ test("variable-quantity applications such as Tango and TopTop are auto-classifie
   assert.match(ui, /homscard_variable/);
   assert.match(connector, /\["package","quantity"\]/);
   assert.match(connector, /productType === "quantity" \? "homscard_variable" : "homscard_fixed"/);
-  assert.match(connector, /player\\\\s\*id/);
+  assert.match(connector, /player\\s\*id/);
 });
