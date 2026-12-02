@@ -388,7 +388,7 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf("// Fixed HomsCard products")), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة حسب إعدادات سعر الصرف واحتياطي الصرف المعتمد، دون هامش ربح/);
+  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 1% واحتياطي الصرف المعتمد/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
@@ -449,18 +449,16 @@ test("Telecom packages and provider cards render actual Syriatel and MTN logo im
   assert.match(instantAppsCss, /\.baran-telecom-logo/);
   assert.match(instantAppsCss, /@media\(max-width:760px\)/);
 });
-test("Every Syriatel and MTN telecom package requires a Syrian phone number independently of HomsCard params", () => {
+test("Selected telecom products use the exact single Player ID field and quote before purchase", () => {
   const purchaseStart = instantAppsUi.indexOf("function showTelecomPurchase(p)");
   const purchaseEnd = instantAppsUi.indexOf("function openTelecomDetails(p)", purchaseStart);
   const purchase = instantAppsUi.slice(purchaseStart, purchaseEnd);
-  assert.match(purchase, /phoneInput\.required=true/);
-  assert.match(purchase, /phoneInput\.type="tel"/);
-  assert.match(purchase, /phoneInput\.pattern=/);
-  assert.match(purchase, /p\.network==="MTN"\?"رقم هاتف MTN":"رقم هاتف سيريتل"/);
-  assert.match(purchase, /رقم الهاتف إلزامي لإتمام تعبئة الرصيد/);
-  assert.match(instantAppsUi, /إلزامي لكل الباقات/);
+  assert.match(purchase, /const supported=Boolean\(p\.product_code\)&&params\.length===1/);
+  assert.match(purchase, /action:"homscard_selected_quote"/);
+  assert.match(purchase, /action:"homscard_selected_create_order"/);
+  assert.match(purchase, /action:"homscard_selected_check_order"/);
   assert.match(purchase, /buy\.disabled=true/);
-  assert.doesNotMatch(purchase, /homscard_telecom_create_order|createOrder\(/);
+  assert.match(purchase, /quoteReady=data\.can_purchase===true/);
 });
 
  
