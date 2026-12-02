@@ -243,7 +243,7 @@ BEGIN
 
   v_input:=v_mapping.input_schema;
   IF jsonb_typeof(v_input)<>'array' OR jsonb_array_length(v_input)<>1
-     OR coalesce(v_input->0->>'label',v_input->0->>'name','') !~* 'player\s*id'
+     OR (coalesce(v_input->0->>'label','')||' '||coalesce(v_input->0->>'name','')) !~* 'player\s*id|معرف اللاعب|ايدي اللاعب'
      OR coalesce((v_input->0->>'required')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'حقل Player ID في ربط المورد غير معتمد أو غير إلزامي' USING errcode='55000';
   END IF;
