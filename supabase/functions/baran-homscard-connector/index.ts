@@ -452,6 +452,10 @@ Deno.serve(async (req: Request) => {
           .select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").in("id", ids);
         if (linkedError) return json({ success: false, error: "تعذر قراءة المنتج المحلي المرتبط." }, 500, origin);
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
+        // When HomsCard clearly identifies Syriatel/MTN credit, trust the existing local
+        // telecom category over a stale/incorrect category hint sent by the admin UI.
+        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\\s*تي\\s*ان|telecom|اتصالات|رصيد\\s*(?:هاتف|موبايل|خلوي)|mobile\\s*credit|cellular)/i.test(rawCategory);
+        if (supplierTelecomIdentity && linkedProduct?.category === "telecom") category = "telecom";
         // A single preferred USD mapping with a matching local product is repairable even
         // when its sale price is still zero or the product is hidden from the catalog.
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
