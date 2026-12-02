@@ -1355,7 +1355,7 @@ Deno.serve(async (req: Request) => {
       const auditParams=Array.isArray(audit.product_data?.params)?audit.product_data.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
       const inputSchema=Array.isArray(mapping.input_schema)?mapping.input_schema:[];
       if(auditParams.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(auditParams[0])||
-         inputSchema.length!==1||!/player\s*id/i.test(String(inputSchema[0]?.label??inputSchema[0]?.name??""))||
+         inputSchema.length!==1||!(/player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(inputSchema[0]?.label??"")+" "+String(inputSchema[0]?.name??"")) )||
          inputSchema[0]?.required!==true)
         return json({success:false,error:"حقول الطلب غير متطابقة؛ هذا المنتج يحتاج مراجعة قبل الشراء."},409);
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
