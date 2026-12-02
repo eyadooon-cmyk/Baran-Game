@@ -238,7 +238,7 @@ test("checkout simulation labels successful Free Fire as diamonds and PUBG as UC
     'currency:"شدات UC"',
     'function checkoutResultMessage(product,data)',
     'function checkoutSuccessLabel(product)',
-    'checkoutSuccessLabel(activeProduct)'
+    'checkoutSuccessLabel(activeProduct)',
     'تم شحن "+terms.currency+" "+terms.name+" بنجاح',
     'تم استلام طلب شحن جواهر Free Fire',
     'checkoutResultMessage(activeProduct,data)'
