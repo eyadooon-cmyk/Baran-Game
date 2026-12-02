@@ -22,8 +22,9 @@ test("HomsCard actions use a responsive, non-overlapping grid", () => {
 test("admin assistant and direct chat have readable conversation and composer areas", () => {
   assert.match(css, /#baranAdminAssistant #baranAdminAssistantMessages/);
   assert.match(css, /#baranAdminAssistant #baranAdminAssistantForm/);
-  assert.match(css, /#baranChatApp \.bcp-thread/);
-  assert.match(css, /#baranChatApp \.bcp-compose textarea/);
+  assert.match(css, /\.support-conversation-messages/);
+  assert.match(css, /\.support-conversation-compose textarea/);
+  assert.match(css, /#customerSupportConversation/);
 });
 
 test("communication center tabs and notification panes use the full responsive workspace", () => {
@@ -35,6 +36,8 @@ test("communication center tabs and notification panes use the full responsive w
 test("guest support replies and history are expanded and responsive", () => {
   assert.match(css, /\.baran-guest-admin-card textarea/);
   assert.match(css, /#baranGuestAdminThreadModal>section/);
+  assert.match(css, /#admin \.admin-subpanel/);
+  assert.doesNotMatch(css, /#adminPanel \.admin-subpanel|#baranChatApp \.bcp-/);
   assert.match(css, /\.baran-guest-admin-actions/);
 });
 
