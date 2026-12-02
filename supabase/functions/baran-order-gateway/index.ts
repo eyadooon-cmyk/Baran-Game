@@ -329,8 +329,15 @@ Deno.serve(async (req: Request) => {
       for (const placement of placements ?? []) {
         if (visibleIds.has(String(placement.product_id))) counts.set(String(placement.category_id), (counts.get(String(placement.category_id)) ?? 0) + 1);
       }
-      const activeCategories = (categories ?? []).filter((c: any) => (counts.get(String(c.id)) ?? 0) > 0);
-      const withCounts = activeCategories.map((c: any) => ({ ...c, product_count: counts.get(String(c.id)) ?? 0 }));
+      const activeCategories = (categories ?? []).filter((c: any) =>
+        (counts.get(String(c.id)) ?? 0) > 0 || (categories ?? []).some((child: any) =>
+          String(child.parent_id ?? "") === String(c.id) && (counts.get(String(child.id)) ?? 0) > 0));
+      const withCounts = activeCategories.map((c: any) => ({
+        ...c,
+        product_count: (categories ?? []).filter((child: any) => String(child.parent_id ?? "") === String(c.id))
+          .reduce((sum: number, child: any) => sum + (counts.get(String(child.id)) ?? 0), counts.get(String(c.id)) ?? 0),
+        direct_product_count: counts.get(String(c.id)) ?? 0
+      }));
       return json({ success: true, categories: withCounts, fetched_at: new Date().toISOString(),
         can_purchase: false, can_create_order: false, charged: false, order_created: false });
     }
