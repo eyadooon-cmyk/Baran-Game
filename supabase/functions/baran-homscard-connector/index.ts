@@ -420,7 +420,11 @@ Deno.serve(async (req: Request) => {
         return { name, type: "text", label, required: true, min_length: 2, max_length: 100 };
       });
       const productName = String(d.name ?? cached.product_name ?? ("HomsCard Product " + productId)).trim().slice(0, 120);
-      const description = String(d.description ?? "مسودة مستوردة من HomsCard؛ يلزم اعتماد سعر البيع والتفعيل يدوياً.").slice(0, 500);
+      const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
+      const sourceDescription = String(d.description ?? "").trim();
+      const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ يلزم اعتماد سعر البيع والتفعيل يدوياً.")
+        .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
         price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false,
@@ -434,7 +438,10 @@ Deno.serve(async (req: Request) => {
         supplier_id: supplier.id, product_id: created.id, supplier_sku: productId,
         unit_cost: supplierPrice, currency: "USD", is_preferred: true,
         input_schema: inputSchema,
-        notes: "HomsCard one-click draft link. Inactive local draft; sale price and customer visibility require manual approval."
+        notes: ("HomsCard one-click draft link. Supplier category: " + String(d.category ?? "unknown")
+          + "; product_type: " + String(d.product_type ?? "unknown")
+          + "; qty min: " + String(qty.min ?? "n/a") + "; qty max: " + String(qty.max ?? "n/a")
+          + ". Inactive local draft; sale price and customer visibility require manual approval.").slice(0, 1000)
       }).select("id,supplier_sku,unit_cost,currency,is_preferred,input_schema").single();
       if (linkError || !link) {
         const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id).eq("is_active", false).eq("catalog_visible", false);
