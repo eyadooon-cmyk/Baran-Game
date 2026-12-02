@@ -562,7 +562,7 @@ async function quickIntakeProduct(row,button,host){
    chooser.append(category,prepare);
    resultBox.append(chooser);
   }
-  resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء."));
+  resultBox.append(node("p","hci-note","حماية ثابتة: الفحص لا ينشئ طلباً ولا يخصم رصيداً. اعتماد المنتج لاحقاً يخص SKU المختار فقط ولا يفتح مفاتيح المتجر أو المورد العامة."));
   resultBox.hidden=false;
   if(status)status.textContent=r.status_label+" للمنتج #"+String(row.product_id)+" · "+(resultBox.querySelector(".hci-draft-created")?"تم تجهيز المسودة والربط للمراجعة.":"تم حفظ نتيجة الفحص.");
  }catch(error){
@@ -574,25 +574,30 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
  const allowed=new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
  if(!allowed.has(localCategory)){if(status)status.textContent="اختر تصنيفاً محلياً أولاً؛ لم يتم إنشاء أي سجل.";return;}
  const client=typeof sb!=="undefined"?sb:window.sb;
- button.disabled=true;button.textContent="جارٍ إنشاء المسودة والربط…";
+ button.disabled=true;button.textContent="جارٍ اعتماد المنتج وربطه…";
  try{
   const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id),local_category:localCategory}});
   if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر تجهيز الربط.");
   const linked=data.result;
-  if(linked.status==="draft_created"){
+  if(linked.status==="selected_ready"){
+   const ready=node("section","hci-draft-created");
+   ready.append(node("strong","","✓ تم ربط المنتج واعتماده كمنتج محدد للشراء"));
+   ready.append(node("p","hci-note","التصنيف: "+localCategory+" · المنتج: "+String(linked.local_product?.name||row.product_name)+" · الرمز المحلي: "+String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id)+" · SKU المورد: "+String(row.product_id)));
+   ready.append(node("p","hci-note","السعر المحسوب: "+String(linked.pricing?.sale_price_usd||"—")+" USD · هامش الربح: "+String(linked.pricing?.markup_percent??"—")+"% · السعر بالليرة الجديدة: "+String(linked.pricing?.sale_price_syp||"—")));
+   ready.append(node("p","hci-note","تم اعتماد SKU هذا فقط. الشراء الفعلي يبقى متوقفاً حتى فتح مفتاح المتجر ومفتاح المورد العامين."));
+   resultBox.append(ready);
+  }else if(linked.status==="draft_created"){
    const draft=node("section","hci-draft-created");
-   draft.append(node("strong","","✓ تم إنشاء مسودة وربطها بالمورد"));
-   draft.append(node("p","hci-note","التصنيف الذي اخترته: "+localCategory+" · المنتج المحلي: "+String(linked.local_product?.name||row.product_name)+" · الرمز: "+String(linked.local_product?.product_code||"")+" · تكلفة المورد: "+String(linked.supplier_mapping?.unit_cost||"")+" USD"));
-   draft.append(node("p","hci-note","المسودة غير مفعّلة، سعر البيع 0، وغير ظاهرة للزبائن. يلزم تحديد سعر البيع واعتماد التفعيل يدوياً."));
-   resultBox.append(draft);
+   draft.append(node("strong","","تم إنشاء مسودة وربطها بالمورد"));
+   draft.append(node("p","hci-note","المنتج لم يُفعّل لأن حقول المورد لا تطابق حالياً عقد Player ID المدعوم. لا يظهر للزبائن ولا يمكن شراؤه."));
   }else if(linked.status==="already_linked")resultBox.append(node("p","hci-note","هذا المنتج مرتبط مسبقاً؛ لم ننشئ نسخة مكررة."));
   else resultBox.append(node("p","hci-note",linked.status_label||"الربط السابق يحتاج مراجعة."));
-  resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء."));
+  resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، ولا خصم رصيد أثناء التجهيز."));
   if(status)status.textContent=linked.status_label||"انتهى تجهيز المسودة.";
  }catch(error){
   resultBox.append(node("p","hci-note","تعذر إنشاء المسودة: "+(error?.message||"خطأ غير معروف")+". لم يتم تفعيل شراء أو شحن."));
   if(status)status.textContent="توقف الربط بأمان للمنتج #"+String(row.product_id)+".";
- }finally{button.disabled=false;button.textContent="إعادة محاولة تجهيز المسودة";}
+ }finally{button.disabled=false;button.textContent="إعادة الفحص وتجهيز المنتج";}
 }
 function renderCatalogSnapshot(){
  const box=$("hciCatalogResults");if(!box)return;box.replaceChildren();
