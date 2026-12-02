@@ -919,6 +919,7 @@ Deno.serve(async (req: Request) => {
         const selectedLocalProduct = pricing?.productCode === "JAWAKER_TOKENS" &&
           pricing.productActive === true && pricing.catalogVisible === true &&
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
+          params.length === 1 && /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
           Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
@@ -1000,7 +1001,7 @@ Deno.serve(async (req: Request) => {
           : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(liveIdentity) : false;
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
-            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v)) ||
+            params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
             (selectedLocal && !sectionMatches)) continue;
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
