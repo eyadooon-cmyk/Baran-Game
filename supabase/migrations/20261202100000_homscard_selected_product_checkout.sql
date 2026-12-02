@@ -144,7 +144,7 @@ BEGIN
   IF p_user_id IS NULL OR p_request_id IS NULL
      OR p_product_code IS NULL OR p_product_code !~ '^[A-Z0-9_]{3,100}$'
      OR p_quantity IS NULL OR p_quantity<1 OR p_quantity>100000000
-     OR p_payment_currency NOT IN ('USD','SYP')
+     OR p_payment_currency IS NULL OR p_payment_currency NOT IN ('USD','SYP')
      OR v_player IS NULL OR length(v_player)<2 OR length(v_player)>100 THEN
     RAISE EXCEPTION 'بيانات الطلب غير صالحة' USING errcode='22023';
   END IF;
@@ -248,12 +248,13 @@ BEGIN
     RAISE EXCEPTION 'نوع المنتج لدى المورد غير مدعوم للشراء الآلي' USING errcode='55000';
   END IF;
 
-  IF abs(nullif(v_audit.product_data->>'price','')::numeric-v_mapping.unit_cost)>0.000001 THEN
+  v_cost:=nullif(v_audit.product_data->>'price','')::numeric;
+  IF v_cost IS NULL OR v_cost<=0 OR abs(v_cost-v_mapping.unit_cost)>0.000001 THEN
     RAISE EXCEPTION 'تكلفة الربط لا تطابق آخر تدقيق للمورد' USING errcode='55000';
   END IF;
 
   v_input:=v_mapping.input_schema;
-  IF jsonb_typeof(v_input)<>'array' OR jsonb_array_length(v_input)<>1
+  IF v_input IS NULL OR jsonb_typeof(v_input)<>'array' OR jsonb_array_length(v_input)<>1
      OR (coalesce(v_input->0->>'label','')||' '||coalesce(v_input->0->>'name','')) !~* 'player\s*id|معرف اللاعب|ايدي اللاعب'
      OR coalesce((v_input->0->>'required')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'حقل Player ID في ربط المورد غير معتمد أو غير إلزامي' USING errcode='55000';
