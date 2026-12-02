@@ -405,12 +405,22 @@ Deno.serve(async (req: Request) => {
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
           && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
           && linkedProduct && linkedProduct.category === category;
-        const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
-        const existingInputSchema = Array.isArray(existingMappings[0]?.input_schema) ? existingMappings[0].input_schema : [];
-        const inputSchemaReady = existingInputSchema.length === 1 && existingInputSchema[0]?.required === true
-          && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(existingInputSchema[0]?.label ?? "")+" "+String(existingInputSchema[0]?.name ?? ""));
+        const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 12) : [];
+        // Build the checkout schema from the supplier's current API contract, not from
+        // a possibly empty/stale local mapping left by an older importer.
+        const usedNames = new Set<string>();
+        const inputSchema = params.map((value: unknown, index: number) => {
+          const label = String(value).trim().slice(0, 80) || ("حقل " + (index + 1));
+          let name = /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(label) ? "player_id" : "field_" + (index + 1);
+          if (usedNames.has(name)) name = name + "_" + (index + 1);
+          usedNames.add(name);
+          return { name, type: "text", label, required: true, min_length: 2, max_length: 100 };
+        });
+        const inputSchemaReady = inputSchema.length === 1 && inputSchema[0]?.required === true
+          && inputSchema[0]?.name === "player_id";
         const productType = String(d.product_type ?? "").toLowerCase();
-        const canAutoApprove = valid && inputSchemaReady && ["package","quantity"].includes(productType) && params.length === 1
+        const canAutoApprove = valid && inputSchemaReady && ["package","quantity"].includes(productType)
+          && params.length === 1
           && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
           && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
         if (canAutoApprove) {
@@ -437,7 +447,7 @@ Deno.serve(async (req: Request) => {
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
           const { error: refreshMappingError } = await admin.from("supplier_products").update({
-            unit_cost: supplierPrice, currency: "USD"
+            unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema
           }).eq("id", existingMappings[0].id);
           if (refreshMappingError) {
             await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
