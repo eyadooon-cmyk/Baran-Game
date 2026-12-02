@@ -432,30 +432,57 @@
     $("baranTelecomModalTitle").textContent="واجهة الشراء · "+p.network;purchase.replaceChildren();
     const summary=el("div","baran-telecom-summary");
     summary.append(el("strong","",p.name),el("span","",telecomPrice(p)),el("small","","رقم الباقة: "+p.product_id));purchase.append(summary);
-    const phoneSection=el("div","baran-telecom-required");
-    const phoneTitle=el("h4","","رقم الهاتف المطلوب للشحن");
-    const phoneWrap=el("label","baran-telecom-field");
-    phoneWrap.append(el("span","",p.network==="MTN"?"رقم هاتف MTN":"رقم هاتف سيريتل"));
-    const phoneInput=el("input");phoneInput.type="tel";phoneInput.name="telecom_phone";phoneInput.required=true;
-    phoneInput.autocomplete="tel";phoneInput.inputMode="tel";phoneInput.dir="ltr";
-    phoneInput.placeholder="09xxxxxxxx أو +9639xxxxxxxx";phoneInput.maxLength=14;phoneInput.minLength=9;
-    phoneInput.pattern="(?:09\d{8}|9\d{8}|\\+9639\d{8}|009639\d{8})";
-    phoneInput.title="أدخل رقم الخط السوري بصيغة 09xxxxxxxx أو +9639xxxxxxxx";
-    phoneInput.setAttribute("aria-label",p.network==="MTN"?"رقم هاتف MTN":"رقم هاتف سيريتل");
-    phoneWrap.append(phoneInput);phoneSection.append(phoneTitle,phoneWrap,
-      el("small","baran-telecom-phone-hint","رقم الهاتف إلزامي لإتمام تعبئة الرصيد."));
-    purchase.append(phoneSection);
     const params=telecomParams(p);
-    if(params.length){
-      const section=el("div","baran-telecom-required");section.append(el("h4","","حقول إضافية حسب API"));
-      params.forEach(label=>{const wrap=el("label","baran-telecom-field");wrap.append(el("span","",label));const input=el("input");input.type="text";input.autocomplete="off";input.placeholder="أدخل "+label;input.setAttribute("aria-label",label);wrap.append(input);section.append(wrap);});
-      purchase.append(section);
-    }
-    purchase.append(el("p","baran-telecom-readonly-note","واجهة معاينة فقط. الشراء والشحن وخصم المحفظة متوقفة حالياً."));
+    const supported=Boolean(p.product_code)&&params.length===1&&/player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+    const field=el("div","baran-telecom-required");
+    field.append(el("h4","",supported?params[0]:"بيانات الحساب المطلوبة"));
+    const wrap=el("label","baran-telecom-field");wrap.append(el("span","",supported?params[0]:"رقم الهاتف"));
+    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="text";input.dir="ltr";
+    input.placeholder="أدخل "+(supported?params[0]:"بيانات الحساب");input.maxLength=100;input.minLength=2;
+    input.setAttribute("aria-label",supported?params[0]:"بيانات الحساب");wrap.append(input);field.append(wrap);
+    purchase.append(field);
+    const note=el("p","baran-telecom-readonly-note",supported
+      ?"سيتم التحقق من المنتج والسعر والرصيد قبل إنشاء أي طلب."
+      :"هذا المنتج غير معتمد لمسار الشراء المباشر؛ يلزم فحص حقول المورد أولاً.");
+    purchase.append(note);
+    const result=el("p","baran-telecom-result","راجع السعر أولاً. لن يتم خصم الرصيد عند مراجعة السعر.");purchase.append(result);
     const actions=el("div","baran-telecom-modal-actions");
     const back=el("button","baran-ia-back","رجوع للتفاصيل");back.type="button";back.addEventListener("click",()=>openTelecomDetails(p));
-    const buy=el("button","baran-telecom-disabled-buy","شراء");buy.type="button";buy.disabled=true;buy.setAttribute("aria-disabled","true");
-    actions.append(back,buy);purchase.append(actions);modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
+    const quote=el("button","baran-telecom-next","مراجعة السعر");quote.type="button";quote.disabled=!supported;
+    const buy=el("button","baran-telecom-disabled-buy","تأكيد الشراء");buy.type="button";buy.disabled=true;buy.setAttribute("aria-disabled","true");
+    let requestId=null,orderId=null,quoteReady=false;
+    quote.addEventListener("click",async()=>{
+      const player=input.value.trim();if(player.length<2){result.textContent="أدخل بيانات Player ID صحيحة.";return;}
+      quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من المنتج والسعر ومفاتيح الشراء…";
+      try{
+        const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,payment_currency:"SYP"});
+        if(data.charged!==false||data.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
+        const q=data.quote||{};result.textContent="السعر النهائي: "+Number(q.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة · "+(data.can_purchase?"الشراء جاهز":"الشراء متوقف من مفاتيح التحكم");
+        quoteReady=data.can_purchase===true;requestId=crypto.randomUUID();buy.disabled=!quoteReady;
+        buy.textContent=quoteReady?"تأكيد الشراء والشحن":"الشراء متوقف حالياً";
+      }catch(error){result.textContent=error.message||"تعذر مراجعة السعر.";}
+      finally{quote.disabled=!supported;}
+    });
+    buy.addEventListener("click",async()=>{
+      if(!quoteReady||!requestId)return;
+      const player=input.value.trim();buy.disabled=true;quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
+      try{
+        const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
+          player_id:player,payment_currency:"SYP",request_id:requestId});
+        orderId=data.order_id||null;quoteReady=false;
+        result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"رفض المورد الطلب وتمت معالجة الاسترداد.":"تم تسجيل الطلب وهو قيد التحقق من المورد. رقم الطلب: "+(orderId||"—");
+        if(orderId&&data.status!=="completed"&&data.status!=="rejected"){
+          const check=el("button","baran-telecom-next","تحقق من حالة الطلب");check.type="button";
+          check.addEventListener("click",async()=>{check.disabled=true;result.textContent="جارٍ التحقق من حالة الطلب…";try{
+            const status=await invoke({action:"homscard_selected_check_order",order_id:orderId});
+            result.textContent=status.status==="completed"?"تم تنفيذ الطلب بنجاح.":status.status==="rejected"?"تم رفض الطلب ومعالجة الاسترداد.":"الطلب ما زال قيد التحقق؛ لا تعاود الشراء.";
+          }catch(error){result.textContent=error.message||"تعذر التحقق حالياً.";}finally{check.disabled=false;}});
+          actions.append(check);
+        }
+      }catch(error){result.textContent=(error.message||"تعذر حسم نتيجة الطلب.")+" إذا ظهر الطلب قيد التحقق فلا تعاود إرساله؛ تحقق من حالته أولاً.";}
+      finally{quote.disabled=!supported;}
+    });
+    actions.append(back,quote,buy);purchase.append(actions);modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openTelecomDetails(p){
     const modal=ensureTelecomModal(),details=$("baranTelecomDetails"),purchase=$("baranTelecomPurchase");
