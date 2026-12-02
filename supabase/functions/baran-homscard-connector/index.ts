@@ -469,8 +469,9 @@ Deno.serve(async (req: Request) => {
       const markupPercent = category === "telecom" ? 1 : defaultMarkup;
       if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
         return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
-      const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(2));
-      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+      const priceDigits = String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
+      const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
+      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
       if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
         return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
       const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
@@ -499,7 +500,7 @@ Deno.serve(async (req: Request) => {
           + (canAutoApprove ? ". Product passed the single Player ID checkout contract; store and supplier master switches remain independent." : ". Inactive draft; checkout contract requires manual review.")).slice(0, 1000)
       }).select("id,supplier_sku,unit_cost,currency,is_preferred,input_schema").single();
       if (linkError || !link) {
-        const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id).eq("is_active", false).eq("catalog_visible", false);
+        const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id);
         if (rollbackError) console.error("HOMSCARD_DRAFT_ROLLBACK_FAILED", rollbackError.message);
         console.error("HOMSCARD_DRAFT_LINK_FAILED", linkError?.message ?? "missing mapping");
         return json({ success: false, error: "فشل إنشاء ربط المورد؛ أوقفنا العملية وأزلنا المسودة إن أمكن. لا يوجد شراء أو شحن." }, 500, origin);
