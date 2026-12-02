@@ -558,7 +558,7 @@ async function quickIntakeProduct(row,button,host){
     :/بطاقات|gift|shein|steam|psn|itunes/.test(hint)?"gift_card"
     :/اشتراك|subscription|netflix|iptv|شاهد/.test(hint)?"subscription"
     :/محفظة|wallet/.test(hint)?"wallet"
-    :/تطبيق|app|telegram|نجوم|livu|sugo|imo/.test(hint)?"app":"";
+    :/تطبيق|app|application|tango|top\s*top|telegram|نجوم|livu|sugo|imo/.test(hint)?"app":"";
    if(suggested){
     const statusLine=node("p","hci-note","اكتمل الفحص. التصنيف التلقائي: "+suggested+" — جارٍ ربط المنتج وتسعيره وتفعيله…");
     resultBox.append(statusLine);
