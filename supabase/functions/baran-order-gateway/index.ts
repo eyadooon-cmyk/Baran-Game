@@ -956,11 +956,14 @@ Deno.serve(async (req: Request) => {
         let fixedRowsQuery = admin.from("products")
           .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,catalog_visible,sort_order")
           .eq("is_active", true).gt("price_usd", 0)
-          .or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
           .order("sort_order", { ascending: true }).limit(250);
-        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or("product_code.like.PUBG_%,product_code.like.HOMSCARD_%");
-        if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or("product_code.like.FREEFIRE_%,product_code.like.HOMSCARD_%");
-        if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or("product_code.like.JAWAKER_%,product_code.like.HOMSCARD_%");
+        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or(
+          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+        else if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or(
+          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+        else if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or(
+          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+        else fixedRowsQuery = fixedRowsQuery.or("catalog_group.is.null,catalog_group.eq.homscard_fixed");
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
         fixedRows = data ?? [];
