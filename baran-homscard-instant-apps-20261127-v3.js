@@ -265,9 +265,11 @@
     const fixedGame=isApprovedFixedGame(product);
     const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"PUBG":
       String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"Free Fire";
-    $("baranIaDetailLimits").textContent=fixedGame
-      ?"باقة "+gameLabel+" ثابتة ومعتمدة. أدخل Player ID ثم راجع السعر المباشر؛ الشراء يبقى مغلقاً حتى اعتماد التشغيل."
-      :product.preview_only===true
+    $("baranIaDetailLimits").textContent=isSelectedHomsCardProduct(product)
+      ?"منتج مختار ومربوط بمورد BARAN GAME. يعاد التحقق من السعر والتوفر وبيانات Player ID قبل كل طلب."
+      :fixedGame
+        ?"باقة "+gameLabel+" ثابتة ومعتمدة. أدخل Player ID ثم راجع السعر المباشر؛ الشراء يبقى مغلقاً حتى اعتماد التشغيل."
+        :product.preview_only===true
         ?"بيانات مباشرة من كتالوج المورد. هذه معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد."
         :product.product_type==="package"
           ?(product.price_verified_live===true?"باقة ثابتة — السعر مطابق للتكلفة الحية والهامش المعتمد.":"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة.")
@@ -286,16 +288,19 @@
   function openCheckout(product){
     if(product)activeProduct=product;if(!activeProduct)return;product=activeProduct;
     quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
+    const selectedProduct=isSelectedHomsCardProduct(product);
     const fixedGame=isApprovedFixedGame(product);
     const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"PUBG":
-      String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"Free Fire";
-    const modal=ensureModal();$("baranIaTitle").textContent=fixedGame?"تأكيد باقة "+gameLabel:"حاسبة الكمية";
+      String(product.product_code||"").startsWith("JAWAKER_")||String(product.product_code||"")==="JAWAKER_TOKENS"?"جواكر":"Free Fire";
+    const modal=ensureModal();$("baranIaTitle").textContent=(fixedGame||selectedProduct)?"تأكيد "+(product.product_type==="package"?"باقة ":"منتج ")+gameLabel:"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
     const fixedFreeFire=isApprovedFixedFreeFire(product);
-    $("baranIaNote").textContent=fixedGame
-      ?(fixedFreeFire?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. بعد اجتياز الفحوصات ومفاتيح التشغيل سيظهر تأكيد الشراء.":"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. الشراء لببجي وجواكر مغلق حتى اعتماد التشغيل.")
-      :"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
+    $("baranIaNote").textContent=selectedProduct
+      ?"هذا منتج اختير واعتمد في BARAN GAME. نتحقق من سعر المورد والحقول ومفاتيح الشراء قبل تأكيد الطلب؛ لا يُخصم الرصيد قبل إتمام عملية الشراء."
+      :fixedGame
+        ?(fixedFreeFire?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. بعد اجتياز الفحوصات ومفاتيح التشغيل سيظهر تأكيد الشراء.":"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. الشراء لببجي وجواكر مغلق حتى اعتماد التشغيل.")
+        :"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
     const targetInput=$("baranIaPlayer"),targetLabel=document.querySelector('label[for="baranIaPlayer"]');
     targetInput.value="";targetInput.required=fixedGame||!!product.requires_target;targetInput.hidden=!(fixedGame||product.requires_target);
     targetInput.placeholder=product.target_label||"أدخل Player ID";targetLabel.hidden=!(fixedGame||product.requires_target);targetLabel.textContent=product.target_label||"Player ID";
