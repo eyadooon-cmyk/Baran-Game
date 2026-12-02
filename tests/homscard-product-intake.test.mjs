@@ -63,3 +63,38 @@ test("admin catalog exposes a one-product quick-intake action and explains that 
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
   assert.match(intelligence, /لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء/);
 });
+
+test("one-click prepare_link requires a fresh successful quick-intake audit and unchanged product identity", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  assert.ok(start >= 0 && end > start, "prepare_link must be an isolated admin action");
+  const link = connector.slice(start, end);
+  assert.match(link, /identity_fingerprint === fingerprint/);
+  assert.match(link, /age <= 10 \* 60 \* 1000/);
+  assert.match(link, /checks\.every\(\(check: any\) => check\.key === "mapping" \|\| check\.ok === true\)/);
+  assert.match(link, /page_data\?\.extraction_status === "extracted"/);
+  assert.match(link, /page_data\?\.availability !== "unavailable"/);
+});
+
+test("one-click linking creates only an inactive hidden zero-sale-price draft and USD supplier mapping", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /product_code: productCode, category, name: productName/);
+  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
+  assert.match(link, /input_schema: inputSchema/);
+  assert.match(link, /supplier_sku: productId/);
+  assert.match(link, /HOMSCARD_/);
+  assert.match(link, /already_linked/);
+  assert.match(link, /\.delete\(\)\.eq\("id", created\.id\)/);
+  assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
+});
+
+test("catalog one-click action performs intake then creates a draft only when mapping is the sole blocker", () => {
+  assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
+  assert.match(intelligence, /action:"quick_intake"/);
+  assert.match(intelligence, /action:"prepare_link"/);
+  assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
+  assert.match(intelligence, /المسودة غير مفعّلة، سعر البيع 0/);
+});
