@@ -61,7 +61,7 @@ test("quick intake stores an audit snapshot only and explicitly cannot activate 
 test("admin catalog exposes a one-product quick-intake action and explains that it is not purchase activation", () => {
   assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
-  assert.match(intelligence, /لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء/);
+  assert.match(intelligence, /اعتماد المنتج لاحقاً يخص SKU المختار فقط ولا يفتح مفاتيح المتجر أو المورد العامة/);
 });
 
 test("one-click prepare_link requires a fresh successful quick-intake audit and unchanged product identity", () => {
@@ -77,29 +77,43 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   assert.match(link, /page_data\?\.availability !== "unavailable"/);
 });
 
-test("one-click linking creates only an inactive hidden zero-sale-price draft and USD supplier mapping", () => {
+test("selected package/quantity with one verified Player ID is activated and gets an audited SKU-only control", () => {
+  assert.match(connector, /const canAutoApprove = \["package","quantity"\]/);
+  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
+  assert.match(connector, /p_actor_id: authData\.user\.id/);
+  assert.match(connector, /status: canAutoApprove \? "selected_ready" : "draft_created"/);
+  assert.match(connector, /store and supplier master switches remain independent/);
+  assert.match(connector, /product_approved: canAutoApprove/);
+});
+
+test("one-click linking prices and maps a selected product while keeping global checkout switches independent", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
   assert.match(link, /product_code: productCode, category, name: productName/);
-  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
+  assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /purchase_enabled: false/);
   assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
   assert.match(link, /input_schema: inputSchema/);
   assert.match(link, /qty min:/);
   assert.match(link, /qty max:/);
   assert.match(link, /supplier_sku: productId/);
   assert.match(link, /HOMSCARD_/);
-  assert.match(link, /already_linked/);
+  assert.match(link, /status: "selected_ready"/);
   assert.match(link, /\.delete\(\)\.eq\("id", created\.id\)/);
   assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
 });
 
-test("catalog one-click action performs intake then creates a draft only when mapping is the sole blocker", () => {
+test("catalog one-click action performs intake then activates only a verified selected SKU", () => {
   assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
   assert.match(intelligence, /action:"quick_intake"/);
   assert.match(intelligence, /action:"prepare_link"/);
   assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
-  assert.match(intelligence, /المسودة غير مفعّلة، سعر البيع 0/);
+  assert.match(intelligence, /تم اعتماد SKU هذا فقط/);
+  assert.match(intelligence, /linked\.purchase_ready_by_controls/);
 });
 
 test("HomsCard known catalog families remain conservative while unclear products require an explicit local category", () => {
@@ -114,5 +128,8 @@ test("HomsCard known catalog families remain conservative while unclear products
   assert.match(link, /requestedCategory/);
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
-  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
+  assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /purchase_enabled: false/);
 });

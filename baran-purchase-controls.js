@@ -66,11 +66,11 @@
   function draw(controls){
     const list=document.getElementById("baranPurchaseControlsList");if(!list)return;
     list.replaceChildren();
-    const groups=[["store","التحكم العام"],["supplier","الموردون"],["game","الألعاب"],["product","باقات Free Fire"]];
+    const groups=[["store","التحكم العام"],["supplier","الموردون"],["game","الألعاب"],["product","المنتجات المحددة من المورد"]];
     for(const [scope,title] of groups){
       const heading=node("h3","",title);list.append(heading);
       for(const c of controls.filter(x=>x.scope===scope)){
-        const key=scope+":"+c.scope_key,[label,desc]=labels[key]||[c.scope_key,c.note||""];
+        const key=scope+":"+c.scope_key,[label,desc]=labels[key]||[scope==="product"?"منتج محدد · SKU "+c.scope_key:c.scope_key,c.note||""];
         const row=node("div","baran-purchase-control-row");
         const copy=node("div");copy.append(node("strong","",label),node("small","",desc));
         const button=node("button","",c.enabled?"مفعّل":"متوقف");

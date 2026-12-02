@@ -393,20 +393,78 @@ Deno.serve(async (req: Request) => {
         .select("id,is_active").eq("name", "HomsCard").maybeSingle();
       if (supplierError || !supplier?.id || supplier.is_active !== true) return json({ success: false, error: "مورد HomsCard غير موجود أو غير نشط." }, 409, origin);
       const { data: existingMappings, error: mappingError } = await admin.from("supplier_products")
-        .select("id,product_id,supplier_sku,is_preferred,unit_cost,currency")
+        .select("id,product_id,supplier_sku,is_preferred,unit_cost,currency,input_schema")
         .eq("supplier_id", supplier.id).eq("supplier_sku", productId).limit(10);
       if (mappingError) return json({ success: false, error: "تعذر فحص روابط SKU الحالية." }, 500, origin);
       if ((existingMappings ?? []).length) {
         const ids = [...new Set((existingMappings ?? []).map((m: any) => m.product_id))];
         const { data: linkedProducts, error: linkedError } = await admin.from("products")
-          .select("id,product_code,name,category,price_usd,is_active,catalog_visible").in("id", ids);
+          .select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").in("id", ids);
         if (linkedError) return json({ success: false, error: "تعذر قراءة المنتج المحلي المرتبط." }, 500, origin);
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
           && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
-          && linkedProduct?.is_active === true && Number(linkedProduct?.price_usd) > 0;
-        return json({ success: true, action, result: { status: valid ? "already_linked" : "needs_review",
-          status_label: valid ? "المنتج مرتبط مسبقاً" : "يوجد ربط سابق يحتاج مراجعة",
+          && linkedProduct && linkedProduct.category === category
+          && (category === "telecom" || (Number(linkedProduct.price_usd) > 0 && Number(linkedProduct.price_syp) > 0));
+        const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
+        const existingInputSchema = Array.isArray(existingMappings[0]?.input_schema) ? existingMappings[0].input_schema : [];
+        const inputSchemaReady = existingInputSchema.length === 1 && existingInputSchema[0]?.required === true
+          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(existingInputSchema[0]?.label ?? "")+" "+String(existingInputSchema[0]?.name ?? ""));
+        const productType = String(d.product_type ?? "").toLowerCase();
+        const canAutoApprove = valid && inputSchemaReady && ["package","quantity"].includes(productType) && params.length === 1
+          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
+          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+        if (canAutoApprove) {
+          const catalogGroup = productType === "quantity" ? "homscard_variable" : "homscard_fixed";
+          let telecomPricePatch: Record<string, number> = {};
+          if (category === "telecom") {
+            const { data: telecomPricing, error: telecomPricingError } = await admin.from("store_settings")
+              .select("market_exchange_rate,fx_buffer_percent").eq("id", "main").maybeSingle();
+            const telecomRate = Number(telecomPricing?.market_exchange_rate);
+            const telecomBuffer = Number(telecomPricing?.fx_buffer_percent);
+            if (telecomPricingError || !telecomPricing || !Number.isFinite(telecomRate) || telecomRate <= 0 ||
+                !Number.isFinite(telecomBuffer) || telecomBuffer < 0)
+              return json({ success: false, error: "تعذر تحميل إعدادات سعر الاتصالات؛ لم نفعّل المنتج." }, 503, origin);
+            const telecomSaleUsd = Number((supplierPrice * 1.01).toFixed(8));
+            const telecomSaleSyp = Number((telecomSaleUsd * telecomRate * (1 + telecomBuffer / 100) / 100).toFixed(2));
+            if (!Number.isFinite(telecomSaleUsd) || telecomSaleUsd <= 0 || !Number.isFinite(telecomSaleSyp) || telecomSaleSyp <= 0)
+              return json({ success: false, error: "تعذر حساب سعر الاتصالات بهامش 1%؛ لم نفعّل المنتج." }, 503, origin);
+            telecomPricePatch = { markup_percent: 1, price_usd: telecomSaleUsd, price_syp: telecomSaleSyp };
+          }
+          const { error: activateError } = await admin.from("products").update({
+            ...telecomPricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup
+          }).eq("id", linkedProduct.id);
+          if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
+          const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
+            p_scope: "product", p_scope_key: productId, p_enabled: true,
+            p_reason: "اعتماد منتج HomsCard محدد بعد نجاح فحص الربط وحقول Player ID",
+            p_actor_id: authData.user.id
+          });
+          if (controlError) {
+            await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
+              catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
+              price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
+            return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
+          }
+          const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = await admin.rpc(
+            "baran_homscard_selected_purchase_allows", { p_product_sku: productId }
+          );
+          const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
+          return json({ success: true, action, result: {
+            status: "selected_ready", status_label: purchaseReady ? "المنتج جاهز للشراء بعد الفحص" : "المنتج معتمد؛ أحد مفاتيح الشراء العامة متوقف",
+            product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
+            local_product: { ...linkedProduct, ...telecomPricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
+            pricing: { supplier_cost_usd: Number(existingMappings[0].unit_cost),
+              markup_percent: category === "telecom" ? 1 : Number(linkedProduct.markup_percent ?? 0),
+              sale_price_usd: Number(telecomPricePatch.price_usd ?? linkedProduct.price_usd),
+              sale_price_syp: Number(telecomPricePatch.price_syp ?? linkedProduct.price_syp) },
+            product_approved: true, product_control_enabled: true, purchase_ready_by_controls: purchaseReady,
+            safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false },
+            note: "لم نغيّر مفاتيح المتجر أو المورد العامة؛ تم اعتماد SKU المختار فقط، ويعاد التحقق من المورد والتكلفة عند كل طلب."
+          } }, 200, origin);
+        }
+        return json({ success: true, action, result: { status: valid ? "needs_review" : "needs_review",
+          status_label: valid ? "الربط موجود لكن حقول المنتج لا تسمح بالتفعيل الآلي" : "يوجد ربط سابق يحتاج مراجعة",
           product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
           safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false } } }, 200, origin);
       }
@@ -431,13 +489,33 @@ Deno.serve(async (req: Request) => {
       const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
       const sourceDescription = String(d.description ?? "").trim();
       const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
-      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ يلزم اعتماد سعر البيع والتفعيل يدوياً.")
+      const { data: pricingSettings, error: pricingError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
+      if (pricingError || !pricingSettings) return json({ success: false, error: "تعذر تحميل سياسة التسعير؛ لم ننشئ المسودة." }, 503, origin);
+      const marketRate = Number(pricingSettings.market_exchange_rate);
+      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
+      const defaultMarkup = Number(pricingSettings.product_markup_percent);
+      const markupPercent = category === "telecom" ? 1 : defaultMarkup;
+      if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
+        return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
+      const priceDigits = category === "telecom" || String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
+      const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
+      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+      if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
+        return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
         .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
+      const canAutoApprove = ["package","quantity"].includes(String(d.product_type ?? "").toLowerCase())
+        && params.length === 1 && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
+        && inputSchema.length === 1 && inputSchema[0]?.required === true && inputSchema[0]?.name === "player_id"
+        && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+      const catalogGroup = String(d.product_type ?? "").toLowerCase() === "quantity" ? "homscard_variable" : "homscard_fixed";
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
-        price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false,
-        markup_percent: 0, sort_order: 9000
-      }).select("id,product_code,name,category,price_usd,is_active,catalog_visible").single();
+        price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove,
+        catalog_group: canAutoApprove ? catalogGroup : null,
+        markup_percent: markupPercent, sort_order: 9000
+      }).select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").single();
       if (createError || !created) {
         console.error("HOMSCARD_DRAFT_PRODUCT_CREATE_FAILED", createError?.message ?? "missing product");
         return json({ success: false, error: "تعذر إنشاء المسودة المحلية؛ لم يتم إنشاء ربط للمورد." }, 500, origin);
@@ -449,19 +527,43 @@ Deno.serve(async (req: Request) => {
         notes: ("HomsCard one-click draft link. Supplier category: " + String(d.category ?? "unknown")
           + "; product_type: " + String(d.product_type ?? "unknown")
           + "; qty min: " + String(qty.min ?? "n/a") + "; qty max: " + String(qty.max ?? "n/a")
-          + ". Inactive local draft; sale price and customer visibility require manual approval.").slice(0, 1000)
+          + (canAutoApprove ? ". Product passed the single Player ID checkout contract; store and supplier master switches remain independent." : ". Inactive draft; checkout contract requires manual review.")).slice(0, 1000)
       }).select("id,supplier_sku,unit_cost,currency,is_preferred,input_schema").single();
       if (linkError || !link) {
-        const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id).eq("is_active", false).eq("catalog_visible", false);
+        const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id);
         if (rollbackError) console.error("HOMSCARD_DRAFT_ROLLBACK_FAILED", rollbackError.message);
         console.error("HOMSCARD_DRAFT_LINK_FAILED", linkError?.message ?? "missing mapping");
         return json({ success: false, error: "فشل إنشاء ربط المورد؛ أوقفنا العملية وأزلنا المسودة إن أمكن. لا يوجد شراء أو شحن." }, 500, origin);
       }
+      if (canAutoApprove) {
+        const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
+          p_scope: "product", p_scope_key: productId, p_enabled: true,
+          p_reason: "اعتماد منتج HomsCard محدد بعد نجاح فحص الربط وحقول Player ID",
+          p_actor_id: authData.user.id
+        });
+        if (controlError) {
+          await admin.from("supplier_products").delete().eq("id", link.id);
+          await admin.from("products").delete().eq("id", created.id).eq("is_active", true).eq("catalog_visible", true);
+          return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ ألغينا الربط والمسودة ولم نفتح الشراء." }, 503, origin);
+        }
+      }
+      const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = canAutoApprove
+        ? await admin.rpc("baran_homscard_selected_purchase_allows", { p_product_sku: productId })
+        : { data: false, error: null };
+      const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
       return json({ success: true, action, result: {
-        status: "draft_created", status_label: "تم إنشاء مسودة محلية وربطها بالمورد",
+        status: canAutoApprove ? "selected_ready" : "draft_created",
+        status_label: canAutoApprove
+          ? (purchaseReady ? "تم ربط المنتج وأصبح جاهزاً للشراء" : "تم اعتماد المنتج؛ أحد مفاتيح الشراء العامة متوقف")
+          : "تم إنشاء مسودة محلية وربطها بالمورد",
         product_id: productId, local_product: created, supplier_mapping: link,
-        next_steps: ["مراجعة الاسم والتصنيف وحقول الإدخال", "تحديد سعر البيع يدوياً", "اعتماد التفعيل والعرض يدوياً عند الجاهزية"],
-        safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
+        product_approved: canAutoApprove, product_control_enabled: canAutoApprove, purchase_ready_by_controls: purchaseReady,
+        pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
+          market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
+        next_steps: canAutoApprove
+          ? ["لم نغيّر مفاتيح المتجر أو المورد العامة؛ يعاد فحص توفر المورد والتكلفة عند كل طلب"]
+          : ["مراجعة حقول المنتج؛ لا يتم تفعيله تلقائياً إذا لم يكن حقل Player ID واحداً"],
+        safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
     }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);

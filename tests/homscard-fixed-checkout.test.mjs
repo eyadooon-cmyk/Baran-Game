@@ -130,9 +130,10 @@ test("fixed-order gateway binds the database user to a verified bearer session",
   assert.match(migration, /grant execute on function public\.baran_create_homscard_fixed_order[\s\S]*to service_role/i);
 });
 
-test("HomsCard status polling is restricted to the customer's own fixed product and HomsCard supplier", () => {
+test("HomsCard status polling is restricted to the customer's own fixed or selected product and HomsCard supplier", () => {
   assert.match(gateway, /\.eq\("id",orderId\)\.eq\("user_id",user\.id\)/);
-  assert.match(gateway, /product\?\.catalog_group!=="homscard_fixed"/);
+  assert.match(gateway, /allowedGroups=body\.action==="homscard_selected_check_order"\?\["homscard_fixed","homscard_variable"\]:\["homscard_fixed"\]/);
+  assert.match(gateway, /!allowedGroups\.includes\(String\(product\?\.catalog_group\|\|""\)\)/);
   assert.match(gateway, /Number\(order\.quantity\)!==1/);
   assert.match(gateway, /String\(orderSupplier\?\.name\|\|""\)\.toLowerCase\(\)!=="homscard"/);
 });
