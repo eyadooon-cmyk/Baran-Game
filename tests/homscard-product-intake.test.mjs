@@ -101,3 +101,14 @@ test("catalog one-click action performs intake then creates a draft only when ma
   assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
   assert.match(intelligence, /المسودة غير مفعّلة، سعر البيع 0/);
 });
+
+test("HomsCard known catalog families map conservatively while accounts, domains, and telecom stay out of automatic draft creation", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  for (const token of ["فري", "ببجي", "جواكر", "delta", "بطاقات فيزا", "itunes", "netflix", "livu", "محافظ"]) {
+    assert.ok(link.toLowerCase().includes(token.toLowerCase()), "missing category family token: " + token);
+  }
+  assert.match(link, /بيع حسابات\|دومينات\|domains/);
+  assert.match(link, /تصنيف المورد غير واضح بما يكفي/);
+});
