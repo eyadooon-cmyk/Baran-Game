@@ -26,7 +26,7 @@ test("games landing page renders only the games root and never telecom root",()=
 });
 
 test("games landing page restores image-led game cards and keeps category navigation",()=>{
- assert.match(ui,/baran-dynamic-games-grid/);
+ assert.match(ui,/baran-auto-games-grid\{display:grid!important/);
  assert.match(ui,/baran-dynamic-game-art/);
  assert.match(ui,/baran-dynamic-game-card/);
  assert.match(ui,/openCategory\(child\)/);
@@ -44,5 +44,13 @@ test("custom storefront category reads use the public reader permitted by catego
 test("dynamic game cards restore original artwork and landscape image ratio",()=>{
  assert.match(ui,/api\.thinkview\.vn\/uploads\/editor\/eu1qwl6waaactxb\.jpg/);
  assert.match(ui,/dl\.dir\.freefiremobile\.com\/common\/web_event/);
- assert.match(ui,/aspect-ratio:16\/9/);
+ assert.match(ui,/aspect-ratio:4\/3/);
+});
+
+ 
+test("games landing renders game cards directly without an extra nested category panel",()=>{
+ assert.match(ui,/button\.addEventListener\("click",\(\)=>openCategory\(child\)\);grid\.append\(button\)/);
+ assert.doesNotMatch(ui,/grid\.append\(sub\)/);
+ assert.match(ui,/اختر لعبتك/);
+ assert.match(ui,/اضغط على اللعبة لعرض باقاتها وأسعارها/);
 });
