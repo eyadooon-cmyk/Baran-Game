@@ -300,6 +300,14 @@ function styles(){
  #${ROOT} input,#${ROOT} select{width:100%;min-width:0;padding:11px;border:1px solid #614a75;border-radius:10px;background:#0d0912;color:white;font:inherit;font-size:12px}
  #${ROOT} .hci-count{margin:10px 0;color:#cbb7dc;font-size:11px}
  #${ROOT} .hci-results{display:grid;gap:9px}
+ #${ROOT} .hci-purchase-state{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:11px 0;padding:10px 12px;border:1px solid #4d3b5d;border-radius:11px;background:#100c16}
+ #${ROOT} .hci-purchase-on{color:#8ee0b0;font-size:12px} #${ROOT} .hci-purchase-off{color:#e8c28c;font-size:12px}
+ #${ROOT} .hci-purchase-state small{flex:1 1 100%;color:#cbb9d9}
+ #${ROOT} .hci-purchase-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #${ROOT} .hci-purchase-actions button{width:100%;min-width:0;min-height:46px;padding:10px;border-radius:11px;font-weight:850;white-space:normal}
+ #${ROOT} .hci-purchase-actions .hci-intake-button{border:1px solid #a77bc5;background:linear-gradient(110deg,#563b70,#342341);color:#fff}
+ #${ROOT} .hci-purchase-actions .hci-disable-button{border:1px solid #85515b;background:#2c171d;color:#ffdce1}
+ @media(max-width:520px){#${ROOT} .hci-purchase-actions{grid-template-columns:1fr}}
  #${ROOT} .hci-card{border:1px solid #554167;border-radius:13px;background:#181220;overflow:hidden}
  #${ROOT} .hci-summary{display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px;cursor:pointer;list-style:none}
  #${ROOT} .hci-img{width:50px;height:50px;object-fit:cover;border-radius:9px;background:#2b2035;display:grid;place-items:center}
@@ -522,11 +530,34 @@ function catalogCard(r){
  const body=node("div","hci-body"),grid=node("div","hci-grid");
  const fields=[["التصنيف",d.category||"غير مصنف"],["نوع المنتج",d.product_type||"غير محدد"],["التوفر",d.available===true?"متوفر":d.available===false?"غير متوفر":"غير محدد"],["سعر المورد",d.price==null?"غير متاح":Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+" USD"],["حقول API",Array.isArray(d.params)&&d.params.length?d.params.join("، "):"لا توجد حقول مسجلة"],["آخر ظهور في الكتالوج",r.last_seen_at?new Date(r.last_seen_at).toLocaleString("ar"):"غير محدد"]];
  grid.append(...fields.map(([label,value])=>{const cell=node("div","hci-cell");cell.append(node("small","",label),node("b","",value));return cell;}));
- const intakeButton=node("button","hci-intake-button","اختيار المنتج وتشغيله تلقائياً");
+ const purchaseState=node("div","hci-purchase-state");
+ purchaseState.append(node("strong",r.purchase_control_enabled?"hci-purchase-on":"hci-purchase-off",r.purchase_control_enabled?"الشراء مفعّل لهذا المنتج":"الشراء متوقف لهذا المنتج"));
+ if(r.purchase_control_enabled&&!r.purchase_allowed)purchaseState.append(node("small","hci-note","مفتاح المنتج مفعّل، لكن أحد شروط التشغيل العامة أو اتصال المورد غير جاهز حالياً."));
+ const purchaseActions=node("div","hci-purchase-actions");
+ const intakeButton=node("button","hci-intake-button",r.purchase_control_enabled?"إعادة فحص وتجهيز المنتج":"تفعيل الشراء تلقائياً");
  intakeButton.type="button";intakeButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void quickIntakeProduct(r,intakeButton,body);});
+ const disableButton=node("button","hci-disable-button","إيقاف الشراء");
+ disableButton.type="button";disableButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void disableProductPurchase(r,disableButton,purchaseState);});
+ purchaseActions.append(intakeButton,disableButton);
  const intakeResult=node("div","hci-intake-result");intakeResult.hidden=true;
- body.append(grid,node("p","hci-note","اختر المنتج مرة واحدة: يفحصه النظام، يصنّفه، يربطه، يسعّره، ثم يفعّله ويظهره ويفتح شراءه تلقائياً إذا اجتاز شروط المورد وحقول الشحن. المنتجات غير المدعومة تبقى مخفية بأمان."),intakeButton,intakeResult);
+ body.append(grid,purchaseState,node("p","hci-note","تفعيل الشراء يفحص المنتج ويقرأ نوع التنفيذ وحقول HomsCard ويبني الربط والتكلفة تلقائياً. إذا لم يكن عقد الشحن مدعوماً، يبقى المنتج متوقفاً مع توضيح السبب. إيقاف الشراء يخفي المنتج ويحفظ ربطه وسجله دون حذف أو إلغاء طلبات قائمة."),purchaseActions,intakeResult);
  card.append(summary,body);return card;
+}
+async function disableProductPurchase(row,button,statusHost){
+ const client=typeof sb!=="undefined"?sb:window.sb;
+ if(!client?.functions){const status=$("hciCatalogStatus");if(status)status.textContent="جلسة المدير غير متاحة؛ لم يتغير وضع الشراء.";return;}
+ button.disabled=true;button.textContent="جارٍ إيقاف الشراء…";
+ const status=$("hciCatalogStatus");
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"set_product_purchase",product_id:String(row.product_id),enabled:false}});
+  if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر إيقاف الشراء.");
+  row.purchase_control_enabled=false;row.purchase_allowed=false;
+  statusHost.replaceChildren(node("strong","hci-purchase-off","الشراء متوقف لهذا المنتج"));
+  if(status)status.textContent="تم إيقاف شراء المنتج #"+String(row.product_id)+" وإخفاؤه من المتجر. بقي الربط والسجل محفوظين.";
+  renderCatalogSnapshot();
+ }catch(error){
+  if(status)status.textContent="لم يكتمل إيقاف المنتج #"+String(row.product_id)+": "+(error?.message||"خطأ غير معروف");
+ }finally{button.disabled=false;button.textContent="إيقاف الشراء";}
 }
 async function quickIntakeProduct(row,button,host){
  const client=typeof sb!=="undefined"?sb:window.sb;
@@ -569,18 +600,7 @@ async function quickIntakeProduct(row,button,host){
     runButton.type="button";resultBox.append(runButton);
     await prepareManualLink(row,suggested,runButton,resultBox,status);
    }else{
-    const chooser=node("section","hci-section");
-    chooser.append(node("b","","حدد تصنيف BARAN مرة واحدة لإكمال التشغيل"));
-    chooser.append(node("p","hci-note","تعذر حسم التصنيف من بيانات المورد؛ اختر القسم فقط، وسيكمل النظام الربط والتسعير والتفعيل تلقائياً دون خطوة ثانية."));
-    const category=node("select","hci-manual-category");
-    category.setAttribute("aria-label","التصنيف المحلي للمنتج");
-    const choices=[["","اختر التصنيف"],["game","الألعاب"],["app","التطبيقات"],["ai","الذكاء الاصطناعي"],["vpn","VPN"],["gift_card","بطاقات الهدايا"],["subscription","الاشتراكات"],["wallet","المحافظ الرقمية"],["telecom","الاتصالات"]];
-    choices.forEach(([value,label])=>{const option=node("option","",label);option.value=value;category.append(option);});
-    const runButton=node("button","hci-intake-button","جارٍ التشغيل…");
-    runButton.type="button";runButton.disabled=true;
-    category.addEventListener("change",()=>{runButton.disabled=!category.value;});
-    runButton.addEventListener("click",()=>void prepareManualLink(row,category.value,runButton,resultBox,status));
-    chooser.append(category,runButton);resultBox.append(chooser);
+    resultBox.append(node("p","hci-note","لم يستطع النظام تحديد قسم المتجر بثقة من اسم المنتج وتصنيفه ووصفه. لم نطلب منك تصنيفاً يدوياً ولم ننشئ ربطاً أو نفتح الشراء؛ يبقى المنتج متوقفاً حتى تتوفر بيانات مورد أوضح."));
    }
   }else{
    resultBox.append(node("p","hci-note","لم يجتز المنتج كل شروط المورد؛ لن نفعّله ولن نفتح شراءه. أصلح الملاحظة الظاهرة ثم أعد اختياره."));
@@ -649,7 +669,7 @@ async function loadCatalogSnapshot(reset=false){
   catalogRows=data.data;catalogTotal=Number(data.count||0);
   const category=$("hciCatalogCategory"),selected=category?.value||"";
   if(category&&Array.isArray(data.categories)){category.replaceChildren();const all=node("option","","كل التصنيفات");all.value="";category.append(all);data.categories.forEach(value=>{const o=node("option","",value);o.value=value;category.append(o);});category.value=selected;}
-  if(status)status.textContent="مصدر البيانات: نسخة الكتالوج المحفوظة من آخر مزامنة ناجحة. هذا العرض منفصل عن التدقيق التفصيلي للـ17 منتجاً.";
+  if(status)status.textContent="الكتالوج الكامل من آخر مزامنة ناجحة. لكل SKU حالة شراء مستقلة وأزرار تفعيل وإيقاف؛ تفاصيل التدقيق منفصلة عن إدارة الشراء.";
   renderCatalogSnapshot();
  }catch(error){if(status)status.textContent="تعذر تحميل الكتالوج: "+(error?.message||"خطأ غير معروف");if(box)box.replaceChildren(node("p","hci-status","تعذر تحميل بيانات الكتالوج."));}
  finally{catalogBusy=false;}
@@ -783,9 +803,9 @@ function mount(){
  const hero=node("header","hci-hero");
  hero.append(node("span","hci-eyebrow","✦ BARAN GAME · HOMSCARD INTELLIGENCE"));
  hero.append(node("div","hci-heading","مركز إدارة HomsCard الذكي"));
- hero.append(node("p","hci-intro","مركز إدارة يفرّق بين الكتالوج الكامل المحفوظ والتدقيق التفصيلي للـ17 منتجاً المتفق عليها، مع سجل حساب المورد وحالات API والتكامل والتنفيذ. الشراء والشحن متوقفان؛ لا تعديل لأسعار البيع أو الأرصدة أو BARO."));
+ hero.append(node("p","hci-intro","مركز HomsCard مقسّم بوضوح: المورد والاتصال، الكتالوج الكامل، تفعيل وإيقاف شراء كل منتج، التدقيق، وسجل التغيّرات. كل منتج له تحكم مستقل؛ التجهيز تلقائي ولا ينشئ طلباً ولا يخصم رصيداً أثناء الإعداد."));
  const meta=node("div","hci-hero-meta");
- ["مزامنة خادمية كل 30 دقيقة","زر مزامنة فورية للمدير","الشراء والشحن متوقفان مؤقتاً"].forEach(x=>meta.append(node("span","hci-chip",x)));
+ ["مزامنة خادمية كل 30 دقيقة","تحكم مستقل لكل منتج","تجهيز تلقائي دون طلب أو خصم أثناء الإعداد"].forEach(x=>meta.append(node("span","hci-chip",x)));
  hero.append(meta);
  const wrap=node("div","hci-body-wrap");
  const actions=node("div","hci-actions");
@@ -813,7 +833,7 @@ function mount(){
  const overview=node("section","hci-view");overview.dataset.panel="overview";
  overview.append(node("div","hci-view-title","ملخص العمل"));
  const overviewGrid=node("div","hci-overview-grid");
- [["فحص بيانات المورد","مقارنة نوع المنتج والسعر والتوفر وحقول الإدخال المسجلة في API."],["مراجعة صفحات التفاصيل","مطابقة وصف المورد مع الحقول، وإظهار الصفحات الناجحة أو المتعثرة."],["مراجعة فروقات الأسعار","إظهار اتجاه الفرق بين سعر API وسعر الصفحة دون اعتماد أو تعديل أي سعر."],["قائمة الإجراءات المطلوبة","تحديد المنتجات التي تحتاج مراجعة بشرية وسبب المراجعة دون تنفيذ عمليات حساسة."]].forEach(([title,desc])=>{const c=node("article","hci-overview-card");c.append(node("b","",title),node("span","",desc));overviewGrid.append(c);});
+ [["المورد والاتصال","حالة حساب HomsCard والاتصال والمزامنة في قسم مستقل."],["الكتالوج وإدارة الشراء","استعراض جميع منتجات المورد مع زر تفعيل وزر إيقاف لكل SKU."],["التجهيز التلقائي","قراءة نوع المنتج وحقول API وبناء الربط والتكلفة دون إدخال يدوي."],["التدقيق والسجل","عرض النواقص والأخطاء والتغييرات دون خلطها بأزرار الشراء."]].forEach(([title,desc])=>{const c=node("article","hci-overview-card");c.append(node("b","",title),node("span","",desc));overviewGrid.append(c);});
  overview.append(overviewGrid);
  const goProducts=node("button","hci-readiness-link","عرض الكتالوج الكامل (729) ←");goProducts.type="button";goProducts.onclick=()=>{setView("products");setProductScope("catalog");};overview.append(goProducts);
  const goReadiness=node("button","hci-readiness-link","فتح التدقيق التفصيلي للمنتجات الـ17 ←");goReadiness.type="button";goReadiness.onclick=()=>{setView("products");setProductScope("detail");readinessReport();};overview.append(goReadiness);
