@@ -3602,22 +3602,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <div id="opsSupplierProducts" class="ops-list">لا توجد أسعار موردين مسجلة.</div></details>
       <hr style="border-color:#40334b;margin:24px 0">
       <div class="admin-workgroup-label"><span>06</span><div><strong>تكامل المورد والمتابعة</strong><small>جهّز إعدادات الاتصال، ثم راجع الحالة وسجل الأحداث والمحاولات</small></div></div>
-      <details class="supplier-fold" id="syriaMarketCatalogFold"><summary>📊 كتالوج المقارنة المحفوظ — Syria Market <span>فتح / إغلاق</span></summary><section class="deposit-card" id="syriaMarketCatalogPanel" style="margin:14px 0;border:1px solid #7652a8;background:linear-gradient(145deg,rgba(65,38,91,.25),rgba(16,13,24,.96));">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-          <div><h3 style="margin:0">كتالوج المقارنة — Syria Market</h3><p class="small" style="margin:5px 0 0">نسخة مرجعية لمقارنة المنتجات والأسعار فقط</p></div>
-          <span class="ops-pill">قراءة فقط · بلا طلبات</span>
-        </div>
-        <div class="ops-actions" style="margin-top:12px">
-          <button type="button" onclick="syncSyriaMarketCatalog()" id="syriaMarketCatalogSyncButton">↻ مزامنة كتالوج المورد</button>
-          <button type="button" class="secondary" onclick="loadSyriaMarketCatalog()">عرض النسخة المحفوظة</button>
-          <button type="button" class="secondary" id="syriaMarketAuditLookupButton" onclick="lookupSyriaMarketAuditIds()">🔎 فحص 4 معرّفات سوريا ماركت</button>
-        </div>
-        <div id="syriaMarketV1CatalogStatus" class="ops-muted" role="status" style="margin:10px 0">لم تتم مزامنة كتالوج سوريا ماركت بعد. أضف Secret باسم SYRIAMARKET_API_TOKEN أولاً.</div>
-        <div id="syriaMarketAuditLookupStatus" class="ops-muted" role="status" aria-live="polite" style="margin:8px 0">البحث يقرأ بيانات المورد فقط ولا يعدّل الكتالوج.</div>
-        <div id="syriaMarketAuditLookupResults" class="ops-list" style="margin-bottom:12px"></div>
-        <div id="syriaMarketV1CatalogList" class="ops-list">لا توجد بيانات كتالوج محفوظة.</div>
-      </section>
-      </details>
+      
       <details class="supplier-fold" id="supplierApiSettingsGroup"><summary>⚙️ إعدادات API وسجلات الاتصال <span>فتح / إغلاق</span></summary><h3>إعداد ربط API المورد</h3>
       <p class="small">هذه إعدادات تحضيرية فقط. لا يتم الاتصال بالمورد أو إرسال طلبات حقيقية من هذه الصفحة. مفاتيح API تحفظ لاحقاً في Supabase Secrets، ولا تكتبها هنا.</p>
       <div class="ops-form">
@@ -4903,7 +4888,7 @@ function showSection(id,button,options){
       item.classList.toggle("active",active);
       if(active)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
     });
-    bottomNav.classList.toggle("hidden",["admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","syriaMarketCatalogPanel","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
+    bottomNav.classList.toggle("hidden",["admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
   }
   updateSectionBackButton();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -6913,72 +6898,6 @@ function filterBaranCustomerDirectory(){
   });
 }
 
-
-async function baranSyriaMarketFetch(action){
-  const status=document.getElementById("syriaMarketCatalogStatus");
-  const summary=document.getElementById("syriaMarketCatalogSummary");
-  const raw=document.getElementById("syriaMarketCatalogRaw");
-  const rawWrap=document.getElementById("syriaMarketCatalogRawWrap");
-  const buttons=[...document.querySelectorAll("#syriaMarketCatalogPanel button")];
-  if(!status||!summary||!raw)return;
-  const labels={profile:"فحص اتصال الحساب",products:"جلب المنتجات",games_catalog:"جلب كتالوج الألعاب والخدمات V2",freefire_catalog:"فحص باقات Free Fire فقط",categories:"جلب التصنيفات",docs:"قراءة وثائق API",openapi:"قراءة OpenAPI"};
-  buttons.forEach(button=>button.disabled=true);
-  status.textContent="جارٍ "+(labels[action]||"قراءة بيانات المورد")+"... لن يتم إرسال أي طلب شراء.";
-  summary.replaceChildren();
-  raw.textContent="بانتظار استجابة Syria Market...";
-  if(rawWrap)rawWrap.open=true;
-  try{
-    if(typeof sb==="undefined"||!sb?.auth)throw new Error("جلسة Baran غير جاهزة. حدّث الصفحة وسجّل الدخول مجدداً.");
-    const {data:{session},error:sessionError}=await sb.auth.getSession();
-    if(sessionError||!session?.access_token)throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
-    const response=await fetch(SUPABASE_URL+"/functions/v1/baran-syrimarket-catalog",{
-      method:"POST",
-      headers:{"Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({action})
-    });
-    const result=await response.json().catch(()=>({error:"استجابة غير مفهومة من الخادم."}));
-    if(!response.ok||result.success!==true){
-      const detail=result.upstream_status?" (رمز المورد: "+result.upstream_status+")":"";
-      throw new Error((result.error||"فشل الاتصال.")+detail);
-    }
-    const data=result.data;
-    const card=(label,value)=>{
-      const el=document.createElement("div");
-      el.style.cssText="padding:10px;border:1px solid #514064;border-radius:10px;background:#100b16;overflow-wrap:anywhere";
-      const title=document.createElement("strong");title.textContent=label+" — ";
-      const valueEl=document.createElement("span");valueEl.textContent=String(value);
-      el.append(title,valueEl);summary.append(el);
-    };
-    card("المورد",result.provider||"Syria Market");
-    card("نوع القراءة",labels[action]||action);
-    card("وقت الفحص",new Date(result.fetched_at||Date.now()).toLocaleString("ar"));
-    if(action==="freefire_catalog"&&data&&typeof data==="object"){
-      card("كل منتجات كتالوج الألعاب والخدمات",data.total_catalog_products??"غير معروف");
-      card("منتجات Free Fire المطابقة",data.freefire_matches??0);
-    }
-    if(action==="products"){
-      const list=Array.isArray(data)?data:(data?.data&&Array.isArray(data.data)?data.data:(data?.products&&Array.isArray(data.products)?data.products:null));
-      if(list)card("عدد العناصر المستلمة",list.length);
-    }
-    if(action==="categories"){
-      const list=Array.isArray(data)?data:(data?.data&&Array.isArray(data.data)?data.data:null);
-      if(list)card("عدد التصنيفات المستلمة",list.length);
-    }
-    if(action==="profile"&&data&&typeof data==="object"){
-      const profile=data.data&&typeof data.data==="object"?data.data:data;
-      for(const key of ["name","username","email","balance","currency","status"]){
-        if(profile[key]!==undefined&&profile[key]!==null)card(({name:"اسم الحساب",username:"اسم المستخدم",email:"البريد",balance:"الرصيد",currency:"العملة",status:"الحالة"})[key],profile[key]);
-      }
-    }
-    raw.textContent=JSON.stringify(data,null,2).slice(0,30000)+(JSON.stringify(data,null,2).length>30000?"\n… تم اختصار العرض إلى 30 ألف حرف.":"");
-    status.textContent="✓ نجحت القراءة من Syria Market — "+(labels[action]||action)+". لم يتم تنفيذ أي عملية مالية.";
-  }catch(error){
-    status.textContent="تعذر إكمال القراءة: "+(error?.message||"خطأ غير معروف");
-    raw.textContent="لم تكتمل القراءة. راجع رسالة الخطأ أعلاه. لا تشارك مفتاح API في المحادثة.";
-  }finally{
-    buttons.forEach(button=>button.disabled=false);
-  }
-}
 
 let baranSupplierAiBusy=false;
 async function baranSupplierAiAsk(mode){
