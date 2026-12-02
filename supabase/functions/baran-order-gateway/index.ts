@@ -589,17 +589,6 @@ Deno.serve(async (req: Request) => {
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
 
-      let auditRows: any[] = [];
-      // Only Jawaker's variable SKU consumes page-audit fallback data. Avoid
-      // reading the entire audit history for apps, wallets, or fixed-game sections.
-      if (catalogSection === "all" || catalogSection === "jawaker") {
-        const { data, error } = await admin.from("baran_homscard_audit_items")
-          .select("product_id,product_name,product_data,page_data,page_status,updated_at")
-          .eq("product_id", "865").eq("page_status", "success")
-          .order("updated_at", { ascending: false }).limit(1);
-        if (error) return json({ success: false, error: "تعذر تحميل بيانات التحقق الإضافية للمنتج." }, 503);
-        auditRows = data ?? [];
-      }
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
@@ -613,6 +602,23 @@ Deno.serve(async (req: Request) => {
         .select("supplier_sku,currency,unit_cost,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
+      // Read audit rows only for locally selected variable game products. This
+      // replaces the old SKU-865-only exception and avoids scanning the full audit table.
+      const selectedVariableSkus = [...new Set((variableMappings ?? [])
+        .filter((m: any) => m.currency === "USD" &&
+          m.products?.is_active === true && m.products?.catalog_visible === true &&
+          m.products?.catalog_group === "homscard_variable" && m.products?.category === "game")
+        .map((m: any) => String(m.supplier_sku ?? "").trim())
+        .filter((sku: string) => /^\d{1,10}$/.test(sku)))];
+      let auditRows: any[] = [];
+      if (selectedVariableSkus.length) {
+        const { data, error } = await admin.from("baran_homscard_audit_items")
+          .select("product_id,product_name,product_data,page_data,page_status,updated_at")
+          .in("product_id", selectedVariableSkus).eq("page_status", "success")
+          .order("updated_at", { ascending: false }).limit(1000);
+        if (error) return json({ success: false, error: "تعذر تحميل تدقيق المنتجات المتغيرة المختارة." }, 503);
+        auditRows = data ?? [];
+      }
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
         [String(m.supplier_sku), {
           markup: Number(m.products?.markup_percent ?? markup),
