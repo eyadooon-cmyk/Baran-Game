@@ -11,18 +11,14 @@ const launchMigration = await readFile(new URL("../supabase/migrations/202612010
 const launchFunction = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
 const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 
-test("only the seven approved Free Fire fixed SKUs can pass the fixed-order allowlist", () => {
-  assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
-  assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
-  for (const [code, sku] of [["FREEFIRE_ROBOT_110","95"],["FREEFIRE_ROBOT_210","96"],["FREEFIRE_ROBOT_583","92"],["FREEFIRE_ROBOT_1188","93"],["FREEFIRE_ROBOT_2420","94"]]) {
-    assert.match(gateway, new RegExp('"' + code + '"\\s*,\\s*"' + sku + '"'));
-  }
-  for (const [code, sku] of [["HOMSCARD_483","483"],["HOMSCARD_484","484"]]) assert.match(gateway, new RegExp('"' + code + '"\\s*,\\s*"' + sku + '"'));
-  assert.match(gateway, /baran_purchase_control_allows/);
+test("selected HomsCard game products use local approval and game-level controls without SKU allowlists", () => {
+  assert.match(gateway, /catalog_group === "homscard_fixed"/);
+  assert.match(gateway, /catalog_group === "homscard_variable"/);
+  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
+  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
   assert.match(gateway, /PURCHASE_CONTROL_BLOCKED/);
-});
-
-test("purchase controls are seeded fail-closed and restrict the allowed key set", () => {
+  assert.doesNotMatch(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE|HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS|HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
+});test("purchase controls are seeded fail-closed and restrict the allowed key set", () => {
   assert.match(controls, /default false/i);
   assert.match(controls, /'game','pubg',false/);
   assert.match(controls, /'game','jawaker',false/);

@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
 const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
+const gameIdentityCleanupMigration = await readFile(new URL("../supabase/migrations/20261202180000_remove_homscard_game_sku_exceptions.sql", import.meta.url), "utf8");
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
@@ -12,7 +13,7 @@ const controlsUi = await readFile(new URL("../baran-purchase-controls.js", impor
 
 test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
   const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
-  const end = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', start);
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
   assert.ok(start >= 0 && end > start);
   const handler = gateway.slice(start, end);
   for (const token of [
@@ -97,12 +98,13 @@ test("selected game catalog exposes locally approved HomsCard package and quanti
   assert.match(gateway, /supplierCurrency === "USD"/);
   assert.match(gateway, /supplierUnitCost/);
   assert.match(gateway, /selected_homscard_product: true/);
-  assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
-  assert.match(gateway, /catalog_visible !== true/);
+  assert.match(gateway, /const selectedLocal = product\.catalog_group === "homscard_fixed"/);
+  assert.match(gateway, /catalog_visible!==true/);
   assert.match(gateway, /source_category: publicText\(live\?\.category/);
   assert.ok(gateway.includes('const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "")'));
   assert.match(gateway, /sectionMatches/);
-  assert.match(gateway, /FREEFIRE_ROBOT_2420/);
+  assert.match(gateway, /const gameScope =/);
+  assert.match(gateway, /game_scope: gameScope/);
 });
 
 test("selected game storefront routes imported fixed and variable products through the selected-SKU checkout", () => {
@@ -122,7 +124,7 @@ test("selected product quote uses the live store exchange rate for exact variabl
 });
 
 test("selected fixed game packages use HOMSCARD SKU identity and keep legacy game controls separate", () => {
-  assert.ok(gateway.includes('const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code)'));
+  assert.ok(gateway.includes('const selectedLocal = product.catalog_group === "homscard_fixed"'));
   assert.ok(gateway.includes('selected_homscard_product: true'));
   assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
 });
@@ -148,4 +150,14 @@ test("selected HomsCard game products also obey the independent game purchase sw
 test("selected Jawaker variable products are rendered once from the dynamic selected-product list", () => {
   assert.ok(telecomUi.includes('...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))'));
   assert.ok(!telecomUi.includes('...catalog.products.filter(p=>String(p.product_id||"")==="865")'));
+});
+
+test("game purchase scope is inferred from local product and live supplier audit without SKU exceptions", () => {
+  assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'category'/);
+  assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'name'/);
+  assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(pubg\|ببجي\|ببجى\)' THEN 'pubg'/);
+  assert.match(gameIdentityCleanupMigration, /free\\s\*fire/);
+  assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(jawaker\|جواكر\)' THEN 'jawaker'/);
+  assert.doesNotMatch(gameIdentityCleanupMigration, /HOMSCARD_483|HOMSCARD_484|PUBG_%|FREEFIRE_%|JAWAKER_/);
+  assert.match(gameIdentityCleanupMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
 });

@@ -11,8 +11,6 @@ on:
       - "supabase/migrations/20261201000300_approve_freefire_sale_prices.sql"
       - "baran-purchase-controls.js"
       - "tests/purchase-controls.test.mjs"
-      - "baran-homscard-instant-apps.js"
-      - "baran-homscard-instant-apps.css"
       - "supabase/migrations/*homscard*"
       - "supabase/migrations/20261201150000_prepare_pubg_jawaker_fixed_checkout.sql"
       - "tests/homscard-pubg-jawaker-fixed-preparation.test.mjs"
@@ -23,9 +21,6 @@ on:
       - "tests/homscard-selected-product-checkout.test.mjs"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
-      - "tests/homscard-fixed-transaction-simulation.test.mjs"
-      - "tests/postgres/homscard-fixed-order.integration.sql"
-      - "baran-homscard-fixed-checkout.js"
       - "baran-homscard-player-name-check.js"
       - "tests/homscard-player-name-check.test.mjs"
       - "tests/homscard-catalog-backend-load.test.mjs"
@@ -45,17 +40,12 @@ on:
     paths:
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
-      - "baran-homscard-instant-apps.js"
-      - "baran-homscard-instant-apps.css"
       - "supabase/migrations/*homscard*"
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
-      - "tests/homscard-fixed-transaction-simulation.test.mjs"
-      - "tests/postgres/homscard-fixed-order.integration.sql"
-      - "baran-homscard-fixed-checkout.js"
       - "baran-homscard-player-name-check.js"
       - "tests/homscard-player-name-check.test.mjs"
       - "tests/homscard-catalog-backend-load.test.mjs"
@@ -77,19 +67,6 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: baran_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d baran_test"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -105,14 +82,6 @@ jobs:
         run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-selected-product-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests
         run: node --test tests/baran-wallet-flow.test.mjs
-      - name: Run isolated fixed-order transaction simulation
-        run: node --test tests/homscard-fixed-transaction-simulation.test.mjs
-      - name: Install PostgreSQL client
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
-      - name: Run actual fixed-order RPC against ephemeral PostgreSQL
-        env:
-          PGPASSWORD: postgres
-        run: psql -h localhost -U postgres -d baran_test -v ON_ERROR_STOP=1 -f tests/postgres/homscard-fixed-order.integration.sql
       - uses: denoland/setup-deno@v2
       - name: Type-check HomsCard Edge Function
         run: |
@@ -124,9 +93,7 @@ jobs:
           node --check admin-operations.js
           node --check homscard-analysis.js
           node --check homscard-intelligence.js
-          node --check baran-homscard-instant-apps.js
           node --check baran-homscard-instant-apps-20261127-v3.js
-          node --check baran-homscard-fixed-checkout.js
           node --check baran-homscard-player-name-check.js
           node --check direct-chat.js
           node --check baran-purchase-controls.js

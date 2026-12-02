@@ -29,15 +29,12 @@
   const $=(id)=>document.getElementById(id);
   const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
   const money=(v)=>{const n=Number(v);if(!Number.isFinite(n))return "—";if(n>0&&n<1e-12)return "<0.000000000001";return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:12});};
-  const APPROVED_FIXED_FREEFIRE_CODES=new Set(["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420","HOMSCARD_483","HOMSCARD_484"]);
-  const APPROVED_FIXED_GAME_CODES=new Set([...APPROVED_FIXED_FREEFIRE_CODES,
-    "PUBG_MOBILE_60_UC","PUBG_MOBILE_325_UC","PUBG_MOBILE_660_UC","PUBG_MOBILE_1800_UC","PUBG_MOBILE_3850_UC","PUBG_MOBILE_8100_UC",
-    "JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
-  const isSelectedHomsCardProduct=p=>p?.selected_homscard_product===true&&typeof p.product_code==="string"&&p.product_code.length>0;
-  const isApprovedFixedGame=p=>p?.product_type==="package"&&(APPROVED_FIXED_GAME_CODES.has(String(p.product_code||""))||
-    (isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_fixed"));
-  const isApprovedFixedFreeFire=p=>p?.product_type==="package"&&(APPROVED_FIXED_FREEFIRE_CODES.has(String(p.product_code||""))||
-    (isSelectedHomsCardProduct(p)&&/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(String(p.source_category||"")+" "+String(p.name||""))));
+  // HomsCard catalog_group + a verified supplier mapping are the source of truth.
+  // Never gate newly selected products by historical product-code allowlists.
+  const isSelectedHomsCardProduct=p=>typeof p?.product_code==="string"&&p.product_code.length>0&&
+    ["homscard_fixed","homscard_variable"].includes(String(p.catalog_group||""));
+  const isApprovedFixedGame=p=>p?.product_type==="package"&&p.catalog_group==="homscard_fixed"&&isSelectedHomsCardProduct(p);
+  const isApprovedFixedFreeFire=p=>isApprovedFixedGame(p)&&/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(String(p.source_category||"")+" "+String(p.name||""));
   const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?6:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س جديدة":"السعر قيد المراجعة";};
   function appendPriceDisplay(node,product,label,reviewText){
     node.replaceChildren(el("small","",label));
@@ -96,26 +93,22 @@
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
-    const approvedPubgCodes=new Set(["PUBG_MOBILE_60_UC","PUBG_MOBILE_325_UC","PUBG_MOBILE_660_UC","PUBG_MOBILE_1800_UC","PUBG_MOBILE_3850_UC","PUBG_MOBILE_8100_UC"]);
-
-    const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
+    const selectedFixedGames=catalog.fixedGameProducts.filter(isSelectedHomsCardProduct);
     const selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable");
     const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||"")+" "+String(p.name||""));
     const sourceProducts=isFixedGame
-      ?[...catalog.fixedGameProducts.filter(p=>category==="PUBG Mobile"
-          ?(approvedPubgCodes.has(String(p.product_code||""))||
-            (isSelectedHomsCardProduct(p)&&/(pubg|ببجي)/i.test(String(p.source_category||"")+" "+String(p.name||""))))
+      ?[...selectedFixedGames.filter(p=>category==="PUBG Mobile"
+          ?variableGameMatches(p,/(pubg|ببجي)/i)
           :isApprovedFixedFreeFire(p)),
         ...selectedVariableGames.filter(p=>category==="PUBG Mobile"
           ?variableGameMatches(p,/(pubg|ببجي)/i)
           :variableGameMatches(p,/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i))]
       :isJawakerCatalog
-        ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))||
-            (isSelectedHomsCardProduct(p)&&/(jawaker|جواكر)/i.test(String(p.source_category||"")+" "+String(p.name||"")))),
+        ?[...selectedFixedGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i)),
           ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
         :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
-      if(isFixedGame)return (p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)||(isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable"&&p.product_type==="quantity"&&Number(p.price_usd)>0&&Number(p.price_syp)>0);
+      if(isFixedGame)return isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
       const identity=source+" "+String(p.name||"");
@@ -347,9 +340,7 @@
       if(selectedProduct&&(playerId.length<2||playerId.length>100))throw new Error("أدخل بيانات Player ID صحيحة.");
       const data=selectedProduct
         ?await invoke({action:"homscard_selected_quote",product_code:requestedProduct.product_code,quantity:requestedQuantity,player_id:playerId,payment_currency:requestedCurrency})
-        :fixedGame
-          ?await invoke({action:"homscard_fixed_quote",product_code:requestedProduct.product_code,player_id:playerId,payment_currency:requestedCurrency})
-          :await invoke({action:requestedProduct.preview_only===true?"homscard_app_quote":"homscard_variable_quote",product_id:requestedProduct.product_id,quantity:requestedQuantity,player_id:playerId,payment_currency:requestedCurrency});
+        :await invoke({action:requestedProduct.preview_only===true?"homscard_app_quote":"homscard_variable_quote",product_id:requestedProduct.product_id,quantity:requestedQuantity,player_id:playerId,payment_currency:requestedCurrency});
       if(sequence!==quoteSequence||activeProduct!==requestedProduct||quantity!==requestedQuantity||paymentCurrency!==requestedCurrency)return;
       if(fixedGame||selectedProduct){
         if(String(data?.quote?.product_code??"")!==String(requestedProduct.product_code)||data.charged!==false||data.order_created!==false)
@@ -382,9 +373,8 @@
     if(!activeRequestId)activeRequestId=crypto.randomUUID();
     const button=$("baranIaPurchase");button.disabled=true;showMessage($("baranIaStatus"),"جاري التحقق النهائي من الرصيد والطلب وإرساله للمورد...",false);
     try{
-      const data=selectedProduct
-        ?await invoke({action:"homscard_selected_create_order",product_code:activeProduct.product_code,quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId})
-        :await invoke({action:"homscard_fixed_create_order",product_code:activeProduct.product_code,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
+      const data=await invoke({action:"homscard_selected_create_order",product_code:activeProduct.product_code,
+        quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
       lastOrderId=data.order_id||null;orderSubmitted=true;pollCount=0;$("baranIaCheck").hidden=!lastOrderId;
       $("baranIaPurchase").textContent=data.status==="completed"?"تم الشحن بنجاح":data.status==="rejected"?"تم رفض الطلب":"تم تسجيل الطلب";
       showMessage($("baranIaStatus"),data.message||("حالة الطلب: "+(data.status||"قيد التحقق")+" · رقم الطلب: "+(data.order_id||"—")),data.status==="rejected");
@@ -401,7 +391,7 @@
     if(!lastOrderId)return;
     const button=$("baranIaCheck");button.disabled=true;
     try{
-      const data=await invoke({action:isSelectedHomsCardProduct(activeProduct)?"homscard_selected_check_order":isApprovedFixedGame(activeProduct)?"homscard_fixed_check_order":"homscard_variable_check_order",order_id:lastOrderId});
+      const data=await invoke({action:"homscard_selected_check_order",order_id:lastOrderId});
       if(!silent||data.status==="completed"||data.status==="rejected")
         showMessage($("baranIaStatus"),data.message||("حالة الطلب: "+data.status),data.status==="rejected");
       if(data.status==="completed"){$("baranIaPurchase").textContent="تم الشحن بنجاح";$("baranIaReviewConfirm").textContent="تم الشحن بنجاح";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}

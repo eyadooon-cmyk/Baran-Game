@@ -146,21 +146,7 @@ async function getHomscardAvailableCatalog() {
 }
 
 
-const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
-const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
-const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
-const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
-  ["FREEFIRE_ROBOT_110", "95"], ["FREEFIRE_ROBOT_210", "96"],
-  ["FREEFIRE_ROBOT_583", "92"], ["FREEFIRE_ROBOT_1188", "93"],
-  ["FREEFIRE_ROBOT_2420", "94"],
-  ["HOMSCARD_483", "483"], ["HOMSCARD_484", "484"],
-  ["PUBG_MOBILE_60_UC", "78"], ["PUBG_MOBILE_325_UC", "79"],
-  ["PUBG_MOBILE_660_UC", "80"], ["PUBG_MOBILE_1800_UC", "81"],
-  ["PUBG_MOBILE_3850_UC", "82"], ["PUBG_MOBILE_8100_UC", "83"],
-  ["JAWAKER_BOOSTER_RED", "89"], ["JAWAKER_BOOSTER_BLUE", "90"],
-  ["JAWAKER_BOOSTER_BLACK", "91"], ["JAWAKER_BOOSTER_GOLD", "649"],
-  ["JAWAKER_PREMIUM_SILVER", "1289"], ["JAWAKER_PREMIUM_PLUS", "1290"],
-]);
+
 
 async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,quantity:number,payload:any){
   const rows=Array.isArray(payload?.data)?payload.data:
@@ -577,166 +563,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // Fixed HomsCard products use a dedicated, allowlisted Free Fire checkout contract.
-    if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote") {
-      const isQuote = body.action === "homscard_fixed_quote";
-      const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
-      const requestedGame = productCode.startsWith("PUBG_") ? "pubg" :
-        productCode.startsWith("JAWAKER_") ? "jawaker" :
-        (productCode.startsWith("FREEFIRE_") || ["HOMSCARD_483", "HOMSCARD_484"].includes(productCode)) ? "freefire" : null;
-      // Quotes are read-only: let PUBG/Jawaker reach live validation and show their price.
-      // Actual order creation remains protected by baran_purchase_control_allows for each game/SKU.
-      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      if (isQuote && (!/^[A-Z0-9_]{3,80}$/.test(productCode) || !/^[0-9]{5,24}$/.test(requestPlayerId)))
-        return json({success:false,error:"اختر منتجاً ثابتاً وأدخل Player ID صالحاً."},400);
-      if (!["USD","SYP"].includes(currency))
-        return json({success:false,error:"عملة الدفع غير مدعومة."},400);
-
-      const {data: settings,error:settingsError}=await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id","main").maybeSingle();
-      if(settingsError||!settings)return json({success:false,error:"إعدادات التسعير غير متاحة."},503);
-      const marketRate=Number(settings.market_exchange_rate),buffer=Number(settings.fx_buffer_percent),markup=Number(settings.product_markup_percent);
-      if(![marketRate,buffer,markup].every(Number.isFinite)||marketRate<=0||buffer<0||markup<0)
-        return json({success:false,error:"إعدادات التسعير غير صالحة."},503);
-
-      // Reject insufficient customer funds before slow supplier profile/catalog requests.
-      // This is a read-only check: it never creates an order or reserves/debits a wallet.
-      if(isQuote){
-        const [{data:wallet,error:walletError},{data:walletProduct,error:walletProductError}]=await Promise.all([
-          admin.from("wallets").select("balance_syp,balance_usd").eq("user_id",user.id).maybeSingle(),
-          admin.from("products").select("product_code,price_usd,is_active,catalog_group")
-            .eq("product_code",productCode).maybeSingle(),
-        ]);
-        if(walletError||walletProductError){
-          console.error("HOMSCARD_FIXED_QUOTE_WALLET_PREFLIGHT_FAILED",walletError?.message??walletProductError?.message);
-          return json({success:false,code:"WALLET_PREFLIGHT_UNAVAILABLE",error:"تعذر التحقق من رصيد محفظتك حالياً. لم يتم إنشاء طلب أو خصم أي رصيد."},503);
-        }
-        if(!walletProduct||walletProduct.is_active!==true||walletProduct.catalog_group!=="homscard_fixed"){
-          return json({success:false,code:"FIXED_PRODUCT_UNAVAILABLE",error:"الباقة الثابتة غير متاحة حالياً."},404);
-        }
-        const preflightSaleUsd=Number(Number(walletProduct.price_usd).toFixed(2));
-        const preflightSaleSyp=Number((preflightSaleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
-        const due=currency==="USD"?preflightSaleUsd:preflightSaleSyp;
-        const balance=Number(currency==="USD"?(wallet?.balance_usd??0):(wallet?.balance_syp??0));
-        if(!Number.isFinite(due)||due<=0||!Number.isFinite(balance)){
-          return json({success:false,code:"WALLET_PREFLIGHT_INVALID",error:"تعذر قراءة سعر الباقة أو رصيد المحفظة بشكل صحيح. لم يتم إنشاء طلب أو خصم أي رصيد."},503);
-        }
-        if(balance+0.000001<due){
-          return json({success:false,code:"INSUFFICIENT_WALLET",can_create_order:false,can_purchase:false,
-            charged:false,order_created:false,currency,amount_due:due,balance,
-            error:"رصيد محفظتك غير كافٍ لشراء هذه الباقة. اشحن رصيدك ثم أعد المحاولة."},402);
-        }
-      }
-
-      const {data:supplier,error:supplierError}=await admin.from("suppliers")
-        .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
-      if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
-      if(isQuote){
-        let profileResponse:{http_status:number;payload:any};
-        try{profileResponse=await homscardRequest("/profile.php","GET");}
-        catch{return json({success:false,error:"تعذر تحديث فحص رصيد المورد المباشر. لم نفتح الشراء."},503);}
-        const profile=profileResponse.payload?.data??{},supplierBalance=Number(profile.balance);
-        if(profileResponse.http_status!==200||profileResponse.payload?.status!=="OK"||!Number.isFinite(supplierBalance)||supplierBalance<0)
-          return json({success:false,error:"لم يصل فحص رصيد حديث وموثوق من المورد. لم نفتح الشراء."},503);
-        const [{error:healthError},{error:balanceError}]=await Promise.all([
-          admin.rpc("baran_supplier_record_health_check",{p_supplier_id:supplier.id,p_is_healthy:true,p_http_status:profileResponse.http_status,p_error_message:null}),
-          admin.rpc("baran_supplier_record_balance",{p_supplier_id:supplier.id,p_balance:supplierBalance,p_currency:"USD",p_details:{source:"homscard_fixed_quote_profile",discount:profile.discount??null}}),
-        ]);
-        if(healthError||balanceError){console.error("HOMSCARD_FIXED_QUOTE_SNAPSHOT_FAILED",healthError?.message??balanceError?.message);return json({success:false,error:"تعذر حفظ فحص المورد الحديث؛ أوقفنا الشراء."},503);}
-      }
-      let liveResponse: { http_status: number; payload: any };
-      try {
-        liveResponse = await homscardRequest("/products.php?available=1", "GET");
-      } catch (error) {
-        console.error("HOMSCARD_FIXED_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
-        return json({success:false,error:"تعذر تحديث كتالوج الألعاب مباشرة. لم نعرض أسعاراً قديمة."},503);
-      }
-      if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!Array.isArray(liveResponse.payload?.data))
-        return json({success:false,error:"لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة."},503);
-      const liveById=new Map<string,any>((liveResponse.payload.data??[]).map((item:any)=>[String(item?.id??""),item]));
-
-      const {data:productRows,error:productsError}=await admin.from("products")
-        .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,sort_order")
-        .eq("is_active",true).gt("price_usd",0).or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
-        .order("sort_order",{ascending:true}).limit(250);
-      if(productsError)return json({success:false,error:"تعذر تحميل كتالوج المنتجات الثابتة."},503);
-      const ids=(productRows??[]).map((p:any)=>p.id);
-      if(!ids.length)return json({success:true,products:[],mode:"read_only_fixed_catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false});
-      const {data:mappings,error:mappingError}=await admin.from("supplier_products")
-        .select("product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema")
-        .eq("supplier_id",supplier.id).eq("is_preferred",true).in("product_id",ids);
-      if(mappingError)return json({success:false,error:"تعذر قراءة إعدادات المنتجات."},503);
-      const mappingByProduct=new Map((mappings??[]).map((m:any)=>[String(m.product_id),m]));
-      const ready=[];
-      for(const p of productRows??[]){
-        const m:any=mappingByProduct.get(String(p.id));
-        if(!m||m.currency!=="USD")continue;
-        const code=String(p.product_code??"").toUpperCase();
-        const approvedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
-        if(!approvedSku||String(m.supplier_sku)!==approvedSku)continue;
-        const live=liveById.get(String(m.supplier_sku));
-        const liveCost=Number(live?.price);
-        const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
-        if(!live||live.available!==true||live.product_type!=="package"||!Number.isFinite(liveCost)||liveCost<=0||
-           !params.some((v:string)=>/player\s*id/i.test(v)))continue;
-        const productMarkup=Number(p.markup_percent ?? markup);
-        const minimumSaleUsd=Number((liveCost*(1+productMarkup/100)).toFixed(2));
-        const saleUsd=Number(Number(p.price_usd).toFixed(2));
-        if(!(saleUsd>0)||!Number.isFinite(productMarkup)||productMarkup<0||saleUsd+0.000001<minimumSaleUsd)continue;
-        const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
-        ready.push({product_id:p.id,product_code:p.product_code,name:p.name,description:p.description||live.description||"",
-          category:p.category,supplier_sku:String(m.supplier_sku),target_label:String(params[0]).slice(0,80),
-          image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
-          supplier_cost_usd:liveCost,source:"baran_live_catalog",sale_usd:saleUsd,sale_syp:saleSyp,
-          markup_percent:productMarkup,currency,can_purchase:false});
-      }
-      for(const live of liveResponse.payload.data??[]){
-        const sku=String(live?.id??"").trim();
-        if(!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(sku))continue;
-        const liveName=String(live?.name??"").trim();
-        const categoryText=String(live?.category??"").trim();
-        if((!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText+" "+liveName)&&!["483","484"].includes(sku))||
-           live?.available!==true||String(live?.product_type??"").toLowerCase()!=="package")continue;
-        const liveCost=Number(live?.price);
-        const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
-        if(!Number.isFinite(liveCost)||liveCost<=0||
-           !params.some((v:string)=>/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v)))continue;
-        const saleUsd=Number((liveCost*(1+markup/100)).toFixed(2));
-        const saleSyp=Number((saleUsd*marketRate*(1+buffer/100)/100).toFixed(2));
-        ready.push({
-          product_id:"homscard-live-"+sku,product_code:"FREEFIRE_LIVE_"+sku,
-          name:String(liveName||("Free Fire "+sku)).slice(0,120),
-          description:String(live.description||"").slice(0,1200),category:"game",
-          supplier_sku:sku,target_label:String(params[0]).slice(0,80),
-          image:typeof live.image==="string"&&/^https:\/\//i.test(live.image)?live.image:null,
-          supplier_cost_usd:liveCost,source:"baran_live_catalog",sale_usd:saleUsd,sale_syp:saleSyp,
-          markup_percent:markup,currency,can_purchase:false,
-        });
-      }
-      if(!isQuote)return json({success:true,mode:"live_read_only_fixed_catalog",source:"BARAN GAME live catalog",can_purchase:false,can_create_order:false,charged:false,order_created:false,products:ready});
-      const selected=ready.find((p:any)=>p.product_code===productCode);
-      if(!selected)return json({success:false,error:"المنتج الثابت غير معتمد حالياً أو يحتاج تحديث تدقيق المورد."},404);
-      const selectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
-      const gameScope=productCode.startsWith("PUBG_")?"pubg":
-        productCode.startsWith("JAWAKER_")?"jawaker":
-        (productCode.startsWith("FREEFIRE_")||["HOMSCARD_483","HOMSCARD_484"].includes(productCode))?"freefire":null;
-      if(!selectedSku||!gameScope)
-        return json({success:false,can_create_order:false,can_purchase:false,charged:false,order_created:false,error:"الباقة خارج قائمة الألعاب الثابتة المعتمدة."},409);
-      const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
-        p_game:gameScope,p_supplier:"homscard",p_product_sku:selectedSku,
-      });
-      if(purchaseControlError)
-        return json({success:false,code:"PURCHASE_CONTROL_CHECK_FAILED",can_create_order:false,can_purchase:false,
-          charged:false,order_created:false,error:"تعذر التحقق من مفاتيح الشراء؛ لم ننشئ طلباً ولم نخصم رصيداً."},503);
-      const purchaseReady=purchaseAllowed===true;
-      const quote={product_code:selected.product_code,product_name:selected.name,player_id_masked:requestPlayerId.length>4?requestPlayerId.slice(0,2)+"•••"+requestPlayerId.slice(-2):"••••",
-        sale_usd:selected.sale_usd,sale_syp:selected.sale_syp,currency,markup_percent:selected.markup_percent,
-        commercial_rate:Number((marketRate*(1+buffer/100)/100).toFixed(4))};
-      return json({success:true,mode:"fixed_quote_ready",can_create_order:purchaseReady,can_purchase:purchaseReady,
-        charged:false,order_created:false,quote,
-        message:purchaseReady?"اكتمل فحص المنتج والسعر والمورد والتحكم. لم يُنشأ طلب ولم يُخصم أي رصيد بعد.":"السعر والمنتج متحققان، لكن الشراء ما زال مغلقاً. لم يُنشأ طلب ولم يُخصم أي رصيد."});
-    }
-
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
       const catalogSection = String(body?.catalog_section ?? "all").trim().toLowerCase();
       const allowedCatalogSections = new Set(["all", "pubg", "freefire", "jawaker", "apps", "wallets"]);
@@ -763,17 +589,6 @@ Deno.serve(async (req: Request) => {
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
 
-      let auditRows: any[] = [];
-      // Only Jawaker's variable SKU consumes page-audit fallback data. Avoid
-      // reading the entire audit history for apps, wallets, or fixed-game sections.
-      if (catalogSection === "all" || catalogSection === "jawaker") {
-        const { data, error } = await admin.from("baran_homscard_audit_items")
-          .select("product_id,product_name,product_data,page_data,page_status,updated_at")
-          .eq("product_id", "865").eq("page_status", "success")
-          .order("updated_at", { ascending: false }).limit(1);
-        if (error) return json({ success: false, error: "تعذر تحميل بيانات التحقق الإضافية للمنتج." }, 503);
-        auditRows = data ?? [];
-      }
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
@@ -787,6 +602,23 @@ Deno.serve(async (req: Request) => {
         .select("supplier_sku,currency,unit_cost,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
+      // Read audit rows only for locally selected variable game products. This
+      // replaces the old SKU-865-only exception and avoids scanning the full audit table.
+      const selectedVariableSkus = [...new Set((variableMappings ?? [])
+        .filter((m: any) => m.currency === "USD" &&
+          m.products?.is_active === true && m.products?.catalog_visible === true &&
+          m.products?.catalog_group === "homscard_variable" && m.products?.category === "game")
+        .map((m: any) => String(m.supplier_sku ?? "").trim())
+        .filter((sku: string) => /^\d{1,10}$/.test(sku)))];
+      let auditRows: any[] = [];
+      if (selectedVariableSkus.length) {
+        const { data, error } = await admin.from("baran_homscard_audit_items")
+          .select("product_id,product_name,product_data,page_data,page_status,updated_at")
+          .in("product_id", selectedVariableSkus).eq("page_status", "success")
+          .order("updated_at", { ascending: false }).limit(1000);
+        if (error) return json({ success: false, error: "تعذر تحميل تدقيق المنتجات المتغيرة المختارة." }, 503);
+        auditRows = data ?? [];
+      }
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
         [String(m.supplier_sku), {
           markup: Number(m.products?.markup_percent ?? markup),
@@ -885,10 +717,8 @@ Deno.serve(async (req: Request) => {
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
           pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
           Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
-        const isJawakerToken = id === "865" && /jawaker|جواكر/i.test(rawCategory + " " + productName);
-        // Keep the historical Jawaker token path, but admit any locally selected
-        // variable game SKU through its verified local mapping instead of SKU 865 only.
-        if ((!isJawakerToken && !selectedLocalVariable) || productType !== "quantity") continue;
+        // Only locally selected variable game products enter the game storefront.
+        if (!selectedLocalVariable || productType !== "quantity") continue;
         const cost = Number(item?.price);
         if (item?.available !== true) {
           excludedUnavailable++;
@@ -933,7 +763,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),
           category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
-          source_category: publicText(rawCategory, 80),
+          source_category: publicText(audit?.product_data?.category || rawCategory, 80),
           product_type: productType,
           min_quantity: hasQuantityLimits ? min : null,
           max_quantity: hasQuantityLimits ? max : null,
@@ -962,17 +792,11 @@ Deno.serve(async (req: Request) => {
       // Fixed PUBG and Free Fire packages: verify stored sale prices against live supplier cost.
       let fixedRows: any[] = [];
       if (catalogSection !== "apps" && catalogSection !== "wallets") {
-        let fixedRowsQuery = admin.from("products")
+        const fixedRowsQuery = admin.from("products")
           .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,catalog_visible,sort_order")
-          .eq("is_active", true).gt("price_usd", 0)
+          .eq("is_active", true).eq("catalog_visible", true)
+          .eq("catalog_group", "homscard_fixed").eq("category", "game").gt("price_usd", 0)
           .order("sort_order", { ascending: true }).limit(250);
-        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
-        else if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
-        else if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
-        else fixedRowsQuery = fixedRowsQuery.or("catalog_group.is.null,catalog_group.eq.homscard_fixed");
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
         fixedRows = data ?? [];
@@ -988,18 +812,14 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        // Newly selected products use their local HOMSCARD_<supplier SKU> identity.
-        // They are dynamic and do not need an entry in the historical legacy map.
-        // Old product codes continue to use their exact approved SKU mapping.
-        const selectedLocal = /^HOMSCARD_\d{1,10}$/.test(code);
-        const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
-        const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
-        if (!approvedSku || product.catalog_visible !== true) continue;
-        if (selectedLocal && product.category !== "game") continue;
+        // A visible local product with a preferred HomsCard mapping is the approval.
+        // Supplier SKU is read from that mapping; no historical SKU/code allowlist exists.
+        const selectedLocal = product.catalog_group === "homscard_fixed" &&
+          product.catalog_visible === true && product.category === "game";
         const mapping: any = fixedMappingByProduct.get(String(product.id));
-        if (!mapping || mapping.currency !== "USD") continue;
+        if (!selectedLocal || !mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
-        if (sku !== approvedSku) continue;
+        if (!/^\d{1,10}$/.test(sku)) continue;
         const live = liveById.get(sku);
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
@@ -1009,17 +829,14 @@ Deno.serve(async (req: Request) => {
         // Some supplier package names omit the game name (e.g. the 2420-diamond SKU),
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
-        const selectedFreeFireMembership = selectedLocal && ["483", "484"].includes(String(mapping.supplier_sku ?? ""));
-        const sectionMatches = (selectedFreeFireMembership && ["all", "freefire"].includes(catalogSection)) ||
-          (catalogSection === "all"
-            ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
-            : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(sectionIdentity)
-            : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)
-            : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(sectionIdentity) : false);
+        const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
+          : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
+          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : null;
+        const sectionMatches = !!gameScope && (catalogSection === "all" || catalogSection === gameScope);
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
-            (selectedLocal && !sectionMatches)) continue;
+            (!sectionMatches)) continue;
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
@@ -1034,9 +851,9 @@ Deno.serve(async (req: Request) => {
           description: publicText(product.description || live.description || "", 1200),
           category: "game",
           source_category: publicText(live?.category ?? "", 80),
-          product_type: "package",
-          ...(selectedLocal ? { selected_homscard_product: true, catalog_group: "homscard_fixed" } : {}),
-          price_usd: selectedLocal ? Number(product.price_usd) : saleUsd,
+          product_type: "package", game_scope: gameScope,
+          selected_homscard_product: true, catalog_group: "homscard_fixed",
+          price_usd: Number(product.price_usd),
           price_syp: saleSyp,
           markup_percent: productMarkup,
           sort_order: Number(product.sort_order) || 0,
@@ -1115,15 +932,20 @@ Deno.serve(async (req: Request) => {
       }
       // Return only the requested storefront section. The legacy "all" response
       // remains available for existing internal callers during the migration.
-      const scopedProducts = catalogSection === "all" || catalogSection === "jawaker"
-        ? result.filter((item: any) => catalogSection === "all" || String(item.product_id) === "865")
-        : [];
+      const gameIdentityMatches = (item: any) => {
+        const identity = String(item.source_category || "") + " " + String(item.name || "");
+        return catalogSection === "all"
+          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(identity)
+          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(identity)
+          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)
+          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(identity) : false;
+      };
+      const scopedProducts = ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? result.filter(gameIdentityMatches) : [];
       const scopedApps = catalogSection === "all" || catalogSection === "apps" ? appProducts : [];
       const scopedWallets = catalogSection === "all" || catalogSection === "wallets" ? walletProducts : [];
-      const scopedFixed = catalogSection === "all" ? fixedProducts
-        : catalogSection === "pubg" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("PUBG_"))
-        : catalogSection === "freefire" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("FREEFIRE_"))
-        : catalogSection === "jawaker" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("JAWAKER_"))
+      const scopedFixed = ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? fixedProducts.filter((item: any) => catalogSection === "all" || item.game_scope === catalogSection)
         : [];
       return json({
         success: true,
@@ -1215,94 +1037,12 @@ Deno.serve(async (req: Request) => {
         message: "تم حساب السعر من بيانات التطبيق الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
     }
 
-    if (body?.action === "homscard_variable_quote") {
-      const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
-      const quantity = Number(body.quantity);
-      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
-      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      if (!HOMSCARD_APPROVED_VARIABLE_GAME_SKUS.has(productId))
-        return json({ success: false, error: "هذا المنتج خارج قائمة الكميات المتغيرة المعتمدة." }, 403);
-      if (!Number.isSafeInteger(quantity) || quantity <= 0) return json({ success: false, error: "أدخل كمية صحيحة." }, 400);
-      if (playerId.length > 100) return json({ success: false, error: "بيانات الحساب أطول من المسموح." }, 400);
-      if (!["USD","SYP"].includes(currency)) return json({ success: false, error: "عملة الدفع غير مدعومة." }, 400);
-      let liveResponse: { http_status: number; payload: any };
-      try {
-        liveResponse = await homscardRequest("/products.php?products_id=" + encodeURIComponent(productId), "GET");
-      } catch (error) {
-        console.error("HOMSCARD_JAWAKER_LIVE_QUOTE_FAILED", error instanceof Error ? error.message : String(error));
-        return json({ success: false, error: "تعذر تحديث سعر جواكر من الربط الحي." }, 503);
-      }
-      const liveRows = Array.isArray(liveResponse.payload?.data) ? liveResponse.payload.data : [];
-      const live = liveRows.find((item: any) => String(item?.id ?? "").trim() === productId);
-      const liveName = String(live?.name ?? ""), liveCategory = String(live?.category ?? "");
-      const minQuantity = Number(live?.qty_values?.min), maxQuantity = Number(live?.qty_values?.max);
-      const unitCost = Number(live?.price);
-      const params = Array.isArray(live?.params) ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
-      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !live ||
-          live.available !== true || live.product_type !== "quantity" ||
-          !/jawaker|جواكر/i.test(liveCategory + " " + liveName) ||
-          !Number.isSafeInteger(minQuantity) || !Number.isSafeInteger(maxQuantity) ||
-          minQuantity < 1 || maxQuantity < minQuantity || quantity < minQuantity || quantity > maxQuantity ||
-          !Number.isFinite(unitCost) || unitCost <= 0 || params.length !== 1 ||
-          !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0])) {
-        return json({ success: false, error: "بيانات أو سعر أو حدود جواكر لا تطابق المنتج الحي المعتمد." }, 409);
-      }
-      const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate), bufferPercent = Number(settings.fx_buffer_percent);
-      if (![marketRate, bufferPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0)
-        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
-      const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
-        .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
-      if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
-      const { data: marginMapping, error: marginMappingError } = await admin.from("supplier_products")
-        .select("products(markup_percent)").eq("supplier_id", variableSupplier.id)
-        .eq("supplier_sku", productId).eq("is_preferred", true).maybeSingle();
-      if (marginMappingError || !marginMapping)
-        return json({ success: false, error: "ربط SKU جواكر المعتمد غير موجود." }, 503);
-      const mappedProduct: any = Array.isArray(marginMapping.products) ? marginMapping.products[0] : marginMapping.products;
-      const markupPercent = Number(mappedProduct?.markup_percent ?? settings.product_markup_percent);
-      if (!Number.isFinite(markupPercent) || markupPercent < 0)
-        return json({ success: false, error: "هامش ربح جواكر غير صالح." }, 503);
-      const commercialRate = marketRate * (1 + bufferPercent / 100);
-      const totalCost = unitCost * quantity;
-      const round = (value: number, digits: number) => Number((value + Number.EPSILON).toFixed(digits));
-      const saleUsd = round(totalCost * (1 + markupPercent / 100), 4);
-      const saleSyp = Number((totalCost * (1 + markupPercent / 100) * commercialRate / 100).toFixed(2));
-      const { data: adminRecord, error: adminCheckError } = await admin.from("admin_users")
-        .select("user_id").eq("user_id", user.id).maybeSingle();
-      if (adminCheckError) return json({ success: false, error: "تعذر التحقق من صلاحية الإدارة." }, 500);
-      const quote: Record<string, unknown> = {
-        product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity, max_quantity: maxQuantity,
-        sale_usd: saleUsd, sale_syp: saleSyp, commercial_rate: round(commercialRate / 100, 2),
-        markup_percent: markupPercent, currency, source: "live_supplier_api",
-      };
-      if (adminRecord) {
-        quote.cost_usd = round(totalCost, 6);
-        quote.profit_usd = round(saleUsd - totalCost, 6);
-        quote.profit_syp = Number(((saleUsd - totalCost) * commercialRate / 100).toFixed(2));
-        quote.is_admin = true;
-      }
-      return json({ success: true, mode: "live_read_only_quote", can_create_order: false, can_purchase: false,
-        charged: false, order_created: false, quote,
-        message: "تم حساب السعر من بيانات المورد الحية فقط. لم يتم إنشاء طلب أو تنفيذ شحن أو خصم رصيد." });
-    }
-
-
-    // Customer checkout is explicitly disabled. Keep this server-side gate ahead of
-    // both order creation handlers so a direct API call cannot bypass disabled UI buttons.
-    if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&
-        body?.action === "homscard_variable_create_order") {
-      return json({
-        success: false,
-        code: "HOMSCARD_READ_ONLY",
-        can_create_order: false,
-        can_purchase: false,
-        charged: false,
-        order_created: false,
-        error: "الكتالوج للمعاينة فقط. الشراء والشحن متوقفان حالياً.",
-      }, 409);
+    // Retire duplicate legacy create-order endpoints. One selected-product path
+    // now handles every explicitly linked HomsCard product.
+    if (body?.action === "homscard_fixed_create_order" || body?.action === "homscard_variable_create_order") {
+      return json({success:false,code:"LEGACY_CHECKOUT_RETIRED",can_create_order:false,
+        can_purchase:false,charged:false,order_created:false,
+        error:"مسار الطلب القديم متوقف. استخدم مسار المنتج المحدد بعد التحقق من كتالوج المورد."},409);
     }
 
     if (body?.action === "homscard_selected_quote" || body?.action === "homscard_selected_create_order") {
@@ -1409,121 +1149,12 @@ Deno.serve(async (req: Request) => {
       return json({success:true,order_id:orderId,...result});
     }
 
-    if (body?.action === "homscard_variable_create_order") {
-      const productId=typeof body.product_id==="string"?body.product_id.trim():"";
-      const quantity=Number(body.quantity);
-      const currency=typeof body.payment_currency==="string"?body.payment_currency.toUpperCase():"SYP";
-      const playerId=typeof body.player_id==="string"?body.player_id.trim():"";
-      const requestId=typeof body.request_id==="string"?body.request_id.trim():"";
-      if(!HOMSCARD_APPROVED_VARIABLE_GAME_SKUS.has(productId)||
-         !Number.isSafeInteger(quantity)||quantity<1||!["USD","SYP"].includes(currency)||
-         !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)||
-         playerId.length<2||playerId.length>100)
-        return json({success:false,error:"بيانات طلب الكمية المخصصة غير صالحة أو المنتج خارج نطاق الألعاب المعتمدة."},400);
-      const {data:purchaseAllowed,error:purchaseControlError}=await admin.rpc("baran_purchase_control_allows",{
-        p_game:"jawaker",p_supplier:"homscard",p_product_sku:productId,
-      });
-      if(purchaseControlError||purchaseAllowed!==true)
-        return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,can_purchase:false,
-          charged:false,order_created:false,error:"الشراء متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة."},409);
-      let liveResponse:{http_status:number;payload:any};
-      try{liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(productId),"GET");}
-      catch(error){console.error("HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من المنتج؛ لم يتم إنشاء طلب أو خصم رصيد."},503);}
-      const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
-      const live=liveRows.find((item:any)=>String(item?.id??"")===productId);
-      const min=Number(live?.qty_values?.min),max=Number(live?.qty_values?.max),cost=Number(live?.price);
-      const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
-      if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||
-         live.available!==true||live.product_type!=="quantity"||!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||
-         min<1||max<min||quantity<min||quantity>max||!Number.isFinite(cost)||cost<=0||
-         params.length!==1||!/player\s*id/i.test(params[0]))
-        return json({success:false,error:"بيانات المنتج أو التوفر أو حدود الكمية لا تطابق شروط الطلب المباشر؛ لم يتم الخصم."},409);
-      const {data:auditRow,error:auditError}=await admin.from("baran_homscard_audit_items")
-        .select("product_data,page_data,updated_at").eq("product_id",productId).eq("page_status","success")
-        .order("updated_at",{ascending:false}).limit(1).maybeSingle();
-      const auditedCost=Number(auditRow?.product_data?.price);
-      const auditedMin=Number(auditRow?.product_data?.qty_values?.min);
-      const auditedMax=Number(auditRow?.product_data?.qty_values?.max);
-      if(auditError||!auditRow||Date.now()-new Date(auditRow.updated_at).getTime()>24*60*60*1000||
-         auditRow.product_data?.product_type!=="quantity"||auditRow.product_data?.available!==true||
-         Math.abs(auditedCost-cost)>0.000001||auditedMin!==min||auditedMax!==max||
-         !/player\s*id/i.test(String(auditRow.page_data?.text||"")))
-        return json({success:false,error:"بيانات تدقيق المنتج أو تكلفته غير مطابقة أو تجاوزت 24 ساعة؛ أوقفنا الطلب قبل الخصم."},409);
-      const {data:created,error:createError}=await admin.rpc("baran_create_homscard_variable_order",{
-        p_user_id:user.id,p_product_id:productId,p_quantity:quantity,p_payment_currency:currency,
-        p_player_id:playerId,p_request_id:requestId,
-      });
-      if(createError){console.error("HOMSCARD_VARIABLE_ORDER_CREATE_FAILED",createError.message);return json({success:false,error:createError.message||"تعذر تجهيز طلب الكمية المخصصة."},400);}
-      const orderId=String(created?.order_id||""),supplierUuid=String(created?.supplier_order_uuid||"");
-      const supplierSku=String(created?.supplier_sku||productId);
-      if(!orderId||!supplierUuid||supplierSku!==productId)
-        return json({success:false,error:"بيانات الطلب غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
-      const result=await homscardDispatchOrder(admin,created,orderId,supplierSku,supplierUuid,quantity,playerId);
-      return json({success:true,order_id:orderId,...result});
+    if (body?.action === "homscard_variable_check_order" || body?.action === "homscard_fixed_check_order") {
+      return json({success:false,code:"LEGACY_STATUS_ROUTE_RETIRED",can_purchase:false,charged:false,order_created:false,
+        error:"مسار متابعة الطلب القديم متوقف؛ لا توجد طلبات قديمة معلّقة على هذا المسار."},409);
     }
 
-    if (body?.action === "homscard_fixed_create_order") {
-      const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
-      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
-      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
-      const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
-      if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !["USD","SYP"].includes(currency) ||
-          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId) ||
-          !/^[0-9]{5,24}$/.test(playerId))
-        return json({success:false,error:"بيانات الطلب الثابت غير صالحة."},400);
-      const {data:product,error:productError}=await admin.from("products")
-        .select("id,price_usd,markup_percent,is_active,catalog_group")
-        .eq("product_code",productCode).maybeSingle();
-      if(productError||!product||product.is_active!==true||product.catalog_group!=="homscard_fixed")
-        return json({success:false,error:"المنتج الثابت غير معتمد حالياً."},404);
-      const {data:supplier,error:supplierError}=await admin.from("suppliers")
-        .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
-      if(supplierError||!supplier)return json({success:false,error:"الربط المباشر غير متاح حالياً."},503);
-      const {data:mapping,error:mappingError}=await admin.from("supplier_products")
-        .select("supplier_sku,unit_cost,currency,is_preferred")
-        .eq("supplier_id",supplier.id).eq("product_id",product.id).eq("is_preferred",true).maybeSingle();
-      if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku)))
-        return json({success:false,error:"ربط رمز المنتج والتكلفة غير مكتمل."},503);
-      const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
-      const gameScope=productCode.startsWith("PUBG_")?"pubg":
-        productCode.startsWith("JAWAKER_")?"jawaker":
-        (productCode.startsWith("FREEFIRE_")||["HOMSCARD_483","HOMSCARD_484"].includes(productCode))?"freefire":null;
-      if(!expectedSku||String(mapping.supplier_sku)!==expectedSku||!gameScope)
-        return json({success:false,error:"ربط المنتج خارج قائمة باقات الألعاب الثابتة المعتمدة."},503);
-      const {data:purchaseAllowed,error:controlError}=await admin.rpc("baran_purchase_control_allows",{
-        p_game:gameScope,p_supplier:"homscard",p_product_sku:String(mapping.supplier_sku),
-      });
-      if(controlError||purchaseAllowed!==true)
-        return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,
-          can_purchase:false,charged:false,order_created:false,
-          error:"الشراء متوقف من مركز التحكم أو لم تكتمل مفاتيح الأمان الأربعة."},409);
-      const liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(String(mapping.supplier_sku)),"GET");
-      const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
-      const live=liveRows.find((item:any)=>String(item?.id??"")===String(mapping.supplier_sku));
-      const liveCost=Number(live?.price),mappedCost=Number(mapping.unit_cost);
-      const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
-      const liveIdentity=String(live?.category??"")+" "+String(live?.name??"");
-      const liveGameMatches=gameScope==="pubg"?/pubg|ببجي|ببجى/i.test(liveIdentity):
-        gameScope==="jawaker"?/jawaker|جواكر/i.test(liveIdentity):
-        /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(liveIdentity);
-      if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||live.available!==true||
-         live.product_type!=="package"||!liveGameMatches||!Number.isFinite(liveCost)||liveCost<=0||
-         Math.abs(liveCost-mappedCost)>0.000001||params.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]))
-        return json({success:false,error:"تغيرت هوية اللعبة أو بيانات المنتج أو التكلفة أو التوفر؛ أوقفنا الطلب قبل الخصم."},409);
-      const {data:created,error:createError}=await admin.rpc("baran_create_homscard_fixed_order",{
-        p_user_id:user.id,p_product_code:productCode,p_player_id:playerId,
-        p_payment_currency:currency,p_request_id:requestId,
-      });
-      if(createError){console.error("HOMSCARD_FIXED_ORDER_CREATE_FAILED",createError.message);return json({success:false,error:createError.message||"تعذر إنشاء الطلب الثابت."},400);}
-      const orderId=String(created?.order_id||""),supplierSku=String(created?.supplier_sku||""),
-        supplierUuid=String(created?.supplier_order_uuid||"");
-      if(supplierSku!==String(mapping.supplier_sku)||!orderId||!supplierUuid)
-        return json({success:false,error:"بيانات متابعة الطلب غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
-      const result=await homscardDispatchOrder(admin,created,orderId,supplierSku,supplierUuid,1,playerId);
-      return json({success:true,order_id:orderId,...result});
-    }
-
-    if (body?.action === "homscard_variable_check_order" || body?.action === "homscard_fixed_check_order" || body?.action === "homscard_selected_check_order") {
+    if (body?.action === "homscard_selected_check_order") {
       const orderId=typeof body.order_id==="string"?body.order_id.trim():"";
       if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({success:false,error:"معرّف الطلب غير صالح."},400);
       const isFixedCheck=body.action==="homscard_fixed_check_order"||body.action==="homscard_selected_check_order";
@@ -1589,7 +1220,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "jawaker_quote") {
-      return json({success:false,code:"LIVE_QUOTE_REQUIRED",error:"تم إيقاف مسار التسعير القديم. استخدم تسعير SKU 865 من الربط الحي."},409);
+      return json({success:false,code:"LEGACY_QUOTE_RETIRED",can_purchase:false,charged:false,order_created:false,
+        error:"مسار التسعير القديم متوقف. استخدم كتالوج المنتجات المحددة من حمص كارد."},409);
     }
 
     if (body?.action !== "preflight") {

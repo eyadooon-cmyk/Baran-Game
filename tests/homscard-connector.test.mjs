@@ -252,7 +252,8 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
   assert.match(orderGateway, /app_products: scopedApps/);
   assert.match(orderGateway, /scope: catalogSection/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
-  assert.match(orderGateway, /Keep the historical Jawaker token path, but admit any locally selected/);
+  assert.match(orderGateway, /Only locally selected variable game products enter the game storefront/);
+  assert.match(orderGateway, /selectedVariableSkus/);
   assert.match(orderGateway, /wallet_products: scopedWallets/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
@@ -278,8 +279,8 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.doesNotMatch(instantAppsUi, /action:"homscard_variable_create_order"/);
-  assert.match(instantAppsUi, /homscard_fixed_check_order/);
-  assert.match(instantAppsUi, /homscard_variable_check_order/);
+  assert.match(instantAppsUi, /action:"homscard_selected_check_order"/);
+  assert.doesNotMatch(instantAppsUi, /homscard_fixed_check_order|homscard_variable_check_order/);
 });
 
 test("Wallet storefront renders only the live API catalog and never mounts the manual wallet cards", () => {
@@ -329,53 +330,40 @@ test("HomsCard variable order lifecycle is transactionally gated and idempotent"
   assert.match(variableOrderMigration, /grant execute .* to service_role/);
   assert.match(variableOrderMigration, /HOMSCARD_VAR_/);
 });
-test("HomsCard gateway blocks variable order creation in read-only storefront mode", () => {
+test("HomsCard legacy create-order endpoints are retired behind a single guarded route", () => {
+  assert.match(orderGateway, /LEGACY_CHECKOUT_RETIRED/);
+  assert.match(orderGateway, /homscard_fixed_create_order/);
   assert.match(orderGateway, /homscard_variable_create_order/);
-  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
-  assert.match(orderGateway, /can_create_order: false/);
-  assert.match(orderGateway, /charged: false/);
-  assert.match(orderGateway, /order_created: false/);
-  assert.ok(orderGateway.indexOf('code: "HOMSCARD_READ_ONLY"') < orderGateway.indexOf('if (body?.action === "homscard_fixed_create_order")'));
-});
-
-test("HomsCard previews remain read-only while locally selected game products use guarded checkout", () => {
+  assert.match(orderGateway, /can_create_order:false/);
+  assert.match(orderGateway, /charged:false/);
+  assert.match(orderGateway, /order_created:false/);
+  assert.doesNotMatch(orderGateway, /baran_create_homscard_fixed_order|baran_create_homscard_variable_order/);
+});test("HomsCard game storefront uses catalog-group selection and the unified selected-product route", () => {
   assert.match(instantAppsUi, /function openProductDetails\(product\)/);
   assert.match(instantAppsUi, /baranIaDetails/);
   assert.match(instantAppsUi, /baranIaDetailImage/);
-  assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
-  assert.match(instantAppsUi, /شراء الآن/);
   assert.match(instantAppsUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
-  assert.match(instantAppsUi, /selected_homscard_product===true/);
+  assert.match(instantAppsUi, /catalog_group\|\|""/);
   assert.match(instantAppsUi, /action:"homscard_selected_quote"/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
+  assert.match(instantAppsUi, /action:"homscard_selected_check_order"/);
   assert.match(instantAppsUi, /purchase\.disabled=true/);
-  assert.match(instantAppsUi, /baranIaPurchase"\)\.disabled=!purchaseReady/);
-  assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
-  assert.match(instantAppsUi, /رجوع لتفاصيل المنتج/);
-});
-
-test("HomsCard quantity shortcuts are derived from each product limits and are not represented as fixed packages", () => {
+});test("HomsCard quantity shortcuts are derived from each product limits and are not represented as fixed packages", () => {
   assert.match(instantAppsUi, /const vals=\[min,snap\(min\*10\),snap\(min\*100\),max\]/);
   assert.match(instantAppsUi, /اختيارات للكمية وليست باقات ثابتة/);
   assert.doesNotMatch(instantAppsUi, /\[200000,500000,1000000\]/);
 });
 
-test("Variable HomsCard checkout remains read-only while fixed Free Fire orders require all four independent controls", () => {
-  assert.match(orderGateway, /body\?\.action === "homscard_variable_create_order"/);
-  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
-  assert.match(orderGateway, /can_create_order: false/);
-  assert.match(orderGateway, /charged: false/);
-  assert.match(orderGateway, /order_created: false/);
-  assert.match(orderGateway, /baran_purchase_control_allows/);
-  assert.match(orderGateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
-  assert.match(orderGateway, /const gameScope=productCode\.startsWith\("PUBG_"\)\?"pubg"/);
-  assert.match(orderGateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
-  assert.match(orderGateway, /PURCHASE_CONTROL_BLOCKED/);
-});
-
-test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
+test("all game purchases share the selected-product validation and independent purchase controls", () => {
+  assert.match(orderGateway, /homscard_selected_quote/);
+  assert.match(orderGateway, /baran_homscard_selected_purchase_allows/);
+  assert.match(orderGateway, /baran_create_homscard_selected_order/);
+  assert.match(orderGateway, /LEGACY_CHECKOUT_RETIRED/);
+  assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
+  assert.doesNotMatch(instantAppsUi, /homscard_fixed_create_order|homscard_variable_create_order/);
+});test("HomsCard telecom catalog reads live reseller products and remains read-only", () => {
   assert.match(orderGateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
   assert.match(orderGateway, /payload\?\.status !== "OK"/);
   assert.match(orderGateway, /item\?\.available !== true/);
@@ -389,7 +377,7 @@ test("HomsCard telecom catalog reads live reseller products and remains read-onl
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(orderGateway, /order_created: false/);
-  assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf("// Fixed HomsCard products")), /baran_homscard_audit_items/);
+  assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))')), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
   assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 1% واحتياطي الصرف المعتمد/);
@@ -473,7 +461,7 @@ test("Live HomsCard catalog includes fixed game packages and flags unapproved pr
   assert.match(orderGateway, /price_verified_live: true/);
   assert.match(orderGateway, /included_fixed_package_count/);
   assert.match(orderGateway, /can_purchase: false/);
-  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /LEGACY_CHECKOUT_RETIRED/);
   assert.match(instantAppsUi, /نوع المنتج: باقة ثابتة كما وردت من API/);
   assert.match(instantAppsUi, /سعر البيع قيد المراجعة/);
 });
@@ -499,23 +487,17 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('if ((body?.action === "homscard_app_catalog"'),orderGateway.indexOf('if ((body?.action === "homscard_app_quote"')), /provider: "HomsCard"|source: "HomsCard live reseller API"/);
 });
 
-test("PUBG and Free Fire storefronts render live verified prices in new Syrian lira only", () => {
+test("PUBG and Free Fire storefronts render live verified prices without historical code allowlists", () => {
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
-  assert.match(instantAppsUi, /p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/);
-  assert.match(instantAppsUi, /approvedPubgCodes=new Set/);
-  assert.match(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES=new Set/);
+  assert.match(instantAppsUi, /selectedFixedGames=catalog\.fixedGameProducts\.filter\(isSelectedHomsCardProduct\)/);
+  assert.doesNotMatch(instantAppsUi, /approvedPubgCodes|APPROVED_FIXED_FREEFIRE_CODES|approvedJawakerCodes/);
   assert.match(instantAppsUi, /السعر بالليرة السورية الجديدة/);
-  assert.match(instantAppsUi, /const syp=Number\(product\?\.price_syp\?\?product\?\.sale_unit_syp\)/);
   assert.match(instantAppsUi, /quote\.sale_syp/);
-  assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
-  assert.match(instantAppsUi, /ل\.س جديدة/);
-  assert.match(instantAppsUi, /action:"homscard_fixed_create_order"/);
-  assert.match(indexHtml, /20261202-dynamic-variable-games-v2/);
-  assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
-});
-
-test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
+  assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|quote\.sale_usd/);
+  assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
+  assert.match(indexHtml, /20261202-single-homscard-catalog-v3/);
+});test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
   assert.ok((orderGateway.match(/product_type: "package"/g) || []).length >= 2);
   assert.ok(instantAppsUi.includes("function sortFreeFireProducts(items)"));
   assert.ok(instantAppsUi.includes('if(category==="Free Fire")visibleProducts=sortFreeFireProducts(visibleProducts);'));
@@ -581,29 +563,20 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-dynamic-variable-games-v2/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-single-homscard-catalog-v3/);
 });
 
 
-test("HomsCard game storefront admits exact legacy SKUs plus verified admin-selected local SKUs", () => {
-  assert.match(orderGateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
-  assert.match(orderGateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
-  assert.match(orderGateway, /const selectedLocal = \/\^HOMSCARD_/);
-  assert.match(orderGateway, /catalog_visible !== true/);
+test("HomsCard game storefront uses visible linked products and live game identity only", () => {
+  assert.match(orderGateway, /\.eq\("catalog_group", "homscard_fixed"\)\.eq\("category", "game"\)/);
+  assert.match(orderGateway, /const selectedLocal = product\.catalog_group === "homscard_fixed"/);
+  assert.match(orderGateway, /const gameScope =/);
+  assert.match(orderGateway, /item\.game_scope === catalogSection/);
   assert.match(orderGateway, /selected_homscard_product: true/);
-  assert.match(orderGateway, /const isJawakerToken = id === "865"/);
-  assert.match(orderGateway, /live_supplier_api/);
-  assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
-  assert.match(orderGateway, /LIVE_QUOTE_REQUIRED/);
-  assert.match(instantAppsUi, /action:"homscard_fixed_create_order"/);
-  assert.match(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES/);
-  assert.match(instantAppsUi, /approvedJawakerCodes/);
-  for (const sku of ["95", "96", "92", "93", "94", "483", "484", "78", "79", "80", "81", "82", "83", "89", "90", "91", "649", "1289", "1290"]) {
-    assert.ok(orderGateway.includes('"'+sku+'"'), "missing approved SKU "+sku);
-  }
-});
-
-test("HomsCard page cache is reused only for the same product identity and within seven days", () => {
+  assert.doesNotMatch(orderGateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE|HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS|HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
+  assert.doesNotMatch(instantAppsUi, /APPROVED_FIXED_FREEFIRE_CODES|approvedJawakerCodes|approvedPubgCodes/);
+  assert.doesNotMatch(instantAppsUi, /action:"homscard_fixed_create_order"/);
+});test("HomsCard page cache is reused only for the same product identity and within seven days", () => {
   assert.match(adminUi, /function homscardProductPageFingerprint\(product\)/);
   assert.match(adminUi, /homscardProductPageFingerprint\(cached\.productData\)===homscardProductPageFingerprint\(product\)/);
   assert.match(adminUi, /const freshnessMs=7\*24\*60\*60\*1000/);
