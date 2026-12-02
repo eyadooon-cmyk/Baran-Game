@@ -596,6 +596,34 @@ async function quickIntakeProduct(row,button,host){
   resultBox.hidden=false;if(status)status.textContent="توقفت العملية للمنتج #"+String(row.product_id)+"؛ لا يوجد اعتماد تلقائي.";
  }finally{button.disabled=false;button.textContent="إعادة الفحص والتجهيز بضغطة واحدة";}
 }
+async function renderStorefrontPlacementPicker(productCode,resultBox){
+ const manager=window.BaranStorefrontManager;
+ const section=node("section","hci-section"),title=node("b","","مكان ظهور المنتج في المتجر");
+ section.append(title,node("p","hci-note","اختر القسم الرئيسي أو الفرعي الذي ستظهر فيه بطاقة المنتج. هذا الاختيار لا يغيّر تصنيف المورد ولا حالة الشراء."));
+ const select=document.createElement("select");select.className="hci-input";select.append(new Option("اختر مكان العرض",""));
+ const save=node("button","hci-intake-button","إضافة البطاقة إلى المتجر");save.type="button";save.disabled=true;
+ const manage=node("button","hci-intake-button","إنشاء أو تنظيم الأقسام");manage.type="button";
+ const status=node("p","hci-note","");
+ manage.addEventListener("click",()=>window.showAdminPanel?.("storefront-manager"));
+ select.addEventListener("change",()=>{save.disabled=!select.value;});
+ section.append(select,save,manage,status);resultBox.append(section);
+ if(!manager?.getCategories||!manager?.placeProduct){status.textContent="افتح مدير أقسام المتجر لتحديد مكان العرض.";return;}
+ try{
+  const categories=await manager.getCategories(),parents=categories.filter(c=>!c.parent_id&&c.is_active);
+  parents.forEach(parent=>{
+   const children=categories.filter(c=>c.parent_id===parent.id&&c.is_active);
+   if(!children.length)select.append(new Option(parent.name,parent.id));
+   else{const group=document.createElement("optgroup");group.label=parent.name;group.append(new Option("منتجات القسم الرئيسي",parent.id));children.forEach(child=>group.append(new Option(child.name,child.id)));select.append(group);}
+  });
+  if(!parents.length)status.textContent="أنشئ قسماً رئيسياً أولاً، ثم اختره هنا.";
+  save.addEventListener("click",async()=>{
+   save.disabled=true;manage.disabled=true;status.textContent="جارٍ حفظ مكان البطاقة…";
+   try{await manager.placeProduct(productCode,select.value);status.textContent="✓ تمت إضافة البطاقة إلى "+(select.selectedOptions[0]?.textContent||"القسم")+"، وسيظهر القسم في المتجر.";save.textContent="تمت الإضافة";}
+   catch(error){status.textContent=error?.message||"تعذر حفظ مكان العرض.";save.disabled=false;}
+   finally{manage.disabled=false;}
+  });
+ }catch(error){status.textContent=error?.message||"تعذر تحميل أقسام المتجر. افتح مدير الأقسام وحاول التحديث.";}
+}
 async function prepareManualLink(row,localCategory,button,resultBox,status){
  const allowed=new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
  if(localCategory&&!allowed.has(localCategory)){if(status)status.textContent="تصنيف داخلي غير صالح؛ لم يتم إنشاء أي سجل.";return;}
@@ -618,6 +646,7 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
     ?"تم اعتماد SKU هذا فقط، ومفاتيح المتجر والمورد العامة مفتوحة حالياً. يعاد فحص توفر المورد والتكلفة عند كل طلب."
     :"تم اعتماد SKU هذا فقط؛ أحد مفاتيح المتجر أو المورد العامة متوقف حالياً، لذلك لن يمر الطلب حتى يُفتح المفتاح المطلوب."));
    resultBox.append(ready);
+   await renderStorefrontPlacementPicker(String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id),resultBox);
   }else if(linked.status==="draft_created"){
    const draft=node("section","hci-draft-created");
    draft.append(node("strong","","تم إنشاء مسودة وربطها بالمورد"));

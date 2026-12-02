@@ -27,7 +27,7 @@ test("game sections are resolved from verified supplier/local identity, not SKU 
 });
 
 test("new variable game products are not restricted to Jawaker SKU 865", () => {
-  assert.match(gateway, /const scopedProducts = \["all", "pubg", "freefire", "jawaker"\]/);
+  assert.match(gateway, /const scopedProducts = isCustomSection[\s\S]*result\.filter\(gameIdentityMatches\)/);
   assert.match(gateway, /result\.filter\(gameIdentityMatches\)/);
   assert.match(gateway, /selectedLocalVariable/);
   assert.match(gateway, /catalogGroup === "homscard_variable"/);

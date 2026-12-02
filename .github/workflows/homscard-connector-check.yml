@@ -13,6 +13,12 @@ on:
       - "baran-purchase-controls.js"
       - "tests/purchase-controls.test.mjs"
       - "supabase/migrations/*homscard*"
+      - "supabase/migrations/20261202120000_manager_selected_storefront_categories.sql"
+      - "baran-storefront-manager.js"
+      - "baran-storefront-catalog.js"
+      - "tests/storefront-category-placement.test.mjs"
+      - "tests/storefront-category-placement-ui.test.mjs"
+      - "tests/storefront-category-placement-customer.test.mjs"
       - "supabase/migrations/20261201150000_prepare_pubg_jawaker_fixed_checkout.sql"
       - "tests/homscard-pubg-jawaker-fixed-preparation.test.mjs"
       - "tests/homscard-connector.test.mjs"
@@ -38,11 +44,17 @@ on:
       - "index.html"
       - ".github/workflows/homscard-connector-check.yml"
   push:
-    branches: [main, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses, fix/syriatel-phone-input-label]
+    branches: [main, feat/dynamic-homscard-storefront-categories, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses, fix/syriatel-phone-input-label]
     paths:
       - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
+      - "supabase/migrations/20261202120000_manager_selected_storefront_categories.sql"
+      - "baran-storefront-manager.js"
+      - "baran-storefront-catalog.js"
+      - "tests/storefront-category-placement.test.mjs"
+      - "tests/storefront-category-placement-ui.test.mjs"
+      - "tests/storefront-category-placement-customer.test.mjs"
       - "supabase/migrations/*homscard*"
       - "tests/homscard-connector.test.mjs"
       - "tests/homscard-analysis.test.mjs"
@@ -79,6 +91,8 @@ jobs:
           node-version: 22
       - name: Run independent purchase control tests
         run: node --test tests/purchase-controls.test.mjs
+      - name: Run dynamic storefront category placement tests
+        run: node --test tests/storefront-category-placement.test.mjs tests/storefront-category-placement-ui.test.mjs tests/storefront-category-placement-customer.test.mjs
       - name: Run PUBG and Jawaker fixed checkout preparation tests
         run: node --test tests/homscard-pubg-jawaker-fixed-preparation.test.mjs
       - name: Run HomsCard safety, analysis, and one-product intake tests
@@ -102,3 +116,5 @@ jobs:
           node --check baran-homscard-player-name-check.js
           node --check direct-chat.js
           node --check baran-purchase-controls.js
+          node --check baran-storefront-manager.js
+          node --check baran-storefront-catalog.js

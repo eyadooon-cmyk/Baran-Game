@@ -4817,7 +4817,8 @@ function showTelecomProvider(provider){
 }
 function showSection(id,button,options){
   const publicSections=new Set(["home","games","automaticGames","manualGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","baroManual","services","chatgptStore","vpnStore","giftCardsStore","appsStore","telecomStore","subscriptionStore","favorites"]);
-  if(!currentUser&&!publicSections.has(id)){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
+  const requestedSection=document.getElementById(id);
+  if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
   if(id==="admin"&&!baranAdminPanelAuthorized){alert("لوحة الإدارة غير متاحة لهذا الحساب.");return;}
   if(id==="staffPortal"&&!baranStaffPortalAuthorized){alert("بوابة المشرفة غير متاحة قبل التحقق من الصلاحية.");return;}
   if(id==="staffTasks"&&!baranStaffPortalAuthorized){alert("إدارة المهام غير متاحة قبل التحقق من صلاحية المشرفة.");return;}
@@ -10561,4 +10562,6 @@ html body #baroManual .baro-ai-widget {
 }
 </style>
 
+<script defer src="./baran-storefront-catalog.js?v=20261202-dynamic-categories-v1"></script>
+<script defer src="./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"></script>
 <script src="./device-unlock.js?v=20261130-native-lock-v1"></script>
