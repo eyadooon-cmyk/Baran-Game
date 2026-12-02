@@ -27,6 +27,9 @@
  function render(){
   const section=document.getElementById("automaticGames");if(!section)return;
   const grid=section.querySelector(".baran-auto-games-grid");if(!grid)return;
+  const heroTitle=section.querySelector(".baran-auto-hero h2");if(heroTitle)heroTitle.textContent="اختر القسم الذي تريد تصفحه";
+  const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="ألعاب وتطبيقات وخدمات رقمية — الأقسام التي تعتمدها الإدارة تظهر هنا تلقائياً.";
+  const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-category-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
   grid.replaceChildren();
   const parents=categories.filter(c=>!c.parent_id);
   if(!parents.length){grid.append(node("div","baran-ia-empty","لا توجد أقسام تحتوي على منتجات معتمدة حالياً."));return;}
