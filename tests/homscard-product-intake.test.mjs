@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const start = connector.indexOf('if (action === "quick_intake")');
 const end = connector.indexOf('if (action === "prepare_link")', start);
 assert.ok(start >= 0 && end > start, "quick intake must be a dedicated admin connector action");
@@ -118,6 +119,11 @@ test("one-click linking prices and maps a selected product while keeping global 
   assert.match(link, /status: "selected_ready"/);
   assert.match(link, /\.delete\(\)\.eq\("id", created\.id\)/);
   assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
+});
+
+test("admin HTML requests the new one-click intake script instead of the stale cached asset", () => {
+  assert.match(html, /homscard-intelligence\.js\?v=20261202-one-click-root-fix-v2/);
+  assert.doesNotMatch(html, /homscard-intelligence\.js\?v=20261202-one-click-draft-link-v1/);
 });
 
 test("catalog one-selection action runs intake then activates only a verified selected SKU", () => {
