@@ -551,6 +551,9 @@ Deno.serve(async (req: Request) => {
         const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id);
         if (rollbackError) console.error("HOMSCARD_DRAFT_ROLLBACK_FAILED", rollbackError.message);
         console.error("HOMSCARD_DRAFT_LINK_FAILED", linkError?.message ?? "missing mapping");
+        if (linkError?.code === "23505") {
+          return json({ success: false, error: "تم ربط رمز SKU هذا بالفعل؛ حدّث الكتالوج واختر الربط الموجود. منعنا إنشاء نسخة مكررة." }, 409, origin);
+        }
         return json({ success: false, error: "فشل إنشاء ربط المورد؛ أوقفنا العملية وأزلنا المسودة إن أمكن. لا يوجد شراء أو شحن." }, 500, origin);
       }
       if (canAutoApprove) {
