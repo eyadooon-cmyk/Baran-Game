@@ -214,7 +214,7 @@ test("new selected HomsCard game packages resolve by local SKU identity without 
   const fixedEnd = gateway.indexOf("const verifiedFixedBySku", fixedStart);
   assert.ok(fixedStart >= 0 && fixedEnd > fixedStart);
   const selectedCatalogBlock = gateway.slice(fixedStart, fixedEnd);
-  assert.ok(selectedCatalogBlock.includes('const selectedLocal = /^HOMSCARD_\\\\d{1,10}$/.test(code)'));
+  assert.ok(selectedCatalogBlock.includes('const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code)'));
   assert.ok(selectedCatalogBlock.includes('const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code)'));
   assert.ok(selectedCatalogBlock.includes('if (sku !== approvedSku) continue;'));
   assert.ok(selectedCatalogBlock.includes('if (!approvedSku || product.catalog_visible !== true) continue;'));
