@@ -137,3 +137,16 @@ test("HomsCard known catalog families remain conservative while unclear products
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
 });
+
+test("existing single preferred USD mapping with zero sale price is repaired and auto-activated", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken)', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
+  assert.match(link, /&& linkedProduct && linkedProduct\.category === category/);
+  assert.match(link, /product_markup_percent/);
+  assert.match(link, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp/);
+  assert.match(link, /catalog_visible: true, catalog_group: catalogGroup/);
+  assert.match(link, /status: "selected_ready"/);
+});
