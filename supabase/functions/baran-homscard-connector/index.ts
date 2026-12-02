@@ -38,7 +38,7 @@ function decodeHtml(value: string): string {
     .replace(/&#x([\da-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 function htmlAttr(tag: string, name: string): string {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("\\b" + name + "\s*=\s*(['\"])(.*?)\\1", "i"));
   return decodeHtml(match?.[2] ?? "");
 }
 function extractProductPage(html: string) {
@@ -371,15 +371,17 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(supplierPrice) || supplierPrice <= 0 || d.available !== true) {
         return json({ success: false, error: "سعر المورد أو التوفر غير صالح؛ لم ننشئ أي سجل." }, 409, origin);
       }
-      const rawCategory = String(d.category ?? "").trim().toLowerCase();
+      const rawCategory = String(d.category ?? "").trim().toLowerCase().normalize("NFKC");
       let category = "";
-      if (/(لعبة|ألعاب|العاب|game|gaming)/i.test(rawCategory)) category = "game";
-      else if (/(تطبيق|app|application)/i.test(rawCategory)) category = "app";
-      else if (/(ذكاء|اصطناعي|ai)/i.test(rawCategory)) category = "ai";
+      // Excluded supplier sections must never be guessed into a storefront category.
+      if (/(بيع حسابات|دومينات|domains)/i.test(rawCategory)) category = "";
+      else if (/(لعبة|ألعاب|العاب|game|gaming|فري\s*فاير|ببجي|جواكر|يلا\s*لودو|لودو|بلياردو|انتقام السلاطين|النجاة في السقيع|delta\s*force|mobile legends|روبلكس)/i.test(rawCategory)) category = "game";
+      else if (/(بطاقات هدايا|بطاقات فيزا|ايتونز|itunes|psn|ستيم|steam|شي\s*ان|shein)/i.test(rawCategory)) category = "gift_card";
+      else if (/(اشتراك|subscription|netflix|iptv|شاهد)/i.test(rawCategory)) category = "subscription";
+      else if (/(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\s*live|mixu|شامنا|نجوم تيلجرام)/i.test(rawCategory)) category = "app";
+      else if (/(ذكاء|اصطناعي|\bai\b)/i.test(rawCategory)) category = "ai";
       else if (/(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
-      else if (/(بطاقة هدية|gift.?card)/i.test(rawCategory)) category = "gift_card";
-      else if (/(اشتراك|subscription)/i.test(rawCategory)) category = "subscription";
-      else if (/(محفظة|wallet)/i.test(rawCategory)) category = "wallet";
+      else if (/(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
       if (!category) return json({ success: false, error: "تصنيف المورد غير واضح بما يكفي لإنشاء منتج محلي تلقائياً؛ يحتاج اختياراً يدوياً." }, 409, origin);
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers")
