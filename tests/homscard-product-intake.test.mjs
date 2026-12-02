@@ -85,6 +85,8 @@ test("one-click linking creates only an inactive hidden zero-sale-price draft an
   assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
   assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
   assert.match(link, /input_schema: inputSchema/);
+  assert.match(link, /qty min:/);
+  assert.match(link, /qty max:/);
   assert.match(link, /supplier_sku: productId/);
   assert.match(link, /HOMSCARD_/);
   assert.match(link, /already_linked/);
