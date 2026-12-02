@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const css = readFileSync(new URL("../admin-store-support-ui.css", import.meta.url), "utf8");
+
+test("admin UI polish stylesheet loads after feature styles", () => {
+  const feature = html.indexOf('baran-homscard-instant-apps-20261127-v3.css');
+  const polish = html.indexOf('admin-store-support-ui.css');
+  assert.ok(feature >= 0 && polish > feature);
+});
+
+test("HomsCard actions use a responsive, non-overlapping grid", () => {
+  assert.match(css, /#homscardProviderPanel #opsHomsLaunchActions/);
+  assert.match(css, /grid-template-columns:1fr!important/);
+  assert.match(css, /min-height:54px!important/);
+});
+
+test("admin assistant and direct chat have readable conversation and composer areas", () => {
+  assert.match(css, /#baranAdminAssistant #baranAdminAssistantMessages/);
+  assert.match(css, /#baranAdminAssistant #baranAdminAssistantForm/);
+  assert.match(css, /#baranChatApp \.bcp-thread/);
+  assert.match(css, /#baranChatApp \.bcp-compose textarea/);
+});
+
+test("guest support replies and history are expanded and responsive", () => {
+  assert.match(css, /\.baran-guest-admin-card textarea/);
+  assert.match(css, /#baranGuestAdminThreadModal>section/);
+  assert.match(css, /\.baran-guest-admin-actions/);
+});
+
+test("changes remain presentation-only and do not alter purchase or finance handlers", () => {
+  assert.doesNotMatch(css, /fetch\s*\(|\.from\s*\(|createOrder|wallet|supplier_prepare/i);
+});
