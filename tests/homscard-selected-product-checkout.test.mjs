@@ -168,7 +168,7 @@ test("selected HomsCard checkout blocks code, gift-card, account and domain deli
   const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
   const checkout = gateway.slice(start, end);
   assert.match(checkout, /HOMSCARD_DELIVERY_PRODUCT_EXCLUDED/);
-  assert.match(checkout, /gift\\\\s\*cards\?/);
+  assert.match(checkout, /gift\\s\*cards\?/);
   assert.match(checkout, /بيع حسابات/);
-  assert.match(checkout, /product\.category===\"gift_card\"/);
+  assert.match(checkout, /product\.category\s*===\s*["']gift_card["']/);
 });
