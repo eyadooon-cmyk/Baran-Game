@@ -647,13 +647,26 @@ Deno.serve(async (req: Request) => {
       let customCategoryName = "";
       let customPlacedSkus = new Set<string>();
       if (isCustomSection) {
-        const { data: categoryRow, error: categoryError } = await admin.from("storefront_categories")
+        // Category and placement tables intentionally expose a restricted public-read
+        // policy. Read them with the publishable client (same path as the category
+        // landing page), then keep supplier mappings and pricing on the service client.
+        const publicReader = createClient(url, anonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { data: categoryRow, error: categoryError } = await publicReader.from("storefront_categories")
           .select("id,name,is_active").eq("id", catalogSection).eq("is_active", true).maybeSingle();
-        if (categoryError || !categoryRow) return json({ success: false, error: "قسم المتجر غير موجود أو متوقف." }, 404);
+        if (categoryError) {
+          console.error("BARAN_CUSTOM_STOREFRONT_CATEGORY_READ_FAILED", categoryError.message);
+          return json({ success: false, error: "تعذر قراءة القسم المحدد حالياً." }, 503);
+        }
+        if (!categoryRow) return json({ success: false, error: "قسم المتجر غير موجود أو متوقف." }, 404);
         customCategoryName = String(categoryRow.name || "");
-        const { data: placements, error: placementError } = await admin.from("product_storefront_placements")
+        const { data: placements, error: placementError } = await publicReader.from("product_storefront_placements")
           .select("product_id").eq("category_id", catalogSection).eq("is_visible", true);
-        if (placementError) return json({ success: false, error: "تعذر قراءة منتجات هذا القسم." }, 503);
+        if (placementError) {
+          console.error("BARAN_CUSTOM_STOREFRONT_PLACEMENTS_READ_FAILED", placementError.message);
+          return json({ success: false, error: "تعذر قراءة منتجات هذا القسم." }, 503);
+        }
         const placedIds = [...new Set((placements ?? []).map((p: any) => p.product_id).filter(Boolean))];
         if (placedIds.length) {
           const { data: skuRows, error: skuError } = await admin.from("supplier_products")
