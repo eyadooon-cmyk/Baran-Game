@@ -145,7 +145,7 @@ test("HomsCard known catalog families are inferred from supplier category, name,
     assert.ok(link.toLowerCase().includes(token.toLowerCase()), "missing category family token: " + token);
   }
   assert.match(link, /بيع حسابات|دومينات|domains/);
-  assert.match(link, /\[d\.category, d\.name, d\.description\]/);
+  assert.match(link, /\[d\.category, d\.name, d\.description, verified\.page_data\?\.text\]/);
   assert.match(link, /clash\\s\*of\\s\*clans|كلاش/);
   assert.match(link, /8\\s\*ball|roblox/);
   assert.match(link, /allowedLocalCategories/);
