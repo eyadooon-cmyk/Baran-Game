@@ -11,6 +11,7 @@ test("admin UI polish stylesheet loads after feature styles", () => {
   const visual = html.indexOf('baran-visual-consistency-20261129.css');
   const headEnd = html.indexOf('</head>');
   assert.ok(feature >= 0 && visual > feature && polish > visual && polish < headEnd);
+  assert.ok(html.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
 });
 
 test("HomsCard actions use a responsive, non-overlapping grid", () => {
