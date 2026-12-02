@@ -370,7 +370,7 @@ Deno.serve(async (req: Request) => {
       }
       const rawCategory = String(d.category ?? "").trim().toLowerCase();
       let category = "";
-      if (/(لعبة|ألعاب|العاب|game|gaming|pubg|free fire|jawaker)/i.test(rawCategory + " " + String(d.name ?? ""))) category = "game";
+      if (/(لعبة|ألعاب|العاب|game|gaming)/i.test(rawCategory)) category = "game";
       else if (/(تطبيق|app|application)/i.test(rawCategory)) category = "app";
       else if (/(ذكاء|اصطناعي|ai)/i.test(rawCategory)) category = "ai";
       else if (/(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
@@ -391,9 +391,10 @@ Deno.serve(async (req: Request) => {
         const { data: linkedProducts, error: linkedError } = await admin.from("products")
           .select("id,product_code,name,category,price_usd,is_active,catalog_visible").in("id", ids);
         if (linkedError) return json({ success: false, error: "تعذر قراءة المنتج المحلي المرتبط." }, 500, origin);
+        const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
           && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
-          && (linkedProducts ?? []).some((p: any) => p.id === existingMappings[0].product_id);
+          && linkedProduct?.is_active === true && Number(linkedProduct?.price_usd) > 0;
         return json({ success: true, action, result: { status: valid ? "already_linked" : "needs_review",
           status_label: valid ? "المنتج مرتبط مسبقاً" : "يوجد ربط سابق يحتاج مراجعة",
           product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
