@@ -336,6 +336,127 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, action, result, audit_run_id: runId,
         note: "Read-only intake assessment. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200, origin);
     }
+    if (action === "prepare_link") {
+      const productId = String(body.product_id ?? "").trim();
+      if (!/^\d{1,10}$/.test(productId)) return json({ success: false, error: "معرّف المنتج غير صالح." }, 400, origin);
+      const { data: cached, error: cacheError } = await admin.from("baran_homscard_catalog_cache")
+        .select("product_id,product_name,product_data,last_seen_at,is_present")
+        .eq("product_id", productId).eq("is_present", true).maybeSingle();
+      if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من الكتالوج." }, 404, origin);
+      const d = cached.product_data ?? {};
+      const fingerprintData = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
+        product_type: d.product_type ?? null, qty_values: d.qty_values ?? null, params: d.params ?? [],
+        description: d.description ?? null };
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fingerprintData)));
+      const fingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      const { data: audits, error: auditError } = await admin.from("baran_homscard_audit_items")
+        .select("page_data,audit_data,updated_at")
+        .eq("product_id", productId).order("updated_at", { ascending: false }).limit(10);
+      if (auditError) return json({ success: false, error: "تعذر التحقق من نتيجة الفحص الإداري." }, 500, origin);
+      const nowMs = Date.now();
+      const verified = (audits ?? []).find((row: any) => {
+        const q = row.audit_data?.quick_intake;
+        const checkedAt = Date.parse(String(q?.checked_at ?? ""));
+        const age = nowMs - checkedAt;
+        const checks = Array.isArray(q?.checks) ? q.checks : [];
+        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
+        const pageAge = nowMs - pageCheckedAt;
+        const pageFresh = Number.isFinite(pageCheckedAt) && pageAge >= 0 && pageAge <= 5 * 60 * 1000;
+        return q?.identity_fingerprint === fingerprint && Number.isFinite(checkedAt) && age >= 0 && age <= 10 * 60 * 1000
+          && pageFresh && checks.length >= 6 && checks.every((check: any) => check.key === "mapping" || check.ok === true)
+          && row.page_data?.extraction_status === "extracted" && row.page_data?.availability !== "unavailable";
+      });
+      if (!verified) return json({ success: false, error: "يجب تشغيل الفحص السريع أولاً، وأن تنجح كل الفحوصات عدا الربط فقط. أعد الفحص ثم حاول." }, 409, origin);
+      const supplierPrice = Number(d.price);
+      if (!Number.isFinite(supplierPrice) || supplierPrice <= 0 || d.available !== true) {
+        return json({ success: false, error: "سعر المورد أو التوفر غير صالح؛ لم ننشئ أي سجل." }, 409, origin);
+      }
+      const rawCategory = String(d.category ?? "").trim().toLowerCase();
+      let category = "";
+      if (/(لعبة|ألعاب|العاب|game|gaming)/i.test(rawCategory)) category = "game";
+      else if (/(تطبيق|app|application)/i.test(rawCategory)) category = "app";
+      else if (/(ذكاء|اصطناعي|ai)/i.test(rawCategory)) category = "ai";
+      else if (/(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
+      else if (/(بطاقة هدية|gift.?card)/i.test(rawCategory)) category = "gift_card";
+      else if (/(اشتراك|subscription)/i.test(rawCategory)) category = "subscription";
+      else if (/(محفظة|wallet)/i.test(rawCategory)) category = "wallet";
+      if (!category) return json({ success: false, error: "تصنيف المورد غير واضح بما يكفي لإنشاء منتج محلي تلقائياً؛ يحتاج اختياراً يدوياً." }, 409, origin);
+
+      const { data: supplier, error: supplierError } = await admin.from("suppliers")
+        .select("id,is_active").eq("name", "HomsCard").maybeSingle();
+      if (supplierError || !supplier?.id || supplier.is_active !== true) return json({ success: false, error: "مورد HomsCard غير موجود أو غير نشط." }, 409, origin);
+      const { data: existingMappings, error: mappingError } = await admin.from("supplier_products")
+        .select("id,product_id,supplier_sku,is_preferred,unit_cost,currency")
+        .eq("supplier_id", supplier.id).eq("supplier_sku", productId).limit(10);
+      if (mappingError) return json({ success: false, error: "تعذر فحص روابط SKU الحالية." }, 500, origin);
+      if ((existingMappings ?? []).length) {
+        const ids = [...new Set((existingMappings ?? []).map((m: any) => m.product_id))];
+        const { data: linkedProducts, error: linkedError } = await admin.from("products")
+          .select("id,product_code,name,category,price_usd,is_active,catalog_visible").in("id", ids);
+        if (linkedError) return json({ success: false, error: "تعذر قراءة المنتج المحلي المرتبط." }, 500, origin);
+        const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
+        const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
+          && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
+          && linkedProduct?.is_active === true && Number(linkedProduct?.price_usd) > 0;
+        return json({ success: true, action, result: { status: valid ? "already_linked" : "needs_review",
+          status_label: valid ? "المنتج مرتبط مسبقاً" : "يوجد ربط سابق يحتاج مراجعة",
+          product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
+          safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false } } }, 200, origin);
+      }
+
+      const productCode = "HOMSCARD_" + productId;
+      const { data: codeCollision, error: codeError } = await admin.from("products")
+        .select("id,product_code,name").eq("product_code", productCode).maybeSingle();
+      if (codeError) return json({ success: false, error: "تعذر التحقق من رمز المنتج المحلي." }, 500, origin);
+      if (codeCollision) return json({ success: false, error: "رمز المنتج المحلي مستخدم مسبقاً لمنتج آخر؛ أوقفنا الإنشاء لتجنب التكرار." }, 409, origin);
+
+      const params = Array.isArray(d.params) ? d.params.slice(0, 12) : [];
+      const usedNames = new Set<string>();
+      const inputSchema = params.map((value: unknown, index: number) => {
+        const label = String(value ?? "").trim().slice(0, 80) || ("حقل " + (index + 1));
+        let name = /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(label) ? "player_id" : "field_" + (index + 1);
+        if (usedNames.has(name)) name = name + "_" + (index + 1);
+        usedNames.add(name);
+        return { name, type: "text", label, required: true, min_length: 2, max_length: 100 };
+      });
+      const rawProductName = String(d.name ?? cached.product_name ?? "").trim();
+      const productName = (rawProductName || ("HomsCard Product " + productId)).slice(0, 120);
+      const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
+      const sourceDescription = String(d.description ?? "").trim();
+      const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ يلزم اعتماد سعر البيع والتفعيل يدوياً.")
+        .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
+      const { data: created, error: createError } = await admin.from("products").insert({
+        product_code: productCode, category, name: productName, description,
+        price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false,
+        markup_percent: 0, sort_order: 9000
+      }).select("id,product_code,name,category,price_usd,is_active,catalog_visible").single();
+      if (createError || !created) {
+        console.error("HOMSCARD_DRAFT_PRODUCT_CREATE_FAILED", createError?.message ?? "missing product");
+        return json({ success: false, error: "تعذر إنشاء المسودة المحلية؛ لم يتم إنشاء ربط للمورد." }, 500, origin);
+      }
+      const { data: link, error: linkError } = await admin.from("supplier_products").insert({
+        supplier_id: supplier.id, product_id: created.id, supplier_sku: productId,
+        unit_cost: supplierPrice, currency: "USD", is_preferred: true,
+        input_schema: inputSchema,
+        notes: ("HomsCard one-click draft link. Supplier category: " + String(d.category ?? "unknown")
+          + "; product_type: " + String(d.product_type ?? "unknown")
+          + "; qty min: " + String(qty.min ?? "n/a") + "; qty max: " + String(qty.max ?? "n/a")
+          + ". Inactive local draft; sale price and customer visibility require manual approval.").slice(0, 1000)
+      }).select("id,supplier_sku,unit_cost,currency,is_preferred,input_schema").single();
+      if (linkError || !link) {
+        const { error: rollbackError } = await admin.from("products").delete().eq("id", created.id).eq("is_active", false).eq("catalog_visible", false);
+        if (rollbackError) console.error("HOMSCARD_DRAFT_ROLLBACK_FAILED", rollbackError.message);
+        console.error("HOMSCARD_DRAFT_LINK_FAILED", linkError?.message ?? "missing mapping");
+        return json({ success: false, error: "فشل إنشاء ربط المورد؛ أوقفنا العملية وأزلنا المسودة إن أمكن. لا يوجد شراء أو شحن." }, 500, origin);
+      }
+      return json({ success: true, action, result: {
+        status: "draft_created", status_label: "تم إنشاء مسودة محلية وربطها بالمورد",
+        product_id: productId, local_product: created, supplier_mapping: link,
+        next_steps: ["مراجعة الاسم والتصنيف وحقول الإدخال", "تحديد سعر البيع يدوياً", "اعتماد التفعيل والعرض يدوياً عند الجاهزية"],
+        safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
+      } }, 200, origin);
+    }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);
     const query = new URLSearchParams();
     let path = "";
