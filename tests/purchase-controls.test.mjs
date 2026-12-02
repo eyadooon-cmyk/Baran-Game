@@ -33,7 +33,7 @@ test("purchase controls are seeded fail-closed and restrict the allowed key set"
 
 test("membership migration adds both product controls without opening a closed checkout", async () => {
   const migration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
-  assert.match(migration, /scope_key ~ '\^\[0-9\]\{1,10\}\
+  assert.ok(migration.includes("scope_key ~ '^[0-9]{1,10}$'"));
   assert.match(migration, /coalesce\(\(select enabled from private\.baran_purchase_controls where scope='product' and scope_key='94'\),false\)/);
   assert.match(migration, /v_verified_count <> 7/);
   assert.match(migration, /'product','483',true/);
