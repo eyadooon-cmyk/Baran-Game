@@ -554,7 +554,7 @@ async function quickIntakeProduct(row,button,host){
    const choices=[["","اختر التصنيف"],["game","الألعاب"],["app","التطبيقات"],["ai","الذكاء الاصطناعي"],["vpn","VPN"],["gift_card","بطاقات الهدايا"],["subscription","الاشتراكات"],["wallet","المحافظ الرقمية"],["telecom","الاتصالات"]];
    choices.forEach(([value,label])=>{const option=node("option","",label);option.value=value;category.append(option);});
    const raw=String((row.product_data||{}).category||"").toLowerCase();
-   const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(raw)?"telecom":/لعبة|ألعاب|العاب|game|فري\\s*فاير|ببجي|جواكر|لودو/.test(raw)?"game":/تطبيق|app|telegram|نجوم/.test(raw)?"app":/ذكاء|اصطناعي|\\bai\\b/.test(raw)?"ai":/vpn|شبكة افتراضية/.test(raw)?"vpn":/محفظة|wallet/.test(raw)?"wallet":/بطاقات|gift|shein|steam|psn/.test(raw)?"gift_card":/اشتراك|subscription|netflix/.test(raw)?"subscription":"";
+   const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(raw)?"telecom":/لعبة|ألعاب|العاب|game|فري\s*فاير|ببجي|جواكر|لودو/.test(raw)?"game":/تطبيق|app|telegram|نجوم/.test(raw)?"app":/ذكاء|اصطناعي|\\bai\\b/.test(raw)?"ai":/vpn|شبكة افتراضية/.test(raw)?"vpn":/محفظة|wallet/.test(raw)?"wallet":/بطاقات|gift|shein|steam|psn/.test(raw)?"gift_card":/اشتراك|subscription|netflix/.test(raw)?"subscription":"";
    if(suggested)category.value=suggested;
    const prepare=node("button","hci-intake-button","اعتماد التصنيف المختار وتجهيز المسودة");
    prepare.type="button";
