@@ -1,0 +1,21 @@
+/* HomsCard-only supplier workspace. Keep existing product-link controls and data intact. */
+#supplierManagerAi{display:none!important}
+#supplierDirectoryGroup #opsSupplierRegistryForm,
+#supplierDirectoryGroup #opsSupplierStats,
+#supplierDirectoryGroup #opsSupplierSearch,
+#supplierDirectoryGroup #opsSuppliers{display:none!important}
+#supplierDirectoryGroup{display:block;min-width:0}
+#supplierDirectoryGroup>summary{cursor:pointer;font-weight:700}
+#supplierDirectoryGroup>.ops-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#supplierDirectoryGroup>.ops-form>*{min-width:0;max-width:100%}
+#supplierDirectoryGroup>.ops-form label,
+#supplierDirectoryGroup>.ops-form textarea,
+#supplierDirectoryGroup>.ops-form button,
+#supplierDirectoryGroup>.ops-form p,
+#supplierDirectoryGroup>.ops-form #opsSupplierProductMessage{grid-column:1/-1}
+#supplierDirectoryGroup>.ops-form :is(input,select,textarea){width:100%;min-width:0}
+#supplierApiSettingsGroup{border-color:#59436d}
+#supplierApiSettingsGroup>summary{font-weight:700}
+@media(max-width:600px){
+ #supplierDirectoryGroup>.ops-form{grid-template-columns:minmax(0,1fr)}
+}
