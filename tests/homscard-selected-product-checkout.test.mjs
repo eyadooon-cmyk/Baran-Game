@@ -13,7 +13,7 @@ const controlsUi = await readFile(new URL("../baran-purchase-controls.js", impor
 
 test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
   const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
-  const end = gateway.indexOf("// Retire duplicate legacy create-order endpoints.", start);
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
   assert.ok(start >= 0 && end > start);
   const handler = gateway.slice(start, end);
   for (const token of [
@@ -99,7 +99,7 @@ test("selected game catalog exposes locally approved HomsCard package and quanti
   assert.match(gateway, /supplierUnitCost/);
   assert.match(gateway, /selected_homscard_product: true/);
   assert.match(gateway, /const selectedLocal = product\.catalog_group === "homscard_fixed"/);
-  assert.match(gateway, /catalog_visible !== true/);
+  assert.match(gateway, /catalog_visible!==true/);
   assert.match(gateway, /source_category: publicText\(live\?\.category/);
   assert.ok(gateway.includes('const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "")'));
   assert.match(gateway, /sectionMatches/);
@@ -155,7 +155,7 @@ test("game purchase scope is inferred from local product and live supplier audit
   assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'category'/);
   assert.match(gameIdentityCleanupMigration, /ai\.product_data->>'name'/);
   assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(pubg\|ببجي\|ببجى\)' THEN 'pubg'/);
-  assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(free\\\\s\*fire\|freefire\|فري\\\\s\*فاير\|فريفاير\)' THEN 'freefire'/);
+  assert.ok(gameIdentityCleanupMigration.includes("WHEN v_identity ~* '(free\\\\s*fire|freefire|فري\\\\s*فاير|فريفاير)' THEN 'freefire'"));
   assert.match(gameIdentityCleanupMigration, /WHEN v_identity ~\* '\(jawaker\|جواكر\)' THEN 'jawaker'/);
   assert.doesNotMatch(gameIdentityCleanupMigration, /HOMSCARD_483|HOMSCARD_484|PUBG_%|FREEFIRE_%|JAWAKER_/);
   assert.match(gameIdentityCleanupMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
