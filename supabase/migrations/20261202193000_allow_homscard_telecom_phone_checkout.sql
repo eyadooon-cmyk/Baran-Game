@@ -219,14 +219,14 @@ BEGIN
    ORDER BY ai.updated_at DESC LIMIT 1;
   IF NOT FOUND OR v_audit.updated_at<now()-interval '24 hours'
      OR coalesce((v_audit.product_data->>'available')::boolean,false) IS NOT TRUE
-     OR coalesce(v_audit.page_data->>'text','') !~* CASE WHEN v_product.category='telecom' THEN 'player\s*id|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال' ELSE 'player\s*id' END THEN
+     OR coalesce(v_audit.page_data->>'text','') !~* (CASE WHEN v_product.category='telecom' THEN 'player\s*id|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال' ELSE 'player\s*id' END) THEN
     RAISE EXCEPTION 'فحص المورد قديم أو المنتج غير متاح أو لا يثبت حقل Player ID' USING errcode='55000';
   END IF;
 
   v_product_type:=lower(coalesce(v_audit.product_data->>'product_type',''));
   v_params:=CASE WHEN jsonb_typeof(v_audit.product_data->'params')='array'
     THEN v_audit.product_data->'params' ELSE '[]'::jsonb END;
-  IF jsonb_array_length(v_params)<>1 OR coalesce(v_params->>0,'') !~* CASE WHEN v_product.category='telecom' THEN 'player\s*id|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال' ELSE 'player\s*id' END THEN
+  IF jsonb_array_length(v_params)<>1 OR coalesce(v_params->>0,'') !~* (CASE WHEN v_product.category='telecom' THEN 'player\s*id|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال' ELSE 'player\s*id' END) THEN
     RAISE EXCEPTION 'هذا المنتج لا يطابق حالياً عقد الشحن المدعوم (حقل Player ID واحد فقط)' USING errcode='55000';
   END IF;
 
@@ -255,7 +255,7 @@ BEGIN
 
   v_input:=v_mapping.input_schema;
   IF v_input IS NULL OR jsonb_typeof(v_input)<>'array' OR jsonb_array_length(v_input)<>1
-     OR (coalesce(v_input->0->>'label','')||' '||coalesce(v_input->0->>'name','')) !~* CASE WHEN v_product.category='telecom' THEN 'player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|معرف الهاتف' ELSE 'player\s*id|معرف اللاعب|ايدي اللاعب' END
+     OR (coalesce(v_input->0->>'label','')||' '||coalesce(v_input->0->>'name','')) !~* (CASE WHEN v_product.category='telecom' THEN 'player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|معرف الهاتف' ELSE 'player\s*id|معرف اللاعب|ايدي اللاعب' END)
      OR coalesce((v_input->0->>'required')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'حقل Player ID في ربط المورد غير معتمد أو غير إلزامي' USING errcode='55000';
   END IF;
