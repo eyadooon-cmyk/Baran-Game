@@ -404,7 +404,8 @@ Deno.serve(async (req: Request) => {
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
           && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
-          && linkedProduct && Number(linkedProduct.price_usd) > 0 && Number(linkedProduct.price_syp) > 0;
+          && linkedProduct && linkedProduct.category === category
+          && (category === "telecom" || (Number(linkedProduct.price_usd) > 0 && Number(linkedProduct.price_syp) > 0));
         const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
         const existingInputSchema = Array.isArray(existingMappings[0]?.input_schema) ? existingMappings[0].input_schema : [];
         const inputSchemaReady = existingInputSchema.length === 1 && existingInputSchema[0]?.required === true
@@ -415,8 +416,23 @@ Deno.serve(async (req: Request) => {
           && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
         if (canAutoApprove) {
           const catalogGroup = productType === "quantity" ? "homscard_variable" : "homscard_fixed";
+          let telecomPricePatch: Record<string, number> = {};
+          if (category === "telecom") {
+            const { data: telecomPricing, error: telecomPricingError } = await admin.from("store_settings")
+              .select("market_exchange_rate,fx_buffer_percent").eq("id", "main").maybeSingle();
+            const telecomRate = Number(telecomPricing?.market_exchange_rate);
+            const telecomBuffer = Number(telecomPricing?.fx_buffer_percent);
+            if (telecomPricingError || !telecomPricing || !Number.isFinite(telecomRate) || telecomRate <= 0 ||
+                !Number.isFinite(telecomBuffer) || telecomBuffer < 0)
+              return json({ success: false, error: "تعذر تحميل إعدادات سعر الاتصالات؛ لم نفعّل المنتج." }, 503, origin);
+            const telecomSaleUsd = Number((supplierPrice * 1.01).toFixed(8));
+            const telecomSaleSyp = Number((telecomSaleUsd * telecomRate * (1 + telecomBuffer / 100) / 100).toFixed(2));
+            if (!Number.isFinite(telecomSaleUsd) || telecomSaleUsd <= 0 || !Number.isFinite(telecomSaleSyp) || telecomSaleSyp <= 0)
+              return json({ success: false, error: "تعذر حساب سعر الاتصالات بهامش 1%؛ لم نفعّل المنتج." }, 503, origin);
+            telecomPricePatch = { markup_percent: 1, price_usd: telecomSaleUsd, price_syp: telecomSaleSyp };
+          }
           const { error: activateError } = await admin.from("products").update({
-            is_active: true, catalog_visible: true, catalog_group: catalogGroup
+            ...telecomPricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
           const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
@@ -426,7 +442,8 @@ Deno.serve(async (req: Request) => {
           });
           if (controlError) {
             await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
-              catalog_group: linkedProduct.catalog_group }).eq("id", linkedProduct.id);
+              catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
+              price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
           }
           const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = await admin.rpc(
