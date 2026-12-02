@@ -945,7 +945,7 @@ Deno.serve(async (req: Request) => {
             selected_homscard_product: true,
             catalog_group: pricing.catalogGroup,
             price_usd: Number(pricing.salePriceFloorUsd),
-            price_syp: Number(pricing.salePriceFloorSyp),
+            price_syp: Number((Number(pricing.salePriceFloorUsd) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
           } : {}),
         });
       }
@@ -1019,7 +1019,7 @@ Deno.serve(async (req: Request) => {
           product_type: "package",
           ...(selectedLocal ? { selected_homscard_product: true, catalog_group: "homscard_fixed" } : {}),
           price_usd: selectedLocal ? Number(product.price_usd) : saleUsd,
-          price_syp: selectedLocal && Number(product.price_syp) > 0 ? Number(product.price_syp) : saleSyp,
+          price_syp: saleSyp,
           markup_percent: productMarkup,
           sort_order: Number(product.sort_order) || 0,
           target_label: publicText(params[0], 80),
@@ -1395,8 +1395,15 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
       const purchaseReady=!purchaseError&&purchaseAllowed===true;
+      const {data:selectedPricingSettings,error:selectedPricingError}=await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent").eq("id","main").maybeSingle();
+      const selectedMarketRate=Number(selectedPricingSettings?.market_exchange_rate);
+      const selectedFxBuffer=Number(selectedPricingSettings?.fx_buffer_percent);
+      if(selectedPricingError||!selectedPricingSettings||!Number.isFinite(selectedMarketRate)||selectedMarketRate<=0||
+         !Number.isFinite(selectedFxBuffer)||selectedFxBuffer<0)
+        return json({success:false,error:"إعدادات سعر الصرف غير متاحة؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
       const saleUsd=Number(product.price_usd)*quantity;
-      const saleSyp=Number(product.price_syp)*quantity;
+      const saleSyp=Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
         return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
       if(!isCreate){
