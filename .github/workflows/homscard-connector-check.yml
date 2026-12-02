@@ -1,6 +1,7 @@
 name: HomsCard connector checks
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "supabase/functions/baran-homscard-connector/**"
