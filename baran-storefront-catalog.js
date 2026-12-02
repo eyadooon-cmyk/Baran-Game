@@ -50,7 +50,7 @@
     direct.addEventListener("click",()=>openCategory(parent));grid.append(direct);
    }
    if(children.length){
-    const sub=node("div","baran-dynamic-games-grid");
+    
     games.forEach(child=>{
      const button=node("button","baran-dynamic-game-card","");button.type="button";
      const art=node("span","baran-dynamic-game-art");
@@ -63,9 +63,8 @@
       art.append(image);
      }else{art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));}
      button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
-     button.addEventListener("click",()=>openCategory(child));sub.append(button);
+     button.addEventListener("click",()=>openCategory(child));grid.append(button);
     });
-    grid.append(sub);
    }
   });
  }
@@ -73,7 +72,7 @@
   const section=document.getElementById("automaticGames");
   if(section&&!document.getElementById("baranDynamicCategoryStyles")){
    const style=node("style");style.id="baranDynamicCategoryStyles";
-   style.textContent=".baran-dynamic-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:9px;padding:0 0 13px;overflow:hidden;border:1px solid #76558f;border-radius:18px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 10px 24px #0006}.baran-dynamic-game-card:active{transform:scale(.985)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 13px}.baran-dynamic-game-card>strong{font-size:15px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:12px}.baran-auto-hero{margin-bottom:12px}@media(min-width:700px){.baran-dynamic-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.baran-dynamic-game-art{aspect-ratio:5/4}}";
+   style.textContent="#automaticGames .baran-auto-games-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:9px;padding:0 0 13px;overflow:hidden;border:1px solid #76558f;border-radius:18px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 10px 24px #0006}.baran-dynamic-game-card:active{transform:scale(.985)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 13px}.baran-dynamic-game-card>strong{font-size:15px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:12px}.baran-auto-hero{margin-bottom:12px}@media(min-width:700px){#automaticGames .baran-auto-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}.baran-dynamic-game-art{aspect-ratio:5/4}}";
    document.head.append(style);
   }
   fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.append(node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||"")));});
