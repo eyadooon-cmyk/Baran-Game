@@ -35,6 +35,7 @@ BEGIN
       SELECT a.product_data
         FROM public.baran_homscard_audit_items a
        WHERE a.product_id=sp.supplier_sku
+         AND a.page_status='success'
        ORDER BY a.updated_at DESC
        LIMIT 1
     ) ai ON true
