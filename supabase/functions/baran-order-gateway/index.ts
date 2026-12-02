@@ -825,13 +825,10 @@ Deno.serve(async (req: Request) => {
         // Some supplier package names omit the game name (e.g. the 2420-diamond SKU),
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
-        const selectedFreeFireMembership = ["483", "484"].includes(String(mapping.supplier_sku ?? ""));
-        const sectionMatches = (selectedFreeFireMembership && ["all", "freefire"].includes(catalogSection)) ||
-          (catalogSection === "all"
-            ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
-            : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(sectionIdentity)
-            : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)
-            : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(sectionIdentity) : false);
+        const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
+          : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
+          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : null;
+        const sectionMatches = !!gameScope && (catalogSection === "all" || catalogSection === gameScope);
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
@@ -931,15 +928,20 @@ Deno.serve(async (req: Request) => {
       }
       // Return only the requested storefront section. The legacy "all" response
       // remains available for existing internal callers during the migration.
-      const scopedProducts = catalogSection === "all" || catalogSection === "jawaker"
-        ? result.filter((item: any) => catalogSection === "all" || String(item.product_id) === "865")
-        : [];
+      const gameIdentityMatches = (item: any) => {
+        const identity = String(item.source_category || "") + " " + String(item.name || "");
+        return catalogSection === "all"
+          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(identity)
+          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(identity)
+          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)
+          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(identity) : false;
+      };
+      const scopedProducts = ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? result.filter(gameIdentityMatches) : [];
       const scopedApps = catalogSection === "all" || catalogSection === "apps" ? appProducts : [];
       const scopedWallets = catalogSection === "all" || catalogSection === "wallets" ? walletProducts : [];
-      const scopedFixed = catalogSection === "all" ? fixedProducts
-        : catalogSection === "pubg" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("PUBG_"))
-        : catalogSection === "freefire" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("FREEFIRE_"))
-        : catalogSection === "jawaker" ? fixedProducts.filter((item: any) => String(item.product_code).startsWith("JAWAKER_"))
+      const scopedFixed = ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? fixedProducts.filter((item: any) => catalogSection === "all" || item.game_scope === catalogSection)
         : [];
       return json({
         success: true,
