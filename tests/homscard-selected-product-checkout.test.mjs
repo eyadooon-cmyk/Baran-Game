@@ -230,19 +230,24 @@ test("selected checkout migration retains successful audit evidence without a 24
 });
 
 
+
 test("checkout simulation labels successful Free Fire as diamonds and PUBG as UC without trusting supplier wording", () => {
-  assert.match(telecomUi, /function checkoutGameTerms\\(product\\)/);
-  assert.match(telecomUi, /currency:"جواهر"/);
-  assert.match(telecomUi, /currency:"شدات UC"/);
-  assert.match(telecomUi, /function checkoutResultMessage\\(product,data\\)/);
-  assert.match(telecomUi, /تم شحن "\\+terms\\.currency\\+" "\\+terms\\.name\\+" بنجاح/);
-  assert.match(telecomUi, /تم استلام طلب شحن جواهر Free Fire/);
-  assert.match(telecomUi, /checkoutResultMessage\\(activeProduct,data\\)/);
+  for (const token of [
+    'function checkoutGameTerms(product)',
+    'currency:"جواهر"',
+    'currency:"شدات UC"',
+    'function checkoutResultMessage(product,data)',
+    'تم شحن "+terms.currency+" "+terms.name+" بنجاح',
+    'تم استلام طلب شحن جواهر Free Fire',
+    'checkoutResultMessage(activeProduct,data)'
+  ]) assert.ok(telecomUi.includes(token), "missing checkout simulation behavior: "+token);
 });
 
 test("non-2xx checkout errors parse the cloned Edge Function response so insufficient balance is shown clearly", () => {
-  assert.match(telecomUi, /async function readFunctionErrorPayload\\(error\\)/);
-  assert.match(telecomUi, /response\\.clone\\(\\)\\.json\\(\\)/);
-  assert.match(telecomUi, /رصيد.{0,30}\\(غير كاف\\|لا يكفي\\)/);
-  assert.match(telecomUi, /رصيد محفظتك غير كافٍ لشراء هذه الباقة/);
+  for (const token of [
+    'async function readFunctionErrorPayload(error)',
+    'response.clone().json()',
+    'رصيد محفظتك غير كافٍ لشراء هذه الباقة',
+    'insufficient balance'
+  ]) assert.ok(telecomUi.includes(token), "missing readable checkout error behavior: "+token);
 });
