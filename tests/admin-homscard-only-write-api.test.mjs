@@ -12,7 +12,8 @@ test("generic supplier create/update endpoint is retired", () => {
 });
 
 test("supplier product cost and input schema writes require the active HomsCard supplier", () => {
-  const block = source.slice(source.indexOf('if (body.action === "supplier_product_save")'), source.indexOf('if (body.action === "supplier_api_config_save")'));
+  const start = source.indexOf('if (body.action === "supplier_product_save")');
+  const block = source.slice(start, start + 4500);
   assert.match(block, /from\("suppliers"\)\.select\("id,name,is_active"\)/);
   assert.match(block, /toLowerCase\(\) !== "homscard"/);
   assert.match(block, /approvedSupplier\.is_active !== true/);
