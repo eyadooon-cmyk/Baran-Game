@@ -161,3 +161,14 @@ test("game purchase scope is inferred from local product and live supplier audit
   assert.doesNotMatch(gameIdentityCleanupMigration, /HOMSCARD_483|HOMSCARD_484|PUBG_%|FREEFIRE_%|JAWAKER_/);
   assert.match(gameIdentityCleanupMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
 });
+
+
+test("selected HomsCard checkout blocks code, gift-card, account and domain delivery even when a product is already mapped", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
+  const checkout = gateway.slice(start, end);
+  assert.match(checkout, /HOMSCARD_DELIVERY_PRODUCT_EXCLUDED/);
+  assert.match(checkout, /gift\\s\*cards\?/);
+  assert.match(checkout, /بيع حسابات/);
+  assert.match(checkout, /product\.category\s*===\s*["']gift_card["']/);
+});

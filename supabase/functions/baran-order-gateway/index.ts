@@ -1084,6 +1084,9 @@ Deno.serve(async (req: Request) => {
       const type=String(live?.product_type??"").toLowerCase();
       const cost=Number(live?.price);
       const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+      const deliveryIdentity=[live?.category,live?.name,product.name,product.description].map((v:unknown)=>String(v??"")).join(" ").toLowerCase().normalize("NFKC");
+      const codeOrDeliveryProduct=product.category==="gift_card" || /(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(deliveryIdentity);
+      if(codeOrDeliveryProduct) return json({success:false,code:"HOMSCARD_DELIVERY_PRODUCT_EXCLUDED",error:"هذا المنتج يعتمد على أكواد أو تسليم بطاقة/حساب، وهو مستبعد من الشحن المباشر."},409);
       const min=type==="quantity"?Number(live?.qty_values?.min):1;
       const max=type==="quantity"?Number(live?.qty_values?.max):1;
       if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||live.available!==true||
