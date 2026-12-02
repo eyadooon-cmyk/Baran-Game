@@ -73,7 +73,6 @@ input{width:100%;min-height:45px;padding:11px;border-radius:10px;border:1px soli
  <article class="ai-role"><h3>🧭 المدير اليومي الذكي</h3><p>ملخص حالة المتجر، الأولويات، ما يحتاج تدخلك، وخطوات اليوم.</p><button class="role-run" data-role="daily">إنشاء تقرير المدير</button></article>
  <article class="ai-role"><h3>🎧 مركز الدعم المستقل</h3><p>متابعة التذاكر والردود التلقائية، واستخراج الحالات التي تحتاج تدخلك.</p><button class="role-run" data-role="support">مراجعة الدعم</button></article>
  <article class="ai-role"><h3>🛡️ حارس الأمان الذكي</h3><p>مراجعة التنبيهات وسجل التدقيق ومؤشرات المخاطر دون تغيير الصلاحيات.</p><button class="role-run" data-role="security">فحص الأمان</button></article>
- <article class="ai-role"><h3>🔌 مراقب الموردين والأسعار</h3><p>حالة الموردين وربط المنتجات وبيانات التكلفة وجاهزية API.</p><button class="role-run" data-role="suppliers">تحليل الموردين</button></article>
  <article class="ai-role"><h3>🗂️ مدير مهام المشروع</h3><p>ترتيب المهام المفتوحة والمتعثرة وعرض ما أُنجز وما يلي.</p><button class="role-run" data-role="tasks">مراجعة خطة العمل</button></article>
  <article class="ai-role"><h3>💜 محلل الزبائن والولاء</h3><p>تحليل نشاط الزبائن والطلبات والعودة للشراء، إذا كانت البيانات متوفرة.</p><button class="role-run" data-role="customers">تحليل الزبائن</button></article>
 </div>
@@ -182,12 +181,7 @@ const rolePrompts={
 document.querySelectorAll(".role-run").forEach(b=>b.addEventListener("click",async()=>{
  const role=b.dataset.role;const status=el("roleStatus");
  if(role==="tasks"){status.textContent="جاري تحديث خطة العمل والمراقبة...";try{await refresh();status.textContent="تم تحديث خطة العمل ولقطة المراقبة. راجع القائمة أعلاه.";}catch(e){status.textContent=e.message;}return;}
- if(role==="suppliers"){
-  status.textContent="جاري تحليل الموردين والأسعار من بيانات الخادم...";
-  try{const r=await api("baran-supplier-manager",{mode:"summary"});say("🔌 تقرير مراقب الموردين والأسعار");say(r.reply);status.textContent="اكتمل تحليل الموردين. وقت التقرير: "+new Date(r.generated_at||Date.now()).toLocaleString("ar");}
-  catch(e){status.textContent="تعذر تحليل الموردين: "+e.message;say("تعذر تحليل الموردين: "+e.message,"error");}
-  return;
- }
+
  status.textContent="جاري تشغيل المساعد المختص...";
  await ask(rolePrompts[role]||"اعمل مراجعة شاملة آمنة لمتجر Baran Game.");
  status.textContent="انتهت المراجعة. راجع نتيجة المساعد في المحادثة.";
