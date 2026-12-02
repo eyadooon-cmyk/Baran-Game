@@ -546,20 +546,21 @@ async function quickIntakeProduct(row,button,host){
   if(r.page_reused)resultBox.append(node("small","hci-note","تم استخدام فحص صفحة محفوظ سابقاً؛ لم نكرر طلب المورد."));
   if(r.blockers?.length)resultBox.append(node("p","hci-note","المطلوب فقط: "+r.blockers.join(" · ")));
   if((r.checks||[]).length && r.checks.every(check=>check.key==="mapping"||check.ok) && (r.checks||[]).some(check=>check.key==="mapping"&&!check.ok)){
-   const {data:linkData,error:linkError}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id)}});
-   if(linkError||!linkData?.success||!linkData.result)throw Error(linkData?.error||linkError?.message||"نجح الفحص لكن تعذر تجهيز الربط.");
-   const linked=linkData.result;
-   if(linked.status==="draft_created"){
-    const draft=node("section","hci-draft-created");
-    draft.append(node("strong","","✓ تم إنشاء مسودة وربطها تلقائياً"));
-    draft.append(node("p","hci-note","المنتج المحلي: "+String(linked.local_product?.name||r.product_name)+" · الرمز: "+String(linked.local_product?.product_code||"")+" · تكلفة المورد: "+String(linked.supplier_mapping?.unit_cost||"")+" USD"));
-    draft.append(node("p","hci-note","المسودة غير مفعّلة، سعر البيع 0، وغير ظاهرة للزبائن. يلزم تحديد سعر البيع واعتماد التفعيل يدوياً."));
-    resultBox.append(draft);
-   }else if(linked.status==="already_linked"){
-    resultBox.append(node("p","hci-note","هذا المنتج مرتبط مسبقاً؛ لم ننشئ نسخة مكررة."));
-   }else{
-    resultBox.append(node("p","hci-note",linked.status_label||"الربط السابق يحتاج مراجعة."));
-   }
+   const chooser=node("section","hci-section");
+   chooser.append(node("b","","اختر تصنيف المنتج في BARAN"));
+   chooser.append(node("p","hci-note","أنت تحدد مكان المنتج محلياً؛ لا نعتمد تصنيف المورد تلقائياً عند غموضه."));
+   const category=node("select","hci-manual-category");
+   category.setAttribute("aria-label","التصنيف المحلي للمنتج");
+   const choices=[["","اختر التصنيف"],["game","الألعاب"],["app","التطبيقات"],["ai","الذكاء الاصطناعي"],["vpn","VPN"],["gift_card","بطاقات الهدايا"],["subscription","الاشتراكات"],["wallet","المحافظ الرقمية"],["telecom","الاتصالات"]];
+   choices.forEach(([value,label])=>{const option=node("option","",label);option.value=value;category.append(option);});
+   const raw=String((row.product_data||{}).category||"").toLowerCase();
+   const suggested=/سيرياتيل|mt[nN]|اتصالات|telecom|mobile|رصيد هاتف/.test(raw)?"telecom":/لعبة|ألعاب|game|فري فاير|ببجي|جواكر/.test(raw)?"game":/تطبيق|app|telegram|نجوم/.test(raw)?"app":/محفظة|wallet/.test(raw)?"wallet":/بطاقات|gift|shein|steam|psn/.test(raw)?"gift_card":/اشتراك|subscription|netflix/.test(raw)?"subscription":"";
+   if(suggested)category.value=suggested;
+   const prepare=node("button","hci-intake-button","اعتماد التصنيف المختار وتجهيز المسودة");
+   prepare.type="button";
+   prepare.addEventListener("click",()=>void prepareManualLink(row,category.value,prepare,resultBox,status));
+   chooser.append(category,prepare);
+   resultBox.append(chooser);
   }
   resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء."));
   resultBox.hidden=false;
@@ -568,6 +569,30 @@ async function quickIntakeProduct(row,button,host){
   resultBox.append(node("p","hci-note","تعذر إكمال العملية: "+(error?.message||"خطأ غير معروف")+". لم يتم تفعيل شراء أو شحن."));
   resultBox.hidden=false;if(status)status.textContent="توقفت العملية للمنتج #"+String(row.product_id)+"؛ لا يوجد اعتماد تلقائي.";
  }finally{button.disabled=false;button.textContent="إعادة الفحص والتجهيز بضغطة واحدة";}
+}
+async function prepareManualLink(row,localCategory,button,resultBox,status){
+ const allowed=new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
+ if(!allowed.has(localCategory)){if(status)status.textContent="اختر تصنيفاً محلياً أولاً؛ لم يتم إنشاء أي سجل.";return;}
+ const client=typeof sb!=="undefined"?sb:window.sb;
+ button.disabled=true;button.textContent="جارٍ إنشاء المسودة والربط…";
+ try{
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id),local_category:localCategory}});
+  if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر تجهيز الربط.");
+  const linked=data.result;
+  if(linked.status==="draft_created"){
+   const draft=node("section","hci-draft-created");
+   draft.append(node("strong","","✓ تم إنشاء مسودة وربطها بالمورد"));
+   draft.append(node("p","hci-note","التصنيف الذي اخترته: "+localCategory+" · المنتج المحلي: "+String(linked.local_product?.name||row.product_name)+" · الرمز: "+String(linked.local_product?.product_code||"")+" · تكلفة المورد: "+String(linked.supplier_mapping?.unit_cost||"")+" USD"));
+   draft.append(node("p","hci-note","المسودة غير مفعّلة، سعر البيع 0، وغير ظاهرة للزبائن. يلزم تحديد سعر البيع واعتماد التفعيل يدوياً."));
+   resultBox.append(draft);
+  }else if(linked.status==="already_linked")resultBox.append(node("p","hci-note","هذا المنتج مرتبط مسبقاً؛ لم ننشئ نسخة مكررة."));
+  else resultBox.append(node("p","hci-note",linked.status_label||"الربط السابق يحتاج مراجعة."));
+  resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، لا خصم رصيد، ولا تفعيل تلقائي للشراء."));
+  if(status)status.textContent=linked.status_label||"انتهى تجهيز المسودة.";
+ }catch(error){
+  resultBox.append(node("p","hci-note","تعذر إنشاء المسودة: "+(error?.message||"خطأ غير معروف")+". لم يتم تفعيل شراء أو شحن."));
+  if(status)status.textContent="توقف الربط بأمان للمنتج #"+String(row.product_id)+".";
+ }finally{button.disabled=false;button.textContent="إعادة محاولة تجهيز المسودة";}
 }
 function renderCatalogSnapshot(){
  const box=$("hciCatalogResults");if(!box)return;box.replaceChildren();
