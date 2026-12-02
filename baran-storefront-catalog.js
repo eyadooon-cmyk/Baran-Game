@@ -27,8 +27,8 @@
  function render(){
   const section=document.getElementById("automaticGames");if(!section)return;
   const grid=section.querySelector(".baran-auto-games-grid");if(!grid)return;
-  const heroTitle=section.querySelector(".baran-auto-hero h2");if(heroTitle)heroTitle.textContent="اختر القسم الذي تريد تصفحه";
-  const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="ألعاب وتطبيقات وخدمات رقمية — الأقسام التي تعتمدها الإدارة تظهر هنا تلقائياً.";
+  const heroTitle=section.querySelector(".baran-auto-hero h2");if(heroTitle)heroTitle.textContent="اختر لعبتك";
+  const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="اضغط على اللعبة لعرض باقاتها وأسعارها.";
   const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-category-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
   grid.replaceChildren();
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
@@ -42,15 +42,12 @@
   ];
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id);
-   const card=node("article","baran-dynamic-category-card");
-   const head=node("div","baran-dynamic-category-head");head.append(node("strong","",parent.name),node("small","",String(parent.product_count||0)+" منتج"));
-   card.append(head);
    const games=children.length?children:[parent];
    if(Number(parent.direct_product_count||0)>0&&!children.length){
     const direct=node("button","baran-dynamic-game-card","");direct.type="button";
     const art=node("span","baran-dynamic-game-art");art.append(node("span","baran-dynamic-game-mark","✦"));
     direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
-    direct.addEventListener("click",()=>openCategory(parent));card.append(direct);
+    direct.addEventListener("click",()=>openCategory(parent));grid.append(direct);
    }
    if(children.length){
     const sub=node("div","baran-dynamic-games-grid");
@@ -68,16 +65,15 @@
      button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
      button.addEventListener("click",()=>openCategory(child));sub.append(button);
     });
-    card.append(sub);
+    grid.append(sub);
    }
-   grid.append(card);
   });
  }
  function start(){
   const section=document.getElementById("automaticGames");
   if(section&&!document.getElementById("baranDynamicCategoryStyles")){
    const style=node("style");style.id="baranDynamicCategoryStyles";
-   style.textContent=".baran-dynamic-category-card{display:grid;align-content:start;gap:14px;min-width:0;padding:14px;border:1px solid #73558b;border-radius:19px;background:linear-gradient(145deg,#24172f,#100d17);color:#fff}.baran-dynamic-category-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.baran-dynamic-category-head strong{font-size:17px}.baran-dynamic-category-head small{color:#cbb6dc}.baran-dynamic-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:8px;padding:0 0 11px;overflow:hidden;border:1px solid #76558f;border-radius:16px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 8px 20px #0005}.baran-dynamic-game-card:active{transform:scale(.98)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 11px}.baran-dynamic-game-card>strong{font-size:14px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:11px}.baran-dynamic-category-hero{margin-bottom:14px}@media(min-width:700px){.baran-dynamic-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}";
+   style.textContent=".baran-dynamic-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:9px;padding:0 0 13px;overflow:hidden;border:1px solid #76558f;border-radius:18px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 10px 24px #0006}.baran-dynamic-game-card:active{transform:scale(.985)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 13px}.baran-dynamic-game-card>strong{font-size:15px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:12px}.baran-auto-hero{margin-bottom:12px}@media(min-width:700px){.baran-dynamic-games-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.baran-dynamic-game-art{aspect-ratio:5/4}}";
    document.head.append(style);
   }
   fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.append(node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||"")));});
