@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const ui = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
+const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202100000_allow_telecom_product_category.sql", import.meta.url), "utf8");
 
 test("one product selection automatically classifies, links, prices, and activates eligible HomsCard products", () => {
@@ -34,4 +35,14 @@ test("variable-quantity applications such as Tango and TopTop are auto-classifie
   assert.match(connector, /\["package","quantity"\]/);
   assert.match(connector, /productType === "quantity" \? "homscard_variable" : "homscard_fixed"/);
   assert.match(connector, /player\\s\*id/);
+});
+
+test("Tango and TopTop live app catalog accepts supplier-defined variable quantities", () => {
+  assert.ok(gateway.includes('"tango", "top top", "toptop"'));
+  assert.ok(gateway.includes('productType === "quantity"'));
+  assert.ok(gateway.includes('Number(limits.min)'));
+  assert.ok(gateway.includes('Number(limits.max)'));
+  assert.ok(gateway.includes('product_id:Number(supplierSku),order_uuid:supplierUuid,qty:quantity'));
+  assert.ok(gateway.includes('...(playerId?{player_id:playerId}:{})'));
+  assert.ok(gateway.includes('product.catalog_group!=="homscard_variable"'));
 });
