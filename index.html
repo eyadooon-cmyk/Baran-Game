@@ -8715,7 +8715,7 @@ async function loadBaranServiceCatalog(category,containerId,title,icon){
 .support-conversation-head h3{margin:4px 0;color:#eadcf6;font-size:17px}
 .support-conversation-head button{flex:0 0 auto;padding:8px 11px}
 .support-conversation-kicker{font-size:10px;letter-spacing:1.2px;color:#b99bd1;font-weight:800}
-.support-conversation-messages{display:flex;flex-direction:column;gap:10px;max-height:48vh;min-height:170px;overflow:auto;padding:14px 2px;scroll-behavior:smooth}
+.support-conversation-messages{display:flex;flex-direction:column;gap:12px;height:clamp(280px,48vh,520px);max-height:62vh;min-height:280px;overflow-y:auto;overscroll-behavior:contain;margin:14px 0;padding:14px!important;border:1px solid #493858;border-radius:15px;background:#100c16;scroll-behavior:smooth}
 .support-message{max-width:88%;padding:11px 13px;border-radius:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
 .support-message.customer{align-self:flex-end;background:#3a2c49;border:1px solid #72598a;color:#f4eafa;border-bottom-right-radius:4px}
 .support-message.admin{align-self:flex-start;background:#211a2b;border:1px solid #8b6ba8;color:#f5edf9;border-bottom-left-radius:4px}
@@ -8730,6 +8730,7 @@ async function loadBaranServiceCatalog(category,containerId,title,icon){
 .support-conversation-admin-tools label{white-space:nowrap;color:#cdbbdc;font-size:13px}
 .support-conversation-admin-tools select{margin:0;min-width:0}
 .support-open-chat{margin-top:10px}
+@media(max-width:680px){.support-conversation-messages{height:42vh;min-height:250px;max-height:62vh;padding:11px!important}.support-conversation-compose{display:grid;grid-template-columns:1fr;gap:8px}.support-conversation-compose textarea{min-height:88px!important}.support-conversation-compose button{width:100%;min-height:50px!important}}
 @media(max-width:420px){.support-conversation{padding:11px}.support-conversation-compose{flex-direction:column}.support-conversation-compose button{width:100%}.support-message{max-width:94%}.support-conversation-head h3{font-size:15px}}
 /* Premium unified back navigation — BARAN GAME */
 .section-back-button,

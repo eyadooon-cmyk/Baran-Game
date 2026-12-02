@@ -52,3 +52,10 @@ test("guest support replies and history are expanded and responsive", () => {
 test("changes remain presentation-only and do not alter purchase or finance handlers", () => {
   assert.doesNotMatch(css, /fetch\s*\(|\.from\s*\(|createOrder|wallet|supplier_prepare/i);
 });
+
+test("support conversation history overrides the obsolete 170px inline height", () => {
+  assert.match(html, /\.support-conversation-messages\{[^}]*min-height:280px/);
+  assert.match(html, /\.support-conversation-messages\{[^}]*height:clamp\(280px,48vh,520px\)/);
+  assert.doesNotMatch(html, /\.support-conversation-messages\{[^}]*min-height:170px/);
+  assert.match(html, /@media\(max-width:680px\)\{\.support-conversation-messages\{height:42vh;min-height:250px/);
+});
