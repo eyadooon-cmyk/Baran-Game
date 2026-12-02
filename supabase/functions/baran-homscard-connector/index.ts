@@ -359,8 +359,11 @@ Deno.serve(async (req: Request) => {
         const checkedAt = Date.parse(String(q?.checked_at ?? ""));
         const age = nowMs - checkedAt;
         const checks = Array.isArray(q?.checks) ? q.checks : [];
+        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
+        const pageAge = nowMs - pageCheckedAt;
+        const pageFresh = Number.isFinite(pageCheckedAt) && pageAge >= 0 && pageAge <= 5 * 60 * 1000;
         return q?.identity_fingerprint === fingerprint && Number.isFinite(checkedAt) && age >= 0 && age <= 10 * 60 * 1000
-          && checks.length >= 6 && checks.every((check: any) => check.key === "mapping" || check.ok === true)
+          && pageFresh && checks.length >= 6 && checks.every((check: any) => check.key === "mapping" || check.ok === true)
           && row.page_data?.extraction_status === "extracted" && row.page_data?.availability !== "unavailable";
       });
       if (!verified) return json({ success: false, error: "يجب تشغيل الفحص السريع أولاً، وأن تنجح كل الفحوصات عدا الربط فقط. أعد الفحص ثم حاول." }, 409, origin);
