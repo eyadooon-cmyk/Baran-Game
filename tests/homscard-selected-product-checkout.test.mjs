@@ -122,3 +122,12 @@ test("selected fixed game packages use HOMSCARD SKU identity and keep legacy gam
   assert.ok(gateway.includes('selected_homscard_product: true'));
   assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
 });
+
+test("any selected HomsCard variable game SKU is exposed through the guarded selected-product path", () => {
+  assert.ok(gateway.includes('const selectedLocalVariable = !!pricing?.productCode'));
+  assert.ok(gateway.includes('pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game"'));
+  assert.ok(gateway.includes('const selectedLocalProduct = selectedLocalVariable'));
+  assert.ok(gateway.includes('hasSupplierCost && hasQuantityLimits'));
+  assert.ok(telecomUi.includes('selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable")'));
+  assert.ok(telecomUi.includes('variableGameMatches(p,/(jawaker|جواكر)/i)'));
+});
