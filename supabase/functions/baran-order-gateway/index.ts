@@ -999,7 +999,7 @@ Deno.serve(async (req: Request) => {
         // Some supplier package names omit the game name (e.g. the 2420-diamond SKU),
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
-        const selectedFreeFireMembership = selectedLocal && ["483", "484"].includes(String(m.supplier_sku ?? ""));
+        const selectedFreeFireMembership = selectedLocal && ["483", "484"].includes(String(mapping.supplier_sku ?? ""));
         const sectionMatches = (selectedFreeFireMembership && ["all", "freefire"].includes(catalogSection)) ||
           (catalogSection === "all"
             ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
