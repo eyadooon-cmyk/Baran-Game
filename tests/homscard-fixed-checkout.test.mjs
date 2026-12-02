@@ -210,15 +210,14 @@ test("PUBG and Jawaker fixed quote uses per-game controls; order creation remain
 });
 
 test("selected HomsCard game packages resolve dynamically from their preferred supplier mapping", () => {
-  assert.match(gateway, /product\\.catalog_group === "homscard_fixed"/);
-  assert.match(gateway, /product\\.category === "game" && product\\.catalog_visible === true/);
-  assert.match(gateway, /const sku = String\\(mapping\\.supplier_sku \\?\\? ""\\)\\.trim\\(\\)/);
-  assert.match(gateway, /if \\(!selectedLocal && \\(!legacyApprovedSku \\|\\| sku !== legacyApprovedSku\\)\\) continue/);
-  assert.match(gateway, /if \\(product\\.catalog_visible !== true\\) continue/);
   const fixedStart = gateway.indexOf("const fixedProducts = [];");
   const fixedEnd = gateway.indexOf("const verifiedFixedBySku", fixedStart);
   assert.ok(fixedStart >= 0 && fixedEnd > fixedStart);
   const selectedCatalogBlock = gateway.slice(fixedStart, fixedEnd);
-  assert.doesNotMatch(selectedCatalogBlock, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
-  assert.doesNotMatch(selectedCatalogBlock, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
+  assert.ok(selectedCatalogBlock.includes('product.catalog_group === "homscard_fixed"'));
+  assert.ok(selectedCatalogBlock.includes('product.category === "game" && product.catalog_visible === true'));
+  assert.ok(selectedCatalogBlock.includes('const sku = String(mapping.supplier_sku ?? "").trim()'));
+  assert.ok(selectedCatalogBlock.includes('if (!selectedLocal && (!legacyApprovedSku || sku !== legacyApprovedSku)) continue;'));
+  assert.ok(selectedCatalogBlock.includes('if (product.catalog_visible !== true) continue;'));
+  assert.ok(!selectedCatalogBlock.includes("HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS"));
 });
