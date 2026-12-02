@@ -101,10 +101,12 @@
     const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
     const sourceProducts=isFixedGame
       ?catalog.fixedGameProducts.filter(p=>category==="PUBG Mobile"
-          ?(approvedPubgCodes.has(String(p.product_code||""))||isSelectedHomsCardProduct(p))
+          ?(approvedPubgCodes.has(String(p.product_code||""))||
+            (isSelectedHomsCardProduct(p)&&/(pubg|ببجي)/i.test(String(p.source_category||"")+" "+String(p.name||""))))
           :isApprovedFixedFreeFire(p))
       :isJawakerCatalog
-        ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))||isSelectedHomsCardProduct(p)),
+        ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))||
+            (isSelectedHomsCardProduct(p)&&/(jawaker|جواكر)/i.test(String(p.source_category||"")+" "+String(p.name||"")))),
           ...catalog.products.filter(p=>String(p.product_id||"")==="865")]
         :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
