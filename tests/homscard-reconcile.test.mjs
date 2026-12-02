@@ -159,7 +159,7 @@ test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent o
   assert.match(dispatch, /checkExisting\(\)/);
 });test("supplier response parser receives the complete payload and searches exact UUID", () => {
   assert.match(gateway, /Array\.isArray\(payload\?\.data\)\?payload\.data/);
-  assert.match(gateway, /settle\(checked\.payload\)/);
+  assert.match(gateway, /homscardSettleOrder\(admin,orderId,supplierUuid,quantity,checked\.payload\)/);
   assert.match(gateway, /normalizeHomsCardCreate\(sent\.payload,supplierUuid,quantity\)/);
 });
 
