@@ -30,5 +30,5 @@ test("games landing page restores image-led game cards and keeps category naviga
  assert.match(ui,/baran-dynamic-game-art/);
  assert.match(ui,/baran-dynamic-game-card/);
  assert.match(ui,/openCategory\(child\)/);
- assert.match(ui,/baran-homscard-instant-apps/);
+ assert.match(store,/catalogScopeForCategory/);
 });
