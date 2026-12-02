@@ -1738,27 +1738,19 @@ Deno.serve(async (req: Request) => {
       }
 
       if (body.action === "supplier_save") {
-        const name = typeof body.supplier_name === "string" ? body.supplier_name.trim() : "";
-        const contactName = typeof body.contact_name === "string" ? body.contact_name.trim() : "";
-        const phone = typeof body.contact_phone === "string" ? body.contact_phone.trim() : "";
-        const email = typeof body.contact_email === "string" ? body.contact_email.trim() : "";
-        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
-        if (name.length < 2 || name.length > 120 || contactName.length > 120 || phone.length > 40 ||
-            email.length > 254 || notes.length > 2000 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-          return respond({ error: "تحقق من اسم المورد وبيانات التواصل." }, 400);
-        }
-        const values = { name, contact_name: contactName || null, contact_phone: phone || null,
-          contact_email: email || null, notes, is_active: body.is_active !== false, updated_at: new Date().toISOString() };
-        const result = body.supplier_id
-          ? await admin.from("suppliers").update(values).eq("id",body.supplier_id).select("*").single()
-          : await admin.from("suppliers").insert(values).select("*").single();
-        if (result.error) return respond({ error: "تعذر حفظ المورد." }, 400);
-        await admin.from("admin_audit_log").insert({admin_id:user.id,action:"supplier_save",entity_type:"supplier",
-          entity_id:result.data.id,details:{name}});
-        return respond({ supplier: result.data });
+        return respond({
+          error: "إدارة الموردين العامة متوقفة نهائياً. المورد المعتمد الوحيد هو HomsCard."
+        }, 410);
       }
 
       if (body.action === "supplier_product_save") {
+        const { data: approvedSupplier, error: supplierLookupError } = await admin
+          .from("suppliers").select("id,name,is_active").eq("id", body.supplier_id).maybeSingle();
+        if (supplierLookupError || !approvedSupplier ||
+            String(approvedSupplier.name || "").trim().toLowerCase() !== "homscard" ||
+            approvedSupplier.is_active !== true) {
+          return respond({ error: "يمكن ربط المنتجات بالمورد المعتمد HomsCard فقط." }, 409);
+        }
         if (typeof body.supplier_id !== "string" || typeof body.product_id !== "string" ||
             typeof body.unit_cost !== "number" || !Number.isFinite(body.unit_cost) || body.unit_cost < 0 ||
             !["USD","SYP"].includes(body.currency ?? "") ||

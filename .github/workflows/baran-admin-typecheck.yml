@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/baran-admin/**"
+      - "tests/admin-homscard-only-write-api.test.mjs"
       - "index.html"
       - "finance-pricing.js"
       - "finance-treasury.js"
@@ -32,3 +33,5 @@ jobs:
         run: deno check supabase/functions/baran-admin/index.ts
       - name: Run admin lazy-loading regression tests
         run: node --test tests/admin-lazy-scopes.test.mjs tests/admin-customer-pagination.test.mjs tests/admin-preview-cors.test.mjs
+      - name: Run HomsCard-only supplier write API tests
+        run: node --test tests/admin-homscard-only-write-api.test.mjs
