@@ -51,3 +51,14 @@ test("quick intake requires one Player ID field and rejects code-ready or manual
   assert.match(connector, /تنفيذ يدوي/);
   assert.match(connector, /"input_contract","delivery_method"/);
 });
+
+
+test("prepare_link checks verified HomsCard page text for manual and code delivery before linking", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /d\.description, verified\.page_data\?\.text/);
+  assert.match(link, /كود جاهز/);
+  assert.match(link, /manual\\s\+\(\?:delivery\|fulfillment\)/);
+  assert.match(link, /redeem\(\?:able\)\?\\s\+code/);
+});
