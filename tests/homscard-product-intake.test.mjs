@@ -72,6 +72,7 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   assert.match(link, /identity_fingerprint === fingerprint/);
   assert.match(link, /age <= 10 \* 60 \* 1000/);
   assert.match(link, /checks\.every\(\(check: any\) => check\.key === "mapping" \|\| check\.ok === true\)/);
+  assert.match(link, /pageAge <= 5 \* 60 \* 1000/);
   assert.match(link, /page_data\?\.extraction_status === "extracted"/);
   assert.match(link, /page_data\?\.availability !== "unavailable"/);
 });
