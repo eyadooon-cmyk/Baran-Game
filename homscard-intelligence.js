@@ -577,7 +577,7 @@ async function quickIntakeProduct(row,button,host){
   if(r.page_reused)resultBox.append(node("small","hci-note","تم استخدام فحص صفحة محفوظ سابقاً؛ لم نكرر طلب المورد."));
   if(r.blockers?.length)resultBox.append(node("p","hci-note","المطلوب فقط: "+r.blockers.join(" · ")));
   const checks=Array.isArray(r.checks)?r.checks:[];
-  const requiredCheckKeys=["catalog_freshness","available","supplier_price","classification","product_page","page_availability"];
+  const requiredCheckKeys=["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"];
   const checksReady=requiredCheckKeys.every(key=>checks.some(check=>check.key===key))&&checks.every(check=>check.key==="mapping"||check.ok);
   if(checksReady){
    const statusLine=node("p","hci-note","نجح فحص المورد. جارٍ تحديد القسم وبناء ربط الشحن والتكلفة تلقائياً من بيانات HomsCard…");
