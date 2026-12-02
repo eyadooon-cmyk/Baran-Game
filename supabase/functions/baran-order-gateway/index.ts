@@ -783,13 +783,19 @@ Deno.serve(async (req: Request) => {
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: variableMappings, error: variableMappingsError } = await admin.from("supplier_products")
-        .select("supplier_sku,products(markup_percent,price_usd)")
+        .select("supplier_sku,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
         [String(m.supplier_sku), {
           markup: Number(m.products?.markup_percent ?? markup),
           salePriceFloorUsd: Number(m.products?.price_usd ?? 0),
+          salePriceFloorSyp: Number(m.products?.price_syp ?? 0),
+          productCode: String(m.products?.product_code ?? ""),
+          productCategory: String(m.products?.category ?? ""),
+          productActive: m.products?.is_active === true,
+          catalogVisible: m.products?.catalog_visible === true,
+          catalogGroup: String(m.products?.catalog_group ?? ""),
         }]));
       const latestAudit = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
@@ -910,6 +916,10 @@ Deno.serve(async (req: Request) => {
         const itemMarkup = Number(pricing?.markup ?? markup);
         const salePriceFloorUsd = Number(pricing?.salePriceFloorUsd ?? 0);
         const description = publicText(item?.description || "", 1200);
+        const selectedLocalProduct = pricing?.productCode === "JAWAKER_TOKENS" &&
+          pricing.productActive === true && pricing.catalogVisible === true &&
+          pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
+          Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),
@@ -930,6 +940,13 @@ Deno.serve(async (req: Request) => {
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
+          ...(selectedLocalProduct ? {
+            product_code: pricing.productCode,
+            selected_homscard_product: true,
+            catalog_group: pricing.catalogGroup,
+            price_usd: Number(pricing.salePriceFloorUsd),
+            price_syp: Number(pricing.salePriceFloorSyp),
+          } : {}),
         });
       }
 
@@ -937,13 +954,13 @@ Deno.serve(async (req: Request) => {
       let fixedRows: any[] = [];
       if (catalogSection !== "apps" && catalogSection !== "wallets") {
         let fixedRowsQuery = admin.from("products")
-          .select("id,product_code,name,description,category,price_usd,markup_percent,catalog_group,sort_order")
+          .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,catalog_visible,sort_order")
           .eq("is_active", true).gt("price_usd", 0)
           .or("catalog_group.is.null,catalog_group.eq.homscard_fixed")
           .order("sort_order", { ascending: true }).limit(250);
-        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.like("product_code", "PUBG_%");
-        if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.like("product_code", "FREEFIRE_%");
-        if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.like("product_code", "JAWAKER_%");
+        if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or("product_code.like.PUBG_%,product_code.like.HOMSCARD_%");
+        if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or("product_code.like.FREEFIRE_%,product_code.like.HOMSCARD_%");
+        if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or("product_code.like.JAWAKER_%,product_code.like.HOMSCARD_%");
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
         fixedRows = data ?? [];
@@ -959,8 +976,11 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        const approvedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        const selectedLocal = /^HOMSCARD_\d{1,10}$/.test(code);
+        const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
+        const approvedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code) ?? (selectedLocal ? skuFromLocalCode : null);
         if (!approvedSku) continue;
+        if (selectedLocal && (product.catalog_visible !== true || product.category !== "game")) continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
@@ -969,9 +989,16 @@ Deno.serve(async (req: Request) => {
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
           ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
+        const liveIdentity = String(live?.category ?? "") + " " + String(live?.name ?? "");
+        const sectionMatches = catalogSection === "all"
+          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(liveIdentity)
+          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(liveIdentity)
+          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(liveIdentity)
+          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(liveIdentity) : false;
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
-            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
+            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v)) ||
+            (selectedLocal && !sectionMatches)) continue;
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
@@ -985,9 +1012,11 @@ Deno.serve(async (req: Request) => {
           name: publicText(product.name || code, 120),
           description: publicText(product.description || live.description || "", 1200),
           category: "game",
+          source_category: publicText(live?.category ?? "", 80),
           product_type: "package",
-          price_usd: saleUsd,
-          price_syp: saleSyp,
+          ...(selectedLocal ? { selected_homscard_product: true, catalog_group: "homscard_fixed" } : {}),
+          price_usd: selectedLocal ? Number(product.price_usd) : saleUsd,
+          price_syp: selectedLocal && Number(product.price_syp) > 0 ? Number(product.price_syp) : saleSyp,
           markup_percent: productMarkup,
           sort_order: Number(product.sort_order) || 0,
           target_label: publicText(params[0], 80),
