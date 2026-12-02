@@ -82,7 +82,10 @@ test("one-click linking creates only an inactive hidden zero-sale-price draft an
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
   assert.match(link, /product_code: productCode, category, name: productName/);
-  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: false, catalog_visible: false/);
+  assert.match(link, /category === "telecom" \\? 1 : defaultMarkup/);
+  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /purchase_enabled: false/);
   assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
   assert.match(link, /input_schema: inputSchema/);
   assert.match(link, /qty min:/);
@@ -114,5 +117,8 @@ test("HomsCard known catalog families remain conservative while unclear products
   assert.match(link, /requestedCategory/);
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
-  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: false, catalog_visible: false/);
+  assert.match(link, /category === "telecom" \\? 1 : defaultMarkup/);
+  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /purchase_enabled: false/);
 });
