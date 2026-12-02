@@ -24,15 +24,14 @@ BEGIN
   END IF;
 
   UPDATE public.products p
-  SET price_usd = greatest(
-        coalesce(p.price_usd, 0),
-        CASE WHEN p.category = 'telecom'
-          THEN round(NEW.unit_cost * (1 + p.markup_percent / 100), 8)
-          ELSE round(NEW.unit_cost * (1 + p.markup_percent / 100), 2) END
-      ),
+  SET markup_percent = CASE WHEN p.category = 'telecom' THEN 1 ELSE p.markup_percent END,
+      price_usd = CASE
+        WHEN p.category = 'telecom' THEN round(NEW.unit_cost * 1.01, 8)
+        ELSE greatest(coalesce(p.price_usd, 0), round(NEW.unit_cost * (1 + p.markup_percent / 100), 2))
+      END,
       price_syp = CASE
         WHEN p.category = 'telecom' THEN round(
-          round(NEW.unit_cost * (1 + p.markup_percent / 100), 8)
+          round(NEW.unit_cost * 1.01, 8)
           * ss.market_exchange_rate
           * (1 + ss.fx_buffer_percent / 100) / 100,
           2
