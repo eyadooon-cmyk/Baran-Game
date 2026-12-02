@@ -12,7 +12,7 @@ const controlsUi = await readFile(new URL("../baran-purchase-controls.js", impor
 
 test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
   const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
-  const end = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', start);
+  const end = gateway.indexOf("// Retire duplicate legacy create-order endpoints.", start);
   assert.ok(start >= 0 && end > start);
   const handler = gateway.slice(start, end);
   for (const token of [
@@ -97,7 +97,7 @@ test("selected game catalog exposes locally approved HomsCard package and quanti
   assert.match(gateway, /supplierCurrency === "USD"/);
   assert.match(gateway, /supplierUnitCost/);
   assert.match(gateway, /selected_homscard_product: true/);
-  assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
+  assert.match(gateway, /const selectedLocal = product\.catalog_group === "homscard_fixed"/);
   assert.match(gateway, /catalog_visible !== true/);
   assert.match(gateway, /source_category: publicText\(live\?\.category/);
   assert.ok(gateway.includes('const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "")'));
