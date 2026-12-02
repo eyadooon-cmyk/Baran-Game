@@ -1479,7 +1479,7 @@ Deno.serve(async (req: Request) => {
       return json({success:true,order_id:orderId,...result});
     }
 
-    if (body?.action === "homscard_variable_check_order" || body?.action === "homscard_fixed_check_order") {
+    if (body?.action === "homscard_variable_check_order" || body?.action === "homscard_fixed_check_order" || body?.action === "homscard_selected_check_order") {
       const orderId=typeof body.order_id==="string"?body.order_id.trim():"";
       if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({success:false,error:"معرّف الطلب غير صالح."},400);
       const isFixedCheck=body.action==="homscard_fixed_check_order"||body.action==="homscard_selected_check_order";
