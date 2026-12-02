@@ -474,13 +474,13 @@
         const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
           player_id:player,payment_currency:"SYP",request_id:requestId});
         orderId=data.order_id||null;quoteReady=false;
-        if(data.status==="completed"||data.status==="rejected")clearPending();
+        if(data.status==="completed"||data.status==="rejected"){clearPending();requestId=null;}
         result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"رفض المورد الطلب وتمت معالجة الاسترداد.":"تم تسجيل الطلب وهو قيد التحقق من المورد. رقم الطلب: "+(orderId||"—");
         if(orderId&&data.status!=="completed"&&data.status!=="rejected"){
           const check=el("button","baran-telecom-next","تحقق من حالة الطلب");check.type="button";
           check.addEventListener("click",async()=>{check.disabled=true;result.textContent="جارٍ التحقق من حالة الطلب…";try{
             const status=await invoke({action:"homscard_selected_check_order",order_id:orderId});
-            if(status.status==="completed"||status.status==="rejected")clearPending();
+            if(status.status==="completed"||status.status==="rejected"){clearPending();requestId=null;}
             result.textContent=status.status==="completed"?"تم تنفيذ الطلب بنجاح.":status.status==="rejected"?"تم رفض الطلب ومعالجة الاسترداد.":"الطلب ما زال قيد التحقق؛ لا تعاود الشراء.";
           }catch(error){result.textContent=error.message||"تعذر التحقق حالياً.";}finally{check.disabled=false;}});
           actions.append(check);
