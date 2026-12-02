@@ -314,16 +314,31 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "baran_storefront_categories") {
+      // This endpoint is intentionally public/read-only. Use the publishable client so
+      // the public-read grants and RLS policies apply; service_role is not granted
+      // SELECT on the manager-owned category and placement tables.
+      const publicReader = createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
       const [{ data: categories, error: categoriesError }, { data: placements, error: placementsError }] = await Promise.all([
-        admin.from("storefront_categories").select("id,name,parent_id,sort_order").eq("is_active", true).order("sort_order").order("name"),
-        admin.from("product_storefront_placements").select("category_id,product_id").eq("is_visible", true)
+        publicReader.from("storefront_categories").select("id,name,parent_id,sort_order").eq("is_active", true).order("sort_order").order("name"),
+        publicReader.from("product_storefront_placements").select("category_id,product_id").eq("is_visible", true)
       ]);
-      if (categoriesError || placementsError) return json({ success: false, error: "تعذر تحميل أقسام المتجر حالياً." }, 503);
+      if (categoriesError || placementsError) {
+        console.error("BARAN_STOREFRONT_PUBLIC_READ_FAILED", {
+          categories: categoriesError?.message ?? null,
+          placements: placementsError?.message ?? null,
+        });
+        return json({ success: false, error: "تعذر تحميل أقسام المتجر حالياً." }, 503);
+      }
       const productIds = [...new Set((placements ?? []).map((p: any) => p.product_id).filter(Boolean))];
       const { data: products, error: productsError } = productIds.length
-        ? await admin.from("products").select("id,is_active,catalog_visible").in("id", productIds)
+        ? await publicReader.from("products").select("id,is_active,catalog_visible").in("id", productIds)
         : { data: [], error: null };
-      if (productsError) return json({ success: false, error: "تعذر التحقق من المنتجات المعروضة." }, 503);
+      if (productsError) {
+        console.error("BARAN_STOREFRONT_PUBLIC_PRODUCTS_READ_FAILED", productsError.message);
+        return json({ success: false, error: "تعذر التحقق من المنتجات المعروضة." }, 503);
+      }
       const visibleIds = new Set((products ?? []).filter((p: any) => p.is_active === true && p.catalog_visible === true).map((p: any) => String(p.id)));
       const counts = new Map<string, number>();
       for (const placement of placements ?? []) {
