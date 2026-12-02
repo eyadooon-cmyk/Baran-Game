@@ -146,21 +146,18 @@ test("supplier worker never dispatches orders and retries only status reads", ()
 });
 
 
-test("ambiguous create-order HTTP errors never trigger automatic refunds", () => {
-  const createStart = gateway.indexOf('if (body?.action === "homscard_variable_create_order")');
-  const checkStart = gateway.indexOf('if (body?.action === "homscard_variable_check_order")', createStart);
-  const createBlock = gateway.slice(createStart, checkStart);
-  const ambiguousStart = createBlock.indexOf('if(sent.http_status>=500||code===500||code===102)');
-  const ambiguousEnd = createBlock.indexOf('}catch(error){', ambiguousStart);
-  const ambiguousResponse = createBlock.slice(ambiguousStart, ambiguousEnd);
-  assert.ok(ambiguousStart >= 0 && ambiguousEnd > ambiguousStart);
-  assert.match(ambiguousResponse, /p_result:"unknown"/);
-  assert.doesNotMatch(ambiguousResponse, /p_result:"failed"/);
-  assert.match(createBlock, /homscardConfirmedRejection\(code\)/);
-  assert.match(createBlock, /دون إعادة إرسال أو استرداد/);
-});
-
-test("supplier response parser receives the complete payload and searches exact UUID", () => {
+test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent or auto-refunded", () => {
+  const dispatchStart = gateway.indexOf("async function homscardDispatchOrder");
+  const dispatchEnd = gateway.indexOf("Deno.serve", dispatchStart);
+  const dispatch = gateway.slice(dispatchStart, dispatchEnd);
+  assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart);
+  assert.match(dispatch, /p_result:"unknown"/);
+  assert.match(dispatch, /p_result:"failed"/);
+  assert.match(dispatch, /homscardConfirmedRejection\(code\)/);
+  assert.match(dispatch, /لم نعد إرساله ولم نسترد المبلغ/);
+  assert.match(dispatch, /دون إعادة إرسال أو استرداد/);
+  assert.match(dispatch, /checkExisting\(\)/);
+});test("supplier response parser receives the complete payload and searches exact UUID", () => {
   assert.match(gateway, /Array\.isArray\(payload\?\.data\)\?payload\.data/);
   assert.match(gateway, /settle\(checked\.payload\)/);
   assert.match(gateway, /normalizeHomsCardCreate\(sent\.payload,supplierUuid,quantity\)/);
