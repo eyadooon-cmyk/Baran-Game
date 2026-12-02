@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
+const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
@@ -133,4 +134,13 @@ test("any selected HomsCard variable game SKU is exposed through the guarded sel
   assert.ok(gateway.includes('hasSupplierCost && hasQuantityLimits'));
   assert.ok(telecomUi.includes('selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable")'));
   assert.ok(telecomUi.includes('variableGameMatches(p,/(jawaker|جواكر)/i)'));
+});
+
+test("selected HomsCard game products also obey the independent game purchase switch", () => {
+  assert.match(gameControlMigration, /scope='game'/);
+  assert.match(gameControlMigration, /v_game_scope/);
+  assert.match(gameControlMigration, /HOMSCARD_483/);
+  assert.match(gameControlMigration, /v_identity ~\* '\(jawaker\|جواكر\)'/);
+  assert.match(gameControlMigration, /count\(\*\)=4/);
+  assert.match(gameControlMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
 });
