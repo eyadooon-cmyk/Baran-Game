@@ -426,12 +426,16 @@ Deno.serve(async (req: Request) => {
               catalog_group: linkedProduct.catalog_group }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
           }
+          const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = await admin.rpc(
+            "baran_homscard_selected_purchase_allows", { p_product_sku: productId }
+          );
+          const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
           return json({ success: true, action, result: {
-            status: "selected_ready", status_label: "المنتج مربوط ومجهز للشراء",
+            status: "selected_ready", status_label: purchaseReady ? "المنتج جاهز للشراء بعد الفحص" : "المنتج معتمد؛ أحد مفاتيح الشراء العامة متوقف",
             product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
-            product_approved: true, product_control_enabled: true,
-            safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false },
-            note: "اعتماد المنتج وحده لا يفتح الشراء العام أو تنفيذ المورد؛ تبقى مفاتيح المتجر والمورد مستقلة."
+            product_approved: true, product_control_enabled: true, purchase_ready_by_controls: purchaseReady,
+            safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false },
+            note: "لم نغيّر مفاتيح المتجر أو المورد العامة؛ تم اعتماد SKU المختار فقط، ويعاد التحقق من المورد والتكلفة عند كل طلب."
           } }, 200, origin);
         }
         return json({ success: true, action, result: { status: valid ? "needs_review" : "needs_review",
@@ -517,17 +521,23 @@ Deno.serve(async (req: Request) => {
           return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ ألغينا الربط والمسودة ولم نفتح الشراء." }, 503, origin);
         }
       }
+      const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = canAutoApprove
+        ? await admin.rpc("baran_homscard_selected_purchase_allows", { p_product_sku: productId })
+        : { data: false, error: null };
+      const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
       return json({ success: true, action, result: {
         status: canAutoApprove ? "selected_ready" : "draft_created",
-        status_label: canAutoApprove ? "تم ربط المنتج واعتماده كمنتج محدد للشراء" : "تم إنشاء مسودة محلية وربطها بالمورد",
+        status_label: canAutoApprove
+          ? (purchaseReady ? "تم ربط المنتج وأصبح جاهزاً للشراء" : "تم اعتماد المنتج؛ أحد مفاتيح الشراء العامة متوقف")
+          : "تم إنشاء مسودة محلية وربطها بالمورد",
         product_id: productId, local_product: created, supplier_mapping: link,
-        product_approved: canAutoApprove, product_control_enabled: canAutoApprove,
+        product_approved: canAutoApprove, product_control_enabled: canAutoApprove, purchase_ready_by_controls: purchaseReady,
         pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
           market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
         next_steps: canAutoApprove
-          ? ["مفاتيح المتجر والمورد العامة تبقى مستقلة؛ لا طلب أو خصم قبل فتحها"]
+          ? ["لم نغيّر مفاتيح المتجر أو المورد العامة؛ يعاد فحص توفر المورد والتكلفة عند كل طلب"]
           : ["مراجعة حقول المنتج؛ لا يتم تفعيله تلقائياً إذا لم يكن حقل Player ID واحداً"],
-        safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
+        safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
     }
     if (!apiToken) return json({ error: "HOMSCARD_API_TOKEN is not configured in Supabase secrets" }, 503, origin);
