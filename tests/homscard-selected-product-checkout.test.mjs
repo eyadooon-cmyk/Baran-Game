@@ -179,3 +179,12 @@ test("selected HomsCard checkout rejects code-ready and manual fulfillment audit
   assert.match(gateway, /كود جاهز/);
   assert.match(gateway, /تنفيذ يدوي/);
 });
+
+
+test("selected HomsCard quote returns the exact verified supplier Player ID field label", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
+  const checkout = gateway.slice(start, end);
+  assert.match(checkout, /target_label:String\(params\[0\]\)\.trim\(\)/);
+  assert.match(telecomUi, /quote\.target_label\|\|"Player ID"/);
+});

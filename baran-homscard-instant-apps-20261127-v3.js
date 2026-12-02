@@ -346,6 +346,11 @@
         if(String(data?.quote?.product_code??"")!==String(requestedProduct.product_code)||data.charged!==false||data.order_created!==false)
           throw new Error("تعذر مطابقة المنتج أو أن استجابة الشراء غير آمنة. لم يتم إنشاء طلب أو خصم رصيد.");
         quote=data.quote;activeRequestId=null;
+        const liveTargetLabel=String(quote.target_label||"Player ID").trim();
+        if(liveTargetLabel.length>0&&liveTargetLabel.length<=60){
+          const targetInput=$("baranIaPlayer"),targetLabel=document.querySelector('label[for="baranIaPlayer"]');
+          targetLabel.textContent=liveTargetLabel;targetInput.placeholder="أدخل "+liveTargetLabel;
+        }
         const amount=Number(quote.sale_syp||0);if(!Number.isFinite(amount)||amount<=0)throw new Error("السعر النهائي غير صالح.");
         const purchaseReady=data.can_create_order===true&&data.can_purchase===true;
         $("baranIaQuote").replaceChildren(el("span","","السعر المؤكد للمنتج"),el("strong","",amount.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة"),el("small","",(requestedProduct.product_type==="quantity"?"كمية ":"باقة ثابتة · ")+(quote.quantity||requestedQuantity)+" · Player ID: "+(quote.player_id_masked||"مخفي")));
