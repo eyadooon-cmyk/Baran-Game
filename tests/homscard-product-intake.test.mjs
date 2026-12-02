@@ -102,17 +102,18 @@ test("one-click linking prices and maps a selected product while keeping global 
   assert.match(link, /qty max:/);
   assert.match(link, /supplier_sku: productId/);
   assert.match(link, /HOMSCARD_/);
-  assert.match(link, /already_linked/);
+  assert.match(link, /status: "selected_ready"/);
   assert.match(link, /\.delete\(\)\.eq\("id", created\.id\)/);
   assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
 });
 
-test("catalog one-click action performs intake then creates a draft only when mapping is the sole blocker", () => {
+test("catalog one-click action performs intake then activates only a verified selected SKU", () => {
   assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
   assert.match(intelligence, /action:"quick_intake"/);
   assert.match(intelligence, /action:"prepare_link"/);
   assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
-  assert.match(intelligence, /المسودة غير مفعّلة، سعر البيع 0/);
+  assert.match(intelligence, /تم اعتماد SKU هذا فقط/);
+  assert.match(intelligence, /الشراء الفعلي يبقى متوقفاً حتى فتح مفتاح المتجر ومفتاح المورد العامين/);
 });
 
 test("HomsCard known catalog families remain conservative while unclear products require an explicit local category", () => {
