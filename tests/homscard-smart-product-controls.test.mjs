@@ -22,7 +22,7 @@ test("HomsCard admin can stop one SKU without deleting its mapping or order hist
 
 test("one-click activation never asks for a manual category and keeps unsupported products disabled", () => {
   assert.match(ui, /تفعيل الشراء تلقائياً/);
-  assert.match(ui, /لم يستطع النظام تحديد قسم المتجر بثقة/);
+  assert.match(connector, /لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard/);
   assert.doesNotMatch(ui, /حدد تصنيف BARAN مرة واحدة/);
 });
 
