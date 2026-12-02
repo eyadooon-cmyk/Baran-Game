@@ -32,7 +32,7 @@ BEGIN
       ),
       price_syp = CASE
         WHEN p.category = 'telecom' THEN round(
-          round(NEW.unit_cost * (1 + p.markup_percent / 100), 2)
+          round(NEW.unit_cost * (1 + p.markup_percent / 100), 8)
           * ss.market_exchange_rate
           * (1 + ss.fx_buffer_percent / 100) / 100,
           2
