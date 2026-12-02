@@ -144,3 +144,8 @@ test("selected HomsCard game products also obey the independent game purchase sw
   assert.match(gameControlMigration, /count\(\*\)=4/);
   assert.match(gameControlMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
 });
+
+test("selected Jawaker variable products are rendered once from the dynamic selected-product list", () => {
+  assert.ok(telecomUi.includes('...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))'));
+  assert.ok(!telecomUi.includes('...catalog.products.filter(p=>String(p.product_id||"")==="865")'));
+});

@@ -112,7 +112,6 @@
       :isJawakerCatalog
         ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))||
             (isSelectedHomsCardProduct(p)&&/(jawaker|جواكر)/i.test(String(p.source_category||"")+" "+String(p.name||"")))),
-          ...catalog.products.filter(p=>String(p.product_id||"")==="865"),
           ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
         :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
