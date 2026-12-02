@@ -117,9 +117,8 @@ test("selected product quote uses the live store exchange rate for exact variabl
   assert.match(telecomUi, /toLowerCase\(\)==="quantity"\?6:2/);
 });
 
-test("selected fixed game packages are admitted by local catalog approval, not historical SKU codes", () => {
-  assert.ok(gateway.includes('product.catalog_group === "homscard_fixed"'));
-  assert.ok(gateway.includes('product.catalog_visible === true'));
+test("selected fixed game packages use HOMSCARD SKU identity and keep legacy game controls separate", () => {
+  assert.ok(gateway.includes('const selectedLocal = /^HOMSCARD_\\\\d{1,10}$/.test(code)'));
   assert.ok(gateway.includes('selected_homscard_product: true'));
   assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
 });
