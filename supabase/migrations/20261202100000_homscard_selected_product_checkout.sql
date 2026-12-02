@@ -255,9 +255,11 @@ BEGIN
   IF v_markup IS NULL OR v_markup<0 OR v_rate IS NULL OR v_rate<=0 THEN
     RAISE EXCEPTION 'إعدادات التسعير غير صالحة' USING errcode='22023';
   END IF;
-  v_expected_sale:=round(v_mapping.unit_cost*(1+v_markup/100),2);
-  IF v_product.price_usd+0.000001<v_expected_sale
-     OR v_product.price_syp+0.01<round(v_expected_sale*v_rate,2) THEN
+  v_expected_sale:=CASE WHEN v_product_type='quantity'
+    THEN round(v_mapping.unit_cost*(1+v_markup/100),8)
+    ELSE round(v_mapping.unit_cost*(1+v_markup/100),2) END;
+  IF v_product.price_usd+0.00000001<v_expected_sale
+     OR v_product.price_syp+0.001<round(v_expected_sale*v_rate,2) THEN
     RAISE EXCEPTION 'سعر البيع أقل من تكلفة المورد والهامش واحتياط الصرف؛ أوقفنا الطلب قبل الخصم' USING errcode='55000';
   END IF;
   v_sale_unit:=greatest(v_product.price_usd,v_expected_sale);
