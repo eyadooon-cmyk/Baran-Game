@@ -32,9 +32,9 @@ test("player checker loads before both HomsCard checkout interfaces", () => {
 });
 
 
-test("Jawaker variable tokens stay inside the Jawaker store and retain precise unit pricing", () => {
+test("Jawaker variable tokens stay inside the Jawaker store and retain six-decimal unit pricing", () => {
   assert.match(variable, /normalized==="جواكر"\|\|\/jawaker\|جواكر\/i\.test/);
-  assert.match(variable, /const digits=String\(product\?\.product_type\|\|""\)\.toLowerCase\(\)==="quantity"\?4:2/);
+  assert.match(variable, /const digits=String\(product\?\.product_type\|\|""\)\.toLowerCase\(\)==="quantity"\?6:2/);
   assert.match(variable, /maximumFractionDigits:digits/);
   assert.match(variable, /ل\.س جديدة/);
   assert.match(variable, /baran_homscard_catalog_section_v1_/);
@@ -49,12 +49,14 @@ test("legacy non-approved game catalog is removed from customer storefront", asy
   assert.doesNotMatch(products, /باقة ثابتة من كتالوج حمص كارد|الأسعار من كتالوج حمص كارد/);
 });
 
-test("Jawaker variable orders remain blocked server-side while tokens stay in the read-only live catalog", async () => {
+test("Jawaker legacy variable order remains blocked while selected-SKU checkout is separately guarded", async () => {
   const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
   assert.match(gateway, /source_category: publicText\(rawCategory, 80\)/);
   assert.match(gateway, /category === "جواكر" \? "ألعاب" : publicText\(rawCategory, 80\)/);
   assert.match(gateway, /code: "HOMSCARD_READ_ONLY"/);
   assert.match(gateway, /body\?\.action === "homscard_variable_create_order"/);
   assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set\(\["865"\]\)/);
+  assert.match(gateway, /homscard_selected_create_order/);
+  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
   assert.match(gateway, /charged: false/);
 });
