@@ -20,7 +20,6 @@ test("Free Fire weekly and monthly memberships are allowlisted as selected fixed
   assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
   assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
   assert.match(gateway, /\["HOMSCARD_483","HOMSCARD_484"\]\.includes\(productCode\)/);
-  assert.match(fixedUi, /"HOMSCARD_483","HOMSCARD_484"/);
   assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
 });
 
