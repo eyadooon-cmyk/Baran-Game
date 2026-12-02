@@ -994,11 +994,15 @@ Deno.serve(async (req: Request) => {
         const params = Array.isArray(live?.params)
           ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
         const liveIdentity = String(live?.category ?? "") + " " + String(live?.name ?? "");
+        // Selected local products carry the authoritative storefront game identity.
+        // Some supplier package names omit the game name (e.g. the 2420-diamond SKU),
+        // so validate the section against both identities while retaining the live SKU checks.
+        const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
         const sectionMatches = catalogSection === "all"
-          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(liveIdentity)
-          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(liveIdentity)
-          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(liveIdentity)
-          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(liveIdentity) : false;
+          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(sectionIdentity)
+          : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(sectionIdentity)
+          : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)
+          : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(sectionIdentity) : false;
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
