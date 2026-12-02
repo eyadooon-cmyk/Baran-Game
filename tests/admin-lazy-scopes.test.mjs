@@ -134,7 +134,7 @@ test("storefront requests and renders only the selected HomsCard catalog section
   assert.match(gateway, /item\.game_scope === catalogSection/);
   assert.match(gateway, /!isCustomSection && \(catalogSection === "all" \|\| catalogSection === "apps"\) \? appProducts/);
   assert.match(gateway, /const scopedProducts = isCustomSection\s*\?\s*customProducts/);
-  assert.match(gateway, /const scopedFixed = \["all", "pubg", "freefire", "jawaker"\]/);
+  assert.match(gateway, /const scopedFixed = !isCustomSection && \["all", "pubg", "freefire", "jawaker"\]\.includes\(catalogSection\)/);
   assert.match(storefront, /catalog_section:scope/);
   assert.match(storefront, /catalogScopeForCategory/);
   assert.match(storefront, /catalogPromises=new Map\(\)/);
