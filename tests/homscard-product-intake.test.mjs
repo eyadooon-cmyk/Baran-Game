@@ -102,7 +102,7 @@ test("catalog one-click action performs intake then creates a draft only when ma
   assert.match(intelligence, /المسودة غير مفعّلة، سعر البيع 0/);
 });
 
-test("HomsCard known catalog families map conservatively while accounts, domains, and telecom stay out of automatic draft creation", () => {
+test("HomsCard known catalog families remain conservative while unclear products require an explicit local category", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
@@ -110,5 +110,9 @@ test("HomsCard known catalog families map conservatively while accounts, domains
     assert.ok(link.toLowerCase().includes(token.toLowerCase()), "missing category family token: " + token);
   }
   assert.match(link, /بيع حسابات|دومينات|domains/);
-  assert.match(link, /تصنيف المورد غير واضح بما يكفي/);
+  assert.match(link, /اختر التصنيف المحلي بنفسك قبل تجهيز المسودة/);
+  assert.match(link, /requestedCategory/);
+  assert.match(link, /allowedLocalCategories/);
+  assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
+  assert.match(link, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
 });
