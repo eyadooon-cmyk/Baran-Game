@@ -34,18 +34,39 @@
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
   const parents=gamesRoot?[gamesRoot]:[];
   if(!parents.length){grid.append(node("div","baran-ia-empty","لا توجد أقسام تحتوي على منتجات معتمدة حالياً."));return;}
+  const gameArt=[
+   {test:/pubg|ببجي/i,image:"https://shfliapiproject.s3.eu-central-1.amazonaws.com/prod/clients_files/images/v2/2025/12/21/09_46_23_1766310383039.webp",mark:"PUBG"},
+   {test:/free\\s*fire|freefire|فري\\s*فاير|فريفاير/i,image:"https://staticg.sportskeeda.com/editor/2022/02/fcc09-16441468734743-1920.jpg",mark:"FREE FIRE"},
+   {test:/جواكر|jawaker/i,image:"https://jawaker.com/favicon.ico",mark:"جواكر"},
+   {test:/بلياردو|billiard|pool/i,image:"",mark:"🎱"}
+  ];
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id);
    const card=node("article","baran-dynamic-category-card");
    const head=node("div","baran-dynamic-category-head");head.append(node("strong","",parent.name),node("small","",String(parent.product_count||0)+" منتج"));
    card.append(head);
-   if(Number(parent.direct_product_count||0)>0){
-    const direct=node("button","baran-dynamic-category-link","كل منتجات "+parent.name);direct.type="button";direct.addEventListener("click",()=>openCategory(parent));card.append(direct);
+   const games=children.length?children:[parent];
+   if(Number(parent.direct_product_count||0)>0&&!children.length){
+    const direct=node("button","baran-dynamic-game-card","");direct.type="button";
+    const art=node("span","baran-dynamic-game-art");art.append(node("span","baran-dynamic-game-mark","✦"));
+    direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
+    direct.addEventListener("click",()=>openCategory(parent));card.append(direct);
    }
    if(children.length){
-    const sub=node("div","baran-dynamic-subcategories");
-    children.forEach(child=>{
-     const button=node("button","baran-dynamic-category-link",child.name+" · "+Number(child.product_count||0));button.type="button";button.addEventListener("click",()=>openCategory(child));sub.append(button);
+    const sub=node("div","baran-dynamic-games-grid");
+    games.forEach(child=>{
+     const button=node("button","baran-dynamic-game-card","");button.type="button";
+     const art=node("span","baran-dynamic-game-art");
+     const identity=String(child.name||"");
+     const artwork=gameArt.find(item=>item.test.test(identity));
+     const imageUrl=artwork?.image||String(child.image_url||child.image||"");
+     if(imageUrl){
+      const image=node("img","");image.src=imageUrl;image.alt=identity;image.loading="lazy";image.decoding="async";
+      image.onerror=()=>{image.remove();art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));};
+      art.append(image);
+     }else{art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));}
+     button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
+     button.addEventListener("click",()=>openCategory(child));sub.append(button);
     });
     card.append(sub);
    }
@@ -56,7 +77,7 @@
   const section=document.getElementById("automaticGames");
   if(section&&!document.getElementById("baranDynamicCategoryStyles")){
    const style=node("style");style.id="baranDynamicCategoryStyles";
-   style.textContent=".baran-dynamic-category-card{display:grid;align-content:start;gap:12px;min-width:0;padding:16px;border:1px solid #73558b;border-radius:17px;background:linear-gradient(145deg,#24172f,#100d17);color:#fff}.baran-dynamic-category-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.baran-dynamic-category-head strong{font-size:17px}.baran-dynamic-category-head small{color:#cbb6dc}.baran-dynamic-subcategories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.baran-dynamic-category-link{min-width:0;padding:10px;border:1px solid #654b78;border-radius:11px;background:#30213c;color:#fff;text-align:center;font:inherit;font-size:12px;font-weight:700}.baran-dynamic-category-link:active{transform:scale(.98)}.baran-dynamic-category-hero{margin-bottom:14px}";
+   style.textContent=".baran-dynamic-category-card{display:grid;align-content:start;gap:14px;min-width:0;padding:14px;border:1px solid #73558b;border-radius:19px;background:linear-gradient(145deg,#24172f,#100d17);color:#fff}.baran-dynamic-category-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.baran-dynamic-category-head strong{font-size:17px}.baran-dynamic-category-head small{color:#cbb6dc}.baran-dynamic-games-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:8px;padding:0 0 11px;overflow:hidden;border:1px solid #76558f;border-radius:16px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 8px 20px #0005}.baran-dynamic-game-card:active{transform:scale(.98)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:clamp(112px,28vw,170px);overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 11px}.baran-dynamic-game-card>strong{font-size:14px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:11px}.baran-dynamic-category-hero{margin-bottom:14px}@media(min-width:700px){.baran-dynamic-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}";
    document.head.append(style);
   }
   fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.append(node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||"")));});
