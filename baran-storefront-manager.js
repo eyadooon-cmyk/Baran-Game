@@ -46,7 +46,8 @@
    state.products.forEach(p=>{
     const card=node("article","baran-storefront-product");
     const info=node("div","");info.append(node("strong","",p.name||p.product_code),node("small","", "SKU "+(p.supplier_sku||"—")+" · "+p.product_code));
-    info.append(node("small","", "تصنيف المورد/المنتج الداخلي محفوظ كما هو: "+(p.source_category||"غير محدد")));
+    info.append(node("small","", "تصنيف المورد الأصلي: "+(p.supplier_category||"غير محدد")));
+    info.append(node("small","", "التصنيف الداخلي: "+(p.local_category||"غير محدد")+" · طريقة الربط: "+(p.catalog_group||"—")));
     const select=document.createElement("select");fillCategorySelect(select,p.category_id||"");
     const save=node("button","baran-storefront-save","حفظ مكان العرض");save.type="button";
     const status=node("small","baran-storefront-muted",p.category_id?"مكان العرض: "+categoryLabel(p.category_id):"غير مضاف إلى واجهة المتجر");
