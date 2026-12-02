@@ -8,7 +8,7 @@ ALTER TABLE public.wallets
   ALTER COLUMN balance_usd TYPE numeric(20,8) USING balance_usd::numeric(20,8);
 ALTER TABLE public.wallet_transactions
   ALTER COLUMN amount TYPE numeric(20,8) USING amount::numeric(20,8);
-ALTER TABLE public.baran_payment_intents
+ALTER TABLE private.baran_payment_intents
   ALTER COLUMN amount TYPE numeric(20,8) USING amount::numeric(20,8);
 ALTER TABLE public.admin_finance_entries
   ALTER COLUMN unit_sale_price TYPE numeric(20,8) USING unit_sale_price::numeric(20,8),
