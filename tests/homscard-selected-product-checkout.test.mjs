@@ -91,7 +91,10 @@ test("admin purchase controls display dynamically created product SKU switches",
 });
 
 test("selected game catalog exposes locally approved HomsCard package and quantity products", () => {
-  assert.match(gateway, /selectedLocalProduct = pricing\?\.productCode === "JAWAKER_TOKENS"/);
+  assert.match(gateway, /selectedLocalVariable = !!pricing\?\.productCode/);
+  assert.match(gateway, /selectedLocalProduct = selectedLocalVariable/);
+  assert.match(gateway, /supplierCurrency === "USD"/);
+  assert.match(gateway, /supplierUnitCost/);
   assert.match(gateway, /selected_homscard_product: true/);
   assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
   assert.match(gateway, /catalog_visible !== true/);
