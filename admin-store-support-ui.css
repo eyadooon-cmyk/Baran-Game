@@ -114,3 +114,30 @@
 #customerNotificationsModal .notification-list{display:grid;gap:11px!important}
 #customerNotificationsModal .notification-item{padding:14px!important;border-radius:15px!important;line-height:1.75}
 #customerNotificationsModal .notification-item :is(p,small){overflow-wrap:anywhere;line-height:1.75}
+
+
+/* Unified communication center: make notifications, support and assistant panes first-class workspace sections. */
+#baranCommunicationCenter{width:100%;max-width:none;min-width:0;padding:clamp(14px,2.4vw,24px)!important;border:1px solid #59436d!important;border-radius:20px!important;background:linear-gradient(150deg,#1d1526,#100c16)!important}
+#baranCommunicationCenter .bcc-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+#baranCommunicationCenter .bcc-head>div{min-width:0;flex:1 1 260px}
+#baranCommunicationCenter .bcc-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;padding:8px!important;margin:16px 0!important}
+#baranCommunicationCenter .bcc-tab{min-width:0!important;min-height:56px!important;padding:10px 8px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.55!important}
+#baranCommunicationCenter .bcc-pane{min-width:0;max-width:100%;width:100%}
+#baranCommunicationCenter .bcc-notification-content,
+#baranCommunicationCenter .bcc-pane>.support-view,
+#baranCommunicationCenter .bcc-pane>#supportTicketsView{min-width:0;width:100%;max-width:100%}
+#baranCommunicationCenter .bcc-notification-content .notification-box,
+#baranCommunicationCenter .bcc-notification-content .notification-item{padding:14px!important;border-radius:14px!important;line-height:1.8!important}
+#baranCommunicationCenter .bcc-report{padding:16px!important;border-radius:16px!important}
+#baranCommunicationCenter .bcc-report button{min-height:48px!important}
+@media(max-width:520px){
+ #baranCommunicationCenter{padding:12px!important;border-radius:15px!important}
+ #baranCommunicationCenter .bcc-tabs{grid-template-columns:1fr!important;gap:7px!important;padding:7px!important}
+ #baranCommunicationCenter .bcc-tab{min-height:48px!important;text-align:right!important}
+ #baranCommunicationCenter .bcc-shield{white-space:normal;line-height:1.5}
+}
+
+/* Direct-message composer: reserve real space for both the text area and send action. */
+#baranChatApp .bcp-compose textarea{width:auto!important;flex:1 1 auto!important;min-width:0!important}
+#baranChatApp .bcp-thread{overscroll-behavior:contain}
+#baranChatApp .bcp-compose{flex:0 0 auto;min-width:0}
