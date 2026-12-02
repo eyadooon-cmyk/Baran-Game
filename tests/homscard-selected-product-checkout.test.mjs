@@ -11,6 +11,7 @@ const telecomPricing = await readFile(new URL("../supabase/migrations/2026120206
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+const auditRefreshMigration = await readFile(new URL("../supabase/migrations/20261203001000_homscard_selected_checkout_audit_nonexpiring.sql", import.meta.url), "utf8");
 
 test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
   const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
@@ -214,4 +215,16 @@ test("selected HomsCard quote and order do not expire a matching successful page
   assert.match(checkout, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
   assert.match(checkout, /page_status/);
   assert.doesNotMatch(checkout, /updated_at\)\.getTime\(\)>24\*60\*60\*1000/);
+});
+
+
+test("dynamic Free Fire categories apply the legacy smallest-to-largest package ordering", () => {
+  assert.match(telecomUi, /category==="Free Fire"\|\|\(isCustomCategory&&\/free\\s\*fire\|freefire\|فري\\s\*فاير\|فريفاير\/i\.test\(String\(catalog\.categoryName\|\|""\)\)\)\)visibleProducts=sortFreeFireProducts\(visibleProducts\)/);
+  assert.match(telecomUi, /if\(ga===0\)return amount\(a\)-amount\(b\)/);
+});
+
+test("selected checkout migration retains successful audit evidence without a 24-hour expiry", () => {
+  assert.match(auditRefreshMigration, /CREATE OR REPLACE FUNCTION public\.baran_create_homscard_selected_order/);
+  assert.match(auditRefreshMigration, /IF NOT FOUND OR coalesce\(\(v_audit\.product_data->>'available'\)::boolean,false\) IS NOT TRUE/);
+  assert.doesNotMatch(auditRefreshMigration, /updated_at<now\(\)-interval '24 hours'/);
 });
