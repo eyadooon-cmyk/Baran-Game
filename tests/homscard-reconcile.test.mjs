@@ -125,7 +125,7 @@ test("direct checkout and manual polling share strict UUID/status validation", (
 test("delivery is persisted before success settlement in both direct and manual paths", () => {
   const direct = gateway.indexOf('const {error:deliveryError}=await admin.from("order_fulfillment")', gateway.indexOf("const settle=async"));
   const directFinalize = gateway.indexOf('p_result:"succeeded"', direct);
-  const manual = gateway.indexOf('const {error:deliveryError}=await admin.from("order_fulfillment")', gateway.indexOf('if (body?.action === "homscard_variable_check_order")'));
+  const manual = gateway.indexOf('const {error:deliveryError}=await admin.from("order_fulfillment")', gateway.indexOf('if (body?.action === "homscard_selected_check_order")'));
   const manualFinalize = gateway.indexOf('p_result:"succeeded"', manual);
   assert.ok(direct >= 0 && directFinalize > direct);
   assert.ok(manual >= 0 && manualFinalize > manual);
