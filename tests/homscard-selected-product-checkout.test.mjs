@@ -96,7 +96,7 @@ test("selected game catalog exposes locally approved HomsCard package and quanti
   assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
   assert.match(gateway, /catalog_visible !== true/);
   assert.match(gateway, /source_category: publicText\(live\?\.category/);
-  assert.ok(gateway.includes('const sectionIdentity = liveIdentity + String(product.product_code ?? "")'));
+  assert.ok(gateway.includes('const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "")'));
   assert.match(gateway, /sectionMatches/);
   assert.match(gateway, /FREEFIRE_ROBOT_2420/);
 });
