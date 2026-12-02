@@ -79,6 +79,17 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   assert.match(link, /page_data\?\.availability !== "unavailable"/);
 });
 
+test("existing HomsCard links rebuild missing input_schema from the current supplier Player ID contract", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /Build the checkout schema from the supplier's current API contract/);
+  assert.match(link, /const inputSchema = params\.map/);
+  assert.match(link, /inputSchemaReady = inputSchema\.length === 1/);
+  assert.match(link, /unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema/);
+  assert.doesNotMatch(link, /existingInputSchema/);
+});
+
 test("selected package/quantity with one verified Player ID is activated and gets an audited SKU-only control", () => {
   assert.match(connector, /const canAutoApprove = \["package","quantity"\]/);
   assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
