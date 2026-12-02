@@ -35,7 +35,7 @@ test("purchase state status RPC is service-role-only and defaults missing SKU co
 
 test("code, voucher, gift-card, account and domain products are excluded from direct top-up activation", () => {
   assert.match(connector, /يعتمد على أكواد أو تسليم حساب\/بطاقة، وهو مستبعد من BARAN GAME/);
-  assert.match(connector, /gift\\\\s\*card/);
+  assert.match(connector, /gift\\s\*card/);
   assert.match(connector, /بيع حسابات/);
   assert.match(connector, /رايزر|razer gold|\bsteam\b|\bpsn\b/i);
 });
