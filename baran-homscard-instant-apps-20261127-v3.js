@@ -479,7 +479,7 @@
           }catch(error){result.textContent=error.message||"تعذر التحقق حالياً.";}finally{check.disabled=false;}});
           actions.append(check);
         }
-      }catch(error){result.textContent=(error.message||"تعذر حسم نتيجة الطلب.")+" إذا ظهر الطلب قيد التحقق فلا تعاود إرساله؛ تحقق من حالته أولاً.";}
+      }catch(error){result.textContent=(error.message||"تعذر حسم نتيجة الطلب.")+" إذا بقي الطلب قيد التحقق لا تعاود الشراء؛ تحقق من حالته أولاً.";}
       finally{quote.disabled=!supported;}
     });
     actions.append(back,quote,buy);purchase.append(actions);modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
