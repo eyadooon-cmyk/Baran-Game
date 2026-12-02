@@ -38,7 +38,7 @@ function decodeHtml(value: string): string {
     .replace(/&#x([\da-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 function htmlAttr(tag: string, name: string): string {
-  const match = tag.match(new RegExp("\\b" + name + "\s*=\s*(['\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("\b" + name + "\s*=\s*(['\"])(.*?)\\1", "i"));
   return decodeHtml(match?.[2] ?? "");
 }
 function extractProductPage(html: string) {
@@ -260,7 +260,7 @@ Deno.serve(async (req: Request) => {
 
       const d = cached.product_data ?? {};
       const exclusionText = [d.category, d.name, cached.product_name, d.description].map((value: unknown) => String(value ?? "")).join(" ").toLowerCase().normalize("NFKC");
-      if (/(بيع حسابات|حسابات ألعاب|domains|دومينات|اكواد|أكواد|كود|voucher|gift\\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\\bpsn\\b|\\bitunes\\b|ايتونز|\\bsteam\\b|\\bxbox\\b|nintendo|razer gold)/i.test(exclusionText)) {
+      if (/(بيع حسابات|حسابات ألعاب|domains|دومينات|اكواد|أكواد|كود|voucher|gift\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(exclusionText)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
       }
       const identity = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
@@ -413,7 +413,7 @@ Deno.serve(async (req: Request) => {
       const rawCategory = [d.category, d.name, d.description].map((value: unknown) => String(value ?? ""))
         .join(" ").trim().toLowerCase().normalize("NFKC");
       // BARAN sells direct top-ups only: exclude code/voucher/card/account/domain delivery.
-      if (/(بيع حسابات|حسابات ألعاب|دومينات|domains|اكواد|أكواد|كود|voucher|gift\\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\\bpsn\\b|\\bitunes\\b|ايتونز|\\bsteam\\b|\\bxbox\\b|nintendo|razer gold)/i.test(rawCategory)) {
+      if (/(بيع حسابات|حسابات ألعاب|دومينات|domains|اكواد|أكواد|كود|voucher|gift\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(rawCategory)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
       }
       const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
