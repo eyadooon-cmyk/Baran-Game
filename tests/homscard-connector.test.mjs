@@ -252,7 +252,8 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
   assert.match(orderGateway, /app_products: scopedApps/);
   assert.match(orderGateway, /scope: catalogSection/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
-  assert.match(orderGateway, /Keep the historical Jawaker token path, but admit any locally selected/);
+  assert.match(orderGateway, /Only locally selected variable game products enter the game storefront/);
+  assert.match(orderGateway, /selectedVariableSkus/);
   assert.match(orderGateway, /wallet_products: scopedWallets/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
@@ -460,7 +461,7 @@ test("Live HomsCard catalog includes fixed game packages and flags unapproved pr
   assert.match(orderGateway, /price_verified_live: true/);
   assert.match(orderGateway, /included_fixed_package_count/);
   assert.match(orderGateway, /can_purchase: false/);
-  assert.match(orderGateway, /code: "HOMSCARD_READ_ONLY"/);
+  assert.match(orderGateway, /LEGACY_CHECKOUT_RETIRED/);
   assert.match(instantAppsUi, /نوع المنتج: باقة ثابتة كما وردت من API/);
   assert.match(instantAppsUi, /سعر البيع قيد المراجعة/);
 });
