@@ -148,7 +148,6 @@ async function getHomscardAvailableCatalog() {
 
 const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false;
 const HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set(["865"]);
-const HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set(["95", "96", "92", "93", "94", "483", "484"]);
 const HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE = new Map([
   ["FREEFIRE_ROBOT_110", "95"], ["FREEFIRE_ROBOT_210", "96"],
   ["FREEFIRE_ROBOT_583", "92"], ["FREEFIRE_ROBOT_1188", "93"],
@@ -960,11 +959,11 @@ Deno.serve(async (req: Request) => {
           .eq("is_active", true).gt("price_usd", 0)
           .order("sort_order", { ascending: true }).limit(250);
         if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
         else if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
         else if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
+          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
         else fixedRowsQuery = fixedRowsQuery.or("catalog_group.is.null,catalog_group.eq.homscard_fixed");
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
@@ -981,15 +980,18 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        const selectedLocal = /^HOMSCARD_\d{1,10}$/.test(code);
-        const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
-        const approvedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code) ?? (selectedLocal ? skuFromLocalCode : null);
-        if (!approvedSku) continue;
-        if (selectedLocal && (product.catalog_visible !== true || product.category !== "game")) continue;
+        // Any locally selected, visible HomsCard game package is admitted dynamically.
+        // Historical product codes retain their exact SKU map only for legacy rows
+        // that have not been migrated into the selected-product catalog contract.
+        const selectedLocal = product.catalog_group === "homscard_fixed" &&
+          product.category === "game" && product.catalog_visible === true;
+        const legacyApprovedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        if (product.catalog_visible !== true) continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
-        if (sku !== approvedSku) continue;
+        if (!/^\d{1,10}$/.test(sku)) continue;
+        if (!selectedLocal && (!legacyApprovedSku || sku !== legacyApprovedSku)) continue;
         const live = liveById.get(sku);
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
@@ -1033,46 +1035,6 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(params[0], 80),
           requires_target: true,
           image: typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
-          available: true,
-          price_verified_live: true,
-        });
-      }
-
-      // Free Fire fixed packages are sourced exclusively from the current live API response.
-      // No manually created Free Fire product rows are needed for storefront discovery.
-      for (const live of liveResponse.payload.data ?? []) {
-        const sku = String(live?.id ?? "").trim();
-        const liveName = String(live?.name ?? "").trim();
-        const categoryText = String(live?.category ?? "").trim();
-        if (!HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS.has(sku) ||
-            (!/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(categoryText + " " + liveName) && !["483", "484"].includes(sku)) ||
-            live?.available !== true || String(live?.product_type ?? "").toLowerCase() !== "package") continue;
-        const liveCost = Number(live?.price);
-        const params = Array.isArray(live?.params)
-          ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
-        if (!Number.isFinite(liveCost) || liveCost <= 0 ||
-            !params.some((v: string) => /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(v))) continue;
-        const productMarkup = Number(marginBySku.get(sku)?.markup ?? markup);
-        if (!Number.isFinite(productMarkup) || productMarkup < 0) continue;
-        const saleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
-        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
-        const image = typeof live.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null;
-        const jewelAmount = Number((liveName.match(/[0-9][0-9,]*/)?.[0] ?? "").replace(/,/g, "")) || 0;
-        fixedProducts.push({
-          product_id: "homscard-live-" + sku,
-          supplier_sku: sku,
-          product_code: "FREEFIRE_LIVE_" + sku,
-          name: publicText(liveName || ("Free Fire " + sku), 120),
-          description: publicText(live.description || "", 1200),
-          category: "game",
-          product_type: "package",
-          price_usd: saleUsd,
-          price_syp: saleSyp,
-          markup_percent: productMarkup,
-          sort_order: jewelAmount || (100000 + Number(sku)),
-          target_label: publicText(params[0], 80),
-          requires_target: true,
-          image,
           available: true,
           price_verified_live: true,
         });
