@@ -27,9 +27,13 @@ test("only Jawaker reads its one required page-audit row; no full 1000-row audit
 
 test("section requests skip unrelated fixed products, wallet mappings, and product processing", () => {
   assert.match(catalog, /catalogSection !== "apps" && catalogSection !== "wallets"/);
-  assert.match(catalog, /catalogSection === "pubg"\) fixedRowsQuery = fixedRowsQuery\.like\("product_code", "PUBG_%"/);
-  assert.match(catalog, /catalogSection === "freefire"\) fixedRowsQuery = fixedRowsQuery\.like\("product_code", "FREEFIRE_%"/);
-  assert.match(catalog, /catalogSection === "jawaker"\) fixedRowsQuery = fixedRowsQuery\.like\("product_code", "JAWAKER_%"/);
+  assert.match(catalog, /catalogSection === "pubg"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
+  assert.match(catalog, /catalogSection === "freefire"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
+  assert.match(catalog, /catalogSection === "jawaker"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
+  assert.match(catalog, /product_code\.like\.PUBG_%/);
+  assert.match(catalog, /product_code\.like\.FREEFIRE_%/);
+  assert.match(catalog, /product_code\.like\.JAWAKER_%/);
+  assert.match(catalog, /product_code\.like\.HOMSCARD_%/);
   assert.match(catalog, /catalogSection === "all" \|\| catalogSection === "wallets"/);
   assert.match(catalog, /catalogSection === "apps" \? !isAppCategory : isAppCategory/);
   assert.match(catalog, /catalogSection !== "all" && catalogSection !== "jawaker" && catalogSection !== "apps"/);
