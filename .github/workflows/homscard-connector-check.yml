@@ -38,7 +38,7 @@ on:
       - "index.html"
       - ".github/workflows/homscard-connector-check.yml"
   push:
-    branches: [main, fix/homscard-client-requires-full-intake-contract]
+    branches: [main, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input]
     paths:
       - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
