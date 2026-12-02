@@ -77,12 +77,22 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   assert.match(link, /page_data\?\.availability !== "unavailable"/);
 });
 
-test("one-click linking creates only an inactive hidden zero-sale-price draft and USD supplier mapping", () => {
+test("selected package/quantity with one verified Player ID is activated and gets an audited SKU-only control", () => {
+  assert.match(connector, /const canAutoApprove = \["package","quantity"\]/);
+  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
+  assert.match(connector, /p_actor_id: authData\.user\.id/);
+  assert.match(connector, /status: canAutoApprove \? "selected_ready" : "draft_created"/);
+  assert.match(connector, /store and supplier master switches remain independent/);
+  assert.match(connector, /product_approved: canAutoApprove/);
+});
+
+test("one-click linking prices and maps a selected product while keeping global checkout switches independent", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
   assert.match(link, /product_code: productCode, category, name: productName/);
-  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
@@ -117,7 +127,7 @@ test("HomsCard known catalog families remain conservative while unclear products
   assert.match(link, /requestedCategory/);
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
-  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: false, catalog_visible: false/);
+  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
