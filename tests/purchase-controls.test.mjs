@@ -11,12 +11,13 @@ const launchMigration = await readFile(new URL("../supabase/migrations/202612010
 const launchFunction = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
 const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 
-test("only the five approved Free Fire package SKUs can pass the fixed-order allowlist", () => {
-  assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94"\]\)/);
-  assert.doesNotMatch(gateway, /new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
+test("only the seven approved Free Fire fixed SKUs can pass the fixed-order allowlist", () => {
+  assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
+  assert.match(gateway, /new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
   for (const [code, sku] of [["FREEFIRE_ROBOT_110","95"],["FREEFIRE_ROBOT_210","96"],["FREEFIRE_ROBOT_583","92"],["FREEFIRE_ROBOT_1188","93"],["FREEFIRE_ROBOT_2420","94"]]) {
     assert.match(gateway, new RegExp('"' + code + '"\\s*,\\s*"' + sku + '"'));
   }
+  for (const [code, sku] of [["HOMSCARD_483","483"],["HOMSCARD_484","484"]]) assert.match(gateway, new RegExp('"' + code + '"\\s*,\\s*"' + sku + '"'));
   assert.match(gateway, /baran_purchase_control_allows/);
   assert.match(gateway, /PURCHASE_CONTROL_BLOCKED/);
 });
@@ -28,6 +29,15 @@ test("purchase controls are seeded fail-closed and restrict the allowed key set"
   assert.match(controls, /'product','94',false/);
   assert.doesNotMatch(controls, /'product','483'/);
   assert.doesNotMatch(controls, /'product','484'/);
+});
+
+test("membership migration adds both product controls without opening a closed checkout", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
+  assert.match(migration, /scope_key in \('95','96','92','93','94','483','484'\)/);
+  assert.match(migration, /coalesce\(\(select enabled from private\.baran_purchase_controls where scope='product' and scope_key='94'\),false\)/);
+  assert.match(migration, /v_verified_count <> 7/);
+  assert.match(migration, /'product','483',true/);
+  assert.match(migration, /'product','484',true/);
 });
 
 test("Free Fire product skeletons stay inactive, hidden, and have no customer price before approval", () => {
