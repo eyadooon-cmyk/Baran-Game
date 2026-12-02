@@ -960,11 +960,11 @@ Deno.serve(async (req: Request) => {
           .eq("is_active", true).gt("price_usd", 0)
           .order("sort_order", { ascending: true }).limit(250);
         if (catalogSection === "pubg") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
+          "and(catalog_group.is.null,product_code.like.PUBG_%),and(catalog_group.eq.homscard_fixed,product_code.like.PUBG_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
         else if (catalogSection === "freefire") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
+          "and(catalog_group.is.null,product_code.like.FREEFIRE_%),and(catalog_group.eq.homscard_fixed,product_code.like.FREEFIRE_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
         else if (catalogSection === "jawaker") fixedRowsQuery = fixedRowsQuery.or(
-          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%),and(category.eq.game,catalog_group.eq.homscard_fixed)");
+          "and(catalog_group.is.null,product_code.like.JAWAKER_%),and(catalog_group.eq.homscard_fixed,product_code.like.JAWAKER_%),and(catalog_group.is.null,product_code.like.HOMSCARD_%),and(catalog_group.eq.homscard_fixed,product_code.like.HOMSCARD_%)");
         else fixedRowsQuery = fixedRowsQuery.or("catalog_group.is.null,catalog_group.eq.homscard_fixed");
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
@@ -981,18 +981,18 @@ Deno.serve(async (req: Request) => {
       const fixedProducts = [];
       for (const product of fixedRows ?? []) {
         const code = String(product.product_code ?? "").toUpperCase();
-        // Any locally selected, visible HomsCard game package is admitted dynamically.
-        // Historical product codes retain their exact SKU map only for legacy rows
-        // that have not been migrated into the selected-product catalog contract.
-        const selectedLocal = product.catalog_group === "homscard_fixed" &&
-          product.category === "game" && product.catalog_visible === true;
-        const legacyApprovedSku = HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
-        if (product.catalog_visible !== true) continue;
+        // Newly selected products use their local HOMSCARD_<supplier SKU> identity.
+        // They are dynamic and do not need an entry in the historical legacy map.
+        // Old product codes continue to use their exact approved SKU mapping.
+        const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code);
+        const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
+        const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
+        if (!approvedSku || product.catalog_visible !== true) continue;
+        if (selectedLocal && product.category !== "game") continue;
         const mapping: any = fixedMappingByProduct.get(String(product.id));
         if (!mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
-        if (!/^\d{1,10}$/.test(sku)) continue;
-        if (!selectedLocal && (!legacyApprovedSku || sku !== legacyApprovedSku)) continue;
+        if (sku !== approvedSku) continue;
         const live = liveById.get(sku);
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
