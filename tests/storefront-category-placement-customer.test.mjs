@@ -6,7 +6,7 @@ const store=await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.j
 const gateway=await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts",import.meta.url),"utf8");
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
 test("customer storefront renders manager-defined categories and public category pages",()=>{
- assert.match(ui,/baran_storefront_categories/);assert.match(ui,/data\.baranCustomStorefront/);
+ assert.match(ui,/baran_storefront_categories/);assert.match(ui,/dataset\.baranCustomStorefront/);
  assert.match(store,/custom:/);assert.match(store,/data-baran-custom-storefront/);
  assert.match(html,/baran-storefront-catalog\.js/);
  assert.match(gateway,/isPublicStorefrontCategories/);
