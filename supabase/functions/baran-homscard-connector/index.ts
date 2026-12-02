@@ -372,17 +372,22 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "سعر المورد أو التوفر غير صالح؛ لم ننشئ أي سجل." }, 409, origin);
       }
       const rawCategory = String(d.category ?? "").trim().toLowerCase().normalize("NFKC");
-      let category = "";
-      // Excluded supplier sections must never be guessed into a storefront category.
-      if (/(بيع حسابات|دومينات|domains)/i.test(rawCategory)) category = "";
-      else if (/(لعبة|ألعاب|العاب|game|gaming|فري\s*فاير|ببجي|جواكر|يلا\s*لودو|لودو|بلياردو|انتقام السلاطين|النجاة في السقيع|delta\s*force|mobile legends|روبلكس)/i.test(rawCategory)) category = "game";
-      else if (/(بطاقات هدايا|بطاقات فيزا|ايتونز|itunes|psn|ستيم|steam|شي\s*ان|shein)/i.test(rawCategory)) category = "gift_card";
-      else if (/(اشتراك|subscription|netflix|iptv|شاهد)/i.test(rawCategory)) category = "subscription";
-      else if (/(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\s*live|mixu|شامنا|نجوم تيلجرام)/i.test(rawCategory)) category = "app";
-      else if (/(ذكاء|اصطناعي|\bai\b)/i.test(rawCategory)) category = "ai";
-      else if (/(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
-      else if (/(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
-      if (!category) return json({ success: false, error: "تصنيف المورد غير واضح بما يكفي لإنشاء منتج محلي تلقائياً؛ يحتاج اختياراً يدوياً." }, 409, origin);
+      // Supplier sections explicitly out of scope cannot be overridden from the intake UI.
+      if (/(بيع حسابات|دومينات|domains)/i.test(rawCategory)) return json({ success: false, error: "هذا القسم مستثنى من الربط الآلي ويحتاج مسار مراجعة مستقل." }, 409, origin);
+      const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
+      const requestedCategory = String(body.local_category ?? "").trim();
+      if (requestedCategory && !allowedLocalCategories.has(requestedCategory)) {
+        return json({ success: false, error: "التصنيف المحلي المختار غير مسموح." }, 400, origin);
+      }
+      let category = requestedCategory;
+      if (!category && /(لعبة|ألعاب|العاب|game|gaming|فري\\s*فاير|ببجي|جواكر|يلا\\s*لودو|لودو|بلياردو|انتقام السلاطين|النجاة في السقيع|delta\\s*force|mobile legends|روبلكس)/i.test(rawCategory)) category = "game";
+      else if (!category && /(بطاقات هدايا|بطاقات فيزا|ايتونز|itunes|psn|ستيم|steam|شي\\s*ان|shein)/i.test(rawCategory)) category = "gift_card";
+      else if (!category && /(اشتراك|subscription|netflix|iptv|شاهد)/i.test(rawCategory)) category = "subscription";
+      else if (!category && /(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\\s*live|mixu|شامنا|نجوم تيلجرام)/i.test(rawCategory)) category = "app";
+      else if (!category && /(ذكاء|اصطناعي|\\bai\\b)/i.test(rawCategory)) category = "ai";
+      else if (!category && /(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
+      else if (!category && /(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
+      if (!category) return json({ success: false, error: "اختر التصنيف المحلي بنفسك قبل تجهيز المسودة." }, 409, origin);
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers")
         .select("id,is_active").eq("name", "HomsCard").maybeSingle();
