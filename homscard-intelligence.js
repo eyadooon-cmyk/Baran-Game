@@ -613,7 +613,7 @@ async function renderStorefrontPlacementPicker(productCode,resultBox){
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id&&c.is_active);
    if(!children.length)select.append(new Option(parent.name,parent.id));
-   else{const group=document.createElement("optgroup");group.label=parent.name;children.forEach(child=>group.append(new Option(child.name,child.id)));select.append(group);}
+   else{const group=document.createElement("optgroup");group.label=parent.name;group.append(new Option("منتجات القسم الرئيسي",parent.id));children.forEach(child=>group.append(new Option(child.name,child.id)));select.append(group);}
   });
   if(!parents.length)status.textContent="أنشئ قسماً رئيسياً أولاً، ثم اختره هنا.";
   save.addEventListener("click",async()=>{
