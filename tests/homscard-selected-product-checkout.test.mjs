@@ -193,6 +193,7 @@ test("selected HomsCard quote returns the exact verified supplier Player ID fiel
 
 test("telecom checkout accepts a verified phone field only for telecom and preserves Player ID-only games", () => {
   assert.match(telecomCheckoutMigration, /v_product\.category='telecom'[\s\S]*?phone\|mobile\|telephone/i);
+  assert.match(telecomCheckoutMigration, /!~\\* \\(CASE WHEN v_product\\.category='telecom'/);
   assert.match(telecomCheckoutMigration, /v_product\.category='telecom'[\s\S]*?رقم\\s\*الهاتف/i);
   assert.ok(telecomCheckoutMigration.includes("ELSE 'player\\s*id'"));
   assert.match(gateway, /const acceptedInput=product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
