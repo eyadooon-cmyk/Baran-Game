@@ -763,7 +763,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),
           category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
-          source_category: publicText(rawCategory, 80),
+          source_category: publicText(audit?.product_data?.category || rawCategory, 80),
           product_type: productType,
           min_quantity: hasQuantityLimits ? min : null,
           max_quantity: hasQuantityLimits ? max : null,
