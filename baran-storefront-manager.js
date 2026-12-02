@@ -21,7 +21,10 @@
    const group=document.createElement("optgroup");group.label=parent.name;
    const children=state.categories.filter(c=>c.parent_id===parent.id&&c.is_active);
    if(!children.length){const option=new Option(parent.name,parent.id);group.append(option);}
-   else children.forEach(child=>group.append(new Option(child.name,child.id)));
+   else{
+    group.append(new Option("منتجات القسم الرئيسي",parent.id));
+    children.forEach(child=>group.append(new Option(child.name,child.id)));
+   }
    select.append(group);
   });
   if(value)select.value=value;
