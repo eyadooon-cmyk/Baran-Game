@@ -717,10 +717,8 @@ Deno.serve(async (req: Request) => {
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
           pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
           Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
-        const isJawakerToken = id === "865" && /jawaker|جواكر/i.test(rawCategory + " " + productName);
-        // Keep the historical Jawaker token path, but admit any locally selected
-        // variable game SKU through its verified local mapping instead of SKU 865 only.
-        if ((!isJawakerToken && !selectedLocalVariable) || productType !== "quantity") continue;
+        // Only locally selected variable game products enter the game storefront.
+        if (!selectedLocalVariable || productType !== "quantity") continue;
         const cost = Number(item?.price);
         if (item?.available !== true) {
           excludedUnavailable++;
