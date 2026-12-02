@@ -198,7 +198,7 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
     /acceptedInput=product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i
   ];
   for (const pattern of telecomPatterns) assert.match(telecomCheckoutMigration, pattern);
-  assert.match(telecomCheckoutMigration, /ELSE 'player\\\\s\*id'/);
+  assert.match(telecomCheckoutMigration, /ELSE 'player\\s\*id'/);
   assert.match(gateway, /product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
   assert.match(telecomUi, /phone\|mobile\|telephone\|رقم\\s\*الهاتف/);
   assert.match(telecomUi, /inputMode=.*?"tel"/);
