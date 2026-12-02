@@ -259,6 +259,10 @@ Deno.serve(async (req: Request) => {
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404, origin);
 
       const d = cached.product_data ?? {};
+      const exclusionText = [d.category, d.name, cached.product_name, d.description].map((value: unknown) => String(value ?? "")).join(" ").toLowerCase().normalize("NFKC");
+      if (/(بيع حسابات|حسابات ألعاب|domains|دومينات|اكواد|أكواد|كود|voucher|gift\\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\\bpsn\\b|\\bitunes\\b|ايتونز|\\bsteam\\b|\\bxbox\\b|nintendo|razer gold)/i.test(exclusionText)) {
+        return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
+      }
       const identity = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
         product_type: d.product_type ?? null, qty_values: d.qty_values ?? null, params: d.params ?? [],
         description: d.description ?? null };
@@ -408,8 +412,10 @@ Deno.serve(async (req: Request) => {
       }
       const rawCategory = [d.category, d.name, d.description].map((value: unknown) => String(value ?? ""))
         .join(" ").trim().toLowerCase().normalize("NFKC");
-      // Supplier sections explicitly out of scope cannot be overridden from the intake UI.
-      if (/(بيع حسابات|دومينات|domains)/i.test(rawCategory)) return json({ success: false, error: "هذا القسم مستثنى من الربط الآلي ويحتاج مسار مراجعة مستقل." }, 409, origin);
+      // BARAN sells direct top-ups only: exclude code/voucher/card/account/domain delivery.
+      if (/(بيع حسابات|حسابات ألعاب|دومينات|domains|اكواد|أكواد|كود|voucher|gift\\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\\bpsn\\b|\\bitunes\\b|ايتونز|\\bsteam\\b|\\bxbox\\b|nintendo|razer gold)/i.test(rawCategory)) {
+        return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
+      }
       const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
       const requestedCategory = String(body.local_category ?? "").trim();
       if (requestedCategory && !allowedLocalCategories.has(requestedCategory)) {
