@@ -113,7 +113,7 @@ test("catalog one-click action performs intake then activates only a verified se
   assert.match(intelligence, /action:"prepare_link"/);
   assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
   assert.match(intelligence, /تم اعتماد SKU هذا فقط/);
-  assert.match(intelligence, /الشراء الفعلي يبقى متوقفاً حتى فتح مفتاح المتجر ومفتاح المورد العامين/);
+  assert.match(intelligence, /linked\.purchase_ready_by_controls/);
 });
 
 test("HomsCard known catalog families remain conservative while unclear products require an explicit local category", () => {
