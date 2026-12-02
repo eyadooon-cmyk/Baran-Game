@@ -232,11 +232,10 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
       if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
       const previous = (previousRows ?? []).find((row: any) => {
-        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
-        const pageAgeMs = Date.now() - pageCheckedAt;
-        const pageFresh = Number.isFinite(pageCheckedAt) && pageAgeMs >= 0 && pageAgeMs <= 5 * 60 * 1000;
+        // Reuse verified page metadata while the supplier product identity is unchanged.
+        // Live API availability and price are checked separately on every intake attempt.
         if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted"
-          || row.page_data?.availability === "unavailable" || !pageFresh) return false;
+          || row.page_data?.availability === "unavailable") return false;
         if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
         const old = row.product_data ?? {};
         const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
@@ -359,11 +358,10 @@ Deno.serve(async (req: Request) => {
         const checkedAt = Date.parse(String(q?.checked_at ?? ""));
         const age = nowMs - checkedAt;
         const checks = Array.isArray(q?.checks) ? q.checks : [];
-        const pageCheckedAt = Date.parse(String(row.page_data?.page_checked_at ?? ""));
-        const pageAge = nowMs - pageCheckedAt;
-        const pageFresh = Number.isFinite(pageCheckedAt) && pageAge >= 0 && pageAge <= 5 * 60 * 1000;
-        return q?.identity_fingerprint === fingerprint && Number.isFinite(checkedAt) && age >= 0 && age <= 10 * 60 * 1000
-          && pageFresh && checks.length >= 6 && checks.every((check: any) => check.key === "mapping" || check.ok === true)
+        const requiredCheckKeys = ["catalog_freshness","available","supplier_price","classification","product_page","page_availability"];
+        const hasRequiredChecks = requiredCheckKeys.every((key) => checks.some((check: any) => check.key === key));
+        return q?.identity_fingerprint === fingerprint && Number.isFinite(checkedAt) && age >= 0 && age <= 45 * 60 * 1000
+          && hasRequiredChecks && checks.every((check: any) => check.key === "mapping" || check.ok === true)
           && row.page_data?.extraction_status === "extracted" && row.page_data?.availability !== "unavailable";
       });
       if (!verified) return json({ success: false, error: "يجب تشغيل الفحص السريع أولاً، وأن تنجح كل الفحوصات عدا الربط فقط. أعد الفحص ثم حاول." }, 409, origin);
