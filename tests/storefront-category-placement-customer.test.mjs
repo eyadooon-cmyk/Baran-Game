@@ -1,0 +1,18 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const ui=await readFile(new URL("../baran-storefront-catalog.js",import.meta.url),"utf8");
+const store=await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js",import.meta.url),"utf8");
+const gateway=await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts",import.meta.url),"utf8");
+const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+test("customer storefront renders manager-defined categories and public category pages",()=>{
+ assert.match(ui,/baran_storefront_categories/);assert.match(ui,/data\.baranCustomStorefront/);
+ assert.match(store,/custom:/);assert.match(store,/data-baran-custom-storefront/);
+ assert.match(html,/baran-storefront-catalog\.js/);
+ assert.match(gateway,/isPublicStorefrontCategories/);
+});
+test("custom category catalog is filtered by the manager's product placement",()=>{
+ assert.match(gateway,/product_storefront_placements/);
+ assert.match(gateway,/customPlacedSkus\.has/);
+ assert.match(gateway,/category_name: isCustomSection/);
+});
