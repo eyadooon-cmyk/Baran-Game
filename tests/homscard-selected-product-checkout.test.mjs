@@ -127,7 +127,7 @@ test("selected fixed game packages use HOMSCARD SKU identity and keep legacy gam
 });
 
 test("any selected HomsCard variable game SKU is exposed through the guarded selected-product path", () => {
-  assert.ok(gateway.includes('const selectedLocalVariable = !!pricing?.productCode'));
+  assert.ok(gateway.includes('const selectedLocalVariable = !!pricing && !!pricing.productCode'));
   assert.ok(gateway.includes('pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game"'));
   assert.ok(gateway.includes('const selectedLocalProduct = selectedLocalVariable'));
   assert.ok(gateway.includes('hasSupplierCost && hasQuantityLimits'));
