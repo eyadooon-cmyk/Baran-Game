@@ -6,6 +6,7 @@ const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const experience = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const retiredSupplierMigration = await readFile(new URL("../supabase/migrations/20261202190000_drop_retired_syrimarket_catalog.sql", import.meta.url), "utf8");
 
 function scriptTag(path) {
   const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -37,4 +38,20 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
 
 test("admin panel renderer remains optional until the deferred suite has executed", () => {
   assert.match(operations, /typeof window\.renderBaranCustomerExperience==="function"/);
+});
+
+test("retired SyriaMarket catalog code and empty catalog artifacts are removed", () => {
+  assert.doesNotMatch(operations, /SyriaMarket|syriaMarket|syrimarket/);
+  assert.doesNotMatch(index, /baran-syrimarket|syriaMarket/);
+  assert.match(retiredSupplierMigration, /cron\.unschedule/);
+  for (const table of [
+    "public.syrimarket_catalog_cache",
+    "public.syrimarket_catalog_sync_stage",
+    "public.syrimarket_catalog_sync_state",
+    "public.syrimarket_catalog_page_audit",
+    "public.syrimarket_catalog_audit_product_ids",
+    "public.syrimarket_catalog_audit_runs",
+    "private.syrimarket_catalog_classification_draft",
+    "private.syrimarket_catalog_backups",
+  ]) assert.ok(retiredSupplierMigration.includes(table), "missing retired table: "+table);
 });

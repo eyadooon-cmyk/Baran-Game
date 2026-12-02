@@ -122,7 +122,7 @@ test("HomsCard Free Fire launch controls are mounted in the visible independent 
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261202-homscard-fetch-fix-v1/);
+  assert.match(html, /admin-operations\.js\?v=20261202-retired-syrimarket-removed-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
@@ -212,7 +212,7 @@ test("HomsCard Free Fire launch controls are mounted in the visible independent 
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261202-homscard-fetch-fix-v1/);
+  assert.match(html, /admin-operations\.js\?v=20261202-retired-syrimarket-removed-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
