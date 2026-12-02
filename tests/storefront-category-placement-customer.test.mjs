@@ -15,4 +15,7 @@ test("custom category catalog is filtered by the manager's product placement",()
  assert.match(gateway,/product_storefront_placements/);
  assert.match(gateway,/customPlacedSkus\.has/);
  assert.match(gateway,/category_name: isCustomSection/);
+ assert.match(gateway,/const customProducts/);
+ assert.match(gateway,/selectedReady/);
+ assert.match(gateway,/targetPattern\.test/);
 });
