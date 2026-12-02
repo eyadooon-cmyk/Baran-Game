@@ -24,3 +24,11 @@ test("games landing page renders only the games root and never telecom root",()=
  assert.match(ui,/const gamesRoot=categories\.find\(c=>!c\.parent_id&&String\(c\.name\|\|""\)\.trim\(\)==="ألعاب"\)/);
  assert.match(ui,/const parents=gamesRoot\?\[gamesRoot\]:\[\]/);
 });
+
+test("games landing page restores image-led game cards and keeps category navigation",()=>{
+ assert.match(ui,/baran-dynamic-games-grid/);
+ assert.match(ui,/baran-dynamic-game-art/);
+ assert.match(ui,/baran-dynamic-game-card/);
+ assert.match(ui,/openCategory\(child\)/);
+ assert.match(store,/catalogScopeForCategory/);
+});
