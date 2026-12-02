@@ -6,13 +6,14 @@ const ui = await readFile(new URL("../homscard-intelligence.js", import.meta.url
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202100000_allow_telecom_product_category.sql", import.meta.url), "utf8");
 
-test("catalog intake asks the admin to choose a local category before preparing a draft", () => {
-  assert.match(ui, /اختر تصنيف المنتج في BARAN/);
+test("one product selection automatically classifies, links, prices, and activates eligible HomsCard products", () => {
+  assert.match(ui, /اختيار المنتج وتشغيله تلقائياً/);
+  assert.match(ui, /checksReady=checks\.length>=6&&checks\.every/);
+  assert.match(ui, /await prepareManualLink\(row,suggested,runButton,resultBox,status\)/);
+  assert.match(ui, /حدد تصنيف BARAN مرة واحدة لإكمال التشغيل/);
+  assert.match(ui, /category\.addEventListener\("change"/);
   assert.match(ui, /local_category:localCategory/);
-  assert.match(ui, /اعتماد التصنيف المختار وتجهيز المسودة/);
-  assert.ok(ui.includes("فري\\s*فاير"));
-  assert.ok(ui.includes("اصطناعي|"));
-  assert.ok(ui.includes("vpn|شبكة افتراضية"));
+  assert.match(ui, /المنتجات غير المدعومة تبقى مخفية بأمان/);
 });
 
 test("connector validates a user-selected category and keeps excluded supplier sections blocked", () => {
