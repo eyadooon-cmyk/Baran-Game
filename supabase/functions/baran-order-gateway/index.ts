@@ -984,7 +984,7 @@ Deno.serve(async (req: Request) => {
         // Newly selected products use their local HOMSCARD_<supplier SKU> identity.
         // They are dynamic and do not need an entry in the historical legacy map.
         // Old product codes continue to use their exact approved SKU mapping.
-        const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code);
+        const selectedLocal = /^HOMSCARD_\d{1,10}$/.test(code);
         const skuFromLocalCode = selectedLocal ? code.slice("HOMSCARD_".length) : "";
         const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code);
         if (!approvedSku || product.catalog_visible !== true) continue;
