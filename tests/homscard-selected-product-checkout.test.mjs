@@ -118,8 +118,8 @@ test("selected product quote uses the live store exchange rate for exact variabl
 });
 
 test("selected fixed game packages are admitted by local catalog approval, not historical SKU codes", () => {
-  assert.match(gateway, /product\\.catalog_group === "homscard_fixed"/);
-  assert.match(gateway, /product\\.catalog_visible === true/);
-  assert.match(gateway, /selected_homscard_product: true/);
-  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
+  assert.ok(gateway.includes('product.catalog_group === "homscard_fixed"'));
+  assert.ok(gateway.includes('product.catalog_visible === true'));
+  assert.ok(gateway.includes('selected_homscard_product: true'));
+  assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
 });
