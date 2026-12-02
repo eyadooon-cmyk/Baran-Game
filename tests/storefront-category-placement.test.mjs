@@ -9,6 +9,11 @@ test("storefront placement is separate from supplier identity and purchase switc
   assert.match(migration, /create table if not exists public\.product_storefront_placements/i);
   assert.match(migration, /supplier_category/);
   assert.match(migration, /local_category/);
+  assert.match(migration, /catalog_visible=true/);
+  assert.match(migration, /on conflict \(product_id\) do nothing/i);
+  assert.match(migration, /PUBG Mobile/);
+  assert.match(migration, /Free Fire/);
+  assert.match(migration, /سيريتل/);
   assert.match(migration, /p\.catalog_group in \('homscard_fixed','homscard_variable'\)/);
   assert.doesNotMatch(migration, /update public\.products set (category|is_active|catalog_visible)/i);
   assert.match(migration, /admin_users/);
