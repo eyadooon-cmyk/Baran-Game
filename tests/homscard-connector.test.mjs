@@ -500,7 +500,7 @@ test("PUBG and Free Fire storefronts render live verified prices without histori
 });test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
   assert.ok((orderGateway.match(/product_type: "package"/g) || []).length >= 2);
   assert.ok(instantAppsUi.includes("function sortFreeFireProducts(items)"));
-  assert.ok(instantAppsUi.includes('if(category==="Free Fire")visibleProducts=sortFreeFireProducts(visibleProducts);'));
+  assert.ok(instantAppsUi.includes('if(category==="Free Fire"||(isCustomCategory&&/free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(String(catalog.categoryName||""))))visibleProducts=sortFreeFireProducts(visibleProducts);'));
   assert.ok(instantAppsUi.includes("if(ga===0)return amount(a)-amount(b)"));
   assert.ok(instantAppsUi.includes("عضوية.*أسبوع"));
   assert.ok(instantAppsUi.includes("عضوية.*شهر"));

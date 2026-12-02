@@ -11,6 +11,7 @@ const telecomPricing = await readFile(new URL("../supabase/migrations/2026120206
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+const auditRefreshMigration = await readFile(new URL("../supabase/migrations/20261203001000_homscard_selected_checkout_audit_nonexpiring.sql", import.meta.url), "utf8");
 
 test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
   const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
@@ -20,7 +21,7 @@ test("selected HomsCard checkout validates local product, preferred mapping, liv
   for (const token of [
     'homscard_selected_create_order','catalog_visible!==true','is_active!==true',
     'supplier_products','is_preferred', 'products.php?products_id=',
-    'live.available!==true','baran_homscard_audit_items','24*60*60*1000',
+    'live.available!==true','baran_homscard_audit_items',
     'input_schema','baran_homscard_selected_purchase_allows',
     'baran_create_homscard_selected_order','homscardDispatchOrder'
   ]) assert.ok(handler.includes(token), 'missing selected checkout guard: '+token);
@@ -45,7 +46,7 @@ test("selected product order RPC is atomic, idempotent, SKU-scoped and service-r
   assert.match(migration, /grant execute on function public\.baran_create_homscard_selected_order[\s\S]*to service_role/i);
 });
 
-test("selected package and quantity products require a fresh matching audit and one required Player ID field", () => {
+test("selected package and quantity products require a matching successful audit, live supplier preflight and one required Player ID field", () => {
   assert.match(migration, /product_type='quantity'/);
   assert.match(migration, /product_type='package'/);
   assert.match(migration, /v_min/);
@@ -202,4 +203,28 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(telecomUi, /inputMode=.*?"tel"/);
   assert.ok(telecomUi.includes('const inputLabel="رقم الهاتف"'));
   assert.ok(telecomUi.includes('أدخل رقم هاتف صحيح.'));
+});
+
+
+test("selected HomsCard quote and order do not expire a matching successful page audit after 24 hours", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
+  const checkout = gateway.slice(start, end);
+  assert.match(checkout, /products\.php\?products_id=/);
+  assert.match(checkout, /live\.available!==true/);
+  assert.match(checkout, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
+  assert.match(checkout, /page_status/);
+  assert.doesNotMatch(checkout, /updated_at\)\.getTime\(\)>24\*60\*60\*1000/);
+});
+
+
+test("dynamic Free Fire categories apply the legacy smallest-to-largest package ordering", () => {
+  assert.match(telecomUi, /category==="Free Fire"\|\|\(isCustomCategory&&\/free\\s\*fire\|freefire\|فري\\s\*فاير\|فريفاير\/i\.test\(String\(catalog\.categoryName\|\|""\)\)\)\)visibleProducts=sortFreeFireProducts\(visibleProducts\)/);
+  assert.match(telecomUi, /if\(ga===0\)return amount\(a\)-amount\(b\)/);
+});
+
+test("selected checkout migration retains successful audit evidence without a 24-hour expiry", () => {
+  assert.match(auditRefreshMigration, /CREATE OR REPLACE FUNCTION public\.baran_create_homscard_selected_order/);
+  assert.ok(auditRefreshMigration.includes('IF NOT FOUND') && auditRefreshMigration.includes(`coalesce((v_audit.product_data->>'available')::boolean,false) IS NOT TRUE`));
+  assert.doesNotMatch(auditRefreshMigration, /updated_at<now\(\)-interval '24 hours'/);
 });

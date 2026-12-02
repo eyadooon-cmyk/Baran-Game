@@ -1228,7 +1228,7 @@ Deno.serve(async (req: Request) => {
       const {data:audit,error:auditError}=await admin.from("baran_homscard_audit_items")
         .select("product_data,page_data,updated_at").eq("product_id",sku).eq("page_status","success")
         .order("updated_at",{ascending:false}).limit(1).maybeSingle();
-      if(auditError||!audit||Date.now()-new Date(audit.updated_at).getTime()>24*60*60*1000||
+      if(auditError||!audit||
          audit.product_data?.available!==true||String(audit.product_data?.product_type??"").toLowerCase()!==type||
          Math.abs(Number(audit.product_data?.price)-cost)>0.000001||
          !(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(String(audit.page_data?.text??"")))
