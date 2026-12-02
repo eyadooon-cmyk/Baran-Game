@@ -3,14 +3,14 @@
 :root{--baran-ui-bg:#100c16;--baran-ui-panel:#1b1423;--baran-ui-panel2:#241a30;--baran-ui-line:#4d3a5d;--baran-ui-accent:#a77bc5;--baran-ui-text:#f4edf9;--baran-ui-muted:#bcaec8}
 
 /* Admin workspace: prevent nested panels and controls from colliding. */
-#adminPanel .admin-subpanel{min-width:0;max-width:100%;overflow:visible}
-#adminPanel .admin-subpanel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
-#adminPanel .admin-subpanel-head h2{flex:1 1 190px;min-width:0;margin:0;line-height:1.45}
-#adminPanel .admin-subpanel-head .admin-back{flex:0 0 auto;min-height:42px}
-#adminPanel .admin-subpanel :is(.deposit-card,.overview-panel,.ops-item){min-width:0;max-width:100%}
-#adminPanel .admin-subpanel :is(.ops-actions,.ops-form,.ops-grid){min-width:0;gap:10px}
-#adminPanel .admin-subpanel button{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
-#adminPanel .admin-subpanel :is(input,select,textarea){max-width:100%;min-width:0}
+#admin .admin-subpanel{min-width:0;max-width:100%;overflow:visible}
+#admin .admin-subpanel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+#admin .admin-subpanel-head h2{flex:1 1 190px;min-width:0;margin:0;line-height:1.45}
+#admin .admin-subpanel-head .admin-back{flex:0 0 auto;min-height:42px}
+#admin .admin-subpanel :is(.deposit-card,.overview-panel,.ops-item){min-width:0;max-width:100%}
+#admin .admin-subpanel :is(.ops-actions,.ops-form,.ops-grid){min-width:0;gap:10px}
+#admin .admin-subpanel button{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+#admin .admin-subpanel :is(input,select,textarea){max-width:100%;min-width:0}
 
 /* Command center tabs: consistent sizing, no clipped labels or accidental overlap. */
 .baran-command-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch}
@@ -25,8 +25,8 @@
  .baran-command-tab-copy strong{font-size:12px!important;white-space:normal!important}
  .baran-command-tab-copy small{display:block!important;font-size:10px!important;white-space:normal!important;line-height:1.4}
  .baran-command-tab-arrow{display:none!important}
- #adminPanel .admin-subpanel-head{align-items:stretch}
- #adminPanel .admin-subpanel-head .admin-back{width:auto}
+ #admin .admin-subpanel-head{align-items:stretch}
+ #admin .admin-subpanel-head .admin-back{width:auto}
 }
 @media(max-width:380px){
  .baran-command-tabs{gap:6px!important;padding:7px!important}
@@ -77,20 +77,24 @@
  #baranAdminAssistant #baranAdminAssistantForm button{width:auto!important;min-width:78px}
 }
 
-/* Direct customer/admin chat: larger thread and comfortable message composer. */
-#baranChatApp .bcp-layout{width:min(100%,1480px)!important;max-width:1480px!important;gap:14px!important;padding:clamp(8px,1.8vw,18px)!important}
-#baranChatApp .bcp-sidebar,#baranChatApp .bcp-main{border-radius:18px!important}
-#baranChatApp .bcp-thread{padding:clamp(14px,2.5vw,24px)!important;gap:13px!important}
-#baranChatApp .bcp-bubble{max-width:min(84%,760px)!important;font-size:14px!important;line-height:1.85!important;padding:13px 16px!important}
-#baranChatApp .bcp-compose{align-items:stretch!important;padding:13px!important;gap:10px!important}
-#baranChatApp .bcp-compose textarea{min-height:68px!important;max-height:180px!important;resize:vertical!important;font-size:16px!important;line-height:1.65!important;padding:13px 15px!important}
-#baranChatApp .bcp-send{height:auto!important;min-width:88px;min-height:54px!important;padding:0 18px!important}
+/* Registered-customer support conversation: target the real markup in index.html. */
+#admin .support-conversation,
+#customerSupportConversation{width:100%;min-width:0;max-width:100%;padding:clamp(13px,2.4vw,22px)!important;border:1px solid #59436b!important;border-radius:18px!important;background:linear-gradient(150deg,#1d1726,#120e18)!important}
+.support-conversation-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.support-conversation-head>div{flex:1 1 220px;min-width:0}
+.support-conversation-head button{min-height:44px!important}
+.support-conversation-messages{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:280px;height:clamp(280px,48vh,520px);max-height:62vh;margin:14px 0;padding:14px!important;overflow-y:auto;overscroll-behavior:contain;border:1px solid #493858;border-radius:15px;background:#100c16}
+.support-conversation-messages>*{max-width:100%;overflow-wrap:anywhere;line-height:1.85}
+.support-conversation-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px;padding:12px;border:1px solid #493858;border-radius:15px;background:#17111f}
+.support-conversation-compose textarea{width:100%;min-width:0;min-height:76px!important;max-height:200px;resize:vertical;margin:0!important;padding:13px!important;font-size:16px!important;line-height:1.7!important}
+.support-conversation-compose button{min-width:100px;min-height:54px!important;align-self:stretch}
+.support-conversation-safety{margin:9px 2px 0;line-height:1.8}
 @media(max-width:680px){
- #baranChatApp .bcp-layout{padding:7px!important}
- #baranChatApp .bcp-thread{padding:12px!important}
- #baranChatApp .bcp-compose{padding:10px!important;align-items:stretch!important}
- #baranChatApp .bcp-compose textarea{min-height:64px!important;max-height:160px!important}
- #baranChatApp .bcp-send{min-width:76px;min-height:54px!important}
+ #admin .support-conversation,#customerSupportConversation{padding:11px!important}
+ .support-conversation-messages{min-height:250px;height:42vh;max-height:52vh;padding:11px!important}
+ .support-conversation-compose{grid-template-columns:1fr;gap:8px;padding:9px}
+ .support-conversation-compose textarea{min-height:88px!important}
+ .support-conversation-compose button{width:100%;min-height:50px!important}
 }
 
 /* Guest support inbox and conversation history. */
@@ -136,8 +140,3 @@
  #baranCommunicationCenter .bcc-tab{min-height:48px!important;text-align:right!important}
  #baranCommunicationCenter .bcc-shield{white-space:normal;line-height:1.5}
 }
-
-/* Direct-message composer: reserve real space for both the text area and send action. */
-#baranChatApp .bcp-compose textarea{width:auto!important;flex:1 1 auto!important;min-width:0!important}
-#baranChatApp .bcp-thread{overscroll-behavior:contain}
-#baranChatApp .bcp-compose{flex:0 0 auto;min-width:0}
