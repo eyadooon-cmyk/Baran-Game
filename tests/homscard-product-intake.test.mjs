@@ -142,7 +142,7 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken) return json', start);
   const link = connector.slice(start, end);
-  for (const token of ["فري", "ببجي", "جواكر", "delta", "بطاقات فيزا", "itunes", "netflix", "livu", "محافظ"]) {
+  for (const token of ["فري", "ببجي", "جواكر", "delta", "بطاقات فيزا", "itunes", "netflix", "livu", "محافظ", "سيرياتيل", "syriatel", "telecom"]) {
     assert.ok(link.toLowerCase().includes(token.toLowerCase()), "missing category family token: " + token);
   }
   assert.match(link, /بيع حسابات|دومينات|domains/);
