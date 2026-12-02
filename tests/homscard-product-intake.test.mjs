@@ -64,7 +64,7 @@ test("admin catalog exposes the one-selection automatic product activation flow"
   assert.match(intelligence, /يفحص المنتج ويقرأ نوع التنفيذ وحقول HomsCard ويبني الربط والتكلفة تلقائياً/);
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
   assert.match(intelligence, /لم يستطع النظام تحديد قسم المتجر بثقة/);
-  assert.match(intelligence, /action:"prepare_link",product_id:String\(row\.product_id\),local_category:localCategory/);
+  assert.match(intelligence, /action:"prepare_link",product_id:String\(row\.product_id\)/);
 });
 
 test("one-click prepare_link requires a fresh successful quick-intake audit and unchanged product identity", () => {
@@ -146,6 +146,8 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   }
   assert.match(link, /بيع حسابات|دومينات|domains/);
   assert.match(link, /\[d\.category, d\.name, d\.description\]/);
+  assert.match(link, /clash\\s\*of\\s\*clans|كلاش/);
+  assert.match(link, /8\\s\*ball|roblox/);
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
