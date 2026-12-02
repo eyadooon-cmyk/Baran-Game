@@ -129,7 +129,7 @@ test("admin HTML requests the new one-click intake script instead of the stale c
 test("catalog one-selection action runs intake then activates only a verified selected SKU", () => {
   assert.match(intelligence, /async function quickIntakeProduct/);
   assert.match(intelligence, /action:"quick_intake"/);
-  assert.match(intelligence, /requiredCheckKeys=\["catalog_freshness","available","supplier_price","classification","product_page","page_availability"\]/);
+  assert.match(intelligence, /requiredCheckKeys=\["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"\]/);
   assert.match(intelligence, /async function prepareManualLink/);
   assert.match(intelligence, /action:"prepare_link"/);
   assert.match(intelligence, /linked\.status==="selected_ready"/);
