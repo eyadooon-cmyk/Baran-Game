@@ -228,3 +228,28 @@ test("selected checkout migration retains successful audit evidence without a 24
   assert.ok(auditRefreshMigration.includes('IF NOT FOUND') && auditRefreshMigration.includes(`coalesce((v_audit.product_data->>'available')::boolean,false) IS NOT TRUE`));
   assert.doesNotMatch(auditRefreshMigration, /updated_at<now\(\)-interval '24 hours'/);
 });
+
+
+
+test("checkout simulation labels successful Free Fire as diamonds and PUBG as UC without trusting supplier wording", () => {
+  for (const token of [
+    'function checkoutGameTerms(product)',
+    'currency:"جواهر"',
+    'currency:"شدات UC"',
+    'function checkoutResultMessage(product,data)',
+    'function checkoutSuccessLabel(product)',
+    'checkoutSuccessLabel(activeProduct)'
+    'تم شحن "+terms.currency+" "+terms.name+" بنجاح',
+    'تم استلام طلب شحن جواهر Free Fire',
+    'checkoutResultMessage(activeProduct,data)'
+  ]) assert.ok(telecomUi.includes(token), "missing checkout simulation behavior: "+token);
+});
+
+test("non-2xx checkout errors parse the cloned Edge Function response so insufficient balance is shown clearly", () => {
+  for (const token of [
+    'async function readFunctionErrorPayload(error)',
+    'response.clone().json()',
+    'رصيد محفظتك غير كافٍ لشراء هذه الباقة',
+    'insufficient balance'
+  ]) assert.ok(telecomUi.includes(token), "missing readable checkout error behavior: "+token);
+});

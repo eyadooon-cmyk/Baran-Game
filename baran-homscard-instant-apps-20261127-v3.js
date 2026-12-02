@@ -51,12 +51,47 @@
     node.append(el("span","baran-ia-price-pending","السعر قيد المراجعة"));
   }
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
+  async function readFunctionErrorPayload(error){
+    const response=error?.context;
+    if(!response||typeof response.clone!=="function")return null;
+    try{
+      const payload=await response.clone().json();
+      return payload&&typeof payload==="object"?payload:null;
+    }catch{return null;}
+  }
   async function invoke(body){
     if(!window.baranSupabaseClient?.functions)throw new Error("خدمة الكتالوج غير جاهزة. حدّث الصفحة وحاول مجدداً.");
     const {data,error}=await window.baranSupabaseClient.functions.invoke(GATEWAY,{body});
-    if(error){const status=Number(error?.context?.status||error?.status||0);const message=status===402?"رصيد محفظتك غير كافٍ لشراء هذه الباقة. اشحن رصيدك ثم أعد المحاولة.":status===503?"تعذر التحقق من رصيد محفظتك حالياً. لم يتم إنشاء طلب أو خصم أي رصيد.":String(data?.error||error.message||"تعذر الاتصال بخدمة الشحن.");throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
+    if(error){
+      const status=Number(error?.context?.status||error?.status||0);
+      const payload=await readFunctionErrorPayload(error);
+      const serverMessage=String(payload?.error||payload?.message||data?.error||"");
+      const insufficient=status===402||/رصيد.{0,30}(غير كاف|لا يكفي)|insufficient funds|insufficient balance/i.test(serverMessage);
+      const message=insufficient?"رصيد محفظتك غير كافٍ لشراء هذه الباقة. اشحن رصيدك ثم أعد المحاولة.":status===503?"تعذر التحقق من رصيد محفظتك حالياً. لم يتم إنشاء طلب أو خصم أي رصيد.":serverMessage||String(error.message||"تعذر الاتصال بخدمة الشحن.");
+      throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));
+    }
     if(!data?.success){const message=String(data?.error||"تعذر تحميل البيانات المطلوبة.");throw new Error(message.replace(/Homs\s*Card|حمص\s*كارد/gi,"BARAN GAME").replace(/homscard/gi,"BARAN GAME"));}
     return data;
+  }
+  function checkoutGameTerms(product){
+    const identity=[product?.product_code,product?.source_category,product?.name,product?.category].join(" ").toLocaleLowerCase("en");
+    if(/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(identity))return {name:"Free Fire",currency:"جواهر"};
+    if(/pubg|ببجي|ببجى/i.test(identity))return {name:"PUBG Mobile",currency:"شدات UC"};
+    return null;
+  }
+  function checkoutSuccessLabel(product){
+    const terms=checkoutGameTerms(product);
+    return terms?"تم شحن "+terms.currency+" "+terms.name+" بنجاح":"تم الشحن بنجاح";
+  }
+  function checkoutResultMessage(product,data){
+    const terms=checkoutGameTerms(product);
+    if(!terms)return String(data?.message||("حالة الطلب: "+(data?.status||"قيد التحقق")+" · رقم الطلب: "+(data?.order_id||"—")));
+    const status=String(data?.status||"pending").toLowerCase();
+    const order=data?.order_id?" · رقم الطلب: "+data.order_id:"";
+    if(status==="completed")return "تم شحن "+terms.currency+" "+terms.name+" بنجاح"+order;
+    if(status==="rejected")return "تعذر إتمام شحن "+terms.currency+" "+terms.name+". راجع حالة الطلب أو الدعم"+order;
+    if(terms.name==="Free Fire")return "تم استلام طلب شحن جواهر Free Fire، والحالة: "+status+order;
+    return "تم استلام طلب شحن "+terms.currency+" "+terms.name+"، والحالة: "+status+order;
   }
   function showMessage(node,message,isError){node.textContent=message;node.classList.toggle("is-error",!!isError);node.classList.toggle("is-ok",!isError);}
   function sortFreeFireProducts(items){
@@ -387,8 +422,8 @@
       const data=await invoke({action:"homscard_selected_create_order",product_code:activeProduct.product_code,
         quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
       lastOrderId=data.order_id||null;orderSubmitted=true;pollCount=0;$("baranIaCheck").hidden=!lastOrderId;
-      $("baranIaPurchase").textContent=data.status==="completed"?"تم الشحن بنجاح":data.status==="rejected"?"تم رفض الطلب":"تم تسجيل الطلب";
-      showMessage($("baranIaStatus"),data.message||("حالة الطلب: "+(data.status||"قيد التحقق")+" · رقم الطلب: "+(data.order_id||"—")),data.status==="rejected");
+      $("baranIaPurchase").textContent=data.status==="completed"?checkoutSuccessLabel(activeProduct):data.status==="rejected"?"تم رفض الطلب":"تم تسجيل الطلب";
+      showMessage($("baranIaStatus"),checkoutResultMessage(activeProduct,data),data.status==="rejected");
       if(lastOrderId&&data.status!=="completed"&&data.status!=="rejected")scheduleStatusPoll();
     }catch(error){showMessage($("baranIaStatus"),error.message,true);}
     finally{button.disabled=orderSubmitted||!quote;}
@@ -404,8 +439,8 @@
     try{
       const data=await invoke({action:"homscard_selected_check_order",order_id:lastOrderId});
       if(!silent||data.status==="completed"||data.status==="rejected")
-        showMessage($("baranIaStatus"),data.message||("حالة الطلب: "+data.status),data.status==="rejected");
-      if(data.status==="completed"){$("baranIaPurchase").textContent="تم الشحن بنجاح";$("baranIaReviewConfirm").textContent="تم الشحن بنجاح";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
+        showMessage($("baranIaStatus"),checkoutResultMessage(activeProduct,data),data.status==="rejected");
+      if(data.status==="completed"){$("baranIaPurchase").textContent=checkoutSuccessLabel(activeProduct);$("baranIaReviewConfirm").textContent=checkoutSuccessLabel(activeProduct);if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else if(data.status==="rejected"){$("baranIaPurchase").textContent="تم الاسترداد";$("baranIaReviewConfirm").textContent="تم الاسترداد";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else scheduleStatusPoll();
     }catch(error){if(!silent)showMessage($("baranIaStatus"),error.message,true);if(silent)scheduleStatusPoll();}
