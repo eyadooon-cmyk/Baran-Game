@@ -1104,7 +1104,7 @@ Deno.serve(async (req: Request) => {
       if(auditError||!audit||Date.now()-new Date(audit.updated_at).getTime()>24*60*60*1000||
          audit.product_data?.available!==true||String(audit.product_data?.product_type??"").toLowerCase()!==type||
          Math.abs(Number(audit.product_data?.price)-cost)>0.000001||
-         !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(String(audit.page_data?.text??"")))
+         !(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(String(audit.page_data?.text??"")))
         return json({success:false,error:"فحص صفحة المنتج قديم أو لا يطابق بيانات المورد الحالية."},409);
       const auditPageText=String(audit.page_data?.text??"");
       if (/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(auditPageText))
