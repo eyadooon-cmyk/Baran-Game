@@ -409,11 +409,11 @@ Deno.serve(async (req: Request) => {
         const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
         const existingInputSchema = Array.isArray(existingMappings[0]?.input_schema) ? existingMappings[0].input_schema : [];
         const inputSchemaReady = existingInputSchema.length === 1 && existingInputSchema[0]?.required === true
-          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(existingInputSchema[0]?.label ?? "")+" "+String(existingInputSchema[0]?.name ?? ""));
+          && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(existingInputSchema[0]?.label ?? "")+" "+String(existingInputSchema[0]?.name ?? ""));
         const productType = String(d.product_type ?? "").toLowerCase();
         const canAutoApprove = valid && inputSchemaReady && ["package","quantity"].includes(productType) && params.length === 1
-          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
-          && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+          && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
+          && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
         if (canAutoApprove) {
           const catalogGroup = productType === "quantity" ? "homscard_variable" : "homscard_fixed";
           let telecomPricePatch: Record<string, number> = {};
@@ -506,9 +506,9 @@ Deno.serve(async (req: Request) => {
       const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
         .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
       const canAutoApprove = ["package","quantity"].includes(String(d.product_type ?? "").toLowerCase())
-        && params.length === 1 && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
+        && params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
         && inputSchema.length === 1 && inputSchema[0]?.required === true && inputSchema[0]?.name === "player_id"
-        && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+        && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
       const catalogGroup = String(d.product_type ?? "").toLowerCase() === "quantity" ? "homscard_variable" : "homscard_fixed";
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
