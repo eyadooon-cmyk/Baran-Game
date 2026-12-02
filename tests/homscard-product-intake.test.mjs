@@ -122,7 +122,7 @@ test("one-click linking prices and maps a selected product while keeping global 
 });
 
 test("admin HTML requests the new one-click intake script instead of the stale cached asset", () => {
-  assert.match(html, /homscard-intelligence\.js\?v=20261202-one-click-root-fix-v2/);
+  assert.match(html, /homscard-intelligence\.js\?v=20261202-smart-controls-v3/);
   assert.doesNotMatch(html, /homscard-intelligence\.js\?v=20261202-one-click-draft-link-v1/);
 });
 
