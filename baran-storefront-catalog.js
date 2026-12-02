@@ -29,7 +29,7 @@
   const grid=section.querySelector(".baran-auto-games-grid");if(!grid)return;
   const heroTitle=section.querySelector(".baran-auto-hero h2");if(heroTitle)heroTitle.textContent="اختر لعبتك";
   const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="اضغط على اللعبة لعرض باقاتها وأسعارها.";
-  const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-category-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
+  const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-game-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
   grid.replaceChildren();
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
   const parents=gamesRoot?[gamesRoot]:[];
