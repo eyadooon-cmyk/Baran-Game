@@ -332,10 +332,10 @@ Deno.serve(async (req: Request) => {
       const pageAvailabilityOk = pageData?.availability !== "unavailable";
       checks.push({ key: "page_availability", ok: pageAvailabilityOk, message: pageAvailabilityOk ? "صفحة المورد لا تعرض حالة نفاد أو عدم توفر" : "صفحة المورد تعرض أن المنتج غير متاح؛ أوقف الاعتماد" });
       const supplierParams = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
-      const singlePlayerField = supplierParams.length === 1 && /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(supplierParams[0]);
+      const singlePlayerField = supplierParams.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(supplierParams[0]);
       checks.push({ key: "input_contract", ok: singlePlayerField, message: singlePlayerField ? "يوجد حقل Player ID واحد مدعوم للشحن المباشر" : "المنتج بلا حقل إدخال أو يحتاج حقولاً متعددة/نوعاً غير مدعوم؛ لا نعتمد أكواد التسليم" });
       const pageText = String(pageData?.text ?? "");
-      const automatedTopupPage = !/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\\s+(?:delivery|fulfillment)|redeem(?:able)?\\s+code)/i.test(pageText);
+      const automatedTopupPage = !/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(pageText);
       checks.push({ key: "delivery_method", ok: automatedTopupPage, message: automatedTopupPage ? "لم تظهر مؤشرات تسليم كود أو تنفيذ يدوي" : "صفحة المورد تشير إلى كود/تسليم أو تنفيذ يدوي؛ المنتج مستبعد" });
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
@@ -419,7 +419,7 @@ Deno.serve(async (req: Request) => {
       const rawCategory = [d.category, d.name, d.description, verified.page_data?.text].map((value: unknown) => String(value ?? ""))
         .join(" ").trim().toLowerCase().normalize("NFKC");
       // BARAN sells direct top-ups only: exclude code/voucher/card/account/domain delivery.
-      if (/(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(rawCategory)) {
+      if (/(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold|كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(rawCategory)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
       }
       const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
