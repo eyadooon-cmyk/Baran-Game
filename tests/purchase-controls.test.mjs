@@ -61,11 +61,15 @@ test("restored legacy automatic pricing uses the supplier cost plus existing mar
   assert.ok(approvedPrices.includes("v_count <> 5"));
 });
 
-test("admin control UI calls the protected Edge Function and asks for a reason", () => {
+test("admin control UI calls the protected Edge Function and keeps reasons for audited changes", () => {
   assert.match(ui, /baran-purchase-controls/);
   assert.match(ui, /action:"snapshot"/);
   assert.match(ui, /action:"set"/);
-  assert.match(ui, /prompt\(/);
+  assert.match(ui, /scope==="product"/);
+  assert.match(ui, /إيقاف شراء SKU /);
+  assert.match(ui, /تفعيل شراء SKU /);
+  assert.match(ui, /window\.prompt\(/);
+  assert.match(ui, /scope_key:c\.scope_key/);
 });
 
 
