@@ -59,8 +59,9 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
   assert.match(connector, /store and supplier master switches remain independent/);
-  assert.match(connector, /const telecomSaleUsd = Number\(\(supplierPrice \* 1\.01\)\.toFixed\(8\)\)/);
-  assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.telecomPricePatch/);
+  assert.match(connector, /const markupPercent = category === "telecom" \? 1 : Number\(settings\.product_markup_percent \?\? 4\)/);
+  assert.match(connector, /const pricePatch: Record<string, number>/);
+  assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.pricePatch/);
   assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
 });
 
