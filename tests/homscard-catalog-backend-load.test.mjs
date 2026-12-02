@@ -18,30 +18,28 @@ test("full HomsCard catalog fetch is briefly cached and concurrent requests are 
   assert.doesNotMatch(catalog, /liveResponse = await homscardRequest\("\/products\.php\?available=1"/);
 });
 
-test("only Jawaker reads its one required page-audit row; no full 1000-row audit scan", () => {
-  assert.match(catalog, /catalogSection === "all" \|\| catalogSection === "jawaker"/);
-  assert.match(catalog, /\.eq\("product_id", "865"\)\.eq\("page_status", "success"\)/);
-  assert.match(catalog, /\.limit\(1\)/);
-  assert.doesNotMatch(catalog, /\.limit\(1000\)/);
-});
-
-test("section requests skip unrelated fixed products, wallet mappings, and product processing", () => {
+test("variable-game audits are fetched only for selected local SKUs, never for a hard-coded Jawaker ID", () => {
+  assert.match(catalog, /const selectedVariableSkus =/);
+  assert.match(catalog, /catalog_group === "homscard_variable"/);
+  assert.match(catalog, /\.in\("product_id", selectedVariableSkus\)/);
+  assert.match(catalog, /latestAudit\.set\(String\(row\.product_id\), row\)/);
+  assert.doesNotMatch(catalog, /\.eq\("product_id", "865"\)/);
+  assert.doesNotMatch(catalog, /isJawakerToken|product_id\) === "865"/);
+});test("game sections load only visible HomsCard game products and filter by verified identity", () => {
   assert.match(catalog, /catalogSection !== "apps" && catalogSection !== "wallets"/);
-  assert.match(catalog, /catalogSection === "pubg"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
-  assert.match(catalog, /catalogSection === "freefire"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
-  assert.match(catalog, /catalogSection === "jawaker"\) fixedRowsQuery = fixedRowsQuery\.or\(/);
-  assert.match(catalog, /product_code\.like\.PUBG_%/);
-  assert.match(catalog, /product_code\.like\.FREEFIRE_%/);
-  assert.match(catalog, /product_code\.like\.JAWAKER_%/);
-  assert.match(catalog, /product_code\.like\.HOMSCARD_%/);
+  assert.match(catalog, /\.eq\("catalog_visible", true\)/);
+  assert.match(catalog, /\.eq\("catalog_group", "homscard_fixed"\)\.eq\("category", "game"\)/);
+  assert.match(catalog, /const gameScope =/);
+  assert.match(catalog, /item\.game_scope === catalogSection/);
+  assert.doesNotMatch(catalog, /product_code\.like\.PUBG_|product_code\.like\.FREEFIRE_|product_code\.like\.JAWAKER_|product_code\.like\.HOMSCARD_/);
   assert.match(catalog, /catalogSection === "all" \|\| catalogSection === "wallets"/);
   assert.match(catalog, /catalogSection === "apps" \? !isAppCategory : isAppCategory/);
   assert.match(catalog, /catalogSection !== "all" && !\["pubg","freefire","jawaker","apps"\]\.includes\(catalogSection\)/);
-});
-
-test("catalog performance changes do not replace the live single-product quote and order preflight paths", () => {
+});test("all selected game packages and variable products use one live selected-product preflight", () => {
   assert.match(gateway, /\/products\.php\?products_id=/);
-  assert.match(gateway, /HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED/);
-  assert.match(gateway, /homscard_variable_create_order/);
+  assert.match(gateway, /HOMSCARD_SELECTED_PRODUCT_PREFLIGHT_FAILED/);
+  assert.match(gateway, /homscard_selected_quote/);
+  assert.match(gateway, /homscard_selected_create_order/);
   assert.match(gateway, /homscardDispatchOrder\(/);
+  assert.doesNotMatch(gateway, /homscard_variable_quote|homscard_fixed_quote|HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED/);
 });
