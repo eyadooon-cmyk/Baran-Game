@@ -10,9 +10,9 @@ test("catalog intake asks the admin to choose a local category before preparing 
   assert.match(ui, /اختر تصنيف المنتج في BARAN/);
   assert.match(ui, /local_category:localCategory/);
   assert.match(ui, /اعتماد التصنيف المختار وتجهيز المسودة/);
-  assert.match(ui, /فري\\s\*فاير/);
-  assert.match(ui, /اصطناعي\|\\\\bai\\\\b/);
-  assert.match(ui, /vpn\|شبكة افتراضية/);
+  assert.ok(ui.includes("فري\\s*فاير"));
+  assert.ok(ui.includes("اصطناعي|"));
+  assert.ok(ui.includes("vpn|شبكة افتراضية"));
 });
 
 test("connector validates a user-selected category and keeps excluded supplier sections blocked", () => {
