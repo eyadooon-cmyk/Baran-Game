@@ -586,9 +586,6 @@ async function quickIntakeProduct(row,button,host){
    runButton.type="button";resultBox.append(runButton);
    await prepareManualLink(row,"",runButton,resultBox,status);
   }else{
-    resultBox.append(node("p","hci-note","لم يستطع النظام تحديد قسم المتجر بثقة من اسم المنتج وتصنيفه ووصفه. لم نطلب منك تصنيفاً يدوياً ولم ننشئ ربطاً أو نفتح الشراء؛ يبقى المنتج متوقفاً حتى تتوفر بيانات مورد أوضح."));
-   }
-  }else{
    resultBox.append(node("p","hci-note","لم يجتز المنتج كل شروط المورد؛ لن نفعّله ولن نفتح شراءه. أصلح الملاحظة الظاهرة ثم أعد اختياره."));
   }
   resultBox.append(node("p","hci-note","حماية ثابتة: الاختيار لا ينشئ طلباً ولا يرسل شحناً ولا يخصم رصيداً؛ يجهّز المنتج للبيع فقط. الطلب والخصم لا يحدثان إلا عندما يشتري الزبون فعلياً."));
