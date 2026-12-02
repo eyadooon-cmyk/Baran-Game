@@ -580,26 +580,12 @@ async function quickIntakeProduct(row,button,host){
   const requiredCheckKeys=["catalog_freshness","available","supplier_price","classification","product_page","page_availability"];
   const checksReady=requiredCheckKeys.every(key=>checks.some(check=>check.key===key))&&checks.every(check=>check.key==="mapping"||check.ok);
   if(checksReady){
-   const raw=String((row.product_data||{}).category||"").toLowerCase();
-   const name=String((row.product_data||{}).name||row.product_name||"").toLowerCase();
-   const description=String((row.product_data||{}).description||"").toLowerCase();
-   const params=Array.isArray((row.product_data||{}).params)?(row.product_data||{}).params.join(" ").toLowerCase():"";
-   const hint=raw+" "+name+" "+description+" "+params;
-   const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(hint)?"telecom"
-    :/لعبة|ألعاب|العاب|game|فري\s*فاير|ببجي|جواكر|لودو|pubg|free\s*fire/.test(hint)?"game"
-    :/ذكاء|اصطناعي|ai/.test(hint)?"ai"
-    :/vpn|شبكة افتراضية/.test(hint)?"vpn"
-    :/بطاقات|gift|shein|steam|psn|itunes/.test(hint)?"gift_card"
-    :/اشتراك|subscription|netflix|iptv|شاهد/.test(hint)?"subscription"
-    :/محفظة|wallet/.test(hint)?"wallet"
-    :/تطبيق|app|application|tango|top\s*top|telegram|نجوم|livu|sugo|imo/.test(hint)?"app":"";
-   if(suggested){
-    const statusLine=node("p","hci-note","اكتمل الفحص. التصنيف التلقائي: "+suggested+" — جارٍ ربط المنتج وتسعيره وتفعيله…");
-    resultBox.append(statusLine);
-    const runButton=node("button","hci-intake-button","جارٍ التشغيل…");
-    runButton.type="button";resultBox.append(runButton);
-    await prepareManualLink(row,suggested,runButton,resultBox,status);
-   }else{
+   const statusLine=node("p","hci-note","نجح فحص المورد. جارٍ تحديد القسم وبناء ربط الشحن والتكلفة تلقائياً من بيانات HomsCard…");
+   resultBox.append(statusLine);
+   const runButton=node("button","hci-intake-button","جارٍ التجهيز والتفعيل…");
+   runButton.type="button";resultBox.append(runButton);
+   await prepareManualLink(row,"",runButton,resultBox,status);
+  }else{
     resultBox.append(node("p","hci-note","لم يستطع النظام تحديد قسم المتجر بثقة من اسم المنتج وتصنيفه ووصفه. لم نطلب منك تصنيفاً يدوياً ولم ننشئ ربطاً أو نفتح الشراء؛ يبقى المنتج متوقفاً حتى تتوفر بيانات مورد أوضح."));
    }
   }else{
@@ -615,11 +601,11 @@ async function quickIntakeProduct(row,button,host){
 }
 async function prepareManualLink(row,localCategory,button,resultBox,status){
  const allowed=new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
- if(!allowed.has(localCategory)){if(status)status.textContent="اختر تصنيفاً محلياً أولاً؛ لم يتم إنشاء أي سجل.";return;}
+ if(localCategory&&!allowed.has(localCategory)){if(status)status.textContent="تصنيف داخلي غير صالح؛ لم يتم إنشاء أي سجل.";return;}
  const client=typeof sb!=="undefined"?sb:window.sb;
  button.disabled=true;button.textContent="جارٍ اعتماد المنتج وربطه…";
  try{
-  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id),local_category:localCategory}});
+  const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id),...(localCategory?{local_category:localCategory}:{})}});
   if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر تجهيز الربط.");
   const linked=data.result;
   if(linked.status==="selected_ready"){
