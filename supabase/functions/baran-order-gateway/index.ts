@@ -990,7 +990,7 @@ Deno.serve(async (req: Request) => {
       const liveCategory = String(live?.category ?? "");
       const identity = liveCategory + " " + liveName;
       const categoryKey = liveCategory.toLocaleLowerCase("en").trim();
-      const isApp = !/محافظ|wallet|اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\\bMTN\\b|pubg|ببجي|free\\s*fire|freefire|فري\\s*فاير|جواكر|jawaker/i.test(identity) &&
+      const isApp = !/محافظ|wallet|اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\\bMTN\\b|pubg|ببجي|free\s*fire|freefire|فري\s*فاير|جواكر|jawaker/i.test(identity) &&
         (/^تطبيقات/.test(liveCategory.replace(/^ال/, "")) ||
          /^(apps?|applications?|ddlive|imo|iptv|livu|look|meyo|mixu|sugo tr|tumile|watch|yalla live|netflix|tango|top\s*top|toptop)$/i.test(categoryKey));
       const productType = String(live?.product_type ?? "").toLowerCase();
@@ -1094,7 +1094,7 @@ Deno.serve(async (req: Request) => {
          !Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||quantity<min||quantity>max||
          (type==="package"&&(quantity!==1||product.catalog_group!=="homscard_fixed"))||
          (type==="quantity"&&product.catalog_group!=="homscard_variable")||
-         params.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]))
+         params.length!==1||!(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(params[0]))
         return json({success:false,error:"نوع المنتج أو توفره أو حدوده أو حقل Player ID لا يطابق بيانات المورد الحالية."},409);
       if(Math.abs(cost-Number(mapping.unit_cost))>0.000001)
         return json({success:false,error:"تغيرت تكلفة المورد عن تكلفة الربط؛ أوقفنا العملية قبل الطلب أو الخصم."},409);
@@ -1104,15 +1104,16 @@ Deno.serve(async (req: Request) => {
       if(auditError||!audit||Date.now()-new Date(audit.updated_at).getTime()>24*60*60*1000||
          audit.product_data?.available!==true||String(audit.product_data?.product_type??"").toLowerCase()!==type||
          Math.abs(Number(audit.product_data?.price)-cost)>0.000001||
-         !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(String(audit.page_data?.text??"")))
+         !(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(String(audit.page_data?.text??"")))
         return json({success:false,error:"فحص صفحة المنتج قديم أو لا يطابق بيانات المورد الحالية."},409);
       const auditPageText=String(audit.page_data?.text??"");
       if (/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(auditPageText))
         return json({success:false,code:"HOMSCARD_MANUAL_OR_CODE_DELIVERY_EXCLUDED",error:"صفحة المورد تصف كوداً جاهزاً أو تنفيذاً يدوياً؛ هذا المنتج مستبعد من الشحن المباشر."},409);
       const auditParams=Array.isArray(audit.product_data?.params)?audit.product_data.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
       const inputSchema=Array.isArray(mapping.input_schema)?mapping.input_schema:[];
-      if(auditParams.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(auditParams[0])||
-         inputSchema.length!==1||!(/player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(inputSchema[0]?.label??"")+" "+String(inputSchema[0]?.name??"")) )||
+      const acceptedInput=product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|معرف الهاتف/i:/player\s*id|معرّف اللاعب|ايدي اللاعب|معرف اللاعب/i;
+      if(auditParams.length!==1||!acceptedInput.test(auditParams[0])||
+         inputSchema.length!==1||!acceptedInput.test(String(inputSchema[0]?.label??"")+" "+String(inputSchema[0]?.name??""))||
          inputSchema[0]?.required!==true)
         return json({success:false,error:"حقول الطلب غير متطابقة؛ هذا المنتج يحتاج مراجعة قبل الشراء."},409);
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))

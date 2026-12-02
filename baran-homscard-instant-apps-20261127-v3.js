@@ -459,11 +459,12 @@
     const summary=el("div","baran-telecom-summary");
     summary.append(el("strong","",p.name),el("span","",telecomPrice(p)),el("small","","رقم الباقة: "+p.product_id));purchase.append(summary);
     const params=telecomParams(p);
-    const supported=Boolean(p.product_code)&&params.length===1&&/player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+    const telecomInput=/phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|player\s*id|معرف اللاعب|ايدي اللاعب/i;
+    const supported=Boolean(p.product_code)&&params.length===1&&telecomInput.test(params[0]);
     const field=el("div","baran-telecom-required");
     field.append(el("h4","",supported?params[0]:"بيانات الحساب المطلوبة"));
     const wrap=el("label","baran-telecom-field");wrap.append(el("span","",supported?params[0]:"رقم الهاتف"));
-    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="text";input.dir="ltr";
+    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode=supported&&/phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i.test(params[0])?"tel":"text";input.dir="ltr";
     input.placeholder="أدخل "+(supported?params[0]:"بيانات الحساب");input.maxLength=100;input.minLength=2;
     input.setAttribute("aria-label",supported?params[0]:"بيانات الحساب");wrap.append(input);field.append(wrap);
     purchase.append(field);

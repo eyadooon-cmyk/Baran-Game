@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
+const telecomCheckoutMigration = await readFile(new URL("../supabase/migrations/20261202193000_allow_homscard_telecom_phone_checkout.sql", import.meta.url), "utf8");
 const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
 const gameIdentityCleanupMigration = await readFile(new URL("../supabase/migrations/20261202180000_remove_homscard_game_sku_exceptions.sql", import.meta.url), "utf8");
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
@@ -187,4 +188,15 @@ test("selected HomsCard quote returns the exact verified supplier Player ID fiel
   const checkout = gateway.slice(start, end);
   assert.match(checkout, /target_label:String\(params\[0\]\)\.trim\(\)/);
   assert.match(telecomUi, /quote\.target_label\|\|"Player ID"/);
+});
+
+
+test("telecom checkout accepts a verified phone field only for telecom and preserves Player ID-only games", () => {
+  assert.match(telecomCheckoutMigration, /v_product\.category='telecom'[\s\S]*?phone\|mobile\|telephone/i);
+  assert.match(telecomCheckoutMigration, /v_product\.category='telecom'[\s\S]*?رقم\\s\*الهاتف/i);
+  assert.ok(telecomCheckoutMigration.includes("ELSE 'player\\s*id'"));
+  assert.match(gateway, /const acceptedInput=product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
+  assert.match(gateway, /product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
+  assert.match(telecomUi, /phone\|mobile\|telephone\|رقم\\s\*الهاتف/);
+  assert.match(telecomUi, /inputMode=.*?"tel"/);
 });
