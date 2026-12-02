@@ -1517,7 +1517,7 @@ Deno.serve(async (req: Request) => {
       const expectedSku=HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(productCode);
       const gameScope=productCode.startsWith("PUBG_")?"pubg":
         productCode.startsWith("JAWAKER_")?"jawaker":
-        productCode.startsWith("FREEFIRE_")?"freefire":null;
+        (productCode.startsWith("FREEFIRE_")||["HOMSCARD_483","HOMSCARD_484"].includes(productCode))?"freefire":null;
       if(!expectedSku||String(mapping.supplier_sku)!==expectedSku||!gameScope)
         return json({success:false,error:"ربط المنتج خارج قائمة باقات الألعاب الثابتة المعتمدة."},503);
       const {data:purchaseAllowed,error:controlError}=await admin.rpc("baran_purchase_control_allows",{
