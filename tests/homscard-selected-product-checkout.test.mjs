@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
-const telecomPricing = await readFile(new URL("../supabase/migrations/20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
+const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");

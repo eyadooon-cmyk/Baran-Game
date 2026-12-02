@@ -58,10 +58,12 @@ test("quick intake stores an audit snapshot only and explicitly cannot activate 
   assert.doesNotMatch(intake, /homscardDispatchOrder|homscard_create_order|baran_create_homscard/);
 });
 
-test("admin catalog exposes a one-product quick-intake action and explains that it is not purchase activation", () => {
-  assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
+test("admin catalog exposes the one-selection automatic product activation flow", () => {
+  assert.match(intelligence, /اختيار المنتج وتشغيله تلقائياً/);
+  assert.match(intelligence, /يفحصه النظام، يصنّفه، يربطه، يسعّره، ثم يفعّله ويظهره ويفتح شراءه تلقائياً/);
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
-  assert.match(intelligence, /اعتماد المنتج لاحقاً يخص SKU المختار فقط ولا يفتح مفاتيح المتجر أو المورد العامة/);
+  assert.match(intelligence, /حدد تصنيف BARAN مرة واحدة لإكمال التشغيل/);
+  assert.match(intelligence, /action:"prepare_link",product_id:String\(row\.product_id\),local_category:localCategory/);
 });
 
 test("one-click prepare_link requires a fresh successful quick-intake audit and unchanged product identity", () => {
@@ -107,13 +109,15 @@ test("one-click linking prices and maps a selected product while keeping global 
   assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
 });
 
-test("catalog one-click action performs intake then activates only a verified selected SKU", () => {
-  assert.match(intelligence, /فحص وتجهيز الربط بضغطة واحدة/);
+test("catalog one-selection action runs intake then activates only a verified selected SKU", () => {
+  assert.match(intelligence, /async function quickIntakeProduct/);
   assert.match(intelligence, /action:"quick_intake"/);
+  assert.match(intelligence, /checksReady=checks\.length>=6&&checks\.every/);
+  assert.match(intelligence, /async function prepareManualLink/);
   assert.match(intelligence, /action:"prepare_link"/);
-  assert.match(intelligence, /check\.key==="mapping"\|\|check\.ok/);
+  assert.match(intelligence, /linked\.status==="selected_ready"/);
   assert.match(intelligence, /تم اعتماد SKU هذا فقط/);
-  assert.match(intelligence, /linked\.purchase_ready_by_controls/);
+  assert.match(intelligence, /لا طلب، لا شحن، ولا خصم رصيد أثناء التجهيز/);
 });
 
 test("HomsCard known catalog families remain conservative while unclear products require an explicit local category", () => {
