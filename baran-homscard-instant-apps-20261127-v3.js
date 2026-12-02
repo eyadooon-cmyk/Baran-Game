@@ -8,7 +8,7 @@
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
   const CATALOG_CACHE_TTL=2*60*1000;
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
-  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps"}[category]||null);
+  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps"}[category]||(String(category||"").startsWith("custom:")?String(category).slice(7):null));
   function restoreCatalogCache(category){
     const scope=catalogScopeForCategory(category);
     if(!scope)return false;
@@ -19,7 +19,8 @@
       const scopedData={
         products:Array.isArray(cached.products)?cached.products:[],
         appProducts:Array.isArray(cached.appProducts)?cached.appProducts:[],
-        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
+        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[],
+        categoryName:String(cached.categoryName||"")
       };
       catalogDataByScope.set(scope,scopedData);
       catalogLoadedAt.set(scope,Number(cached.savedAt));
@@ -91,23 +92,27 @@
     host.replaceChildren();
     const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
+    const isCustomCategory=String(category||"").startsWith("custom:");
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
     const selectedFixedGames=catalog.fixedGameProducts.filter(isSelectedHomsCardProduct);
     const selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable");
     const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||"")+" "+String(p.name||""));
-    const sourceProducts=isFixedGame
-      ?[...selectedFixedGames.filter(p=>category==="PUBG Mobile"
-          ?variableGameMatches(p,/(pubg|ببجي)/i)
-          :isApprovedFixedFreeFire(p)),
-        ...selectedVariableGames.filter(p=>category==="PUBG Mobile"
-          ?variableGameMatches(p,/(pubg|ببجي)/i)
-          :variableGameMatches(p,/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i))]
-      :isJawakerCatalog
-        ?[...selectedFixedGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i)),
-          ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
-        :category==="تطبيقات"?catalog.appProducts:catalog.products;
+    const sourceProducts=isCustomCategory
+      ?[...catalog.products,...catalog.appProducts,...catalog.fixedGameProducts]
+      :isFixedGame
+        ?[...selectedFixedGames.filter(p=>category==="PUBG Mobile"
+            ?variableGameMatches(p,/(pubg|ببجي)/i)
+            :isApprovedFixedFreeFire(p)),
+          ...selectedVariableGames.filter(p=>category==="PUBG Mobile"
+            ?variableGameMatches(p,/(pubg|ببجي)/i)
+            :variableGameMatches(p,/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i))]
+        :isJawakerCatalog
+          ?[...selectedFixedGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i)),
+            ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
+          :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
+      if(isCustomCategory)return p&&((isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.preview_only===true);
       if(isFixedGame)return isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
@@ -127,7 +132,7 @@
     });
     if(category==="Free Fire")visibleProducts=sortFreeFireProducts(visibleProducts);
     host.hidden=false;
-    const sectionTitle=category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
+    const sectionTitle=isCustomCategory?(catalog.categoryName||"منتجات القسم"):category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
     const sectionDescription=category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="PUBG Mobile"?"كتالوج PUBG MOBILE المباشر من BARAN GAME.":category==="Free Fire"?"كتالوج Free Fire المباشر من BARAN GAME.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
     const head=el("div","baran-ia-heading");
     const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME"),el("h3","",sectionTitle),el("p","",sectionDescription));
@@ -158,10 +163,11 @@
   }
   function applyCatalogSectionData(scope,data){
     const scopedData={
-      products:scope==="jawaker"&&Array.isArray(data.products)?data.products:[],
-      appProducts:scope==="apps"&&Array.isArray(data.app_products)?data.app_products:[],
-      fixedGameProducts:["pubg","freefire","jawaker"].includes(scope)&&Array.isArray(data.fixed_products)
-        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[]
+      products:(scope==="jawaker"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.products)?data.products:[],
+      appProducts:(scope==="apps"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.app_products)?data.app_products:[],
+      fixedGameProducts:(["pubg","freefire","jawaker"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.fixed_products)
+        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[],
+      categoryName:String(data.category_name||"")
     };
     catalogDataByScope.set(scope,scopedData);
     return scopedData;
@@ -580,6 +586,15 @@
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات حالياً. حاول مرة أخرى."));}
   }
   function observeSection(){
+    document.querySelectorAll("main > section[data-baran-custom-storefront]").forEach(section=>{
+      if(observedSections.has(section))return;
+      observedSections.add(section);
+      const host=section.querySelector(".baran-variable-products");
+      const category="custom:"+String(section.dataset.baranCustomStorefront||"");
+      if(!host||category==="custom:")return;
+      const load=()=>{if(!section.classList.contains("hidden"))loadCatalog(host,category);};
+      const observer=new MutationObserver(load);observer.observe(section,{attributes:true,attributeFilter:["class"]});load();
+    });
     const sections=[["pubgStore","PUBG Mobile"],["freeFireStore","Free Fire"],["jawakerStore","جواكر"],["appsStore","تطبيقات"]];
     sections.forEach(([id,category])=>{
       const section=$(id);if(!section||observedSections.has(section))return;
