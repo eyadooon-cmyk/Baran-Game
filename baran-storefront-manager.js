@@ -70,7 +70,7 @@
    const data=await rpc("list");state.categories=Array.isArray(data.categories)?data.categories:[];state.products=Array.isArray(data.products)?data.products:[];
    const parent=$("baranStorefrontParent");
    if(parent){parent.replaceChildren(new Option("قسم رئيسي جديد",""));state.categories.filter(c=>!c.parent_id&&c.is_active).forEach(c=>parent.append(new Option("قسم فرعي ضمن: "+c.name,c.id)));}
-   draw();if(status)status.textContent="تم التحميل: "+state.categories.filter(c=>c.is_active).length+" قسم نشط · "+state.products.length+" منتج HomsCard معتمد. مكان العرض مستقل عن حالة الشراء.";
+   draw();window.BaranStorefrontCatalog?.refresh?.();if(status)status.textContent="تم التحميل: "+state.categories.filter(c=>c.is_active).length+" قسم نشط · "+state.products.length+" منتج HomsCard معتمد. مكان العرض مستقل عن حالة الشراء.";
   }catch(e){if(status)status.textContent=e.message||"تعذر تحميل مدير أقسام المتجر.";}
   finally{state.loading=false;}
  }
