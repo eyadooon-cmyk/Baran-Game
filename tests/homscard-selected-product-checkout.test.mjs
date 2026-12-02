@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
+const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
+const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+
+test("selected HomsCard checkout validates local product, preferred mapping, live SKU, audit and Player ID before quote or order", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = gateway.slice(start, end);
+  for (const token of [
+    'homscard_selected_create_order','catalog_visible!==true','is_active!==true',
+    'supplier_products','is_preferred', 'products.php?products_id=',
+    'live.available!==true','baran_homscard_audit_items','24*60*60*1000',
+    'input_schema','baran_homscard_selected_purchase_allows',
+    'baran_create_homscard_selected_order','homscardDispatchOrder'
+  ]) assert.ok(handler.includes(token), 'missing selected checkout guard: '+token);
+  assert.match(handler, /charged:false,order_created:false/);
+});
+
+test("selected product order RPC is atomic, idempotent, SKU-scoped and service-role only", () => {
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /client_request_id/);
+  assert.match(migration, /baran_homscard_selected_purchase_allows/);
+  assert.match(migration, /scope='store'.*checkout/s);
+  assert.match(migration, /scope='supplier'.*homscard/s);
+  assert.match(migration, /scope='product'.*p_product_sku/s);
+  assert.match(migration, /baran_supplier_api_configs/);
+  assert.match(migration, /integration_enabled/);
+  assert.match(migration, /execution_enabled/);
+  assert.match(migration, /wallets/);
+  assert.match(migration, /wallet_transactions/);
+  assert.match(migration, /baran_supplier_prepare_order/);
+  assert.match(migration, /supplier_order_uuid/);
+  assert.match(migration, /revoke all on function public\.baran_create_homscard_selected_order[\s\S]*from public,anon,authenticated/i);
+  assert.match(migration, /grant execute on function public\.baran_create_homscard_selected_order[\s\S]*to service_role/i);
+});
+
+test("selected package and quantity products require a fresh matching audit and one required Player ID field", () => {
+  assert.match(migration, /product_type='quantity'/);
+  assert.match(migration, /product_type='package'/);
+  assert.match(migration, /v_min/);
+  assert.match(migration, /v_max/);
+  assert.match(migration, /player\\s\*id|معرف اللاعب|ايدي اللاعب/);
+  assert.match(migration, /unit_cost/);
+  assert.match(migration, /v_product\.price_usd/);
+  assert.match(migration, /v_product\.price_syp/);
+});
+
+test("selected SKU approval is admin-only and leaves global store and supplier switches untouched", () => {
+  assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
+  assert.match(connector, /p_actor_id: authData\.user\.id/);
+  assert.match(connector, /is_active: canAutoApprove, catalog_visible: canAutoApprove/);
+  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /store and supplier master switches remain independent/);
+  assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
+});
+
+test("telecom catalog exposes checkout only for locally approved selected SKUs", () => {
+  assert.match(gateway, /localBySku/);
+  assert.match(gateway, /selected_for_checkout: selectedForCheckout/);
+  assert.match(gateway, /product_code: selectedForCheckout \? selectedProduct\.product_code : null/);
+  assert.match(gateway, /cost \* 1\.01 \* marketRate/);
+});
+
+test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
+  assert.match(telecomUi, /action:"homscard_selected_quote"/);
+  assert.match(telecomUi, /action:"homscard_selected_create_order"/);
+  assert.match(telecomUi, /action:"homscard_selected_check_order"/);
+  assert.match(telecomUi, /request_id:requestId/);
+  assert.match(telecomUi, /quoteReady=data\.can_purchase===true/);
+  assert.match(telecomUi, /لا تعاود الشراء/);
+});
+
+test("admin purchase controls display dynamically created product SKU switches", () => {
+  assert.match(controlsUi, /المنتجات المحددة من المورد/);
+  assert.match(controlsUi, /منتج محدد · SKU /);
+  assert.match(controlsUi, /action:"set"/);
+});
