@@ -453,6 +453,11 @@ Deno.serve(async (req: Request) => {
           return json({ success: true, action, result: {
             status: "selected_ready", status_label: purchaseReady ? "المنتج جاهز للشراء بعد الفحص" : "المنتج معتمد؛ أحد مفاتيح الشراء العامة متوقف",
             product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
+            local_product: { ...linkedProduct, ...telecomPricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
+            pricing: { supplier_cost_usd: Number(existingMappings[0].unit_cost),
+              markup_percent: category === "telecom" ? 1 : Number(linkedProduct.markup_percent ?? 0),
+              sale_price_usd: Number(telecomPricePatch.price_usd ?? linkedProduct.price_usd),
+              sale_price_syp: Number(telecomPricePatch.price_syp ?? linkedProduct.price_syp) },
             product_approved: true, product_control_enabled: true, purchase_ready_by_controls: purchaseReady,
             safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false },
             note: "لم نغيّر مفاتيح المتجر أو المورد العامة؛ تم اعتماد SKU المختار فقط، ويعاد التحقق من المورد والتكلفة عند كل طلب."
