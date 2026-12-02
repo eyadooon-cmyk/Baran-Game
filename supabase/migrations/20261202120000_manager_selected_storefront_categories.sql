@@ -26,6 +26,67 @@ create table if not exists public.product_storefront_placements (
 create index if not exists product_storefront_placements_category_idx
   on public.product_storefront_placements (category_id, is_visible);
 
+-- Preserve the currently visible, already-approved HomsCard products during the
+-- storefront transition. These are initial placements only; future products are
+-- assigned by the manager and are not classified by a hard-coded application list.
+insert into public.storefront_categories (name, parent_id, sort_order)
+select 'ألعاب', null, 10
+where not exists (select 1 from public.storefront_categories where parent_id is null and lower(btrim(name))=lower('ألعاب'));
+insert into public.storefront_categories (name, parent_id, sort_order)
+select 'اتصالات', null, 20
+where not exists (select 1 from public.storefront_categories where parent_id is null and lower(btrim(name))=lower('اتصالات'));
+
+with roots as (
+  select id, name from public.storefront_categories
+  where parent_id is null and name in ('ألعاب','اتصالات')
+), children(parent_name, child_name, sort_order) as (
+  values
+    ('ألعاب','PUBG Mobile',10),
+    ('ألعاب','Free Fire',20),
+    ('ألعاب','جواكر',30),
+    ('ألعاب','بلياردو',40),
+    ('ألعاب','ألعاب أخرى',50),
+    ('اتصالات','سيريتل',10),
+    ('اتصالات','MTN',20)
+)
+insert into public.storefront_categories (name, parent_id, sort_order)
+select children.child_name, roots.id, children.sort_order
+from children join roots on roots.name=children.parent_name
+where not exists (
+  select 1 from public.storefront_categories existing
+  where existing.parent_id=roots.id and lower(btrim(existing.name))=lower(btrim(children.child_name))
+);
+
+with supplier_products_seed as (
+  select p.id as product_id, p.category as local_category,
+    lower(coalesce(cc.product_data->>'category','') || ' ' || p.name || ' ' || p.product_code) as identity
+  from public.products p
+  join public.supplier_products sp on sp.product_id=p.id and sp.is_preferred=true
+  join public.suppliers supplier on supplier.id=sp.supplier_id and lower(supplier.name)='homscard'
+  left join public.baran_homscard_catalog_cache cc on cc.product_id=sp.supplier_sku and cc.is_present=true
+  where p.catalog_group in ('homscard_fixed','homscard_variable')
+    and p.is_active=true and p.catalog_visible=true
+), target_categories as (
+  select seeded.product_id, category.id as category_id
+  from supplier_products_seed seeded
+  join public.storefront_categories root on root.parent_id is null
+    and root.name=case when seeded.local_category='telecom' then 'اتصالات' else 'ألعاب' end
+  join public.storefront_categories category on category.parent_id=root.id
+    and category.name=case
+      when seeded.local_category='telecom' and seeded.identity ~* 'mtn|ام[[:space:]]*تي[[:space:]]*ان' then 'MTN'
+      when seeded.local_category='telecom' then 'سيريتل'
+      when seeded.identity ~* 'pubg|ببجي' then 'PUBG Mobile'
+      when seeded.identity ~* 'free[[:space:]]*fire|freefire|فري[[:space:]]*فاير|فريفاير' then 'Free Fire'
+      when seeded.identity ~* 'jawaker|جواكر' then 'جواكر'
+      when seeded.identity ~* 'بلياردو|billiard|pool|cash[[:space:]]*ball' then 'بلياردو'
+      else 'ألعاب أخرى'
+    end
+  where seeded.local_category in ('game','telecom')
+)
+insert into public.product_storefront_placements (product_id, category_id, is_visible)
+select product_id, category_id, true from target_categories
+on conflict (product_id) do nothing;
+
 alter table public.storefront_categories enable row level security;
 alter table public.product_storefront_placements enable row level security;
 
