@@ -522,10 +522,10 @@ function catalogCard(r){
  const body=node("div","hci-body"),grid=node("div","hci-grid");
  const fields=[["التصنيف",d.category||"غير مصنف"],["نوع المنتج",d.product_type||"غير محدد"],["التوفر",d.available===true?"متوفر":d.available===false?"غير متوفر":"غير محدد"],["سعر المورد",d.price==null?"غير متاح":Number(d.price).toLocaleString("en-US",{maximumFractionDigits:8})+" USD"],["حقول API",Array.isArray(d.params)&&d.params.length?d.params.join("، "):"لا توجد حقول مسجلة"],["آخر ظهور في الكتالوج",r.last_seen_at?new Date(r.last_seen_at).toLocaleString("ar"):"غير محدد"]];
  grid.append(...fields.map(([label,value])=>{const cell=node("div","hci-cell");cell.append(node("small","",label),node("b","",value));return cell;}));
- const intakeButton=node("button","hci-intake-button","فحص وتجهيز الربط بضغطة واحدة");
+ const intakeButton=node("button","hci-intake-button","اختيار المنتج وتشغيله تلقائياً");
  intakeButton.type="button";intakeButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void quickIntakeProduct(r,intakeButton,body);});
  const intakeResult=node("div","hci-intake-result");intakeResult.hidden=true;
- body.append(grid,node("p","hci-note","بيانات الكتالوج محفوظة للمراجعة. يفحص المنتج والصفحة والتصنيف؛ وإذا نجحت الشروط ينشئ مسودة محلية ويربطها بالمورد تلقائياً دون سعر بيع أو تفعيل أو شراء أو شحن."),intakeButton,intakeResult);
+ body.append(grid,node("p","hci-note","اختر المنتج مرة واحدة: يفحصه النظام، يصنّفه، يربطه، يسعّره، ثم يفعّله ويظهره ويفتح شراءه تلقائياً إذا اجتاز شروط المورد وحقول الشحن. المنتجات غير المدعومة تبقى مخفية بأمان."),intakeButton,intakeResult);
  card.append(summary,body);return card;
 }
 async function quickIntakeProduct(row,button,host){
@@ -545,24 +545,44 @@ async function quickIntakeProduct(row,button,host){
   resultBox.append(list);
   if(r.page_reused)resultBox.append(node("small","hci-note","تم استخدام فحص صفحة محفوظ سابقاً؛ لم نكرر طلب المورد."));
   if(r.blockers?.length)resultBox.append(node("p","hci-note","المطلوب فقط: "+r.blockers.join(" · ")));
-  if((r.checks||[]).length && r.checks.every(check=>check.key==="mapping"||check.ok) && (r.checks||[]).some(check=>check.key==="mapping"&&!check.ok)){
-   const chooser=node("section","hci-section");
-   chooser.append(node("b","","اختر تصنيف المنتج في BARAN"));
-   chooser.append(node("p","hci-note","أنت تحدد مكان المنتج محلياً؛ لا نعتمد تصنيف المورد تلقائياً عند غموضه."));
-   const category=node("select","hci-manual-category");
-   category.setAttribute("aria-label","التصنيف المحلي للمنتج");
-   const choices=[["","اختر التصنيف"],["game","الألعاب"],["app","التطبيقات"],["ai","الذكاء الاصطناعي"],["vpn","VPN"],["gift_card","بطاقات الهدايا"],["subscription","الاشتراكات"],["wallet","المحافظ الرقمية"],["telecom","الاتصالات"]];
-   choices.forEach(([value,label])=>{const option=node("option","",label);option.value=value;category.append(option);});
+  const checks=Array.isArray(r.checks)?r.checks:[];
+  const checksReady=checks.length>=6&&checks.every(check=>check.key==="mapping"||check.ok);
+  if(checksReady){
    const raw=String((row.product_data||{}).category||"").toLowerCase();
-   const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(raw)?"telecom":/لعبة|ألعاب|العاب|game|فري\s*فاير|ببجي|جواكر|لودو/.test(raw)?"game":/تطبيق|app|telegram|نجوم/.test(raw)?"app":/ذكاء|اصطناعي|\bai\b/.test(raw)?"ai":/vpn|شبكة افتراضية/.test(raw)?"vpn":/محفظة|wallet/.test(raw)?"wallet":/بطاقات|gift|shein|steam|psn/.test(raw)?"gift_card":/اشتراك|subscription|netflix/.test(raw)?"subscription":"";
-   if(suggested)category.value=suggested;
-   const prepare=node("button","hci-intake-button","اعتماد التصنيف المختار وتجهيز المسودة");
-   prepare.type="button";
-   prepare.addEventListener("click",()=>void prepareManualLink(row,category.value,prepare,resultBox,status));
-   chooser.append(category,prepare);
-   resultBox.append(chooser);
+   const name=String((row.product_data||{}).name||row.product_name||"").toLowerCase();
+   const hint=raw+" "+name;
+   const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(hint)?"telecom"
+    :/لعبة|ألعاب|العاب|game|فري\\s*فاير|ببجي|جواكر|لودو|pubg|free\\s*fire/.test(hint)?"game"
+    :/ذكاء|اصطناعي|\\bai\\b/.test(hint)?"ai"
+    :/vpn|شبكة افتراضية/.test(hint)?"vpn"
+    :/بطاقات|gift|shein|steam|psn|itunes/.test(hint)?"gift_card"
+    :/اشتراك|subscription|netflix|iptv|شاهد/.test(hint)?"subscription"
+    :/محفظة|wallet/.test(hint)?"wallet"
+    :/تطبيق|app|telegram|نجوم|livu|sugo|imo/.test(hint)?"app":"";
+   if(suggested){
+    const statusLine=node("p","hci-note","اكتمل الفحص. التصنيف التلقائي: "+suggested+" — جارٍ ربط المنتج وتسعيره وتفعيله…");
+    resultBox.append(statusLine);
+    const runButton=node("button","hci-intake-button","جارٍ التشغيل…");
+    runButton.type="button";resultBox.append(runButton);
+    await prepareManualLink(row,suggested,runButton,resultBox,status);
+   }else{
+    const chooser=node("section","hci-section");
+    chooser.append(node("b","","حدد تصنيف BARAN مرة واحدة لإكمال التشغيل"));
+    chooser.append(node("p","hci-note","تعذر حسم التصنيف من بيانات المورد؛ اختر القسم فقط، وسيكمل النظام الربط والتسعير والتفعيل تلقائياً دون خطوة ثانية."));
+    const category=node("select","hci-manual-category");
+    category.setAttribute("aria-label","التصنيف المحلي للمنتج");
+    const choices=[["","اختر التصنيف"],["game","الألعاب"],["app","التطبيقات"],["ai","الذكاء الاصطناعي"],["vpn","VPN"],["gift_card","بطاقات الهدايا"],["subscription","الاشتراكات"],["wallet","المحافظ الرقمية"],["telecom","الاتصالات"]];
+    choices.forEach(([value,label])=>{const option=node("option","",label);option.value=value;category.append(option);});
+    const runButton=node("button","hci-intake-button","جارٍ التشغيل…");
+    runButton.type="button";runButton.disabled=true;
+    category.addEventListener("change",()=>{runButton.disabled=!category.value;});
+    runButton.addEventListener("click",()=>void prepareManualLink(row,category.value,runButton,resultBox,status));
+    chooser.append(category,runButton);resultBox.append(chooser);
+   }
+  }else{
+   resultBox.append(node("p","hci-note","لم يجتز المنتج كل شروط المورد؛ لن نفعّله ولن نفتح شراءه. أصلح الملاحظة الظاهرة ثم أعد اختياره."));
   }
-  resultBox.append(node("p","hci-note","حماية ثابتة: الفحص لا ينشئ طلباً ولا يخصم رصيداً. اعتماد المنتج لاحقاً يخص SKU المختار فقط ولا يفتح مفاتيح المتجر أو المورد العامة."));
+  resultBox.append(node("p","hci-note","حماية ثابتة: الاختيار لا ينشئ طلباً ولا يرسل شحناً ولا يخصم رصيداً؛ يجهّز المنتج للبيع فقط. الطلب والخصم لا يحدثان إلا عندما يشتري الزبون فعلياً."));
   resultBox.hidden=false;
   if(status)status.textContent=r.status_label+" للمنتج #"+String(row.product_id)+" · "+(resultBox.querySelector(".hci-draft-created")?"تم تجهيز المسودة والربط للمراجعة.":"تم حفظ نتيجة الفحص.");
  }catch(error){
