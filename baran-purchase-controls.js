@@ -77,9 +77,11 @@
         button.type="button";button.setAttribute("aria-pressed",String(c.enabled));
         button.addEventListener("click",async()=>{
           const next=!c.enabled;
-          const reason=window.prompt(next?"اكتب سبب التفعيل (5 أحرف على الأقل):":"اكتب سبب الإيقاف (5 أحرف على الأقل):");
+          const reason=c.scope==="product"
+            ? (next?"تفعيل شراء SKU ":"إيقاف شراء SKU ")+c.scope_key+" من لوحة التحكم"
+            : window.prompt(next?"اكتب سبب التفعيل (5 أحرف على الأقل):":"اكتب سبب الإيقاف (5 أحرف على الأقل):");
           if(reason===null)return;
-          if(reason.trim().length<5){window.alert("اكتب سبباً واضحاً قبل الحفظ.");return;}
+          if(typeof reason!=="string"||reason.trim().length<5){window.alert("اكتب سبباً واضحاً قبل الحفظ.");return;}
           button.disabled=true;
           try{await invoke({action:"set",scope:c.scope,scope_key:c.scope_key,enabled:next,reason:reason.trim()});await load();}
           catch(e){window.alert(e.message||"تعذر تغيير المفتاح.");button.disabled=false;}
