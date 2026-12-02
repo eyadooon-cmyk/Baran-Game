@@ -74,6 +74,7 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   const link = connector.slice(start, end);
   assert.match(link, /identity_fingerprint === fingerprint/);
   assert.match(link, /age <= 45 \* 60 \* 1000/);
+  assert.match(link, /requiredCheckKeys = \["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"\]/);
   assert.match(link, /checks\.every\(\(check: any\) => check\.key === "mapping" \|\| check\.ok === true\)/);
   assert.doesNotMatch(link, /pageAge <= 5 \* 60 \* 1000/);
   assert.match(link, /page_data\?\.extraction_status === "extracted"/);
