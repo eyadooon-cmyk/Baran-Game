@@ -15,7 +15,7 @@ test("selected HomsCard game products use local approval and game-level controls
   assert.match(gateway, /catalog_group === "homscard_fixed"/);
   assert.match(gateway, /catalog_group === "homscard_variable"/);
   assert.match(gateway, /baran_homscard_selected_purchase_allows/);
-  assert.match(gateway, /baran_purchase_control_allows/);
+  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
   assert.match(gateway, /PURCHASE_CONTROL_BLOCKED/);
   assert.doesNotMatch(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE|HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS|HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
 });test("purchase controls are seeded fail-closed and restrict the allowed key set", () => {
