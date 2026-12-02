@@ -1107,7 +1107,7 @@ Deno.serve(async (req: Request) => {
          !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(String(audit.page_data?.text??"")))
         return json({success:false,error:"فحص صفحة المنتج قديم أو لا يطابق بيانات المورد الحالية."},409);
       const auditPageText=String(audit.page_data?.text??"");
-      if (/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\\s+(?:delivery|fulfillment)|redeem(?:able)?\\s+code)/i.test(auditPageText))
+      if (/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(auditPageText))
         return json({success:false,code:"HOMSCARD_MANUAL_OR_CODE_DELIVERY_EXCLUDED",error:"صفحة المورد تصف كوداً جاهزاً أو تنفيذاً يدوياً؛ هذا المنتج مستبعد من الشحن المباشر."},409);
       const auditParams=Array.isArray(audit.product_data?.params)?audit.product_data.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
       const inputSchema=Array.isArray(mapping.input_schema)?mapping.input_schema:[];
