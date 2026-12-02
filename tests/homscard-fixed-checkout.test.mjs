@@ -15,7 +15,7 @@ test("fixed HomsCard catalog is separate from variable quantity catalog", () => 
   assert.match(gateway, /homscard_variable_catalog/);
 });
 
-test("Free Fire weekly and monthly memberships are allowlisted as selected fixed products", () => {
+test("Free Fire weekly and monthly memberships remain supported through selected local product records", () => {
   assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
   assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
   assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
@@ -37,7 +37,6 @@ test("fixed HomsCard catalog uses live API availability, cost, and Player ID fie
   assert.match(gateway, /live\.product_type!=="package"/);
   assert.match(gateway, /liveCost/);
   assert.match(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
-  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
   assert.match(gateway, /is_preferred",true/);
   assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
   assert.match(gateway, /target_label:String\(params\[0\]\)/);
@@ -208,4 +207,14 @@ test("PUBG and Jawaker fixed quote uses per-game controls; order creation remain
   assert.match(fixedOrderHandler, /baran_purchase_control_allows/);
   assert.match(fixedOrderHandler, /purchaseAllowed!==true/);
   assert.match(fixedOrderHandler, /charged:false,order_created:false/);
+});
+
+test("selected HomsCard game packages resolve dynamically from their preferred supplier mapping", () => {
+  assert.match(gateway, /product\\.catalog_group === "homscard_fixed"/);
+  assert.match(gateway, /product\\.category === "game" && product\\.catalog_visible === true/);
+  assert.match(gateway, /const sku = String\\(mapping\\.supplier_sku \\?\\? ""\\)\\.trim\\(\\)/);
+  assert.match(gateway, /if \\(!selectedLocal && \\(!legacyApprovedSku \\|\\| sku !== legacyApprovedSku\\)\\) continue/);
+  assert.match(gateway, /if \\(product\\.catalog_visible !== true\\) continue/);
+  assert.doesNotMatch(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
+  assert.doesNotMatch(gateway, /for \\(const live of liveResponse\\.payload\\.data \\?\\? \\[\\]\\)/);
 });
