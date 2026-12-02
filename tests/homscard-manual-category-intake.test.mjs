@@ -30,11 +30,11 @@ test("telecom is the only new product category admitted by the migration", () =>
 
 
 test("variable-quantity applications such as Tango and TopTop are auto-classified as apps", () => {
-  assert.match(ui, /tango\|top\\\\s\*top/);
+  assert.ok(ui.includes("tango|top\\s*top"));
   assert.match(ui, /homscard_variable/);
   assert.match(connector, /\["package","quantity"\]/);
   assert.match(connector, /productType === "quantity" \? "homscard_variable" : "homscard_fixed"/);
-  assert.match(connector, /player\\s\*id/);
+  assert.ok(connector.includes("/player\\s*id|"));
 });
 
 test("Tango and TopTop live app catalog accepts supplier-defined variable quantities", () => {
