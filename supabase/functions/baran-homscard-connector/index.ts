@@ -435,6 +435,7 @@ Deno.serve(async (req: Request) => {
       else if (!category && /(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\s*live|mixu|شامنا|نجوم\s*تيلجرام|telegram\s*stars)/i.test(rawCategory)) category = "app";
       else if (!category && /(ذكاء|اصطناعي|\bai\b)/i.test(rawCategory)) category = "ai";
       else if (!category && /(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
+      else if (!category && /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory)) category = "telecom";
       else if (!category && /(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
       if (!category) return json({ success: false, error: "لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard؛ بقي الشراء متوقفاً ولم ننشئ ربطاً." }, 409, origin);
 
