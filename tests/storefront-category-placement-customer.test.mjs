@@ -32,3 +32,17 @@ test("games landing page restores image-led game cards and keeps category naviga
  assert.match(ui,/openCategory\(child\)/);
  assert.match(store,/catalogScopeForCategory/);
 });
+
+ 
+test("custom storefront category reads use the public reader permitted by category RLS",()=>{
+ assert.match(gateway,/const publicReader = createClient\(url, anonKey/);
+ assert.match(gateway,/publicReader\.from\("storefront_categories"\)/);
+ assert.match(gateway,/publicReader\.from\("product_storefront_placements"\)/);
+ assert.match(gateway,/BARAN_CUSTOM_STOREFRONT_CATEGORY_READ_FAILED/);
+});
+ 
+test("dynamic game cards restore original artwork and landscape image ratio",()=>{
+ assert.match(ui,/api\.thinkview\.vn\/uploads\/editor\/eu1qwl6waaactxb\.jpg/);
+ assert.match(ui,/dl\.dir\.freefiremobile\.com\/common\/web_event/);
+ assert.match(ui,/aspect-ratio:16\/9/);
+});
