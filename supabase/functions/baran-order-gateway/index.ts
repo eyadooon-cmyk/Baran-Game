@@ -523,7 +523,7 @@ Deno.serve(async (req: Request) => {
               .slice(0, 8).map((value: string) => value.trim())
           : [];
         const selectedForCheckout = Boolean(selectedProduct) && params.length === 1 &&
-          /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+          /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
         const salePriceSyp = selectedForCheckout
           ? Number(selectedProduct.price_syp)
           : Number((cost * 1.01 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
@@ -927,7 +927,7 @@ Deno.serve(async (req: Request) => {
         const description = publicText(item?.description || "", 1200);
         const selectedLocalProduct = selectedLocalVariable &&
           hasSupplierCost && hasQuantityLimits &&
-          params.length === 1 && /player\\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
+          params.length === 1 && /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
           Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
