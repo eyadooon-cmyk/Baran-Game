@@ -105,7 +105,7 @@ test("selected game storefront routes imported fixed and variable products throu
   assert.match(telecomUi, /action:"homscard_selected_create_order"/);
   assert.match(telecomUi, /action:"homscard_selected_check_order"/);
   assert.match(telecomUi, /isSelectedHomsCardProduct\(p\)/);
-  assert.match(telecomUi, /selectedProduct\?\n\s*\?await invoke/);
+  assert.match(telecomUi, /selectedProduct\s*\n\s*\?await invoke/);
 });
 
 test("selected product quote uses the live store exchange rate for exact variable-quantity totals", () => {
