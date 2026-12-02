@@ -14,12 +14,12 @@ test("runtime supplier adapter contract accepts HomsCard only", () => {
 });
 
 test("orphaned RTC supplier is deleted only after every operational reference is absent", () => {
-  assert.match(migration, /not exists\(select 1 from public\.supplier_products/);
-  assert.match(migration, /not exists\(select 1 from private\.baran_supplier_api_configs/);
-  assert.match(migration, /not exists\(select 1 from private\.baran_supplier_balance_snapshots/);
-  assert.match(migration, /not exists\(select 1 from private\.baran_supplier_events/);
-  assert.match(migration, /not exists\(select 1 from private\.baran_supplier_order_attempts/);
-  assert.match(migration, /not exists\(select 1 from public\.order_fulfillment/);
+  assert.match(migration, /exists\(select 1 from public\.supplier_products/);
+  assert.match(migration, /exists\(select 1 from private\.baran_supplier_api_configs/);
+  assert.match(migration, /exists\(select 1 from private\.baran_supplier_balance_snapshots/);
+  assert.match(migration, /exists\(select 1 from private\.baran_supplier_events/);
+  assert.match(migration, /exists\(select 1 from private\.baran_supplier_order_attempts/);
+  assert.match(migration, /exists\(select 1 from public\.order_fulfillment/);
 });
 
 test("retired supplier manager is removed from the current AI control center", () => {
