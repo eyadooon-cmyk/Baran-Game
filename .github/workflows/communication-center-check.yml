@@ -9,6 +9,9 @@ on:
       - 'admin-homscard-only.css'
       - 'tests/homscard-only-supplier-ui.test.mjs'
       - 'tests/retired-integrations.test.mjs'
+      - 'supabase/functions/baran-admin-safe-actions/**'
+      - 'admin-assistant.js'
+      - 'tests/admin-assistant-homscard-only.test.mjs'
       - 'tests/admin-store-support-ui.test.mjs'
       - 'baran-guest-support*.js'
       - 'tests/guest-support-safety.test.mjs'
@@ -55,6 +58,10 @@ jobs:
         run: node --test tests/homscard-only-supplier-ui.test.mjs
       - name: Run retired integration regression tests
         run: node --test tests/retired-integrations.test.mjs
+      - name: Type-check safe admin actions
+        run: deno check supabase/functions/baran-admin-safe-actions/index.ts
+      - name: Run HomsCard-only admin assistant tests
+        run: node --test tests/admin-assistant-homscard-only.test.mjs
       - name: Check support Edge Function syntax
         run: |
           deno check supabase/functions/baran-baro-manual/index.ts
