@@ -974,7 +974,7 @@ Deno.serve(async (req: Request) => {
         const saleUnitUsd = Number((cost * (1 + walletMarkup / 100)).toFixed(8));
         const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
         walletProducts.push({
-          wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
+          supplier_sku: sku, wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
           min_quantity: min, max_quantity: max, target_label: targetLabel,
           sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp,
           market_rate_new: marketRate / 100, available: true,
@@ -996,7 +996,9 @@ Deno.serve(async (req: Request) => {
       const scopedApps = isCustomSection
         ? appProducts.filter((item: any) => customPlacedSkus.has(String(item.product_id)))
         : catalogSection === "all" || catalogSection === "apps" ? appProducts : [];
-      const scopedWallets = catalogSection === "all" || catalogSection === "wallets" ? walletProducts : [];
+      const scopedWallets = isCustomSection
+        ? walletProducts.filter((item: any) => customPlacedSkus.has(String(item.supplier_sku)))
+        : catalogSection === "all" || catalogSection === "wallets" ? walletProducts : [];
       const scopedFixed = isCustomSection
         ? fixedProducts.filter((item: any) => customPlacedSkus.has(String(item.supplier_sku)))
         : ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
