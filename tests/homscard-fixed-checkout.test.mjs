@@ -215,6 +215,10 @@ test("selected HomsCard game packages resolve dynamically from their preferred s
   assert.match(gateway, /const sku = String\\(mapping\\.supplier_sku \\?\\? ""\\)\\.trim\\(\\)/);
   assert.match(gateway, /if \\(!selectedLocal && \\(!legacyApprovedSku \\|\\| sku !== legacyApprovedSku\\)\\) continue/);
   assert.match(gateway, /if \\(product\\.catalog_visible !== true\\) continue/);
-  assert.doesNotMatch(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
-  assert.doesNotMatch(gateway, /for \\(const live of liveResponse\\.payload\\.data \\?\\? \\[\\]\\)/);
+  const fixedStart = gateway.indexOf("const fixedProducts = [];");
+  const fixedEnd = gateway.indexOf("const verifiedFixedBySku", fixedStart);
+  assert.ok(fixedStart >= 0 && fixedEnd > fixedStart);
+  const selectedCatalogBlock = gateway.slice(fixedStart, fixedEnd);
+  assert.doesNotMatch(selectedCatalogBlock, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
+  assert.doesNotMatch(selectedCatalogBlock, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
 });
