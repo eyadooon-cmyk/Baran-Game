@@ -58,7 +58,7 @@
    style.textContent=".baran-dynamic-category-card{display:grid;align-content:start;gap:12px;min-width:0;padding:16px;border:1px solid #73558b;border-radius:17px;background:linear-gradient(145deg,#24172f,#100d17);color:#fff}.baran-dynamic-category-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.baran-dynamic-category-head strong{font-size:17px}.baran-dynamic-category-head small{color:#cbb6dc}.baran-dynamic-subcategories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.baran-dynamic-category-link{min-width:0;padding:10px;border:1px solid #654b78;border-radius:11px;background:#30213c;color:#fff;text-align:center;font:inherit;font-size:12px;font-weight:700}.baran-dynamic-category-link:active{transform:scale(.98)}.baran-dynamic-category-hero{margin-bottom:14px}";
    document.head.append(style);
   }
-  fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.replaceChildren(node("div","baran-ia-empty",error.message||"تعذر تحميل الأقسام."));});
+  fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.append(node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||"")));});
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
  window.BaranStorefrontCatalog={refresh:fetchCategories,openCategory};
