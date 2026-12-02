@@ -59,7 +59,10 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
   assert.match(connector, /store and supplier master switches remain independent/);
-  assert.match(connector, /const markupPercent = category === "telecom" \? 1 : Number\(settings\.product_markup_percent \?\? 4\)/);
+  assert.match(connector, /const defaultMarkup = Number\(pricingSettings\?\.product_markup_percent\)/);
+  assert.match(connector, /const markupPercent = category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
+  assert.match(connector, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
   assert.match(connector, /const pricePatch: Record<string, number>/);
   assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.pricePatch/);
   assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
