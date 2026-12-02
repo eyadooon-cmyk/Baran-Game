@@ -413,7 +413,7 @@ Deno.serve(async (req: Request) => {
       const rawCategory = [d.category, d.name, d.description].map((value: unknown) => String(value ?? ""))
         .join(" ").trim().toLowerCase().normalize("NFKC");
       // BARAN sells direct top-ups only: exclude code/voucher/card/account/domain delivery.
-      if (/(بيع حسابات|حسابات ألعاب|دومينات|domains|اكواد|أكواد|كود|voucher|gift\s*card|gift.?card|بطاقات هدايا|بطاقات فيزا|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(rawCategory)) {
+      if (/(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(rawCategory)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
       }
       const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
