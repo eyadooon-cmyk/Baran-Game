@@ -807,7 +807,7 @@ Deno.serve(async (req: Request) => {
         const category = rawCategory.replace(/^ال/, "");
         const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
         const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
-        const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام"]);
+        const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
         const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName);
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
@@ -1160,7 +1160,7 @@ Deno.serve(async (req: Request) => {
       const categoryKey = liveCategory.toLocaleLowerCase("en").trim();
       const isApp = !/محافظ|wallet|اتصالات|telecom|سيريتل|سيرياتيل|syriatel|\\bMTN\\b|pubg|ببجي|free\\s*fire|freefire|فري\\s*فاير|جواكر|jawaker/i.test(identity) &&
         (/^تطبيقات/.test(liveCategory.replace(/^ال/, "")) ||
-         /^(apps?|applications?|ddlive|imo|iptv|livu|look|meyo|mixu|sugo tr|tumile|watch|yalla live|netflix)$/i.test(categoryKey));
+         /^(apps?|applications?|ddlive|imo|iptv|livu|look|meyo|mixu|sugo tr|tumile|watch|yalla live|netflix|tango|top\s*top|toptop)$/i.test(categoryKey));
       const productType = String(live?.product_type ?? "").toLowerCase();
       const unitCost = Number(live?.price);
       const limits = live?.qty_values && typeof live.qty_values === "object" ? live.qty_values : {};
