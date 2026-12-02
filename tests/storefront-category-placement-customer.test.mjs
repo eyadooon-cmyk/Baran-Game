@@ -19,3 +19,8 @@ test("custom category catalog is filtered by the manager's product placement",()
  assert.match(gateway,/selectedReady/);
  assert.match(gateway,/targetPattern\.test/);
 });
+
+test("games landing page renders only the games root and never telecom root",()=>{
+ assert.match(ui,/const gamesRoot=categories\.find\(c=>!c\.parent_id&&String\(c\.name\|\|""\)\.trim\(\)==="ألعاب"\)/);
+ assert.match(ui,/const parents=gamesRoot\?\[gamesRoot\]:\[\]/);
+});
