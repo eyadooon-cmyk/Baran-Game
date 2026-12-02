@@ -79,6 +79,10 @@
     if(/pubg|ببجي|ببجى/i.test(identity))return {name:"PUBG Mobile",currency:"شدات UC"};
     return null;
   }
+  function checkoutSuccessLabel(product){
+    const terms=checkoutGameTerms(product);
+    return terms?"تم شحن "+terms.currency+" "+terms.name+" بنجاح":"تم الشحن بنجاح";
+  }
   function checkoutResultMessage(product,data){
     const terms=checkoutGameTerms(product);
     if(!terms)return String(data?.message||("حالة الطلب: "+(data?.status||"قيد التحقق")+" · رقم الطلب: "+(data?.order_id||"—")));
@@ -418,7 +422,7 @@
       const data=await invoke({action:"homscard_selected_create_order",product_code:activeProduct.product_code,
         quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
       lastOrderId=data.order_id||null;orderSubmitted=true;pollCount=0;$("baranIaCheck").hidden=!lastOrderId;
-      $("baranIaPurchase").textContent=data.status==="completed"?"تم الشحن بنجاح":data.status==="rejected"?"تم رفض الطلب":"تم تسجيل الطلب";
+      $("baranIaPurchase").textContent=data.status==="completed"?checkoutSuccessLabel(activeProduct):data.status==="rejected"?"تم رفض الطلب":"تم تسجيل الطلب";
       showMessage($("baranIaStatus"),checkoutResultMessage(activeProduct,data),data.status==="rejected");
       if(lastOrderId&&data.status!=="completed"&&data.status!=="rejected")scheduleStatusPoll();
     }catch(error){showMessage($("baranIaStatus"),error.message,true);}
@@ -436,7 +440,7 @@
       const data=await invoke({action:"homscard_selected_check_order",order_id:lastOrderId});
       if(!silent||data.status==="completed"||data.status==="rejected")
         showMessage($("baranIaStatus"),checkoutResultMessage(activeProduct,data),data.status==="rejected");
-      if(data.status==="completed"){$("baranIaPurchase").textContent="تم الشحن بنجاح";$("baranIaReviewConfirm").textContent="تم الشحن بنجاح";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
+      if(data.status==="completed"){$("baranIaPurchase").textContent=checkoutSuccessLabel(activeProduct);$("baranIaReviewConfirm").textContent=checkoutSuccessLabel(activeProduct);if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else if(data.status==="rejected"){$("baranIaPurchase").textContent="تم الاسترداد";$("baranIaReviewConfirm").textContent="تم الاسترداد";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else scheduleStatusPoll();
     }catch(error){if(!silent)showMessage($("baranIaStatus"),error.message,true);if(silent)scheduleStatusPoll();}
