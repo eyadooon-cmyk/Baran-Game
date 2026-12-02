@@ -491,9 +491,9 @@
     if(imageUrl){const frame=el("div","baran-telecom-detail-art"),img=el("img");img.src=imageUrl;img.alt=p.name;img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.onerror=()=>{frame.replaceChildren(telecomBrandArtwork(p.network));};frame.append(img);details.append(frame);}else details.append(telecomBrandArtwork(p.network));
     details.append(el("h4","",p.name),el("p","baran-telecom-network-label",p.network==="MTN"?"شبكة MTN سوريا":"شبكة سيريتل"));
     const price=el("div","baran-telecom-detail-price");price.append(el("span","","سعر الباقة"),el("strong","",telecomPrice(p)));details.append(price);
-    const params=telecomParams(p),requirements=el("div","baran-telecom-info-block");requirements.append(el("h5","","البيانات المطلوبة للشحن"));
-    requirements.append(el("p","","• رقم هاتف "+(p.network==="MTN"?"MTN":"سيريتل")+" — إلزامي لكل الباقات"));
-    params.forEach(label=>requirements.append(el("p","","• "+label)));
+    const params=telecomParams(p),requirements=el("div","baran-telecom-info-block");requirements.append(el("h5","","البيانات المطلوبة حسب API"));
+    if(params.length)params.forEach(label=>requirements.append(el("p","","• "+label)));
+    else requirements.append(el("p","","لم يثبت المورد حقول إدخال واضحة لهذا المنتج؛ لا يمكن اعتماده للشراء الآلي."));
     details.append(requirements);
     const qty=p?.qty_values&&typeof p.qty_values==="object"?p.qty_values:null;
     if(qty&&(qty.min||qty.max)){const range=el("div","baran-telecom-info-block");range.append(el("h5","","حدود الكمية"));range.append(el("p","","الحد الأدنى: "+(qty.min??"غير محدد")+" · الحد الأعلى: "+(qty.max??"غير محدد")));details.append(range);}
@@ -514,7 +514,7 @@
       const chooser=el("div","baran-telecom-network-choices");
       const packages=el("div","baran-telecom-network-packages");packages.hidden=true;
       const back=el("button","baran-telecom-network-back","← العودة لشركات الاتصالات");back.type="button";back.hidden=true;
-      const imageNote=el("p","baran-telecom-image-note","جميع الباقات معروضة للمعاينة فقط؛ الشراء والشحن متوقفان حالياً.");
+      const imageNote=el("p","baran-telecom-image-note","الباقات غير المعتمدة للربط تعرض للمعاينة فقط؛ الشراء يتطلب اعتماد SKU وفتح مفاتيح التشغيل العامة.");
       host.append(chooser,imageNote,back,packages);
       const networks=[{key:"سيريتل",label:"سيريتل",sub:"باقات وخدمات سيريتل"},{key:"MTN",label:"MTN سوريا",sub:"باقات وخدمات MTN"}];
       networks.forEach(network=>{
@@ -533,7 +533,7 @@
             else art.append(telecomBrandArtwork(p.network));
             const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-            body.append(price,el("span","baran-telecom-status is-preview","متاح لدى المورد · الشراء متوقف"));
+            body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"منتج محدد · جاهز لمراجعة الشراء":"متاح لدى المورد · معاينة فقط"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
             if(image)card.append(telecomNetworkLogo(p.network));
             card.append(art,body,details);grid.append(card);
