@@ -552,8 +552,8 @@ async function quickIntakeProduct(row,button,host){
    const name=String((row.product_data||{}).name||row.product_name||"").toLowerCase();
    const hint=raw+" "+name;
    const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(hint)?"telecom"
-    :/لعبة|ألعاب|العاب|game|فري\\s*فاير|ببجي|جواكر|لودو|pubg|free\\s*fire/.test(hint)?"game"
-    :/ذكاء|اصطناعي|\\bai\\b/.test(hint)?"ai"
+    :/لعبة|ألعاب|العاب|game|فري\s*فاير|ببجي|جواكر|لودو|pubg|free\s*fire/.test(hint)?"game"
+    :/ذكاء|اصطناعي|ai/.test(hint)?"ai"
     :/vpn|شبكة افتراضية/.test(hint)?"vpn"
     :/بطاقات|gift|shein|steam|psn|itunes/.test(hint)?"gift_card"
     :/اشتراك|subscription|netflix|iptv|شاهد/.test(hint)?"subscription"
