@@ -89,3 +89,21 @@ test("admin purchase controls display dynamically created product SKU switches",
   assert.match(controlsUi, /منتج محدد · SKU /);
   assert.match(controlsUi, /action:"set"/);
 });
+
+test("selected game catalog exposes locally approved HomsCard package and quantity products", () => {
+  assert.match(gateway, /selectedLocalProduct = pricing\?\.productCode === "JAWAKER_TOKENS"/);
+  assert.match(gateway, /selected_homscard_product: true/);
+  assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
+  assert.match(gateway, /catalog_visible !== true/);
+  assert.match(gateway, /source_category: publicText\(live\?\.category/);
+  assert.match(gateway, /sectionMatches/);
+});
+
+test("selected game storefront routes imported fixed and variable products through the selected-SKU checkout", () => {
+  assert.match(telecomUi, /const isSelectedHomsCardProduct=/);
+  assert.match(telecomUi, /action:"homscard_selected_quote"/);
+  assert.match(telecomUi, /action:"homscard_selected_create_order"/);
+  assert.match(telecomUi, /action:"homscard_selected_check_order"/);
+  assert.match(telecomUi, /isSelectedHomsCardProduct\(p\)/);
+  assert.match(telecomUi, /selectedProduct\?\n\s*\?await invoke/);
+});
