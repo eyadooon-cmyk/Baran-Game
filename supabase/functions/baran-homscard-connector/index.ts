@@ -431,13 +431,26 @@ Deno.serve(async (req: Request) => {
       const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
       const sourceDescription = String(d.description ?? "").trim();
       const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
-      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ يلزم اعتماد سعر البيع والتفعيل يدوياً.")
+      const { data: pricingSettings, error: pricingError } = await admin.from("store_settings")
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
+      if (pricingError || !pricingSettings) return json({ success: false, error: "تعذر تحميل سياسة التسعير؛ لم ننشئ المسودة." }, 503, origin);
+      const marketRate = Number(pricingSettings.market_exchange_rate);
+      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
+      const defaultMarkup = Number(pricingSettings.product_markup_percent);
+      const markupPercent = category === "telecom" ? 1 : defaultMarkup;
+      if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
+        return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
+      const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(2));
+      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+      if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
+        return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
         .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
-        price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false,
-        markup_percent: 0, sort_order: 9000
-      }).select("id,product_code,name,category,price_usd,is_active,catalog_visible").single();
+        price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: false, catalog_visible: false,
+        markup_percent: markupPercent, sort_order: 9000
+      }).select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible").single();
       if (createError || !created) {
         console.error("HOMSCARD_DRAFT_PRODUCT_CREATE_FAILED", createError?.message ?? "missing product");
         return json({ success: false, error: "تعذر إنشاء المسودة المحلية؛ لم يتم إنشاء ربط للمورد." }, 500, origin);
@@ -460,7 +473,9 @@ Deno.serve(async (req: Request) => {
       return json({ success: true, action, result: {
         status: "draft_created", status_label: "تم إنشاء مسودة محلية وربطها بالمورد",
         product_id: productId, local_product: created, supplier_mapping: link,
-        next_steps: ["مراجعة الاسم والتصنيف وحقول الإدخال", "تحديد سعر البيع يدوياً", "اعتماد التفعيل والعرض يدوياً عند الجاهزية"],
+        pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
+          market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
+        next_steps: ["مراجعة الاسم والتصنيف وحقول الإدخال والسعر المحسوب", "فحص توافق المنتج مع مسار الطلب المعتمد", "اعتماد التفعيل والشراء يدوياً بعد اجتياز جميع الشروط"],
         safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
     }
