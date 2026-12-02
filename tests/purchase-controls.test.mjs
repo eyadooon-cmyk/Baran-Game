@@ -33,7 +33,103 @@ test("purchase controls are seeded fail-closed and restrict the allowed key set"
 
 test("membership migration adds both product controls without opening a closed checkout", async () => {
   const migration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
-  assert.match(migration, /scope_key in \('95','96','92','93','94','483','484'\)/);
+  assert.match(migration, /scope_key ~ '\^\[0-9\]\{1,10\}\
+  assert.match(migration, /coalesce\(\(select enabled from private\.baran_purchase_controls where scope='product' and scope_key='94'\),false\)/);
+  assert.match(migration, /v_verified_count <> 7/);
+  assert.match(migration, /'product','483',true/);
+  assert.match(migration, /'product','484',true/);
+});
+
+test("Free Fire product skeletons stay inactive, hidden, and have no customer price before approval", () => {
+  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
+    assert.ok(seed.includes(code));
+  }
+  assert.ok(seed.includes("price_usd, price_syp"));
+  assert.ok(seed.includes("0,0,false"));
+  assert.match(seed, /catalog_visible=false/);
+  assert.match(seed, /is_active=false/);
+});
+
+test("restored legacy automatic pricing uses the supplier cost plus existing markup and FX formula", () => {
+  for (const expected of ["110=$0.99","210=$1.99","583=$4.97","1188=$9.93","2420=$19.86"]) {
+    assert.ok(approvedPrices.includes(expected));
+  }
+  assert.ok(approvedPrices.includes("round(sp.unit_cost * (1 + coalesce(p.markup_percent, ss.product_markup_percent) / 100), 2)"));
+  assert.ok(approvedPrices.includes("ss.market_exchange_rate * (1 + ss.fx_buffer_percent / 100) / 100"));
+  assert.ok(approvedPrices.includes("is_active = false"));
+  assert.ok(approvedPrices.includes("catalog_visible = false"));
+  assert.ok(approvedPrices.includes("v_count <> 5"));
+});
+
+test("admin control UI calls the protected Edge Function and asks for a reason", () => {
+  assert.match(ui, /baran-purchase-controls/);
+  assert.match(ui, /action:"snapshot"/);
+  assert.match(ui, /action:"set"/);
+  assert.match(ui, /prompt\(/);
+});
+
+
+test("HomsCard launch is fail-closed and requires fresh live profile and balance checks", () => {
+  assert.match(launchMigration, /baran_admin_prepare_homscard_integration/);
+  assert.match(launchMigration, /baran_admin_set_freefire_launch/);
+  assert.match(launchMigration, /last_health_check_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /last_balance_check_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /checked_at < now\(\)-interval '10 minutes'/);
+  assert.match(launchMigration, /v_verified_count <> 5/);
+  assert.match(launchMigration, /product_type'='package'/);
+  assert.match(launchMigration, /Player ID/i);
+  assert.match(launchMigration, /execution_enabled=true/);
+  assert.match(launchMigration, /grant execute on function public\.baran_admin_set_freefire_launch[\s\S]*to service_role/i);
+  assert.match(launchMigration, /revoke all on function public\.baran_admin_set_freefire_launch[\s\S]*from public,anon,authenticated/i);
+});
+
+test("launch RPC enables all seven audited Free Fire products and explicitly leaves PUBG and Jawaker closed", async () => {
+  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
+    assert.ok(launchMigration.includes(code));
+  }
+  assert.match(launchMigration, /\('game','pubg',false\)/);
+  assert.match(launchMigration, /\('game','jawaker',false\)/);
+  const membershipMigration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
+  for (const code of ["HOMSCARD_483","HOMSCARD_484"]) assert.ok(membershipMigration.includes(code));
+  assert.match(membershipMigration, /v_verified_count <> 7/);
+  assert.match(membershipMigration, /'freefire_products',7/);
+  assert.match(launchMigration, /variable_checkout_enabled',false/);
+  assert.match(launchMigration, /baran_purchase_control_events/);
+  assert.match(launchMigration, /admin_audit_log/);
+});
+
+test("admin launch actions are authenticated and never expose the service role key", () => {
+  assert.match(launchFunction, /auth\.getUser\(token\)/);
+  assert.match(launchFunction, /admin_users/);
+  assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
+  assert.match(launchFunction, /baran_admin_set_freefire_launch/);
+  assert.match(launchFunction, /Deno\.env\.get\("HOMSCARD_API_TOKEN"\)/);
+  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
+});
+
+test("admin HomsCard panel offers preparation, live-check guidance, launch, and stop controls", () => {
+  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
+  assert.match(adminOps, /فحص الملف الشخصي المباشر/);
+  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
+  assert.match(adminOps, /إيقاف شراء Free Fire/);
+  assert.match(adminOps, /baran-purchase-controls/);
+});
+
+
+test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+  assert.match(html, /id="opsHomsLaunchControls"/);
+  assert.match(html, /id="opsHomsLaunchActions"/);
+  assert.match(html, /id="opsHomsLaunchMessage"/);
+  assert.match(html, /admin-operations\.js\?v=20261202-homscard-fetch-fix-v1/);
+  assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
+  assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
+  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
+  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
+  assert.match(adminOps, /إيقاف شراء Free Fire/);
+});
+/);
   assert.match(migration, /coalesce\(\(select enabled from private\.baran_purchase_controls where scope='product' and scope_key='94'\),false\)/);
   assert.match(migration, /v_verified_count <> 7/);
   assert.match(migration, /'product','483',true/);
