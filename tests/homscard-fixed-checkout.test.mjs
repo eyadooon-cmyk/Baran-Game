@@ -87,7 +87,7 @@ test("fixed and variable products use separate customer interfaces", () => {
   assert.match(variableUi, /function openReview\(\)/);
   assert.match(variableUi, /baranIaReviewPanel/);
   assert.match(variableUi, /reviewConfirm\.disabled=true/);
-  assert.match(variableUi, /detailsBuy\.disabled=!fixedGame/);
+  assert.match(variableUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
   assert.match(variableUi, /homscard_fixed_quote/);
   assert.match(variableUi, /homscard_fixed_create_order/);
   assert.match(variableUi, /const APPROVED_FIXED_GAME_CODES=new Set/);
@@ -147,7 +147,7 @@ test("fixed gateway creates fixed orders only through the dedicated RPC", () => 
 });
 
 
-test("HomsCard direct order.php adapter is implemented for fixed packages and Jawaker variable quantity, but customer execution stays hard-locked", () => {
+test("HomsCard legacy generic order routes remain hard-locked while selected SKUs use their own guarded checkout", () => {
   assert.match(gateway, /const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
   assert.match(gateway, /async function homscardDispatchOrder/);
   assert.match(gateway, /homscardRequest\("\/order\.php","POST"/);
@@ -164,8 +164,10 @@ test("HomsCard direct order.php adapter is implemented for fixed packages and Ja
   assert.ok(gateway.indexOf("homscardDispatchOrder(admin", variableHandler) > variableHandler);
   assert.ok(gateway.indexOf("homscardDispatchOrder(admin", fixedHandler) > fixedHandler);
   assert.match(fixedUi, /purchase\.disabled=true/);
-  assert.match(variableUi, /detailsBuy\.disabled=!fixedGame/);
-  assert.match(variableUi, /disabled=!fixedGame/);
+  assert.match(variableUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
+  assert.match(variableUi, /isSelectedHomsCardProduct/);
+  assert.match(variableUi, /action:"homscard_selected_quote"/);
+  assert.match(variableUi, /action:"homscard_selected_create_order"/);
   assert.match(variableUi, /homscard_fixed_create_order/);
   assert.match(variableUi, /reviewConfirm\.disabled=true/);
   assert.match(variableUi, /purchase\.disabled=true/);
