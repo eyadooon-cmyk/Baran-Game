@@ -1,6 +1,6 @@
 (()=> {
  "use strict";
- const client=()=>window.baranSupabaseClient||window.sb;
+ const client=()=>window.baranSupabaseClient||(typeof sb!=="undefined"?sb:window.sb);
  const $=id=>document.getElementById(id);
  const node=(tag,cls,label)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;};
  let state={categories:[],products:[],loading:false};
