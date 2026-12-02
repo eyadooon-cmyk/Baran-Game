@@ -274,6 +274,11 @@ BEGIN
      OR v_product.price_syp+0.001<round(v_expected_sale*v_rate,2) THEN
     RAISE EXCEPTION 'سعر البيع أقل من تكلفة المورد والهامش واحتياط الصرف؛ أوقفنا الطلب قبل الخصم' USING errcode='55000';
   END IF;
+  IF v_product.category='telecom' AND (
+       abs(v_markup-1)>0.000001 OR abs(v_product.price_usd-v_expected_sale)>0.0000001
+     ) THEN
+    RAISE EXCEPTION 'منتجات الاتصالات يجب أن تبقى على هامش 1%% محسوب بدقة قبل الشراء' USING errcode='55000';
+  END IF;
   v_sale_unit:=greatest(v_product.price_usd,v_expected_sale);
 
   SELECT * INTO v_config FROM private.baran_supplier_api_configs c
