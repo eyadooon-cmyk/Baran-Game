@@ -15,7 +15,7 @@ function scriptTag(path) {
 
 test("large admin-only panels are deferred without async reordering", () => {
   for (const path of [
-    "./homscard-intelligence.js?v=20261202-one-click-draft-link-v1",
+    "./homscard-intelligence.js?v=20261202-one-click-root-fix-v2",
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
   ]) {
     const attrs = scriptTag(path);
