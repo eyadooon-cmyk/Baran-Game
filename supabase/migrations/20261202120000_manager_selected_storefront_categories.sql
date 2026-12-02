@@ -57,7 +57,7 @@ grant insert, update, delete on public.storefront_categories, public.product_sto
 create or replace function public.baran_admin_storefront_manager(p_action text, p_payload jsonb default '{}'::jsonb)
 returns jsonb
 language plpgsql
-security invoker
+security definer
 set search_path = public, pg_temp
 as $function$
 declare
