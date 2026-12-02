@@ -26,6 +26,12 @@ test("admin assistant and direct chat have readable conversation and composer ar
   assert.match(css, /#baranChatApp \.bcp-compose textarea/);
 });
 
+test("communication center tabs and notification panes use the full responsive workspace", () => {
+  assert.match(css, /#baranCommunicationCenter \.bcc-tabs/);
+  assert.match(css, /#baranCommunicationCenter \.bcc-pane/);
+  assert.match(css, /grid-template-columns:1fr!important/);
+});
+
 test("guest support replies and history are expanded and responsive", () => {
   assert.match(css, /\.baran-guest-admin-card textarea/);
   assert.match(css, /#baranGuestAdminThreadModal>section/);
