@@ -350,7 +350,7 @@ test("HomsCard previews remain read-only while locally selected game products us
   assert.match(instantAppsUi, /action:"homscard_selected_quote"/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
   assert.match(instantAppsUi, /purchase\.disabled=true/);
-  assert.match(instantAppsUi, /purchase\.disabled=!purchaseReady/);
+  assert.match(instantAppsUi, /baranIaPurchase"\)\.disabled=!purchaseReady/);
   assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.match(instantAppsUi, /رجوع لتفاصيل المنتج/);
