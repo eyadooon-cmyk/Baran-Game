@@ -1133,7 +1133,7 @@ Deno.serve(async (req: Request) => {
       if(!isCreate){
         return json({success:true,mode:"selected_product_quote",can_create_order:purchaseReady,can_purchase:purchaseReady,
           charged:false,order_created:false,quote:{product_code:product.product_code,product_id:sku,
-            product_name:product.name,category:product.category,product_type:type,quantity,
+            product_name:product.name,category:product.category,product_type:type,target_label:String(params[0]).trim(),quantity,
             min_quantity:min,max_quantity:max,sale_usd:Number(saleUsd.toFixed(4)),
             sale_syp:Number(saleSyp.toFixed(2)),currency:"SYP_NEW",
             player_id_masked:playerId.length>4?"••••"+playerId.slice(-4):"••••"},
