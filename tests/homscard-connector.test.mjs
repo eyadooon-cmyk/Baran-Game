@@ -338,15 +338,19 @@ test("HomsCard gateway blocks variable order creation in read-only storefront mo
   assert.ok(orderGateway.indexOf('code: "HOMSCARD_READ_ONLY"') < orderGateway.indexOf('if (body?.action === "homscard_fixed_create_order")'));
 });
 
-test("HomsCard variable product details remain visible while every purchase control is disabled", () => {
+test("HomsCard previews remain read-only while locally selected game products use guarded checkout", () => {
   assert.match(instantAppsUi, /function openProductDetails\(product\)/);
   assert.match(instantAppsUi, /baranIaDetails/);
   assert.match(instantAppsUi, /baranIaDetailImage/);
   assert.match(instantAppsUi, /baranIaDetailLimits/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /شراء الآن/);
-  assert.match(instantAppsUi, /detailsBuy\.disabled=!fixedGame/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
+  assert.match(instantAppsUi, /selected_homscard_product===true/);
+  assert.match(instantAppsUi, /action:"homscard_selected_quote"/);
+  assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
   assert.match(instantAppsUi, /purchase\.disabled=true/);
+  assert.match(instantAppsUi, /purchase\.disabled=!purchaseReady/);
   assert.match(instantAppsUi, /reviewConfirm\.disabled=true/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.match(instantAppsUi, /رجوع لتفاصيل المنتج/);
@@ -507,7 +511,7 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
   assert.match(instantAppsUi, /action:"homscard_fixed_create_order"/);
-  assert.match(indexHtml, /20261201-fixed-ff-wallet-error-v18/);
+  assert.match(indexHtml, /20261202-selected-products-v1/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
@@ -577,13 +581,16 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261201-fixed-ff-wallet-error-v18/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-selected-products-v1/);
 });
 
 
-test("HomsCard game storefront is restricted to the exact approved SKU allowlists", () => {
+test("HomsCard game storefront admits exact legacy SKUs plus verified admin-selected local SKUs", () => {
   assert.match(orderGateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS/);
   assert.match(orderGateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
+  assert.match(orderGateway, /const selectedLocal = \/\^HOMSCARD_/);
+  assert.match(orderGateway, /catalog_visible !== true/);
+  assert.match(orderGateway, /selected_homscard_product: true/);
   assert.match(orderGateway, /const isJawakerToken = id === "865"/);
   assert.match(orderGateway, /live_supplier_api/);
   assert.match(orderGateway, /HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
