@@ -6,6 +6,8 @@ on:
     paths:
       - 'index.html'
       - 'admin-store-support-ui.css'
+      - 'admin-homscard-only.css'
+      - 'tests/homscard-only-supplier-ui.test.mjs'
       - 'tests/admin-store-support-ui.test.mjs'
       - 'baran-guest-support*.js'
       - 'tests/guest-support-safety.test.mjs'
@@ -48,6 +50,8 @@ jobs:
         run: node --test tests/guest-support-safety.test.mjs
       - name: Run admin and support UI layout regression tests
         run: node --test tests/admin-store-support-ui.test.mjs
+      - name: Run HomsCard-only supplier UI regression tests
+        run: node --test tests/homscard-only-supplier-ui.test.mjs
       - name: Check support Edge Function syntax
         run: |
           deno check supabase/functions/baran-baro-manual/index.ts
