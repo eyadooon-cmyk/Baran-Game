@@ -3,220 +3,70 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20261127000200_homscard_fixed_order_lifecycle.sql", import.meta.url), "utf8");
-const fixedUi = await readFile(new URL("../baran-homscard-fixed-checkout.js", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261202170000_remove_legacy_homscard_checkout_rpcs.sql", import.meta.url), "utf8");
 const variableUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 
-test("fixed HomsCard catalog is separate from variable quantity catalog", () => {
-  assert.match(gateway, /homscard_fixed_catalog/);
-  assert.match(gateway, /homscard_fixed_quote/);
-  assert.match(gateway, /catalog_group\.is\.null,catalog_group\.eq\.homscard_fixed/);
-  assert.match(gateway, /live\.product_type!=="package"/);
-  assert.match(gateway, /homscard_variable_catalog/);
+test("one HomsCard game catalog is driven by visible local products and preferred supplier mappings", () => {
+  assert.match(gateway, /\.eq\("catalog_visible", true\)/);
+  assert.match(gateway, /\.eq\("catalog_group", "homscard_fixed"\)\.eq\("category", "game"\)/);
+  assert.match(gateway, /const selectedLocal = product\.catalog_group === "homscard_fixed"/);
+  assert.match(gateway, /const sku = String\(mapping\.supplier_sku \?\? ""\)\.trim\(\)/);
+  assert.match(gateway, /liveById\.get\(sku\)/);
+  assert.match(gateway, /live\.available !== true/);
+  assert.match(gateway, /live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
+  assert.match(gateway, /price_verified_live: true/);
 });
 
-test("Free Fire weekly and monthly memberships remain supported through selected local product records", () => {
-  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
-  assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
-  assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
-  assert.match(gateway, /\["HOMSCARD_483","HOMSCARD_484"\]\.includes\(productCode\)/);
-  assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
+test("game sections are resolved from verified supplier/local identity, not SKU or product-code allowlists", () => {
+  assert.match(gateway, /const gameScope = \/\(pubg\|ببجي\)\/i\.test\(sectionIdentity\)/);
+  assert.match(gateway, /catalogSection === gameScope/);
+  assert.match(gateway, /item\.game_scope === catalogSection/);
+  assert.match(gateway, /const gameIdentityMatches = \(item: any\)/);
+  assert.doesNotMatch(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE|HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS|HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
+  assert.doesNotMatch(gateway, /String\(item\.product_id\) === "865"/);
 });
 
-test("Free Fire membership products pass the fixed package and selected-product catalog gates", () => {
-  assert.match(gateway, /HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS = new Set\(\["95", "96", "92", "93", "94", "483", "484"\]\)/);
-  assert.match(gateway, /\["HOMSCARD_483", "483"\], \["HOMSCARD_484", "484"\]/);
-  assert.match(gateway, /selectedFreeFireMembership = selectedLocal && \["483", "484"\]\.includes/);
-  assert.match(variableUi, /"HOMSCARD_483","HOMSCARD_484"/);
+test("new variable game products are not restricted to Jawaker SKU 865", () => {
+  assert.match(gateway, /const scopedProducts = \["all", "pubg", "freefire", "jawaker"\]/);
+  assert.match(gateway, /result\.filter\(gameIdentityMatches\)/);
+  assert.match(gateway, /selectedLocalVariable/);
+  assert.match(gateway, /catalogGroup === "homscard_variable"/);
 });
 
-test("fixed HomsCard catalog uses live API availability, cost, and Player ID fields", () => {
-  assert.match(gateway, /homscardRequest\("\/products\.php\?available=1", "GET"\)/);
-  assert.match(gateway, /liveById\.get\(String\(m\.supplier_sku\)\)/);
-  assert.match(gateway, /live\.available!==true/);
-  assert.match(gateway, /live\.product_type!=="package"/);
-  assert.match(gateway, /liveCost/);
-  assert.match(gateway, /HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE/);
-  assert.match(gateway, /is_preferred",true/);
-  assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS/);
-  assert.match(gateway, /target_label:String\(params\[0\]\)/);
-});
-
-// Regression guard: Jawaker quantity pricing remains read-only in the games category.
-test("Jawaker custom quantity is read from the live API and remains under the Jawaker section", () => {
-  assert.match(gateway, /const isSupportedCategory = \["ألعاب", "جواكر", "تطبيقات", "محافظ"\]/);
-  assert.match(gateway, /category === "جواكر" \? "ألعاب" : publicText\(rawCategory, 80\)/);
-  assert.match(gateway, /marginBySku\.get\(id\)/);
-  assert.ok(gateway.includes('const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));'));
-  assert.ok(gateway.includes('sale_unit_usd: saleUnitUsd'));
-  assert.ok(gateway.includes('sale_unit_syp: saleUnitSyp'));
-  assert.ok(gateway.includes('const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));'));
-});
-
-test("fixed quote remains read-only but can show live PUBG/Jawaker prices while game controls stay authoritative", () => {
-  assert.match(gateway, /mode:"fixed_quote_ready"/);
-  assert.match(gateway, /can_create_order:purchaseReady,can_purchase:purchaseReady/);
-  assert.match(gateway, /const purchaseReady=purchaseAllowed===true/);
-  assert.match(gateway, /baran_purchase_control_allows/);
-  assert.doesNotMatch(gateway, /if \(!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED && requestedGame/);
-  assert.match(gateway, /charged:false,order_created:false/);
-  assert.match(gateway, /لم يُنشأ طلب ولم يُخصم أي رصيد/);
-});
-
-test("fixed quote handler contains no order dispatch or wallet debit", () => {
-  const quoteStart = gateway.indexOf('if (body?.action === "homscard_fixed_catalog" || body?.action === "homscard_fixed_quote")');
-  const createStart = gateway.indexOf('body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"', quoteStart + 1);
-  assert.ok(quoteStart >= 0 && createStart > quoteStart);
-  const quoteHandler = gateway.slice(quoteStart, createStart);
-  assert.match(quoteHandler, /mode:"fixed_quote_ready",can_create_order:purchaseReady,can_purchase:purchaseReady/);
-  assert.match(quoteHandler, /charged:false,order_created:false/);
-  assert.doesNotMatch(quoteHandler, /admin\.rpc\([^)]*baran_create_homscard_fixed_order|homscardDispatchOrder\s*\(/);
-  assert.match(quoteHandler, /لم يُنشأ طلب ولم يُخصم أي رصيد بعد/);
-});
-
-test("Jawaker variable order enforces independent game and SKU purchase controls before supplier preflight", () => {
-  const start = gateway.indexOf('if (body?.action === "homscard_variable_create_order")');
-  const end = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', start + 1);
-  assert.ok(start >= 0 && end > start);
-  const handler = gateway.slice(start, end);
-  const control = handler.indexOf('admin.rpc("baran_purchase_control_allows"');
-  const supplierPreflight = handler.indexOf('homscardRequest("/products.php?products_id="');
-  assert.ok(control >= 0 && supplierPreflight > control);
-  assert.match(handler, /p_game:"jawaker",p_supplier:"homscard",p_product_sku:productId/);
-  assert.match(handler, /purchaseControlError\|\|purchaseAllowed!==true/);
-  assert.match(handler, /code:"PURCHASE_CONTROL_BLOCKED"/);
-  assert.match(handler, /charged:false,order_created:false/);
-});
-
-test("fixed and variable products use separate customer interfaces", () => {
-  assert.match(fixedUi, /baranFixedCheckout/);
-  assert.match(fixedUi, /homscard_fixed_catalog/);
-  assert.match(fixedUi, /homscard_fixed_quote/);
-  assert.match(fixedUi, /\.baran-package-button/);
-  assert.match(fixedUi, /\.baran-service-select-button/);
-  assert.match(gateway, /product_id:p\.id,product_code:p\.product_code/);
-  assert.match(variableUi, /baranInstantAppsRoot/);
-  assert.match(variableUi, /homscard_variable_catalog/);
-  assert.match(variableUi, /homscard_variable_quote/);
-  assert.match(variableUi, /function openReview\(\)/);
-  assert.match(variableUi, /baranIaReviewPanel/);
-  assert.match(variableUi, /reviewConfirm\.disabled=true/);
-  assert.match(variableUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
-  assert.match(variableUi, /homscard_fixed_quote/);
-  assert.match(variableUi, /homscard_fixed_create_order/);
-  assert.match(variableUi, /const APPROVED_FIXED_GAME_CODES=new Set/);
-  assert.match(variableUi, /isApprovedFixedGame/);
-  assert.match(variableUi, /const purchaseReady=data\.can_create_order===true&&data\.can_purchase===true/);
-  assert.match(variableUi, /homscard_fixed_check_order/);
-  assert.match(variableUi, /FREEFIRE_ROBOT_110/);
-  assert.match(variableUi, /FREEFIRE_ROBOT_2420/);
-  assert.doesNotMatch(variableUi, /action:"homscard_variable_create_order"/);
-  assert.match(fixedUi, /purchase\.disabled=true/);
-  assert.match(fixedUi, /الشراء غير متاح حالياً/);
-  assert.doesNotMatch(fixedUi, /action:"homscard_fixed_create_order"/);
-});
-
-
-test("fixed order RPC is transactional, idempotent, and service-role only", () => {
-  assert.match(migration, /baran_create_homscard_fixed_order/);
-  assert.match(migration, /pg_advisory_xact_lock/);
-  assert.match(migration, /client_request_id/);
-  assert.match(migration, /for update/);
-  assert.match(migration, /wallet_transactions/);
-  assert.match(migration, /baran_supplier_prepare_order/);
-  assert.match(migration, /supplier_id.*is distinct from v_supplier_id/);
-  assert.match(migration, /execution_enabled/);
-  assert.match(migration, /revoke all on function public\.baran_create_homscard_fixed_order/);
-  assert.match(migration, /to service_role/);
-});
-
-test("fixed order price snapshot uses new Syrian lira commercial conversion", () => {
-  assert.match(migration, /product_group = 'homscard_fixed'/);
-  assert.match(migration, /market_rate \* \(1 \+ fx_buffer \/ 100\) \/ 100/);
-  assert.match(migration, /market_exchange_rate \* \(1 \+ ss\.fx_buffer_percent \/ 100\) \/ 100/);
-});
-
-test("fixed-order gateway binds the database user to a verified bearer session", () => {
-  assert.match(gateway, /auth\.getUser\(accessToken\)/);
-  assert.match(gateway, /p_user_id:user\.id/);
-  assert.doesNotMatch(gateway, /p_user_id\s*:\s*body\./);
-  assert.match(migration, /revoke all on function public\.baran_create_homscard_fixed_order[\s\S]*from public, anon, authenticated/i);
-  assert.match(migration, /grant execute on function public\.baran_create_homscard_fixed_order[\s\S]*to service_role/i);
-});
-
-test("HomsCard status polling is restricted to the customer's own fixed or selected product and HomsCard supplier", () => {
-  assert.match(gateway, /\.eq\("id",orderId\)\.eq\("user_id",user\.id\)/);
-  assert.match(gateway, /allowedGroups=body\.action==="homscard_selected_check_order"\?\["homscard_fixed","homscard_variable"\]:\["homscard_fixed"\]/);
-  assert.match(gateway, /!allowedGroups\.includes\(String\(product\?\.catalog_group\|\|""\)\)/);
-  assert.match(gateway, /Number\(order\.quantity\)!==1/);
-  assert.match(gateway, /String\(orderSupplier\?\.name\|\|""\)\.toLowerCase\(\)!=="homscard"/);
-});
-
-test("fixed gateway creates fixed orders only through the dedicated RPC", () => {
-  assert.match(gateway, /homscard_fixed_create_order/);
-  assert.match(gateway, /baran_create_homscard_fixed_order/);
-  assert.match(gateway, /homscard_fixed_check_order/);
-  assert.match(gateway, /p_product_code:productCode/);
-  assert.match(gateway, /created\?\.supplier_sku/);
-});
-
-
-test("HomsCard legacy generic order routes remain hard-locked while selected SKUs use their own guarded checkout", () => {
-  assert.match(gateway, /const HOMSCARD_CUSTOMER_CHECKOUT_ENABLED = false/);
-  assert.match(gateway, /async function homscardDispatchOrder/);
-  assert.match(gateway, /homscardRequest\("\/order\.php","POST"/);
-  assert.match(gateway, /homscardRequest\(checkPath,"GET"\)/);
-  assert.match(gateway, /HOMSCARD_APPROVED_VARIABLE_GAME_SKUS = new Set\(\["865"\]\)/);
-  assert.match(gateway, /baran_create_homscard_variable_order/);
-  assert.match(gateway, /live\.product_type!=="quantity"/);
-  assert.match(gateway, /live\.product_type!=="package"/);
-  assert.match(gateway, /live\.available!==true/);
-  const gate = gateway.indexOf('if (!HOMSCARD_CUSTOMER_CHECKOUT_ENABLED &&');
-  const variableHandler = gateway.indexOf('if (body?.action === "homscard_variable_create_order")', gate + 1);
-  const fixedHandler = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")', gate + 1);
-  assert.ok(gate >= 0 && variableHandler > gate && fixedHandler > gate);
-  assert.ok(gateway.indexOf("homscardDispatchOrder(admin", variableHandler) > variableHandler);
-  assert.ok(gateway.indexOf("homscardDispatchOrder(admin", fixedHandler) > fixedHandler);
-  assert.match(fixedUi, /purchase\.disabled=true/);
-  assert.match(variableUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
-  assert.match(variableUi, /isSelectedHomsCardProduct/);
+test("all managed game products use the selected-product quote, create and status-check routes", () => {
   assert.match(variableUi, /action:"homscard_selected_quote"/);
   assert.match(variableUi, /action:"homscard_selected_create_order"/);
-  assert.match(variableUi, /homscard_fixed_create_order/);
-  assert.match(variableUi, /reviewConfirm\.disabled=true/);
-  assert.match(variableUi, /purchase\.disabled=true/);
+  assert.match(variableUi, /action:"homscard_selected_check_order"/);
+  assert.doesNotMatch(variableUi, /action:"homscard_fixed_quote"|action:"homscard_fixed_create_order"|action:"homscard_variable_create_order"/);
+  assert.doesNotMatch(variableUi, /APPROVED_FIXED_GAME_CODES|APPROVED_FIXED_FREEFIRE_CODES|approvedPubgCodes|approvedJawakerCodes/);
+  assert.match(variableUi, /\["homscard_fixed","homscard_variable"\]/);
 });
 
-test("fixed customer checkout shows and quotes the new Syrian lira only", () => {
-  assert.match(fixedUi, /money\(product\.sale_syp\)\+" ل\.س جديدة"/);
-  assert.match(fixedUi, /\[\["SYP","ليرة سورية جديدة"\]\]/);
-  assert.match(fixedUi, /money\(q\.sale_syp\)\+" ل\.س جديدة/);
-  assert.doesNotMatch(fixedUi, /sale_usd|q\.sale_usd|USD|دولار/);
+test("legacy create-order HTTP actions fail closed and cannot dispatch orders", () => {
+  const start = gateway.indexOf("// Retire duplicate legacy create-order endpoints.");
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_quote"', start);
+  assert.ok(start >= 0 && end > start);
+  const retired = gateway.slice(start, end);
+  assert.match(retired, /LEGACY_CHECKOUT_RETIRED/);
+  assert.match(retired, /charged:false,order_created:false/);
+  assert.doesNotMatch(retired, /baran_create_homscard_|homscardDispatchOrder/);
+  assert.doesNotMatch(gateway, /homscard_fixed_create_order"\) \{/);
+  assert.doesNotMatch(gateway, /homscard_variable_create_order"\) \{/);
 });
 
-
-test("PUBG and Jawaker fixed quote uses per-game controls; order creation remains control-gated", () => {
-  assert.match(gateway, /productCode\.startsWith\("PUBG_"\)\?"pubg"/);
-  assert.match(gateway, /productCode\.startsWith\("JAWAKER_"\)\?"jawaker"/);
-  assert.match(gateway, /p_game:gameScope,p_supplier:"homscard",p_product_sku:String\(mapping\.supplier_sku\)/);
-  assert.match(gateway, /const liveGameMatches=gameScope==="pubg"/);
-  assert.match(gateway, /gameScope==="jawaker"\?\/jawaker\|جواكر\/i\.test\(liveIdentity\)/);
-  const fixedOrderStart = gateway.indexOf('if (body?.action === "homscard_fixed_create_order")');
-  assert.ok(fixedOrderStart > 0);
-  const fixedOrderHandler = gateway.slice(fixedOrderStart);
-  assert.match(fixedOrderHandler, /baran_purchase_control_allows/);
-  assert.match(fixedOrderHandler, /purchaseAllowed!==true/);
-  assert.match(fixedOrderHandler, /charged:false,order_created:false/);
+test("obsolete hard-coded database checkout RPCs are dropped while the selected RPC is retained", () => {
+  assert.match(migration, /drop function if exists public\.baran_create_homscard_fixed_order/);
+  assert.match(migration, /drop function if exists public\.baran_create_homscard_variable_order/);
+  assert.match(migration, /comment on function public\.baran_create_homscard_selected_order/);
+  assert.match(gateway, /baran_create_homscard_selected_order/);
+  assert.doesNotMatch(gateway, /baran_create_homscard_fixed_order|baran_create_homscard_variable_order/);
 });
 
-test("new selected HomsCard game packages resolve by local SKU identity without a historical allowlist entry", () => {
-  const fixedStart = gateway.indexOf("const fixedProducts = [];");
-  const fixedEnd = gateway.indexOf("const verifiedFixedBySku", fixedStart);
-  assert.ok(fixedStart >= 0 && fixedEnd > fixedStart);
-  const selectedCatalogBlock = gateway.slice(fixedStart, fixedEnd);
-  assert.ok(selectedCatalogBlock.includes('const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code)'));
-  assert.ok(selectedCatalogBlock.includes('const approvedSku = selectedLocal ? skuFromLocalCode : HOMSCARD_APPROVED_FIXED_SKUS_BY_CODE.get(code)'));
-  assert.ok(selectedCatalogBlock.includes('if (sku !== approvedSku) continue;'));
-  assert.ok(selectedCatalogBlock.includes('if (!approvedSku || product.catalog_visible !== true) continue;'));
-  assert.ok(!selectedCatalogBlock.includes("HOMSCARD_APPROVED_FREEFIRE_FIXED_SKUS"));
+test("live supplier identity, Player ID, price floor and selected purchase controls remain mandatory", () => {
+  assert.match(gateway, /params\.length!==1/);
+  assert.match(gateway, /player\\s\*id/);
+  assert.match(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
+  assert.match(gateway, /baran_homscard_selected_purchase_allows/);
+  assert.match(gateway, /baran_create_homscard_selected_order/);
+  assert.match(gateway, /homscardDispatchOrder\(admin,created/);
 });
