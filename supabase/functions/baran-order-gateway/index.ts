@@ -1269,6 +1269,102 @@ Deno.serve(async (req: Request) => {
       }, 409);
     }
 
+    if (body?.action === "homscard_selected_quote" || body?.action === "homscard_selected_create_order") {
+      const isCreate = body.action === "homscard_selected_create_order";
+      const productCode = typeof body.product_code === "string" ? body.product_code.trim().toUpperCase() : "";
+      const quantity = Number(body.quantity ?? 1);
+      const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
+      const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+      const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
+      if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !Number.isSafeInteger(quantity) || quantity < 1 ||
+          quantity > 100000000 || !["USD","SYP"].includes(currency) || playerId.length < 2 || playerId.length > 100 ||
+          (isCreate && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
+        return json({success:false,error:"بيانات المنتج أو الكمية أو Player ID غير صالحة."},400);
+      }
+      const {data:product,error:productError}=await admin.from("products")
+        .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group")
+        .eq("product_code",productCode).maybeSingle();
+      if(productError||!product||product.is_active!==true||product.catalog_visible!==true||
+         !["game","app","ai","vpn","gift_card","subscription","wallet","telecom"].includes(String(product.category))||
+         !["homscard_fixed","homscard_variable"].includes(String(product.catalog_group))||
+         Number(product.price_usd)<=0||Number(product.price_syp)<=0)
+        return json({success:false,error:"هذا المنتج لم يُعتمد للبيع أو لا يملك سعراً صالحاً."},404);
+      const {data:supplier,error:supplierError}=await admin.from("suppliers")
+        .select("id").ilike("name","HomsCard").eq("is_active",true).maybeSingle();
+      if(supplierError||!supplier)return json({success:false,error:"مورد الشحن غير متاح حالياً."},503);
+      const {data:mapping,error:mappingError}=await admin.from("supplier_products")
+        .select("supplier_sku,unit_cost,currency,is_preferred,input_schema")
+        .eq("supplier_id",supplier.id).eq("product_id",product.id).eq("is_preferred",true).maybeSingle();
+      if(mappingError||!mapping||mapping.currency!=="USD"||!/^\d{1,10}$/.test(String(mapping.supplier_sku))||
+         Number(mapping.unit_cost)<=0)
+        return json({success:false,error:"ربط المنتج بالمورد غير مكتمل."},409);
+      const sku=String(mapping.supplier_sku);
+      let liveResponse:{http_status:number;payload:any};
+      try{liveResponse=await homscardRequest("/products.php?products_id="+encodeURIComponent(sku),"GET");}
+      catch(error){console.error("HOMSCARD_SELECTED_PRODUCT_PREFLIGHT_FAILED",String(error));return json({success:false,error:"تعذر التحقق المباشر من المنتج؛ لم ننشئ طلباً أو نخصم رصيداً."},503);}
+      const liveRows=Array.isArray(liveResponse.payload?.data)?liveResponse.payload.data:[];
+      const live=liveRows.find((item:any)=>String(item?.id??"").trim()===sku);
+      const type=String(live?.product_type??"").toLowerCase();
+      const cost=Number(live?.price);
+      const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+      const min=type==="quantity"?Number(live?.qty_values?.min):1;
+      const max=type==="quantity"?Number(live?.qty_values?.max):1;
+      if(liveResponse.http_status!==200||liveResponse.payload?.status!=="OK"||!live||live.available!==true||
+         !["package","quantity"].includes(type)||!Number.isFinite(cost)||cost<=0||
+         !Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<1||max<min||quantity<min||quantity>max||
+         (type==="package"&&(quantity!==1||product.catalog_group!=="homscard_fixed"))||
+         (type==="quantity"&&product.catalog_group!=="homscard_variable")||
+         params.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]))
+        return json({success:false,error:"نوع المنتج أو توفره أو حدوده أو حقل Player ID لا يطابق بيانات المورد الحالية."},409);
+      if(Math.abs(cost-Number(mapping.unit_cost))>0.000001)
+        return json({success:false,error:"تغيرت تكلفة المورد عن تكلفة الربط؛ أوقفنا العملية قبل الطلب أو الخصم."},409);
+      const {data:audit,error:auditError}=await admin.from("baran_homscard_audit_items")
+        .select("product_data,page_data,updated_at").eq("product_id",sku).eq("page_status","success")
+        .order("updated_at",{ascending:false}).limit(1).maybeSingle();
+      if(auditError||!audit||Date.now()-new Date(audit.updated_at).getTime()>24*60*60*1000||
+         audit.product_data?.available!==true||String(audit.product_data?.product_type??"").toLowerCase()!==type||
+         Math.abs(Number(audit.product_data?.price)-cost)>0.000001||
+         !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(String(audit.page_data?.text??"")))
+        return json({success:false,error:"فحص صفحة المنتج قديم أو لا يطابق بيانات المورد الحالية."},409);
+      const auditParams=Array.isArray(audit.product_data?.params)?audit.product_data.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
+      const inputSchema=Array.isArray(mapping.input_schema)?mapping.input_schema:[];
+      if(auditParams.length!==1||!/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(auditParams[0])||
+         inputSchema.length!==1||!/player\s*id/i.test(String(inputSchema[0]?.label??inputSchema[0]?.name??""))||
+         inputSchema[0]?.required!==true)
+        return json({success:false,error:"حقول الطلب غير متطابقة؛ هذا المنتج يحتاج مراجعة قبل الشراء."},409);
+      if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
+        return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
+      const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
+      const purchaseReady=!purchaseError&&purchaseAllowed===true;
+      const saleUsd=Number(product.price_usd)*quantity;
+      const saleSyp=Number(product.price_syp)*quantity;
+      if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
+        return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
+      if(!isCreate){
+        return json({success:true,mode:"selected_product_quote",can_create_order:purchaseReady,can_purchase:purchaseReady,
+          charged:false,order_created:false,quote:{product_code:product.product_code,product_id:sku,
+            product_name:product.name,category:product.category,product_type:type,quantity,
+            min_quantity:min,max_quantity:max,sale_usd:Number(saleUsd.toFixed(4)),
+            sale_syp:Number(saleSyp.toFixed(2)),currency:"SYP_NEW",
+            player_id_masked:playerId.length>4?"••••"+playerId.slice(-4):"••••"},
+          message:purchaseReady?"اجتاز المنتج الفحص ومفاتيح الشراء مفتوحة.":"المنتج مفحوص، لكن أحد مفاتيح الشراء ما زال مغلقاً. لم يُنشأ طلب ولم يُخصم رصيد."});
+      }
+      if(!purchaseReady)return json({success:false,code:"PURCHASE_CONTROL_BLOCKED",can_create_order:false,
+        can_purchase:false,charged:false,order_created:false,error:"الشراء متوقف من مركز التحكم؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
+      const {data:created,error:createError}=await admin.rpc("baran_create_homscard_selected_order",{
+        p_user_id:user.id,p_product_code:productCode,p_quantity:quantity,
+        p_payment_currency:currency,p_player_id:playerId,p_request_id:requestId,
+      });
+      if(createError){console.error("HOMSCARD_SELECTED_ORDER_CREATE_FAILED",createError.message);
+        return json({success:false,error:createError.message||"تعذر إنشاء الطلب؛ لم نرسل طلباً للمورد."},400);}
+      const orderId=String(created?.order_id||""),supplierUuid=String(created?.supplier_order_uuid||"");
+      const supplierSku=String(created?.supplier_sku||"");
+      if(!orderId||!supplierUuid||supplierSku!==sku)
+        return json({success:false,error:"بيانات الطلب أو محاولة المورد غير مكتملة؛ أوقفنا الإرسال للمراجعة.",order_id:orderId||null},503);
+      const result=await homscardDispatchOrder(admin,created,orderId,supplierSku,supplierUuid,quantity,playerId);
+      return json({success:true,order_id:orderId,...result});
+    }
+
     if (body?.action === "homscard_variable_create_order") {
       const productId=typeof body.product_id==="string"?body.product_id.trim():"";
       const quantity=Number(body.quantity);
@@ -1386,7 +1482,7 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "homscard_variable_check_order" || body?.action === "homscard_fixed_check_order") {
       const orderId=typeof body.order_id==="string"?body.order_id.trim():"";
       if(!/^[0-9a-f-]{36}$/i.test(orderId))return json({success:false,error:"معرّف الطلب غير صالح."},400);
-      const isFixedCheck=body.action==="homscard_fixed_check_order";
+      const isFixedCheck=body.action==="homscard_fixed_check_order"||body.action==="homscard_selected_check_order";
       const {data:order,error:orderError}=await admin.from("orders")
         .select("id,user_id,product_code,quantity,status")
         .eq("id",orderId).eq("user_id",user.id).maybeSingle();
@@ -1394,9 +1490,10 @@ Deno.serve(async (req: Request) => {
       if(isFixedCheck){
         const {data:product,error:productError}=await admin.from("products")
           .select("catalog_group").eq("product_code",order.product_code).maybeSingle();
-        if(productError||product?.catalog_group!=="homscard_fixed")
-          return json({success:false,error:"هذا الطلب ليس من كتالوج المنتجات الثابتة."},403);
-        if(Number(order.quantity)!==1)
+        const allowedGroups=body.action==="homscard_selected_check_order"?["homscard_fixed","homscard_variable"]:["homscard_fixed"];
+        if(productError||!allowedGroups.includes(String(product?.catalog_group||"")))
+          return json({success:false,error:"هذا الطلب ليس من المنتجات المعتمدة لهذا المسار."},403);
+        if(body.action==="homscard_fixed_check_order"&&Number(order.quantity)!==1)
           return json({success:false,error:"كمية الطلب لا تطابق نظام المنتجات الثابتة."},409);
       }
       const {data:fulfillment,error:fulfillmentError}=await admin.from("order_fulfillment")
