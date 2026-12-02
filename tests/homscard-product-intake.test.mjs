@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const start = connector.indexOf('if (action === "quick_intake")');
-const end = connector.indexOf('if (!apiToken) return json', start);
+const end = connector.indexOf('if (action === "prepare_link")', start);
 assert.ok(start >= 0 && end > start, "quick intake must be a dedicated admin connector action");
 const intake = connector.slice(start, end);
 
