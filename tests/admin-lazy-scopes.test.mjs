@@ -132,7 +132,8 @@ test("storefront requests and renders only the selected HomsCard catalog section
   assert.match(gateway, /body\?\.catalog_section \?\? "all"/);
   assert.match(gateway, /allowedCatalogSections = new Set\(\["all", "pubg", "freefire", "jawaker", "apps", "wallets"\]\)/);
   assert.match(gateway, /item\.game_scope === catalogSection/);
-  assert.match(gateway, /catalogSection === "apps" \? appProducts/);
+  assert.match(gateway, /!isCustomSection && \(catalogSection === "all" \|\| catalogSection === "apps"\) \? appProducts/);
+  assert.match(gateway, /isCustomSection \? customProducts/);
   assert.match(gateway, /const scopedFixed = \["all", "pubg", "freefire", "jawaker"\]/);
   assert.match(storefront, /catalog_section:scope/);
   assert.match(storefront, /catalogScopeForCategory/);
@@ -143,7 +144,7 @@ test("storefront requests and renders only the selected HomsCard catalog section
 
 test("scoped storefront catalog responses remain read-only", async () => {
   const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
-  const start = gateway.indexOf('const scopedProducts = ["all", "pubg", "freefire", "jawaker"]');
+  const start = gateway.indexOf("const scopedProducts = isCustomSection");
   const end = gateway.indexOf("if (body?.action === \"homscard_app_quote\")", start);
   assert.ok(start >= 0 && end > start);
   const response = gateway.slice(start, end);
