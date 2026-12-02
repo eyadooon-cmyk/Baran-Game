@@ -835,7 +835,7 @@ function mount(){
  const overviewGrid=node("div","hci-overview-grid");
  [["المورد والاتصال","حالة حساب HomsCard والاتصال والمزامنة في قسم مستقل."],["الكتالوج وإدارة الشراء","استعراض جميع منتجات المورد مع زر تفعيل وزر إيقاف لكل SKU."],["التجهيز التلقائي","قراءة نوع المنتج وحقول API وبناء الربط والتكلفة دون إدخال يدوي."],["التدقيق والسجل","عرض النواقص والأخطاء والتغييرات دون خلطها بأزرار الشراء."]].forEach(([title,desc])=>{const c=node("article","hci-overview-card");c.append(node("b","",title),node("span","",desc));overviewGrid.append(c);});
  overview.append(overviewGrid);
- const goProducts=node("button","hci-readiness-link","عرض الكتالوج الكامل (729) ←");goProducts.type="button";goProducts.onclick=()=>{setView("products");setProductScope("catalog");};overview.append(goProducts);
+ const goProducts=node("button","hci-readiness-link","فتح الكتالوج الكامل وإدارة الشراء ←");goProducts.type="button";goProducts.onclick=()=>{setView("products");setProductScope("catalog");};overview.append(goProducts);
  const goReadiness=node("button","hci-readiness-link","فتح التدقيق التفصيلي للمنتجات الـ17 ←");goReadiness.type="button";goReadiness.onclick=()=>{setView("products");setProductScope("detail");readinessReport();};overview.append(goReadiness);
  const productsView=node("section","hci-view");productsView.dataset.panel="products";productsView.hidden=true;
  const reviewView=node("section","hci-view");reviewView.dataset.panel="review";reviewView.hidden=true;
@@ -852,7 +852,7 @@ function mount(){
  const supplierAccountMonitor=node("section","hci-change-log");supplierAccountMonitor.id="hciSupplierAccountMonitor";
  supplierAccountView.append(supplierAccountHeading,supplierAccountMonitor);
  const makeTitle=(target,title,desc)=>{const h=node("div","hci-view-title");h.append(node("span","",title),node("small","",desc));target.append(h);};
- makeTitle(productsView,"الكتالوج والتدقيق التفصيلي","729 منتجاً في الكتالوج الكامل · 17 منتجاً في التدقيق العميق");
+ makeTitle(productsView,"كتالوج HomsCard وإدارة الشراء","كل منتجات المورد · تحكم مستقل بالتفعيل والإيقاف · التدقيق التفصيلي قسم منفصل");
  productsView.append(smart);
  makeTitle(reviewView,"قائمة المراجعة","المشكلات والنواقص التي تتطلب تدقيقاً");
  makeTitle(pricesView,"مقارنة الأسعار","الفروق المحسوبة بين صفحة المورد وAPI");
@@ -920,14 +920,14 @@ function mount(){
  auditStats.append(node("summary","","📊 تفاصيل إحصائية موسّعة"),statsBox);
  advanced.append(auditStats);
  wrap.append(actions,advanced,statusGrid,tabs,overview,productsView,logView,reviewView,pricesView,supplierPricesView,supplierAccountView);
- setProductScope("detail");
+ setProductScope("catalog");
  if(report){report.classList.add("hci-readiness-report");advanced.append(report);}
  if(liveAudit)wrap.append(liveAudit);
  legacy.append(panel);
  advanced.append(legacy);
  root.append(hero,wrap);
  styles();
- setProductScope("detail");
+ setProductScope("catalog");
  void loadSyncStatus();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
