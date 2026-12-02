@@ -130,7 +130,7 @@
       if(category==="محافظ")return normalized==="محافظ";
       return false;
     });
-    if(category==="Free Fire")visibleProducts=sortFreeFireProducts(visibleProducts);
+    if(category==="Free Fire"||(isCustomCategory&&/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(catalog.categoryName||""))))visibleProducts=sortFreeFireProducts(visibleProducts);
     host.hidden=false;
     const sectionTitle=isCustomCategory?(catalog.categoryName||"منتجات القسم"):category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
     const sectionDescription=category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="PUBG Mobile"?"كتالوج PUBG MOBILE المباشر من BARAN GAME.":category==="Free Fire"?"كتالوج Free Fire المباشر من BARAN GAME.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
