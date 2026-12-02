@@ -172,3 +172,10 @@ test("selected HomsCard checkout blocks code, gift-card, account and domain deli
   assert.match(checkout, /بيع حسابات/);
   assert.match(checkout, /product\.category\s*===\s*["']gift_card["']/);
 });
+
+
+test("selected HomsCard checkout rejects code-ready and manual fulfillment audit pages", () => {
+  assert.match(gateway, /HOMSCARD_MANUAL_OR_CODE_DELIVERY_EXCLUDED/);
+  assert.match(gateway, /كود جاهز/);
+  assert.match(gateway, /تنفيذ يدوي/);
+});
