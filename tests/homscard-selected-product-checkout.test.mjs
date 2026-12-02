@@ -96,7 +96,9 @@ test("selected game catalog exposes locally approved HomsCard package and quanti
   assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
   assert.match(gateway, /catalog_visible !== true/);
   assert.match(gateway, /source_category: publicText\(live\?\.category/);
+  assert.match(gateway, /const sectionIdentity = liveIdentity \+ String\(product\.product_code/);
   assert.match(gateway, /sectionMatches/);
+  assert.match(gateway, /FREEFIRE_ROBOT_2420/);
 });
 
 test("selected game storefront routes imported fixed and variable products through the selected-SKU checkout", () => {
