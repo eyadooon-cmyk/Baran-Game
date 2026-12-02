@@ -225,6 +225,6 @@ test("dynamic Free Fire categories apply the legacy smallest-to-largest package 
 
 test("selected checkout migration retains successful audit evidence without a 24-hour expiry", () => {
   assert.match(auditRefreshMigration, /CREATE OR REPLACE FUNCTION public\.baran_create_homscard_selected_order/);
-  assert.match(auditRefreshMigration, /IF NOT FOUND OR coalesce\(\(v_audit\.product_data->>'available'\)::boolean,false\) IS NOT TRUE/);
+  assert.match(auditRefreshMigration, /IF NOT FOUND\\s+OR coalesce\\(\\(v_audit\\.product_data->>'available'\\)::boolean,false\\) IS NOT TRUE/);
   assert.doesNotMatch(auditRefreshMigration, /updated_at<now\(\)-interval '24 hours'/);
 });
