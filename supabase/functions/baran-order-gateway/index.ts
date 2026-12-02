@@ -851,7 +851,7 @@ Deno.serve(async (req: Request) => {
           description: publicText(product.description || live.description || "", 1200),
           category: "game",
           source_category: publicText(live?.category ?? "", 80),
-          product_type: "package",
+          product_type: "package", game_scope: gameScope,
           selected_homscard_product: true, catalog_group: "homscard_fixed",
           price_usd: Number(product.price_usd),
           price_syp: saleSyp,
