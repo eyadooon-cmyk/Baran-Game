@@ -99,18 +99,24 @@
     const approvedPubgCodes=new Set(["PUBG_MOBILE_60_UC","PUBG_MOBILE_325_UC","PUBG_MOBILE_660_UC","PUBG_MOBILE_1800_UC","PUBG_MOBILE_3850_UC","PUBG_MOBILE_8100_UC"]);
 
     const approvedJawakerCodes=new Set(["JAWAKER_BOOSTER_RED","JAWAKER_BOOSTER_BLUE","JAWAKER_BOOSTER_BLACK","JAWAKER_BOOSTER_GOLD","JAWAKER_PREMIUM_SILVER","JAWAKER_PREMIUM_PLUS"]);
+    const selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable");
+    const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||"")+" "+String(p.name||""));
     const sourceProducts=isFixedGame
-      ?catalog.fixedGameProducts.filter(p=>category==="PUBG Mobile"
+      ?[...catalog.fixedGameProducts.filter(p=>category==="PUBG Mobile"
           ?(approvedPubgCodes.has(String(p.product_code||""))||
             (isSelectedHomsCardProduct(p)&&/(pubg|ببجي)/i.test(String(p.source_category||"")+" "+String(p.name||""))))
-          :isApprovedFixedFreeFire(p))
+          :isApprovedFixedFreeFire(p)),
+        ...selectedVariableGames.filter(p=>category==="PUBG Mobile"
+          ?variableGameMatches(p,/(pubg|ببجي)/i)
+          :variableGameMatches(p,/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i))]
       :isJawakerCatalog
         ?[...catalog.fixedGameProducts.filter(p=>approvedJawakerCodes.has(String(p.product_code||""))||
             (isSelectedHomsCardProduct(p)&&/(jawaker|جواكر)/i.test(String(p.source_category||"")+" "+String(p.name||"")))),
-          ...catalog.products.filter(p=>String(p.product_id||"")==="865")]
+          ...catalog.products.filter(p=>String(p.product_id||"")==="865"),
+          ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
         :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
-      if(isFixedGame)return p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
+      if(isFixedGame)return (p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)||(isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable"&&p.product_type==="quantity"&&Number(p.price_usd)>0&&Number(p.price_syp)>0);
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
       const identity=source+" "+String(p.name||"");
@@ -292,8 +298,10 @@
     quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
     const selectedProduct=isSelectedHomsCardProduct(product);
     const fixedGame=isApprovedFixedGame(product);
-    const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"PUBG":
-      String(product.product_code||"").startsWith("JAWAKER_")||String(product.product_code||"")==="JAWAKER_TOKENS"?"جواكر":"Free Fire";
+    const gameIdentity=String(product.product_code||"")+" "+String(product.source_category||"")+" "+String(product.name||"");
+    const gameLabel=/(pubg|ببجي)/i.test(gameIdentity)?"PUBG":
+      /(jawaker|جواكر)/i.test(gameIdentity)?"جواكر":
+      /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(gameIdentity)?"Free Fire":"اللعبة";
     const modal=ensureModal();$("baranIaTitle").textContent=(fixedGame||selectedProduct)?"تأكيد "+(product.product_type==="package"?"باقة ":"منتج ")+gameLabel:"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));

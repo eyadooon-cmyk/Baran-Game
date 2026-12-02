@@ -523,7 +523,7 @@ Deno.serve(async (req: Request) => {
               .slice(0, 8).map((value: string) => value.trim())
           : [];
         const selectedForCheckout = Boolean(selectedProduct) && params.length === 1 &&
-          /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+          /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
         const salePriceSyp = selectedForCheckout
           ? Number(selectedProduct.price_syp)
           : Number((cost * 1.01 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
@@ -784,7 +784,7 @@ Deno.serve(async (req: Request) => {
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
       const { data: variableMappings, error: variableMappingsError } = await admin.from("supplier_products")
-        .select("supplier_sku,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
+        .select("supplier_sku,currency,unit_cost,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
       const marginBySku = new Map((variableMappings ?? []).map((m: any) =>
@@ -797,6 +797,8 @@ Deno.serve(async (req: Request) => {
           productActive: m.products?.is_active === true,
           catalogVisible: m.products?.catalog_visible === true,
           catalogGroup: String(m.products?.catalog_group ?? ""),
+          supplierCurrency: String(m.currency ?? ""),
+          supplierUnitCost: Number(m.unit_cost ?? 0),
         }]));
       const latestAudit = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
@@ -816,7 +818,7 @@ Deno.serve(async (req: Request) => {
         const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
-        const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + productName);
+        const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName);
         const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
           gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
@@ -830,7 +832,7 @@ Deno.serve(async (req: Request) => {
         const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
           (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
         if (catalogSection === "apps" ? !isAppCategory : isAppCategory) continue;
-        if (catalogSection !== "all" && catalogSection !== "jawaker" && catalogSection !== "apps") continue;
+        if (catalogSection !== "all" && !["pubg","freefire","jawaker","apps"].includes(catalogSection)) continue;
         if (isAppCategory) {
           const appCost = Number(item?.price);
           if (item?.available !== true || !Number.isFinite(appCost) || appCost <= 0 ||
@@ -877,9 +879,16 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
+        const pricing = marginBySku.get(id);
+        const selectedLocalVariable = !!pricing && !!pricing.productCode &&
+          pricing.productActive === true && pricing.catalogVisible === true &&
+          pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
+          pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
+          Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
         const isJawakerToken = id === "865" && /jawaker|جواكر/i.test(rawCategory + " " + productName);
-        // Only the approved Jawaker variable-quantity SKU is emitted here; fixed game packages use fixed_products.
-        if (!isJawakerToken || productType !== "quantity") continue;
+        // Keep the historical Jawaker token path, but admit any locally selected
+        // variable game SKU through its verified local mapping instead of SKU 865 only.
+        if ((!isJawakerToken && !selectedLocalVariable) || productType !== "quantity") continue;
         const cost = Number(item?.price);
         if (item?.available !== true) {
           excludedUnavailable++;
@@ -913,15 +922,13 @@ Deno.serve(async (req: Request) => {
         const targetField = params.length ? { label: String(params[0]).slice(0, 80) } : fieldRules.find(rule => rule.pattern.test(pageText));
         const apiImage = typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : "";
         const image = apiImage;
-        const pricing = marginBySku.get(id);
         const itemMarkup = Number(pricing?.markup ?? markup);
         const salePriceFloorUsd = Number(pricing?.salePriceFloorUsd ?? 0);
         const description = publicText(item?.description || "", 1200);
-        const selectedLocalProduct = pricing?.productCode === "JAWAKER_TOKENS" &&
-          pricing.productActive === true && pricing.catalogVisible === true &&
-          pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
+        const selectedLocalProduct = selectedLocalVariable &&
+          hasSupplierCost && hasQuantityLimits &&
           params.length === 1 && /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
-          Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
+          Number(pricing?.salePriceFloorUsd) > 0 && Number(pricing?.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),

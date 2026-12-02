@@ -36,7 +36,7 @@ test("section requests skip unrelated fixed products, wallet mappings, and produ
   assert.match(catalog, /product_code\.like\.HOMSCARD_%/);
   assert.match(catalog, /catalogSection === "all" \|\| catalogSection === "wallets"/);
   assert.match(catalog, /catalogSection === "apps" \? !isAppCategory : isAppCategory/);
-  assert.match(catalog, /catalogSection !== "all" && catalogSection !== "jawaker" && catalogSection !== "apps"/);
+  assert.match(catalog, /catalogSection !== "all" && !\["pubg","freefire","jawaker","apps"\]\.includes\(catalogSection\)/);
 });
 
 test("catalog performance changes do not replace the live single-product quote and order preflight paths", () => {

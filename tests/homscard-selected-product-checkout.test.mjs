@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
+const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
@@ -91,7 +92,10 @@ test("admin purchase controls display dynamically created product SKU switches",
 });
 
 test("selected game catalog exposes locally approved HomsCard package and quantity products", () => {
-  assert.match(gateway, /selectedLocalProduct = pricing\?\.productCode === "JAWAKER_TOKENS"/);
+  assert.match(gateway, /selectedLocalVariable = !!pricing && !!pricing\.productCode/);
+  assert.match(gateway, /selectedLocalProduct = selectedLocalVariable/);
+  assert.match(gateway, /supplierCurrency === "USD"/);
+  assert.match(gateway, /supplierUnitCost/);
   assert.match(gateway, /selected_homscard_product: true/);
   assert.match(gateway, /const selectedLocal = \/\^HOMSCARD_/);
   assert.match(gateway, /catalog_visible !== true/);
@@ -121,4 +125,22 @@ test("selected fixed game packages use HOMSCARD SKU identity and keep legacy gam
   assert.ok(gateway.includes('const selectedLocal = /^HOMSCARD_\\d{1,10}$/.test(code)'));
   assert.ok(gateway.includes('selected_homscard_product: true'));
   assert.ok(gateway.includes('baran_homscard_selected_purchase_allows'));
+});
+
+test("any selected HomsCard variable game SKU is exposed through the guarded selected-product path", () => {
+  assert.ok(gateway.includes('const selectedLocalVariable = !!pricing && !!pricing.productCode'));
+  assert.ok(gateway.includes('pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game"'));
+  assert.ok(gateway.includes('const selectedLocalProduct = selectedLocalVariable'));
+  assert.ok(gateway.includes('hasSupplierCost && hasQuantityLimits'));
+  assert.ok(telecomUi.includes('selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable")'));
+  assert.ok(telecomUi.includes('variableGameMatches(p,/(jawaker|جواكر)/i)'));
+});
+
+test("selected HomsCard game products also obey the independent game purchase switch", () => {
+  assert.match(gameControlMigration, /scope='game'/);
+  assert.match(gameControlMigration, /v_game_scope/);
+  assert.match(gameControlMigration, /HOMSCARD_483/);
+  assert.match(gameControlMigration, /v_identity ~\* '\(jawaker\|جواكر\)'/);
+  assert.match(gameControlMigration, /count\(\*\)=4/);
+  assert.match(gameControlMigration, /IF v_game_scope IS NULL THEN\s+RETURN false/);
 });

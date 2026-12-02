@@ -252,7 +252,7 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
   assert.match(orderGateway, /app_products: scopedApps/);
   assert.match(orderGateway, /scope: catalogSection/);
   assert.match(orderGateway, /const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame/);
-  assert.match(orderGateway, /Only the approved Jawaker variable-quantity SKU is emitted here/);
+  assert.match(orderGateway, /Keep the historical Jawaker token path, but admit any locally selected/);
   assert.match(orderGateway, /wallet_products: scopedWallets/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
@@ -491,7 +491,7 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.match(indexHtml, /window\.loadBaranInstantApps\(true\)/);
   assert.doesNotMatch(indexHtml, /if\(id==="pubgStore"\)loadBaranGameCatalog/);
   assert.doesNotMatch(indexHtml, /if\(id==="freeFireStore"\)loadBaranGameCatalog/);
-  assert.ok(orderGateway.includes(String.raw`const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(`));
+  assert.ok(orderGateway.includes(String.raw`const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(`));
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
@@ -511,7 +511,7 @@ test("PUBG and Free Fire storefronts render live verified prices in new Syrian l
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|baran-ia-price-currency","USD"|money\(usd\)|quote\.sale_usd/);
   assert.match(instantAppsUi, /ل\.س جديدة/);
   assert.match(instantAppsUi, /action:"homscard_fixed_create_order"/);
-  assert.match(indexHtml, /20261202-selected-products-v1/);
+  assert.match(indexHtml, /20261202-dynamic-variable-games-v1/);
   assert.doesNotMatch(instantAppsUi.slice(instantAppsUi.indexOf('if\(isFixedGame\)return'), instantAppsUi.indexOf('const head=el\("div","baran-ia-heading"\)')), /price_review_required/);
 });
 
@@ -581,7 +581,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-selected-products-v1/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-dynamic-variable-games-v1/);
 });
 
 
