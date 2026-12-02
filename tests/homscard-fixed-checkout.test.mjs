@@ -13,7 +13,7 @@ test("one HomsCard game catalog is driven by visible local products and preferre
   assert.match(gateway, /const sku = String\(mapping\.supplier_sku \?\? ""\)\.trim\(\)/);
   assert.match(gateway, /liveById\.get\(sku\)/);
   assert.match(gateway, /live\.available !== true/);
-  assert.match(gateway, /live\?\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
+  assert.match(gateway, /live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
 });
 
@@ -50,8 +50,8 @@ test("legacy create-order HTTP actions fail closed and cannot dispatch orders", 
   assert.match(retired, /LEGACY_CHECKOUT_RETIRED/);
   assert.match(retired, /charged:false,order_created:false/);
   assert.doesNotMatch(retired, /baran_create_homscard_|homscardDispatchOrder/);
-  assert.doesNotMatch(gateway, /homscard_fixed_create_order"\) \{/);
-  assert.doesNotMatch(gateway, /homscard_variable_create_order"\) \{/);
+  assert.match(retired, /homscard_fixed_create_order" \|\| body\?\.action === "homscard_variable_create_order"/);
+  assert.doesNotMatch(gateway, /admin\.rpc\("baran_create_homscard_(fixed|variable)_order"/);
 });
 
 test("obsolete hard-coded database checkout RPCs are dropped while the selected RPC is retained", () => {
