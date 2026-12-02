@@ -1,3 +1,4 @@
+// CI trigger: run the HomsCard intake regression suite for this PR.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = new Set([
