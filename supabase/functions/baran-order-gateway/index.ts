@@ -917,10 +917,9 @@ Deno.serve(async (req: Request) => {
         const itemMarkup = Number(pricing?.markup ?? markup);
         const salePriceFloorUsd = Number(pricing?.salePriceFloorUsd ?? 0);
         const description = publicText(item?.description || "", 1200);
-        const selectedLocalProduct = pricing?.productCode === "JAWAKER_TOKENS" &&
-          pricing.productActive === true && pricing.catalogVisible === true &&
-          pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
-          params.length === 1 && /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
+        const selectedLocalProduct = selectedLocalVariable &&
+          hasSupplierCost && hasQuantityLimits &&
+          params.length === 1 && /player\\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) &&
           Number(pricing.salePriceFloorUsd) > 0 && Number(pricing.salePriceFloorSyp) > 0;
         result.push({
           product_id: id,
