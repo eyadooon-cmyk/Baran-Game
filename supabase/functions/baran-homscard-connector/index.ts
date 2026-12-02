@@ -438,6 +438,15 @@ Deno.serve(async (req: Request) => {
             ...pricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
+          const { error: refreshMappingError } = await admin.from("supplier_products").update({
+            unit_cost: supplierPrice, currency: "USD"
+          }).eq("id", existingMappings[0].id);
+          if (refreshMappingError) {
+            await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
+              catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
+              price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
+            return json({ success: false, error: "تعذر تحديث تكلفة ربط المورد؛ أعد المحاولة ولم نفتح شراء المنتج." }, 503, origin);
+          }
           const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
             p_scope: "product", p_scope_key: productId, p_enabled: true,
             p_reason: "اعتماد منتج HomsCard محدد بعد نجاح فحص الربط وحقول Player ID",
@@ -456,7 +465,7 @@ Deno.serve(async (req: Request) => {
           return json({ success: true, action, result: {
             status: "selected_ready", status_label: purchaseReady ? "المنتج جاهز للشراء بعد الفحص" : "المنتج معتمد؛ أحد مفاتيح الشراء العامة متوقف",
             product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
-            local_product: { ...linkedProduct, ...telecomPricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
+            local_product: { ...linkedProduct, ...pricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
             pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent,
               sale_price_usd: salePriceUsd, sale_price_syp: salePriceSyp },
             product_approved: true, product_control_enabled: true, purchase_ready_by_controls: purchaseReady,
