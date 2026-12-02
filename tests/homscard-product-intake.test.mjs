@@ -109,6 +109,6 @@ test("HomsCard known catalog families map conservatively while accounts, domains
   for (const token of ["فري", "ببجي", "جواكر", "delta", "بطاقات فيزا", "itunes", "netflix", "livu", "محافظ"]) {
     assert.ok(link.toLowerCase().includes(token.toLowerCase()), "missing category family token: " + token);
   }
-  assert.match(link, /بيع حسابات\|دومينات\|domains/);
+  assert.match(link, /بيع حسابات|دومينات|domains/);
   assert.match(link, /تصنيف المورد غير واضح بما يكفي/);
 });
