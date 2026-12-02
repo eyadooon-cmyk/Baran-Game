@@ -1215,7 +1215,8 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body?.action === "jawaker_quote") {
-      return json({success:false,code:"LIVE_QUOTE_REQUIRED",error:"تم إيقاف مسار التسعير القديم. استخدم تسعير SKU 865 من الربط الحي."},409);
+      return json({success:false,code:"LEGACY_QUOTE_RETIRED",can_purchase:false,charged:false,order_created:false,
+        error:"مسار التسعير القديم متوقف. استخدم كتالوج المنتجات المحددة من حمص كارد."},409);
     }
 
     if (body?.action !== "preflight") {
