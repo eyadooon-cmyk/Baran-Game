@@ -13,7 +13,7 @@ test("one HomsCard game catalog is driven by visible local products and preferre
   assert.match(gateway, /const sku = String\(mapping\.supplier_sku \?\? ""\)\.trim\(\)/);
   assert.match(gateway, /liveById\.get\(sku\)/);
   assert.match(gateway, /live\.available !== true/);
-  assert.match(gateway, /live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
+  assert.match(gateway, /live\?\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
 });
 
