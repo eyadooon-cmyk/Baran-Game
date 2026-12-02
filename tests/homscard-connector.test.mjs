@@ -257,7 +257,7 @@ test("Approved game catalog and live apps are isolated; existing wallet catalog 
   assert.match(orderGateway, /wallet_products: scopedWallets/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
-  assert.match(instantAppsUi, /appProducts:scope==="apps"&&Array\.isArray\(data\.app_products\)/);
+  assert.match(instantAppsUi, /appProducts:\\(scope==="apps"\\|\\|.*data\\.app_products\\)\\?data\\.app_products:\\[\\]/);
   assert.match(instantAppsUi, /:category==="تطبيقات"\?catalog\.appProducts:catalog\.products/);
   assert.match(instantAppsUi, /product\.preview_only===true/);
   assert.doesNotMatch(instantAppsUi, /const BARAN_USD_SYP_RATE=15657/);
@@ -391,8 +391,8 @@ test("all game purchases share the selected-product validation and independent p
 test("Telecom and wallet catalogs are readable by guests while other gateway actions remain authenticated", () => {
   const bodyRead=orderGateway.indexOf("const rawBody = await req.text()");
   const publicGate=orderGateway.indexOf('const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog"');
-  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog) {',publicGate);
-  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog)');
+  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories) {',publicGate);
+  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories)');
   assert.ok(bodyRead>=0&&publicGate>bodyRead&&authGate>publicGate&&adminGuard>authGate);
   assert.match(orderGateway, /Public visitors may read limited storefront catalogs only/);
   assert.match(orderGateway, /const isPublicVariableCatalog = body\?\.action === "homscard_variable_catalog" \|\| body\?\.action === "homscard_app_catalog"/);
