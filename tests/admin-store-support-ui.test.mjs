@@ -14,6 +14,13 @@ test("admin UI polish stylesheet loads after feature styles", () => {
   assert.ok(html.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
 });
 
+test("HomsCard provider panel does not override its responsive grid with inline display", () => {
+  const panel = html.match(/<div[^>]*id="homscardProviderPanel"[^>]*>/)?.[0] || "";
+  assert.ok(panel);
+  assert.doesNotMatch(panel, /display\s*:\s*block\s*!important/i);
+  assert.match(css, /#homscardProviderPanel\s*\{[^}]*display:grid!important/s);
+});
+
 test("HomsCard actions use a responsive, non-overlapping grid", () => {
   assert.match(css, /#homscardProviderPanel #opsHomsLaunchActions/);
   assert.match(css, /grid-template-columns:1fr!important/);
