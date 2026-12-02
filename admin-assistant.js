@@ -477,7 +477,7 @@
     const note = document.createElement("p"); note.className = "small";
     note.textContent = "يعمل مخطط المهام بقواعد داخلية محددة فقط، دون أي خدمة ذكاء اصطناعي خارجية. الأوامر التي لا يفهمها بدقة يرفضها ويطلب توضيحاً بدلاً من التخمين. يمكنه تجهيز تعديلات المنتجات والموردين والتذاكر والتقييمات والروابط ضمن الصلاحيات المحددة. راجع المعاينة قبل التأكيد؛ المنتجات الجديدة تُنشأ غير نشطة. العمليات المالية الحساسة خارج صلاحياته."
     const input = document.createElement("textarea"); input.id = "baranSafeActionInput"; input.rows = 3; input.maxLength = 700;
-    input.placeholder = "اكتب طلبك بشكل طبيعي… مثال: ضيف ملاحظة على مورد RTC MARKET إنو ناطرين تفعيل الـ API";
+    input.placeholder = "اكتب طلبك بشكل طبيعي… مثال: ضيف ملاحظة داخلية على ربط منتج HomsCard";
     input.style.cssText = "width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border-radius:9px;background:#0e0a13;color:#fff;border:1px solid #69527c";
     const plan = document.createElement("button"); plan.type = "button"; plan.textContent = "جهّز معاينة التعديل"; plan.style.cssText = "width:100%;min-height:44px;margin:4px 0;padding:10px";
     const preview = document.createElement("div"); preview.id = "baranSafeActionPreview";
