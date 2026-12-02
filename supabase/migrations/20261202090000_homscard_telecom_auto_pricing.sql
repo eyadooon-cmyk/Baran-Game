@@ -28,8 +28,19 @@ BEGIN
         coalesce(p.price_usd, 0),
         round(NEW.unit_cost * (1 + p.markup_percent / 100), 2)
       ),
+      price_syp = CASE
+        WHEN p.category = 'telecom' THEN round(
+          round(NEW.unit_cost * (1 + p.markup_percent / 100), 2)
+          * ss.market_exchange_rate
+          * (1 + ss.fx_buffer_percent / 100) / 100,
+          2
+        )
+        ELSE p.price_syp
+      END,
       updated_at = now()
-  WHERE p.id = NEW.product_id
+  FROM public.store_settings ss
+  WHERE ss.id = 'main'
+    AND p.id = NEW.product_id
     AND p.category IN ('game','app','telecom');
 
   RETURN NEW;
