@@ -546,11 +546,14 @@ async function quickIntakeProduct(row,button,host){
   if(r.page_reused)resultBox.append(node("small","hci-note","تم استخدام فحص صفحة محفوظ سابقاً؛ لم نكرر طلب المورد."));
   if(r.blockers?.length)resultBox.append(node("p","hci-note","المطلوب فقط: "+r.blockers.join(" · ")));
   const checks=Array.isArray(r.checks)?r.checks:[];
-  const checksReady=checks.length>=6&&checks.every(check=>check.key==="mapping"||check.ok);
+  const requiredCheckKeys=["catalog_freshness","available","supplier_price","classification","product_page","page_availability"];
+  const checksReady=requiredCheckKeys.every(key=>checks.some(check=>check.key===key))&&checks.every(check=>check.key==="mapping"||check.ok);
   if(checksReady){
    const raw=String((row.product_data||{}).category||"").toLowerCase();
    const name=String((row.product_data||{}).name||row.product_name||"").toLowerCase();
-   const hint=raw+" "+name;
+   const description=String((row.product_data||{}).description||"").toLowerCase();
+   const params=Array.isArray((row.product_data||{}).params)?(row.product_data||{}).params.join(" ").toLowerCase():"";
+   const hint=raw+" "+name+" "+description+" "+params;
    const suggested=/سيرياتيل|mtn|اتصالات|telecom|mobile|رصيد هاتف/.test(hint)?"telecom"
     :/لعبة|ألعاب|العاب|game|فري\s*فاير|ببجي|جواكر|لودو|pubg|free\s*fire/.test(hint)?"game"
     :/ذكاء|اصطناعي|ai/.test(hint)?"ai"

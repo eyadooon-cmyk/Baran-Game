@@ -23,7 +23,7 @@ test("quick intake reuses a verified page when product identity is unchanged", (
   assert.match(intake, /row.page_status !== "success" \|\| row.page_data\?\.extraction_status !== "extracted"/);
   assert.match(intake, /row\.page_data\?\.availability === "unavailable"/);
   assert.match(intake, /page_checked_at/);
-  assert.match(intake, /pageAgeMs <= 5 \* 60 \* 1000/);
+  assert.doesNotMatch(intake, /pageAgeMs <= 5 \* 60 \* 1000/);
   assert.match(intake, /page_checked_at: new Date\(\)\.toISOString\(\)/);
   assert.match(intake, /row\.page_data\?\.extraction_status !== "extracted"/);
   assert.match(intake, /page_reused: pageReused/);
@@ -72,11 +72,22 @@ test("one-click prepare_link requires a fresh successful quick-intake audit and 
   assert.ok(start >= 0 && end > start, "prepare_link must be an isolated admin action");
   const link = connector.slice(start, end);
   assert.match(link, /identity_fingerprint === fingerprint/);
-  assert.match(link, /age <= 10 \* 60 \* 1000/);
+  assert.match(link, /age <= 45 \* 60 \* 1000/);
   assert.match(link, /checks\.every\(\(check: any\) => check\.key === "mapping" \|\| check\.ok === true\)/);
-  assert.match(link, /pageAge <= 5 \* 60 \* 1000/);
+  assert.doesNotMatch(link, /pageAge <= 5 \* 60 \* 1000/);
   assert.match(link, /page_data\?\.extraction_status === "extracted"/);
   assert.match(link, /page_data\?\.availability !== "unavailable"/);
+});
+
+test("existing HomsCard links rebuild missing input_schema from the current supplier Player ID contract", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /Build the checkout schema from the supplier's current API contract/);
+  assert.match(link, /const inputSchema = params\.map/);
+  assert.match(link, /inputSchemaReady = inputSchema\.length === 1/);
+  assert.match(link, /unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema/);
+  assert.doesNotMatch(link, /existingInputSchema/);
 });
 
 test("selected package/quantity with one verified Player ID is activated and gets an audited SKU-only control", () => {
@@ -112,7 +123,7 @@ test("one-click linking prices and maps a selected product while keeping global 
 test("catalog one-selection action runs intake then activates only a verified selected SKU", () => {
   assert.match(intelligence, /async function quickIntakeProduct/);
   assert.match(intelligence, /action:"quick_intake"/);
-  assert.match(intelligence, /checksReady=checks\.length>=6&&checks\.every/);
+  assert.match(intelligence, /requiredCheckKeys=\["catalog_freshness","available","supplier_price","classification","product_page","page_availability"\]/);
   assert.match(intelligence, /async function prepareManualLink/);
   assert.match(intelligence, /action:"prepare_link"/);
   assert.match(intelligence, /linked\.status==="selected_ready"/);
