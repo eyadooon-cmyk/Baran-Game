@@ -26,7 +26,9 @@ BEGIN
   UPDATE public.products p
   SET price_usd = greatest(
         coalesce(p.price_usd, 0),
-        round(NEW.unit_cost * (1 + p.markup_percent / 100), 2)
+        CASE WHEN p.category = 'telecom'
+          THEN round(NEW.unit_cost * (1 + p.markup_percent / 100), 8)
+          ELSE round(NEW.unit_cost * (1 + p.markup_percent / 100), 2) END
       ),
       price_syp = CASE
         WHEN p.category = 'telecom' THEN round(
@@ -51,9 +53,9 @@ $function$;
 -- Existing live products and all BARO records are left untouched.
 UPDATE public.products p
 SET markup_percent = 1.000,
-    price_usd = round(sp.unit_cost * 1.01, 2),
+    price_usd = round(sp.unit_cost * 1.01, 8),
     price_syp = round(
-      round(sp.unit_cost * 1.01, 2)
+      round(sp.unit_cost * 1.01, 8)
       * ss.market_exchange_rate
       * (1 + ss.fx_buffer_percent / 100) / 100,
       2
