@@ -419,7 +419,8 @@ Deno.serve(async (req: Request) => {
         usedNames.add(name);
         return { name, type: "text", label, required: true, min_length: 2, max_length: 100 };
       });
-      const productName = String(d.name ?? cached.product_name ?? ("HomsCard Product " + productId)).trim().slice(0, 120);
+      const rawProductName = String(d.name ?? cached.product_name ?? "").trim();
+      const productName = (rawProductName || ("HomsCard Product " + productId)).slice(0, 120);
       const qty = d.qty_values && typeof d.qty_values === "object" ? d.qty_values : {};
       const sourceDescription = String(d.description ?? "").trim();
       const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
