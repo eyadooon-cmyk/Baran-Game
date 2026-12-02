@@ -84,6 +84,17 @@ AS $function$
   SELECT
     coalesce(bool_and(c.enabled),false)
     AND count(*)=3
+    AND EXISTS (
+      SELECT 1
+      FROM public.suppliers s
+      JOIN private.baran_supplier_api_configs cfg ON cfg.supplier_id=s.id
+      WHERE lower(s.name)='homscard' AND s.is_active=true
+        AND cfg.integration_enabled=true AND cfg.execution_enabled=true
+        AND cfg.connection_status='ready'
+        AND cfg.create_order_path='/order.php'
+        AND cfg.order_status_path='/check.php'
+        AND cfg.auth_secret_name IS NOT NULL
+    )
   FROM private.baran_purchase_controls c
   WHERE (c.scope='store' AND c.scope_key='checkout')
      OR (c.scope='supplier' AND c.scope_key='homscard')
