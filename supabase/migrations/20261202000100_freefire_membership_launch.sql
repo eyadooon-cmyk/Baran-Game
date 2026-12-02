@@ -5,7 +5,7 @@ alter table private.baran_purchase_controls add constraint baran_purchase_contro
   (scope = 'store' and scope_key = 'checkout') or
   (scope = 'supplier' and scope_key = 'homscard') or
   (scope = 'game' and scope_key in ('freefire','pubg','jawaker')) or
-  (scope = 'product' and scope_key ~ '^[0-9]{1,10}
+  (scope = 'product' and scope_key ~ '^[0-9]{1,10}$')
 );
 insert into private.baran_purchase_controls(scope,scope_key,enabled,note)
 select 'product',sku,coalesce((select enabled from private.baran_purchase_controls where scope='product' and scope_key='94'),false),
