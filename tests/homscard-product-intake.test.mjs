@@ -63,7 +63,7 @@ test("admin catalog exposes the one-selection automatic product activation flow"
   assert.match(intelligence, /تفعيل الشراء تلقائياً/);
   assert.match(intelligence, /يفحص المنتج ويقرأ نوع التنفيذ وحقول HomsCard ويبني الربط والتكلفة تلقائياً/);
   assert.match(intelligence, /action:"quick_intake",product_id:String\(row\.product_id\)/);
-  assert.match(intelligence, /لم يستطع النظام تحديد قسم المتجر بثقة/);
+  assert.match(connector, /لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard/);
   assert.match(intelligence, /action:"prepare_link",product_id:String\(row\.product_id\)/);
 });
 
