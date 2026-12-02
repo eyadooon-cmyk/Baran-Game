@@ -450,7 +450,11 @@
     const back=el("button","baran-ia-back","رجوع للتفاصيل");back.type="button";back.addEventListener("click",()=>openTelecomDetails(p));
     const quote=el("button","baran-telecom-next","مراجعة السعر");quote.type="button";quote.disabled=!supported;
     const buy=el("button","baran-telecom-disabled-buy","تأكيد الشراء");buy.type="button";buy.disabled=true;buy.setAttribute("aria-disabled","true");
-    let requestId=null,orderId=null,quoteReady=false;
+    const pendingKey="baran_selected_order_"+String(p.product_code||p.product_id);
+    const readPending=()=>{try{return sessionStorage.getItem(pendingKey)||null;}catch{return null;}};
+    const savePending=value=>{try{sessionStorage.setItem(pendingKey,value);}catch{}};
+    const clearPending=()=>{try{sessionStorage.removeItem(pendingKey);}catch{}};
+    let requestId=readPending(),orderId=null,quoteReady=false;
     quote.addEventListener("click",async()=>{
       const player=input.value.trim();if(player.length<2){result.textContent="أدخل بيانات Player ID صحيحة.";return;}
       quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من المنتج والسعر ومفاتيح الشراء…";
@@ -458,7 +462,7 @@
         const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,payment_currency:"SYP"});
         if(data.charged!==false||data.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
         const q=data.quote||{};result.textContent="السعر النهائي: "+Number(q.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة · "+(data.can_purchase?"الشراء جاهز":"الشراء متوقف من مفاتيح التحكم");
-        quoteReady=data.can_purchase===true;requestId=crypto.randomUUID();buy.disabled=!quoteReady;
+        quoteReady=data.can_purchase===true;requestId=requestId||crypto.randomUUID();savePending(requestId);buy.disabled=!quoteReady;
         buy.textContent=quoteReady?"تأكيد الشراء والشحن":"الشراء متوقف حالياً";
       }catch(error){result.textContent=error.message||"تعذر مراجعة السعر.";}
       finally{quote.disabled=!supported;}
@@ -470,11 +474,13 @@
         const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
           player_id:player,payment_currency:"SYP",request_id:requestId});
         orderId=data.order_id||null;quoteReady=false;
+        if(data.status==="completed"||data.status==="rejected")clearPending();
         result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"رفض المورد الطلب وتمت معالجة الاسترداد.":"تم تسجيل الطلب وهو قيد التحقق من المورد. رقم الطلب: "+(orderId||"—");
         if(orderId&&data.status!=="completed"&&data.status!=="rejected"){
           const check=el("button","baran-telecom-next","تحقق من حالة الطلب");check.type="button";
           check.addEventListener("click",async()=>{check.disabled=true;result.textContent="جارٍ التحقق من حالة الطلب…";try{
             const status=await invoke({action:"homscard_selected_check_order",order_id:orderId});
+            if(status.status==="completed"||status.status==="rejected")clearPending();
             result.textContent=status.status==="completed"?"تم تنفيذ الطلب بنجاح.":status.status==="rejected"?"تم رفض الطلب ومعالجة الاسترداد.":"الطلب ما زال قيد التحقق؛ لا تعاود الشراء.";
           }catch(error){result.textContent=error.message||"تعذر التحقق حالياً.";}finally{check.disabled=false;}});
           actions.append(check);
