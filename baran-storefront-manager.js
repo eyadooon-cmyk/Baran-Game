@@ -114,5 +114,10 @@
   }
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
- window.BaranStorefrontManager={refresh:load};
+ async function getCategories(){const data=await rpc("list");return Array.isArray(data.categories)?data.categories:[];}
+ async function placeProduct(productCode,categoryId){
+  const result=await rpc("place_product",{product_code:productCode,category_id:categoryId||null,is_visible:true});
+  await load();return result;
+ }
+ window.BaranStorefrontManager={refresh:load,getCategories,placeProduct};
 })();
