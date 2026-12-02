@@ -584,7 +584,9 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
    ready.append(node("strong","","✓ تم ربط المنتج واعتماده كمنتج محدد للشراء"));
    ready.append(node("p","hci-note","التصنيف: "+localCategory+" · المنتج: "+String(linked.local_product?.name||row.product_name)+" · الرمز المحلي: "+String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id)+" · SKU المورد: "+String(row.product_id)));
    ready.append(node("p","hci-note","السعر المحسوب: "+String(linked.pricing?.sale_price_usd||"—")+" USD · هامش الربح: "+String(linked.pricing?.markup_percent??"—")+"% · السعر بالليرة الجديدة: "+String(linked.pricing?.sale_price_syp||"—")));
-   ready.append(node("p","hci-note","تم اعتماد SKU هذا فقط. الشراء الفعلي يبقى متوقفاً حتى فتح مفتاح المتجر ومفتاح المورد العامين."));
+   ready.append(node("p","hci-note",linked.purchase_ready_by_controls
+    ?"تم اعتماد SKU هذا فقط، ومفاتيح المتجر والمورد العامة مفتوحة حالياً. يعاد فحص توفر المورد والتكلفة عند كل طلب."
+    :"تم اعتماد SKU هذا فقط؛ أحد مفاتيح المتجر أو المورد العامة متوقف حالياً، لذلك لن يمر الطلب حتى يُفتح المفتاح المطلوب."));
    resultBox.append(ready);
   }else if(linked.status==="draft_created"){
    const draft=node("section","hci-draft-created");
