@@ -609,9 +609,13 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
   if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر تجهيز الربط.");
   const linked=data.result;
   if(linked.status==="selected_ready"){
+   row.purchase_control_enabled=true;row.purchase_allowed=linked.purchase_ready_by_controls===true;
+   const state=resultBox.parentElement?.querySelector(".hci-purchase-state");
+   if(state){state.replaceChildren(node("strong","hci-purchase-on","الشراء مفعّل لهذا المنتج"));if(!row.purchase_allowed)state.append(node("small","hci-note","مفتاح المنتج مفعّل، لكن أحد شروط التشغيل العامة أو اتصال المورد غير جاهز حالياً."));}
+   const actionButton=resultBox.parentElement?.querySelector(".hci-intake-button");if(actionButton)actionButton.textContent="إعادة فحص وتجهيز المنتج";
    const ready=node("section","hci-draft-created");
    ready.append(node("strong","","✓ تم ربط المنتج واعتماده كمنتج محدد للشراء"));
-   ready.append(node("p","hci-note","التصنيف: "+localCategory+" · المنتج: "+String(linked.local_product?.name||row.product_name)+" · الرمز المحلي: "+String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id)+" · SKU المورد: "+String(row.product_id)));
+   ready.append(node("p","hci-note","التصنيف: "+String(linked.local_product?.category||localCategory||"—")+" · المنتج: "+String(linked.local_product?.name||row.product_name)+" · الرمز المحلي: "+String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id)+" · SKU المورد: "+String(row.product_id)));
    ready.append(node("p","hci-note","السعر المحسوب: "+String(linked.pricing?.sale_price_usd||"—")+" USD · هامش الربح: "+String(linked.pricing?.markup_percent??"—")+"% · السعر بالليرة الجديدة: "+String(linked.pricing?.sale_price_syp||"—")));
    ready.append(node("p","hci-note",linked.purchase_ready_by_controls
     ?"تم اعتماد SKU هذا فقط، ومفاتيح المتجر والمورد العامة مفتوحة حالياً. يعاد فحص توفر المورد والتكلفة عند كل طلب."
