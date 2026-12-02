@@ -278,8 +278,8 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
   assert.doesNotMatch(instantAppsUi, /action:"homscard_variable_create_order"/);
-  assert.match(instantAppsUi, /homscard_fixed_check_order/);
-  assert.match(instantAppsUi, /homscard_variable_check_order/);
+  assert.match(instantAppsUi, /action:"homscard_selected_check_order"/);
+  assert.doesNotMatch(instantAppsUi, /homscard_fixed_check_order|homscard_variable_check_order/);
 });
 
 test("Wallet storefront renders only the live API catalog and never mounts the manual wallet cards", () => {
