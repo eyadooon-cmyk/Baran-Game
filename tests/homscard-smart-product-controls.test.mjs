@@ -59,6 +59,6 @@ test("prepare_link checks verified HomsCard page text for manual and code delive
   const link = connector.slice(start, end);
   assert.match(link, /d\.description, verified\.page_data\?\.text/);
   assert.match(link, /كود جاهز/);
-  assert.match(link, /manual\\s\+\(\?:delivery\|fulfillment\)/);
-  assert.match(link, /redeem\(\?:able\)\?\\s\+code/);
+  assert.ok(link.includes(String.raw`manual\s+(?:delivery|fulfillment)`));
+  assert.ok(link.includes(String.raw`redeem(?:able)?\s+code`));
 });
