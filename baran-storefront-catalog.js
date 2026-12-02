@@ -1,7 +1,7 @@
 (()=> {
  "use strict";
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
- const client=()=>window.baranSupabaseClient||window.sb;
+ const client=()=>window.baranSupabaseClient||(typeof sb!=="undefined"?sb:window.sb);
  let categories=[];
  async function fetchCategories(){
   const sb=client();if(!sb?.functions)return;
