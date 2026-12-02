@@ -207,10 +207,47 @@ Deno.serve(async (req: Request) => {
       ]);
       if (productsError || categoryError) return json({ success: false, error: "تعذر قراءة الكتالوج المحفوظ." }, 500, origin);
       const categories = [...new Set((categoryRows ?? []).map((r: any) => String(r.product_data?.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar"));
+      const productIds = (products ?? []).map((row: any) => String(row.product_id));
+      const { data: purchaseControls, error: controlsError } = productIds.length
+        ? await admin.rpc("baran_homscard_purchase_control_status", { p_product_skus: productIds })
+        : { data: {}, error: null };
+      if (controlsError) return json({ success: false, error: "تعذر تحميل حالات تفعيل وإيقاف الشراء للكتالوج." }, 503, origin);
+      const data = (products ?? []).map((row: any) => {
+        const control = purchaseControls?.[String(row.product_id)] ?? {};
+        return { ...row, purchase_control_enabled: control.enabled === true, purchase_allowed: control.purchase_allowed === true };
+      });
       return json({
-        success: true, action, data: products ?? [], count: count ?? 0, offset, limit, categories,
-        note: "Admin-only cached supplier catalog snapshot. Read-only; no supplier order or wallet action."
+        success: true, action, data, count: count ?? 0, offset, limit, categories,
+        note: "Admin-only supplier catalog with per-SKU purchase controls. No supplier order or wallet action."
       }, 200, origin);
+    }
+    if (action === "set_product_purchase") {
+      const productId = String(body.product_id ?? "").trim();
+      const enabled = body.enabled === true;
+      if (!/^[0-9]{1,10}$/.test(productId)) return json({ success: false, error: "معرّف منتج المورد غير صالح." }, 400, origin);
+      if (enabled) return json({ success: false, error: "تفعيل المنتج يمر عبر الفحص والتجهيز التلقائي أولاً." }, 409, origin);
+      const { data: supplier, error: supplierError } = await admin.from("suppliers")
+        .select("id").eq("name", "HomsCard").eq("is_active", true).maybeSingle();
+      if (supplierError || !supplier?.id) return json({ success: false, error: "تعذر التحقق من مورد HomsCard النشط." }, 503, origin);
+      const { data: cached, error: cacheError } = await admin.from("baran_homscard_catalog_cache")
+        .select("product_id").eq("product_id", productId).maybeSingle();
+      if (cacheError || !cached) return json({ success: false, error: "المنتج غير معروف في سجل كتالوج HomsCard." }, 404, origin);
+      const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
+        p_scope: "product", p_scope_key: productId, p_enabled: false,
+        p_reason: "إيقاف شراء منتج HomsCard من لوحة التحكم الذكية",
+        p_actor_id: authData.user.id
+      });
+      if (controlError) return json({ success: false, error: "تعذر حفظ إيقاف الشراء؛ لم نغيّر ظهور المنتج." }, 503, origin);
+      const { data: mappings, error: mappingError } = await admin.from("supplier_products")
+        .select("product_id").eq("supplier_id", supplier.id).eq("supplier_sku", productId);
+      if (mappingError) return json({ success: false, error: "تم إيقاف مفتاح الشراء، لكن تعذر تحديث ظهور المنتج؛ أعد تحميل الكتالوج." }, 503, origin);
+      const localIds = [...new Set((mappings ?? []).map((row: any) => row.product_id).filter(Boolean))];
+      if (localIds.length) {
+        const { error: hideError } = await admin.from("products").update({ catalog_visible: false }).in("id", localIds);
+        if (hideError) return json({ success: false, error: "تم إيقاف الشراء، لكن تعذر إخفاء المنتج من واجهة المتجر." }, 503, origin);
+      }
+      return json({ success: true, action, product_id: productId, enabled: false,
+        hidden_from_store: true, order_created: false, supplier_order_sent: false, wallet_charged: false }, 200, origin);
     }
     if (action === "quick_intake") {
       const productId = String(body.product_id ?? "").trim();
@@ -369,7 +406,8 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(supplierPrice) || supplierPrice <= 0 || d.available !== true) {
         return json({ success: false, error: "سعر المورد أو التوفر غير صالح؛ لم ننشئ أي سجل." }, 409, origin);
       }
-      const rawCategory = String(d.category ?? "").trim().toLowerCase().normalize("NFKC");
+      const rawCategory = [d.category, d.name, d.description].map((value: unknown) => String(value ?? ""))
+        .join(" ").trim().toLowerCase().normalize("NFKC");
       // Supplier sections explicitly out of scope cannot be overridden from the intake UI.
       if (/(بيع حسابات|دومينات|domains)/i.test(rawCategory)) return json({ success: false, error: "هذا القسم مستثنى من الربط الآلي ويحتاج مسار مراجعة مستقل." }, 409, origin);
       const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
@@ -378,14 +416,14 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "التصنيف المحلي المختار غير مسموح." }, 400, origin);
       }
       let category = requestedCategory;
-      if (!category && /(لعبة|ألعاب|العاب|game|gaming|فري\s*فاير|ببجي|جواكر|يلا\s*لودو|لودو|بلياردو|انتقام السلاطين|النجاة في السقيع|delta\s*force|mobile legends|روبلكس)/i.test(rawCategory)) category = "game";
-      else if (!category && /(بطاقات هدايا|بطاقات فيزا|ايتونز|itunes|psn|ستيم|steam|شي\s*ان|shein)/i.test(rawCategory)) category = "gift_card";
-      else if (!category && /(اشتراك|subscription|netflix|iptv|شاهد)/i.test(rawCategory)) category = "subscription";
-      else if (!category && /(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\s*live|mixu|شامنا|نجوم تيلجرام)/i.test(rawCategory)) category = "app";
+      if (!category && /(لعبة|ألعاب|العاب|game|gaming|فري\s*فاير|ببجي|جواكر|يلا\s*لودو|لودو|بلياردو|8\s*ball|pool|clash\s*of\s*clans|كلاش|انتقام السلاطين|النجاة في السقيع|delta\s*force|ديلتا|mobile legends|روبلكس|roblox)/i.test(rawCategory)) category = "game";
+      else if (!category && /(بطاقات هدايا|بطاقات فيزا|ايتونز|itunes|psn|ستيم|steam|شي\s*ان|shein|gift\s*card)/i.test(rawCategory)) category = "gift_card";
+      else if (!category && /(اشتراك|subscription|netflix|iptv|شاهد|watch|شاهد\s*vip)/i.test(rawCategory)) category = "subscription";
+      else if (!category && /(تطبيق|app|application|livu|meyo|sugo|tumile|imo|ddlive|look|yalla\s*live|mixu|شامنا|نجوم\s*تيلجرام|telegram\s*stars)/i.test(rawCategory)) category = "app";
       else if (!category && /(ذكاء|اصطناعي|\bai\b)/i.test(rawCategory)) category = "ai";
       else if (!category && /(vpn|شبكة افتراضية)/i.test(rawCategory)) category = "vpn";
       else if (!category && /(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
-      if (!category) return json({ success: false, error: "اختر التصنيف المحلي بنفسك قبل تجهيز المسودة." }, 409, origin);
+      if (!category) return json({ success: false, error: "لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard؛ بقي الشراء متوقفاً ولم ننشئ ربطاً." }, 409, origin);
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers")
         .select("id,is_active").eq("name", "HomsCard").maybeSingle();

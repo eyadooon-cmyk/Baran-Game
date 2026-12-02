@@ -15,6 +15,7 @@ on:
       - "supabase/migrations/20261201150000_prepare_pubg_jawaker_fixed_checkout.sql"
       - "tests/homscard-pubg-jawaker-fixed-preparation.test.mjs"
       - "tests/homscard-connector.test.mjs"
+      - "tests/homscard-smart-product-controls.test.mjs"
       - "tests/homscard-product-intake.test.mjs"
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
@@ -38,6 +39,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "tests/homscard-smart-product-controls.test.mjs"
       - "supabase/functions/baran-homscard-connector/**"
       - "supabase/functions/baran-order-gateway/**"
       - "supabase/migrations/*homscard*"
@@ -77,7 +79,7 @@ jobs:
       - name: Run PUBG and Jawaker fixed checkout preparation tests
         run: node --test tests/homscard-pubg-jawaker-fixed-preparation.test.mjs
       - name: Run HomsCard safety, analysis, and one-product intake tests
-        run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs tests/homscard-product-intake.test.mjs
+        run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs tests/homscard-product-intake.test.mjs tests/homscard-smart-product-controls.test.mjs
       - name: Run fixed and variable checkout contract tests
         run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-selected-product-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests

@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
+const ui = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261202100000_homscard_catalog_purchase_controls.sql", import.meta.url), "utf8");
+
+test("HomsCard catalog exposes independent SKU purchase state", () => {
+  assert.match(connector, /baran_homscard_purchase_control_status/);
+  assert.match(connector, /purchase_control_enabled: control\.enabled === true/);
+  assert.match(connector, /purchase_allowed: control\.purchase_allowed === true/);
+});
+
+test("HomsCard admin can stop one SKU without deleting its mapping or order history", () => {
+  const action = connector.slice(connector.indexOf('if (action === "set_product_purchase")'), connector.indexOf('if (action === "quick_intake")'));
+  assert.match(action, /p_enabled: false/);
+  assert.match(action, /catalog_visible: false/);
+  assert.doesNotMatch(action, /\.delete\(/);
+  assert.match(ui, /disableProductPurchase/);
+});
+
+test("one-click activation never asks for a manual category and keeps unsupported products disabled", () => {
+  assert.match(ui, /تفعيل الشراء تلقائياً/);
+  assert.match(connector, /لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard/);
+  assert.doesNotMatch(ui, /حدد تصنيف BARAN مرة واحدة/);
+});
+
+test("purchase state status RPC is service-role-only and defaults missing SKU controls to OFF", () => {
+  assert.match(migration, /auth\.jwt\(\)->>'role'.*service_role/s);
+  assert.match(migration, /coalesce\(c\.enabled, false\)/);
+  assert.match(migration, /revoke all on function/);
+});
