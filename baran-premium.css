@@ -1290,3 +1290,29 @@ body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none
 @media(prefers-reduced-motion:reduce){
   #customerNotificationsModal *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Notification category filters */
+#customerNotificationsModal .notification-filters{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  width:min(920px,100%);box-sizing:border-box;margin:0 auto;padding:13px 20px 2px;
+  overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:none;
+}
+#customerNotificationsModal .notification-filters::-webkit-scrollbar{display:none}
+#customerNotificationsModal .notification-filter{
+  flex:0 0 auto;min-height:38px;padding:8px 14px;border-radius:999px;
+  border:1px solid rgba(184,151,204,.24);background:rgba(255,255,255,.035);
+  color:#c7b9d1;font-size:11px;font-weight:800;white-space:nowrap;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+#customerNotificationsModal .notification-filter.active{
+  border-color:rgba(205,165,237,.68);
+  background:linear-gradient(135deg,#694a83,#3c2b4d);
+  color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2);
+}
+#customerNotificationsModal .notification-filter:active{transform:scale(.97)}
+#customerNotificationsModal .notification-item[hidden]{display:none!important}
+@media(max-width:600px){
+  #customerNotificationsModal .notification-filters{padding:11px 12px 1px;gap:7px}
+  #customerNotificationsModal .notification-filter{min-height:36px;padding:7px 12px;font-size:10px}
+}
