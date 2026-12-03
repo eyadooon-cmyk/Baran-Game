@@ -22,11 +22,11 @@ test("custom category catalog is filtered by the manager's product placement",()
 
 test("games landing page renders only the games root and never telecom root",()=>{
  assert.match(ui,/const gamesRoot=categories\.find\(c=>!c\.parent_id&&String\(c\.name\|\|""\)\.trim\(\)==="ألعاب"\)/);
- assert.match(ui,/const parents=gamesRoot\?\[gamesRoot\]:\[\]/);
+ assert.match(ui,/const children=categories\.filter\(c=>c\.parent_id===gamesRoot\.id\)/);\n assert.match(ui,/children\.forEach\(child=>grid\.append\(makeTile\(child\)\)\)/);
 });
 
 test("game landing page uses large illustrated category tiles instead of tiny text buttons",()=>{
- assert.match(ui,/function categoryArt\(category\)/);
+ assert.match(ui,/const categoryArt=\(category\)=>/);
  assert.match(ui,/function makeTile\(category\)/);
  assert.match(ui,/baran-dynamic-category-art/);
  assert.match(ui,/baran-dynamic-category-arrow/);
