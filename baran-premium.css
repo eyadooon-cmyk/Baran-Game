@@ -1157,3 +1157,136 @@ body:has(#appShell:not(.hidden)) main>section[id] img{
 @media(min-width:760px){
  body:has(#appShell:not(.hidden)) main{padding-bottom:120px}
 }
+
+
+/* BARAN GAME — full-screen notification centre, premium responsive layout */
+body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none}
+#customerNotificationsModal.notification-modal{
+  position:fixed!important;inset:0!important;z-index:1200!important;
+  display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;background:rgba(7,5,11,.96)!important;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+}
+#customerNotificationsModal.notification-modal.hidden{display:none!important}
+#customerNotificationsModal .notification-panel{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;
+  min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;
+  background:
+    radial-gradient(ellipse at 50% -18%,rgba(139,91,178,.2),transparent 48%),
+    linear-gradient(180deg,#171020 0%,#100c17 48%,#0d0a12 100%)!important;
+  box-shadow:none!important;
+}
+#customerNotificationsModal .notification-panel-head{
+  position:relative!important;top:auto!important;z-index:3;flex:0 0 auto;
+  width:100%;box-sizing:border-box;padding:clamp(20px,4vw,34px) max(18px,calc((100vw - 960px)/2)) 20px!important;
+  border-bottom:1px solid rgba(198,159,225,.2)!important;
+  background:linear-gradient(120deg,rgba(72,48,94,.72),rgba(25,18,34,.96))!important;
+}
+#customerNotificationsModal .notification-panel-title{gap:7px}
+#customerNotificationsModal .notification-panel-kicker{font-size:10px;letter-spacing:2px;color:#c9a4e7}
+#customerNotificationsModal .notification-panel-title h2{font-size:clamp(23px,4vw,30px);letter-spacing:-.4px}
+#customerNotificationsModal .notification-panel-title p{max-width:620px;font-size:13px;color:#c4b5d0;line-height:1.9}
+#customerNotificationsModal .notification-close{
+  width:42px;height:42px;flex-basis:42px;border-radius:14px;
+  background:rgba(255,255,255,.055);border-color:rgba(210,179,232,.28);
+  font-size:19px;transition:background .18s ease,transform .18s ease;
+}
+#customerNotificationsModal .notification-close:hover{background:rgba(255,255,255,.12)}
+#customerNotificationsModal .notification-close:active{transform:scale(.94)}
+#customerNotificationsModal .notification-summary{
+  flex:0 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  width:min(920px,100%);box-sizing:border-box;margin:0 auto;padding:18px 20px 14px;
+  gap:12px;border-bottom:1px solid rgba(190,145,224,.13);
+}
+#customerNotificationsModal .notification-summary>div{
+  min-height:58px;padding:11px 15px;border-radius:15px;
+  border:1px solid rgba(190,145,224,.19);
+  background:linear-gradient(145deg,rgba(54,39,68,.62),rgba(28,21,37,.62));
+}
+#customerNotificationsModal .notification-summary strong{font-size:22px;color:#f5e9ff}
+#customerNotificationsModal .notification-summary span{font-size:12px;color:#c0b0ce}
+#customerNotificationsModal .notification-list{
+  flex:1 1 auto;min-height:0;width:min(920px,100%);box-sizing:border-box;
+  margin:0 auto;padding:18px 20px max(28px,env(safe-area-inset-bottom));
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+#customerNotificationsModal .notification-item{
+  margin:0 0 13px;padding:18px 19px;border-radius:18px;
+  border:1px solid rgba(177,145,199,.2);
+  background:linear-gradient(145deg,rgba(38,29,49,.96),rgba(22,17,30,.98));
+  box-shadow:0 8px 24px rgba(0,0,0,.17);
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+#customerNotificationsModal .notification-item.unread{
+  border-color:rgba(192,139,230,.58);
+  background:linear-gradient(110deg,rgba(69,47,88,.78),rgba(27,20,37,.98));
+  box-shadow:inset -3px 0 #c18bed,0 9px 26px rgba(0,0,0,.2);
+}
+#customerNotificationsModal .notification-item-head{gap:14px}
+#customerNotificationsModal .notification-item-icon{
+  width:48px;height:48px;flex-basis:48px;border-radius:15px;font-size:22px;
+}
+#customerNotificationsModal .notification-item-title{gap:4px}
+#customerNotificationsModal .notification-category{font-size:11px;color:#c3a3d8}
+#customerNotificationsModal .notification-item-title strong{font-size:15px;line-height:1.65}
+#customerNotificationsModal .notification-state{font-size:11px;padding:5px 10px}
+#customerNotificationsModal .notification-item-body{
+  margin:13px 0 14px;padding:0!important;color:#d9d0e1;
+  font-size:13px;line-height:2;overflow-wrap:anywhere;
+}
+#customerNotificationsModal .notification-item-footer{
+  flex-wrap:wrap;justify-content:flex-start;gap:9px 12px;padding-top:12px;
+}
+#customerNotificationsModal .notification-item-footer time{
+  flex:1 1 180px;font-size:11px;color:#a99bb5;
+}
+#customerNotificationsModal .notification-open-action,
+#customerNotificationsModal .notification-read-action{
+  min-height:36px;padding:8px 13px;border-radius:10px;font-size:11px;font-weight:800;
+}
+#customerNotificationsModal .notification-open-action{
+  border-color:rgba(194,151,226,.5);background:rgba(139,91,178,.2);color:#f0dfff;
+}
+#customerNotificationsModal .notification-read-action{
+  border-color:rgba(169,145,184,.32);background:rgba(255,255,255,.045);color:#cdbbd9;
+}
+#customerNotificationsModal .notification-empty-state{
+  min-height:260px;border-radius:20px;background:rgba(255,255,255,.025);
+}
+#customerNotificationsModal .notification-load-error{margin:8px 0}
+#customerNotificationsModal :is(button,[role="button"]):focus-visible{
+  outline:2px solid #d5b2f3!important;outline-offset:3px;
+}
+#adminNotifications .notification-item{padding:16px;border-radius:16px}
+#adminNotifications .notification-item-body{padding:0!important}
+@media(max-width:600px){
+  #customerNotificationsModal .notification-panel-head{
+    padding:calc(18px + env(safe-area-inset-top)) 16px 16px!important;
+  }
+  #customerNotificationsModal .notification-panel-title h2{font-size:22px}
+  #customerNotificationsModal .notification-panel-title p{font-size:11px}
+  #customerNotificationsModal .notification-close{width:38px;height:38px;flex-basis:38px}
+  #customerNotificationsModal .notification-summary{padding:12px 12px 11px;gap:8px}
+  #customerNotificationsModal .notification-summary>div{min-height:52px;padding:9px 11px}
+  #customerNotificationsModal .notification-summary strong{font-size:19px}
+  #customerNotificationsModal .notification-summary span{font-size:10px}
+  #customerNotificationsModal .notification-list{padding:13px 12px max(22px,env(safe-area-inset-bottom))}
+  #customerNotificationsModal .notification-item{padding:14px 13px;margin-bottom:10px;border-radius:15px}
+  #customerNotificationsModal .notification-item-icon{width:41px;height:41px;flex-basis:41px}
+  #customerNotificationsModal .notification-item-title strong{font-size:13px}
+  #customerNotificationsModal .notification-item-body{font-size:12px;line-height:1.9}
+  #customerNotificationsModal .notification-item-footer{gap:8px}
+  #customerNotificationsModal .notification-item-footer time{flex-basis:100%;margin-bottom:2px}
+  #customerNotificationsModal .notification-open-action,
+  #customerNotificationsModal .notification-read-action{flex:1 1 auto;min-height:38px}
+}
+@media(min-width:900px){
+  #customerNotificationsModal .notification-item:hover{transform:translateY(-1px);border-color:rgba(195,153,227,.38)}
+}
+@media(prefers-reduced-motion:reduce){
+  #customerNotificationsModal *{scroll-behavior:auto!important;transition:none!important}
+}
