@@ -814,6 +814,22 @@ section,.auth-card{border-color:#49345f}
 .shamcash-detail-brand small{font-size:12px;color:#c9b8d7}
 #shamCashPayment{padding:0;border:0;background:transparent}
 #shamCashPayment .shamcash-deposit-details>.deposit-card{margin:0;padding:17px;border:1px solid #665078;border-radius:15px;background:#17121e}
+.shamcash-receive-card{display:grid;gap:14px;margin:16px 0;padding:16px;border:1px solid #8e6ab0;border-radius:20px;background:radial-gradient(circle at 50% 0,rgba(168,121,210,.2),transparent 48%),linear-gradient(145deg,#241a30,#15101d);box-shadow:0 14px 34px #0005}
+.shamcash-receive-heading h3{margin:6px 0;color:#fff;font-size:19px}
+.shamcash-receive-heading p{margin:0;color:#d0c0dd;font-size:12px;line-height:1.9}
+.shamcash-receive-qr{display:grid;place-items:center;padding:12px;border-radius:17px;background:#fff;box-shadow:0 8px 22px #0004}
+.shamcash-receive-qr img{display:block;width:min(100%,340px);height:auto;aspect-ratio:1;object-fit:contain}
+.shamcash-receive-account{display:grid;gap:10px}
+.shamcash-receive-name,.shamcash-receive-id{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid #59436c;border-radius:12px;background:#100c17}
+.shamcash-receive-name span,.shamcash-receive-id span{color:#c8b6d8;font-size:12px;font-weight:700}
+.shamcash-receive-name strong{color:#fff;font-size:17px;letter-spacing:.04em}
+.shamcash-receive-id{align-items:flex-start;flex-direction:column}
+.shamcash-receive-id code{width:100%;color:#e8d8f6;font-size:12px;line-height:1.8;overflow-wrap:anywhere;user-select:all;text-align:left}
+.shamcash-receive-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.shamcash-save-qr,.shamcash-copy-id{display:flex;align-items:center;justify-content:center;min-height:45px;padding:10px;border:1px solid #a77bc8;border-radius:12px;background:linear-gradient(120deg,#76509a,#4c3267);color:#fff!important;font:inherit;font-size:12px;font-weight:900;text-align:center;text-decoration:none}
+.shamcash-copy-id{background:#21182b;border-color:#665078}
+.shamcash-receive-feedback{min-height:18px;margin:0;color:#c8efda;font-size:11px;text-align:center}
+@media(max-width:420px){.shamcash-receive-card{padding:12px}.shamcash-receive-actions{grid-template-columns:1fr}.shamcash-receive-qr{padding:8px}}
 
 
 /* BARAN GAME — visual refresh v1 (CSS only; business logic unchanged) */
@@ -3040,14 +3056,33 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
               <h2>شحن المحفظة عبر شام كاش</h2>
               <p>حوّل المبلغ إلى معرّف الاستلام، ثم أدخل رقم الحوالة والمبلغ للتحقق منها مباشرة.</p>
             </div>
+            <section class="shamcash-receive-card" aria-labelledby="shamCashReceiveTitle">
+              <div class="shamcash-receive-heading">
+                <span class="wallet-eyebrow">RECEIVE MONEY · SHAM CASH</span>
+                <h3 id="shamCashReceiveTitle">استقبال إيداعات الزبائن</h3>
+                <p>امسح الباركود أو شارك الصورة لتحويل المبلغ مباشرة إلى حسابي في شام كاش.</p>
+              </div>
+              <div class="shamcash-receive-qr">
+                <img src="./assets/shamcash-receive-n12.png" alt="باركود استقبال الأموال لحساب شام كاش N12" width="576" height="576" loading="lazy">
+              </div>
+              <div class="shamcash-receive-account">
+                <div class="shamcash-receive-name"><span>اسم الحساب</span><strong>N12</strong></div>
+                <div class="shamcash-receive-id">
+                  <span>معرّف الاستقبال</span>
+                  <code id="shamCashReceiver" dir="ltr">bf37143ce15dd68389c21285e71818d1</code>
+                </div>
+                <div class="shamcash-receive-actions">
+                  <a class="shamcash-save-qr" href="./assets/shamcash-receive-n12.png" download="BARAN-ShamCash-N12-QR.png">حفظ صورة الباركود</a>
+                  <button class="shamcash-copy-id" type="button" onclick="copyShamCashReceiver()">نسخ المعرّف</button>
+                </div>
+                <p id="shamCashReceiverFeedback" class="shamcash-receive-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </section>
             <div class="shamcash-payment-steps">
-              <div><b>1</b><span>انسخ معرّف الاستلام وحوّل المبلغ من تطبيق شام كاش.</span></div>
+              <div><b>1</b><span>امسح باركود الاستقبال أو انسخ المعرّف وحوّل المبلغ من تطبيق شام كاش.</span></div>
               <div><b>2</b><span>أدخل العملة والمبلغ ورقم العملية.</span></div>
               <div><b>3</b><span>أدخل رقم الحوالة واضغط تحقق وإرسال الطلب.</span></div>
             </div>
-            <label class="shamcash-field-label">معرّف محفظة الاستلام</label>
-            <div class="deposit-id" dir="ltr" id="shamCashReceiver">bf37143ce15dd68389c21285e71818d1</div>
-            <button class="full" type="button" onclick="copyShamCashReceiver()">نسخ معرّف الاستلام</button>
             <label for="depositCurrency">عملة التحويل</label>
             <select id="depositCurrency">
               <option value="USD">دولار أمريكي (USD)</option>
@@ -5400,12 +5435,15 @@ async function signOut(){
 
 async function copyShamCashReceiver(){
   const receiver=document.getElementById("shamCashReceiver").textContent.trim();
+  const feedback=document.getElementById("shamCashReceiverFeedback");
   const message=document.getElementById("depositMessage");
   try{
     await navigator.clipboard.writeText(receiver);
-    message.textContent="تم نسخ معرّف محفظة الاستلام.";
+    if(feedback)feedback.textContent="تم نسخ معرّف الاستقبال بنجاح.";
+    if(message)message.textContent="تم نسخ معرّف محفظة الاستلام.";
   }catch(error){
-    message.textContent="تعذر النسخ تلقائياً. اضغط مطولاً على المعرّف وانسخه.";
+    if(feedback)feedback.textContent="تعذر النسخ تلقائياً؛ اضغط مطولاً على المعرّف لنسخه.";
+    if(message)message.textContent="تعذر النسخ تلقائياً. اضغط مطولاً على المعرّف وانسخه.";
   }
 }
 
