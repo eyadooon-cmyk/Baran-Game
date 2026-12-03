@@ -85,3 +85,48 @@
 @media(max-width:370px){
  [data-admin-panel="finance"] #financeSummary.finance-grid{grid-template-columns:1fr!important}
 }
+
+
+/* SHAM CASH RECEIVE QR — keep the original receiving code clean and fully readable.
+   Visual-only override; does not touch transfer verification or wallet logic. */
+#shamCashPayment .shamcash-receive-qr{
+  position:relative!important;
+  isolation:isolate!important;
+  display:grid!important;
+  place-items:center!important;
+  overflow:hidden!important;
+  padding:12px!important;
+  background:#fff!important;
+  color:#111!important;
+}
+#shamCashPayment .shamcash-receive-qr::before,
+#shamCashPayment .shamcash-receive-qr::after{
+  content:none!important;
+  display:none!important;
+}
+#shamCashPayment .shamcash-receive-qr img{
+  position:relative!important;
+  z-index:1!important;
+  display:block!important;
+  width:min(100%,340px)!important;
+  max-width:100%!important;
+  height:auto!important;
+  aspect-ratio:1/1!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  padding:0!important;
+  margin:0 auto!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#fff!important;
+  opacity:1!important;
+  visibility:visible!important;
+  filter:none!important;
+  mix-blend-mode:normal!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+@media(max-width:420px){
+  #shamCashPayment .shamcash-receive-qr{padding:10px!important}
+  #shamCashPayment .shamcash-receive-qr img{width:100%!important}
+}
