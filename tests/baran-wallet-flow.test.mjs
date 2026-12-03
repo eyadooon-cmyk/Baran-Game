@@ -100,3 +100,18 @@ test("wallet catalog restores the three approved products and preferred supplier
   assert.match(gateway, /can_purchase: false/);
   assert.match(gateway, /can_create_order: false/);
 });
+
+
+test("wallet storefront uses the dedicated public read-only catalog contract", () => {
+  assert.match(walletFlow, /body:\{action:"baran_wallet_catalog"\}/);
+  assert.match(walletFlow, /Array\.isArray\(data\.products\)/);
+  assert.match(walletFlow, /liveWalletProducts=Array\.isArray\(data\.products\)\?data\.products:\[\]/);
+  assert.doesNotMatch(walletFlow, /wallet_products|homscard_variable_catalog/);
+  assert.match(gateway, /const isPublicWalletCatalog = body\?\.action === "baran_wallet_catalog"/);
+  const dedicatedWalletCatalog = gateway.slice(gateway.indexOf("if (isPublicWalletCatalog)"), gateway.indexOf('if (body?.action === "homscard_telecom_catalog")'));
+  assert.match(dedicatedWalletCatalog, /products,/);
+  assert.match(dedicatedWalletCatalog, /can_purchase: false/);
+  assert.match(dedicatedWalletCatalog, /can_create_order: false/);
+  assert.match(dedicatedWalletCatalog, /charged: false/);
+  assert.match(dedicatedWalletCatalog, /order_created: false/);
+});
