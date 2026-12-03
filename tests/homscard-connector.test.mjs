@@ -543,7 +543,7 @@ test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
-  assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-display-v1/);
+  assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
 });
 
 test("Supplier price monitor reads only supplier-price events and stays separate from FX and retail prices", () => {
@@ -582,4 +582,18 @@ test("HomsCard game storefront uses visible linked products and live game identi
   assert.match(adminUi, /const freshnessMs=7\*24\*60\*60\*1000/);
   assert.match(adminUi, /if\(!sameProduct\|\|!fresh\)continue/);
   assert.match(source, /page_product_data:best\.product_data,page_updated_at:best\.updated_at/);
+});
+
+
+test("HomsCard admin catalog uses a responsive image gallery with bounded pagination and read-only product details", () => {
+  assert.match(adminUi, /function homscardCatalogGroup\(product\)/);
+  assert.match(adminUi, /HOMSCARD_CATALOG_PAGE_SIZE=36/);
+  assert.match(adminUi, /homscardCatalogPage\*HOMSCARD_CATALOG_PAGE_SIZE/);
+  assert.match(adminUi, /homscard-gallery-card/);
+  assert.match(adminUi, /homscard-gallery-pagination/);
+  assert.match(adminUi, /function homscardSafeImageUrl\(value\)/);
+  assert.match(indexHtml, /معرض كتالوج HomsCard المصنف بالصور/);
+  assert.match(indexHtml, /\.homscard-gallery-grid/);
+  assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  assert.doesNotMatch(adminUi.slice(adminUi.indexOf("function renderHomsCardCatalog"), adminUi.indexOf("function homscardAutoAuditParse")), /functions\\.invoke|create_order|wallet_balance|fulfillment/);
 });
