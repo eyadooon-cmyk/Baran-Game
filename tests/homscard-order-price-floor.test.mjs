@@ -13,6 +13,7 @@ test("HomsCard order snapshots never undercut the retained product SYP price", (
 test("Only HomsCard fixed and variable order pricing is changed", () => {
   assert.match(migration, /product_group IN \('homscard_variable','homscard_fixed'\)/);
   assert.match(migration, /ELSE\s+new\.unit_price_syp := round\(current_price \* current_rate\)/);
-  assert.match(migration, /ELSE new\.total_price_syp := round\(current_price \* current_rate \* new\.quantity, 2\)/);
-  assert.doesNotMatch(migration, /supplier|dispatch|fulfill|purchase_enabled/i);
+  assert.match(migration, /ELSE\s+new\.total_price_syp := round\(current_price \* current_rate \* new\.quantity, 2\)/);
+  const executableSql = migration.replace(/--[^\r\n]*/g, "");
+  assert.doesNotMatch(executableSql, /supplier|dispatch|fulfill|purchase_enabled/i);
 });

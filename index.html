@@ -2433,16 +2433,24 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <div class="notification-panel">
       <div class="notification-panel-head">
         <div class="notification-panel-title">
-          <span class="notification-panel-kicker">BARAN GAME · UPDATES</span>
+          <span class="notification-panel-kicker">BARAN GAME · مركز التنبيهات</span>
           <h2 id="customerNotificationsTitle">مركز الإشعارات</h2>
-          <p>كل جديد يخص طلباتك ومحفظتك ورسائل الدعم، مرتب بمكان واحد.</p>
+          <p>تابع حالة طلباتك، وحركة محفظتك، ورسائل الدعم من مكان واحد.</p>
         </div>
         <button type="button" class="notification-close" onclick="closeCustomerNotifications()" aria-label="إغلاق الإشعارات">✕</button>
       </div>
       <div class="notification-summary" aria-live="polite">
-        <div><strong id="notificationTotalCount">—</strong><span>كل الإشعارات</span></div>
+        <div><strong id="notificationTotalCount">—</strong><span>الإشعارات المعروضة</span></div>
         <div><strong id="notificationUnreadCount">—</strong><span>غير مقروءة</span></div>
       </div>
+      <nav class="notification-filters" aria-label="تصفية الإشعارات">
+        <button type="button" class="notification-filter active" data-notification-filter="all" aria-pressed="true" onclick="setBaranNotificationFilter('all')">الكل</button>
+        <button type="button" class="notification-filter" data-notification-filter="order" aria-pressed="false" onclick="setBaranNotificationFilter('order')">الطلبات والشحن</button>
+        <button type="button" class="notification-filter" data-notification-filter="wallet" aria-pressed="false" onclick="setBaranNotificationFilter('wallet')">المحفظة</button>
+        <button type="button" class="notification-filter" data-notification-filter="support" aria-pressed="false" onclick="setBaranNotificationFilter('support')">الدعم والرسائل</button>
+        <button type="button" class="notification-filter" data-notification-filter="account" aria-pressed="false" onclick="setBaranNotificationFilter('account')">الحساب والتنبيهات</button>
+        <button type="button" class="notification-filter" data-notification-filter="unread" aria-pressed="false" onclick="setBaranNotificationFilter('unread')">غير المقروءة</button>
+      </nav>
       <div id="customerNotificationsList" class="notification-list" aria-live="polite">جاري تحميل الإشعارات...</div>
     </div>
   </div>
@@ -7491,6 +7499,28 @@ async function markBaranNotificationCardRead(item,button,audience,card,state){
     }else alert("تعذر تحديث الإشعار. حاول مرة أخرى.");
   }
 }
+let activeBaranNotificationFilter="all";
+function setBaranNotificationFilter(filter){
+  const allowed=["all","order","wallet","support","account","unread"];
+  activeBaranNotificationFilter=allowed.includes(filter)?filter:"all";
+  const modal=document.getElementById("customerNotificationsModal");
+  if(!modal)return;
+  modal.querySelectorAll("[data-notification-filter]").forEach(button=>{
+    const active=button.dataset.notificationFilter===activeBaranNotificationFilter;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-pressed",active?"true":"false");
+  });
+  const list=document.getElementById("customerNotificationsList");
+  if(!list)return;
+  list.querySelectorAll(".notification-item").forEach(card=>{
+    const match=activeBaranNotificationFilter==="all"||
+      (activeBaranNotificationFilter==="unread"&&card.classList.contains("unread"))||
+      card.classList.contains("notification-tone-"+activeBaranNotificationFilter)||
+      (activeBaranNotificationFilter==="account"&&
+        (card.classList.contains("notification-tone-security")||card.classList.contains("notification-tone-general")||card.classList.contains("notification-tone-offer")));
+    card.hidden=!match;
+  });
+}
 function buildBaranNotificationCard(item,audience){
   const meta=baranNotificationMeta(item);
   const card=document.createElement("article");
@@ -7564,10 +7594,11 @@ async function loadCustomerNotifications(){
       const empty=document.createElement("div");empty.className="notification-empty-state";
       const icon=document.createElement("span");icon.textContent="✦";
       const title=document.createElement("strong");title.textContent="أنت على اطلاع";
-      const copy=document.createElement("p");copy.textContent=audience==="admin"?"ما في تنبيهات إدارية جديدة حالياً.":"ما عندك إشعارات جديدة حالياً. رح نخبرك هون بكل تحديث مهم.";
+      const copy=document.createElement("p");copy.textContent=audience==="admin"?"ما في تنبيهات إدارية جديدة حالياً.":"لا توجد إشعارات في حسابك حالياً. ستظهر هنا التحديثات المهمة فور وصولها.";
       empty.append(icon,title,copy);list.appendChild(empty);return;
     }
     all.forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+    setBaranNotificationFilter(activeBaranNotificationFilter);
   }catch(error){
     list.replaceChildren();
     const message=document.createElement("div");message.className="notification-load-error";
