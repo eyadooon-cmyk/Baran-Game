@@ -304,8 +304,8 @@
     $("baranIaDetailDescription").textContent=product.description||("اشحن "+(product.name||"هذا المنتج")+" بالكمية التي تحتاجها. سيظهر السعر النهائي بعد حساب الكمية وقبل تأكيد الطلب.");
     appendPriceDisplay($("baranIaDetailPrice"),product,product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي",product.price_review_required?"سعر البيع قيد المراجعة":null);
     const fixedGame=isApprovedFixedGame(product);
-    const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"PUBG":
-      String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"Free Fire";
+    const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"شدات PUBG":
+      String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"جواهر Free Fire";
     $("baranIaDetailLimits").textContent=isSelectedHomsCardProduct(product)
       ?"منتج مختار ومربوط بمورد BARAN GAME. يعاد التحقق من السعر والتوفر وبيانات Player ID قبل كل طلب."
       :fixedGame
@@ -332,9 +332,9 @@
     const selectedProduct=isSelectedHomsCardProduct(product);
     const fixedGame=isApprovedFixedGame(product);
     const gameIdentity=String(product.product_code||"")+" "+String(product.source_category||"")+" "+String(product.name||"");
-    const gameLabel=/(pubg|ببجي)/i.test(gameIdentity)?"PUBG":
+    const gameLabel=/(pubg|ببجي)/i.test(gameIdentity)?"شدات PUBG":
       /(jawaker|جواكر)/i.test(gameIdentity)?"جواكر":
-      /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(gameIdentity)?"Free Fire":"اللعبة";
+      /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(gameIdentity)?"جواهر Free Fire":"اللعبة";
     const modal=ensureModal();$("baranIaTitle").textContent=(fixedGame||selectedProduct)?"تأكيد "+(product.product_type==="package"?"باقة ":"منتج ")+gameLabel:"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));

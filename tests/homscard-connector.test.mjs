@@ -496,7 +496,7 @@ test("PUBG and Free Fire storefronts render live verified prices without histori
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|quote\.sale_usd/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-[^"]+/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261203-[^"]+/);
 });test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
   assert.ok((orderGateway.match(/product_type: "package"/g) || []).length >= 2);
   assert.ok(instantAppsUi.includes("function sortFreeFireProducts(items)"));
@@ -563,7 +563,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261202-[^"]+/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261203-[^"]+/);
 });
 
 
