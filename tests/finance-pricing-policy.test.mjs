@@ -30,11 +30,16 @@ test("Pricing policy updates are validated server-side and audited", () => {
 test("Finance hub loads the dedicated pricing policy and HomsCard USD preview", () => {
   assert.match(index, /id="financePricingPolicyMount"/);
   assert.match(index, /renderFinancePricingPolicy\(result\)/);
-  assert.match(index, /finance-pricing\.js\?v=20261127-new-syp-v4/);
+  assert.match(index, /finance-pricing\.js\?v=20261203-usd-product-margin-v1/);
   assert.match(pricing, /String\(supplier\.name \|\| ""\).*homscard/);
   assert.match(pricing, /link\.currency \|\| ""\).*USD/);
   assert.match(pricing, /product_markup_percent/);
   assert.match(pricing, /saleSyp/);
+  assert.match(pricing, /profitUsd: saleUsd - costUsd/);
+  assert.match(pricing, /هامش المنتج USD/);
+  assert.doesNotMatch(pricing, /ربحنا المتوقع USD/);
+  assert.match(pricing, /fxBufferSyp: costUsd \* \(commercial - market\) \/ 100/);
+  assert.match(pricing, /profitSyp: \(saleUsd \* commercial - costUsd \* market\) \/ 100/);
   assert.match(pricing, /لا يتم تغيير أسعار المنتجات الحالية/);
 });
 
