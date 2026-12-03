@@ -13,6 +13,7 @@ on:
       - "baran-purchase-controls.js"
       - "tests/purchase-controls.test.mjs"
       - "supabase/migrations/*homscard*"
+      - "tests/product-syp-price-floor.test.mjs"
       - "supabase/migrations/20261202120000_manager_selected_storefront_categories.sql"
       - "baran-storefront-manager.js"
       - "baran-storefront-catalog.js"
@@ -91,6 +92,8 @@ jobs:
           node-version: 22
       - name: Run independent purchase control tests
         run: node --test tests/purchase-controls.test.mjs
+      - name: Run per-product SYP price floor tests
+        run: node --test tests/product-syp-price-floor.test.mjs
       - name: Run dynamic storefront category placement tests
         run: node --test tests/storefront-category-placement.test.mjs tests/storefront-category-placement-ui.test.mjs tests/storefront-category-placement-customer.test.mjs
       - name: Run PUBG and Jawaker fixed checkout preparation tests
