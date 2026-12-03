@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261203173200_preserve_homscard_order_syp_price_floor.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261203173203_preserve_homscard_order_syp_price_floor.sql", import.meta.url), "utf8");
 
 test("HomsCard order snapshots never undercut the retained product SYP price", () => {
   assert.match(migration, /SELECT p\.price_usd, p\.price_syp, p\.catalog_group/);
