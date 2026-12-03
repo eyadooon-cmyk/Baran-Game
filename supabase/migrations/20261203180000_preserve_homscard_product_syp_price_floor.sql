@@ -20,16 +20,17 @@ BEGIN
     RAISE EXCEPTION 'Store commercial exchange rate is unavailable';
   END IF;
 
-  -- Unrelated product edits must not recalculate or lower the saved retail price.
-  IF TG_OP = 'UPDATE' AND NEW.price_usd IS NOT DISTINCT FROM OLD.price_usd THEN
-    RETURN NEW;
-  END IF;
-
   IF NEW.price_usd IS NOT NULL AND NEW.price_usd > 0 THEN
     calculated_price_syp := round(NEW.price_usd * commercial_rate_new, 2);
 
     IF TG_OP = 'UPDATE' THEN
-      NEW.price_syp := greatest(coalesce(OLD.price_syp, 0), calculated_price_syp);
+      -- Keep the previous product price, any explicitly higher new value,
+      -- and the current FX calculation; never accept an automatic decrease.
+      NEW.price_syp := greatest(
+        coalesce(OLD.price_syp, 0),
+        coalesce(NEW.price_syp, 0),
+        calculated_price_syp
+      );
     ELSE
       NEW.price_syp := calculated_price_syp;
     END IF;
@@ -67,7 +68,7 @@ BEGIN
        round(p.price_usd * commercial_rate_new, 2)
      )
    WHERE p.price_usd > 0
-     AND p.category IN ('game', 'app', 'telecom')
+     AND p.category IN ('game', 'app', 'telecom', 'wallet')
      AND EXISTS (
        SELECT 1
          FROM public.supplier_products sp
