@@ -7634,6 +7634,8 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
 function openCustomerNotifications(){
   const modal=document.getElementById("customerNotificationsModal");
   if(!modal)return;
+  // Keep the modal outside #appShell so mobile overflow clipping cannot cut it off.
+  if(modal.parentElement!==document.body)document.body.appendChild(modal);
   modal.classList.remove("hidden");
   modal.inert=false;
   modal.setAttribute("aria-hidden","false");
@@ -10645,6 +10647,72 @@ html body #baroManual .baro-ai-widget {
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
+}
+</style>
+
+
+<style id="baran-notifications-footer-final-20261203">
+/* Last-resort cascade layer: must stay after legacy inline styles. */
+html,body{min-height:100%!important;background-color:#100b16!important}
+body:not(.baran-notifications-open){
+  background:
+    radial-gradient(ellipse at 7% 9%,rgba(126,79,158,.18),transparent 34rem),
+    radial-gradient(ellipse at 94% 48%,rgba(91,58,125,.15),transparent 36rem),
+    linear-gradient(180deg,#0d0913 0%,#120c1a 52%,#100b16 100%)!important;
+  background-attachment:fixed!important;
+}
+#appShell{background:transparent!important}
+#appShell>main{min-height:calc(100vh - 220px)!important}
+#appShell footer{
+  background:linear-gradient(180deg,rgba(24,16,34,.96),rgba(17,11,24,.98))!important;
+  color:#c6b5d4!important;border-top:1px solid rgba(190,145,220,.28)!important;
+  padding-bottom:max(18px,env(safe-area-inset-bottom))!important;
+}
+body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none!important}
+#customerNotificationsModal.notification-modal{
+  position:fixed!important;inset:0!important;z-index:2147483000!important;
+  display:flex!important;align-items:stretch!important;justify-content:stretch!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  background:rgba(7,5,11,.97)!important;
+  -webkit-backdrop-filter:blur(16px)!important;backdrop-filter:blur(16px)!important;
+}
+#customerNotificationsModal.notification-modal.hidden{display:none!important}
+#customerNotificationsModal .notification-panel{
+  position:relative!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;
+  max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(160deg,#21172c 0%,#171020 58%,#130d1b 100%)!important;
+  box-shadow:none!important;
+}
+#customerNotificationsModal .notification-panel-head{
+  position:relative!important;top:auto!important;z-index:2!important;flex:0 0 auto!important;
+  padding:calc(16px + env(safe-area-inset-top)) 16px 14px!important;
+  background:linear-gradient(120deg,rgba(72,48,94,.82),rgba(25,18,34,.98))!important;
+}
+#customerNotificationsModal .notification-summary,
+#customerNotificationsModal .notification-filters{flex:0 0 auto!important}
+#customerNotificationsModal .notification-list{
+  flex:1 1 auto!important;min-height:0!important;width:100%!important;
+  max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+  padding:12px 12px max(22px,env(safe-area-inset-bottom))!important;
+  background:transparent!important;
+}
+#customerNotificationsModal .notification-item{max-width:100%!important;box-sizing:border-box!important}
+@media(max-width:600px){
+  #customerNotificationsModal.notification-modal{inset:0!important;padding:0!important}
+  #customerNotificationsModal .notification-panel{
+    width:100%!important;height:100dvh!important;min-height:100dvh!important;
+    max-height:100dvh!important;border-radius:0!important;
+  }
+  #customerNotificationsModal .notification-panel-head{padding:calc(16px + env(safe-area-inset-top)) 14px 12px!important}
+  #customerNotificationsModal .notification-summary{padding:10px 12px!important;gap:8px!important}
+  #customerNotificationsModal .notification-filters{
+    width:100%!important;padding:10px 12px 8px!important;gap:7px!important;
+    border-bottom:1px solid rgba(190,145,220,.16)!important;
+  }
+  #customerNotificationsModal .notification-list{padding:11px 11px max(22px,env(safe-area-inset-bottom))!important}
 }
 </style>
 
