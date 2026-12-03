@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261203180000_preserve_homscard_product_syp_price_floor.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261203172951_preserve_homscard_product_syp_price_floor.sql", import.meta.url), "utf8");
 
 test("FX changes update mapped HomsCard product SYP prices only upward", () => {
   assert.match(migration, /greatest\(\s*coalesce\(p\.price_syp, 0\),\s*round\(p\.price_usd \* commercial_rate_new, 2\)\s*\)/);
