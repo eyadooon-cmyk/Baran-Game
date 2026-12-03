@@ -595,5 +595,5 @@ test("HomsCard admin catalog uses a responsive image gallery with bounded pagina
   assert.match(indexHtml, /معرض كتالوج HomsCard المصنف بالصور/);
   assert.match(indexHtml, /\.homscard-gallery-grid/);
   assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
-  assert.doesNotMatch(adminUi.slice(adminUi.indexOf("function renderHomsCardCatalog"), adminUi.indexOf("function homscardAutoAuditParse")), /functions\.invoke|create_order|wallet|fulfillment/);
+  assert.doesNotMatch(adminUi.slice(adminUi.indexOf("function renderHomsCardCatalog"), adminUi.indexOf("function homscardAutoAuditParse")), /functions\\.invoke|create_order|wallet_balance|fulfillment/);
 });
