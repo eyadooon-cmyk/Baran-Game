@@ -994,8 +994,8 @@ Deno.serve(async (req: Request) => {
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
         const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
           : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
-          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : null;
-        const sectionMatches = !!gameScope && (catalogSection === "all" || isCustomSection || catalogSection === gameScope);
+          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
+        const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
