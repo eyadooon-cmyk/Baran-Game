@@ -39,9 +39,13 @@ test("admin-selected variable games retain the guarded selected-product checkout
   assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
 });
 
-test("storefront exposes a separate full-games catalog entry and removes duplicate fixed-package previews", () => {
-  assert.match(storefront, /كتالوج الألعاب الكامل/);
-  assert.match(storefront, /openCategory\(\{id:"games",name:"كتالوج الألعاب الكامل"\}\)/);
+test("live game products appear as native game cards instead of a separate full-catalog entry", () => {
+  assert.doesNotMatch(storefront, /كتالوج الألعاب الكامل/);
+  assert.match(storefront, /catalog_section:"games"/);
+  assert.match(storefront, /liveGameCategories/);
+  assert.match(storefront, /id:"games:"\+encodeURIComponent\(item.name\)/);
+  assert.match(catalogUi, /startsWith\("custom:games:"\)/);
+  assert.match(catalogUi, /customGameName/);
   assert.match(catalogUi, /fixedSkuSet=new Set/);
   assert.match(catalogUi, /fixedGameProducts:\(\["pubg","freefire","jawaker","games"\]/);
   assert.match(catalogUi, /products:\(\["jawaker","games"\]/);
