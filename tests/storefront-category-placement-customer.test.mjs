@@ -54,3 +54,12 @@ test("games landing renders game cards directly without an extra nested category
  assert.match(ui,/اختر لعبتك/);
  assert.match(ui,/اضغط على اللعبة لعرض باقاتها وأسعارها/);
 });
+
+test("game cards collapse PUBG and Free Fire aliases while keeping package navigation unchanged",()=>{
+ assert.match(ui,/if\(\/pubg\|ببجي\|ببجى\/i\.test\(name\)\)return "pubg"/);
+ assert.match(ui,/if\(\/free\\s\*fire\|freefire\|فري\\s\*فاير\|فريفاير\/i\.test\(name\)\)return "freefire"/);
+ assert.match(ui,/const grouped=new Map\(\)/);
+ assert.match(ui,/group\.sort\(\(a,b\)=>gamePriority\(a\)-gamePriority\(b\)\)\[0\]/);
+ assert.match(ui,/openCategory\(child\)/);
+ assert.match(store,/function renderCatalog\(host,category,scopedData\)/);
+});

@@ -58,22 +58,41 @@
   ];
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id);
-   const existingNames=new Set(children.map(c=>String(c.name||"").trim().toLocaleLowerCase()));
-   liveGameCategories.forEach(item=>{
-    const key=item.name.toLocaleLowerCase();
-    if(existingNames.has(key))return;
-    children.push({id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:"",_liveGame:true});
-    existingNames.add(key);
+   const candidates=[...children,...liveGameCategories.map(item=>({
+    id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:"",_liveGame:true
+   }))];
+   const gameKey=value=>{
+    const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase();
+    if(/pubg|ببجي|ببجى/i.test(name))return "pubg";
+    if(/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(name))return "freefire";
+    if(/jawaker|جواكر/i.test(name))return "jawaker";
+    return "name:"+name;
+   };
+   const gamePriority=item=>{
+    const name=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase();
+    const key=gameKey(name);
+    if(key==="pubg")return name==="pubg mobile"?0:/ببجي موبايل|ببجى موبايل/.test(name)?1:10;
+    if(key==="freefire")return name==="free fire"?0:/^فري\s*فاير$/.test(name)?1:10;
+    if(key==="jawaker")return name==="جواكر"?0:name==="jawaker"?1:10;
+    return item._liveGame?20:0;
+   };
+   const grouped=new Map();
+   candidates.forEach(item=>{
+    const key=gameKey(item.name);
+    const current=grouped.get(key)||[];
+    current.push(item);grouped.set(key,current);
    });
-   const games=children.length?children:[parent];
-   if(Number(parent.direct_product_count||0)>0&&!children.length){
+   const games=[...grouped.values()].map(group=>
+    group.sort((a,b)=>gamePriority(a)-gamePriority(b))[0]
+   );
+   games.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar"));
+   if(Number(parent.direct_product_count||0)>0&&!games.length){
     const direct=node("button","baran-dynamic-game-card","");direct.type="button";
     const art=node("span","baran-dynamic-game-art");art.append(node("span","baran-dynamic-game-mark","✦"));
     direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
     direct.addEventListener("click",()=>openCategory(parent));grid.append(direct);
    }
-   if(children.length){
-    
+   if(games.length){
     games.forEach(child=>{
      const button=node("button","baran-dynamic-game-card","");button.type="button";
      const art=node("span","baran-dynamic-game-art");
