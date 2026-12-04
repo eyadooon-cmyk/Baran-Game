@@ -7634,15 +7634,29 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
 function openCustomerNotifications(){
   const modal=document.getElementById("customerNotificationsModal");
   if(!modal)return;
-  // Keep the modal outside #appShell so mobile overflow clipping cannot cut it off.
+  // The storefront has a later inline handler than community.js; apply the dropdown
+  // behavior here so the live bell does not fall back to the old full-screen modal.
+  if(!modal.classList.contains("hidden")){
+    closeCustomerNotifications();
+    return;
+  }
   if(modal.parentElement!==document.body)document.body.appendChild(modal);
+  if(!document.getElementById("baran-notification-dropdown-style")){
+    const link=document.createElement("link");
+    link.id="baran-notification-dropdown-style";
+    link.rel="stylesheet";
+    link.href="./notification-bell-dropdown.css?v=20261204-inline-fix-1";
+    document.head.appendChild(link);
+  }
+  modal.classList.add("notification-dropdown-open");
   modal.classList.remove("hidden");
   modal.inert=false;
   modal.setAttribute("aria-hidden","false");
-  document.body.classList.add("baran-notifications-open");
+  modal.setAttribute("aria-modal","false");
+  document.body.classList.remove("baran-notifications-open");
+  const title=modal.querySelector("#customerNotificationsTitle");
+  if(title)title.textContent="الإشعارات";
   loadCustomerNotifications();
-  const closeButton=modal.querySelector(".notification-close");
-  if(closeButton)requestAnimationFrame(()=>closeButton.focus({preventScroll:true}));
 }
 function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");
