@@ -725,12 +725,12 @@ Deno.serve(async (req: Request) => {
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
         const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
-        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game"]);
+        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game", "العاب"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
         const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName);
-        const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
-          gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
+        const isSupportedCategory = ["ألعاب", "العاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
+          /\b(game|games|gaming)\b/i.test(categoryKey) || gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (isCustomSection) {
           if (!customPlacedSkus.has(id)) continue;
@@ -838,8 +838,8 @@ Deno.serve(async (req: Request) => {
         }
 
         const isGameCatalogItem = !isWalletCategory && !isTelecomCategory && !isAppCategory &&
-          (gameCategories.has(categoryKey) || category.startsWith("ألعاب") || category.startsWith("جواكر") ||
-            /^games?$/i.test(categoryKey) || namedGame);
+          (gameCategories.has(categoryKey) || category.startsWith("ألعاب") || category.startsWith("العاب") || category.startsWith("جواكر") ||
+            /\b(game|games|gaming)\b/i.test(categoryKey) || namedGame);
         if (!isGameCatalogItem || !/^\d{1,10}$/.test(id)) continue;
 
         const pricing = marginBySku.get(id);
