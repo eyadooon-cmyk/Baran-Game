@@ -56,6 +56,8 @@ jobs:
           node --check baran-guest-support-admin.js
       - name: Run notification routing and workspace regression tests
         run: node --test tests/notification-routing.test.mjs
+      - name: Run final storefront navigation and notification layout tests
+        run: node --test tests/storefront-final-navigation.test.mjs
       - name: Run guest support safety tests
         run: node --test tests/guest-support-safety.test.mjs
       - name: Run admin and support UI layout regression tests
