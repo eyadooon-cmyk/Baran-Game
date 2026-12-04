@@ -7,7 +7,7 @@ const css = await readFile(new URL("../storefront-final-polish.css", import.meta
 const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
 const back = await readFile(new URL("../android-back-navigation.js", import.meta.url), "utf8");
 
-test("final storefront stylesheet is loaded after the existing design layers", () => {
+test("final storefront stylesheet is registered in the document head", () => {
   assert.match(html, /storefront-final-polish\.css\?v=20261204-final-1/);
   assert.ok(html.indexOf("storefront-final-polish.css") < html.indexOf("</head>"));
 });
@@ -32,7 +32,7 @@ test("notification target closes the overlay before any awaited routing", () => 
 test("in-app section history ignores duplicate current-section navigation", () => {
   assert.match(back, /if\s*\(!options\?\.fromHistory && id !== before/);
   assert.match(back, /originalShowSection\.call\(window, state\.section, null, \{ fromHistory: true \}\)/);
-  assert.match(back, /if\(!signedIn\)[\s\S]*?originalGoBackSection\.call\(window\)/);
+  assert.match(back, /if\s*\(!signedIn\)[\s\S]*?originalGoBackSection\.call\(window\)/);
 });
 
 test("notification routing remains entity-first and dedicated direct chat stays isolated", () => {
