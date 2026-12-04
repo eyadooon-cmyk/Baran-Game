@@ -7,17 +7,20 @@ function openBaranSupportAssistant() {
   if (!currentUser) return;
   const support = document.getElementById("support");
   const isOpen = support && !support.classList.contains("hidden");
-  if (isOpen) {
-    closeBaranSupportAssistant();
-    return;
+  if (!isOpen && typeof showSection === "function") showSection("support", null);
+
+  // The support robot is a direct shortcut to the assistant, not to the
+  // default tab of the communication workspace.
+  if (window.BaranCustomerCommunicationCenter?.openTab) {
+    window.BaranCustomerCommunicationCenter.openTab("assistant");
   }
-  if (typeof showSection === "function") showSection("support", null);
+
   const fab = document.getElementById("aiAssistantFab");
   if (fab) { fab.classList.add("is-open"); fab.setAttribute("aria-expanded", "true"); }
   const panel = document.getElementById("aiAssistantPanel");
   if (panel) panel.classList.add("baran-chat-enter");
   const input = document.getElementById("aiAssistantInput");
-  if (input) setTimeout(() => input.focus(), 220);
+  if (input) setTimeout(() => input.focus(), 260);
 }
 
 function closeBaranSupportAssistant() {
