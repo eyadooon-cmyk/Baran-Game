@@ -33,7 +33,7 @@ test("notification bell has one canonical opener and no legacy dropdown override
 });
 
 test("index and community scripts do not define competing global functions", () => {
-  const names = source => [...source.matchAll(/(?:^|\\n)\\s*(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+  const names = source => [...source.matchAll(/(?:^|\n)\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
     .map(match => match[1]);
   const indexNames = new Set(names(html));
   const duplicates = [...new Set(names(community))].filter(name => indexNames.has(name));
