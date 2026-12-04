@@ -524,19 +524,19 @@ Deno.serve(async (req: Request) => {
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (telecomSupplierError) return json({ success: false, error: "تعذر قراءة ربط منتجات الاتصالات." }, 503);
       const { data: localTelecomProducts, error: localTelecomError } = await admin.from("products")
-        .select("id,product_code,name,price_syp,is_active,catalog_visible")
+        .select("id,product_code,name,price_usd,price_syp,markup_percent,is_active,catalog_visible")
         .eq("category", "telecom").eq("is_active", true).eq("catalog_visible", true);
       if (localTelecomError) return json({ success: false, error: "تعذر قراءة المنتجات المعتمدة للاتصالات." }, 503);
       const localIds = (localTelecomProducts ?? []).map((p: any) => p.id);
       const { data: telecomMappings, error: telecomMappingError } = localIds.length && telecomSupplier
-        ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred")
+        ? await admin.from("supplier_products").select("product_id,supplier_sku,is_preferred,unit_cost,currency,input_schema")
             .eq("supplier_id", telecomSupplier.id).eq("is_preferred", true).in("product_id", localIds)
         : { data: [], error: null };
       if (telecomMappingError) return json({ success: false, error: "تعذر قراءة ربط SKU الاتصالات." }, 503);
       const localBySku = new Map<string, any>();
       for (const mapping of telecomMappings ?? []) {
         const product = (localTelecomProducts ?? []).find((p: any) => String(p.id) === String(mapping.product_id));
-        if (product && mapping.is_preferred === true) localBySku.set(String(mapping.supplier_sku), product);
+        if (product && mapping.is_preferred === true) localBySku.set(String(mapping.supplier_sku), { product, mapping });
       }
 
       const products = [];
@@ -563,13 +563,22 @@ Deno.serve(async (req: Request) => {
           excludedUnmatched++;
           continue;
         }
-        const selectedProduct = localBySku.get(id);
+        const selectedLink = localBySku.get(id);
+        const selectedProduct = selectedLink?.product;
+        const selectedMapping = selectedLink?.mapping;
         const params = Array.isArray(item?.params)
           ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
               .slice(0, 8).map((value: string) => value.trim())
           : [];
-        const selectedForCheckout = Boolean(selectedProduct) && params.length === 1 &&
-          /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0]);
+        const inputSchema = Array.isArray(selectedMapping?.input_schema) ? selectedMapping.input_schema : [];
+        const selectedForCheckout = Boolean(selectedProduct && selectedMapping) &&
+          selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
+          Math.abs(Number(selectedMapping.unit_cost) - cost) <= 0.000001 &&
+          Number(selectedProduct.markup_percent) === 1 &&
+          Math.abs(Number(selectedProduct.price_usd) - Number((cost * 1.01).toFixed(8))) <= 0.000001 &&
+          params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
+          inputSchema.length === 1 && inputSchema[0]?.required === true &&
+          /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(String(inputSchema[0]?.label ?? "") + " " + String(inputSchema[0]?.name ?? ""));
         const salePriceSyp = selectedForCheckout
           ? Number(selectedProduct.price_syp)
           : Number((cost * 1.01 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
@@ -615,7 +624,7 @@ Deno.serve(async (req: Request) => {
         can_create_order: false,
         charged: false,
         order_created: false,
-        pricing: "store_market_rate_plus_fx_buffer_no_markup",
+        pricing: "store_market_rate_plus_fx_buffer_plus_1pct_telecom_margin",
         currency: "SYP_NEW",
         excluded_unavailable_count: excludedUnavailable,
         excluded_unmatched_count: excludedUnmatched,
