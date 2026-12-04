@@ -2,7 +2,7 @@
 "use strict";
 const ENDPOINT="https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-guest-support";
 const $=id=>document.getElementById(id);
-let installed=false,busy=false,filterStatus="all",searchText="";
+let installed=false,busy=false,filterStatus="all",searchText="",lastTickets=[];
 async function request(payload){
  const sb=window.baranSupabaseClient;if(!sb)throw new Error("تعذر الاتصال بقاعدة البيانات.");
  const {data,error}=await sb.auth.getSession();const session=data?.session;
@@ -52,11 +52,12 @@ async function openGuestAdminThread(ticket){
  }catch(error){messages.append(el("p","",error.message));}
 }
 function render(tickets){
- const root=$("baranGuestAdminTickets");root.innerHTML="";
- const filtered=tickets.filter(t=>(filterStatus==="all"||t.status===filterStatus)&&(!searchText||[t.ticket_code,t.email,t.subject,t.initial_message].join(" ").toLowerCase().includes(searchText)));
+ lastTickets=Array.isArray(tickets)?tickets:[];
+ const root=$("baranGuestAdminTickets");if(!root)return;root.innerHTML="";
+ const filtered=lastTickets.filter(t=>(filterStatus==="all"||t.status===filterStatus)&&(!searchText||[t.ticket_code,t.email,t.subject,t.initial_message].join(" ").toLowerCase().includes(searchText)));
  if(!filtered.length){root.append(el("p","small","لا توجد تذاكر مطابقة للبحث أو التصفية."));return;}
  filtered.forEach(t=>{
-  const card=el("article","baran-guest-admin-card");
+  const card=el("article","baran-guest-admin-card");card.dataset.ticketId=String(t.id);
   const head=el("div","baran-guest-admin-head");
   head.append(el("strong","",t.ticket_code),el("span","",({pending:"بانتظار الدعم",in_progress:"قيد المعالجة",answered:"تم الرد",closed:"مغلقة"})[t.status]||"جديدة"));
   if(t.admin_read_at===null)head.append(el("span","","جديدة"));
@@ -138,4 +139,13 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 window.loadBaranGuestSupportAdmin=load;
+window.openBaranGuestSupportNotification=async function(id){
+ for(let attempt=0;busy&&attempt<50;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+ if(busy)return false;
+ await load();
+ const ticket=lastTickets.find(item=>String(item.id)===String(id));
+ if(!ticket)return false;
+ await openGuestAdminThread(ticket);
+ return true;
+};
 })();

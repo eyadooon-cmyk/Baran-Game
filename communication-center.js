@@ -78,6 +78,8 @@ const styleText=`
 #baranCommunicationCenter .bcc-shield{flex:0 0 auto;padding:7px 10px;border:1px solid #557d67;border-radius:10px;background:#14271d;color:#bce9ca;font-size:11px;font-weight:800}
 #baranCommunicationCenter .bcc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 16px;padding:5px;background:#0c0911;border:1px solid #443451;border-radius:14px}
 #baranCommunicationCenter .bcc-tab{min-width:0;min-height:48px;padding:8px 5px;border:1px solid #4b3a59;border-radius:10px;background:#1a1421;color:#d8c6e7;font-size:12px;font-weight:800;line-height:1.4}
+#baranCommunicationCenter .bcc-direct-chat-launch{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;margin:0 0 14px;padding:12px 16px;border:1px solid #9a72b5;border-radius:13px;background:linear-gradient(135deg,#694080,#382449);color:#fff;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 7px 20px #0003}
+#baranCommunicationCenter .bcc-direct-chat-launch:focus-visible{outline:3px solid #d5b2ef;outline-offset:3px}
 #baranCommunicationCenter .bcc-tab[aria-selected=true]{background:linear-gradient(135deg,#75469a,#43265d);border-color:#c49be2;color:#fff;box-shadow:0 4px 14px #0005}
 #baranCommunicationCenter .bcc-pane[hidden]{display:none!important}
 #baranCommunicationCenter .bcc-pane>section,#baranCommunicationCenter .bcc-pane>.support-view{margin:12px 0}
@@ -145,6 +147,16 @@ function mount(){
  }
  notificationsPane.pane.appendChild(notificationContent);
  tickets.classList.remove("hidden");tickets.hidden=false;
+ const directChatLaunch=document.createElement("button");
+ directChatLaunch.type="button";
+ directChatLaunch.className="bcc-direct-chat-launch";
+ directChatLaunch.textContent="💬 فتح محادثات العملاء المباشرة";
+ directChatLaunch.setAttribute("aria-label","فتح صندوق المحادثات المباشرة مع العملاء");
+ directChatLaunch.addEventListener("click",()=>{
+  if(typeof window.openBaranDirectChatInbox==="function")window.openBaranDirectChatInbox();
+  else window.alert("صندوق المحادثات غير جاهز حالياً. حدّث الصفحة وحاول مجدداً.");
+ });
+ messagesPane.pane.appendChild(directChatLaunch);
  messagesPane.pane.appendChild(tickets);
  move(auto,assistantPane.pane);move(assistant,assistantPane.pane);
  const report=document.createElement("section");report.className="bcc-report";report.innerHTML='<h3>📊 تقارير التواصل</h3><p>استخدم بيانات التذاكر والردود والتنبيهات المسجلة لإعداد تقرير إداري، مع توضيح الفترة وأي نقص في البيانات.</p>';

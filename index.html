@@ -4218,8 +4218,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261203-explicit-game-currency-v1"></script>
 <script src="./account-security.js"></script>
 <script src="./profile-settings.js?v=20261107-1"></script>
-<script src="./community.js?v=20261204-notification-routing-v2"></script>
-<script src="./communication-center.js?v=20261117-unified-2"></script>
+<script src="./community.js?v=20261204-notification-workspace-v3"></script>
+<script src="./communication-center.js?v=20261204-messaging-workspace-v1"></script>
 <script src="./baran-assistant.js?v=20261124-toggle-v2"></script>
 <script src="./admin-operations.js?v=20261203-name-only-gallery-v1"></script>
 <script defer src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
@@ -7648,103 +7648,30 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
 function openCustomerNotifications(){
   const modal=document.getElementById("customerNotificationsModal");
   if(!modal)return;
-  // The bell is a toggle: clicking it again closes the compact dropdown.
   if(!modal.classList.contains("hidden")){
     closeCustomerNotifications();
     return;
   }
-  // Keep the dropdown outside #appShell so mobile overflow clipping cannot cut it off.
   if(modal.parentElement!==document.body)document.body.appendChild(modal);
-  // Apply the compact dropdown skin synchronously; do not depend on a
-  // separately cached/deferred CSS file when the bell is opened.
-  if(!document.getElementById("baran-notification-dropdown-style")){
-    const style=document.createElement("style");
-    style.id="baran-notification-dropdown-style";
-    style.textContent=`
-      #customerNotificationsModal.notification-modal.notification-dropdown-open{
-        position:fixed!important;inset:0!important;z-index:1200!important;
-        display:block!important;width:100vw!important;height:100dvh!important;
-        padding:0!important;margin:0!important;background:transparent!important;
-        pointer-events:none!important;overflow:visible!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open .notification-panel{
-        position:absolute!important;top:64px!important;right:14px!important;left:auto!important;
-        display:flex!important;flex-direction:column!important;
-        width:min(360px,calc(100vw - 28px))!important;max-width:360px!important;
-        height:auto!important;min-height:0!important;max-height:min(62dvh,460px)!important;
-        margin:0!important;padding:0!important;overflow:hidden!important;
-        border:1px solid rgba(190,145,224,.42)!important;border-radius:18px!important;
-        background:linear-gradient(155deg,#241831,#171020 62%,#120d19)!important;
-        box-shadow:0 20px 55px rgba(0,0,0,.62)!important;pointer-events:auto!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open .notification-panel-kicker,
-      #customerNotificationsModal.notification-dropdown-open .notification-panel-title p,
-      #customerNotificationsModal.notification-dropdown-open .notification-panel>p,
-      #customerNotificationsModal.notification-dropdown-open .notification-summary,
-      #customerNotificationsModal.notification-dropdown-open .notification-filters,
-      #customerNotificationsModal.notification-dropdown-open .notification-settings,
-      #customerNotificationsModal.notification-dropdown-open .notification-settings-panel,
-      #customerNotificationsModal.notification-dropdown-open .notification-toolbar,
-      #customerNotificationsModal.notification-dropdown-open .notification-search,
-      #customerNotificationsModal.notification-dropdown-open .notification-archive-actions,
-      #customerNotificationsModal.notification-dropdown-open .notification-archived-toggle{
-        display:none!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open .notification-panel-head{
-        display:flex!important;align-items:center!important;justify-content:space-between!important;
-        min-height:52px!important;padding:11px 14px!important;
-        border-bottom:1px solid rgba(190,145,224,.18)!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open #customerNotificationsTitle{
-        margin:0!important;font-size:16px!important;font-weight:900!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open .notification-list,
-      #customerNotificationsModal.notification-dropdown-open #myNotifications{
-        display:flex!important;flex-direction:column!important;gap:8px!important;
-        min-height:0!important;max-height:min(48dvh,350px)!important;
-        margin:0!important;padding:10px!important;overflow-y:auto!important;
-        background:transparent!important;
-      }
-      #customerNotificationsModal.notification-dropdown-open .notification-item{
-        flex:0 0 auto!important;margin:0!important;padding:10px!important;
-        border-radius:12px!important;
-      }
-      @media(max-width:600px){
-        #customerNotificationsModal.notification-dropdown-open .notification-panel{
-          top:58px!important;right:8px!important;left:8px!important;
-          width:auto!important;max-width:none!important;max-height:min(64dvh,480px)!important;
-        }
-      }`;
-    document.head.appendChild(style);
-  }
-  modal.classList.add("notification-dropdown-open");
-  // Keep only the compact header and notification list in the bell dropdown.
-  // This is applied to the live DOM as well as CSS, so legacy panel controls
-  // cannot remain visible under older/high-specificity styles.
-  const notificationPanel=modal.querySelector(".notification-panel");
-  if(notificationPanel){
-    for(const child of [...notificationPanel.children]){
-      const keep=child.classList.contains("notification-panel-head")||child.id==="customerNotificationsList";
-      child.hidden=!keep;
-      child.setAttribute("data-dropdown-visibility",keep?"keep":"hide");
+  modal.classList.remove("notification-dropdown-open");
+  const panel=modal.querySelector(".notification-panel");
+  if(panel){
+    for(const child of [...panel.children]){
+      child.hidden=false;
+      child.removeAttribute("data-dropdown-visibility");
     }
-    const panelHead=notificationPanel.querySelector(".notification-panel-head");
-    if(panelHead){
-      const kicker=panelHead.querySelector(".notification-panel-kicker");
-      const description=panelHead.querySelector(".notification-panel-title p");
-      if(kicker)kicker.hidden=true;
-      if(description)description.hidden=true;
-    }
+    const kicker=panel.querySelector(".notification-panel-kicker");
+    const description=panel.querySelector(".notification-panel-title p");
+    if(kicker)kicker.hidden=false;
+    if(description)description.hidden=false;
   }
   modal.classList.remove("hidden");
   modal.inert=false;
   modal.setAttribute("aria-hidden","false");
-  modal.setAttribute("aria-modal","false");
-  document.body.classList.remove("baran-notifications-open");
+  modal.setAttribute("aria-modal","true");
+  document.body.classList.add("baran-notifications-open");
   const title=modal.querySelector("#customerNotificationsTitle");
-  if(title)title.textContent="الإشعارات";
-  const kicker=modal.querySelector(".notification-panel-kicker");
-  if(kicker)kicker.textContent="BARAN GAME";
+  if(title)title.textContent="مركز الإشعارات";
   loadCustomerNotifications();
   const closeButton=modal.querySelector(".notification-close");
   if(closeButton)requestAnimationFrame(()=>closeButton.focus({preventScroll:true}));
@@ -9548,7 +9475,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 <script defer src="./admin-command-center.js?v=20261119-command-v1"></script>
 <script defer src="./customer-experience-suite.js?v=20261119-customer-experience-separated-v2"></script>
 <script src="./customer-center.js?v=20261119-customer-center-session-ui"></script>
-<script src="./direct-chat.js?v=20261204-exact-thread-v4"></script>
+<script src="./direct-chat.js?v=20261204-exact-thread-v5"></script>
 <style id="baran-push-invite-polish-20261119">
 #baranPushInvite{z-index:100001}
 #baranPushInvite .baran-welcome-content{display:flex;flex-direction:column;gap:12px}
@@ -9625,7 +9552,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 <script defer src="./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"></script>
 <script src="./baran-turnstile-auth.js?v=20261130-device-captcha-1"></script>
 <script src="./baran-guest-support.js?v=20261125-auto-reply-1"></script>
-<script defer src="./baran-guest-support-admin.js?v=20261125-unified-support-2"></script>
+<script defer src="./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"></script>
 
 <style id="baran-support-composer-mobile-fix">
 /* Keep support reply input readable and the send button on its own row. */

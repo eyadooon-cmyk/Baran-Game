@@ -14,8 +14,10 @@ on:
       - 'tests/admin-assistant-homscard-only.test.mjs'
       - 'tests/admin-store-support-ui.test.mjs'
       - 'baran-guest-support*.js'
+      - 'tests/notification-routing.test.mjs'
       - 'tests/guest-support-safety.test.mjs'
       - 'communication-center.js'
+      - 'direct-chat.js'
       - 'community.js'
       - 'supabase/functions/**'
       - 'supabase/migrations/**'
@@ -44,12 +46,16 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check communication-center.js
+          node --check direct-chat.js
+          node --check baran-guest-support-admin.js
           node --check community.js
           node --check customer-center.js
           node --check baro.js
           node --check customer-experience-suite.js
           node --check baran-guest-support.js
           node --check baran-guest-support-admin.js
+      - name: Run notification routing and workspace regression tests
+        run: node --test tests/notification-routing.test.mjs
       - name: Run guest support safety tests
         run: node --test tests/guest-support-safety.test.mjs
       - name: Run admin and support UI layout regression tests
@@ -84,7 +90,7 @@ jobs:
           const html = readFileSync('index.html', 'utf8');
           const js = readFileSync('communication-center.js', 'utf8');
           const checks = [
-            ['communication script is loaded', html.includes('./communication-center.js?v=20261117-unified-2')],
+            ['communication script is loaded', html.includes('./communication-center.js?v=20261204-messaging-workspace-v1')],
             ['notification cards expose their ID after creation', /const card=document\.createElement\("article"\);\s*card\.dataset\.notificationId/.test(html)],
             ['customer and admin notification lists are wired', js.includes('createToolbar("customerNotificationsList"') && js.includes('createToolbar("adminNotifications"')],
             ['bulk read uses the existing server RPC', js.includes('mark_baran_notifications_read')],
