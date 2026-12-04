@@ -308,7 +308,7 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
 test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
   assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
   assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
-  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_no_markup/);
+  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_plus_1pct_telecom_margin/);
   assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
@@ -406,8 +406,18 @@ test("Telecom and wallet catalogs are readable by guests while other gateway act
   assert.match(orderGateway, /charged: false/);
 });
 
-test("HomsCard telecom prices use API reseller account cost without markup", () => {
-  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_no_markup"/);
+test("Telecom checkout requires network identity, Syrian mobile validation, and audited 1% pricing", () => {
+  assert.match(orderGateway, /function detectTelecomNetwork/);
+  assert.match(orderGateway, /HOMSCARD_TELECOM_CLASSIFICATION_MISMATCH/);
+  assert.match(orderGateway, /INVALID_SYRIAN_MOBILE_NUMBER/);
+  assert.match(orderGateway, /TELECOM_PRICE_REVIEW_REQUIRED/);
+  assert.match(orderGateway, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\) <= 0\.000001/);
+  assert.match(orderGateway, /Number\(selectedProduct\.markup_percent\) === 1/);
+  assert.match(orderGateway, /selectedProduct\.category === "telecom"/);
+});
+
+test("HomsCard telecom prices use API reseller account cost plus the agreed 1% telecom margin", () => {
+  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_plus_1pct_telecom_margin"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
