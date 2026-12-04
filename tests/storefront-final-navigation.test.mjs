@@ -25,6 +25,22 @@ test("notification bell has one canonical opener and no legacy dropdown override
   assert.doesNotMatch(community, /notification-bell-dropdown\.css/);
 });
 
+test("all statically linked storefront sections exist and guest catalog browsing includes wallets", () => {
+  const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
+  const routes = [...html.matchAll(/(?:onclick|onchange)=["'][^"']*?showSection\\(\\s*['"]([^'"]+)['"]/g)]
+    .map(match => match[1]);
+  assert.ok(routes.length > 0);
+  assert.deepEqual([...new Set(routes)].filter(id => !ids.has(id)), []);
+  const publicList = html.match(/const publicSections=new Set\\(\\[([^\\]]+)\\]\\)/);
+  assert.ok(publicList);
+  assert.match(publicList[1], /"digitalWalletsStore"/);
+});
+
+test("browser Back history is added only after the requested section is actually active", () => {
+  assert.match(back, /const after = currentSection\\(\\);[\\s\\S]*?after === id && after !== before/);
+  assert.match(back, /const active = currentAdminPanel\\(\\);[\\s\\S]*?active === id && previous !== active/);
+});
+
 test("notification target closes the overlay before any awaited routing", () => {
   const start = community.indexOf("async function openBaranNotificationTarget");
   const end = community.indexOf("\n}", start);
