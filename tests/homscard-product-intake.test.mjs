@@ -180,3 +180,15 @@ test("existing single preferred USD mapping with zero sale price is repaired and
   assert.match(link, /catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /status: "selected_ready"/);
 });
+
+
+test("existing Syriatel SKU is reclassified as telecom during verified one-click repair even when its local product was wrongly stored as a game", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken)', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
+  assert.match(link, /linkedProduct\.category === "game"/);
+  assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
+  assert.match(link, /category: linkedProduct\.category/);
+  assert.match(link, /category === "telecom" \? 1/);
+});
