@@ -90,7 +90,7 @@ jobs:
           const html = readFileSync('index.html', 'utf8');
           const js = readFileSync('communication-center.js', 'utf8');
           const checks = [
-            ['communication script is loaded', html.includes('./communication-center.js?v=20261204-messaging-workspace-v1')],
+            ['communication script is loaded', html.includes('./communication-center.js?v=20261204-messaging-workspace-v2')],
             ['notification cards expose their ID after creation', /const card=document\.createElement\("article"\);\s*card\.dataset\.notificationId/.test(html)],
             ['customer and admin notification lists are wired', js.includes('createToolbar("customerNotificationsList"') && js.includes('createToolbar("adminNotifications"')],
             ['bulk read uses the existing server RPC', js.includes('mark_baran_notifications_read')],

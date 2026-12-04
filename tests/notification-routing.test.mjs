@@ -24,6 +24,14 @@ test("guest-support alerts open the matching guest ticket thread", () => {
   assert.match(guest, /openBaranGuestSupportNotification=async function\(id\)[\s\S]*?openGuestAdminThread\(ticket\)/);
 });
 
+test("customer support is organized into a dedicated messaging workspace", () => {
+  assert.ok(center.includes("baranCustomerCommunicationCenter"));
+  assert.ok(center.includes("customer-comm-tabs"));
+  assert.ok(center.includes('pane.id="customer-comm-pane-"+id'));
+  assert.ok(center.includes("openBaranDirectChatCustomer"));
+  assert.ok(chat.includes("window.openBaranDirectChatCustomer=()=>openPage(false)"));
+});
+
 test("admin messages workspace exposes the direct-chat inbox", () => {
   assert.ok(center.includes('bcc-direct-chat-launch') && center.includes('window.openBaranDirectChatInbox'));
   assert.ok(chat.includes('window.openBaranDirectChatInbox=()=>openPage(true)'));
