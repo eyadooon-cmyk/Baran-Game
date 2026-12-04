@@ -13,9 +13,10 @@
   display:flex!important;flex-direction:column!important;
   width:100%!important;height:100%!important;min-height:0!important;
   max-height:100dvh!important;overflow:hidden!important;
-  max-width:none!important;border-radius:0!important;
+  max-width:none!important;border:0!important;border-radius:0!important;padding:0!important;
 }
 #customerNotificationsModal .notification-panel-head{
+  position:relative!important;top:auto!important;z-index:2!important;
   flex:0 0 62px!important;min-height:62px!important;
   display:flex!important;align-items:center!important;justify-content:space-between!important;
   gap:12px!important;padding:8px clamp(14px,3vw,28px)!important;
@@ -38,8 +39,10 @@
   min-height:38px!important;margin:0!important;
 }
 #customerNotificationsModal .notification-filters{
+  position:relative!important;top:auto!important;z-index:1!important;
   flex:0 0 auto!important;min-height:44px!important;max-height:48px!important;
-  display:flex!important;align-items:center!important;gap:7px!important;
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  flex-wrap:nowrap!important;gap:7px!important;
   width:100%!important;margin:0!important;padding:6px clamp(12px,3vw,28px)!important;
   overflow-x:auto!important;overflow-y:hidden!important;
   border-bottom:1px solid rgba(190,145,220,.16)!important;
