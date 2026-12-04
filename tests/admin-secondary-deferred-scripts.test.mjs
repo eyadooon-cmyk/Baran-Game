@@ -19,7 +19,7 @@ test("secondary admin modules are deferred in order, not async", () => {
     "./admin-assistant.js?v=20261130-admin-routing-v1",
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
-    "./baran-guest-support-admin.js?v=20261125-unified-support-2",
+    "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
   ];
   for (const path of paths) {
     const attrs = scriptAttrs(path);
