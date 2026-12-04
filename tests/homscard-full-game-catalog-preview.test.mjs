@@ -8,6 +8,7 @@ const catalogUi = await readFile(new URL("../baran-homscard-instant-apps-2026112
 
 test("dedicated games scope reads all supported live HomsCard game SKUs without mixing apps or wallets", () => {
   assert.match(gateway, /new Set\(\["all", "games", "pubg", "freefire", "jawaker", "apps", "wallets"\]\)/);
+  assert.match(gateway, /homscardRequest\("\/products\.php", "GET"\)/);
   assert.match(gateway, /const isGameCatalogItem = !isWalletCategory && !isTelecomCategory && !isAppCategory/);
   assert.match(gateway, /gameCategories\.has\(categoryKey\).*category\.startsWith\("ألعاب"\)/s);
   assert.match(gateway, /catalogSection === "all" \|\| catalogSection === "games"/);
