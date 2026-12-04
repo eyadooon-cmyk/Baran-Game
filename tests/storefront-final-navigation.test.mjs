@@ -32,6 +32,14 @@ test("notification bell has one canonical opener and no legacy dropdown override
   }
 });
 
+test("index and community scripts do not define competing global functions", () => {
+  const names = source => [...source.matchAll(/(?:^|\\n)\\s*(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+    .map(match => match[1]);
+  const indexNames = new Set(names(html));
+  const duplicates = [...new Set(names(community))].filter(name => indexNames.has(name));
+  assert.deepEqual(duplicates, []);
+});
+
 test("all statically linked storefront sections exist and guest catalog browsing includes wallets", () => {
   const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
   const routes = [...html.matchAll(/(?:onclick|onchange)=["'][^"']*?showSection\(\s*['"]([^'"]+)['"]/g)]
