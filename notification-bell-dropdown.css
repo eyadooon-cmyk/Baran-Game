@@ -136,3 +136,51 @@
 @media(prefers-reduced-motion:reduce){
   #customerNotificationsModal.notification-dropdown-open .notification-panel{animation:none!important}
 }
+
+
+/* Final compact guest/customer dropdown overrides */
+#customerNotificationsModal.notification-modal.notification-dropdown-open{
+  inset:0!important;width:100vw!important;height:100dvh!important;
+  background:transparent!important;pointer-events:none!important;
+}
+#customerNotificationsModal.notification-modal.notification-dropdown-open .notification-panel{
+  pointer-events:auto!important;top:64px!important;right:14px!important;left:auto!important;
+  width:min(360px,calc(100vw - 28px))!important;max-width:360px!important;
+  max-height:min(62dvh,460px)!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-kicker,
+#customerNotificationsModal.notification-dropdown-open .notification-panel-title p,
+#customerNotificationsModal.notification-dropdown-open .notification-summary,
+#customerNotificationsModal.notification-dropdown-open .notification-filters,
+#customerNotificationsModal.notification-dropdown-open .notification-filter,
+#customerNotificationsModal.notification-dropdown-open .notification-settings,
+#customerNotificationsModal.notification-dropdown-open .notification-settings-panel,
+#customerNotificationsModal.notification-dropdown-open .notification-toolbar,
+#customerNotificationsModal.notification-dropdown-open .notification-search,
+#customerNotificationsModal.notification-dropdown-open .notification-archive-actions,
+#customerNotificationsModal.notification-dropdown-open .notification-archived-toggle{
+  display:none!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-head{
+  padding:13px 15px!important;min-height:54px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-title{
+  display:block!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-list,
+#customerNotificationsModal.notification-dropdown-open #myNotifications{
+  max-height:min(48dvh,340px)!important;padding:12px!important;
+}
+#customerNotificationsModal.notification-dropdown-open #myNotifications{
+  color:#e8d9f4!important;font-size:12px!important;line-height:1.8!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-heading{
+  margin:0 0 8px!important;
+}
+@media(max-width:600px){
+  #customerNotificationsModal.notification-modal.notification-dropdown-open .notification-panel{
+    top:58px!important;right:9px!important;left:auto!important;
+    width:min(360px,calc(100vw - 18px))!important;max-width:none!important;
+    max-height:min(58dvh,430px)!important;
+  }
+}
