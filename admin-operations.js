@@ -168,7 +168,7 @@ function renderOperationsDashboard(data){
       statBox.appendChild(card);
     });
     Object.entries(stats.order_statuses||{}).forEach(([status,count])=>{
-      const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"مكتمل",rejected:"مرفوض",cancelled:"ملغي"};
+      const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"تم بنجاح",rejected:"مرفوض",cancelled:"ملغي"};
       const card=opsNode("div","ops-card");
       card.append(opsNode("div","ops-muted",labels[status]||status),opsNode("div","ops-value",String(count)));
       statBox.appendChild(card);
@@ -723,14 +723,15 @@ async function loadMyOrders(){
   const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"مكتمل",rejected:"مرفوض",cancelled:"ملغي"};
   const statusTone={pending:"pending",processing:"active",awaiting_supplier:"active",completed:"done",rejected:"failed",cancelled:"failed"};
   try{
-    const {data:orders,error}=await sb.from("orders")
+    const {data:loadedOrders,error}=await sb.from("orders")
       .select("id,product_code,player_id,quantity,status,created_at,total_price_usd,total_price_syp")
       .eq("user_id",currentUser.id)
       .order("created_at",{ascending:false})
       .limit(50);
     if(error)throw error;
+    const orders=[...new Map((loadedOrders||[]).map(order=>[order.id,order])).values()];
     box.replaceChildren();
-    if(!orders?.length){
+    if(!orders.length){
       const summary=document.getElementById("customerOrderSummary");
       if(summary){
         summary.replaceChildren();
@@ -752,7 +753,12 @@ async function loadMyOrders(){
       .order("created_at",{ascending:true});
     if(eventError)throw eventError;
     const eventsByOrder=new Map();
+    const uniqueEvents=new Map();
     (events||[]).forEach(event=>{
+      const key=[event.order_id,event.old_status||"",event.new_status||"",event.customer_message||"",event.created_at||""].join("\u001f");
+      if(!uniqueEvents.has(key))uniqueEvents.set(key,event);
+    });
+    [...uniqueEvents.values()].forEach(event=>{
       if(!eventsByOrder.has(event.order_id))eventsByOrder.set(event.order_id,[]);
       eventsByOrder.get(event.order_id).push(event);
     });
