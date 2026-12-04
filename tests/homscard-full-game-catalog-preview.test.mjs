@@ -16,6 +16,15 @@ test("dedicated games scope reads all supported live HomsCard game SKUs without 
   assert.match(gateway, /const scopedApps = !isCustomSection && \(catalogSection === "all" \|\| catalogSection === "apps"\)/);
 });
 
+test("uncategorized supported games are grouped by product title without admitting code or account products", () => {
+  assert.ok(gateway.includes('name: "Clash of Clans"'));
+  assert.ok(gateway.includes('name: "Clash Royale"'));
+  assert.ok(gateway.includes('name: "Brawl Stars"'));
+  assert.ok(gateway.includes('name: "Call of Duty"'));
+  assert.ok(gateway.includes('source_category: publicText(storefrontGameCategory, 80)'));
+  assert.ok(gateway.includes('excludedGameIdentity'));
+});
+
 test("unselected and incomplete game products are preview-only and do not receive a customer sale price", () => {
   const start = gateway.indexOf("const previewProduct = {");
   const end = gateway.indexOf("const audit = latestAudit.get(id);", start);

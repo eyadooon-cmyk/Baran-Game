@@ -481,7 +481,7 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.match(indexHtml, /window\.loadBaranInstantApps\(true\)/);
   assert.doesNotMatch(indexHtml, /if\(id==="pubgStore"\)loadBaranGameCatalog/);
   assert.doesNotMatch(indexHtml, /if\(id==="freeFireStore"\)loadBaranGameCatalog/);
-  assert.ok(orderGateway.includes(String.raw`const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(`));
+  assert.match(orderGateway, /const namedGame = !excludedGameIdentity && \(/);
   assert.match(orderGateway, /can_purchase: false/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);

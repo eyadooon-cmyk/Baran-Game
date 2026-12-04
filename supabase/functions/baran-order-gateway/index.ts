@@ -728,9 +728,35 @@ Deno.serve(async (req: Request) => {
         const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game", "العاب"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
-        const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName);
-        const isSupportedCategory = ["ألعاب", "العاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
-          /\b(game|games|gaming)\b/i.test(categoryKey) || gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
+        const excludedGameIdentity = /بيع\s*حسابات|accounts?|gift\s*cards?|بطاقات\s*هدايا|أكواد|اكواد|\bcodes?\b|voucher|\bpin\b|serial|domains?|دومينات|manual|manuel|يدوي|تشريج\s*مباشر/i.test(rawCategory + " " + productName);
+        const namedGameCategory = [
+          { name: "PUBG Mobile", pattern: /pubg|ببجي|ببجى/i },
+          { name: "Free Fire", pattern: /free\s*fire|freefire|فري\s*فاير|فريفاير/i },
+          { name: "Jawaker", pattern: /jawaker|جواكر/i },
+          { name: "Clash of Clans", pattern: /clash\s*of\s*clans/i },
+          { name: "Clash Royale", pattern: /clash\s*royale/i },
+          { name: "Brawl Stars", pattern: /brawl\s*stars/i },
+          { name: "Call of Duty", pattern: /call\s*of\s*duty/i },
+          { name: "FC Points", pattern: /\bfc\s*points?\b/i },
+          { name: "Mobile Legends", pattern: /mobile\s*legends/i },
+          { name: "Whiteout Survival", pattern: /whiteout\s*survival/i },
+          { name: "Delta Force", pattern: /delta\s*force|ديلتا/i },
+          { name: "Roblox", pattern: /roblox|روبلكس/i },
+          { name: "Ludo Club", pattern: /ludo\s*club/i },
+          { name: "Yalla Ludo", pattern: /yalla\s*ludo|يلا\s*لودو/i },
+        ].find(game => game.pattern.test(productName));
+        const namedGame = !excludedGameIdentity && (
+          /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName) ||
+          !!namedGameCategory
+        );
+        const genericGameCategory = /^(games?|gaming|ألعاب|العاب)$/i.test(categoryKey);
+        const storefrontGameCategory = !excludedGameIdentity && (genericGameCategory || !rawCategory)
+          ? (namedGameCategory?.name || rawCategory || "ألعاب")
+          : rawCategory;
+        const isSupportedCategory = !excludedGameIdentity && (
+          ["ألعاب", "العاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
+          /\b(game|games|gaming)\b/i.test(categoryKey) || gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame
+        );
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (isCustomSection) {
           if (!customPlacedSkus.has(id)) continue;
@@ -863,7 +889,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name: publicText(item?.name || "منتج ألعاب", 120),
           category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
-          source_category: publicText(rawCategory, 80),
+          source_category: publicText(storefrontGameCategory, 80),
           product_type: productType,
           min_quantity: previewHasLimits ? previewMin : null,
           max_quantity: previewHasLimits ? previewMax : null,
@@ -926,7 +952,7 @@ Deno.serve(async (req: Request) => {
           product_id: id,
           name: publicText(item?.name || audit?.product_name || "منتج", 120),
           category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
-          source_category: publicText(audit?.product_data?.category || rawCategory, 80),
+          source_category: publicText(audit?.product_data?.category || storefrontGameCategory, 80),
           product_type: productType,
           min_quantity: hasQuantityLimits ? min : null,
           max_quantity: hasQuantityLimits ? max : null,
