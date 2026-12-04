@@ -43,6 +43,12 @@ test("all statically linked storefront sections exist and guest catalog browsing
   assert.match(publicList[1], /"digitalWalletsStore"/);
 });
 
+test("opening and closing the drawer consistently locks and restores page scrolling", () => {
+  assert.match(html, /document\.body\.classList\.add\("baran-drawer-open"\)/);
+  assert.match(html, /document\.body\.classList\.remove\("baran-drawer-open"\)/);
+  assert.match(css, /body\.baran-drawer-open\{[\s\S]*?overflow:hidden!important/);
+});
+
 test("floating assistant cannot sit above the open navigation drawer backdrop", () => {
   assert.match(css, /#sideDrawer\\.open ~ #aiAssistantFab\\{[\\s\\S]*?visibility:hidden!important;pointer-events:none!important/);
 });
