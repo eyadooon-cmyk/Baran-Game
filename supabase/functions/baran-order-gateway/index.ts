@@ -789,7 +789,7 @@ Deno.serve(async (req: Request) => {
         const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
           (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
         if (!isCustomSection && (catalogSection === "apps" ? !isAppCategory : isAppCategory)) continue;
-        if (!isCustomSection && catalogSection !== "all" && !["pubg","freefire","jawaker","apps"].includes(catalogSection)) continue;
+        if (!isCustomSection && catalogSection !== "all" && !["games","pubg","freefire","jawaker","apps"].includes(catalogSection)) continue;
         if (isCustomSection && !customPlacedSkus.has(id)) continue;
         if (isAppCategory) {
           const appCost = Number(item?.price);
