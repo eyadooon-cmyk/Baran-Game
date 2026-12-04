@@ -305,6 +305,10 @@ async function openBaranNotificationTarget(item,audience){
   }
 
   if(typeof showSection==="function")showSection(section,null);
+  // Customer support notifications must open the matching tab inside the unified workspace.
+  if(!isAdmin&&section==="support"){
+    window.BaranCustomerCommunicationCenter?.openTab("tickets");
+  }
   if(isAdmin){
     if(typeof loadAdminPanel==="function")await loadAdminPanel();
   }else if(section==="support"&&typeof loadMyFeedback==="function")await loadMyFeedback();
