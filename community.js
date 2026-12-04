@@ -192,7 +192,11 @@ async function openBaranNotificationTarget(item,audience){
   if(entityType==="direct_chat"){
     if(!item.read_at){
       try{
-        await markCustomerNotificationRead(item.id,null,audience);
+        if(isAdmin)await callAdminApi("POST",{action:"notification_read",notification_id:item.id});
+        else{
+          const {error}=await sb.rpc("baran_mark_notification_read",{p_notification_id:item.id});
+          if(error)throw error;
+        }
         item.read_at=new Date().toISOString();
       }catch(error){console.warn("تعذر تعليم إشعار المحادثة كمقروء:",error);}
     }
