@@ -15,10 +15,10 @@ test("final storefront stylesheet is registered in the document head", () => {
 test("notification messages own the remaining viewport instead of summary cards", () => {
   assert.match(css, /notification-summary\{\s*display:none!important/);
   assert.match(css, /#customerNotificationsModal\.notification-modal:not\(\.hidden\)\{/);
-  assert.match(css, /width:100vw!important;height:100vh!important;height:100dvh!important;[\s\\S]*?padding:0!important/);
+  assert.match(css, /width:100vw!important;height:100vh!important;height:100dvh!important;[\s\S]*?padding:0!important/);
   assert.match(css, /notification-list,[\s\S]*?flex:1 1 0!important;min-height:0!important/);
   assert.match(css, /notification-filters\{[\s\S]*?max-height:48px!important/);
-  assert.match(css, /position:relative!important;top:auto!important;z-index:1!important;[\s\\S]*?flex-wrap:nowrap!important/);
+  assert.match(css, /position:relative!important;top:auto!important;z-index:1!important;[\s\S]*?flex-wrap:nowrap!important/);
   assert.match(css, /max-height:none!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
 });
 
@@ -50,7 +50,7 @@ test("opening and closing the drawer consistently locks and restores page scroll
 });
 
 test("floating assistant cannot sit above the open navigation drawer backdrop", () => {
-  assert.match(css, /#sideDrawer\\.open ~ #aiAssistantFab\\{[\\s\\S]*?visibility:hidden!important;pointer-events:none!important/);
+  assert.match(css, /#sideDrawer\.open ~ #aiAssistantFab\{[\s\S]*?visibility:hidden!important;pointer-events:none!important/);
 });
 
 test("browser Back history is added only after the requested section is actually active", () => {
