@@ -147,7 +147,7 @@
         :isJawakerCatalog
           ?[...selectedFixedGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i)),
             ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
-          :category==="تطبيقات"?catalog.appProducts:category==="كتالوج الألعاب الكامل"?[...catalogGameProducts,...catalog.fixedGameProducts]:catalog.products;
+          :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
       if(isCustomCategory)return p&&((isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true);
       if(isFixedGame)return isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
