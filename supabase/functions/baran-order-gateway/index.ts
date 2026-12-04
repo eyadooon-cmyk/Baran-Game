@@ -524,7 +524,7 @@ Deno.serve(async (req: Request) => {
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (telecomSupplierError) return json({ success: false, error: "تعذر قراءة ربط منتجات الاتصالات." }, 503);
       const { data: localTelecomProducts, error: localTelecomError } = await admin.from("products")
-        .select("id,product_code,name,price_usd,price_syp,markup_percent,is_active,catalog_visible")
+        .select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible")
         .eq("category", "telecom").eq("is_active", true).eq("catalog_visible", true);
       if (localTelecomError) return json({ success: false, error: "تعذر قراءة المنتجات المعتمدة للاتصالات." }, 503);
       const localIds = (localTelecomProducts ?? []).map((p: any) => p.id);
