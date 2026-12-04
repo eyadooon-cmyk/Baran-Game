@@ -159,13 +159,13 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   assert.match(link, /purchase_enabled: false/);
 });
 
-test("existing Syriatel mapping trusts its established local telecom category during one-click repair", () => {
+test("existing Syriatel mapping is classified from the current supplier identity during one-click repair", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken)', start);
   const link = connector.slice(start, end);
   assert.match(link, /supplierTelecomIdentity = \/\(سيرياتيل\|syriatel\|mtn/);
-  assert.match(link, /supplierTelecomIdentity && linkedProduct\?\.category === "telecom"\) category = "telecom"/);
-  assert.match(link, /linkedProduct && linkedProduct\.category === category/);
+  assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
+  assert.match(link, /linkedCategoryMatches/);
 });
 
 test("existing single preferred USD mapping with zero sale price is repaired and auto-activated", () => {
@@ -173,10 +173,22 @@ test("existing single preferred USD mapping with zero sale price is repaired and
   const end = connector.indexOf('if (!apiToken)', start);
   const link = connector.slice(start, end);
   assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
-  assert.match(link, /&& linkedProduct && linkedProduct\.category === category/);
+  assert.match(link, /&& linkedCategoryMatches/);
   assert.match(link, /product_markup_percent/);
   assert.match(link, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp/);
   assert.match(link, /catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /status: "selected_ready"/);
+});
+
+
+test("existing Syriatel SKU is reclassified as telecom during verified one-click repair even when its local product was wrongly stored as a game", () => {
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken)', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
+  assert.match(link, /linkedProduct\.category === "game"/);
+  assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
+  assert.match(link, /category: linkedProduct\.category/);
+  assert.match(link, /category === "telecom" \? 1/);
 });
