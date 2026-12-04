@@ -783,11 +783,8 @@ Deno.serve(async (req: Request) => {
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
           if (productType !== "package" && productType !== "quantity") continue;
-          if (!selectedReady) {
-            // Keep every manager-placed product visible in its category page.
-            // Products that fail the full supplier/input/pricing checks are preview-only
-            // and cannot enter checkout; this keeps the displayed count honest without
-            // weakening any purchase guard.
+          const isFreeFireCustomItem = /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
+          const pushPreviewProduct = (reason: string) => {
             const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values) ? item.qty_values : {};
             const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
             const previewMax = productType === "quantity" ? Number(previewLimits.max) : 1;
@@ -802,15 +799,22 @@ Deno.serve(async (req: Request) => {
               max_quantity: Number.isSafeInteger(previewMax) && previewMax >= 1 ? previewMax : null,
               target_label: publicText(previewParams[0] || "Player ID", 80), requires_target: previewParams.length > 0,
               image, available: item?.available === true, preview_only: true, price_review_required: true,
-              review_reason: "المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن."
+              review_reason: reason
             });
+          };
+          if (!selectedReady) {
+            // Free Fire keeps its existing catalog path and eligibility rules unchanged.
+            if (!isFreeFireCustomItem) pushPreviewProduct("المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن.");
             continue;
           }
           const name = publicText(item?.name || selected.productCode, 120);
           if (productType === "package") {
             const saleUsd = Number(selected.salePriceFloorUsd);
             const expectedUsd = Number((cost * (1 + markup / 100)).toFixed(2));
-            if (!Number.isFinite(saleUsd) || saleUsd <= 0 || saleUsd + 0.000001 < expectedUsd) continue;
+            if (!Number.isFinite(saleUsd) || saleUsd <= 0 || saleUsd + 0.000001 < expectedUsd) {
+              pushPreviewProduct("بيانات المنتج سليمة، لكن سعر البيع يحتاج مراجعة قبل إظهاره كمنتج قابل للشراء.");
+              continue;
+            }
             const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
