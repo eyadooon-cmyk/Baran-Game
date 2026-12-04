@@ -5,7 +5,7 @@
   const observedSections=new WeakSet();
   const catalogPromises=new Map(),catalogLoadedAt=new Map(),catalogDataByScope=new Map();
   let activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
-  const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
+  const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v2_";
   const CATALOG_CACHE_TTL=2*60*1000;
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
   const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps","كتالوج الألعاب الكامل":"games"}[category]||(String(category||"").startsWith("custom:games:")?"games":(String(category||"").startsWith("custom:")?String(category).slice(7):null)));
