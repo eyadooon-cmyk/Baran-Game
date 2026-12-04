@@ -8,7 +8,7 @@
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
   const CATALOG_CACHE_TTL=2*60*1000;
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
-  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps","كتالوج الألعاب الكامل":"games"}[category]||(String(category||"").startsWith("custom:")?String(category).slice(7):null));
+  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps","كتالوج الألعاب الكامل":"games"}[category]||(String(category||"").startsWith("custom:games:")?"games":(String(category||"").startsWith("custom:")?String(category).slice(7):null)));
   function restoreCatalogCache(category){
     const scope=catalogScopeForCategory(category);
     if(!scope)return false;
@@ -128,6 +128,7 @@
     const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","mobile legends bang bang","النجاة في السقيع","انتقام السلاطين","بلياردو","billiards","pool","ديلتا delta force","delta force","روبلكس","roblox","لودو كلوب","يلا لودو","جواكر","games","game"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const isCustomCategory=String(category||"").startsWith("custom:");
+    const customGameName=isCustomCategory&&String(category).startsWith("custom:games:")?decodeURIComponent(String(category).slice("custom:games:".length)):"";
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
     const selectedFixedGames=catalog.fixedGameProducts.filter(isSelectedHomsCardProduct);
@@ -149,7 +150,15 @@
             ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
           :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
-      if(isCustomCategory)return p&&((isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true);
+      if(isCustomCategory){
+        if(!p)return false;
+        if(customGameName){
+          const identity=String(p.source_category||p.category||"")+" "+String(p.name||"");
+          return identity.toLocaleLowerCase().includes(customGameName.toLocaleLowerCase())&&
+            ((isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true);
+        }
+        return (isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true;
+      }
       if(isFixedGame)return isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
@@ -169,7 +178,7 @@
     });
     if(category==="Free Fire"||(isCustomCategory&&/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(catalog.categoryName||""))))visibleProducts=sortFreeFireProducts(visibleProducts);
     host.hidden=false;
-    const sectionTitle=isCustomCategory?(catalog.categoryName||"منتجات القسم"):category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
+    const sectionTitle=isCustomCategory?(customGameName||catalog.categoryName||"منتجات القسم"):category==="محافظ"?"خدمات المحافظ الرقمية":category==="ألعاب"?"باقات الألعاب":category==="PUBG Mobile"?"باقات PUBG MOBILE":category==="Free Fire"?"باقات Free Fire":category==="جواكر"?"منتجات جواكر":"التطبيقات والخدمات الرقمية";
     const sectionDescription=category==="ألعاب"?"باقات الألعاب المعتمدة في متجر باران.":category==="PUBG Mobile"?"كتالوج PUBG MOBILE المباشر من BARAN GAME.":category==="Free Fire"?"كتالوج Free Fire المباشر من BARAN GAME.":category==="جواكر"?"باقات جواكر المعتمدة في متجر باران.":"";
     const head=el("div","baran-ia-heading");
     const copy=el("div");copy.append(el("span","baran-ia-kicker","BARAN GAME"),el("h3","",sectionTitle),el("p","",sectionDescription));
