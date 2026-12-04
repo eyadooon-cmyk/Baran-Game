@@ -5152,7 +5152,6 @@ async function refreshBaranAccountVipBadge(userId){
 function closeBaranFirstWelcome(){
   const overlay=document.getElementById("baranFirstWelcome");
   if(overlay)overlay.classList.add("hidden");
-  window.setTimeout(showBaranPushInvite,250);
 }
 
 function showBaranPushInvite(){
@@ -5257,9 +5256,9 @@ function showApp(user){
   checkAdminAccess();
   if(typeof startBaranNotificationPolling==="function")startBaranNotificationPolling();
   // Silent recovery: if this browser already granted notifications, relink/register it on login.
+  // Never interrupt login with a push-permission invitation. Existing permission is synced silently.
   window.setTimeout(()=>{
     if("Notification" in window && Notification.permission==="granted")syncBaranPushOnLogin();
-    else if("Notification" in window && (Notification.permission==="default"||Notification.permission==="denied") && user.user_metadata?.baran_welcome_pending!==true)showBaranPushInvite();
   },900);
   // Keep the full search catalog lazy: fetch it only when the customer searches.
   // Community data is loaded only when the support section is opened.
