@@ -728,7 +728,7 @@ Deno.serve(async (req: Request) => {
         const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game", "العاب"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
-        const excludedGameIdentity = /بيع\s*حسابات|accounts?|gift\s*cards?|بطاقات\s*هدايا|أكواد|اكواد|\bcodes?\b|voucher|\bpin\b|serial|domains?|دومينات|manual|manuel|يدوي|تشريج\s*مباشر|اتصالات|telecom|محافظ|wallet|تطبيقات|\bapps?\b/i.test(rawCategory + " " + productName);
+        const excludedGameIdentity = /بيع\s*حسابات|accounts?|gift\s*cards?|بطاقات\s*هدايا|أكواد|اكواد|\bcodes?\b|voucher|\bpin\b|serial|domains?|دومينات|manual|manuel|يدوي|تشريج\s*مباشر/i.test(rawCategory + " " + productName);
         const namedGameCategory = [
           { name: "PUBG Mobile", pattern: /pubg|ببجي|ببجى/i },
           { name: "Free Fire", pattern: /free\s*fire|freefire|فري\s*فاير|فريفاير/i },
