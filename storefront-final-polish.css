@@ -3,13 +3,17 @@
    the available viewport. Summary counters and descriptive copy must not push the
    notification list below the fold. */
 #customerNotificationsModal.notification-modal:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:60!important;
   display:flex!important;align-items:stretch!important;justify-content:stretch!important;
-  overflow:hidden!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;background:rgba(0,0,0,.82)!important;
 }
 #customerNotificationsModal .notification-panel{
   display:flex!important;flex-direction:column!important;
   width:100%!important;height:100%!important;min-height:0!important;
   max-height:100dvh!important;overflow:hidden!important;
+  max-width:none!important;border-radius:0!important;
 }
 #customerNotificationsModal .notification-panel-head{
   flex:0 0 62px!important;min-height:62px!important;
