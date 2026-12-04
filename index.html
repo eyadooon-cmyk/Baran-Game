@@ -5405,6 +5405,8 @@ async function submitLock(){
     if(error) throw error;
     if(!data.user) throw new Error("لم يتم تأكيد هوية الحساب.");
     showApp(data.user);
+    // A push deep link must wait until the locked app has actually opened.
+    await openBaranPushNotificationFromUrl();
   }catch(error){
     note.textContent="تعذر التحقق: تأكد من كلمة مرور حسابك وحاول مجدداً.";
   }finally{ button.disabled=false; }
@@ -7648,35 +7650,32 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
   }
 }
 function openCustomerNotifications(){
-  const modal=document.getElementById("customerNotificationsModal");
-  if(!modal)return;
-  if(!modal.classList.contains("hidden")){
-    closeCustomerNotifications();
+  // One customer destination for messages, support, assistant and notifications.
+  const legacyModal=document.getElementById("customerNotificationsModal");
+  if(legacyModal&&!legacyModal.classList.contains("hidden"))closeCustomerNotifications(false);
+  if(!currentUser){
+    showGuestAccountPrompt("سجّل الدخول لعرض إشعاراتك ورسائلك ومتابعة طلبات الدعم.");
     return;
   }
-  if(modal.parentElement!==document.body)document.body.appendChild(modal);
-  modal.classList.remove("notification-dropdown-open");
-  const panel=modal.querySelector(".notification-panel");
-  if(panel){
-    for(const child of [...panel.children]){
-      child.hidden=false;
-      child.removeAttribute("data-dropdown-visibility");
-    }
-    const kicker=panel.querySelector(".notification-panel-kicker");
-    const description=panel.querySelector(".notification-panel-title p");
-    if(kicker)kicker.hidden=false;
-    if(description)description.hidden=false;
+  if(typeof showSection==="function")showSection("support",null);
+  const openUnifiedInbox=()=>{
+    const center=window.BaranCustomerCommunicationCenter;
+    if(!center||typeof center.openTab!=="function")return false;
+    const opened=center.openTab("notifications");
+    if(!opened)return false;
+    const root=document.getElementById("baranCustomerCommunicationCenter");
+    root?.scrollIntoView({behavior:"smooth",block:"start"});
+    if(typeof loadCustomerNotifications==="function")loadCustomerNotifications();
+    return true;
+  };
+  if(!openUnifiedInbox()){
+    requestAnimationFrame(()=>{
+      if(!openUnifiedInbox()){
+        const message=document.getElementById("customerSupportMessage");
+        if(message)message.textContent="مركز التواصل قيد التحميل. انتظر لحظة ثم أعد فتح الإشعارات.";
+      }
+    });
   }
-  modal.classList.remove("hidden");
-  modal.inert=false;
-  modal.setAttribute("aria-hidden","false");
-  modal.setAttribute("aria-modal","true");
-  document.body.classList.add("baran-notifications-open");
-  const title=modal.querySelector("#customerNotificationsTitle");
-  if(title)title.textContent="مركز الإشعارات";
-  loadCustomerNotifications();
-  const closeButton=modal.querySelector(".notification-close");
-  if(closeButton)requestAnimationFrame(()=>closeButton.focus({preventScroll:true}));
 }
 function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");
@@ -7953,6 +7952,11 @@ async function openBaranPushNotificationFromUrl(){
   const kind=params.get("baran_kind")||"";
   const audience=params.get("baran_audience")||(currentUser?.id===BARAN_OWNER_ID?"admin":"customer");
   if((!notificationId&&!(entityType&&entityId))||!currentUser)return;
+  // Keep the push target in the URL until the user unlocks the app.
+  const lockScreen=document.getElementById("lockScreen");
+  const appShell=document.getElementById("appShell");
+  if(lockScreen&&!lockScreen.classList.contains("hidden"))return;
+  if(appShell&&appShell.classList.contains("hidden"))return;
   ["baran_notification","baran_entity_type","baran_entity_id","baran_kind","baran_audience"].forEach(key=>params.delete(key));
   const query=params.toString();
   const cleanUrl=window.location.pathname+(query?"?"+query:"")+window.location.hash;
