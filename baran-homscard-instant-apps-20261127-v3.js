@@ -621,7 +621,6 @@
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
             body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"منتج محدد · جاهز لمراجعة الشراء":"متاح لدى المورد · معاينة فقط"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
-            if(image)card.append(telecomNetworkLogo(p.network));
             card.append(art,body,details);grid.append(card);
           });
           packages.append(grid);
