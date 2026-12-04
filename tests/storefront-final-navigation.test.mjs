@@ -43,6 +43,10 @@ test("all statically linked storefront sections exist and guest catalog browsing
   assert.match(publicList[1], /"digitalWalletsStore"/);
 });
 
+test("floating assistant cannot sit above the open navigation drawer backdrop", () => {
+  assert.match(css, /#sideDrawer\\.open ~ #aiAssistantFab\\{[\\s\\S]*?visibility:hidden!important;pointer-events:none!important/);
+});
+
 test("browser Back history is added only after the requested section is actually active", () => {
   assert.match(back, /const after = currentSection\(\);[\s\S]*?after === id && after !== before/);
   assert.match(back, /const active = currentAdminPanel\(\);[\s\S]*?active === id && previous !== active/);
