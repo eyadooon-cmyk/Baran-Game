@@ -7878,8 +7878,8 @@ async function enableBaranPushNotifications(){
 }
 
 async function showBaranPushHelpIfNeeded(){
+  // Opening Settings must never display the push invitation. Only refresh the inline status.
   await refreshBaranPushSettingsStatus();
-  window.setTimeout(()=>openBaranPushHelp(),350);
 }
 
 async function refreshBaranPushSettingsStatus(){
