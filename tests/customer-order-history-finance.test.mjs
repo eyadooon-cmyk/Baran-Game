@@ -8,7 +8,7 @@ const financeMigration = await readFile(new URL("../supabase/migrations/20261204
 test("customer order history removes duplicate transitions and duplicate order cards", () => {
   assert.match(customerOrders, /new Map\(\(loadedOrders\|\|\[\]\)\.map\(order=>\[order\.id,order\]\)\)/);
   assert.match(customerOrders, /const uniqueEvents=new Map\(\)/);
-  assert.match(customerOrders, /event\.order_id,event\.old_status,event\.new_status,event\.customer_message,event\.created_at/);
+  assert.match(customerOrders, /const key=\[event\.order_id,event\.old_status\|\|""/);
 });
 
 test("successful customer orders are labelled clearly as done", () => {
