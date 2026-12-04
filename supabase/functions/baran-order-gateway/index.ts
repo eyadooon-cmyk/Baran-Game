@@ -11,6 +11,21 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
 
+function detectTelecomNetwork(value: string): "syriatel" | "mtn" | null {
+  const normalized = String(value ?? "").normalize("NFKC");
+  if (/سيريتل|سيرياتيل|syriatel/i.test(normalized)) return "syriatel";
+  if (/أم\\s*تي\\s*ان|ام\\s*تي\\s*ان|MTN/i.test(normalized)) return "mtn";
+  return null;
+}
+
+function isSyrianMobileNumber(value: string): boolean {
+  let digits = String(value ?? "").replace(/\\D/g, "");
+  if (digits.startsWith("00963")) digits = digits.slice(5);
+  else if (digits.startsWith("963")) digits = digits.slice(3);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  return /^9[3-9]\\d{7}$/.test(digits);
+}
+
 function isNonFinalDeliveryMessage(value: string): boolean {
   const normalized = value.toLowerCase().replace(/[\s.!؟?،,:;_-]+/g, " ").trim();
   const nonFinalMessages = new Set([
@@ -1303,6 +1318,13 @@ Deno.serve(async (req: Request) => {
       const cost=Number(live?.price);
       const params=Array.isArray(live?.params)?live.params.filter((v:unknown)=>typeof v==="string"&&v.trim()):[];
       const deliveryIdentity=[live?.category,live?.name,product.name,product.description].map((v:unknown)=>String(v??"")).join(" ").toLowerCase().normalize("NFKC");
+      const supplierTelecomNetwork = detectTelecomNetwork(String(live?.category ?? "") + " " + String(live?.name ?? ""));
+      const localTelecomNetwork = detectTelecomNetwork(String(product.name ?? "") + " " + String(product.description ?? ""));
+      if ((supplierTelecomNetwork && product.category !== "telecom") ||
+          (product.category === "telecom" && (!supplierTelecomNetwork || (localTelecomNetwork && localTelecomNetwork !== supplierTelecomNetwork)))) {
+        return json({success:false,code:"HOMSCARD_TELECOM_CLASSIFICATION_MISMATCH",
+          error:"هوية شبكة الاتصالات لا تطابق تصنيف المنتج المحلي؛ أوقفنا الطلب قبل الخصم أو الإرسال."},409);
+      }
       const codeOrDeliveryProduct=product.category==="gift_card" || /(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(deliveryIdentity);
       if(codeOrDeliveryProduct) return json({success:false,code:"HOMSCARD_DELIVERY_PRODUCT_EXCLUDED",error:"هذا المنتج يعتمد على أكواد أو تسليم بطاقة/حساب، وهو مستبعد من الشحن المباشر."},409);
       const min=type==="quantity"?Number(live?.qty_values?.min):1;
@@ -1334,6 +1356,17 @@ Deno.serve(async (req: Request) => {
          inputSchema.length!==1||!acceptedInput.test(String(inputSchema[0]?.label??"")+" "+String(inputSchema[0]?.name??""))||
          inputSchema[0]?.required!==true)
         return json({success:false,error:"حقول الطلب غير متطابقة؛ هذا المنتج يحتاج مراجعة قبل الشراء."},409);
+      if (product.category === "telecom") {
+        const markup = Number(product.markup_percent);
+        const expectedSaleUsd = Number((cost * 1.01).toFixed(8));
+        if (!isSyrianMobileNumber(playerId))
+          return json({success:false,code:"INVALID_SYRIAN_MOBILE_NUMBER",
+            error:"أدخل رقم موبايل سوري صحيحاً بصيغة 09xxxxxxxx أو +9639xxxxxxxx."},400);
+        if (!Number.isFinite(markup) || Math.abs(markup - 1) > 0.000001 ||
+            Math.abs(Number(product.price_usd) - expectedSaleUsd) > 0.000001)
+          return json({success:false,code:"TELECOM_PRICE_REVIEW_REQUIRED",
+            error:"سعر باقة الاتصالات أو هامشها لا يطابق تكلفة المورد وهامش الاتصالات 1%؛ أوقفنا الطلب قبل الخصم."},409);
+      }
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
