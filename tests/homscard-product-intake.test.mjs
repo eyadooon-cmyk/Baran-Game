@@ -108,7 +108,8 @@ test("one-click linking prices and maps a selected product while keeping global 
   const link = connector.slice(start, end);
   assert.match(link, /product_code: productCode, category, name: productName/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(link, /category === "telecom" \? 1/);
+  assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
   assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
@@ -152,7 +153,8 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(link, /category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(link, /category === "telecom" \? 1/);
+  assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
 });
