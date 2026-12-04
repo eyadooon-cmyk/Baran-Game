@@ -50,11 +50,12 @@
  }
  function render(){
   const section=document.getElementById("automaticGames");if(!section)return;
-  const grid=section.querySelector(".baran-auto-games-grid");if(!grid)return;
+  const grids=section.querySelectorAll(".baran-auto-games-grid");if(!grids.length)return;
+  const primaryGrid=grids[0],secondaryGrid=grids[1]||grids[0];
   const heroTitle=section.querySelector(".baran-auto-hero h2");if(heroTitle)heroTitle.textContent="اختر لعبتك";
   const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="اضغط على اللعبة لعرض باقاتها وأسعارها.";
-  const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-game-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
-  grid.replaceChildren();
+  const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grids.forEach(grid=>grid.querySelectorAll(".baran-dynamic-game-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);}));});search.dataset.baranDynamicBound="1";}}
+  grids.forEach(grid=>grid.replaceChildren());
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
   const parents=gamesRoot?[gamesRoot]:[];
   if(!parents.length)return;
@@ -93,12 +94,13 @@
    const games=[...grouped.values()].map(group=>
     group.sort((a,b)=>gamePriority(a)-gamePriority(b))[0]
    );
-   games.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar"));
+   const priority=item=>{const key=gameKey(item.name);if(key==="freefire")return 0;if(key==="pubg")return 1;return 2;};
+   games.sort((a,b)=>priority(a)-priority(b)||String(a.name||"").localeCompare(String(b.name||""),"ar"));
    if(Number(parent.direct_product_count||0)>0&&!games.length){
     const direct=node("button","baran-dynamic-game-card","");direct.type="button";
     const art=node("span","baran-dynamic-game-art");art.append(node("span","baran-dynamic-game-mark","✦"));
     direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
-    direct.addEventListener("click",()=>openCategory(parent));grid.append(direct);
+    direct.addEventListener("click",()=>openCategory(parent));secondaryGrid.append(direct);
    }
    if(games.length){
     games.forEach(child=>{
@@ -114,7 +116,9 @@
       art.append(image);
      }else{art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));}
      button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
-     button.addEventListener("click",()=>openCategory(child));grid.append(button);
+     button.addEventListener("click",()=>openCategory(child));
+     const destination=["freefire","pubg"].includes(gameKey(child.name))?primaryGrid:secondaryGrid;
+     destination.append(button);
     });
    }
   });
