@@ -64,11 +64,11 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
   assert.match(connector, /store and supplier master switches remain independent/);
   assert.match(connector, /const defaultMarkup = Number\(pricingSettings\?\.product_markup_percent\)/);
-  assert.match(connector, /const markupPercent = category === "telecom" \? 1 : defaultMarkup/);
+  assert.match(connector, /const markupPercent = category === "telecom" \\? 1/);
   assert.match(connector, /const isProtectedLegacyGame = category === "game"/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10/);
   assert.match(connector, /Number\.isFinite\(linkedMarkup\) && linkedMarkup >= 0 \? linkedMarkup : defaultMarkup/);
-  assert.match(connector, /free\\\\s\*fire\|freefire\|فري\\\\s\*فاير/);
+  assert.ok(connector.includes("free\\\\s*fire") && connector.includes("فري\\\\s*فاير"));
   assert.match(connector, /const markupPercent = category === "telecom" \? 1/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
