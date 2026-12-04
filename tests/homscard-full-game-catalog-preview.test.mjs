@@ -39,6 +39,10 @@ test("admin-selected variable games retain the guarded selected-product checkout
   assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
 });
 
+test("catalog cache version invalidates pre-fix PUBG and games snapshots", () => {
+  assert.match(catalogUi, /CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v2_"/);
+});
+
 test("live game products appear as native game cards instead of a separate full-catalog entry", () => {
   assert.doesNotMatch(storefront, /كتالوج الألعاب الكامل/);
   assert.match(storefront, /catalog_section:"games"/);
