@@ -114,34 +114,34 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
   return { http_status: response.status, payload };
 }
 
-// Short per-isolate cache prevents repeated full-catalog supplier calls when users
-// open several storefront sections in quick succession. It never serves stale data
-// after expiry or falls back to stale data when the supplier request fails.
-const HOMSCARD_AVAILABLE_CATALOG_TTL_MS = 20_000;
-let homscardAvailableCatalogCache: {
+// Read the complete supplier catalog, including unavailable SKUs. Unavailable products
+// remain visible as non-purchasable previews; all order paths recheck live availability.
+// A short per-isolate cache avoids repeated full-catalog requests across storefront sections.
+const HOMSCARD_FULL_CATALOG_TTL_MS = 20_000;
+let homscardFullCatalogCache: {
   expiresAt: number;
   response: { http_status: number; payload: any };
 } | null = null;
-let homscardAvailableCatalogPending: Promise<{ http_status: number; payload: any }> | null = null;
+let homscardFullCatalogPending: Promise<{ http_status: number; payload: any }> | null = null;
 
-async function getHomscardAvailableCatalog() {
-  if (homscardAvailableCatalogCache && homscardAvailableCatalogCache.expiresAt > Date.now()) {
-    return homscardAvailableCatalogCache.response;
+async function getHomscardFullCatalog() {
+  if (homscardFullCatalogCache && homscardFullCatalogCache.expiresAt > Date.now()) {
+    return homscardFullCatalogCache.response;
   }
-  if (homscardAvailableCatalogPending) return homscardAvailableCatalogPending;
-  const pending = homscardRequest("/products.php?available=1", "GET").then(response => {
+  if (homscardFullCatalogPending) return homscardFullCatalogPending;
+  const pending = homscardRequest("/products.php", "GET").then(response => {
     if (response.http_status === 200 && response.payload?.status === "OK" &&
         Array.isArray(response.payload?.data)) {
-      homscardAvailableCatalogCache = {
-        expiresAt: Date.now() + HOMSCARD_AVAILABLE_CATALOG_TTL_MS,
+      homscardFullCatalogCache = {
+        expiresAt: Date.now() + HOMSCARD_FULL_CATALOG_TTL_MS,
         response,
       };
     }
     return response;
   }).finally(() => {
-    if (homscardAvailableCatalogPending === pending) homscardAvailableCatalogPending = null;
+    if (homscardFullCatalogPending === pending) homscardFullCatalogPending = null;
   });
-  homscardAvailableCatalogPending = pending;
+  homscardFullCatalogPending = pending;
   return pending;
 }
 
@@ -619,7 +619,7 @@ Deno.serve(async (req: Request) => {
       // Saved page audits are only fallbacks for fields absent from the live API.
       let liveResponse: { http_status: number; payload: any };
       try {
-        liveResponse = await getHomscardAvailableCatalog();
+        liveResponse = await getHomscardFullCatalog();
       } catch (error) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
         return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر الآن. لم نعرض بيانات قديمة." }, 503);
