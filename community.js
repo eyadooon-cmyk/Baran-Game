@@ -27,20 +27,6 @@ async function loadCommunity(force=false){
   }
 }
 
-function startBaranNotificationPolling(){
-  if(baranNotificationPoll)clearInterval(baranNotificationPoll);
-  baranNotificationPoll=setInterval(()=>{
-    if(document.visibilityState==="visible"&&currentUser&&!baranNotificationsLoading){
-      void loadMyNotifications();
-    }
-  },90000);
-}
-
-function stopBaranNotificationPolling(){
-  if(baranNotificationPoll)clearInterval(baranNotificationPoll);
-  baranNotificationPoll=null;
-}
-
 async function loadMyNotifications(){
   if(baranNotificationsLoading)return;
   const box=document.getElementById("myNotifications");
@@ -522,78 +508,6 @@ async function loadMyFeedback(){
   }catch(error){box.textContent="تعذر تحميل رسائلك: "+error.message;}
 }
 
-function renderAdminFeedback(items){
-  const box=document.getElementById("adminFeedback");
-  if(!box)return;
-  box.replaceChildren();
-  const rows=[...(items||[])].sort((a,b)=>{
-    const rank=x=>x.feedback_type==="support"&&["pending","in_progress"].includes(x.status)?0:
-      x.feedback_type==="suggestion"&&["pending","in_progress"].includes(x.status)?1:2;
-    return rank(a)-rank(b)||new Date(b.created_at)-new Date(a.created_at);
-  });
-  const openTickets=rows.filter(x=>x.feedback_type==="support"&&["pending","in_progress"].includes(x.status)).length;
-  const summary=document.createElement("div");
-  summary.className="ops-item";
-  summary.textContent="تذاكر الدعم المفتوحة: "+openTickets+" | إجمالي الرسائل: "+rows.length+
-    " — تظهر الحالات المفتوحة أولاً.";
-  box.appendChild(summary);
-  if(!rows.length){box.appendChild(document.createTextNode("لا توجد آراء أو اقتراحات أو رسائل دعم بعد."));return;}
-  rows.forEach(item=>{
-    const card=document.createElement("div");card.className="admin-request";card.dataset.notificationEntityId=item.id;
-    const title=document.createElement("strong");
-    title.textContent=(feedbackTypeLabels[item.feedback_type]||item.feedback_type)+
-      (item.feedback_type==="support"&&item.ticket_code?" — "+item.ticket_code:"")+" — "+(item.customer_email||item.user_id);
-    const body=document.createElement("p");
-    body.textContent=(item.subject?item.subject+" | ":"")+
-      (item.rating?"التقييم: "+item.rating+"/5 | ":"")+
-      item.message+" | الحالة: "+(feedbackStatusLabels[item.status]||item.status)+
-      " | "+new Date(item.created_at).toLocaleString("ar");
-    card.append(title,body);
-    if(item.feedback_type==="support"){
-      card.dataset.feedbackId=item.id;
-      const chat=document.createElement("button");chat.type="button";chat.className="full support-open-chat";
-      chat.textContent="💬 فتح المحادثة الكاملة";
-      chat.onclick=()=>openSupportConversation(item.id,"admin");
-      card.appendChild(chat);
-    }
-    if(item.order_id){const order=document.createElement("div");order.className="small";order.textContent="رقم الطلب المرتبط: "+item.order_id;card.appendChild(order);}
-    if(item.admin_reply){const previous=document.createElement("p");previous.className="small";previous.textContent="آخر رد محفوظ: "+item.admin_reply;card.appendChild(previous);}
-    if(item.feedback_type==="support"&&!item.admin_read_at){
-      const readButton=document.createElement("button");
-      readButton.type="button";readButton.className="full secondary";
-      readButton.textContent="✓ تحديد التذكرة كمقروءة";
-      readButton.onclick=()=>markAdminFeedbackRead(item.id,readButton);
-      card.appendChild(readButton);
-    }
-    const replyLabel=document.createElement("label");replyLabel.textContent="الرد الذي سيصل للزبون كإشعار داخل المتجر";card.appendChild(replyLabel);
-    const reply=document.createElement("textarea");reply.rows=3;reply.maxLength=2000;reply.placeholder="اكتب رداً واضحاً للزبون";reply.value=item.admin_reply||"";card.appendChild(reply);
-    const statusLabel=document.createElement("label");statusLabel.textContent="حالة التذكرة";card.appendChild(statusLabel);
-    const status=document.createElement("select");
-    const choices=item.feedback_type==="review"
-      ?[["approved","اعتماد التقييم"],["rejected","رفض التقييم"]]
-      :[["pending","جديدة / قيد المراجعة"],["in_progress","قيد المعالجة"],["completed","تم الحل / الإغلاق"],["rejected","مرفوضة"]];
-    choices.forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;status.appendChild(option);});
-    status.value=item.status;
-    card.appendChild(status);
-    if(item.feedback_type==="support"){
-      const analyze=document.createElement("button");
-      analyze.type="button";analyze.className="full secondary";
-      analyze.textContent="🧠 حلّل هذه التذكرة بالمساعد الإداري";
-      analyze.onclick=()=>{
-        const code=item.ticket_code||item.id;
-        if(typeof askBaranAdminPrompt!=="function"){alert("مساعد الإدارة غير متاح حالياً.");return;}
-        askBaranAdminPrompt("راجع تذكرة الدعم المحددة رقم "+code+" من بيانات التذاكر المحمّلة لديك. اعرض المشكلة كما كتبها الزبون، صنّفها وحدد الأولوية وسببها، اذكر المعلومات الناقصة وخطوات التشخيص، ثم اكتب مسودة رد مناسبة باللهجة الشامية. لا ترسل الرد ولا تغيّر الحالة.");
-        const assistant=document.getElementById("baranAdminAssistant");
-        if(assistant)assistant.scrollIntoView({behavior:"smooth",block:"start"});
-      };
-      card.appendChild(analyze);
-    }
-    const save=document.createElement("button");save.type="button";save.className="full";save.textContent="حفظ الرد والحالة وإشعار الزبون";
-    save.onclick=()=>saveAdminFeedback(item.id,status.value,reply.value,save,item.feedback_type);
-    card.appendChild(save);box.appendChild(card);
-  });
-}
-
 async function markAdminFeedbackRead(id,button){
   if(button)button.disabled=true;
   try{
@@ -604,22 +518,6 @@ async function markAdminFeedbackRead(id,button){
     alert("تعذر تحديد التذكرة كمقروءة: "+error.message);
   }
 }
-async function saveAdminFeedback(id,status,reply,button,feedbackType){
-  if(!confirm("تأكيد حفظ الرد وتحديث حالة الرسالة؟"))return;
-  button.disabled=true;
-  try{
-    await callAdminApi("POST",{action:"feedback_update",feedback_id:id,feedback_status:status,admin_reply:reply});
-    if(feedbackType==="support"){
-      try{await callAdminApi("POST",{action:"feedback_mark_read",feedback_id:id});}
-      catch(readError){console.warn("تم حفظ رد الدعم لكن تعذر تحديث علامة القراءة:",readError);}
-    }
-    await loadAdminPanel();
-  }catch(error){
-    alert("تعذر تحديث الرسالة: "+error.message);
-    button.disabled=false;
-  }
-}
-
 /* Unified ticket conversation center — all access is mediated by the authenticated Edge Function. */
 let activeSupportConversation={id:null,audience:null};
 async function supportCenterRequest(method,ticketId,payload){
