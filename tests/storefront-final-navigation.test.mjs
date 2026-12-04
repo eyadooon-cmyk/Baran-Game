@@ -14,7 +14,7 @@ test("final storefront stylesheet is registered in the document head", () => {
 
 test("notification messages own the remaining viewport instead of summary cards", () => {
   assert.match(css, /notification-summary\{\s*display:none!important/);
-  assert.match(css, /#customerNotificationsModal\\.notification-modal:not\\(\\.hidden\\)\\{/);
+  assert.match(css, /#customerNotificationsModal\.notification-modal:not\(\.hidden\)\{/);
   assert.match(css, /notification-list,[\s\S]*?flex:1 1 0!important;min-height:0!important/);
   assert.match(css, /notification-filters\{[\s\S]*?max-height:48px!important/);
   assert.match(css, /max-height:none!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
@@ -27,19 +27,19 @@ test("notification bell has one canonical opener and no legacy dropdown override
 });
 
 test("all statically linked storefront sections exist and guest catalog browsing includes wallets", () => {
-  const ids = new Set([...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(match => match[1]));
-  const routes = [...html.matchAll(/(?:onclick|onchange)=["'][^"']*?showSection\\(\\s*['"]([^'"]+)['"]/g)]
+  const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
+  const routes = [...html.matchAll(/(?:onclick|onchange)=["'][^"']*?showSection\(\s*['"]([^'"]+)['"]/g)]
     .map(match => match[1]);
   assert.ok(routes.length > 0);
   assert.deepEqual([...new Set(routes)].filter(id => !ids.has(id)), []);
-  const publicList = html.match(/const publicSections=new Set\\(\\[([^\\]]+)\\]\\)/);
+  const publicList = html.match(/const publicSections=new Set\(\[([^\]]+)\]\)/);
   assert.ok(publicList);
   assert.match(publicList[1], /"digitalWalletsStore"/);
 });
 
 test("browser Back history is added only after the requested section is actually active", () => {
-  assert.match(back, /const after = currentSection\\(\\);[\\s\\S]*?after === id && after !== before/);
-  assert.match(back, /const active = currentAdminPanel\\(\\);[\\s\\S]*?active === id && previous !== active/);
+  assert.match(back, /const after = currentSection\(\);[\s\S]*?after === id && after !== before/);
+  assert.match(back, /const active = currentAdminPanel\(\);[\s\S]*?active === id && previous !== active/);
 });
 
 test("notification target closes the overlay before any awaited routing", () => {
