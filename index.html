@@ -7597,8 +7597,22 @@ async function loadCustomerNotifications(){
       const copy=document.createElement("p");copy.textContent=audience==="admin"?"ما في تنبيهات إدارية جديدة حالياً.":"لا توجد إشعارات في حسابك حالياً. ستظهر هنا التحديثات المهمة فور وصولها.";
       empty.append(icon,title,copy);list.appendChild(empty);return;
     }
-    all.forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+    const previewItems=all.slice(0,5);
+    previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
     setBaranNotificationFilter(activeBaranNotificationFilter);
+    if(all.length>previewItems.length){
+      const more=document.createElement("button");
+      more.type="button";
+      more.className="notification-read-action notification-view-all";
+      more.textContent="عرض كل الإشعارات ("+all.length+")";
+      more.onclick=()=>{
+        more.remove();
+        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+        setBaranNotificationFilter(activeBaranNotificationFilter);
+        list.classList.add("notification-list-expanded");
+      };
+      list.appendChild(more);
+    }
   }catch(error){
     list.replaceChildren();
     const message=document.createElement("div");message.className="notification-load-error";
