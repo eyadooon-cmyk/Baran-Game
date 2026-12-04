@@ -14,7 +14,11 @@
     const rows=[...(Array.isArray(live.data.products)?live.data.products:[]),...(Array.isArray(live.data.fixed_products)?live.data.fixed_products:[])];
     const ignored=/^(games?|gaming|ألعاب|العاب|game products?)$/i;
     const counts=new Map();
+    const countedSupplierProducts=new Set();
     rows.forEach(product=>{
+     const sku=String(product.supplier_sku||product.product_id||product.product_code||"").trim();
+     if(sku&&countedSupplierProducts.has(sku))return;
+     if(sku)countedSupplierProducts.add(sku);
      const raw=String(product.source_category||product.category||"").trim();
      if(!raw||ignored.test(raw)||/اتصالات|telecom|wallet|محافظ|تطبيقات|apps?/i.test(raw))return;
      const key=raw.toLocaleLowerCase();
