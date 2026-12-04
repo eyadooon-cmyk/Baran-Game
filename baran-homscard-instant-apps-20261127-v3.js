@@ -8,7 +8,7 @@
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v1_";
   const CATALOG_CACHE_TTL=2*60*1000;
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
-  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps"}[category]||(String(category||"").startsWith("custom:")?String(category).slice(7):null));
+  const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps","كتالوج الألعاب الكامل":"games"}[category]||(String(category||"").startsWith("custom:")?String(category).slice(7):null));
   function restoreCatalogCache(category){
     const scope=catalogScopeForCategory(category);
     if(!scope)return false;
@@ -125,16 +125,18 @@
     if(!host)return;
     const catalog=scopedData||catalogDataByScope.get(catalogScopeForCategory(category))||{products:[],appProducts:[],fixedGameProducts:[]};
     host.replaceChildren();
-    const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","النجاة في السقيع","انتقام السلاطين","بلياردو","ديلتا delta force","روبلكس","لودو كلوب","يلا لودو"]);
+    const gameCategories=new Set(["pubg","pubg mobile","ببجي","ببجي موبايل","ببجي تركية","ببجي عرض 🔥","free fire","freefire","فري فاير","فريفاير","mobile legends","mobile legends bang bang","النجاة في السقيع","انتقام السلاطين","بلياردو","billiards","pool","ديلتا delta force","delta force","روبلكس","roblox","لودو كلوب","يلا لودو","جواكر","games","game"]);
     const appCategories=new Set(["تطبيقات","apps","app","applications","ddlive","imo","iptv","livu","look","meyo","mixu","sugo tr","tumile","watch","yalla live","netflix","شاهد vip","نجوم تيلجرام"]);
     const isCustomCategory=String(category||"").startsWith("custom:");
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
     const selectedFixedGames=catalog.fixedGameProducts.filter(isSelectedHomsCardProduct);
+    const fixedSkuSet=new Set(catalog.fixedGameProducts.map(p=>String(p.supplier_sku||"")).filter(Boolean));
+    const catalogGameProducts=catalog.products.filter(p=>!fixedSkuSet.has(String(p.product_id||"")));
     const selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable");
     const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||"")+" "+String(p.name||""));
     const sourceProducts=isCustomCategory
-      ?[...catalog.products,...catalog.appProducts,...catalog.fixedGameProducts]
+      ?[...catalogGameProducts,...catalog.appProducts,...catalog.fixedGameProducts]
       :isFixedGame
         ?[...selectedFixedGames.filter(p=>category==="PUBG Mobile"
             ?variableGameMatches(p,/(pubg|ببجي)/i)
@@ -198,11 +200,11 @@
   }
   function applyCatalogSectionData(scope,data){
     const scopedData={
-      products:(scope==="jawaker"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.products)?data.products:[],
+      products:(["jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.products)?data.products:[],
       appProducts:(scope==="apps"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.app_products)?data.app_products:[],
-      fixedGameProducts:(["pubg","freefire","jawaker"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.fixed_products)
+      fixedGameProducts:(["pubg","freefire","jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.fixed_products)
         ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[],
-      categoryName:String(data.category_name||"")
+      categoryName:String(data.category_name||(scope==="games"?"كتالوج الألعاب الكامل":""))
     };
     catalogDataByScope.set(scope,scopedData);
     return scopedData;

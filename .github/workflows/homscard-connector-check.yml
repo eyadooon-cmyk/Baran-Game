@@ -29,6 +29,7 @@ on:
       - "tests/homscard-analysis.test.mjs"
       - "tests/homscard-fixed-checkout.test.mjs"
       - "tests/homscard-selected-product-checkout.test.mjs"
+      - "tests/homscard-full-game-catalog-preview.test.mjs"
       - "tests/baran-wallet-flow.test.mjs"
       - "supabase/migrations/20261128000100_prepare_private_wallet_receipts.sql"
       - "baran-homscard-player-name-check.js"
@@ -102,7 +103,7 @@ jobs:
       - name: Run HomsCard safety, analysis, and one-product intake tests
         run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs tests/homscard-product-intake.test.mjs tests/homscard-smart-product-controls.test.mjs
       - name: Run fixed and variable checkout contract tests
-        run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-selected-product-checkout.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
+        run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-selected-product-checkout.test.mjs tests/homscard-full-game-catalog-preview.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests
         run: node --test tests/baran-wallet-flow.test.mjs
       - uses: denoland/setup-deno@v2

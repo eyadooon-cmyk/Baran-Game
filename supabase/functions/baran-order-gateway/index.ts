@@ -114,34 +114,34 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
   return { http_status: response.status, payload };
 }
 
-// Short per-isolate cache prevents repeated full-catalog supplier calls when users
-// open several storefront sections in quick succession. It never serves stale data
-// after expiry or falls back to stale data when the supplier request fails.
-const HOMSCARD_AVAILABLE_CATALOG_TTL_MS = 20_000;
-let homscardAvailableCatalogCache: {
+// Read the complete supplier catalog, including unavailable SKUs. Unavailable products
+// remain visible as non-purchasable previews; all order paths recheck live availability.
+// A short per-isolate cache avoids repeated full-catalog requests across storefront sections.
+const HOMSCARD_FULL_CATALOG_TTL_MS = 20_000;
+let homscardFullCatalogCache: {
   expiresAt: number;
   response: { http_status: number; payload: any };
 } | null = null;
-let homscardAvailableCatalogPending: Promise<{ http_status: number; payload: any }> | null = null;
+let homscardFullCatalogPending: Promise<{ http_status: number; payload: any }> | null = null;
 
-async function getHomscardAvailableCatalog() {
-  if (homscardAvailableCatalogCache && homscardAvailableCatalogCache.expiresAt > Date.now()) {
-    return homscardAvailableCatalogCache.response;
+async function getHomscardFullCatalog() {
+  if (homscardFullCatalogCache && homscardFullCatalogCache.expiresAt > Date.now()) {
+    return homscardFullCatalogCache.response;
   }
-  if (homscardAvailableCatalogPending) return homscardAvailableCatalogPending;
-  const pending = homscardRequest("/products.php?available=1", "GET").then(response => {
+  if (homscardFullCatalogPending) return homscardFullCatalogPending;
+  const pending = homscardRequest("/products.php", "GET").then(response => {
     if (response.http_status === 200 && response.payload?.status === "OK" &&
         Array.isArray(response.payload?.data)) {
-      homscardAvailableCatalogCache = {
-        expiresAt: Date.now() + HOMSCARD_AVAILABLE_CATALOG_TTL_MS,
+      homscardFullCatalogCache = {
+        expiresAt: Date.now() + HOMSCARD_FULL_CATALOG_TTL_MS,
         response,
       };
     }
     return response;
   }).finally(() => {
-    if (homscardAvailableCatalogPending === pending) homscardAvailableCatalogPending = null;
+    if (homscardFullCatalogPending === pending) homscardFullCatalogPending = null;
   });
-  homscardAvailableCatalogPending = pending;
+  homscardFullCatalogPending = pending;
   return pending;
 }
 
@@ -610,7 +610,7 @@ Deno.serve(async (req: Request) => {
 
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
       const catalogSection = String(body?.catalog_section ?? "all").trim().toLowerCase();
-      const allowedCatalogSections = new Set(["all", "pubg", "freefire", "jawaker", "apps", "wallets"]);
+      const allowedCatalogSections = new Set(["all", "games", "pubg", "freefire", "jawaker", "apps", "wallets"]);
       const isCustomSection = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(catalogSection);
       if (!allowedCatalogSections.has(catalogSection) && !isCustomSection) {
         return json({ success: false, error: "قسم الكتالوج المطلوب غير معروف." }, 400);
@@ -619,7 +619,7 @@ Deno.serve(async (req: Request) => {
       // Saved page audits are only fallbacks for fields absent from the live API.
       let liveResponse: { http_status: number; payload: any };
       try {
-        liveResponse = await getHomscardAvailableCatalog();
+        liveResponse = await getHomscardFullCatalog();
       } catch (error) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
         return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر الآن. لم نعرض بيانات قديمة." }, 503);
@@ -725,12 +725,12 @@ Deno.serve(async (req: Request) => {
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
         const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
-        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
+        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game", "العاب"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
         const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName);
-        const isSupportedCategory = ["ألعاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
-          gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
+        const isSupportedCategory = ["ألعاب", "العاب", "جواكر", "تطبيقات", "محافظ"].some(value => category.startsWith(value)) ||
+          /\b(game|games|gaming)\b/i.test(categoryKey) || gameCategories.has(categoryKey) || appCategories.has(categoryKey) || namedGame;
         const productType = String(item?.product_type ?? "").toLowerCase();
         if (isCustomSection) {
           if (!customPlacedSkus.has(id)) continue;
@@ -789,7 +789,7 @@ Deno.serve(async (req: Request) => {
         const isAppCategory = !isWalletCategory && !isTelecomCategory && !namedGame &&
           (/^تطبيقات/.test(category) || appCategories.has(categoryKey) || /^(apps?|applications?)$/i.test(categoryKey));
         if (!isCustomSection && (catalogSection === "apps" ? !isAppCategory : isAppCategory)) continue;
-        if (!isCustomSection && catalogSection !== "all" && !["pubg","freefire","jawaker","apps"].includes(catalogSection)) continue;
+        if (!isCustomSection && catalogSection !== "all" && !["games","pubg","freefire","jawaker","apps"].includes(catalogSection)) continue;
         if (isCustomSection && !customPlacedSkus.has(id)) continue;
         if (isAppCategory) {
           const appCost = Number(item?.price);
@@ -837,20 +837,57 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
+        const isGameCatalogItem = !isWalletCategory && !isTelecomCategory && !isAppCategory &&
+          (gameCategories.has(categoryKey) || category.startsWith("ألعاب") || category.startsWith("العاب") || category.startsWith("جواكر") ||
+            /\b(game|games|gaming)\b/i.test(categoryKey) || namedGame);
+        if (!isGameCatalogItem || !/^\d{1,10}$/.test(id)) continue;
+
         const pricing = marginBySku.get(id);
         const selectedLocalVariable = !!pricing && !!pricing.productCode &&
           pricing.productActive === true && pricing.catalogVisible === true &&
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
           pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
           Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
-        // Only locally selected variable game products enter the game storefront.
-        if (!selectedLocalVariable || productType !== "quantity") continue;
         const cost = Number(item?.price);
-        if (item?.available !== true) {
-          excludedUnavailable++;
+        const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
+          ? item.qty_values : {};
+        const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
+        const previewMax = productType === "quantity" ? Number(previewLimits.max) : 1;
+        const previewHasLimits = productType === "package" ||
+          (Number.isSafeInteger(previewMin) && Number.isSafeInteger(previewMax) && previewMin >= 1 && previewMax >= previewMin);
+        const previewParams = Array.isArray(item?.params)
+          ? item.params.filter((v: unknown) => typeof v === "string" && v.trim().length > 0).slice(0, 8)
+          : [];
+        const previewTarget = previewParams.length ? publicText(previewParams[0], 80) : "Player ID";
+        const previewProduct = {
+          product_id: id,
+          name: publicText(item?.name || "منتج ألعاب", 120),
+          category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
+          source_category: publicText(rawCategory, 80),
+          product_type: productType,
+          min_quantity: previewHasLimits ? previewMin : null,
+          max_quantity: previewHasLimits ? previewMax : null,
+          image: typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null,
+          description: publicText(item?.description || "", 1200),
+          requires_target: previewParams.length > 0,
+          target_label: previewTarget,
+          price_review_required: true,
+          review_reason: item?.available === true ? "بانتظار تفعيل المنتج واعتماده من الإدارة" : "المنتج غير متاح لدى المورد حالياً",
+          available: item?.available === true,
+          preview_only: true,
+          source: "homscard_live_api",
+        };
+        if (productType === "package") {
+          result.push(previewProduct);
           continue;
         }
-        if (!/^\d{1,10}$/.test(id)) continue;
+        if (productType !== "quantity") continue;
+        // Only locally selected variable game products enter the game storefront as checkout candidates; all others remain preview-only.
+        if (!selectedLocalVariable || item?.available !== true) {
+          if (item?.available !== true) excludedUnavailable++;
+          result.push(previewProduct);
+          continue;
+        }
 
         const audit = latestAudit.get(id);
         const page = audit?.page_data ?? {};
@@ -899,12 +936,13 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
-          ...(hasSupplierCost && hasQuantityLimits ? (() => {
+          ...(selectedLocalProduct && hasSupplierCost && hasQuantityLimits ? (() => {
             const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
             const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
+          preview_only: !selectedLocalProduct,
           ...(selectedLocalProduct ? {
             product_code: pricing.productCode,
             selected_homscard_product: true,
@@ -957,8 +995,8 @@ Deno.serve(async (req: Request) => {
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
         const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
           : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
-          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : null;
-        const sectionMatches = !!gameScope && (catalogSection === "all" || isCustomSection || catalogSection === gameScope);
+          : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
+        const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
@@ -1060,19 +1098,19 @@ Deno.serve(async (req: Request) => {
       // remains available for existing internal callers during the migration.
       const gameIdentityMatches = (item: any) => {
         const identity = String(item.source_category || "") + " " + String(item.name || "");
-        return catalogSection === "all"
-          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(identity)
+        return catalogSection === "all" || catalogSection === "games"
+          ? true
           : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(identity)
           : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)
           : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(identity) : false;
       };
       const scopedProducts = isCustomSection
         ? customProducts
-        : ["all", "pubg", "freefire", "jawaker"].includes(catalogSection) ? result.filter(gameIdentityMatches) : [];
+        : ["all", "games", "pubg", "freefire", "jawaker"].includes(catalogSection) ? result.filter(gameIdentityMatches) : [];
       const scopedApps = !isCustomSection && (catalogSection === "all" || catalogSection === "apps") ? appProducts : [];
       const scopedWallets = !isCustomSection && (catalogSection === "all" || catalogSection === "wallets") ? walletProducts : [];
-      const scopedFixed = !isCustomSection && ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
-        ? fixedProducts.filter((item: any) => catalogSection === "all" || item.game_scope === catalogSection) : [];
+      const scopedFixed = !isCustomSection && ["all", "games", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? fixedProducts.filter((item: any) => catalogSection === "all" || catalogSection === "games" || item.game_scope === catalogSection) : [];
       return json({
         success: true,
         products: scopedProducts,
