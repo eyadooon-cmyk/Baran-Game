@@ -782,6 +782,7 @@ Deno.serve(async (req: Request) => {
             Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 && Math.abs(cost - supplierCost) <= 0.000001 &&
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
+          if (productType !== "package" && productType !== "quantity") continue;
           if (!selectedReady) {
             // Keep every manager-placed product visible in its category page.
             // Products that fail the full supplier/input/pricing checks are preview-only
