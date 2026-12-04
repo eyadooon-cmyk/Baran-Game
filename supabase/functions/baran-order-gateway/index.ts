@@ -559,7 +559,7 @@ Deno.serve(async (req: Request) => {
           excludedUnavailable++;
           continue;
         }
-        if (!/^\\d{1,10}$/.test(id) || !name) {
+        if (!/^\d{1,10}$/.test(id) || !name) {
           excludedUnmatched++;
           continue;
         }
@@ -755,7 +755,7 @@ Deno.serve(async (req: Request) => {
         const excludedGameIdentity = /بيع\s*حسابات|accounts?|gift\s*cards?|بطاقات\s*هدايا|أكواد|اكواد|\bcodes?\b|voucher|\bpin\b|serial|domains?|دومينات|manual|manuel|يدوي|تشريج\s*مباشر/i.test(rawCategory + " " + productName);
         const namedGameCategory = [
           { name: "PUBG Mobile", pattern: /pubg|ببجي|ببجى/i },
-          { name: "Free Fire", pattern: /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i },
+          { name: "Free Fire", pattern: /free\s*fire|freefire|فري\s*فاير|فريفاير/i },
           { name: "Jawaker", pattern: /jawaker|جواكر/i },
           { name: "Clash of Clans", pattern: /clash\s*of\s*clans/i },
           { name: "Clash Royale", pattern: /clash\s*royale/i },
@@ -807,7 +807,7 @@ Deno.serve(async (req: Request) => {
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
           if (productType !== "package" && productType !== "quantity") continue;
-          const isFreeFireCustomItem = /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
+          const isFreeFireCustomItem = /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
           const pushPreviewProduct = (reason: string) => {
             const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values) ? item.qty_values : {};
             const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
@@ -1215,7 +1215,7 @@ Deno.serve(async (req: Request) => {
       const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
       const quantity = Number(body.quantity);
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
-      if (!/^\d{1,10}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
+      if (!/^\\d{1,10}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1 ||
           playerId.length > 100) {
         return json({ success: false, error: "بيانات التطبيق أو الكمية غير صالحة." }, 400);
       }
