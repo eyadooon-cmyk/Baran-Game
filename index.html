@@ -5017,6 +5017,7 @@ function toggleSideMenu(){
   else{
     if(currentUser?.id)refreshBaranAccountVipBadge(currentUser.id);
     drawer.classList.add("open");
+    document.body.classList.add("baran-drawer-open");
     document.getElementById("drawerBackdrop").classList.add("open");
     drawer.setAttribute("aria-hidden","false");
     document.getElementById("drawerBackdrop").setAttribute("aria-hidden","false");
@@ -5029,6 +5030,7 @@ function closeSideMenu(){
   if(!drawer||!backdrop)return;
   drawer.classList.remove("open");
   backdrop.classList.remove("open");
+  document.body.classList.remove("baran-drawer-open");
   drawer.setAttribute("aria-hidden","true");
   backdrop.setAttribute("aria-hidden","true");
   const toggle=document.getElementById("menuToggle");
