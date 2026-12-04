@@ -248,6 +248,37 @@ async function openBaranNotificationTarget(item,audience){
       item.read_at=new Date().toISOString();
     }catch(error){console.warn("تعذر تعليم الإشعار كمقروء:",error);}
   }
+  // Explicit entity routes: never send actionable alerts to the generic admin landing page.
+  if(isAdmin&&entityType==="customer"&&entityId){
+    if(typeof showSection==="function")showSection("admin",null);
+    if(typeof showAdminPanel==="function")await showAdminPanel("users");
+    if(typeof loadAdminPanel==="function")await loadAdminPanel();
+    const directory=document.getElementById("opsCustomers")||document.getElementById("baranUserDirectoryList");
+    const exact=directory?directory.querySelector('[data-customer-id="'+CSS.escape(String(entityId))+'"]'):null;
+    if(exact){
+      exact.scrollIntoView({behavior:"smooth",block:"center"});
+      exact.classList.add("notification-target-highlight");
+    }else{
+      const message=document.getElementById("adminMessage");
+      if(message)message.textContent="وصلنا إلى دليل العملاء، لكن تعذر العثور على بطاقة العميل المرتبطة بهذا التنبيه. استخدم البحث بمعرّف العميل.";
+    }
+    return;
+  }
+
+  if(isAdmin&&entityType==="baran_guest_support_tickets"&&entityId){
+    if(typeof showSection==="function")showSection("admin",null);
+    if(typeof showAdminPanel==="function")await showAdminPanel("support");
+    if(typeof switchSupportTab==="function")switchSupportTab("guests");
+    if(typeof loadBaranGuestSupportAdmin==="function")await loadBaranGuestSupportAdmin();
+    if(typeof window.openBaranGuestSupportNotification==="function"){
+      const opened=await window.openBaranGuestSupportNotification(String(entityId));
+      if(opened)return;
+    }
+    const message=document.getElementById("adminMessage");
+    if(message)message.textContent="وصلنا إلى دعم الزوار، لكن تعذر فتح التذكرة المحددة. حدّث القائمة وحاول مرة أخرى.";
+    return;
+  }
+
   // Dedicated admin deposit route: open the deposits review screen, not the generic admin hub.
   if(isAdmin&&isDepositTarget){
     if(typeof showSection==="function")showSection("admin",null);
