@@ -34,7 +34,7 @@ test("customer support is organized into a dedicated messaging workspace", () =>
 });
 
 test("floating customer support robot opens the assistant tab directly", () => {
-  assert.match(assistant, /showSection\("support", null\)[\s\S]*?BaranCustomerCommunicationCenter\?\.openTab\("assistant"\)/);
+  assert.match(assistant, /showSection\("support", null\)[\s\S]*?BaranCustomerCommunicationCenter\?\.openTab\)[\s\S]*?BaranCustomerCommunicationCenter\.openTab\("assistant"\)/);
   assert.match(center, /window\.BaranCustomerCommunicationCenter=\{[\s\S]*?openTab\(id\)[\s\S]*?activate\(id\)/);
   assert.match(center, /activeTab\(\)[\s\S]*?aria-selected/);
 });
