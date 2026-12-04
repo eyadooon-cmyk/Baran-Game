@@ -39,7 +39,7 @@ function decodeHtml(value: string): string {
     .replace(/&#x([\da-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 function htmlAttr(tag: string, name: string): string {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("\\b" + name + "\s*=\s*(['\"])(.*?)\\1", "i"));
   return decodeHtml(match?.[2] ?? "");
 }
 function extractProductPage(html: string) {
@@ -454,7 +454,7 @@ Deno.serve(async (req: Request) => {
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         // When HomsCard clearly identifies Syriatel/MTN credit, trust the existing local
         // telecom category over a stale/incorrect category hint sent by the admin UI.
-        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\\s*تي\\s*ان|telecom|اتصالات|رصيد\\s*(?:هاتف|موبايل|خلوي)|mobile\\s*credit|cellular)/i.test(rawCategory);
+        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory);
         if (supplierTelecomIdentity && linkedProduct?.category === "telecom") category = "telecom";
         // A single preferred USD mapping with a matching local product is repairable even
         // when its sale price is still zero or the product is hidden from the catalog.
@@ -487,7 +487,7 @@ Deno.serve(async (req: Request) => {
           const fxBuffer = Number(pricingSettings?.fx_buffer_percent);
           const defaultMarkup = Number(pricingSettings?.product_markup_percent);
           const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
-          const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\\s*fire|freefire|فري\\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
+          const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
           const linkedMarkup = Number(linkedProduct?.markup_percent);
           const markupPercent = category === "telecom" ? 1
             : category === "game" && !isProtectedLegacyGame ? 10
@@ -575,7 +575,7 @@ Deno.serve(async (req: Request) => {
       const fxBuffer = Number(pricingSettings.fx_buffer_percent);
       const defaultMarkup = Number(pricingSettings.product_markup_percent);
       const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
-      const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\\s*fire|freefire|فري\\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
+      const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
       const markupPercent = category === "telecom" ? 1
         : category === "game" && !isProtectedLegacyGame ? 10 : defaultMarkup;
       if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
