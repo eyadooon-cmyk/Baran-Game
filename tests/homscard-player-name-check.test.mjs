@@ -30,7 +30,7 @@ test("player checker loads before the single active HomsCard checkout interface"
   assert.match(variable, /const digits=String\(product\?\.product_type\|\|""\)\.toLowerCase\(\)==="quantity"\?6:2/);
   assert.match(variable, /maximumFractionDigits:digits/);
   assert.match(variable, /ل\.س جديدة/);
-  assert.match(variable, /baran_homscard_catalog_section_v1_/);
+  assert.match(variable, /baran_homscard_catalog_section_v2_/);
   assert.match(variable, /host\.hidden=false/);
   assert.match(variable, /لا توجد منتجات متاحة حالياً ضمن هذا القسم/);
 });
