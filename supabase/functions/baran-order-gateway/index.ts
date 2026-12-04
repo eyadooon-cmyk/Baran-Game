@@ -781,8 +781,30 @@ Deno.serve(async (req: Request) => {
             ["homscard_fixed","homscard_variable"].includes(localGroup) && selected.supplierCurrency === "USD" &&
             Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 && Math.abs(cost - supplierCost) <= 0.000001 &&
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
-          if (!selectedReady) continue;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
+          if (!selectedReady) {
+            // Keep every manager-placed product visible in its category page.
+            // Products that fail the full supplier/input/pricing checks are preview-only
+            // and cannot enter checkout; this keeps the displayed count honest without
+            // weakening any purchase guard.
+            const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values) ? item.qty_values : {};
+            const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
+            const previewMax = productType === "quantity" ? Number(previewLimits.max) : 1;
+            const previewParams = Array.isArray(item?.params)
+              ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100).slice(0, 8).map((value: string) => value.trim())
+              : [];
+            customProducts.push({
+              product_id: id, product_code: String(selected?.productCode || ""), name: publicText(item?.name || selected?.productCode || "منتج ألعاب", 120),
+              description: publicText(item?.description || "", 1200), category: localCategory || "game", source_category: publicText(rawCategory, 80),
+              product_type: productType, catalog_group: localGroup || "homscard_variable", selected_homscard_product: false,
+              min_quantity: Number.isSafeInteger(previewMin) && previewMin >= 1 ? previewMin : null,
+              max_quantity: Number.isSafeInteger(previewMax) && previewMax >= 1 ? previewMax : null,
+              target_label: publicText(previewParams[0] || "Player ID", 80), requires_target: previewParams.length > 0,
+              image, available: item?.available === true, preview_only: true, price_review_required: true,
+              review_reason: "المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن."
+            });
+            continue;
+          }
           const name = publicText(item?.name || selected.productCode, 120);
           if (productType === "package") {
             const saleUsd = Number(selected.salePriceFloorUsd);
