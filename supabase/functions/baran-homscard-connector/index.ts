@@ -452,15 +452,18 @@ Deno.serve(async (req: Request) => {
           .select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").in("id", ids);
         if (linkedError) return json({ success: false, error: "تعذر قراءة المنتج المحلي المرتبط." }, 500, origin);
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
-        // When HomsCard clearly identifies Syriatel/MTN credit, trust the existing local
-        // telecom category over a stale/incorrect category hint sent by the admin UI.
+        // Supplier identity is authoritative for telecom: repair legacy local products
+        // incorrectly classified as games when the current supplier category/name says Syriatel or MTN.
         const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\\s*تي\\s*ان|telecom|اتصالات|رصيد\\s*(?:هاتف|موبايل|خلوي)|mobile\\s*credit|cellular)/i.test(rawCategory);
-        if (supplierTelecomIdentity && linkedProduct?.category === "telecom") category = "telecom";
+        if (supplierTelecomIdentity) category = "telecom";
         // A single preferred USD mapping with a matching local product is repairable even
-        // when its sale price is still zero or the product is hidden from the catalog.
+        // when its sale price is zero, hidden, or carries a stale game category that the
+        // supplier identity now proves should be telecom.
+        const linkedCategoryMatches = linkedProduct && (linkedProduct.category === category ||
+          (supplierTelecomIdentity && linkedProduct.category === "game"));
         const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
           && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
-          && linkedProduct && linkedProduct.category === category;
+          && linkedCategoryMatches;
         const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 12) : [];
         // Build the checkout schema from the supplier's current API contract, not from
         // a possibly empty/stale local mapping left by an older importer.
@@ -504,14 +507,14 @@ Deno.serve(async (req: Request) => {
             markup_percent: markupPercent, price_usd: salePriceUsd, price_syp: salePriceSyp
           };
           const { error: activateError } = await admin.from("products").update({
-            ...pricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup
+            ...pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
           const { error: refreshMappingError } = await admin.from("supplier_products").update({
             unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema
           }).eq("id", existingMappings[0].id);
           if (refreshMappingError) {
-            await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
+            await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
               catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
               price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تحديث تكلفة ربط المورد؛ أعد المحاولة ولم نفتح شراء المنتج." }, 503, origin);
@@ -522,7 +525,7 @@ Deno.serve(async (req: Request) => {
             p_actor_id: authData.user.id
           });
           if (controlError) {
-            await admin.from("products").update({ is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
+            await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
               catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
               price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
