@@ -25,8 +25,8 @@ test("guest-support alerts open the matching guest ticket thread", () => {
 });
 
 test("admin messages workspace exposes the direct-chat inbox", () => {
-  assert.match(center, /bcc-direct-chat-launch[\\s\\S]*?openBaranDirectChatInbox/);
-  assert.match(chat, /window\\.openBaranDirectChatInbox=\\(\\)=>openPage\\(true\\)/);
+  assert.ok(center.includes('bcc-direct-chat-launch') && center.includes('window.openBaranDirectChatInbox'));
+  assert.ok(chat.includes('window.openBaranDirectChatInbox=()=>openPage(true)'));
 });
 
 test("notification bell opens the full accessible center, not the compact dropdown", () => {
