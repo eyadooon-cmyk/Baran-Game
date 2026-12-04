@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const chat = readFileSync(new URL("../direct-chat.js", import.meta.url), "utf8");
+const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+const guest = readFileSync(new URL("../baran-guest-support-admin.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+test("customer direct-chat notifications open the exact conversation ID", () => {
+  assert.match(chat, /async function launchCustomerNotification\(id\)[\s\S]*?api\("GET",\{conversation_id:String\(id\)\}\)/);
+  assert.match(chat, /openBaranDirectChatNotification=async function\(item,audience\)[\s\S]*?launchCustomerNotification\(String\(item\.entity_id\)\)/);
+  assert.match(chat, /openPage\(false,\{deferLoad:true\}\)/);
+});
+
+test("admin customer-registration alerts open the matching customer record", () => {
+  assert.match(community, /isAdmin&&entityType==="customer"&&entityId[\s\S]*?showAdminPanel\("users"\)[\s\S]*?data-customer-id=/);
+});
+
+test("guest-support alerts open the matching guest ticket thread", () => {
+  assert.match(community, /entityType==="baran_guest_support_tickets"&&entityId[\s\S]*?openBaranGuestSupportNotification/);
+  assert.match(guest, /card\.dataset\.ticketId=String\(t\.id\)/);
+  assert.match(guest, /openBaranGuestSupportNotification=async function\(id\)[\s\S]*?openGuestAdminThread\(ticket\)/);
+});
+
+test("notification bell opens the full accessible center, not the compact dropdown", () => {
+  const open = html.slice(html.indexOf("function openCustomerNotifications(){"), html.indexOf("function closeCustomerNotifications(", html.indexOf("function openCustomerNotifications(){")));
+  assert.match(open, /modal\.setAttribute\("aria-modal","true"\)/);
+  assert.match(open, /document\.body\.classList\.add\("baran-notifications-open"\)/);
+  assert.doesNotMatch(open, /notification-dropdown-open/);
+  assert.doesNotMatch(open, /child\.hidden=!keep/);
+});
