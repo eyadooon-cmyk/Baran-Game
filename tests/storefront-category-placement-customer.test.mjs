@@ -64,6 +64,13 @@ test("game cards collapse PUBG and Free Fire aliases while keeping package navig
  assert.match(store,/function renderCatalog\(host,category,scopedData\)/);
 });
 
+test("live game package counts deduplicate the same supplier SKU returned in preview and approved lists",()=>{
+ assert.match(ui,/const countedSupplierProducts=new Set\(\)/);
+ assert.match(ui,/const sku=String\(product\.supplier_sku\|\|product\.product_id\|\|product\.product_code\|\|""\)\.trim\(\)/);
+ assert.match(ui,/if\(sku&&countedSupplierProducts\.has\(sku\)\)return/);
+ assert.match(ui,/if\(sku\)countedSupplierProducts\.add\(sku\)/);
+});
+
 test("live supplier artwork is used for new game cards while fixed PUBG and Free Fire artwork stays pinned",()=>{
  assert.match(ui,/const productImage=String\(product\.image\|\|""\)/);
  assert.match(ui,/image_url:item\.image_url\|\|""/);
