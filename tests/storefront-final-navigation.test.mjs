@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../storefront-final-polish.css", import.meta.url), "utf8");
+const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
+const back = await readFile(new URL("../android-back-navigation.js", import.meta.url), "utf8");
+
+test("final storefront stylesheet is loaded after the existing design layers", () => {
+  assert.match(html, /storefront-final-polish\.css\?v=20261204-final-1/);
+  assert.ok(html.indexOf("storefront-final-polish.css") < html.indexOf("</head>"));
+});
+
+test("notification messages own the remaining viewport instead of summary cards", () => {
+  assert.match(css, /notification-summary\{\s*display:none!important/);
+  assert.match(css, /notification-list,[\s\S]*?flex:1 1 0!important;min-height:0!important/);
+  assert.match(css, /notification-filters\{[\s\S]*?max-height:48px!important/);
+  assert.match(css, /max-height:none!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
+});
+
+test("notification target closes the overlay before any awaited routing", () => {
+  const start = community.indexOf("async function openBaranNotificationTarget");
+  const end = community.indexOf("\n}", start);
+  assert.ok(start >= 0 && end > start);
+  const target = community.slice(start, end);
+  const close = target.indexOf("closeCustomerNotifications(false)");
+  const firstAwait = target.indexOf("await ");
+  assert.ok(close >= 0 && firstAwait > close);
+});
+
+test("in-app section history ignores duplicate current-section navigation", () => {
+  assert.match(back, /if\(!options\?\.fromHistory && id !== before/);
+  assert.match(back, /originalShowSection\.call\(window, state\.section, null, \{ fromHistory: true \}\)/);
+  assert.match(back, /if\(!signedIn\)[\s\S]*?originalGoBackSection\.call\(window\)/);
+});
+
+test("notification routing remains entity-first and dedicated direct chat stays isolated", () => {
+  assert.match(community, /if\(entityType===\"direct_chat\"\)[\s\S]*?openBaranDirectChatNotification/);
+  assert.match(community, /const notificationText=/);
+  assert.match(community, /entityType===\"baran_guest_support_tickets\"/);
+});
