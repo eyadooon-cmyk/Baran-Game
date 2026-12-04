@@ -7718,6 +7718,24 @@ function openCustomerNotifications(){
     document.head.appendChild(style);
   }
   modal.classList.add("notification-dropdown-open");
+  // Keep only the compact header and notification list in the bell dropdown.
+  // This is applied to the live DOM as well as CSS, so legacy panel controls
+  // cannot remain visible under older/high-specificity styles.
+  const notificationPanel=modal.querySelector(".notification-panel");
+  if(notificationPanel){
+    for(const child of [...notificationPanel.children]){
+      const keep=child.classList.contains("notification-panel-head")||child.id==="customerNotificationsList";
+      child.hidden=!keep;
+      child.setAttribute("data-dropdown-visibility",keep?"keep":"hide");
+    }
+    const panelHead=notificationPanel.querySelector(".notification-panel-head");
+    if(panelHead){
+      const kicker=panelHead.querySelector(".notification-panel-kicker");
+      const description=panelHead.querySelector(".notification-panel-title p");
+      if(kicker)kicker.hidden=true;
+      if(description)description.hidden=true;
+    }
+  }
   modal.classList.remove("hidden");
   modal.inert=false;
   modal.setAttribute("aria-hidden","false");
