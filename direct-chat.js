@@ -105,7 +105,7 @@ function mount(){styles();ensureApp();
 }
 async function launchAdminForCustomer(id){openPage(true);try{const d=await api("GET",{action:"customers"});customers=d.customers||[];renderList();const c=customers.find(x=>x.id===id);if(c)await startConversation(c);else $("bcpStatus").textContent="تعذر العثور على حساب العميل.";}catch(e){$("bcpStatus").textContent=e.message;}}
 window.openBaranDirectChatNotification=async function(item,audience){if(item?.entity_type!=="direct_chat"||!item.entity_id)return false;if(audience==="admin")return await launchAdmin(String(item.entity_id));return await launchCustomerNotification(String(item.entity_id));};
-window.openBaranDirectChatAdmin=launchAdminForCustomer;window.openBaranDirectChatCustomer=()=>openPage(false);
+window.openBaranDirectChatAdmin=launchAdminForCustomer;window.openBaranDirectChatCustomer=()=>openPage(false);window.openBaranDirectChatInbox=()=>openPage(true);
 document.addEventListener("DOMContentLoaded",mount);if(document.readyState!=="loading")mount();
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="visible"){refreshOpenChat();startChatPolling();}
