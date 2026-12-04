@@ -55,7 +55,7 @@ jobs:
           const checks = [
             ['customer experience has a separate admin panel', html.includes('data-admin-panel="customer-experience"') && html.includes('baranExperienceSuiteMount')],
             ['customer experience script mounts into its dedicated panel', suite.includes('baranExperienceSuiteMount') && suite.includes('mount.append(panel)')],
-            ['direct chat script is loaded with refreshed cache key', html.includes('./direct-chat.js?v=20261119-whatsapp-page-v3')],
+            ['direct chat script is loaded with refreshed cache key', html.includes('./direct-chat.js?v=20261204-exact-thread-v4')],
             ['direct chat has admin and customer entry points', chat.includes('openBaranDirectChatAdmin') && chat.includes('openBaranDirectChatCustomer')],
             ['customer profile opens a direct chat for the selected user', suite.includes('openBaranDirectChatAdmin(customer.id)')],
             ['both customer lists expose direct chat actions', chat.includes('"baranUserDirectoryList","opsCustomers"')],
