@@ -93,6 +93,21 @@ const styleText=`
 #baranCommunicationCenter .bcc-report h3{margin:0 0 5px;color:#e8d9f4;font-size:15px}
 #baranCommunicationCenter .bcc-report p{margin:4px 0 10px;color:#bbaacb;font-size:12px;line-height:1.6}
 #baranCommunicationCenter .bcc-report button{width:100%;min-height:43px}
+#baranCustomerCommunicationCenter{margin:14px 0;padding:16px;border:1px solid #6f5683;border-radius:18px;background:linear-gradient(155deg,#21172b,#130f19);color:#f4eafa}
+#baranCustomerCommunicationCenter .customer-comm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+#baranCustomerCommunicationCenter .customer-comm-kicker{display:block;color:#c6a3e1;font-size:10px;font-weight:900;letter-spacing:1px}
+#baranCustomerCommunicationCenter .customer-comm-head h3{margin:5px 0;color:#fff;font-size:20px}
+#baranCustomerCommunicationCenter .customer-comm-head p{margin:0;color:#bbaacb;font-size:12px;line-height:1.7}
+#baranCustomerCommunicationCenter .customer-comm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 15px;padding:5px;border:1px solid #493653;border-radius:14px;background:#0d0912}
+#baranCustomerCommunicationCenter .customer-comm-tab{min-width:0;min-height:48px;padding:8px 5px;border:1px solid #4b3a59;border-radius:10px;background:#1a1421;color:#d8c6e7;font-size:12px;font-weight:850;line-height:1.45}
+#baranCustomerCommunicationCenter .customer-comm-tab[aria-selected=true]{background:linear-gradient(135deg,#75469a,#43265d);border-color:#c49be2;color:#fff;box-shadow:0 4px 14px #0005}
+#baranCustomerCommunicationCenter .customer-comm-pane[hidden]{display:none!important}
+#baranCustomerCommunicationCenter .customer-comm-pane{min-width:0}
+#baranCustomerCommunicationCenter .customer-comm-message-card{padding:18px;border:1px solid #74558b;border-radius:15px;background:linear-gradient(145deg,#241a30,#17111f);text-align:right}
+#baranCustomerCommunicationCenter .customer-comm-message-card h4{margin:0 0 7px;color:#f5eafa;font-size:16px}
+#baranCustomerCommunicationCenter .customer-comm-message-card p{margin:0 0 14px;color:#c7b8d2;font-size:13px;line-height:1.8}
+#baranCustomerCommunicationCenter .customer-comm-open-chat{width:100%;min-height:50px;border:1px solid #a77ac7;border-radius:12px;background:linear-gradient(135deg,#80539f,#4b2d62);color:#fff;font-size:14px;font-weight:900}
+@media(max-width:600px){#baranCustomerCommunicationCenter{padding:12px}#baranCustomerCommunicationCenter .customer-comm-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#baranCustomerCommunicationCenter .customer-comm-head h3{font-size:18px}}
 @media(max-width:380px){#baranCommunicationCenter{padding:11px}#baranCommunicationCenter .bcc-head{display:block}#baranCommunicationCenter .bcc-shield{display:inline-block;margin-top:8px}#baranCommunicationCenter .bcc-tab{font-size:11px}}
 `;
 function injectStyle(){
@@ -107,6 +122,57 @@ function createPane(id,label,icon){
  return {pane,tab};
 }
 function move(el,parent){if(el&&parent)parent.appendChild(el);}
+function mountCustomer(){
+ const support=byId("support");
+ if(!support||byId("baranCustomerCommunicationCenter"))return;
+ const heading=support.querySelector(".customer-support-heading");
+ const strip=support.querySelector(".support-step-strip");
+ const notifications=support.querySelector(".support-notifications");
+ const assistant= support.querySelector(".support-chat-block");
+ const ticket=support.querySelector(".support-ticket-block");
+ const history=support.querySelector(".support-history-block");
+ if(!heading||!notifications||!assistant||!ticket||!history)return;
+ injectStyle();
+ const root=document.createElement("section");root.id="baranCustomerCommunicationCenter";
+ const head=document.createElement("header");head.className="customer-comm-head";
+ const intro=document.createElement("div");
+ intro.innerHTML='<span class="customer-comm-kicker">BARAN GAME · CUSTOMER CARE</span><h3>مركز الرسائل والمساعدة</h3><p>كل إشعاراتك ومحادثاتك وتذاكر الدعم بمكان واحد، وكل قسم إله صفحة واضحة.</p>';
+ head.appendChild(intro);root.appendChild(head);
+ const tabs=document.createElement("div");tabs.className="customer-comm-tabs";tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","أقسام مركز الرسائل");
+ const definitions=[
+  ["messages","الرسائل المباشرة","💬"],
+  ["notifications","الإشعارات","🔔"],
+  ["tickets","تذاكر الدعم","🎫"],
+  ["assistant","مساعد باران","🤖"]
+ ];
+ const panes={};
+ definitions.forEach(([id,label,icon])=>{
+  const pane=document.createElement("section");pane.className="customer-comm-pane";pane.id="customer-comm-pane-"+id;pane.hidden=id!=="messages";pane.setAttribute("aria-label",label);
+  const tab=document.createElement("button");tab.type="button";tab.className="customer-comm-tab";tab.dataset.customerCommTab=id;tab.textContent=icon+" "+label;tab.setAttribute("role","tab");tab.setAttribute("aria-controls",pane.id);tab.setAttribute("aria-selected",id==="messages"?"true":"false");
+  tabs.appendChild(tab);root.appendChild(pane);panes[id]={pane,tab};
+ });
+ root.insertBefore(tabs,panes.messages.pane);
+ move(notifications,panes.notifications.pane);
+ const directCard=document.createElement("div");directCard.className="customer-comm-message-card";
+ const directTitle=document.createElement("h4");directTitle.textContent="محادثتك الخاصة مع إدارة BARAN";
+ const directCopy=document.createElement("p");directCopy.textContent="افتح محادثتك المباشرة، وشوف الرسائل السابقة، ورد على فريق الإدارة من نفس المحادثة بدون ما تضيع بين صفحات الدعم.";
+ const directButton=document.createElement("button");directButton.type="button";directButton.className="customer-comm-open-chat";directButton.textContent="فتح محادثتي المباشرة";
+ directButton.addEventListener("click",()=>{
+  if(typeof window.openBaranDirectChatCustomer==="function")window.openBaranDirectChatCustomer();
+  else window.alert("المحادثات المباشرة غير جاهزة حالياً. حدّث الصفحة وحاول مجدداً.");
+ });
+ directCard.append(directTitle,directCopy,directButton);panes.messages.pane.appendChild(directCard);
+ move(ticket,panes.tickets.pane);move(history,panes.tickets.pane);move(assistant,panes.assistant.pane);
+ if(strip)strip.remove();
+ heading.insertAdjacentElement("afterend",root);
+ function activate(id){
+  Object.entries(panes).forEach(([key,item])=>{
+   const active=key===id;item.pane.hidden=!active;item.tab.setAttribute("aria-selected",active?"true":"false");
+  });
+ }
+ Object.values(panes).forEach(item=>item.tab.addEventListener("click",()=>activate(item.tab.dataset.customerCommTab)));
+ root.dataset.ready="1";
+}
 function mount(){
  const adminPanel=document.querySelector('[data-admin-panel="support"]');
  const workspace=adminPanel?.querySelector(".support-workspace");
@@ -183,8 +249,9 @@ function mount(){
  [notificationsPane,messagesPane,assistantPane].forEach(item=>item.tab.addEventListener("click",()=>activate(item.tab.dataset.tab)));
  root.dataset.ready="1";
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
-new MutationObserver(()=>{if(!byId(ROOT_ID))mount();}).observe(document.documentElement,{childList:true,subtree:true});
+function mountAll(){mount();mountCustomer();}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountAll,{once:true});else mountAll();
+new MutationObserver(()=>{if(!byId(ROOT_ID))mount();if(!byId("baranCustomerCommunicationCenter"))mountCustomer();}).observe(document.documentElement,{childList:true,subtree:true});
 window.BaranCommunicationCenter=Object.assign(window.BaranCommunicationCenter||{},{
  mountAdmin:mount,
  openAdminSection(id){const root=byId(ROOT_ID);if(!root)return false;const tab=root.querySelector('[data-tab="'+id+'"]');if(tab){tab.click();root.scrollIntoView({behavior:"smooth",block:"start"});return true;}return false;}
