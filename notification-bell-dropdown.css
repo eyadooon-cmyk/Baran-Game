@@ -184,3 +184,17 @@
     max-height:min(58dvh,430px)!important;
   }
 }
+
+#customerNotificationsModal.notification-dropdown-open .notification-view-all{
+  display:block!important;width:100%!important;min-height:38px!important;
+  margin:8px 0 2px!important;padding:8px 12px!important;
+  border:1px solid rgba(190,145,224,.35)!important;border-radius:11px!important;
+  background:rgba(116,76,151,.22)!important;color:#f0e2fb!important;
+  font-size:11px!important;font-weight:800!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-list-expanded{
+  max-height:min(58dvh,430px)!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-empty-state{
+  min-height:100px!important;padding:18px 12px!important;
+}
