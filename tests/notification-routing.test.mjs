@@ -27,6 +27,6 @@ test("notification bell opens the full accessible center, not the compact dropdo
   const open = html.slice(html.indexOf("function openCustomerNotifications(){"), html.indexOf("function closeCustomerNotifications(", html.indexOf("function openCustomerNotifications(){")));
   assert.match(open, /modal\.setAttribute\("aria-modal","true"\)/);
   assert.match(open, /document\.body\.classList\.add\("baran-notifications-open"\)/);
-  assert.doesNotMatch(open, /classList\\.add\\("notification-dropdown-open"\\)/);
+  assert.equal(open.includes('classList.add("notification-dropdown-open")'), false);
   assert.doesNotMatch(open, /child\.hidden=!keep/);
 });
