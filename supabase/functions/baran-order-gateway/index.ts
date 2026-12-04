@@ -725,7 +725,7 @@ Deno.serve(async (req: Request) => {
         const rawCategory = String(item?.category ?? "").trim();
         const category = rawCategory.replace(/^ال/, "");
         const categoryKey = rawCategory.toLocaleLowerCase("en").trim();
-        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "ديلتا delta force", "روبلكس", "لودو كلوب", "يلا لودو", "جواكر"]);
+        const gameCategories = new Set(["pubg", "pubg mobile", "ببجي", "ببجي موبايل", "ببجي تركية", "ببجي عرض 🔥", "free fire", "freefire", "فري فاير", "فريفاير", "mobile legends", "mobile legends bang bang", "النجاة في السقيع", "انتقام السلاطين", "بلياردو", "billiards", "pool", "ديلتا delta force", "delta force", "روبلكس", "roblox", "لودو كلوب", "يلا لودو", "جواكر", "games", "game"]);
         const appCategories = new Set(["تطبيقات", "ddlive", "imo", "iptv", "livu", "look", "meyo", "mixu", "sugo tr", "tumile", "watch", "yalla live", "netflix", "شاهد vip", "نجوم تيلجرام", "tango", "top top", "toptop"]);
         const productName = String(item?.name ?? "");
         const namedGame = /pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر/i.test(rawCategory + " " + productName);
@@ -837,20 +837,56 @@ Deno.serve(async (req: Request) => {
           continue;
         }
 
+        const isGameCatalogItem = !isWalletCategory && !isTelecomCategory && !isAppCategory &&
+          (gameCategories.has(categoryKey) || category.startsWith("ألعاب") || category.startsWith("جواكر") ||
+            /^games?$/i.test(categoryKey) || namedGame);
+        if (!isGameCatalogItem || !/^\d{1,10}$/.test(id)) continue;
+
         const pricing = marginBySku.get(id);
         const selectedLocalVariable = !!pricing && !!pricing.productCode &&
           pricing.productActive === true && pricing.catalogVisible === true &&
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
           pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
           Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
-        // Only locally selected variable game products enter the game storefront.
-        if (!selectedLocalVariable || productType !== "quantity") continue;
         const cost = Number(item?.price);
-        if (item?.available !== true) {
-          excludedUnavailable++;
+        const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
+          ? item.qty_values : {};
+        const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
+        const previewMax = productType === "quantity" ? Number(previewLimits.max) : 1;
+        const previewHasLimits = productType === "package" ||
+          (Number.isSafeInteger(previewMin) && Number.isSafeInteger(previewMax) && previewMin >= 1 && previewMax >= previewMin);
+        const previewParams = Array.isArray(item?.params)
+          ? item.params.filter((v: unknown) => typeof v === "string" && v.trim().length > 0).slice(0, 8)
+          : [];
+        const previewTarget = previewParams.length ? publicText(previewParams[0], 80) : "Player ID";
+        const previewProduct = {
+          product_id: id,
+          name: publicText(item?.name || "منتج ألعاب", 120),
+          category: category === "جواكر" ? "ألعاب" : publicText(rawCategory, 80),
+          source_category: publicText(rawCategory, 80),
+          product_type: productType,
+          min_quantity: previewHasLimits ? previewMin : null,
+          max_quantity: previewHasLimits ? previewMax : null,
+          image: typeof item?.image === "string" && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null,
+          description: publicText(item?.description || "", 1200),
+          requires_target: previewParams.length > 0,
+          target_label: previewTarget,
+          price_review_required: true,
+          review_reason: item?.available === true ? "بانتظار تفعيل المنتج واعتماده من الإدارة" : "المنتج غير متاح لدى المورد حالياً",
+          available: item?.available === true,
+          preview_only: true,
+          source: "homscard_live_api",
+        };
+        if (productType === "package") {
+          result.push(previewProduct);
           continue;
         }
-        if (!/^\d{1,10}$/.test(id)) continue;
+        if (productType !== "quantity") continue;
+        if (!selectedLocalVariable || item?.available !== true) {
+          if (item?.available !== true) excludedUnavailable++;
+          result.push(previewProduct);
+          continue;
+        }
 
         const audit = latestAudit.get(id);
         const page = audit?.page_data ?? {};
@@ -899,12 +935,13 @@ Deno.serve(async (req: Request) => {
           target_label: publicText(targetField?.label ?? "بيانات الحساب (إن لزمت)", 80),
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
-          ...(hasSupplierCost && hasQuantityLimits ? (() => {
+          ...(selectedLocalProduct && hasSupplierCost && hasQuantityLimits ? (() => {
             const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
             const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
+          preview_only: !selectedLocalProduct,
           ...(selectedLocalProduct ? {
             product_code: pricing.productCode,
             selected_homscard_product: true,
@@ -1061,7 +1098,7 @@ Deno.serve(async (req: Request) => {
       const gameIdentityMatches = (item: any) => {
         const identity = String(item.source_category || "") + " " + String(item.name || "");
         return catalogSection === "all"
-          ? /(pubg|ببجي|free\s*fire|freefire|فري\s*فاير|jawaker|جواكر)/i.test(identity)
+          ? true
           : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(identity)
           : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)
           : catalogSection === "jawaker" ? /(jawaker|جواكر)/i.test(identity) : false;
