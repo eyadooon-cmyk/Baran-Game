@@ -145,3 +145,8 @@
   #customerNotificationsModal *,
   #appShell :is(button,a,[role="button"]){scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Do not leave the floating assistant above the drawer's backdrop. */
+#sideDrawer.open ~ #aiAssistantFab{
+  visibility:hidden!important;pointer-events:none!important;
+}
