@@ -49,5 +49,5 @@ test("storefront exposes a separate full-games catalog entry and removes duplica
 test("the full-games catalog UI keeps preview products non-purchasable", () => {
   assert.match(catalogUi, /preview_only===true/);
   assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
-  assert.match(catalogUi, /if\(fixedGame\|\|selectedProduct\)openCheckout\(activeProduct\)/);
+  assert.match(catalogUi, /if\(isApprovedFixedGame\(activeProduct\)\|\|isSelectedHomsCardProduct\(activeProduct\)\)openCheckout\(activeProduct\)/);
 });
