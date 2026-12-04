@@ -41,51 +41,6 @@ function stopBaranNotificationPolling(){
   baranNotificationPoll=null;
 }
 
-function openCustomerNotifications(){
-  const modal=document.getElementById("customerNotificationsModal");
-  if(!modal)return;
-  if(!modal.classList.contains("hidden")){
-    modal.classList.add("hidden");
-    modal.setAttribute("aria-hidden","true");
-    return;
-  }
-  // Keep the dropdown outside clipped storefront containers.
-  if(modal.parentElement!==document.body)document.body.appendChild(modal);
-  if(!document.getElementById("baran-notification-dropdown-style")){
-    const link=document.createElement("link");
-    link.id="baran-notification-dropdown-style";
-    link.rel="stylesheet";
-    link.href="./notification-bell-dropdown.css?v=20261204-preview-1";
-    document.head.appendChild(link);
-  }
-  modal.classList.add("notification-dropdown-open");
-  modal.classList.remove("hidden");
-  modal.setAttribute("aria-hidden","false");
-  modal.setAttribute("aria-modal","false");
-  const title=modal.querySelector("#customerNotificationsTitle");
-  if(title)title.textContent="الإشعارات";
-  if(!modal.dataset.dropdownHandlers){
-    modal.dataset.dropdownHandlers="1";
-    modal.addEventListener("click",event=>{
-      if(event.target===modal){
-        modal.classList.add("hidden");
-        modal.setAttribute("aria-hidden","true");
-      }else if(event.target.closest('[aria-label="إغلاق الإشعارات"]')){
-        modal.setAttribute("aria-hidden","true");
-      }
-    });
-    document.addEventListener("keydown",event=>{
-      if(event.key==="Escape"&&!modal.classList.contains("hidden")){
-        modal.classList.add("hidden");
-        modal.setAttribute("aria-hidden","true");
-      }
-    });
-  }
-  document.body.classList.remove("baran-notifications-open");
-  if(typeof loadCustomerNotifications==="function")loadCustomerNotifications();
-  else loadMyNotifications();
-}
-
 async function loadMyNotifications(){
   if(baranNotificationsLoading)return;
   const box=document.getElementById("myNotifications");
