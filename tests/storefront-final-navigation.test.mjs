@@ -27,6 +27,7 @@ test("notification bell has one canonical opener and no legacy dropdown override
   assert.doesNotMatch(community, /notification-bell-dropdown\.css/);
   for (const legacy of ["startBaranNotificationPolling", "stopBaranNotificationPolling", "renderAdminFeedback", "saveAdminFeedback"]) {
     assert.equal(community.includes("function " + legacy + "("), false, legacy + " must have one owner");
+    assert.equal(html.includes("function " + legacy + "("), true, legacy + " must retain its canonical implementation");
   }
 });
 
