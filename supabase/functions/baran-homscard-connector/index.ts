@@ -486,7 +486,12 @@ Deno.serve(async (req: Request) => {
           const marketRate = Number(pricingSettings?.market_exchange_rate);
           const fxBuffer = Number(pricingSettings?.fx_buffer_percent);
           const defaultMarkup = Number(pricingSettings?.product_markup_percent);
-          const markupPercent = category === "telecom" ? 1 : defaultMarkup;
+          const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
+          const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\\s*fire|freefire|فري\\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
+          const linkedMarkup = Number(linkedProduct?.markup_percent);
+          const markupPercent = category === "telecom" ? 1
+            : category === "game" && !isProtectedLegacyGame ? 10
+            : Number.isFinite(linkedMarkup) && linkedMarkup >= 0 ? linkedMarkup : defaultMarkup;
           if (pricingError || !pricingSettings || ![marketRate, fxBuffer, markupPercent].every(Number.isFinite)
               || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
             return json({ success: false, error: "تعذر تحميل إعدادات التسعير؛ لم نفعّل المنتج." }, 503, origin);
@@ -569,7 +574,10 @@ Deno.serve(async (req: Request) => {
       const marketRate = Number(pricingSettings.market_exchange_rate);
       const fxBuffer = Number(pricingSettings.fx_buffer_percent);
       const defaultMarkup = Number(pricingSettings.product_markup_percent);
-      const markupPercent = category === "telecom" ? 1 : defaultMarkup;
+      const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
+      const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\\s*fire|freefire|فري\\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
+      const markupPercent = category === "telecom" ? 1
+        : category === "game" && !isProtectedLegacyGame ? 10 : defaultMarkup;
       if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
         return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
       const priceDigits = category === "telecom" || String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
