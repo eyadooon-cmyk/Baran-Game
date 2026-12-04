@@ -7,6 +7,7 @@ const community = readFileSync(new URL("../community.js", import.meta.url), "utf
 const guest = readFileSync(new URL("../baran-guest-support-admin.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const center = readFileSync(new URL("../communication-center.js", import.meta.url), "utf8");
+const assistant = readFileSync(new URL("../baran-assistant.js", import.meta.url), "utf8");
 
 test("customer direct-chat notifications open the exact conversation ID", () => {
   assert.match(chat, /async function launchCustomerNotification\(id\)[\s\S]*?api\("GET",\{conversation_id:String\(id\)\}\)/);
@@ -30,6 +31,12 @@ test("customer support is organized into a dedicated messaging workspace", () =>
   assert.ok(center.includes('pane.id="customer-comm-pane-"+id'));
   assert.ok(center.includes("openBaranDirectChatCustomer"));
   assert.ok(chat.includes("window.openBaranDirectChatCustomer=()=>openPage(false)"));
+});
+
+test("floating customer support robot opens the assistant tab directly", () => {
+  assert.match(assistant, /showSection\("support", null\)[\s\S]*?BaranCustomerCommunicationCenter\?\.openTab\)[\s\S]*?BaranCustomerCommunicationCenter\.openTab\("assistant"\)/);
+  assert.match(center, /window\.BaranCustomerCommunicationCenter=\{[\s\S]*?openTab\(id\)[\s\S]*?activate\(id\)/);
+  assert.match(center, /activeTab\(\)[\s\S]*?aria-selected/);
 });
 
 test("admin messages workspace exposes the direct-chat inbox", () => {

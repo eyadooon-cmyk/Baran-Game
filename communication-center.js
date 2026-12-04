@@ -171,6 +171,16 @@ function mountCustomer(){
   });
  }
  Object.values(panes).forEach(item=>item.tab.addEventListener("click",()=>activate(item.tab.dataset.customerCommTab)));
+ window.BaranCustomerCommunicationCenter={
+  openTab(id){
+   if(!Object.prototype.hasOwnProperty.call(panes,id))return false;
+   activate(id);
+   return true;
+  },
+  activeTab(){
+   return Object.keys(panes).find(id=>panes[id].tab.getAttribute("aria-selected")==="true")||null;
+  }
+ };
  root.dataset.ready="1";
 }
 function mount(){
