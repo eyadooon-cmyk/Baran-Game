@@ -2106,6 +2106,14 @@ body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none
 <link rel="stylesheet" href="./baran-club.css?v=20261121-club-v1">
 <style id="baran-automatic-games-navigation">
 .baran-auto-category-grid,.baran-auto-games-grid{margin-top:14px;gap:13px}
+.baran-auto-games-group{margin-top:18px}
+.baran-auto-games-group-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:0 2px}
+.baran-auto-games-group-heading span{color:#f2e5ff;font-size:16px;font-weight:950}
+.baran-auto-games-group-heading small{color:#c9b5d8;font-size:11px;font-weight:750}
+.baran-auto-games-secondary{margin-top:24px;padding-top:16px;border-top:1px solid #76558f66}
+.baran-auto-games-group .baran-auto-games-grid{margin-top:0}
+.baran-auto-games-group .baran-auto-games-grid .item{min-width:0}
+
 .baran-auto-category-art,.baran-auto-game-art{display:grid;place-items:center;width:100%;min-height:118px;border-radius:13px;background:radial-gradient(circle at 50% 35%,#694b82,#251a32 72%,#120d18);color:#f0ddff;font-size:48px}
 .baran-auto-services-art,.baran-auto-apps-art{background:radial-gradient(circle at 50% 35%,#5a4774,#241a31 72%,#120d18)}
 .baran-auto-chat-art{background:radial-gradient(circle at 50% 35%,#426b86,#1b2b3a 72%,#10141c)}
@@ -2633,20 +2641,27 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <button class="secondary games-back-button baran-back-button" type="button" onclick="showSection('games',null)">← العودة إلى أقسام الشحن الآلي</button>
       <div class="hero baran-auto-hero"><span class="baran-auto-eyebrow">DISCOVER YOUR GAME</span><h2>اختر لعبتك وابدأ المغامرة</h2><p>متاجر مستقلة وتجربة أوضح لكل لعبة.</p><span class="baran-auto-hero-orbit" aria-hidden="true"></span></div>
       <label class="baran-auto-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="ابحث عن لعبة..." autocomplete="off" oninput="filterAutomaticCatalog(this, '#automaticGames .baran-auto-games-grid .item')"><kbd>بحث</kbd></label>
-      <div class="grid baran-auto-games-grid">
-        <button class="item" type="button" onclick="showSection('pubgStore',null)">
-          <img src="https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg" alt="PUBG MOBILE" loading="lazy">
-          <span class="item-content"><strong>PUBG MOBILE</strong><span>شدات UC وباقات اللعبة</span><span class="small">فتح متجر PUBG ←</span></span>
-        </button>
+      <div class="baran-auto-games-group">
+        <div class="baran-auto-games-group-heading"><span>الألعاب الرئيسية</span><small>الأكثر طلباً</small></div>
+        <div class="grid baran-auto-games-grid">
         <button class="item" type="button" onclick="showSection('freeFireStore',null)">
           <img src="https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg" alt="FREE FIRE" loading="lazy">
           <span class="item-content"><strong>FREE FIRE</strong><span>جواهر وعضويات Free Fire</span><span class="small">فتح متجر Free Fire ←</span></span>
         </button>
+        <button class="item" type="button" onclick="showSection('pubgStore',null)">
+          <img src="https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg" alt="PUBG MOBILE" loading="lazy">
+          <span class="item-content"><strong>PUBG MOBILE</strong><span>شدات UC وباقات اللعبة</span><span class="small">فتح متجر PUBG ←</span></span>
+        </button>
+        </div>
+      </div>
+      <div class="baran-auto-games-group baran-auto-games-secondary">
+        <div class="baran-auto-games-group-heading"><span>ألعاب أخرى</span><small>اكتشف المزيد</small></div>
+        <div class="grid baran-auto-games-grid">
         <button class="item" type="button" onclick="showSection('jawakerStore',null)">
           <span class="baran-auto-game-art baran-jawaker-art"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23e6bd67'/%3E%3Cstop offset='1' stop-color='%23241727'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='80' cy='80' r='76' fill='url(%23g)' stroke='%23f4d99a' stroke-width='3'/%3E%3Cpath d='M43 111V55l19 17 18-33 18 33 19-17v56z' fill='%23f7e7bd' stroke='%238e6129' stroke-width='4' stroke-linejoin='round'/%3E%3Ctext x='80' y='137' text-anchor='middle' font-family='Arial' font-size='14' font-weight='900' fill='%23fff1ce'%3EJAWAKER%3C/text%3E%3C/svg%3E" alt="شعار جواكر" loading="lazy" style="display:block;width:100%;height:100%;max-height:112px;object-fit:contain"></span>
           <span class="item-content"><strong>جواكر · JAWAKER</strong><span>توكنز السيرفرات ومسرّعات جواكر</span><span class="small">فتح متجر جواكر ←</span></span>
         </button>
-        
+        </div>
       </div>
     </section>
 
