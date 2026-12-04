@@ -173,7 +173,7 @@ test("existing single preferred USD mapping with zero sale price is repaired and
   const end = connector.indexOf('if (!apiToken)', start);
   const link = connector.slice(start, end);
   assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
-  assert.match(link, /&& linkedProduct && linkedProduct\.category === category/);
+  assert.match(link, /&& linkedCategoryMatches/);
   assert.match(link, /product_markup_percent/);
   assert.match(link, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp/);
