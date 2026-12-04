@@ -882,6 +882,7 @@ Deno.serve(async (req: Request) => {
           continue;
         }
         if (productType !== "quantity") continue;
+        // Only locally selected variable game products enter the game storefront as checkout candidates; all others remain preview-only.
         if (!selectedLocalVariable || item?.available !== true) {
           if (item?.available !== true) excludedUnavailable++;
           result.push(previewProduct);
