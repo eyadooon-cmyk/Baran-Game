@@ -17,9 +17,14 @@ test("direct-chat notifications are routed before generic support keyword matchi
   assert.match(target, /sb\.rpc\("baran_mark_notification_read",\{p_notification_id:item\.id\}\)/);
 });
 
-test("direct-chat notification handler opens the exact admin conversation or customer thread", () => {
-  assert.match(chat, /window\.openBaranDirectChatNotification=async function\(item,audience\)/);
-  assert.match(chat, /await launchAdmin\(String\(item\.entity_id\)\)/);
-  assert.match(chat, /openPage\(false\)/);
-  assert.doesNotMatch(chat, /const old=window\.openBaranNotificationTarget/);
+test("admin direct-chat notification opens the exact conversation without navigating to the admin dashboard", () => {
+  assert.match(chat, /window\\.openBaranDirectChatNotification=async function\\(item,audience\\)/);
+  assert.match(chat, /await launchAdmin\\(String\\(item\\.entity_id\\)\\)/);
+  assert.match(chat, /api\\("GET",\\{conversation_id:String\\(id\\)\\}\\)/);
+  assert.match(chat, /currentConversation=conv\\.id/);
+  assert.match(chat, /drawMessages\\(detail\\.messages\\|\\|\\[\\]\\)/);
+  assert.doesNotMatch(chat, /showAdminPanel\\("user-directory"\\)/);
+  assert.doesNotMatch(chat, /showSection\\("admin"/);
+  assert.doesNotMatch(chat, /startConversation\\(c\\)/);
+  assert.match(chat, /openPage\\(false\\)/);
 });
