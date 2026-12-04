@@ -6,6 +6,7 @@ const chat = readFileSync(new URL("../direct-chat.js", import.meta.url), "utf8")
 const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
 const guest = readFileSync(new URL("../baran-guest-support-admin.js", import.meta.url), "utf8");
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const center = readFileSync(new URL("../communication-center.js", import.meta.url), "utf8");
 
 test("customer direct-chat notifications open the exact conversation ID", () => {
   assert.match(chat, /async function launchCustomerNotification\(id\)[\s\S]*?api\("GET",\{conversation_id:String\(id\)\}\)/);
@@ -21,6 +22,11 @@ test("guest-support alerts open the matching guest ticket thread", () => {
   assert.match(community, /entityType==="baran_guest_support_tickets"&&entityId[\s\S]*?openBaranGuestSupportNotification/);
   assert.match(guest, /card\.dataset\.ticketId=String\(t\.id\)/);
   assert.match(guest, /openBaranGuestSupportNotification=async function\(id\)[\s\S]*?openGuestAdminThread\(ticket\)/);
+});
+
+test("admin messages workspace exposes the direct-chat inbox", () => {
+  assert.match(center, /bcc-direct-chat-launch[\\s\\S]*?openBaranDirectChatInbox/);
+  assert.match(chat, /window\\.openBaranDirectChatInbox=\\(\\)=>openPage\\(true\\)/);
 });
 
 test("notification bell opens the full accessible center, not the compact dropdown", () => {
