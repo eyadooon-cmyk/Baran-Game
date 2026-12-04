@@ -48,9 +48,12 @@
       ensureAppRoot(before);
     }
     const result = originalShowSection.call(this, id, button, options);
-    if (!options?.fromHistory && id !== before &&
+    const after = currentSection();
+    // Only create browser history after the requested section actually became active.
+    // Invalid IDs and permission-denied destinations must not create phantom Back entries.
+    if (!options?.fromHistory && after === id && after !== before &&
         (window.currentUser || typeof currentUser !== "undefined" && currentUser)) {
-      pushAppState(id, null);
+      pushAppState(after, null);
     }
     return result;
   };
@@ -59,7 +62,8 @@
     window.showAdminPanel = function (id, ...args) {
       const previous = currentAdminPanel();
       const result = originalShowAdminPanel.call(this, id, ...args);
-      if (!handlingPopstate && previous !== id &&
+      const active = currentAdminPanel();
+      if (!handlingPopstate && active === id && previous !== active &&
           (window.currentUser || typeof currentUser !== "undefined" && currentUser)) {
         adminPanelHistory.push(previous);
         if (adminPanelHistory.length > 30) adminPanelHistory.shift();
