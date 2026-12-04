@@ -4856,7 +4856,7 @@ function showTelecomProvider(provider){
   document.getElementById("baranMtnPackages")?.classList.toggle("hidden",provider!=="mtn");
 }
 function showSection(id,button,options){
-  const publicSections=new Set(["home","games","automaticGames","manualGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","baroManual","services","chatgptStore","vpnStore","giftCardsStore","appsStore","telecomStore","subscriptionStore","favorites"]);
+  const publicSections=new Set(["home","games","automaticGames","manualGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","baroManual","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
   const requestedSection=document.getElementById(id);
   if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
   if(id==="admin"&&!baranAdminPanelAuthorized){alert("لوحة الإدارة غير متاحة لهذا الحساب.");return;}
