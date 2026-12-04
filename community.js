@@ -187,6 +187,28 @@ async function openBaranNotificationTarget(item,audience){
   const entityType=String(item.entity_type||"").trim().toLowerCase();
   const kind=String(item.kind||"").trim().toLowerCase();
   const entityId=item.entity_id||null;
+  // Direct messages use baran_direct_conversations, not customer_feedback tickets.
+  // Route them through the dedicated chat page before support-keyword matching.
+  if(entityType==="direct_chat"){
+    if(!item.read_at){
+      try{
+        if(isAdmin)await callAdminApi("POST",{action:"notification_read",notification_id:item.id});
+        else{
+          const {error}=await sb.rpc("baran_mark_notification_read",{p_notification_id:item.id});
+          if(error)throw error;
+        }
+        item.read_at=new Date().toISOString();
+      }catch(error){console.warn("تعذر تعليم إشعار المحادثة كمقروء:",error);}
+    }
+    const openDirectChat=window.openBaranDirectChatNotification;
+    if(typeof openDirectChat==="function"){
+      const opened=await openDirectChat(item,audience);
+      if(opened)return;
+    }
+    console.error("Direct-chat notification handler is unavailable.");
+    alert("تعذر فتح المحادثة المباشرة حالياً. حدّث الصفحة وحاول مرة أخرى.");
+    return;
+  }
   // Notification producers may use different entity/kind labels; inspect the visible
   // title and body too, so support alerts never fall through to the generic admin hub.
   const notificationText=[entityType,kind,item.title,item.body].filter(Boolean).join(" ").toLowerCase();

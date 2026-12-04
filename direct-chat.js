@@ -103,7 +103,7 @@ function mount(){styles();ensureApp();
  const support=$("support");if(support&&!$("bdcLaunchCustomer")){const b=el("button","bcp-support-launch","💬 افتح محادثتك المباشرة مع إدارة باران");b.id="bdcLaunchCustomer";b.type="button";b.onclick=()=>openPage(false);const anchor=support.querySelector(".support-notifications");(anchor||support.firstElementChild)?.insertAdjacentElement("afterend",b);}
 }
 async function launchAdminForCustomer(id){openPage(true);try{const d=await api("GET",{action:"customers"});customers=d.customers||[];renderList();const c=customers.find(x=>x.id===id);if(c)await startConversation(c);else $("bcpStatus").textContent="تعذر العثور على حساب العميل.";}catch(e){$("bcpStatus").textContent=e.message;}}
-const old=window.openBaranNotificationTarget;window.openBaranNotificationTarget=function(item,audience){if(notification(item,audience))return;if(typeof old==="function")return old.apply(this,arguments);if(typeof showSection==="function")showSection(audience==="admin"?"admin":"support",null);};
+window.openBaranDirectChatNotification=async function(item,audience){if(item?.entity_type!=="direct_chat"||!item.entity_id)return false;if(audience==="admin"){if(typeof showSection==="function")showSection("admin",null);if(typeof showAdminPanel==="function")await showAdminPanel("user-directory");await launchAdmin(String(item.entity_id));}else{if(typeof showSection==="function")showSection("support",null);openPage(false);}return true;};
 window.openBaranDirectChatAdmin=launchAdminForCustomer;window.openBaranDirectChatCustomer=()=>openPage(false);
 document.addEventListener("DOMContentLoaded",mount);if(document.readyState!=="loading")mount();
 document.addEventListener("visibilitychange",()=>{
