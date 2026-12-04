@@ -559,7 +559,7 @@ Deno.serve(async (req: Request) => {
           excludedUnavailable++;
           continue;
         }
-        if (!/^\d{1,10}$/.test(id) || !name) {
+        if (!/^\\d{1,10}$/.test(id) || !name) {
           excludedUnmatched++;
           continue;
         }
@@ -755,7 +755,7 @@ Deno.serve(async (req: Request) => {
         const excludedGameIdentity = /بيع\s*حسابات|accounts?|gift\s*cards?|بطاقات\s*هدايا|أكواد|اكواد|\bcodes?\b|voucher|\bpin\b|serial|domains?|دومينات|manual|manuel|يدوي|تشريج\s*مباشر/i.test(rawCategory + " " + productName);
         const namedGameCategory = [
           { name: "PUBG Mobile", pattern: /pubg|ببجي|ببجى/i },
-          { name: "Free Fire", pattern: /free\s*fire|freefire|فري\s*فاير|فريفاير/i },
+          { name: "Free Fire", pattern: /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i },
           { name: "Jawaker", pattern: /jawaker|جواكر/i },
           { name: "Clash of Clans", pattern: /clash\s*of\s*clans/i },
           { name: "Clash Royale", pattern: /clash\s*royale/i },
