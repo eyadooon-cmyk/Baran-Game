@@ -86,7 +86,7 @@
     group.sort((a,b)=>gamePriority(a)-gamePriority(b))[0]
    );
    games.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar"));
-   if(Number(parent.direct_product_count||0)>0&&!children.length){
+   if(Number(parent.direct_product_count||0)>0&&!games.length){
     const direct=node("button","baran-dynamic-game-card","");direct.type="button";
     const art=node("span","baran-dynamic-game-art");art.append(node("span","baran-dynamic-game-mark","✦"));
     direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
