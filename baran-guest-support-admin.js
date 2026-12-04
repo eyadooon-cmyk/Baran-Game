@@ -140,6 +140,8 @@ function init(){
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 window.loadBaranGuestSupportAdmin=load;
 window.openBaranGuestSupportNotification=async function(id){
+ for(let attempt=0;busy&&attempt<50;attempt++)await new Promise(resolve=>setTimeout(resolve,100));
+ if(busy)return false;
  await load();
  const ticket=lastTickets.find(item=>String(item.id)===String(id));
  if(!ticket)return false;
