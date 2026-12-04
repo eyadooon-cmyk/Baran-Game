@@ -64,7 +64,7 @@
    const gameKey=value=>{
     const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase();
     if(/pubg|ببجي|ببجى/i.test(name))return "pubg";
-    if(/free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(name))return "freefire";
+    if(/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(name))return "freefire";
     if(/jawaker|جواكر/i.test(name))return "jawaker";
     return "name:"+name;
    };
@@ -72,7 +72,7 @@
     const name=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase();
     const key=gameKey(name);
     if(key==="pubg")return name==="pubg mobile"?0:/ببجي موبايل|ببجى موبايل/.test(name)?1:10;
-    if(key==="freefire")return name==="free fire"?0:/^فري\\s*فاير$/.test(name)?1:10;
+    if(key==="freefire")return name==="free fire"?0:/^فري\s*فاير$/.test(name)?1:10;
     if(key==="jawaker")return name==="جواكر"?0:name==="jawaker"?1:10;
     return item._liveGame?20:0;
    };
