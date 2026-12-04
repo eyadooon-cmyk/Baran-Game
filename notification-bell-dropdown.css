@@ -1,0 +1,138 @@
+/* BARAN GAME — compact bell dropdown preview */
+#customerNotificationsModal.notification-modal.notification-dropdown-open{
+  position:fixed!important;inset:0!important;z-index:1200!important;
+  display:flex!important;align-items:flex-start!important;justify-content:flex-start!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-width:none!important;margin:0!important;padding:0!important;
+  overflow:visible!important;background:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  pointer-events:auto!important;
+}
+#customerNotificationsModal.notification-modal.notification-dropdown-open .notification-panel{
+  position:absolute!important;top:68px!important;right:12px!important;left:auto!important;
+  display:flex!important;flex-direction:column!important;
+  width:min(430px,calc(100vw - 24px))!important;
+  max-width:430px!important;height:auto!important;min-height:0!important;
+  max-height:min(72dvh,620px)!important;margin:0!important;padding:0!important;
+  overflow:hidden!important;border:1px solid rgba(190,145,224,.42)!important;
+  border-radius:20px!important;
+  background:linear-gradient(155deg,#241831 0%,#171020 62%,#120d19 100%)!important;
+  box-shadow:0 20px 55px rgba(0,0,0,.62),0 0 28px rgba(165,107,214,.14)!important;
+  transform-origin:top right;animation:baranBellDropIn .18s ease-out both;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel:before{
+  content:"";position:absolute;top:-7px;right:17px;width:13px;height:13px;
+  transform:rotate(45deg);background:#241831;
+  border-top:1px solid rgba(190,145,224,.42);border-left:1px solid rgba(190,145,224,.42);
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;padding:15px 16px 12px!important;
+  border-bottom:1px solid rgba(190,145,224,.18)!important;
+  background:linear-gradient(110deg,rgba(100,65,128,.34),rgba(25,18,34,.5))!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-title{
+  display:grid!important;gap:3px!important;min-width:0!important;
+}
+#customerNotificationsModal.notification-dropdown-open #customerNotificationsTitle{
+  margin:0!important;color:#f2e7fb!important;font-size:17px!important;
+  font-weight:900!important;line-height:1.5!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-panel-title p,
+#customerNotificationsModal.notification-dropdown-open .notification-panel>p{
+  margin:0!important;color:#bba9ca!important;font-size:10px!important;line-height:1.6!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-close,
+#customerNotificationsModal.notification-dropdown-open .notification-panel-head button{
+  flex:0 0 32px!important;width:32px!important;height:32px!important;
+  min-height:32px!important;margin:0!important;padding:0!important;
+  display:grid!important;place-items:center!important;border-radius:10px!important;
+  background:#342342!important;border:1px solid #76558f!important;
+  color:#eadcf6!important;font-size:15px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-summary{display:none!important}
+#customerNotificationsModal.notification-dropdown-open .notification-filters{
+  padding:10px 13px 3px!important;width:100%!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-filter{
+  min-height:31px!important;padding:6px 11px!important;font-size:10px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-list,
+#customerNotificationsModal.notification-dropdown-open #myNotifications{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+  width:100%!important;min-height:0!important;max-height:calc(min(72dvh,620px) - 78px)!important;
+  margin:0!important;padding:12px!important;overflow-y:auto!important;
+  overscroll-behavior:contain!important;scrollbar-width:thin!important;
+  background:transparent!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-heading{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;margin:0 0 2px!important;padding:0 2px 8px!important;
+  border-bottom:1px solid rgba(190,145,224,.13)!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-heading strong{
+  color:#e8d9f4!important;font-size:11px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-heading button{
+  min-height:29px!important;margin:0!important;padding:5px 10px!important;
+  border-radius:9px!important;background:#3a2850!important;color:#f1e4fb!important;
+  border:1px solid #76558f!important;font-size:10px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item{
+  display:block!important;flex:0 0 auto!important;margin:0!important;
+  padding:12px!important;border-radius:14px!important;
+  border:1px solid rgba(177,145,199,.2)!important;
+  background:linear-gradient(145deg,#2b2036,#1b1424)!important;
+  box-shadow:none!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item.unread{
+  border-color:rgba(193,139,237,.6)!important;
+  box-shadow:inset -3px 0 #c18bed!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-head{gap:9px!important}
+#customerNotificationsModal.notification-dropdown-open .notification-item-icon{
+  width:36px!important;height:36px!important;flex-basis:36px!important;border-radius:11px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-title strong{
+  color:#f1e8f7!important;font-size:12px!important;line-height:1.55!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-body{
+  margin:7px 0 8px!important;padding:0!important;color:#cfc1dc!important;
+  font-size:11px!important;line-height:1.75!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-footer{
+  display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+  gap:6px!important;padding-top:7px!important;border-top:1px solid rgba(190,145,224,.12)!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-footer time{
+  flex:1 1 100%!important;margin:0!important;color:#a99ab5!important;font-size:9px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-item-footer button{
+  min-height:30px!important;margin:0!important;padding:5px 9px!important;
+  border-radius:9px!important;font-size:10px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-empty-state{
+  min-height:130px!important;padding:22px 12px!important;border-radius:14px!important;
+}
+#customerNotificationsModal.notification-dropdown-open .notification-load-error{
+  margin:0!important;padding:12px!important;font-size:11px!important;
+}
+@keyframes baranBellDropIn{
+  from{opacity:0;transform:translateY(-7px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:600px){
+  #customerNotificationsModal.notification-modal.notification-dropdown-open .notification-panel{
+    top:58px!important;right:8px!important;left:8px!important;
+    width:auto!important;max-width:none!important;max-height:min(70dvh,560px)!important;
+    border-radius:17px!important;
+  }
+  #customerNotificationsModal.notification-dropdown-open .notification-panel-head{padding:12px 13px 10px!important}
+  #customerNotificationsModal.notification-dropdown-open #myNotifications,
+  #customerNotificationsModal.notification-dropdown-open .notification-list{
+    max-height:calc(min(70dvh,560px) - 65px)!important;padding:10px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #customerNotificationsModal.notification-dropdown-open .notification-panel{animation:none!important}
+}
