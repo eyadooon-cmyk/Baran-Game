@@ -19,6 +19,12 @@ test("notification messages own the remaining viewport instead of summary cards"
   assert.match(css, /max-height:none!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
 });
 
+test("notification bell has one canonical opener and no legacy dropdown override", () => {
+  assert.match(html, /function openCustomerNotifications\(\)\{/);
+  assert.equal(community.includes("function openCustomerNotifications(){"), false);
+  assert.doesNotMatch(community, /notification-bell-dropdown\.css/);
+});
+
 test("notification target closes the overlay before any awaited routing", () => {
   const start = community.indexOf("async function openBaranNotificationTarget");
   const end = community.indexOf("\n}", start);
