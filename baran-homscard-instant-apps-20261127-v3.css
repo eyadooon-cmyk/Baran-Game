@@ -235,3 +235,23 @@ body.baran-ia-modal-open{overflow:hidden}
   .baran-ia-price-row{padding:6px 8px}
   .baran-ia-price-value{font-size:13px!important}
 }
+
+/* 2026-12-04: compact telecom package artwork; avoid oversized/doubled network logos */
+.baran-telecom-cost-card .baran-telecom-card-art{
+  height:78px!important;min-height:78px!important;padding:7px 10px!important;
+  background:linear-gradient(145deg,#241a2e,#17111f)!important;
+}
+.baran-telecom-cost-card .baran-telecom-card-art img{
+  display:block;width:auto!important;height:100%!important;max-width:100%!important;
+  max-height:100%!important;object-fit:contain!important;border-radius:8px;
+}
+.baran-telecom-cost-card .baran-telecom-card-art .baran-telecom-brand-art{
+  min-height:60px!important;padding:4px!important;background:transparent!important;
+}
+.baran-telecom-cost-card .baran-telecom-card-art .baran-telecom-brand{
+  min-height:42px!important;padding:4px 8px!important;
+}
+.baran-telecom-cost-card .baran-telecom-card-art .baran-telecom-logo{
+  height:32px!important;max-width:82%!important;
+}
+.baran-telecom-cost-card .baran-telecom-brand-caption{font-size:9px!important}
