@@ -63,3 +63,21 @@ test("game cards collapse PUBG and Free Fire aliases while keeping package navig
  assert.match(ui,/openCategory\(child\)/);
  assert.match(store,/function renderCatalog\(host,category,scopedData\)/);
 });
+
+test("live supplier artwork is used for new game cards while fixed PUBG and Free Fire artwork stays pinned",()=>{
+ assert.match(ui,/const productImage=String\(product\.image\|\|""\)/);
+ assert.match(ui,/image_url:item\.image_url\|\|""/);
+ assert.match(ui,/const liveArtwork=liveGameCategories\.find/);
+ assert.match(ui,/artwork\?\.image\|\|String\(child\.image_url\|\|child\.image\|\|liveArtwork\)/);
+ assert.match(ui,/api\.thinkview\.vn\/uploads\/editor\/eu1qwl6waaactxb\.jpg/);
+ assert.match(ui,/dl\.dir\.freefiremobile\.com\/common\/web_event/);
+});
+test("all manager-placed custom-category products remain visible but unready products stay preview-only",()=>{
+ assert.match(gateway,/if \(!selectedReady\) \{/);
+ assert.match(gateway,/customProducts\.push\(\{/);
+ assert.match(gateway,/preview_only: true, price_review_required: true/);
+ assert.match(gateway,/const pushPreviewProduct = \(reason: string\)/);
+ assert.match(gateway,/if \(!selectedReady\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
+ assert.match(gateway,/if \(!Number\.isFinite\(saleUsd\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
+ assert.match(gateway,/isFreeFireCustomItem[\s\S]*?if \(!isFreeFireCustomItem\) pushPreviewProduct/);
+});
