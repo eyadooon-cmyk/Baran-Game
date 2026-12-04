@@ -18,7 +18,7 @@ test("notification messages own the remaining viewport instead of summary cards"
   assert.match(css, /width:100vw!important;height:100vh!important;height:100dvh!important;[\s\\S]*?padding:0!important/);
   assert.match(css, /notification-list,[\s\S]*?flex:1 1 0!important;min-height:0!important/);
   assert.match(css, /notification-filters\{[\s\S]*?max-height:48px!important/);
-  assert.match(css, /position:relative!important;top:auto!important;z-index:1!important;[\\s\\S]*?flex-wrap:nowrap!important/);
+  assert.match(css, /position:relative!important;top:auto!important;z-index:1!important;[\s\\S]*?flex-wrap:nowrap!important/);
   assert.match(css, /max-height:none!important;[\s\S]*?overflow-x:hidden!important;overflow-y:auto!important/);
 });
 
