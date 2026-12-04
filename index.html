@@ -7634,12 +7634,31 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
 function openCustomerNotifications(){
   const modal=document.getElementById("customerNotificationsModal");
   if(!modal)return;
-  // Keep the modal outside #appShell so mobile overflow clipping cannot cut it off.
+  // The bell is a toggle: clicking it again closes the compact dropdown.
+  if(!modal.classList.contains("hidden")){
+    closeCustomerNotifications();
+    return;
+  }
+  // Keep the dropdown outside #appShell so mobile overflow clipping cannot cut it off.
   if(modal.parentElement!==document.body)document.body.appendChild(modal);
+  // Load the compact dropdown skin after the base notification styles.
+  if(!document.getElementById("baran-notification-dropdown-style")){
+    const link=document.createElement("link");
+    link.id="baran-notification-dropdown-style";
+    link.rel="stylesheet";
+    link.href="./notification-bell-dropdown.css?v=20261204-inline-fix-2";
+    document.head.appendChild(link);
+  }
+  modal.classList.add("notification-dropdown-open");
   modal.classList.remove("hidden");
   modal.inert=false;
   modal.setAttribute("aria-hidden","false");
-  document.body.classList.add("baran-notifications-open");
+  modal.setAttribute("aria-modal","false");
+  document.body.classList.remove("baran-notifications-open");
+  const title=modal.querySelector("#customerNotificationsTitle");
+  if(title)title.textContent="الإشعارات";
+  const kicker=modal.querySelector(".notification-panel-kicker");
+  if(kicker)kicker.textContent="BARAN GAME";
   loadCustomerNotifications();
   const closeButton=modal.querySelector(".notification-close");
   if(closeButton)requestAnimationFrame(()=>closeButton.focus({preventScroll:true}));
@@ -7648,6 +7667,7 @@ function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");
   if(modal){
     modal.classList.add("hidden");
+    modal.classList.remove("notification-dropdown-open");
     modal.inert=true;
     modal.setAttribute("aria-hidden","true");
   }
