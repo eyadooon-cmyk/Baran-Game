@@ -2,12 +2,27 @@
  "use strict";
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const client=()=>window.baranSupabaseClient||(typeof sb!=="undefined"?sb:window.sb);
- let categories=[];
+ let categories=[],liveGameCategories=[];
  async function fetchCategories(){
   const sb=client();if(!sb?.functions)return;
   const {data,error}=await sb.functions.invoke("baran-order-gateway",{body:{action:"baran_storefront_categories"}});
   if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر تحميل أقسام المتجر");
   categories=Array.isArray(data.categories)?data.categories:[];
+  try{
+   const live=await sb.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog",catalog_section:"games"}});
+   if(!live.error&&live.data?.success){
+    const rows=[...(Array.isArray(live.data.products)?live.data.products:[]),...(Array.isArray(live.data.fixed_products)?live.data.fixed_products:[])];
+    const ignored=/^(games?|gaming|ألعاب|العاب|game products?)$/i;
+    const counts=new Map();
+    rows.forEach(product=>{
+     const raw=String(product.source_category||product.category||"").trim();
+     if(!raw||ignored.test(raw)||/اتصالات|telecom|wallet|محافظ|تطبيقات|apps?/i.test(raw))return;
+     const key=raw.toLocaleLowerCase();
+     counts.set(key,{name:raw,count:(counts.get(key)?.count||0)+1});
+    });
+    liveGameCategories=[...counts.values()];
+   }
+  }catch{liveGameCategories=[];}
   render();
  }
  function openCategory(category){
@@ -15,9 +30,10 @@
   const id="baranDynamicCategory_"+category.id;
   let section=document.getElementById(id);
   if(!section){
-   section=node("section","hidden");section.id=id;section.dataset.baranCustomStorefront=category.id;section.dataset.baranPublicSection="true";
+   section=node("section","hidden");section.id=id;section.dataset.baranCustomStorefront=category.id;section.dataset.baranCustomCategoryName=category.name||"";section.dataset.baranPublicSection="true";
    const back=node("button","secondary baran-back-button","← العودة إلى أقسام المتجر");back.type="button";back.addEventListener("click",()=>window.showSection?.("automaticGames",null));
-   const hero=node("div","hero baran-dynamic-category-hero");hero.append(node("span","baran-auto-eyebrow","BARAN GAME"),node("h2","",category.name),node("p","","المنتجات المعتمدة في هذا القسم"));
+   section.dataset.baranCustomCategoryName=category.name||"";
+   const hero=node("div","hero baran-dynamic-category-hero");hero.append(node("span","baran-auto-eyebrow","BARAN GAME"),node("h2","",category.name),node("p","","باقات "+category.name+" وقسائم الشحن"));
    const host=node("div","deposit-card baran-service-catalog baran-variable-products");host.setAttribute("aria-live","polite");
    section.append(back,hero,host);main.append(section);
   }
@@ -31,13 +47,6 @@
   const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="اضغط على اللعبة لعرض باقاتها وأسعارها.";
   const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-game-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
   grid.replaceChildren();
-  const allGames=node("button","baran-dynamic-game-card","");
-  allGames.type="button";
-  const allGamesArt=node("span","baran-dynamic-game-art is-fallback");
-  allGamesArt.append(node("span","baran-dynamic-game-mark","✦"));
-  allGames.append(allGamesArt,node("strong","","كتالوج الألعاب الكامل"),node("small","","كل الألعاب والمنتجات المتاحة من المورد"));
-  allGames.addEventListener("click",()=>openCategory({id:"games",name:"كتالوج الألعاب الكامل"}));
-  grid.append(allGames);
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
   const parents=gamesRoot?[gamesRoot]:[];
   if(!parents.length)return;
@@ -49,6 +58,13 @@
   ];
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id);
+   const existingNames=new Set(children.map(c=>String(c.name||"").trim().toLocaleLowerCase()));
+   liveGameCategories.forEach(item=>{
+    const key=item.name.toLocaleLowerCase();
+    if(existingNames.has(key))return;
+    children.push({id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:"",_liveGame:true});
+    existingNames.add(key);
+   });
    const games=children.length?children:[parent];
    if(Number(parent.direct_product_count||0)>0&&!children.length){
     const direct=node("button","baran-dynamic-game-card","");direct.type="button";
