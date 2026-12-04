@@ -18,7 +18,11 @@
      const raw=String(product.source_category||product.category||"").trim();
      if(!raw||ignored.test(raw)||/اتصالات|telecom|wallet|محافظ|تطبيقات|apps?/i.test(raw))return;
      const key=raw.toLocaleLowerCase();
-     counts.set(key,{name:raw,count:(counts.get(key)?.count||0)+1});
+     const current=counts.get(key)||{name:raw,count:0,image_url:""};
+     current.count++;
+     const productImage=String(product.image||"").trim();
+     if(!current.image_url&&/^https:\/\//i.test(productImage))current.image_url=productImage;
+     counts.set(key,current);
     });
     liveGameCategories=[...counts.values()];
    }
@@ -59,7 +63,7 @@
   parents.forEach(parent=>{
    const children=categories.filter(c=>c.parent_id===parent.id);
    const candidates=[...children,...liveGameCategories.map(item=>({
-    id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:"",_liveGame:true
+    id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:item.image_url||"",_liveGame:true
    }))];
    const gameKey=value=>{
     const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase();
@@ -98,7 +102,8 @@
      const art=node("span","baran-dynamic-game-art");
      const identity=String(child.name||"");
      const artwork=gameArt.find(item=>item.test.test(identity));
-     const imageUrl=artwork?.image||String(child.image_url||child.image||"");
+     const liveArtwork=liveGameCategories.find(item=>gameKey(item.name)===gameKey(identity))?.image_url||"";
+     const imageUrl=artwork?.image||String(child.image_url||child.image||liveArtwork);
      if(imageUrl){
       const image=node("img","");image.src=imageUrl;image.alt=identity;image.loading="lazy";image.decoding="async";
       image.onerror=()=>{image.remove();art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));};
