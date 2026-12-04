@@ -8,8 +8,10 @@ const community = await readFile(new URL("../community.js", import.meta.url), "u
 const back = await readFile(new URL("../android-back-navigation.js", import.meta.url), "utf8");
 
 test("final storefront stylesheet is registered in the document head", () => {
-  assert.match(html, /storefront-final-polish\.css\?v=20261204-final-1/);
+  assert.match(html, /storefront-final-polish\.css\?v=20261204-final-2/);
   assert.ok(html.indexOf("storefront-final-polish.css") < html.indexOf("</head>"));
+  assert.match(html, /community\.js\?v=20261204-final-nav-v1/);
+  assert.match(html, /android-back-navigation\.js\?v=20261204-final-nav-v1/);
 });
 
 test("notification messages own the remaining viewport instead of summary cards", () => {
