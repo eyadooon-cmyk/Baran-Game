@@ -7655,13 +7655,67 @@ function openCustomerNotifications(){
   }
   // Keep the dropdown outside #appShell so mobile overflow clipping cannot cut it off.
   if(modal.parentElement!==document.body)document.body.appendChild(modal);
-  // Load the compact dropdown skin after the base notification styles.
+  // Apply the compact dropdown skin synchronously; do not depend on a
+  // separately cached/deferred CSS file when the bell is opened.
   if(!document.getElementById("baran-notification-dropdown-style")){
-    const link=document.createElement("link");
-    link.id="baran-notification-dropdown-style";
-    link.rel="stylesheet";
-    link.href="./notification-bell-dropdown.css?v=20261204-inline-fix-2";
-    document.head.appendChild(link);
+    const style=document.createElement("style");
+    style.id="baran-notification-dropdown-style";
+    style.textContent=`
+      #customerNotificationsModal.notification-modal.notification-dropdown-open{
+        position:fixed!important;inset:0!important;z-index:1200!important;
+        display:block!important;width:100vw!important;height:100dvh!important;
+        padding:0!important;margin:0!important;background:transparent!important;
+        pointer-events:none!important;overflow:visible!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open .notification-panel{
+        position:absolute!important;top:64px!important;right:14px!important;left:auto!important;
+        display:flex!important;flex-direction:column!important;
+        width:min(360px,calc(100vw - 28px))!important;max-width:360px!important;
+        height:auto!important;min-height:0!important;max-height:min(62dvh,460px)!important;
+        margin:0!important;padding:0!important;overflow:hidden!important;
+        border:1px solid rgba(190,145,224,.42)!important;border-radius:18px!important;
+        background:linear-gradient(155deg,#241831,#171020 62%,#120d19)!important;
+        box-shadow:0 20px 55px rgba(0,0,0,.62)!important;pointer-events:auto!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open .notification-panel-kicker,
+      #customerNotificationsModal.notification-dropdown-open .notification-panel-title p,
+      #customerNotificationsModal.notification-dropdown-open .notification-panel>p,
+      #customerNotificationsModal.notification-dropdown-open .notification-summary,
+      #customerNotificationsModal.notification-dropdown-open .notification-filters,
+      #customerNotificationsModal.notification-dropdown-open .notification-settings,
+      #customerNotificationsModal.notification-dropdown-open .notification-settings-panel,
+      #customerNotificationsModal.notification-dropdown-open .notification-toolbar,
+      #customerNotificationsModal.notification-dropdown-open .notification-search,
+      #customerNotificationsModal.notification-dropdown-open .notification-archive-actions,
+      #customerNotificationsModal.notification-dropdown-open .notification-archived-toggle{
+        display:none!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open .notification-panel-head{
+        display:flex!important;align-items:center!important;justify-content:space-between!important;
+        min-height:52px!important;padding:11px 14px!important;
+        border-bottom:1px solid rgba(190,145,224,.18)!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open #customerNotificationsTitle{
+        margin:0!important;font-size:16px!important;font-weight:900!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open .notification-list,
+      #customerNotificationsModal.notification-dropdown-open #myNotifications{
+        display:flex!important;flex-direction:column!important;gap:8px!important;
+        min-height:0!important;max-height:min(48dvh,350px)!important;
+        margin:0!important;padding:10px!important;overflow-y:auto!important;
+        background:transparent!important;
+      }
+      #customerNotificationsModal.notification-dropdown-open .notification-item{
+        flex:0 0 auto!important;margin:0!important;padding:10px!important;
+        border-radius:12px!important;
+      }
+      @media(max-width:600px){
+        #customerNotificationsModal.notification-dropdown-open .notification-panel{
+          top:58px!important;right:8px!important;left:8px!important;
+          width:auto!important;max-width:none!important;max-height:min(64dvh,480px)!important;
+        }
+      }`;
+    document.head.appendChild(style);
   }
   modal.classList.add("notification-dropdown-open");
   modal.classList.remove("hidden");
