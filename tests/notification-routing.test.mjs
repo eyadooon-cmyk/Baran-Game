@@ -10,7 +10,7 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 test("customer direct-chat notifications open the exact conversation ID", () => {
   assert.match(chat, /async function launchCustomerNotification\(id\)[\s\S]*?api\("GET",\{conversation_id:String\(id\)\}\)/);
   assert.match(chat, /openBaranDirectChatNotification=async function\(item,audience\)[\s\S]*?launchCustomerNotification\(String\(item\.entity_id\)\)/);
-  assert.match(chat, /openPage\(false,\{deferLoad:true\}\)/);
+  assert.match(chat, /deferCustomerThreadLoad=true;openPage\(false\);deferCustomerThreadLoad=false/);
 });
 
 test("admin customer-registration alerts open the matching customer record", () => {
