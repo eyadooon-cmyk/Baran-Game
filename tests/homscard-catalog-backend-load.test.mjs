@@ -9,12 +9,12 @@ assert.ok(catalogStart >= 0 && catalogEnd > catalogStart, "variable catalog hand
 const catalog = gateway.slice(catalogStart, catalogEnd);
 
 test("full HomsCard catalog fetch is briefly cached and concurrent requests are coalesced", () => {
-  assert.match(gateway, /HOMSCARD_AVAILABLE_CATALOG_TTL_MS = 20_000/);
-  assert.match(gateway, /getHomscardAvailableCatalog\(\)/);
-  assert.match(gateway, /if \(homscardAvailableCatalogPending\) return homscardAvailableCatalogPending/);
-  assert.match(gateway, /homscardAvailableCatalogCache\.expiresAt > Date\.now\(\)/);
+  assert.match(gateway, /HOMSCARD_FULL_CATALOG_TTL_MS = 20_000/);
+  assert.match(gateway, /getHomscardFullCatalog\(\)/);
+  assert.match(gateway, /if \(homscardFullCatalogPending\) return homscardFullCatalogPending/);
+  assert.match(gateway, /homscardFullCatalogCache\.expiresAt > Date\.now\(\)/);
   assert.match(gateway, /response\.http_status === 200[\s\S]*?response\.payload\?\.status === "OK"[\s\S]*?Array\.isArray\(response\.payload\?\.data\)/);
-  assert.match(catalog, /liveResponse = await getHomscardAvailableCatalog\(\)/);
+  assert.match(catalog, /liveResponse = await getHomscardFullCatalog\(\)/);
   assert.doesNotMatch(catalog, /liveResponse = await homscardRequest\("\/products\.php\?available=1"/);
 });
 
@@ -34,7 +34,7 @@ test("variable-game audits are fetched only for selected local SKUs, never for a
   assert.doesNotMatch(catalog, /product_code\.like\.PUBG_|product_code\.like\.FREEFIRE_|product_code\.like\.JAWAKER_|product_code\.like\.HOMSCARD_/);
   assert.match(catalog, /catalogSection === "all" \|\| catalogSection === "wallets"/);
   assert.match(catalog, /catalogSection === "apps" \? !isAppCategory : isAppCategory/);
-  assert.match(catalog, /catalogSection !== "all" && !\["pubg","freefire","jawaker","apps"\]\.includes\(catalogSection\)/);
+  assert.match(catalog, /catalogSection !== "all" && !\["games","pubg","freefire","jawaker","apps"\]\.includes\(catalogSection\)/);
 });test("all selected game packages and variable products use one live selected-product preflight", () => {
   assert.match(gateway, /\/products\.php\?products_id=/);
   assert.match(gateway, /HOMSCARD_SELECTED_PRODUCT_PREFLIGHT_FAILED/);
