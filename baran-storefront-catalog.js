@@ -92,8 +92,7 @@
     direct.append(art,node("strong","","كل منتجات "+parent.name),node("small","",String(parent.direct_product_count)+" منتج"));
     direct.addEventListener("click",()=>openCategory(parent));grid.append(direct);
    }
-   if(children.length){
-    
+   if(games.length){
     games.forEach(child=>{
      const button=node("button","baran-dynamic-game-card","");button.type="button";
      const art=node("span","baran-dynamic-game-art");
