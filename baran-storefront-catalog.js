@@ -31,9 +31,16 @@
   const heroCopy=section.querySelector(".baran-auto-hero p");if(heroCopy)heroCopy.textContent="اضغط على اللعبة لعرض باقاتها وأسعارها.";
   const search=section.querySelector(".baran-auto-search input");if(search){search.placeholder="ابحث عن قسم أو لعبة أو منتج";if(!search.dataset.baranDynamicBound){search.addEventListener("input",()=>{const q=search.value.trim().toLocaleLowerCase();grid.querySelectorAll(".baran-dynamic-game-card").forEach(card=>{card.hidden=!!q&&!card.textContent.toLocaleLowerCase().includes(q);});});search.dataset.baranDynamicBound="1";}}
   grid.replaceChildren();
+  const allGames=node("button","baran-dynamic-game-card","");
+  allGames.type="button";
+  const allGamesArt=node("span","baran-dynamic-game-art is-fallback");
+  allGamesArt.append(node("span","baran-dynamic-game-mark","✦"));
+  allGames.append(allGamesArt,node("strong","","كتالوج الألعاب الكامل"),node("small","","كل الألعاب والمنتجات المتاحة من المورد"));
+  allGames.addEventListener("click",()=>openCategory({id:"games",name:"كتالوج الألعاب الكامل"}));
+  grid.append(allGames);
   const gamesRoot=categories.find(c=>!c.parent_id&&String(c.name||"").trim()==="ألعاب");
   const parents=gamesRoot?[gamesRoot]:[];
-  if(!parents.length){grid.append(node("div","baran-ia-empty","لا توجد أقسام تحتوي على منتجات معتمدة حالياً."));return;}
+  if(!parents.length)return;
   const gameArt=[
    {test:/pubg|ببجي/i,image:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg",mark:"PUBG"},
    {test:/free\s*fire|freefire|فري\s*فاير|فريفاير/i,image:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg",mark:"FREE FIRE"},
