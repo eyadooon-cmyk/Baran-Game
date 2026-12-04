@@ -30,7 +30,7 @@ test("notification target closes the overlay before any awaited routing", () => 
 });
 
 test("in-app section history ignores duplicate current-section navigation", () => {
-  assert.match(back, /if\(!options\?\.fromHistory && id !== before/);
+  assert.match(back, /if\s*\(!options\?\.fromHistory && id !== before/);
   assert.match(back, /originalShowSection\.call\(window, state\.section, null, \{ fromHistory: true \}\)/);
   assert.match(back, /if\(!signedIn\)[\s\S]*?originalGoBackSection\.call\(window\)/);
 });
