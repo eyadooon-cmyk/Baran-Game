@@ -610,7 +610,7 @@ Deno.serve(async (req: Request) => {
 
     if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog")) {
       const catalogSection = String(body?.catalog_section ?? "all").trim().toLowerCase();
-      const allowedCatalogSections = new Set(["all", "pubg", "freefire", "jawaker", "apps", "wallets"]);
+      const allowedCatalogSections = new Set(["all", "games", "pubg", "freefire", "jawaker", "apps", "wallets"]);
       const isCustomSection = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(catalogSection);
       if (!allowedCatalogSections.has(catalogSection) && !isCustomSection) {
         return json({ success: false, error: "قسم الكتالوج المطلوب غير معروف." }, 400);
@@ -1097,7 +1097,7 @@ Deno.serve(async (req: Request) => {
       // remains available for existing internal callers during the migration.
       const gameIdentityMatches = (item: any) => {
         const identity = String(item.source_category || "") + " " + String(item.name || "");
-        return catalogSection === "all"
+        return catalogSection === "all" || catalogSection === "games"
           ? true
           : catalogSection === "pubg" ? /(pubg|ببجي)/i.test(identity)
           : catalogSection === "freefire" ? /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)
@@ -1105,11 +1105,11 @@ Deno.serve(async (req: Request) => {
       };
       const scopedProducts = isCustomSection
         ? customProducts
-        : ["all", "pubg", "freefire", "jawaker"].includes(catalogSection) ? result.filter(gameIdentityMatches) : [];
+        : ["all", "games", "pubg", "freefire", "jawaker"].includes(catalogSection) ? result.filter(gameIdentityMatches) : [];
       const scopedApps = !isCustomSection && (catalogSection === "all" || catalogSection === "apps") ? appProducts : [];
       const scopedWallets = !isCustomSection && (catalogSection === "all" || catalogSection === "wallets") ? walletProducts : [];
-      const scopedFixed = !isCustomSection && ["all", "pubg", "freefire", "jawaker"].includes(catalogSection)
-        ? fixedProducts.filter((item: any) => catalogSection === "all" || item.game_scope === catalogSection) : [];
+      const scopedFixed = !isCustomSection && ["all", "games", "pubg", "freefire", "jawaker"].includes(catalogSection)
+        ? fixedProducts.filter((item: any) => catalogSection === "all" || catalogSection === "games" || item.game_scope === catalogSection) : [];
       return json({
         success: true,
         products: scopedProducts,
