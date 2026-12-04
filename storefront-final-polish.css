@@ -150,3 +150,7 @@
 #sideDrawer.open ~ #aiAssistantFab{
   visibility:hidden!important;pointer-events:none!important;
 }
+
+body.baran-drawer-open{
+  overflow:hidden!important;overscroll-behavior:none!important;
+}
