@@ -73,3 +73,20 @@
     box-shadow:none!important;
   }
 }
+
+
+/* Mobile scroll-performance pass — lower admin hub groups (presentation only). */
+@media(max-width:760px){
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4){
+    background:#15101b!important;
+    box-shadow:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card{
+    background:#1b1424!important;
+    box-shadow:none!important;
+    transition:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card:active{
+    transform:none!important;
+  }
+}
