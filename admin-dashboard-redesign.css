@@ -196,3 +196,36 @@
 @media(prefers-reduced-motion:reduce){
   [data-admin-panel="overview"] *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+
+/* Mobile scroll-performance pass — admin presentation only.
+   Keep sticky navigation and all existing controls/handlers intact. */
+@media(max-width:760px){
+  .admin-section-nav{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:#140f1b!important;
+    box-shadow:0 3px 8px #0002!important;
+  }
+  [data-admin-panel="overview"]>.admin-subpanel-head{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:#140f1b!important;
+    box-shadow:none!important;
+  }
+  [data-admin-panel="overview"] .overview-welcome,
+  [data-admin-panel="overview"]>#opsStats .ops-card,
+  [data-admin-panel="overview"] .overview-panel{
+    box-shadow:0 3px 9px #0002!important;
+  }
+  [data-admin-panel="overview"] .overview-section-heading>span{
+    box-shadow:none!important;
+  }
+}
+@media(prefers-reduced-motion:no-preference) and (max-width:760px){
+  [data-admin-panel="overview"] .overview-welcome,
+  [data-admin-panel="overview"] .overview-panel,
+  [data-admin-panel="overview"]>#opsStats .ops-card{
+    transition:none!important;
+  }
+}
