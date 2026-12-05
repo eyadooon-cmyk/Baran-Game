@@ -84,6 +84,16 @@ test("telecom catalog exposes checkout only for locally approved selected SKUs",
   assert.match(gateway, /cost \* 1\.01 \* marketRate/);
 });
 
+test("telecom catalog restores selected checkout from a successful price-matched audit when live catalog omits params", () => {
+  assert.match(gateway, /telecomAuditBySku/);
+  assert.match(gateway, /baran_homscard_audit_items/);
+  assert.match(gateway, /\.eq\("page_status", "success"\)/);
+  assert.match(gateway, /Math\.abs\(auditPrice - Number\(mapping\?\.unit_cost\)\) <= 0\.000001/);
+  assert.match(gateway, /const liveParams = Array\.isArray\(item\?\.params\)/);
+  assert.match(gateway, /const params = liveParams\.length \? liveParams : auditedParams/);
+  assert.match(gateway, /HOMSCARD_MANUAL_OR_CODE_DELIVERY_EXCLUDED|كود جاهز/);
+});
+
 test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
   assert.match(telecomUi, /action:"homscard_selected_quote"/);
   assert.match(telecomUi, /action:"homscard_selected_create_order"/);
