@@ -32,14 +32,14 @@ test("Telecom checkout exposes phone number only while server validates phone ne
 
 test("Changing the phone invalidates the previous quote and prevents a stale purchase confirmation", () => {
   assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
-  assert.match(ui, /const player=checked\\.value;buy\\.disabled=true/);
+  assert.match(ui, /const player=checked\.value;buy\.disabled=true/);
 });
 
 test("Telecom network feedback updates immediately while typing, even when supplier checkout is unsupported", () => {
   assert.match(ui, /const showLocalValidation=\(\)=>\{/);
   assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
   assert.match(ui, /الرقم يتبع شبكة /);
-  assert.match(ui, /quote\\.disabled=!supported/);
+  assert.match(ui, /quote\.disabled=!supported/);
 });
 
 test("Telecom modal overlay is above account and navigation layers", async () => {
