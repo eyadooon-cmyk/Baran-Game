@@ -642,7 +642,7 @@
       host.replaceChildren();
       const head=el("div","baran-ia-heading"),copy=el("div");
       copy.append(el("span","baran-ia-kicker","BARAN GAME · الاتصالات"),el("h3","","باقات سيريتل وMTN"),
-        el("p","","الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 1% واحتياطي الصرف المعتمد. المنتجات غير المعتمدة للربط تبقى للمعاينة فقط."));
+        el("p","","الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 2% واحتياطي الصرف المعتمد. المنتجات غير المعتمدة للربط تبقى للمعاينة فقط."));
       head.append(copy,el("span","baran-ia-count",rows.length+" باقة · تحديث مباشر"));host.append(head);
       if(!rows.length){host.append(el("div","baran-ia-empty","لا توجد باقات اتصالات متاحة حالياً."));return;}
       const chooser=el("div","baran-telecom-network-choices");
