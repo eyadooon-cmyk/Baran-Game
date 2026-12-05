@@ -51,7 +51,7 @@ test("dynamic game cards restore original artwork and landscape image ratio",()=
 test("games landing renders game cards directly without an extra nested category panel",()=>{
  assert.match(ui,/button\.addEventListener\("click",\(\)=>openCategory\(child\)\)/);
  assert.match(ui,/destination\.append\(button\)/);
- assert.match(ui,/const destination=\["freefire","pubg","pubg-turkish"\]\.includes\(gameKey\(child\.name\)\)\?primaryGrid:secondaryGrid/);
+ assert.match(ui,/const destination=\["freefire","pubg"\]\.includes\(gameKey\(child\.name\)\)\?primaryGrid:secondaryGrid/);
  assert.doesNotMatch(ui,/grid\.append\(sub\)/);
  assert.match(ui,/اختر لعبتك/);
  assert.match(ui,/اضغط على اللعبة لعرض باقاتها وأسعارها/);
@@ -89,4 +89,8 @@ test("all manager-placed custom-category products remain visible but unready pro
  assert.match(gateway,/if \(!selectedReady\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
  assert.match(gateway,/if \(!Number\.isFinite\(saleUsd\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
  assert.match(gateway,/isFreeFireCustomItem[\s\S]*?if \(!isFreeFireCustomItem\) pushPreviewProduct/);
+});
+
+test("unavailable PUBG Turkish is excluded from customer game categories",()=>{
+ assert.doesNotMatch(ui,/pubg-turkish|ببجي تركية|pubg turkish/i);
 });
