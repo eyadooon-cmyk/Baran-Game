@@ -72,16 +72,16 @@ test("HomsCard catalog loading and summary stay lightweight until an explicit au
   const loadEnd = adminUi.indexOf("\nasync function ", loadStart + 1);
   const loadBlock = adminUi.slice(loadStart, loadEnd);
   assert.ok(loadStart >= 0 && loadEnd > loadStart);
-  assert.doesNotMatch(loadBlock, /homscardRunAutomaticAudit\\(/);
+  assert.doesNotMatch(loadBlock, /homscardRunAutomaticAudit\(/);
   const snapshotStart = adminUi.indexOf("function homscardRenderSupplierSnapshot");
   const snapshotEnd = adminUi.indexOf("\nfunction homscardEnsureTelecomPageAuditUi", snapshotStart);
   const snapshotBlock = adminUi.slice(snapshotStart, snapshotEnd);
-  assert.doesNotMatch(snapshotBlock, /homscardAutoAuditOne\\(/);
+  assert.doesNotMatch(snapshotBlock, /homscardAutoAuditOne\(/);
   const catalogStart = adminUi.indexOf("function renderHomsCardCatalog");
   const catalogEnd = adminUi.indexOf("\nfunction homscardAutoAuditText", catalogStart);
   const catalogBlock = adminUi.slice(catalogStart, catalogEnd);
-  assert.doesNotMatch(catalogBlock, /homscardAutoAuditOne\\(/);
-  assert.match(adminUi, /button\\.onclick=homscardRunAutomaticAudit/);
+  assert.doesNotMatch(catalogBlock, /homscardAutoAuditOne\(/);
+  assert.match(adminUi, /button\.onclick=homscardRunAutomaticAudit/);
   assert.match(adminUi, /const HOMSCARD_CATALOG_PAGE_SIZE=18/);
 });
 
