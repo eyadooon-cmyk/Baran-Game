@@ -18,12 +18,25 @@ function detectTelecomNetwork(value: string): "syriatel" | "mtn" | null {
   return null;
 }
 
-function isSyrianMobileNumber(value: string): boolean {
-  let digits = String(value ?? "").replace(/\D/g, "");
+function detectSyrianMobileNetwork(value: string): "syriatel" | "mtn" | null {
+  const arabicDigits = "٠١٢٣٤٥٦٧٨٩";
+  const persianDigits = "۰۱۲۳۴۵۶۷۸۹";
+  let digits = String(value ?? "").normalize("NFKC")
+    .replace(/[٠-٩]/g, ch => String(arabicDigits.indexOf(ch)))
+    .replace(/[۰-۹]/g, ch => String(persianDigits.indexOf(ch)))
+    .replace(/\D/g, "");
   if (digits.startsWith("00963")) digits = digits.slice(5);
   else if (digits.startsWith("963")) digits = digits.slice(3);
   if (digits.startsWith("0")) digits = digits.slice(1);
-  return /^9[3-9]\d{7}$/.test(digits);
+  if (!/^9\d{8}$/.test(digits)) return null;
+  const prefix = digits.slice(0, 2);
+  if (["90", "93", "98", "99"].includes(prefix)) return "syriatel";
+  if (["94", "95", "96"].includes(prefix)) return "mtn";
+  return null;
+}
+
+function isSyrianMobileNumber(value: string): boolean {
+  return detectSyrianMobileNetwork(value) !== null;
 }
 
 function isNonFinalDeliveryMessage(value: string): boolean {
@@ -1293,6 +1306,7 @@ Deno.serve(async (req: Request) => {
       const quantity = Number(body.quantity ?? 1);
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
+      const telecomTargetType = typeof body.telecom_target_type === "string" ? body.telecom_target_type.trim().toLowerCase() : "phone";
       const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
       if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !Number.isSafeInteger(quantity) || quantity < 1 ||
           quantity > 100000000 || !["USD","SYP"].includes(currency) || playerId.length < 2 || playerId.length > 100 ||
@@ -1368,9 +1382,18 @@ Deno.serve(async (req: Request) => {
       if (product.category === "telecom") {
         const markup = Number(product.markup_percent);
         const expectedSaleUsd = Number((cost * 1.01).toFixed(8));
-        if (!isSyrianMobileNumber(playerId))
-          return json({success:false,code:"INVALID_SYRIAN_MOBILE_NUMBER",
-            error:"أدخل رقم موبايل سوري صحيحاً بصيغة 09xxxxxxxx أو +9639xxxxxxxx."},400);
+        if (!["phone", "code"].includes(telecomTargetType))
+          return json({success:false,code:"INVALID_TELECOM_TARGET_TYPE",
+            error:"اختر رقم الهاتف أو كود الخط."},400);
+        if (telecomTargetType === "phone") {
+          const detectedNetwork = detectSyrianMobileNetwork(playerId);
+          if (!detectedNetwork)
+            return json({success:false,code:"INVALID_SYRIAN_MOBILE_NUMBER",
+              error:"الرقم غير مطابق لصيغة رقم موبايل سوري أو بادئته غير معروفة."},400);
+          if (detectedNetwork !== supplierTelecomNetwork)
+            return json({success:false,code:"SYRIAN_MOBILE_NETWORK_MISMATCH",
+              error:"بادئة الرقم تشير إلى شبكة مختلفة عن شبكة باقة الشحن المختارة."},400);
+        }
         if (!Number.isFinite(markup) || Math.abs(markup - 1) > 0.000001 ||
             Math.abs(Number(product.price_usd) - expectedSaleUsd) > 0.000001)
           return json({success:false,code:"TELECOM_PRICE_REVIEW_REQUIRED",
