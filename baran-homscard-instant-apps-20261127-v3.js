@@ -550,18 +550,32 @@
     const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="tel";input.dir="ltr";
     input.placeholder="أدخل رقم الهاتف";input.maxLength=100;input.minLength=2;
     input.setAttribute("aria-label","رقم الهاتف أو كود الخط");wrap.append(input);field.append(wrap);
+    const showLocalValidation=()=>{
+      const checked=validateTelecomTarget(input.value,mode.value,p.network);
+      quoteReady=false;buy.disabled=true;buy.textContent="تأكيد الشراء";
+      if(!input.value.trim()){
+        result.textContent=mode.value==="code"
+          ?"أدخل كود الخط كما استلمته؛ لن نفحص بادئة الهاتف."
+          :"أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة.";
+        return;
+      }
+      if(!checked.valid){result.textContent=checked.message;return;}
+      if(mode.value==="code"){
+        result.textContent="تم قبول صيغة كود الخط مبدئياً لشبكة "+p.network+"؛ لا يمكن إثبات صلاحيته محلياً.";
+        return;
+      }
+      const detected=normalizeSyrianMobileNumber(input.value);
+      result.textContent="الرقم يتبع شبكة "+(detected.network==="mtn"?"MTN":"سيريتل")+" ويطابق الشبكة المختارة.";
+    };
     const updateTargetMode=()=>{
       const isCode=mode.value==="code";
       input.inputMode=isCode?"text":"tel";
       input.placeholder=isCode?"أدخل كود الخط":"أدخل رقم الهاتف";
       input.setAttribute("aria-label",isCode?"كود الخط":"رقم الهاتف");
-      quoteReady=false;buy.disabled=true;
-      result.textContent=isCode
-        ?"أدخل كود الخط كما استلمته، وسيُرسل إلى الشبكة المختارة دون تطبيق فحص بادئة الهاتف."
-        :"سيتم فحص صيغة الرقم والبادئة ومطابقتها مع الشبكة المختارة.";
+      showLocalValidation();
     };
     mode.addEventListener("change",updateTargetMode);
-    input.addEventListener("input",()=>{quoteReady=false;buy.disabled=true;});
+    input.addEventListener("input",showLocalValidation);
     purchase.append(field);
     const note=el("p","baran-telecom-readonly-note",supported
       ?"تحقق محلي مجاني من بادئة رقم الهاتف والشبكة، أو أدخل كود الخط دون فحص بادئة. هذا لا يثبت نشاط الشريحة."
