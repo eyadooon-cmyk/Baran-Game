@@ -108,7 +108,7 @@ test("one-click linking prices and maps a selected product while keeping global 
   const link = connector.slice(start, end);
   assert.match(link, /product_code: productCode, category, name: productName/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(link, /category === "telecom" \? 1/);
+  assert.match(link, /category === "telecom" \? 2/);
   assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
@@ -153,7 +153,7 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   assert.match(link, /allowedLocalCategories/);
   assert.doesNotMatch(link, /تصنيف المورد غير واضح بما يكفي/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(link, /category === "telecom" \? 1/);
+  assert.match(link, /category === "telecom" \? 2/);
   assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
@@ -175,8 +175,10 @@ test("existing single preferred USD mapping with zero sale price is repaired and
   assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
   assert.match(link, /&& linkedCategoryMatches/);
   assert.match(link, /product_markup_percent/);
-  assert.match(link, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
+  assert.match(link, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp/);
+  assert.match(link, /Math\.max\(Number\(linkedProduct\?\.price_usd/);
+  assert.match(link, /Math\.max\(Number\(linkedProduct\?\.price_syp/);
   assert.match(link, /catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /status: "selected_ready"/);
 });
@@ -190,5 +192,5 @@ test("existing Syriatel SKU is reclassified as telecom during verified one-click
   assert.match(link, /linkedProduct\.category === "game"/);
   assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /category: linkedProduct\.category/);
-  assert.match(link, /category === "telecom" \? 1/);
+  assert.match(link, /category === "telecom" \? 2/);
 });

@@ -492,15 +492,21 @@ Deno.serve(async (req: Request) => {
           const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
           const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
           const linkedMarkup = Number(linkedProduct?.markup_percent);
-          const markupPercent = category === "telecom" ? 1
+          const markupPercent = category === "telecom" ? 2
             : category === "game" && !isProtectedLegacyGame ? 10
             : Number.isFinite(linkedMarkup) && linkedMarkup >= 0 ? linkedMarkup : defaultMarkup;
           if (pricingError || !pricingSettings || ![marketRate, fxBuffer, markupPercent].every(Number.isFinite)
               || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
             return json({ success: false, error: "تعذر تحميل إعدادات التسعير؛ لم نفعّل المنتج." }, 503, origin);
           const priceDigits = category === "telecom" || productType === "quantity" ? 8 : 2;
-          const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-          const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+          const calculatedSalePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
+          const salePriceUsd = category === "telecom"
+            ? Math.max(Number(linkedProduct?.price_usd ?? 0), calculatedSalePriceUsd)
+            : calculatedSalePriceUsd;
+          const calculatedSalePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+          const salePriceSyp = category === "telecom"
+            ? Math.max(Number(linkedProduct?.price_syp ?? 0), calculatedSalePriceSyp)
+            : calculatedSalePriceSyp;
           if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
             return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم نفعّل المنتج." }, 503, origin);
           const pricePatch: Record<string, number> = {
@@ -579,7 +585,7 @@ Deno.serve(async (req: Request) => {
       const defaultMarkup = Number(pricingSettings.product_markup_percent);
       const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
       const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
-      const markupPercent = category === "telecom" ? 1
+      const markupPercent = category === "telecom" ? 2
         : category === "game" && !isProtectedLegacyGame ? 10 : defaultMarkup;
       if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
         return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);

@@ -67,6 +67,8 @@ test("live supplier identity, Player ID, price floor and selected purchase contr
   assert.match(gateway, /player\\s\*id/);
   assert.match(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
   assert.match(gateway, /baran_homscard_selected_purchase_allows/);
+  assert.match(gateway, /Number\(product\.price_usd\) \+ 0\.000001 < expectedSaleUsd/);
+  assert.match(gateway, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
   assert.match(gateway, /baran_create_homscard_selected_order/);
   assert.match(gateway, /homscardDispatchOrder\(admin,created/);
 });

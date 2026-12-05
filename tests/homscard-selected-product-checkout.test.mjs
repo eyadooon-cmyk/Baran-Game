@@ -68,11 +68,12 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10/);
   assert.match(connector, /Number\.isFinite\(linkedMarkup\) && linkedMarkup >= 0 \? linkedMarkup : defaultMarkup/);
   assert.ok(connector.includes("free\\s*fire") && connector.includes("فري\\s*فاير"));
-  assert.match(connector, /const markupPercent = category === "telecom" \? 1/);
+  assert.match(connector, /const markupPercent = category === "telecom" \? 2/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
-  assert.match(connector, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
+  assert.match(connector, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
   assert.match(connector, /const pricePatch: Record<string, number>/);
+  assert.match(connector, /Math\.max\(Number\(linkedProduct\?\.price_usd/);
   assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.pricePatch/);
   assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
 });
@@ -81,7 +82,7 @@ test("telecom catalog exposes checkout only for locally approved selected SKUs",
   assert.match(gateway, /localBySku/);
   assert.match(gateway, /selected_for_checkout: selectedForCheckout/);
   assert.match(gateway, /product_code: selectedForCheckout \? selectedProduct\.product_code : null/);
-  assert.match(gateway, /cost \* 1\.01 \* marketRate/);
+  assert.match(gateway, /cost \* 1\.02 \* marketRate/);
 });
 
 test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
