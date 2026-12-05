@@ -91,8 +91,8 @@ test("customer game cards are restricted to approved HomsCard categories while p
 });
 
 test("switching game details invalidates pending quotes and previous checkout review state", () => {
-  assert.match(catalogUi, /function openProductDetails\(product\)\{\s*quoteSequence\+\+;/);
-  assert.match(catalogUi, /function openCheckout\(product\)\{\s*if\(!product\)return;\s*quoteSequence\+\+;/);
+  assert.match(catalogUi, /function openProductDetails\(product\)\{\s*quoteSequence\+\+;[\s\S]*?const modal=ensureModal\(\);\s*\$\("baranIaReviewInfo"\)\.replaceChildren\(\)/);
+  assert.match(catalogUi, /function openCheckout\(product\)\{\s*if\(!product\)return;\s*quoteSequence\+\+;[\s\S]*?const modal=ensureModal\(\);\s*\$\("baranIaReviewInfo"\)\.replaceChildren\(\)/);
   assert.match(catalogUi, /if\(quoteTimer\)clearTimeout\(quoteTimer\);quoteTimer=null;/);
   assert.match(catalogUi, /\$\("baranIaReviewInfo"\)\.replaceChildren\(\)/);
   assert.match(catalogUi, /activeProduct!==requestedProduct\|\|lastOrderId!==requestedOrderId/);
