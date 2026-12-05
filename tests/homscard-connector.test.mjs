@@ -66,6 +66,24 @@ test("Admin catalog audit can enrich products from HomsCard public product pages
   assert.ok(adminUi.includes("p.page_text"));
   assert.ok(adminUi.includes("p.page_text"));
 });
+
+test("HomsCard catalog loading and summary stay lightweight until an explicit audit action", () => {
+  const loadStart = adminUi.indexOf("async function opsTestHomsCard(action)");
+  const loadBlock = adminUi.slice(loadStart);
+  assert.ok(loadStart >= 0);
+  assert.doesNotMatch(loadBlock, /homscardRunAutomaticAudit\(/);
+  const snapshotStart = adminUi.indexOf("function homscardRenderSupplierSnapshot");
+  const snapshotEnd = adminUi.indexOf("\nfunction homscardEnsureTelecomPageAuditUi", snapshotStart);
+  const snapshotBlock = adminUi.slice(snapshotStart, snapshotEnd);
+  assert.doesNotMatch(snapshotBlock, /homscardAutoAuditOne\(/);
+  const catalogStart = adminUi.indexOf("function renderHomsCardCatalog");
+  const catalogEnd = adminUi.indexOf("\nfunction homscardAutoAuditText", catalogStart);
+  const catalogBlock = adminUi.slice(catalogStart, catalogEnd);
+  assert.doesNotMatch(catalogBlock, /homscardAutoAuditOne\(/);
+  assert.match(adminUi, /button\.onclick=homscardRunAutomaticAudit/);
+  assert.match(adminUi, /const HOMSCARD_CATALOG_PAGE_SIZE=18/);
+});
+
 test("HomsCard audit requires explicit subscription evidence and reports low-confidence items for review", () => {
   assert.match(adminUi, /explicitSubscriptionWords/);
   assert.match(adminUi, /hasExplicitSubscription/);
@@ -599,7 +617,7 @@ test("HomsCard game storefront uses visible linked products and live game identi
 
 test("HomsCard admin catalog uses a responsive image gallery with bounded pagination and read-only product details", () => {
   assert.match(adminUi, /function homscardCatalogGroup\(product\)/);
-  assert.match(adminUi, /HOMSCARD_CATALOG_PAGE_SIZE=36/);
+  assert.match(adminUi, /HOMSCARD_CATALOG_PAGE_SIZE=18/);
   assert.match(adminUi, /homscardCatalogPage\*HOMSCARD_CATALOG_PAGE_SIZE/);
   assert.match(adminUi, /homscard-gallery-card/);
   assert.match(adminUi, /homscard-gallery-pagination/);
