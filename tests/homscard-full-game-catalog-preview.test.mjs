@@ -74,7 +74,6 @@ test("customer game cards are restricted to approved HomsCard categories while p
   for (const token of [
     'const approvedGameKey=value=>',
     '"pubg"',
-    '"pubg-turkish"',
     '"yalla-ludo"',
     '"jawaker"',
     '"freefire"',
@@ -88,7 +87,7 @@ test("customer game cards are restricted to approved HomsCard categories while p
     'const key=gameKey(name)'
   ]) assert.ok(storefront.includes(token), "missing approved game catalog rule: "+token);
   assert.match(storefront, /return null;/);
-  assert.match(storefront, /const destination=\["freefire","pubg","pubg-turkish"\]/);
+  assert.match(storefront, /const destination=\["freefire","pubg"\]/);
 });
 
 test("switching game details invalidates pending quotes and previous checkout review state", () => {

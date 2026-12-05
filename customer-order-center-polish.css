@@ -1,0 +1,112 @@
+/* BARAN GAME — unified customer order experience
+ * Visual-only layer over the existing order history, status events and player-name check.
+ * Deliberately does not change checkout, supplier dispatch, balances or order status logic.
+ */
+.customer-orders-page{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:clamp(14px,3vw,22px)!important;
+  border:1px solid #684b80!important;border-radius:20px!important;
+  background:radial-gradient(ellipse at 92% 0%,#8b6ba826,transparent 34%),linear-gradient(155deg,#1d1626 0%,#100d16 58%,#191221 100%)!important;
+  box-shadow:0 12px 30px #0005;
+}
+.customer-orders-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:4px 2px 15px;margin-bottom:14px;border-bottom:1px solid #60477988;
+}
+.customer-orders-heading h2{margin:5px 0;color:#f0e5f8!important;font-size:clamp(20px,4.5vw,27px);line-height:1.45}
+.customer-orders-heading p{margin:5px 0 0;max-width:620px;color:#c2b2d0;line-height:1.8}
+.customer-orders-heading .account-eyebrow{color:#c59be4;font-size:10px;font-weight:900;letter-spacing:1.3px}
+.customer-orders-heading .account-heading-mark{
+  display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;
+  border:1px solid #946db0;border-radius:15px;
+  background:linear-gradient(145deg,#49305f,#24182f);color:#e8d3f7;font-size:25px;
+  box-shadow:0 6px 16px #0005;
+}
+.customer-order-summary{gap:9px!important;margin:0 0 13px!important}
+.customer-order-stat{
+  min-width:0;padding:13px 10px!important;border:1px solid #5b426f!important;
+  border-radius:14px!important;background:linear-gradient(145deg,#2a2035,#191421)!important;
+  text-align:center;box-shadow:inset 0 1px #ffffff0a;
+}
+.customer-order-stat span{display:block;color:#bfaecc;font-size:11px;line-height:1.5}
+.customer-order-stat strong{display:block;margin-top:5px;color:#ead8f7;font-size:23px;font-weight:900}
+.customer-order-tools{
+  gap:10px!important;padding:13px!important;border:1px solid #59416d!important;
+  border-radius:15px!important;background:#100d16!important;
+}
+.customer-order-tools label span{color:#d6c3e5!important;font-size:12px!important;font-weight:800}
+.customer-order-tools input,.customer-order-tools select{
+  min-height:45px;padding:10px 12px!important;border:1px solid #59416d!important;
+  border-radius:11px!important;background:#17121e!important;color:#f5edf9!important;
+}
+.customer-order-refresh{
+  min-height:45px;padding:10px 14px!important;border:1px solid #936ab2!important;
+  border-radius:11px!important;background:linear-gradient(120deg,#684184,#39264c)!important;
+  color:#fff!important;font-weight:900;
+}
+.customer-order-filter-count{min-height:18px;margin:9px 3px 4px!important;color:#bba9ca!important;font-size:11px}
+#customerOrdersList{display:grid;gap:11px}
+#customerOrdersList .customer-order-card{
+  min-width:0;margin:0!important;padding:15px!important;
+  border:1px solid #5b426f!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#251b30,#17121e 72%,#130f19)!important;
+  box-shadow:0 7px 18px #0004;scroll-margin-top:100px;
+}
+#customerOrdersList .customer-order-card:focus-within,
+#customerOrdersList .customer-order-card.notification-target-highlight{
+  border-color:#c49be2!important;box-shadow:0 0 0 2px #a879c944,0 9px 22px #0005!important;
+}
+.customer-order-card-top{align-items:center!important;padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid #59416d66}
+.customer-order-id{display:inline-block;color:#c7a6df;font-size:10px;font-weight:900;letter-spacing:.5px}
+.customer-order-card-top h3{margin:4px 0 0!important;color:#f0e6f7!important;font-size:15px!important;line-height:1.6}
+.customer-order-status{padding:6px 10px!important;border-radius:999px!important;font-size:10px!important;font-weight:900!important;white-space:nowrap}
+.customer-order-status.status-pending{background:#3a2e1d!important;border-color:#92713d!important;color:#f6d99c!important}
+.customer-order-status.status-processing,.customer-order-status.status-awaiting_supplier{background:#302342!important;border-color:#8762a4!important;color:#e3c9f7!important}
+.customer-order-status.status-completed{background:#18352d!important;border-color:#397b5a!important;color:#b9f0d6!important}
+.customer-order-status.status-rejected,.customer-order-status.status-cancelled{background:#3b2028!important;border-color:#914c5c!important;color:#ffd0d5!important}
+.customer-order-details{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;margin-bottom:12px}
+.customer-order-meta{min-width:0;padding:9px 10px;border:1px solid #40334b;border-radius:11px;background:#100d16}
+.customer-order-meta span{display:block;margin-bottom:4px;color:#a997b8;font-size:10px}
+.customer-order-meta strong{display:block;color:#eee3f5;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.customer-order-tracking{
+  margin-top:10px;padding:11px 12px;border:1px solid #59416d;border-radius:12px;
+  background:linear-gradient(120deg,#21182b,#17121e);
+}
+.customer-order-tracking summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0;color:#e0c8f5;font-size:12px;font-weight:900;cursor:pointer;list-style:none}
+.customer-order-tracking summary::-webkit-details-marker{display:none}
+.customer-order-tracking summary:after{content:"＋";display:grid;place-items:center;width:23px;height:23px;flex:0 0 23px;border:1px solid #785b91;border-radius:50%;color:#e0c8f5}
+.customer-order-tracking[open] summary:after{content:"−"}
+.customer-order-tracking ol{margin:13px 0 2px!important;padding:0 14px 0 0!important;border-right:2px solid #604779!important}
+.customer-order-tracking li{min-height:42px;padding:0 0 13px!important}
+.customer-order-event-dot{right:-19px!important;background:#c49be2!important;box-shadow:0 0 0 4px #30243b!important}
+.customer-order-tracking li strong{color:#f0e5f8!important;font-size:12px}
+.customer-order-tracking li p{margin:4px 0!important;color:#c7b8d4!important;font-size:11px;line-height:1.7}
+.customer-order-tracking li time{color:#95869f!important;font-size:10px}
+.customer-order-empty{
+  padding:24px 16px!important;border:1px dashed #765b8d!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#21182c,#15101b)!important;color:#d9cce4!important;
+  text-align:center;line-height:1.8;
+}
+.customer-order-empty strong{display:block;color:#eadcf5;font-size:15px}
+.customer-order-empty p{margin:7px 0 0!important;color:#b9a9c9!important;font-size:12px}
+.baran-player-check{padding:10px;border:1px solid #59416d;border-radius:12px;background:linear-gradient(145deg,#21182b,#15101b)}
+.baran-player-check button{min-height:42px;border-radius:10px;background:linear-gradient(120deg,#684184,#39264c);color:#fff}
+.baran-player-check-note{display:block;margin-top:3px;color:#b9a9c9}
+.baran-player-check-status{overflow-wrap:anywhere}
+@media(max-width:520px){
+ .customer-orders-page{padding:12px!important}
+ .customer-orders-heading{align-items:flex-start}
+ .customer-orders-heading .account-heading-mark{width:40px;height:40px;flex-basis:40px;font-size:21px}
+ .customer-order-summary{gap:6px!important}
+ .customer-order-stat{padding:10px 6px!important}
+ .customer-order-stat span{font-size:10px}
+ .customer-order-stat strong{font-size:20px}
+ .customer-order-tools{grid-template-columns:1fr!important}
+ .customer-order-refresh{width:100%;grid-column:auto!important}
+ .customer-order-details{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:360px){
+ .customer-order-card-top{align-items:flex-start!important;flex-direction:column}
+ .customer-order-status{align-self:flex-start}
+ .customer-order-details{grid-template-columns:1fr!important}
+}
