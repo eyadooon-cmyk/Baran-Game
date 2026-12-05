@@ -98,14 +98,21 @@
     });
   }
 
-  async function loadFxMonitor() {
+  function loadFxMonitor() {
     const box = $("financeFxRateMount");
-    if (!box || typeof window.callFxRatesApi !== "function") return;
-    try {
-      renderFxMonitor(await window.callFxRatesApi());
-    } catch (error) {
-      box.innerHTML = '<div class="fx-monitor-card"><h3>مراقب سعر الصرف السوري التلقائي</h3><p class="small">تعذر تحميل حالة مراقب الصرف: ' + esc(error?.message || "خطأ غير معروف") + '</p></div>';
-    }
+    if (!box || typeof window.callFxRatesApi !== "function" || box.dataset.lazyBound === "true") return;
+    box.dataset.lazyBound = "true";
+    box.innerHTML = '<div class="fx-monitor-card"><h3>مراقب سعر الصرف السوري التلقائي</h3><p class="small">يتم تحميل القراءات الحية عند الطلب لتخفيف فتح قسم المالية.</p><button type="button" id="financeFxLoad">تحميل بيانات مراقب الصرف</button></div>';
+    $("financeFxLoad")?.addEventListener("click", async () => {
+      const button = $("financeFxLoad");
+      if (button) { button.disabled = true; button.textContent = "جاري تحميل بيانات الصرف..."; }
+      try {
+        renderFxMonitor(await window.callFxRatesApi());
+      } catch (error) {
+        box.innerHTML = '<div class="fx-monitor-card"><h3>مراقب سعر الصرف السوري التلقائي</h3><p class="small">تعذر تحميل حالة مراقب الصرف: ' + esc(error?.message || "خطأ غير معروف") + '</p><button type="button" id="financeFxLoad">إعادة المحاولة</button></div>';
+        $("financeFxLoad")?.addEventListener("click", loadFxMonitor);
+      }
+    });
   }
 
   function getRows(payload, policy) {
