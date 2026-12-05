@@ -1400,3 +1400,37 @@ footer{
   body{background-attachment:fixed}
   footer{margin-top:42px}
 }
+
+
+/* Mobile scroll refinement — lighten only admin hub groups 4+.
+   Presentation-only: no storefront, catalog, pricing, wallet, order or supplier logic. */
+@media(max-width:760px){
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4){
+    background:#15101b!important;
+    background-image:none!important;
+    box-shadow:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-group-title>span{
+    box-shadow:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card,
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card-primary,
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card-sensitive{
+    background:#1b1424!important;
+    background-image:none!important;
+    box-shadow:none!important;
+    transition:none!important;
+    transform:none!important;
+    filter:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card::before{
+    content:none!important;
+    display:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card:hover,
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card:active{
+    box-shadow:none!important;
+    transform:none!important;
+    filter:none!important;
+  }
+}
