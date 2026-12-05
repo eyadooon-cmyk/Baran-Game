@@ -3287,7 +3287,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <article class="shamcash-control-status"><span>بيئة التشغيل</span><strong id="shamCashEnvironmentStatus">جارٍ التحقق...</strong></article>
             <article class="shamcash-control-status"><span>حساب الاختبار</span><strong id="shamCashTestScopeStatus">جارٍ التحقق...</strong></article>
           </div>
-          <button class="full secondary" type="button" onclick="loadAdminPanel()">↻ تحديث حالة الربط</button>
+          <button class="full secondary" type="button" onclick="loadAdminPanel('shamcash-control')">↻ تحديث حالة الربط</button>
           <button id="shamCashConnectionTestButton" class="full" type="button" onclick="testShamCashConnection()">اختبار اتصال ShamCash API</button>
           <div id="shamCashConnectionTestResult" class="small" role="status" aria-live="polite">يفحص الاتصال وحالة الحسابات فقط، دون تنفيذ أي عملية مالية.</div>
           <div id="shamCashControlUpdated" class="small" role="status" aria-live="polite">بانتظار قراءة الحالة من الخادم.</div>
@@ -4570,7 +4570,7 @@ function showAdminPanel(id){
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":id==="shamcash-control"?"shamcash-control":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
@@ -6013,7 +6013,7 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience")endpoint+="?scope="+encodeURIComponent(scope);
     if(scope==="customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
@@ -7133,6 +7133,11 @@ async function loadAdminPanel(scope="all",customerOptions={}){
   }
   message.textContent="";
   try{
+    if(scope==="shamcash-control"){
+      const result=await callAdminApi("GET",null,"shamcash-control");
+      renderShamCashAutoControl(result.shamcash_control||null);
+      return result;
+    }
     if(scope==="suppliers"){
       const result=await callAdminApi("GET",null,"suppliers");
       if(typeof renderOpsSuppliers==="function")renderOpsSuppliers(result.suppliers||[],result.supplier_products||[],result.products||[]);
@@ -7247,7 +7252,10 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     renderBaranFinancialSupportQueue(result.auto_support_queue||[],result.feedback||[]);
     renderRecoveryAudit(result.recovery_audit||[]);
   }catch(error){
-    if(scope==="suppliers"){
+    if(scope==="shamcash-control"){
+      ["shamCashIntegrationStatus","shamCashAutoCreditStatus","shamCashEnvironmentStatus","shamCashTestScopeStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="تعذر التحميل";});
+      const updated=document.getElementById("shamCashControlUpdated");if(updated)updated.textContent="تعذر تحميل حالة الربط: "+error.message;
+    }else if(scope==="suppliers"){
       const suppliersBox=document.getElementById("opsSuppliers");
       const linksBox=document.getElementById("opsSupplierProducts");
       if(suppliersBox)suppliersBox.textContent="تعذر تحميل إدارة الموردين: "+error.message;
@@ -7270,7 +7278,9 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       if(feedbackBox)feedbackBox.textContent="تعذر تحميل رسائل الزبائن: "+error.message;
       if(autoQueue)autoQueue.textContent="تعذر تحميل سجل الردود الآلية.";
       if(financialQueue)financialQueue.textContent="تعذر تحميل التذاكر المالية.";
-    }else if(scope==="finance"){
+    }else if(scope==="shamcash-control"){
+    ["shamCashIntegrationStatus","shamCashAutoCreditStatus","shamCashEnvironmentStatus","shamCashTestScopeStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="جاري التحقق...";});
+  }else if(scope==="finance"){
       const financeSummary=document.getElementById("financeSummary");
       const financeReport=document.getElementById("financeProductReport");
       const treasurySummary=document.getElementById("treasurySummary");

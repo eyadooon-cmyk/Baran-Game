@@ -1434,3 +1434,14 @@ footer{
     filter:none!important;
   }
 }
+
+
+/* Admin hub mobile scroll: keep sticky search, remove costly blur and large shadow. */
+@media(max-width:760px){
+  .admin-hub-tools{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:#100c17!important;
+    box-shadow:0 2px 6px #0002!important;
+  }
+}
