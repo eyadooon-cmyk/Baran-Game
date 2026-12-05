@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const sync = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20261205183000_homscard_telecom_cost_sync.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261205230000_homscard_telecom_margin_two_percent.sql", import.meta.url), "utf8");
 
 test("scheduled cost reconciliation includes only verified game and telecom mappings", () => {
   assert.match(sync, /\["game", "telecom"\]\.includes\(local\.category\)/);
@@ -15,9 +15,9 @@ test("scheduled cost reconciliation includes only verified game and telecom mapp
   assert.doesNotMatch(sync, /local\.category === "wallet"|\["game", "telecom", "wallet"\]/);
 });
 
-test("supplier-cost changes preserve the upward-only telecom USD sale price and 1% margin", () => {
-  assert.match(migration, /p\.category = 'telecom' THEN 1/);
-  assert.match(migration, /greatest\([\s\S]*coalesce\(p\.price_usd, 0\)[\s\S]*round\(NEW\.unit_cost \* 1\.01, 8\)/);
+test("supplier-cost changes preserve the upward-only telecom USD sale price and 2% margin", () => {
+  assert.match(migration, /p\.category = 'telecom' THEN 2/);
+  assert.match(migration, /greatest\([\s\S]*coalesce\(p\.price_usd, 0\)[\s\S]*round\(NEW\.unit_cost \* 1\.02, 8\)/);
   assert.match(migration, /market_exchange_rate[\s\S]*fx_buffer_percent/);
 });
 
