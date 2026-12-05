@@ -35,10 +35,6 @@ function detectSyrianMobileNetwork(value: string): "syriatel" | "mtn" | null {
   return null;
 }
 
-function isSyrianMobileNumber(value: string): boolean {
-  return detectSyrianMobileNetwork(value) !== null;
-}
-
 function isNonFinalDeliveryMessage(value: string): boolean {
   const normalized = value.toLowerCase().replace(/[\s.!؟?،,:;_-]+/g, " ").trim();
   const nonFinalMessages = new Set([
