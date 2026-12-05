@@ -220,7 +220,8 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(telecomPurchaseUi, /input\.setAttribute\("aria-label","رقم الهاتف"\)/);
   assert.doesNotMatch(telecomPurchaseUi, /phoneOption|codeOption|كود الخط|isCode/);
   assert.ok(telecomPurchaseUi.includes("أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة."));
-  assert.ok(telecomPurchaseUi.includes("الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."));
+  assert.match(telecomPurchaseUi, /checked\.message/);
+  assert.match(gateway, /INVALID_SYRIAN_MOBILE_NUMBER/);
 });
 
 
