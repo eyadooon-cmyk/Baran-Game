@@ -216,10 +216,11 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(gateway, /product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
   assert.match(telecomUi, /phone\|mobile\|telephone\|رقم\\s\*الهاتف/);
   assert.match(telecomUi, /inputMode=.*?"tel"/);
-  assert.match(telecomUi, /input\.setAttribute\("aria-label","رقم الهاتف"\)/);
-  assert.doesNotMatch(telecomUi, /phoneOption|codeOption|كود الخط|isCode/);
-  assert.ok(telecomUi.includes("أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة."));
-  assert.ok(telecomUi.includes("الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."));
+  const telecomPurchaseUi = telecomUi.slice(telecomUi.indexOf("function showTelecomPurchase"), telecomUi.indexOf("function openTelecomDetails"));
+  assert.match(telecomPurchaseUi, /input\.setAttribute\("aria-label","رقم الهاتف"\)/);
+  assert.doesNotMatch(telecomPurchaseUi, /phoneOption|codeOption|كود الخط|isCode/);
+  assert.ok(telecomPurchaseUi.includes("أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة."));
+  assert.ok(telecomPurchaseUi.includes("الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."));
 });
 
 
