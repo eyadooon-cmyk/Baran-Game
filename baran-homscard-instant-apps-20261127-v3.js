@@ -541,44 +541,26 @@
     const supported=Boolean(p.product_code)&&params.length===1&&telecomInput.test(params[0]);
     const field=el("div","baran-telecom-required");
     field.append(el("h4","","طريقة تحديد الخط"));
-    const modeWrap=el("label","baran-telecom-field");modeWrap.append(el("span","","اختر طريقة الشحن"));
-    const mode=el("select");mode.setAttribute("aria-label","طريقة تحديد الخط");
-    const phoneOption=el("option");phoneOption.value="phone";phoneOption.textContent="رقم الهاتف";
-    const codeOption=el("option");codeOption.value="code";codeOption.textContent="كود الخط";
-    mode.append(phoneOption,codeOption);modeWrap.append(mode);field.append(modeWrap);
-    const wrap=el("label","baran-telecom-field");wrap.append(el("span","","رقم الهاتف أو كود الخط"));
+    const mode={value:"phone"};
+    const wrap=el("label","baran-telecom-field");wrap.append(el("span","","رقم الهاتف"));
     const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="tel";input.dir="ltr";
     input.placeholder="أدخل رقم الهاتف";input.maxLength=100;input.minLength=2;
-    input.setAttribute("aria-label","رقم الهاتف أو كود الخط");wrap.append(input);field.append(wrap);
+    input.setAttribute("aria-label","رقم الهاتف");wrap.append(input);field.append(wrap);
     const showLocalValidation=()=>{
       const checked=validateTelecomTarget(input.value,mode.value,p.network);
       quoteReady=false;buy.disabled=true;buy.textContent="تأكيد الشراء";
       if(!input.value.trim()){
-        result.textContent=mode.value==="code"
-          ?"أدخل كود الخط كما استلمته؛ لن نفحص بادئة الهاتف."
-          :"أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة.";
+        result.textContent="أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة.";
         return;
       }
       if(!checked.valid){result.textContent=checked.message;return;}
-      if(mode.value==="code"){
-        result.textContent="تم قبول صيغة كود الخط مبدئياً لشبكة "+p.network+"؛ لا يمكن إثبات صلاحيته محلياً.";
-        return;
-      }
-      const detected=normalizeSyrianMobileNumber(input.value);
+       const detected=normalizeSyrianMobileNumber(input.value);
       result.textContent="الرقم يتبع شبكة "+(detected.network==="mtn"?"MTN":"سيريتل")+" ويطابق الشبكة المختارة.";
     };
-    const updateTargetMode=()=>{
-      const isCode=mode.value==="code";
-      input.inputMode=isCode?"text":"tel";
-      input.placeholder=isCode?"أدخل كود الخط":"أدخل رقم الهاتف";
-      input.setAttribute("aria-label",isCode?"كود الخط":"رقم الهاتف");
-      showLocalValidation();
-    };
-    mode.addEventListener("change",updateTargetMode);
-    input.addEventListener("input",showLocalValidation);
+     input.addEventListener("input",showLocalValidation);
     purchase.append(field);
     const note=el("p","baran-telecom-readonly-note",supported
-      ?"تحقق محلي مجاني من بادئة رقم الهاتف والشبكة، أو أدخل كود الخط دون فحص بادئة. هذا لا يثبت نشاط الشريحة."
+      ?"تحقق محلي مجاني من بادئة رقم الهاتف والشبكة. هذا لا يثبت نشاط الشريحة."
       :"هذا المنتج غير معتمد لمسار الشراء المباشر؛ يلزم فحص حقول المورد أولاً.");
     purchase.append(note);
     const result=el("p","baran-telecom-result","راجع السعر أولاً. لن يتم خصم الرصيد عند مراجعة السعر.");purchase.append(result);
@@ -592,7 +574,7 @@
     const clearPending=()=>{try{sessionStorage.removeItem(pendingKey);}catch{}};
     let requestId=readPending(),orderId=null,quoteReady=false;
     quote.addEventListener("click",async()=>{
-      const targetType=mode.value,checked=validateTelecomTarget(input.value,targetType,p.network);
+      const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
       if(!checked.valid){result.textContent=checked.message;return;}
       const player=checked.value;
       quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من صيغة البيانات والشبكة والمنتج والسعر…";
@@ -607,7 +589,7 @@
     });
     buy.addEventListener("click",async()=>{
       if(!quoteReady||!requestId)return;
-      const targetType=mode.value,checked=validateTelecomTarget(input.value,targetType,p.network);
+      const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
       if(!checked.valid){result.textContent=checked.message;quoteReady=false;buy.disabled=true;return;}
       const player=checked.value;buy.disabled=true;quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
       try{
