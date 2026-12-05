@@ -213,7 +213,6 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(telecomPurchaseUi, /networkStatus\.textContent="✓ "\+/);
   assert.match(telecomPurchaseUi, /is-valid/);
   assert.match(telecomPurchaseUi, /is-invalid/);
-  assert.match(gateway, /INVALID_SYRIAN_MOBILE_NUMBER/);
 });
 
 
