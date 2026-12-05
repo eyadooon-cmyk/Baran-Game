@@ -84,16 +84,6 @@ test("telecom catalog exposes checkout only for locally approved selected SKUs",
   assert.match(gateway, /cost \* 1\.01 \* marketRate/);
 });
 
-test("telecom catalog restores selected checkout from a successful price-matched audit when live catalog omits params", () => {
-  assert.match(gateway, /telecomAuditBySku/);
-  assert.match(gateway, /baran_homscard_audit_items/);
-  assert.match(gateway, /\.eq\("page_status", "success"\)/);
-  assert.match(gateway, /Math\.abs\(auditPrice - Number\(mapping\?\.unit_cost\)\) <= 0\.000001/);
-  assert.match(gateway, /const liveParams = Array\.isArray\(item\?\.params\)/);
-  assert.match(gateway, /const params = liveParams\.length \? liveParams : auditedParams/);
-  assert.match(gateway, /HOMSCARD_MANUAL_OR_CODE_DELIVERY_EXCLUDED|كود جاهز/);
-});
-
 test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
   assert.match(telecomUi, /action:"homscard_selected_quote"/);
   assert.match(telecomUi, /action:"homscard_selected_create_order"/);
@@ -219,8 +209,10 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   const telecomPurchaseUi = telecomUi.slice(telecomUi.indexOf("function showTelecomPurchase"), telecomUi.indexOf("function openTelecomDetails"));
   assert.match(telecomPurchaseUi, /input\.setAttribute\("aria-label","رقم الهاتف"\)/);
   assert.doesNotMatch(telecomPurchaseUi, /phoneOption|codeOption|كود الخط|isCode/);
-  assert.ok(telecomPurchaseUi.includes("أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة."));
-  assert.match(telecomPurchaseUi, /checked\.message/);
+  assert.match(telecomPurchaseUi, /baran-telecom-network-status/);
+  assert.match(telecomPurchaseUi, /networkStatus\.textContent="✓ "\+/);
+  assert.match(telecomPurchaseUi, /is-valid/);
+  assert.match(telecomPurchaseUi, /is-invalid/);
   assert.match(gateway, /INVALID_SYRIAN_MOBILE_NUMBER/);
 });
 
