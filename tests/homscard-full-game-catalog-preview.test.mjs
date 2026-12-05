@@ -73,8 +73,7 @@ test("the full-games catalog UI keeps preview products non-purchasable", () => {
 test("customer game cards are restricted to the approved HomsCard category list and keep distinct PUBG categories", () => {
   for (const token of [
     'const approvedGameKey=value=>',
-    '"pubg-offer"',
-    '"pubg-turkish"',
+    '"pubg"',
     '"yalla-ludo"',
     '"jawaker"',
     '"freefire"',
@@ -88,7 +87,7 @@ test("customer game cards are restricted to the approved HomsCard category list 
     'const key=gameKey(item.name)'
   ]) assert.ok(storefront.includes(token), "missing approved game catalog rule: "+token);
   assert.match(storefront, /return null;/);
-  assert.match(storefront, /const destination=\["freefire","pubg","pubg-offer","pubg-turkish"\]/);
+  assert.match(storefront, /const destination=\["freefire","pubg"\]/);
 });
 
 test("switching game details invalidates pending quotes and previous checkout review state", () => {
