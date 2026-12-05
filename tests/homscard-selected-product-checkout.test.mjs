@@ -68,7 +68,7 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10/);
   assert.match(connector, /Number\.isFinite\(linkedMarkup\) && linkedMarkup >= 0 \? linkedMarkup : defaultMarkup/);
   assert.ok(connector.includes("free\\s*fire") && connector.includes("فري\\s*فاير"));
-  assert.match(connector, /const markupPercent = category === "telecom" \? 1/);
+  assert.match(connector, /const markupPercent = category === "telecom" \? 2/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
   assert.match(connector, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
