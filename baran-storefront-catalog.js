@@ -4,7 +4,7 @@
  const client=()=>window.baranSupabaseClient||(typeof sb!=="undefined"?sb:window.sb);
  let categories=[],liveGameCategories=[];
  const approvedGameKey=value=>{
-  const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase().replace(/[ً-ْ]/g,"").replace(/[\\s_-]+/g," ");
+  const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase().replace(/[ً-ْ]/g,"").replace(/[\s_-]+/g," ");
   if(/^(ببجي عرض(?: 🔥)?|ببجي تركية|pubg(?: mobile)?(?: offer)?(?: turkish)?(?: 🔥)?)$/i.test(name))return "pubg";
   if(/^(يلا لودو|yalla ludo)$/i.test(name))return "yalla-ludo";
   if(/^(جواكر|jawaker)$/i.test(name))return "jawaker";
