@@ -38,8 +38,12 @@ test("Changing the phone invalidates the previous quote and prevents a stale pur
 test("Telecom network feedback updates immediately while typing, even when supplier checkout is unsupported", () => {
   assert.match(ui, /const showLocalValidation=\(\)=>\{/);
   assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
-  assert.match(ui, /الرقم يتبع شبكة /);
+  assert.match(ui, /networkStatus\.textContent="✓ "\+/);
+  assert.match(ui, /networkStatus\.classList\.add\("is-valid"\)/);
+  assert.match(ui, /networkStatus\.classList\.add\("is-invalid"\)/);
   assert.match(ui, /quote\.disabled=!supported/);
+  const localCheck=ui.slice(ui.indexOf("const showLocalValidation=()=>{"),ui.indexOf('input.addEventListener("input",showLocalValidation)'));
+  assert.doesNotMatch(localCheck, /invoke\(|fetch\(/);
 });
 
 test("Telecom modal overlay is above account and navigation layers", async () => {
