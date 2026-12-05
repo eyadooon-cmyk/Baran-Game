@@ -22,28 +22,24 @@ test("Telecom phone numbers must match the network of the live supplier product 
   assert.match(gateway, /telecomTargetType === "phone"/);
 });
 
-test("Telecom line codes use a separate validation mode and are not interpreted as phone prefixes", () => {
-  assert.match(ui, /طريقة تحديد الخط/);
-  assert.match(ui, /codeOption\.value="code"/);
-  assert.match(ui, /validateTelecomTarget\(input\.value,targetType,p\.network\)/);
-  assert.match(ui, /telecom_target_type:targetType/);
-  assert.match(gateway, /\["phone", "code"\]\.includes\(telecomTargetType\)/);
-  assert.match(gateway, /if \(telecomTargetType === "phone"\)/);
+test("Telecom checkout exposes phone number only while server validates phone network", () => {
+  const checkout = ui.slice(ui.indexOf("function showTelecomPurchase"), ui.indexOf("function openTelecomDetails"));
+  assert.match(checkout, /رقم الهاتف/);
+  assert.doesNotMatch(checkout, /كود الخط|codeOption|mode\\.addEventListener/);
+  assert.match(checkout, /const targetType="phone"/);
+  assert.match(gateway, /telecomTargetType === "phone"/);
 });
 
-test("Changing the phone or code invalidates the previous quote and prevents a stale purchase confirmation", () => {
-  assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
-  assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
-  assert.match(ui, /const player=checked\.value;buy\.disabled=true/);
+test("Changing the phone invalidates the previous quote and prevents a stale purchase confirmation", () => {
+  assert.match(ui, /input\\.addEventListener\\("input",showLocalValidation\\)/);
+  assert.match(ui, /const player=checked\\.value;buy\\.disabled=true/);
 });
 
 test("Telecom network feedback updates immediately while typing, even when supplier checkout is unsupported", () => {
-  assert.match(ui, /const showLocalValidation=\(\)=>\{/);
-  assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
-  assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
+  assert.match(ui, /const showLocalValidation=\\(\\)=>\\{/);
+  assert.match(ui, /input\\.addEventListener\\("input",showLocalValidation\\)/);
   assert.match(ui, /الرقم يتبع شبكة /);
-  assert.match(ui, /لا يمكن إثبات صلاحيته محلياً/);
-  assert.match(ui, /quote\.disabled=!supported/);
+  assert.match(ui, /quote\\.disabled=!supported/);
 });
 
 test("Telecom modal overlay is above account and navigation layers", async () => {
