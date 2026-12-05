@@ -215,9 +215,9 @@ Deno.serve(async (req: Request) => {
       if (absentError) throw new Error("Unable to mark products missing from the latest catalog");
     }
 
-    // Sync only verified, already-priced HomsCard game mappings into supplier_products.
-    // The existing database trigger applies the store's upward-only USD pricing policy
-    // and the existing product trigger recalculates SYP with the current FX buffer.
+    // Sync only verified, already-priced HomsCard game and telecom mappings into supplier_products.
+    // Wallet mappings stay excluded. Database triggers preserve upward-only customer pricing
+    // and recalculate SYP with the current FX buffer.
     let mappedCostsUpdated = 0;
     let mappedCostsSkipped = 0;
     const { data: homscardSupplier, error: supplierLookupError } = await admin
@@ -235,7 +235,7 @@ Deno.serve(async (req: Request) => {
       const { data: localProducts, error: localProductsError } = productIds.length
         ? await admin.from("products").select("id,name,category,price_usd").in("id", productIds)
         : { data: [], error: null };
-      if (localProductsError) throw new Error("Unable to validate local game products");
+      if (localProductsError) throw new Error("Unable to validate local game and telecom products");
       const localById = new Map((localProducts ?? []).map((p: any) => [p.id, p]));
       const liveBySku = new Map(products.map((p: any) => [String(p.id), p.data]));
       for (const mapping of mappings ?? []) {
@@ -247,7 +247,7 @@ Deno.serve(async (req: Request) => {
         // products, or ambiguous mappings are allowed to alter financial data.
         if (!/^\d{1,10}$/.test(sku) || !live || live.available !== true ||
             !Number.isFinite(supplierCost) || supplierCost <= 0 ||
-            !local || local.category !== "game" || Number(local.price_usd) <= 0) {
+            !local || !["game", "telecom"].includes(local.category) || Number(local.price_usd) <= 0) {
           mappedCostsSkipped++;
           continue;
         }
