@@ -32,7 +32,7 @@ test("Telecom line codes use a separate validation mode and are not interpreted 
 });
 
 test("Changing the phone or code invalidates the previous quote and prevents a stale purchase confirmation", () => {
-  assert.match(ui, /input\.addEventListener\("input",\(\)=>\{quoteReady=false;buy\.disabled=true;\}\)/);
+  assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
   assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
   assert.match(ui, /const player=checked\.value;buy\.disabled=true/);
 });
