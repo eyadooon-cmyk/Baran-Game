@@ -69,9 +69,8 @@ test("Admin catalog audit can enrich products from HomsCard public product pages
 
 test("HomsCard catalog loading and summary stay lightweight until an explicit audit action", () => {
   const loadStart = adminUi.indexOf("async function opsTestHomsCard(action)");
-  const loadEnd = adminUi.indexOf("\nasync function ", loadStart + 1);
-  const loadBlock = adminUi.slice(loadStart, loadEnd);
-  assert.ok(loadStart >= 0 && loadEnd > loadStart);
+  const loadBlock = adminUi.slice(loadStart);
+  assert.ok(loadStart >= 0);
   assert.doesNotMatch(loadBlock, /homscardRunAutomaticAudit\(/);
   const snapshotStart = adminUi.indexOf("function homscardRenderSupplierSnapshot");
   const snapshotEnd = adminUi.indexOf("\nfunction homscardEnsureTelecomPageAuditUi", snapshotStart);
