@@ -69,3 +69,33 @@ test("the full-games catalog UI keeps preview products non-purchasable", () => {
   assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
   assert.match(catalogUi, /if\(isApprovedFixedGame\(activeProduct\)\|\|isSelectedHomsCardProduct\(activeProduct\)\)openCheckout\(activeProduct\)/);
 });
+
+test("customer game cards are restricted to the approved HomsCard category list and keep distinct PUBG categories", () => {
+  for (const token of [
+    'const approvedGameKey=value=>',
+    '"pubg-offer"',
+    '"pubg-turkish"',
+    '"yalla-ludo"',
+    '"jawaker"',
+    '"freefire"',
+    '"whiteout-survival"',
+    '"lords-mobile"',
+    '"mobile-legends"',
+    '"billiards"',
+    '"ludo-club"',
+    '"delta-force"',
+    '].filter(item=>approvedGameKey(item.name))',
+    'const key=gameKey(item.name)'
+  ]) assert.ok(storefront.includes(token), "missing approved game catalog rule: "+token);
+  assert.match(storefront, /return null;/);
+  assert.match(storefront, /const destination=\["freefire","pubg","pubg-offer","pubg-turkish"\]/);
+});
+
+test("switching game details invalidates pending quotes and previous checkout review state", () => {
+  assert.match(catalogUi, /function openProductDetails\(product\)\{\s*quoteSequence\+\+;/);
+  assert.match(catalogUi, /function openCheckout\(product\)\{\s*if\(!product\)return;\s*quoteSequence\+\+;/);
+  assert.match(catalogUi, /if\(quoteTimer\)clearTimeout\(quoteTimer\);quoteTimer=null;/);
+  assert.match(catalogUi, /\$\("baranIaReviewInfo"\)\.replaceChildren\(\)/);
+  assert.match(catalogUi, /activeProduct!==requestedProduct\|\|lastOrderId!==requestedOrderId/);
+  assert.match(catalogUi, /function closeCheckout\(\)\{quoteSequence\+\+/);
+});
