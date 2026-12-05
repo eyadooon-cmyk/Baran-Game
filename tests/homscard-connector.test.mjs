@@ -466,7 +466,9 @@ test("Telecom packages and provider cards render actual Syriatel and MTN logo im
   assert.match(instantAppsUi, /Special:FilePath\/Logo_wordmark_Syriatel\.png/);
   assert.match(instantAppsUi, /Special:FilePath\/MTN_Logo\.svg/);
   assert.match(instantAppsUi, /function telecomNetworkLogo\(network\)/);
-  assert.match(instantAppsUi, /if\(image\)card\.append\(telecomNetworkLogo\(p\.network\)\)/);
+  assert.match(instantAppsUi, /function telecomBrandArtwork\(network,compact=false\)/);
+  assert.match(instantAppsUi, /art\.append\(telecomNetworkLogo\(network\),el\("small","baran-telecom-brand-caption"/);
+  assert.match(instantAppsUi, /else art\.append\(telecomBrandArtwork\(p\.network\)\)/);
   assert.match(instantAppsCss, /\.baran-telecom-network-packages \.baran-ia-grid/);
   assert.match(instantAppsCss, /\.baran-telecom-logo/);
   assert.match(instantAppsCss, /@media\(max-width:760px\)/);
