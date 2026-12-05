@@ -1031,7 +1031,7 @@ let homscardRequestBusy=false;
 let homscardAuditRunId=null;
 let homscardCatalogPage=0;
 let homscardCatalogLastFilterKey=null;
-const HOMSCARD_CATALOG_PAGE_SIZE=36;
+const HOMSCARD_CATALOG_PAGE_SIZE=18;
 function homscardCatalogGroup(product){
   const name=String(product?.name||"").normalize("NFKC").toLocaleLowerCase();
   const category=String(product?.category||"").normalize("NFKC").toLocaleLowerCase();
@@ -1099,7 +1099,7 @@ function renderHomsCardCatalog(){
     if(selectedCategory&&String(p.category??"")!==selectedCategory)return false;
     if(selectedAvailability==="available"&&p.available!==true)return false;
     if(selectedAvailability==="unavailable"&&p.available!==false)return false;
-    if(selectedType&&homscardAutoAuditOne(p).kind!==selectedType)return false;
+    if(selectedType&&!homscardLastAuditRows.some(row=>String(row.p?.id)===String(p.id)&&row.kind===selectedType))return false;
     return true;
   });
   const totalPages=Math.max(1,Math.ceil(filtered.length/HOMSCARD_CATALOG_PAGE_SIZE));
@@ -1882,8 +1882,9 @@ function homscardRenderSupplierSnapshot(state=homscardSupplierSnapshotRead()){
       const unavailable=rows.filter(p=>p.available===false).length;
       const unknown=rows.length-available-unavailable;
       const zeroPrice=rows.filter(p=>{const n=Number(String(p.price??"").replace(",","."));return p.price!==null&&p.price!==undefined&&p.price!==""&&Number.isFinite(n)&&n<=0;}).length;
-      const review=rows.filter(p=>{try{return homscardAutoAuditOne(p).needsReview;}catch(_){return false;}}).length;
-      summary.textContent="الكتالوج: "+rows.length+" منتج | متوفر: "+available+" | غير متوفر: "+unavailable+" | حالة غير معروفة: "+unknown+" | سعر صفر/غير موجب: "+zeroPrice+" | يحتاج مراجعة: "+review;
+      const auditRows=Array.isArray(homscardLastAuditRows)?homscardLastAuditRows:[];
+      const review=auditRows.length?auditRows.filter(row=>row.needsReview).length:null;
+      summary.textContent="الكتالوج: "+rows.length+" منتج | متوفر: "+available+" | غير متوفر: "+unavailable+" | حالة غير معروفة: "+unknown+" | سعر صفر/غير موجب: "+zeroPrice+(review===null?" | التدقيق لم يُشغّل بعد":" | يحتاج مراجعة: "+review);
     }
   }
 }
@@ -1929,13 +1930,16 @@ async function opsTestHomsCard(action){
       if(message)message.textContent='تم فحص الملف الشخصي بنجاح. لم يتم إنشاء أي طلب.';
     }else{
       homscardCatalogCache=Array.isArray(data.data)?data.data:[];
+      homscardLastAuditRows=[];
       homscardSupplierSnapshotWrite({connectionStatus:"connected",catalogCount:homscardCatalogCache.length,catalogSyncedAt:new Date().toISOString()});
       homscardAuditRunId=crypto.randomUUID();
       if(output)output.appendChild(opsNode('strong','','تم استرجاع '+homscardCatalogCache.length+' منتج من حمص كارد.'));
       initHomsCardCatalogFilters(homscardCatalogCache);
       if(message)message.textContent='تم جلب الكتالوج بنجاح. استخدم البحث والتصنيفات لمراجعة المنتجات؛ لم يتم استيراد أو تعديل أي منتج.';
-      if(homscardCatalogCache.length)homscardRunAutomaticAudit();
-      else{
+      if(homscardCatalogCache.length){
+        const status=document.getElementById("opsHomsAutoAuditStatus");
+        if(status)status.textContent="تم تحميل الكتالوج للمعاينة. الفحص والتصنيف متاحان عند الضغط على زر الفحص اليدوي.";
+      }else{
         const status=document.getElementById("opsHomsAutoAuditStatus");
         if(status)status.textContent="نجح الاتصال لكن المورد لم يُرجع منتجات في هذه المرة.";
       }
