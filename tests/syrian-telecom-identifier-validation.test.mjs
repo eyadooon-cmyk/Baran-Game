@@ -32,6 +32,7 @@ test("Telecom network badge updates locally while typing, without an API request
   const checkout = ui.slice(ui.indexOf("function showTelecomPurchase"), ui.indexOf("function openTelecomDetails"));
   assert.ok(checkout.includes("const showLocalValidation=()=>{"));
   assert.ok(checkout.includes('networkStatus.textContent="✓ "+'));
+  assert.ok(checkout.includes('el("div","baran-telecom-input-row")'));
   assert.ok(checkout.includes('networkStatus.classList.add("is-valid")'));
   assert.ok(checkout.includes('networkStatus.classList.add("is-invalid")'));
   const localCheck=checkout.slice(checkout.indexOf("const showLocalValidation=()=>{"),checkout.indexOf('input.addEventListener("input",showLocalValidation)'));
