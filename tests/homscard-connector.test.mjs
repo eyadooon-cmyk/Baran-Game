@@ -435,7 +435,7 @@ test("Telecom checkout requires network identity, Syrian mobile validation, and 
 });
 
 test("HomsCard telecom prices use API reseller account cost plus the agreed 2% telecom margin", () => {
-  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_plus_1pct_telecom_margin"/);
+  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
