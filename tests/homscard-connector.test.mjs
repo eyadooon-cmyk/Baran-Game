@@ -397,7 +397,11 @@ test("all game purchases share the selected-product validation and independent p
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(orderGateway, /order_created: false/);
-  assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))')), /baran_homscard_audit_items/);
+  const telecomCatalog = orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))'));
+  assert.match(telecomCatalog, /baran_homscard_audit_items/);
+  assert.match(telecomCatalog, /page_status", "success"/);
+  assert.match(telecomCatalog, /Math\.abs\(auditPrice - Number\(mapping\?\.unit_cost\)\) <= 0\.000001/);
+  assert.match(telecomCatalog, /const params = liveParams\.length \? liveParams : auditedParams/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
   assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 1% واحتياطي الصرف المعتمد/);
