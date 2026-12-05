@@ -548,41 +548,6 @@ Deno.serve(async (req: Request) => {
         if (product && mapping.is_preferred === true) localBySku.set(String(mapping.supplier_sku), { product, mapping });
       }
 
-      // Some HomsCard catalog responses omit the params array even though the
-      // product page audit documents the required Player ID field. Use that
-      // evidence only when it is successful, still matches the live SKU price,
-      // and describes an available package. Never widen eligibility from a
-      // stale or unrelated audit row.
-      const telecomAuditBySku = new Map<string, { params: string[]; pageText: string }>();
-      const telecomSkuIds = [...localBySku.keys()].filter((sku) => /^\\d{1,10}$/.test(sku));
-      if (telecomSkuIds.length) {
-        const { data: telecomAuditRows, error: telecomAuditError } = await admin.from("baran_homscard_audit_items")
-          .select("product_id,product_data,page_data,page_status,updated_at")
-          .in("product_id", telecomSkuIds).eq("page_status", "success")
-          .order("updated_at", { ascending: false }).limit(500);
-        if (telecomAuditError) return json({ success: false, error: "تعذر التحقق من تدقيق حقول باقات الاتصالات." }, 503);
-        for (const audit of telecomAuditRows ?? []) {
-          const sku = String(audit.product_id ?? "").trim();
-          if (telecomAuditBySku.has(sku)) continue;
-          const data = audit.product_data ?? {};
-          const auditPrice = Number(data.price);
-          const auditParams = Array.isArray(data.params)
-            ? data.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
-                .slice(0, 8).map((value: string) => value.trim())
-            : [];
-          const pageText = String(audit.page_data?.text ?? "");
-          const mapping = localBySku.get(sku)?.mapping;
-          if (data.available === true && String(data.product_type ?? "").toLowerCase() === "package" &&
-              Number.isFinite(auditPrice) && auditPrice > 0 &&
-              Math.abs(auditPrice - Number(mapping?.unit_cost)) <= 0.000001 &&
-              auditParams.length === 1 &&
-              /player\\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\\s*الهاتف|رقم\\s*الموبايل|رقم\\s*الجوال/i.test(auditParams[0]) &&
-              !/(كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\\s+(?:delivery|fulfillment)|redeem(?:able)?\\s+code)/i.test(pageText)) {
-            telecomAuditBySku.set(sku, { params: auditParams, pageText });
-          }
-        }
-      }
-
       const products = [];
       let excludedUnavailable = 0;
       let excludedUnmatched = 0;
@@ -610,14 +575,10 @@ Deno.serve(async (req: Request) => {
         const selectedLink = localBySku.get(id);
         const selectedProduct = selectedLink?.product;
         const selectedMapping = selectedLink?.mapping;
-        const liveParams = Array.isArray(item?.params)
+        const params = Array.isArray(item?.params)
           ? item.params.filter((value: unknown) => typeof value === "string" && value.trim().length > 0 && value.trim().length <= 100)
               .slice(0, 8).map((value: string) => value.trim())
           : [];
-        const auditedParams = telecomAuditBySku.get(id)?.params ?? [];
-        // Prefer live supplier params. Fall back only to a successful, price-matched
-        // page audit when the live catalog omitted params entirely.
-        const params = liveParams.length ? liveParams : auditedParams;
         const inputSchema = Array.isArray(selectedMapping?.input_schema) ? selectedMapping.input_schema : [];
         const selectedForCheckout = Boolean(selectedProduct && selectedMapping) &&
           selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
