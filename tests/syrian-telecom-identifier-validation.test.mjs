@@ -36,3 +36,17 @@ test("Changing the phone or code invalidates the previous quote and prevents a s
   assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
   assert.match(ui, /const player=checked\.value;buy\.disabled=true/);
 });
+
+test("Telecom network feedback updates immediately while typing, even when supplier checkout is unsupported", () => {
+  assert.match(ui, /const showLocalValidation=\(\)=>\{/);
+  assert.match(ui, /input\.addEventListener\("input",showLocalValidation\)/);
+  assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
+  assert.match(ui, /الرقم يتبع شبكة /);
+  assert.match(ui, /لا يمكن إثبات صلاحيته محلياً/);
+  assert.match(ui, /quote\.disabled=!supported/);
+});
+
+test("Telecom modal overlay is above account and navigation layers", async () => {
+  const css = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
+  assert.match(css, /\.baran-telecom-overlay\{position:fixed;inset:0;z-index:2147483000;/);
+});
