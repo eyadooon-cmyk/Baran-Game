@@ -7,10 +7,10 @@ const gateway = await readFile(new URL("../supabase/functions/baran-order-gatewa
 
 test("Syrian mobile validation normalizes local and international numbers and recognizes only known prefixes", () => {
   assert.match(gateway, /function detectSyrianMobileNetwork/);
-  assert.match(gateway, /startsWith\\("00963"\\)/);
-  assert.match(gateway, /startsWith\\("963"\\)/);
-  assert.match(gateway, /\\["90", "93", "98", "99"\\].*syriatel/);
-  assert.match(gateway, /\\["94", "95", "96"\\].*mtn/);
+  assert.match(gateway, /startsWith\("00963"\)/);
+  assert.match(gateway, /startsWith\("963"\)/);
+  assert.ok(gateway.includes('if (["90", "93", "98", "99"].includes(prefix)) return "syriatel";'));
+  assert.ok(gateway.includes('if (["94", "95", "96"].includes(prefix)) return "mtn";'));
   assert.match(gateway, /٠-٩/);
   assert.match(gateway, /۰-۹/);
 });
@@ -24,15 +24,15 @@ test("Telecom phone numbers must match the network of the live supplier product 
 
 test("Telecom line codes use a separate validation mode and are not interpreted as phone prefixes", () => {
   assert.match(ui, /طريقة تحديد الخط/);
-  assert.match(ui, /value="code"/);
-  assert.match(ui, /validateTelecomTarget\\(input\\.value,targetType,p\\.network\\)/);
+  assert.match(ui, /codeOption\.value="code"/);
+  assert.match(ui, /validateTelecomTarget\(input\.value,targetType,p\.network\)/);
   assert.match(ui, /telecom_target_type:targetType/);
-  assert.match(gateway, /\\["phone", "code"\\]\\.includes\\(telecomTargetType\\)/);
-  assert.match(gateway, /if \\(telecomTargetType === "phone"\\)/);
+  assert.match(gateway, /\["phone", "code"\]\.includes\(telecomTargetType\)/);
+  assert.match(gateway, /if \(telecomTargetType === "phone"\)/);
 });
 
 test("Changing the phone or code invalidates the previous quote and prevents a stale purchase confirmation", () => {
-  assert.match(ui, /input\\.addEventListener\\("input",\\(\\)=>\\{quoteReady=false;buy\\.disabled=true;\\}\\)/);
-  assert.match(ui, /mode\\.addEventListener\\("change",updateTargetMode\\)/);
-  assert.match(ui, /const player=checked\\.value;buy\\.disabled=true/);
+  assert.match(ui, /input\.addEventListener\("input",\(\)=>\{quoteReady=false;buy\.disabled=true;\}\)/);
+  assert.match(ui, /mode\.addEventListener\("change",updateTargetMode\)/);
+  assert.match(ui, /const player=checked\.value;buy\.disabled=true/);
 });
