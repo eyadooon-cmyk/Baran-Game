@@ -304,7 +304,12 @@
     return modal;
   }
   function openProductDetails(product){
+    quoteSequence++;
+    if(quoteTimer)clearTimeout(quoteTimer);quoteTimer=null;
+    if(pollTimer)clearTimeout(pollTimer);pollTimer=null;pollCount=0;
     activeProduct=product;quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
+    $("baranIaReviewInfo").replaceChildren();$("baranIaStatus").textContent="";
+    $("baranIaPlayer").value="";$("baranIaQuote").replaceChildren();
     const modal=ensureModal();$("baranIaTitle").textContent="تفاصيل المنتج";
     $("baranIaDetails").hidden=false;$("baranIaProduct").hidden=true;$("baranIaForm").hidden=true;$("baranIaReviewPanel").hidden=true;
     $("baranIaDetailImage").replaceChildren();
@@ -338,8 +343,14 @@
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openCheckout(product){
-    if(product)activeProduct=product;if(!activeProduct)return;product=activeProduct;
+    if(!product)return;
+    quoteSequence++;
+    if(quoteTimer)clearTimeout(quoteTimer);quoteTimer=null;
+    if(pollTimer)clearTimeout(pollTimer);pollTimer=null;pollCount=0;
+    activeProduct=product;
     quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
+    $("baranIaReviewInfo").replaceChildren();$("baranIaStatus").textContent="";
+    $("baranIaPlayer").value="";$("baranIaQuote").replaceChildren();
     const selectedProduct=isSelectedHomsCardProduct(product);
     const fixedGame=isApprovedFixedGame(product);
     const gameIdentity=String(product.product_code||"")+" "+String(product.source_category||"")+" "+String(product.name||"");
@@ -376,7 +387,7 @@
   function openReview(){
     showMessage($("baranIaStatus"),"مراجعة السعر للمعاينة فقط؛ تأكيد الطلب معطّل حالياً.",true);
   }
-  function closeCheckout(){if(pollTimer)clearTimeout(pollTimer);pollTimer=null;const m=$(ROOT_ID);if(m)m.hidden=true;document.body.classList.remove("baran-ia-modal-open");activeProduct=null;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;}
+  function closeCheckout(){quoteSequence++;if(quoteTimer)clearTimeout(quoteTimer);quoteTimer=null;if(pollTimer)clearTimeout(pollTimer);pollTimer=null;const m=$(ROOT_ID);if(m)m.hidden=true;document.body.classList.remove("baran-ia-modal-open");activeProduct=null;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;}
   function changeQuantity(direction){if(!activeProduct)return;const min=Number(activeProduct.min_quantity)||1;const step=min>=10000?10000:min>=1000?1000:min>=200?100:min;quantity=Math.min(activeProduct.max_quantity,Math.max(activeProduct.min_quantity,quantity+direction*step));quote=null;$("baranIaPurchase").disabled=true;updateQuantityUI();scheduleQuote();}
   function updateQuantityUI(){const input=$("baranIaQuantity");if(input&&activeProduct){input.min=String(activeProduct.min_quantity);input.max=String(activeProduct.max_quantity);input.value=String(quantity);}}
   function scheduleQuote(){quoteSequence++;if(quoteTimer)clearTimeout(quoteTimer);quoteTimer=setTimeout(()=>{if(activeProduct)fetchQuote(false);},350);}
@@ -445,17 +456,19 @@
     pollTimer=setTimeout(()=>{pollCount++;checkOrder(true);},15000);
   }
   async function checkOrder(silent){
-    if(!lastOrderId)return;
+    if(!lastOrderId||!activeProduct)return;
+    const requestedProduct=activeProduct,requestedOrderId=lastOrderId;
     const button=$("baranIaCheck");button.disabled=true;
     try{
-      const data=await invoke({action:"homscard_selected_check_order",order_id:lastOrderId});
+      const data=await invoke({action:"homscard_selected_check_order",order_id:requestedOrderId});
+      if(activeProduct!==requestedProduct||lastOrderId!==requestedOrderId)return;
       if(!silent||data.status==="completed"||data.status==="rejected")
         showMessage($("baranIaStatus"),checkoutResultMessage(activeProduct,data),data.status==="rejected");
       if(data.status==="completed"){$("baranIaPurchase").textContent=checkoutSuccessLabel(activeProduct);$("baranIaReviewConfirm").textContent=checkoutSuccessLabel(activeProduct);if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else if(data.status==="rejected"){$("baranIaPurchase").textContent="تم الاسترداد";$("baranIaReviewConfirm").textContent="تم الاسترداد";if(pollTimer)clearTimeout(pollTimer);pollTimer=null;}
       else scheduleStatusPoll();
-    }catch(error){if(!silent)showMessage($("baranIaStatus"),error.message,true);if(silent)scheduleStatusPoll();}
-    finally{button.disabled=false;}
+    }catch(error){if(activeProduct===requestedProduct&&lastOrderId===requestedOrderId){if(!silent)showMessage($("baranIaStatus"),error.message,true);if(silent)scheduleStatusPoll();}}
+    finally{if(activeProduct===requestedProduct&&lastOrderId===requestedOrderId)button.disabled=false;}
   }
   let telecomModal=null,activeTelecomProduct=null;
   const telecomParams=(p)=>Array.isArray(p?.params)?p.params.filter(x=>typeof x==="string"&&x.trim()).slice(0,8):[];
