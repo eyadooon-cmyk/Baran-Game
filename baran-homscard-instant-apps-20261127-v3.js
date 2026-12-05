@@ -545,17 +545,21 @@
     const wrap=el("label","baran-telecom-field");wrap.append(el("span","","رقم الهاتف"));
     const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="tel";input.dir="ltr";
     input.placeholder="أدخل رقم الهاتف";input.maxLength=100;input.minLength=2;
-    input.setAttribute("aria-label","رقم الهاتف");wrap.append(input);field.append(wrap);
+    input.setAttribute("aria-label","رقم الهاتف");wrap.append(input);
+    const networkStatus=el("span","baran-telecom-network-status");networkStatus.hidden=true;wrap.append(networkStatus);field.append(wrap);
     const showLocalValidation=()=>{
       const checked=validateTelecomTarget(input.value,mode.value,p.network);
       quoteReady=false;buy.disabled=true;buy.textContent="تأكيد الشراء";
-      if(!input.value.trim()){
-        result.textContent="أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة.";
+      networkStatus.hidden=true;networkStatus.textContent="";networkStatus.className="baran-telecom-network-status";
+      if(!input.value.trim())return;
+      if(!checked.valid){
+        networkStatus.textContent="✕ رقم غير صالح";
+        networkStatus.classList.add("is-invalid");networkStatus.hidden=false;
         return;
       }
-      if(!checked.valid){result.textContent=checked.message;return;}
-       const detected=normalizeSyrianMobileNumber(input.value);
-      result.textContent="الرقم يتبع شبكة "+(detected.network==="mtn"?"MTN":"سيريتل")+" ويطابق الشبكة المختارة.";
+      const detected=normalizeSyrianMobileNumber(input.value);
+      networkStatus.textContent="✓ "+(detected.network==="mtn"?"MTN":"Syriatel");
+      networkStatus.classList.add("is-valid");networkStatus.hidden=false;
     };
      input.addEventListener("input",showLocalValidation);
     purchase.append(field);
