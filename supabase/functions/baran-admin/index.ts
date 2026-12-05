@@ -273,6 +273,16 @@ Deno.serve(async (req: Request) => {
       const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
       return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
     }
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "shamcash-control") {
+      const { data: controlRows, error: controlError } = await admin.rpc("baran_get_shamcash_control");
+      const control = Array.isArray(controlRows) ? controlRows[0] : controlRows;
+      if (controlError || !control) {
+        console.error("baran-admin: scoped ShamCash control load failed", controlError?.message || "empty control result");
+        return respond({ error: "تعذر تحميل حالة تحكم ShamCash." }, 500);
+      }
+      return respond({ shamcash_control: control });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "finance") {
       const reportParams = new URL(req.url).searchParams;
       const damascusParts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Damascus", year: "numeric", month: "numeric" }).formatToParts(new Date());
