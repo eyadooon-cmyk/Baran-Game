@@ -504,6 +504,32 @@
       ?value.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة"
       :"السعر غير متاح";
   }
+  function normalizeSyrianMobileNumber(value){
+    const arabicDigits="٠١٢٣٤٥٦٧٨٩",persianDigits="۰۱۲۳۴۵۶۷۸۹";
+    let digits=String(value??"").normalize("NFKC")
+      .replace(/[٠-٩]/g,ch=>String(arabicDigits.indexOf(ch)))
+      .replace(/[۰-۹]/g,ch=>String(persianDigits.indexOf(ch)))
+      .replace(/\D/g,"");
+    if(digits.startsWith("00963"))digits=digits.slice(5);
+    else if(digits.startsWith("963"))digits=digits.slice(3);
+    if(digits.startsWith("0"))digits=digits.slice(1);
+    if(!/^9\d{8}$/.test(digits))return null;
+    const prefix=digits.slice(0,2);
+    const network=["90","93","98","99"].includes(prefix)?"syriatel"
+      :["94","95","96"].includes(prefix)?"mtn":null;
+    return network?{network,localNumber:"0"+digits}:null;
+  }
+  function validateTelecomTarget(value,targetType,network){
+    const text=String(value??"").trim();
+    if(text.length<2||text.length>100||/[\u0000-\u001f]/.test(text))
+      return {valid:false,message:"أدخل رقم الهاتف أو كود الخط بشكل صحيح."};
+    if(targetType==="code")return {valid:true,value:text};
+    const parsed=normalizeSyrianMobileNumber(text);
+    if(!parsed)return {valid:false,message:"الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."};
+    const expected=String(network??"").toUpperCase()==="MTN"?"mtn":"syriatel";
+    if(parsed.network!==expected)return {valid:false,message:"بادئة الرقم تشير إلى شبكة مختلفة عن الشبكة المختارة ("+(parsed.network==="mtn"?"MTN":"سيريتل")+")."};
+    return {valid:true,value:parsed.localNumber};
+  }
   function showTelecomPurchase(p){
     const modal=ensureTelecomModal(),details=$("baranTelecomDetails"),purchase=$("baranTelecomPurchase");
     activeTelecomProduct=p;details.hidden=true;purchase.hidden=false;
@@ -513,16 +539,34 @@
     const params=telecomParams(p);
     const telecomInput=/phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال|player\s*id|معرف اللاعب|ايدي اللاعب/i;
     const supported=Boolean(p.product_code)&&params.length===1&&telecomInput.test(params[0]);
-    const inputLabel="رقم الهاتف";
     const field=el("div","baran-telecom-required");
-    field.append(el("h4","",supported?inputLabel:"بيانات الحساب المطلوبة"));
-    const wrap=el("label","baran-telecom-field");wrap.append(el("span","",supported?inputLabel:"رقم الهاتف"));
-    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode=supported?"tel":"text";input.dir="ltr";
-    input.placeholder="أدخل "+(supported?inputLabel:"بيانات الحساب");input.maxLength=100;input.minLength=2;
-    input.setAttribute("aria-label",supported?inputLabel:"بيانات الحساب");wrap.append(input);field.append(wrap);
+    field.append(el("h4","","طريقة تحديد الخط"));
+    const mode={value:"phone"};
+    const wrap=el("label","baran-telecom-field");wrap.append(el("span","","رقم الهاتف"));
+    const input=el("input");input.type="text";input.autocomplete="off";input.inputMode="tel";input.dir="ltr";
+    input.placeholder="أدخل رقم الهاتف";input.maxLength=100;input.minLength=2;
+    input.setAttribute("aria-label","رقم الهاتف");
+    const inputRow=el("div","baran-telecom-input-row");inputRow.append(input);
+    const networkStatus=el("span","baran-telecom-network-status");networkStatus.hidden=true;inputRow.append(networkStatus);
+    wrap.append(inputRow);field.append(wrap);
+    const showLocalValidation=()=>{
+      const checked=validateTelecomTarget(input.value,mode.value,p.network);
+      quoteReady=false;buy.disabled=true;buy.textContent="تأكيد الشراء";
+      networkStatus.hidden=true;networkStatus.textContent="";networkStatus.className="baran-telecom-network-status";
+      if(!input.value.trim())return;
+      if(!checked.valid){
+        networkStatus.textContent="✕ رقم غير صالح";
+        networkStatus.classList.add("is-invalid");networkStatus.hidden=false;
+        return;
+      }
+      const detected=normalizeSyrianMobileNumber(input.value);
+      networkStatus.textContent="✓ "+(detected.network==="mtn"?"MTN":"Syriatel");
+      networkStatus.classList.add("is-valid");networkStatus.hidden=false;
+    };
+     input.addEventListener("input",showLocalValidation);
     purchase.append(field);
     const note=el("p","baran-telecom-readonly-note",supported
-      ?"سيتم التحقق من المنتج والسعر والرصيد قبل إنشاء أي طلب."
+      ?"تحقق محلي مجاني من بادئة رقم الهاتف والشبكة. هذا لا يثبت نشاط الشريحة."
       :"هذا المنتج غير معتمد لمسار الشراء المباشر؛ يلزم فحص حقول المورد أولاً.");
     purchase.append(note);
     const result=el("p","baran-telecom-result","راجع السعر أولاً. لن يتم خصم الرصيد عند مراجعة السعر.");purchase.append(result);
@@ -536,10 +580,12 @@
     const clearPending=()=>{try{sessionStorage.removeItem(pendingKey);}catch{}};
     let requestId=readPending(),orderId=null,quoteReady=false;
     quote.addEventListener("click",async()=>{
-      const player=input.value.trim();if(player.length<2){result.textContent="أدخل رقم هاتف صحيح.";return;}
-      quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من المنتج والسعر ومفاتيح الشراء…";
+      const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
+      if(!checked.valid){result.textContent=checked.message;return;}
+      const player=checked.value;
+      quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من صيغة البيانات والشبكة والمنتج والسعر…";
       try{
-        const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,payment_currency:"SYP"});
+        const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,telecom_target_type:targetType,payment_currency:"SYP"});
         if(data.charged!==false||data.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
         const q=data.quote||{};result.textContent="السعر النهائي: "+Number(q.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة · "+(data.can_purchase?"الشراء جاهز":"الشراء متوقف من مفاتيح التحكم");
         quoteReady=data.can_purchase===true;requestId=requestId||crypto.randomUUID();savePending(requestId);buy.disabled=!quoteReady;
@@ -549,10 +595,12 @@
     });
     buy.addEventListener("click",async()=>{
       if(!quoteReady||!requestId)return;
-      const player=input.value.trim();buy.disabled=true;quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
+      const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
+      if(!checked.valid){result.textContent=checked.message;quoteReady=false;buy.disabled=true;return;}
+      const player=checked.value;buy.disabled=true;quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
       try{
         const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
-          player_id:player,payment_currency:"SYP",request_id:requestId});
+          player_id:player,telecom_target_type:targetType,payment_currency:"SYP",request_id:requestId});
         orderId=data.order_id||null;quoteReady=false;
         if(data.status==="completed"||data.status==="rejected"){clearPending();requestId=null;}
         result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"رفض المورد الطلب وتمت معالجة الاسترداد.":"تم تسجيل الطلب وهو قيد التحقق من المورد. رقم الطلب: "+(orderId||"—");

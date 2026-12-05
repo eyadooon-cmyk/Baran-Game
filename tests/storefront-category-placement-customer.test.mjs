@@ -49,7 +49,9 @@ test("dynamic game cards restore original artwork and landscape image ratio",()=
 
  
 test("games landing renders game cards directly without an extra nested category panel",()=>{
- assert.match(ui,/button\.addEventListener\("click",\(\)=>openCategory\(child\)\);grid\.append\(button\)/);
+ assert.match(ui,/button\.addEventListener\("click",\(\)=>openCategory\(child\)\)/);
+ assert.match(ui,/destination\.append\(button\)/);
+ assert.match(ui,/const destination=\["freefire","pubg"\]\.includes\(gameKey\(child\.name\)\)\?primaryGrid:secondaryGrid/);
  assert.doesNotMatch(ui,/grid\.append\(sub\)/);
  assert.match(ui,/اختر لعبتك/);
  assert.match(ui,/اضغط على اللعبة لعرض باقاتها وأسعارها/);
