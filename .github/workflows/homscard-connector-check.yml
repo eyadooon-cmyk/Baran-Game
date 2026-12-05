@@ -93,6 +93,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check telecom storefront JavaScript syntax
+        run: node --check baran-homscard-instant-apps-20261127-v3.js
       - name: Run independent purchase control tests
         run: node --test tests/purchase-controls.test.mjs
       - name: Run per-product SYP price floor tests
