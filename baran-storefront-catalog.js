@@ -5,8 +5,7 @@
  let categories=[],liveGameCategories=[];
  const approvedGameKey=value=>{
   const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase().replace(/[ً-ْ]/g,"").replace(/[\\s_-]+/g," ");
-  if(/^(ببجي عرض(?: 🔥)?|pubg(?: mobile)?(?: offer)?(?: 🔥)?)$/i.test(name))return "pubg-offer";
-  if(/^(ببجي تركية|pubg turkish)$/i.test(name))return "pubg-turkish";
+  if(/^(ببجي عرض(?: 🔥)?|ببجي تركية|pubg(?: mobile)?(?: offer)?(?: turkish)?(?: 🔥)?)$/i.test(name))return "pubg";
   if(/^(يلا لودو|yalla ludo)$/i.test(name))return "yalla-ludo";
   if(/^(جواكر|jawaker)$/i.test(name))return "jawaker";
   if(/^(فري فاير|free fire|freefire)$/i.test(name))return "freefire";
@@ -85,15 +84,20 @@
    const candidates=[...children,...liveGameCategories.map(item=>({
     id:"games:"+encodeURIComponent(item.name),name:item.name,product_count:item.count,image_url:item.image_url||"",_liveGame:true
    }))].filter(item=>approvedGameKey(item.name));
-   const gameKey=value=>approvedGameKey(value)||"name:"+String(value||"").normalize("NFKC").trim().toLocaleLowerCase();
-
+   const gameKey=value=>{
+    const name=String(value||"").normalize("NFKC").trim().toLocaleLowerCase();
+    if(/pubg|ببجي|ببجى/i.test(name))return "pubg";
+    if(/free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(name))return "freefire";
+    if(/jawaker|جواكر/i.test(name))return "jawaker";
+    return "name:"+name;
+   };
    const gamePriority=item=>{
-    const key=gameKey(item.name);
-    if(key==="freefire")return 0;
-    if(key==="pubg-offer")return 1;
-    if(key==="pubg-turkish")return 2;
-    if(key==="jawaker")return 3;
-    return 10;
+    const name=String(item.name||"").normalize("NFKC").trim().toLocaleLowerCase();
+    const key=gameKey(name);
+    if(key==="pubg")return name==="pubg mobile"?0:/ببجي موبايل|ببجى موبايل/.test(name)?1:10;
+    if(key==="freefire")return name==="free fire"?0:/^فري\s*فاير$/.test(name)?1:10;
+    if(key==="jawaker")return name==="جواكر"?0:name==="jawaker"?1:10;
+    return item._liveGame?20:0;
    };
    const grouped=new Map();
    candidates.forEach(item=>{
@@ -127,7 +131,7 @@
      }else{art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));}
      button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
      button.addEventListener("click",()=>openCategory(child));
-     const destination=["freefire","pubg","pubg-offer","pubg-turkish"].includes(gameKey(child.name))?primaryGrid:secondaryGrid;
+     const destination=["freefire","pubg"].includes(gameKey(child.name))?primaryGrid:secondaryGrid;
      destination.append(button);
     });
    }
