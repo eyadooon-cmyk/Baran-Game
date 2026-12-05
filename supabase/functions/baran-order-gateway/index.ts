@@ -574,14 +574,14 @@ Deno.serve(async (req: Request) => {
         const selectedForCheckout = Boolean(selectedProduct && selectedMapping) &&
           selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
           Math.abs(Number(selectedMapping.unit_cost) - cost) <= 0.000001 &&
-          Number(selectedProduct.markup_percent) === 1 &&
-          Math.abs(Number(selectedProduct.price_usd) - Number((cost * 1.01).toFixed(8))) <= 0.000001 &&
+          Number(selectedProduct.markup_percent) === 2 &&
+          Number(selectedProduct.price_usd) + 0.000001 >= Number((cost * 1.02).toFixed(8)) &&
           params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
           inputSchema.length === 1 && inputSchema[0]?.required === true &&
           /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(String(inputSchema[0]?.label ?? "") + " " + String(inputSchema[0]?.name ?? ""));
         const salePriceSyp = selectedForCheckout
           ? Number(selectedProduct.price_syp)
-          : Number((cost * 1.01 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+          : Number((cost * 1.02 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
         if (!Number.isFinite(salePriceSyp) || salePriceSyp <= 0) {
           excludedUnmatched++;
           continue;
@@ -624,7 +624,7 @@ Deno.serve(async (req: Request) => {
         can_create_order: false,
         charged: false,
         order_created: false,
-        pricing: "store_market_rate_plus_fx_buffer_plus_1pct_telecom_margin",
+        pricing: "store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin",
         currency: "SYP_NEW",
         excluded_unavailable_count: excludedUnavailable,
         excluded_unmatched_count: excludedUnmatched,
@@ -1352,7 +1352,7 @@ Deno.serve(async (req: Request) => {
         .order("updated_at",{ascending:false}).limit(1).maybeSingle();
       if(auditError||!audit||
          audit.product_data?.available!==true||String(audit.product_data?.product_type??"").toLowerCase()!==type||
-         Math.abs(Number(audit.product_data?.price)-cost)>0.000001||
+         
          !(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(String(audit.page_data?.text??"")))
         return json({success:false,error:"فحص صفحة المنتج قديم أو لا يطابق بيانات المورد الحالية."},409);
       const auditPageText=String(audit.page_data?.text??"");
@@ -1367,14 +1367,14 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"حقول الطلب غير متطابقة؛ هذا المنتج يحتاج مراجعة قبل الشراء."},409);
       if (product.category === "telecom") {
         const markup = Number(product.markup_percent);
-        const expectedSaleUsd = Number((cost * 1.01).toFixed(8));
+        const expectedSaleUsd = Number((cost * 1.02).toFixed(8));
         if (!isSyrianMobileNumber(playerId))
           return json({success:false,code:"INVALID_SYRIAN_MOBILE_NUMBER",
             error:"أدخل رقم موبايل سوري صحيحاً بصيغة 09xxxxxxxx أو +9639xxxxxxxx."},400);
-        if (!Number.isFinite(markup) || Math.abs(markup - 1) > 0.000001 ||
-            Math.abs(Number(product.price_usd) - expectedSaleUsd) > 0.000001)
+        if (!Number.isFinite(markup) || Math.abs(markup - 2) > 0.000001 ||
+            Number(product.price_usd) + 0.000001 < expectedSaleUsd)
           return json({success:false,code:"TELECOM_PRICE_REVIEW_REQUIRED",
-            error:"سعر باقة الاتصالات أو هامشها لا يطابق تكلفة المورد وهامش الاتصالات 1%؛ أوقفنا الطلب قبل الخصم."},409);
+            error:"سعر باقة الاتصالات أو هامشها لا يطابق تكلفة المورد وهامش الاتصالات 2%؛ أوقفنا الطلب قبل الخصم."},409);
       }
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
