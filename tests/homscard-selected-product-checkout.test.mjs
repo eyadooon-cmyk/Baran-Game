@@ -216,10 +216,9 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(gateway, /product\.category==="telecom"\?\/player\\s\*id\|[^;]+:\/player\\s\*id/i);
   assert.match(telecomUi, /phone\|mobile\|telephone\|رقم\\s\*الهاتف/);
   assert.match(telecomUi, /inputMode=.*?"tel"/);
-  assert.match(telecomUi, /phoneOption\.textContent="رقم الهاتف"/);
-  assert.match(telecomUi, /codeOption\.textContent="كود الخط"/);
-  assert.match(telecomUi, /input\.setAttribute\("aria-label",isCode\?"كود الخط":"رقم الهاتف"\)/);
-  assert.ok(telecomUi.includes("أدخل رقم الهاتف أو كود الخط بشكل صحيح."));
+  assert.match(telecomUi, /input\.setAttribute\("aria-label","رقم الهاتف"\)/);
+  assert.doesNotMatch(telecomUi, /phoneOption|codeOption|كود الخط|isCode/);
+  assert.ok(telecomUi.includes("أدخل رقم الهاتف ليظهر تحقق الشبكة مباشرة."));
   assert.ok(telecomUi.includes("الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."));
 });
 
