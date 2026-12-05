@@ -308,9 +308,10 @@
     if(quoteTimer)clearTimeout(quoteTimer);quoteTimer=null;
     if(pollTimer)clearTimeout(pollTimer);pollTimer=null;pollCount=0;
     activeProduct=product;quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
+    const modal=ensureModal();
     $("baranIaReviewInfo").replaceChildren();$("baranIaStatus").textContent="";
     $("baranIaPlayer").value="";$("baranIaQuote").replaceChildren();
-    const modal=ensureModal();$("baranIaTitle").textContent="تفاصيل المنتج";
+    $("baranIaTitle").textContent="تفاصيل المنتج";
     $("baranIaDetails").hidden=false;$("baranIaProduct").hidden=true;$("baranIaForm").hidden=true;$("baranIaReviewPanel").hidden=true;
     $("baranIaDetailImage").replaceChildren();
     const image=safeImage(product.image);
@@ -349,15 +350,16 @@
     if(pollTimer)clearTimeout(pollTimer);pollTimer=null;pollCount=0;
     activeProduct=product;
     quantity=Number(product.min_quantity)||1;quote=null;activeRequestId=null;lastOrderId=null;orderSubmitted=false;paymentCurrency="SYP";
-    $("baranIaReviewInfo").replaceChildren();$("baranIaStatus").textContent="";
-    $("baranIaPlayer").value="";$("baranIaQuote").replaceChildren();
     const selectedProduct=isSelectedHomsCardProduct(product);
     const fixedGame=isApprovedFixedGame(product);
     const gameIdentity=String(product.product_code||"")+" "+String(product.source_category||"")+" "+String(product.name||"");
     const gameLabel=/(pubg|ببجي)/i.test(gameIdentity)?"شدات PUBG":
       /(jawaker|جواكر)/i.test(gameIdentity)?"جواكر":
       /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(gameIdentity)?"جواهر Free Fire":"اللعبة";
-    const modal=ensureModal();$("baranIaTitle").textContent=(fixedGame||selectedProduct)?"تأكيد "+(product.product_type==="package"?"باقة ":"منتج ")+gameLabel:"حاسبة الكمية";
+    const modal=ensureModal();
+    $("baranIaReviewInfo").replaceChildren();$("baranIaStatus").textContent="";
+    $("baranIaPlayer").value="";$("baranIaQuote").replaceChildren();
+    $("baranIaTitle").textContent=(fixedGame||selectedProduct)?"تأكيد "+(product.product_type==="package"?"باقة ":"منتج ")+gameLabel:"حاسبة الكمية";
     $("baranIaDetails").hidden=true;$("baranIaProduct").hidden=false;$("baranIaForm").hidden=false;$("baranIaReviewPanel").hidden=true;
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
     const fixedFreeFire=isApprovedFixedFreeFire(product);
