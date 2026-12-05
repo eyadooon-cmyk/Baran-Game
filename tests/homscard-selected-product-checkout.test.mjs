@@ -209,7 +209,8 @@ test("telecom checkout accepts a verified phone field only for telecom and prese
   assert.match(telecomUi, /phoneOption\.textContent="رقم الهاتف"/);
   assert.match(telecomUi, /codeOption\.textContent="كود الخط"/);
   assert.match(telecomUi, /input\.setAttribute\("aria-label",isCode\?"كود الخط":"رقم الهاتف"\)/);
-  assert.ok(telecomUi.includes('أدخل رقم هاتف صحيح.'));
+  assert.ok(telecomUi.includes("أدخل رقم الهاتف أو كود الخط بشكل صحيح."));
+  assert.ok(telecomUi.includes("الرقم غير مطابق لصيغة أرقام الموبايل السورية أو بادئته غير معروفة."));
 });
 
 
