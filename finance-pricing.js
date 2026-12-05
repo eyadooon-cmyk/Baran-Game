@@ -110,6 +110,7 @@
         renderFxMonitor(await window.callFxRatesApi());
       } catch (error) {
         box.innerHTML = '<div class="fx-monitor-card"><h3>مراقب سعر الصرف السوري التلقائي</h3><p class="small">تعذر تحميل حالة مراقب الصرف: ' + esc(error?.message || "خطأ غير معروف") + '</p><button type="button" id="financeFxLoad">إعادة المحاولة</button></div>';
+        box.dataset.lazyBound = "false";
         $("financeFxLoad")?.addEventListener("click", loadFxMonitor);
       }
     });
