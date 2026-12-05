@@ -49,3 +49,44 @@
 }
 @media(max-width:380px){.baran-command-tabs{gap:5px;padding:6px}.baran-command-tab{min-width:100px}.baran-command-section .overview-panel{padding:12px!important}}
 @media(prefers-reduced-motion:reduce){.baran-command-section{animation:none}.baran-command-tab{transition:none}}
+
+
+/* Mobile scroll-performance pass — command-center presentation only. */
+@media(max-width:760px){
+  .baran-command-tabs{
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:#17111e!important;
+    box-shadow:0 3px 9px #0002!important;
+  }
+  .baran-command-section{
+    animation:none!important;
+  }
+  .baran-command-tab{
+    transition:none!important;
+  }
+  .baran-command-tab.is-active{
+    box-shadow:none!important;
+  }
+  .baran-command-section .overview-panel,
+  .baran-command-section>.overview-section-heading{
+    box-shadow:none!important;
+  }
+}
+
+
+/* Mobile scroll-performance pass — lower admin hub groups (presentation only). */
+@media(max-width:760px){
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4){
+    background:#15101b!important;
+    box-shadow:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card{
+    background:#1b1424!important;
+    box-shadow:none!important;
+    transition:none!important;
+  }
+  .admin-hub-groups > .admin-hub-group:nth-child(n+4) .admin-hub-card:active{
+    transform:none!important;
+  }
+}
