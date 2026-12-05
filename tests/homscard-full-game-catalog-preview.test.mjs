@@ -70,7 +70,7 @@ test("the full-games catalog UI keeps preview products non-purchasable", () => {
   assert.match(catalogUi, /if\(isApprovedFixedGame\(activeProduct\)\|\|isSelectedHomsCardProduct\(activeProduct\)\)openCheckout\(activeProduct\)/);
 });
 
-test("customer game cards are restricted to the approved HomsCard category list and keep distinct PUBG categories", () => {
+test("customer game cards are restricted to approved HomsCard categories while preserving PUBG and Free Fire routing", () => {
   for (const token of [
     'const approvedGameKey=value=>',
     '"pubg"',
@@ -84,7 +84,7 @@ test("customer game cards are restricted to the approved HomsCard category list 
     '"ludo-club"',
     '"delta-force"',
     '].filter(item=>approvedGameKey(item.name))',
-    'const key=gameKey(item.name)'
+    'const key=gameKey(name)'
   ]) assert.ok(storefront.includes(token), "missing approved game catalog rule: "+token);
   assert.match(storefront, /return null;/);
   assert.match(storefront, /const destination=\["freefire","pubg"\]/);
