@@ -87,3 +87,10 @@ test("dynamic game categories do not request database or live supplier catalogs 
   assert.doesNotMatch(startup, /fetchCategories\(\)\.catch/);
   assert.match(startup, /observer\.observe\(section/);
 });
+
+test("customer-center admin polling is not installed for signed-out visitors", async () => {
+  const source = await readFile(new URL("../customer-center.js", import.meta.url), "utf8");
+  assert.match(source, /function installPanel\(\)\s*\{\s*\/\/ Do not create an admin-only polling loop for signed-out visitors\.\s*if \(!currentAccessToken\) return;/);
+  assert.match(source, /async function syncSession\(\)[\s\S]*?if \(!token\) return;\s*installPanel\(\);/);
+  assert.match(source, /client\.auth\.onAuthStateChange\([\s\S]*?if \(currentAccessToken\) \{\s*installPanel\(\);/);
+});
