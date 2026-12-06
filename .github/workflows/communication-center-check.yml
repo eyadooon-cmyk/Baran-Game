@@ -50,6 +50,7 @@ jobs:
         run: |
           node --check communication-center.js
           node --check direct-chat.js
+          node --test tests/direct-chat-modern-ux.test.mjs
           node --check baran-guest-support-admin.js
           node --check community.js
           node --check customer-center.js
@@ -90,6 +91,7 @@ jobs:
           deno check supabase/functions/baran-auth-security/index.ts
           deno check supabase/functions/baran-assistant/index.ts
           deno check supabase/functions/baran-push-register/index.ts
+          deno check supabase/functions/baran-direct-chat/index.ts
       - name: Check communication UI wiring
         run: |
           node --input-type=module <<'NODE'

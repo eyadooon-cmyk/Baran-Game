@@ -97,6 +97,24 @@ Deno.serve(async (req: Request) => {
 
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
+    if (body.action === "ensure") {
+      if (isAdmin) return json({ error: "هذا الإجراء مخصص لحساب العميل." }, 403);
+      const selection = "id,customer_id,started_by,created_at,updated_at,last_message,last_message_at";
+      const { data: existing, error: lookupError } = await db.from("baran_direct_conversations")
+        .select(selection).eq("customer_id", user.id).maybeSingle();
+      if (lookupError) return json({ error: "تعذر تحميل محادثتك الحالية." }, 500);
+      if (existing) return json({ success: true, conversation: existing });
+      const { data: created, error: createError } = await db.from("baran_direct_conversations")
+        .insert({ customer_id: user.id, started_by: user.id }).select(selection).single();
+      if (!createError && created) return json({ success: true, conversation: created });
+      if (createError?.code === "23505") {
+        const { data: raced } = await db.from("baran_direct_conversations")
+          .select(selection).eq("customer_id", user.id).maybeSingle();
+        if (raced) return json({ success: true, conversation: raced });
+      }
+      return json({ error: "تعذر تجهيز محادثتك. حاول مجدداً." }, 500);
+    }
+
     if (body.action === "start") {
       if (!isAdmin) return json({ error: "بدء المحادثة متاح للإدارة فقط." }, 403);
       const customerId = typeof body.customer_id === "string" ? body.customer_id : "";
