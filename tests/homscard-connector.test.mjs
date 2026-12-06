@@ -571,6 +571,15 @@ test("Live agreed-games API audit is moved into the visible HomsCard intelligenc
   assert.match(intelligenceUi, /Keep the live agreed-games API audit in the visible workspace/);
 });
 
+test("storefront keeps Free Fire and PUBG ID checks while excluding legacy product admin code", async () => {
+  const playerLoader = await readFile(new URL("../baran-player-check-loader.js", import.meta.url), "utf8");
+  assert.match(indexHtml, /baran-player-check-loader\.js\?v=20261206-player-checks-v1/);
+  assert.doesNotMatch(indexHtml, /products\.js\?v=20261129-clean-legacy-catalog-v1/);
+  assert.match(playerLoader, /import\("\.\/freefire-check\.js"\)/);
+  assert.match(playerLoader, /import\("\.\/pubg-check\.js"\)/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+});
+
 test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /opsHomsLiveGamesAuditButton/);
   assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
