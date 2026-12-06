@@ -108,6 +108,8 @@ test("retired product manager is excluded while Free Fire and PUBG player checks
   const loader = await readFile(new URL("../baran-game-player-checks.js", import.meta.url), "utf8");
   assert.match(html, /baran-game-player-checks\.js/);
   assert.doesNotMatch(html, /products\.js/);
+  assert.doesNotMatch(html, /manage-products\.html/);
+  assert.match(html, /showAdminPanel\(\x27homscard\x27\)/);
   assert.match(loader, /import\("\.\/freefire-check\.js"\)/);
   assert.match(loader, /import\("\.\/pubg-check\.js"\)/);
 });
