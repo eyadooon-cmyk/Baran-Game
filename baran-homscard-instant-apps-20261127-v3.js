@@ -410,7 +410,7 @@
       if(fixedGame||selectedProduct){
         if(String(data?.quote?.product_code??"")!==String(requestedProduct.product_code)||data.charged!==false||data.order_created!==false)
           throw new Error("تعذر مطابقة المنتج أو أن استجابة الشراء غير آمنة. لم يتم إنشاء طلب أو خصم رصيد.");
-        quote=data.quote;activeRequestId=null;
+        quote={...data.quote,can_create_order:data.can_create_order===true,can_purchase:data.can_purchase===true};activeRequestId=null;
         const liveTargetLabel=String(quote.target_label||"Player ID").trim();
         if(liveTargetLabel.length>0&&liveTargetLabel.length<=60){
           const targetInput=$("baranIaPlayer"),targetLabel=document.querySelector('label[for="baranIaPlayer"]');
@@ -435,6 +435,7 @@
     finally{if(sequence===quoteSequence)button.disabled=false;}
   }
   async function createOrder(){
+    if(!activeProduct||!quote||quote.can_create_order!==true||quote.can_purchase!==true){showMessage($("baranIaStatus"),"السعر محسوب، لكن بوابة الشراء مغلقة حالياً. لم يتم إنشاء طلب أو خصم رصيد.",true);$("baranIaPurchase").disabled=true;return;}
     const selectedProduct=isSelectedHomsCardProduct(activeProduct);
     if(!activeProduct||!quote||(!isApprovedFixedGame(activeProduct)&&!selectedProduct)){showMessage($("baranIaStatus"),"الشراء متاح فقط للمنتجات المختارة والمعتمدة بعد مراجعة السعر ومفاتيح التشغيل.",true);return;}
     const playerId=$("baranIaPlayer").value.trim();
