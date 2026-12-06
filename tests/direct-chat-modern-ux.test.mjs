@@ -7,7 +7,7 @@ const edgeSource = await readFile(new URL("../supabase/functions/baran-direct-ch
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
-  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?app\.classList\.add\("open"\);document\.body\.classList\.add\("baran-chat-page-open"\);startChatPolling\(\)/);
+  assert.match(source, /function openPage\\(isAdmin\\)[\\s\\S]*?app\\.classList\\.add\\("open"\\);document\\.body\\.classList\\.toggle\\("baran-chat-page-open",!adminMode\\);startChatPolling\\(\\)/);
   assert.match(source, /poll=setInterval\([\s\S]*?\},8000\)/);
   assert.doesNotMatch(source, /if\(poll\)clearInterval\(poll\);poll=setInterval/);
 });
@@ -54,4 +54,7 @@ test("customer direct chat is a dedicated full-screen page with a formal convers
   assert.match(source, /القناة الرسمية للتواصل مع إدارة BARAN GAME/);
   assert.match(source, /العودة للمتجر/);
   assert.match(source, /baran-chat-page-open/);
+  assert.match(source, /body\\.baran-chat-page-open> :not\\(#baranChatApp\\)\\{display:none!important\\}/);
+  assert.match(source, /body\\.baran-chat-page-open>#baranChatApp\\{display:flex!important;position:fixed!important;inset:0!important/);
+  assert.match(source, /classList\\.toggle\\("baran-chat-page-open",!adminMode\\)/);
 });
