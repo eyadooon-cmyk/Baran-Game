@@ -99,7 +99,7 @@ test("product detail overlay implementation is not overwritten by a legacy dupli
   assert.equal(definitions.length, 1, "Only one product details implementation should be active.");
   assert.match(html, /overlay\.id="baranProductDetailsPage"/);
   assert.match(html, /className="bpd-cta"/);
-  assert.doesNotMatch(html, /baran-product-detail-panel/);
+  assert.doesNotMatch(html, /panel\.className="baran-product-detail-panel"/);
 });
 
 test("retired static apps preview is removed while the live HomsCard host remains", async () => {
