@@ -59,7 +59,15 @@ function addNotificationPreferences(targetId,kind){
 function addQuickReplies(){const presets=[["طلب رقم الطلب","أهلاً بك 🌟 حتى نساعدك بسرعة، أرسل رقم الطلب أو رقم التذكرة من فضلك."],["قيد المراجعة","وصلتنا رسالتك، والطلب قيد المراجعة حالياً. سنحدّثك فور توفر نتيجة."],["إثبات التحويل","يرجى إرفاق صورة واضحة لإثبات التحويل مع رقم العملية، ولا ترسل أي كلمة مرور أو رمز تحقق."],["تم الحل","يسعدنا إبلاغك أن المشكلة تمت معالجتها. إذا احتجت أي مساعدة إضافية نحن بالخدمة."]];[["customerSupportConversationInput","customerSupportConversation"],["adminSupportConversationInput","adminSupportConversation"]].forEach(([inputId,boxId])=>{const input=$(inputId),box=$(boxId);if(!input||!box||box.querySelector(".baran-quick-replies"))return;const row=document.createElement("div");row.className="baran-quick-replies";row.setAttribute("aria-label","ردود سريعة");presets.forEach(([label,value])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{input.value=value;input.focus();};row.appendChild(b);});const compose=box.querySelector(".support-conversation-compose");if(compose)compose.parentNode.insertBefore(row,compose);});}
 function enhance(){createToolbar("customerNotificationsList","customer");createToolbar("adminNotifications","admin");addNotificationPreferences("customerNotificationsList","customer");addNotificationPreferences("adminNotifications","admin");addArchiveActions();addQuickReplies();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enhance);else enhance();
-new MutationObserver(enhance).observe(document.documentElement,{childList:true,subtree:true});
+let enhancementFrame=0;
+const enhancementObserver=new MutationObserver(()=>{
+ if(enhancementFrame)return;
+ enhancementFrame=requestAnimationFrame(()=>{
+  enhancementFrame=0;
+  enhance();
+ });
+});
+enhancementObserver.observe(document.documentElement,{childList:true,subtree:true});
 window.BaranCommunicationCenter={refresh:enhance,archivedCount:()=>archived().size};
 })();
 
