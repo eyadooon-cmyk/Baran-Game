@@ -7,6 +7,9 @@ const css = await readFile(new URL("../baran-performance-mobile.css", import.met
 
 test("storefront first-render hints are present without changing commerce flows", () => {
   assert.match(html, /rel="preload" as="script"[^>]+supabase-js/);
+  assert.match(html, /rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com\/css2/);
+  assert.match(html, /this\.rel=['"]stylesheet['"]/);
+  assert.match(html, /<noscript><link href="https:\/\/fonts\.googleapis\.com\/css2/);
   assert.match(html, /rel="preconnect" href="https:\/\/images\.unsplash\.com"/);
   assert.match(html, /baran-performance-mobile\.css/);
   const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
