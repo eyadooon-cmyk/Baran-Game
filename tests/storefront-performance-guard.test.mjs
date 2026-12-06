@@ -156,6 +156,16 @@ test("retired product manager is excluded while Free Fire and PUBG player checks
   assert.match(loader, /import\("\.\/pubg-check\.js"\)/);
 });
 
+test("support composer batches DOM-driven setup while retaining synchronous initial setup", async () => {
+  const source = await readFile(new URL("../community.js", import.meta.url), "utf8");
+  assert.ok(source.indexOf('document.addEventListener("DOMContentLoaded",ensureSupportComposerExtras);') < source.indexOf("let supportComposerFrame=0;"));
+  assert.ok(source.includes("if(supportComposerFrame)return;"));
+  assert.ok(source.includes("supportComposerFrame=requestAnimationFrame("));
+  assert.ok(source.includes("supportComposerObserver.observe(document.documentElement,{childList:true,subtree:true})"));
+  assert.ok(source.includes("supportComposerFrame=0;"));
+  assert.ok(source.includes("ensureSupportComposerExtras();"));
+});
+
 test("communication center batches DOM enhancement work to one pass per animation frame", async () => {
   const source = await readFile(new URL("../communication-center.js", import.meta.url), "utf8");
   assert.match(source, /let enhancementFrame=0;[\s\S]*?if\(enhancementFrame\)return;[\s\S]*?enhancementFrame=requestAnimationFrame\(/);
