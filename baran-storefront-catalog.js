@@ -141,6 +141,21 @@
    }
   });
  }
+ let categoryLoadStarted=false;
+ function loadCategoriesWhenVisible(){
+  const section=document.getElementById("automaticGames");
+  if(!section||section.classList.contains("hidden")||categoryLoadStarted)return;
+  categoryLoadStarted=true;
+  fetchCategories().catch(error=>{
+   categoryLoadStarted=false;
+   const grid=document.querySelector("#automaticGames .baran-auto-games-grid");
+   if(grid&&!grid.querySelector("[data-baran-category-load-error]")){
+    const message=node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||""));
+    message.dataset.baranCategoryLoadError="true";
+    grid.append(message);
+   }
+  });
+ }
  function start(){
   const section=document.getElementById("automaticGames");
   if(section&&!document.getElementById("baranDynamicCategoryStyles")){
@@ -148,7 +163,11 @@
    style.textContent="#automaticGames .baran-auto-games-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}.baran-dynamic-game-card{display:flex;flex-direction:column;min-width:0;gap:9px;padding:0 0 13px;overflow:hidden;border:1px solid #76558f;border-radius:18px;background:linear-gradient(155deg,#2b1d38,#100c16 82%);color:#fff;text-align:right;font:inherit;box-shadow:0 10px 24px #0006}.baran-dynamic-game-card:active{transform:scale(.985)}.baran-dynamic-game-art{display:grid;place-items:center;width:100%;height:auto;min-height:0;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(circle at 50% 30%,#69457f,#1b1325 72%)}.baran-dynamic-game-art img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 30%}.baran-dynamic-game-art.is-fallback{background:radial-gradient(circle at 50% 25%,#8053a0,#20132d 72%)}.baran-dynamic-game-mark{padding:10px;color:#fff;font-size:clamp(20px,5vw,30px);font-weight:1000;text-shadow:0 3px 12px #000}.baran-dynamic-game-card>strong,.baran-dynamic-game-card>small{padding:0 13px}.baran-dynamic-game-card>strong{font-size:15px}.baran-dynamic-game-card>small{color:#d2bde2;font-size:12px}.baran-auto-hero{margin-bottom:12px}@media(min-width:700px){#automaticGames .baran-auto-games-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px!important}.baran-dynamic-game-art{aspect-ratio:5/4}}";
    document.head.append(style);
   }
-  fetchCategories().catch(error=>{const grid=document.querySelector("#automaticGames .baran-auto-games-grid");if(grid)grid.append(node("p","baran-ia-empty","تعذر تحديث الأقسام الديناميكية حالياً؛ الأقسام الحالية بقيت كما هي. "+(error.message||"")));});
+  if(section){
+   const observer=new MutationObserver(loadCategoriesWhenVisible);
+   observer.observe(section,{attributes:true,attributeFilter:["class"]});
+   loadCategoriesWhenVisible();
+  }
  }
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
  window.BaranStorefrontCatalog={refresh:fetchCategories,openCategory};

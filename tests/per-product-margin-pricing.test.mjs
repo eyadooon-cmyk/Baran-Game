@@ -8,8 +8,8 @@ const marginTriggerMigration = read("../supabase/migrations/20261128145956_repri
 const variableOrderMigration = read("../supabase/migrations/20261128150243_use_product_specific_margin_for_homscard_variable_orders.sql");
 const gateway = read("../supabase/functions/baran-order-gateway/index.ts");
 const admin = read("../supabase/functions/baran-admin/index.ts");
-const manager = read("../manage-products.html");
-const products = read("../products.js");
+const pricingUi = read("../finance-pricing.js");
+const index = read("../index.html");
 
 test("HomsCard products have independent margins and a 4% default", () => {
   assert.match(pricingMigration, /markup_percent numeric\(6,3\) NOT NULL DEFAULT 4\.000/i);
@@ -37,11 +37,12 @@ test("Fixed, variable and Jawaker quote paths use each product's margin", () => 
   assert.match(variableOrderMigration, /coalesce\(p\.markup_percent,ss\.product_markup_percent\)/);
 });
 
-test("Admin can view and edit product margin safely", () => {
+test("Admin pricing policy remains editable without the retired product manager", () => {
   assert.match(admin, /markup_percent,is_active,sort_order/);
   assert.match(admin, /markupPercent < 0 \|\| markupPercent > 100/);
   assert.match(admin, /markup_percent: markupPercent/);
-  assert.match(manager, /id="productMarkupPercent"/);
-  assert.match(products, /productMarkupPercent/);
-  assert.match(products, /markup_percent:markupPercent/);
+  assert.match(pricingUi, /financeProductMarkup/);
+  assert.match(pricingUi, /pricing_policy_update/);
+  assert.match(index, /showAdminPanel\('homscard'\)/);
+  assert.doesNotMatch(index, /manage-products\.html|products\.js/);
 });

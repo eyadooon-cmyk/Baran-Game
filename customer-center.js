@@ -43,6 +43,7 @@
     heartbeatTimer = null;
     currentAccessToken = token;
     if (!token) return;
+    installPanel();
     void sendPresence("heartbeat");
     heartbeatTimer = setInterval(() => {
       if (document.visibilityState === "visible") void sendPresence("heartbeat");
@@ -54,6 +55,7 @@
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = null;
     if (currentAccessToken) {
+      installPanel();
       void sendPresence("heartbeat");
       heartbeatTimer = setInterval(() => {
         if (document.visibilityState === "visible") void sendPresence("heartbeat");
@@ -112,6 +114,8 @@
   }
 
   function installPanel() {
+    // Do not create an admin-only polling loop for signed-out visitors.
+    if (!currentAccessToken) return;
     const host = document.querySelector('[data-admin-panel="users"]');
     const list = document.getElementById("opsCustomers");
     if (!host || !list || document.getElementById("baranCustomerCenterLive")) return;

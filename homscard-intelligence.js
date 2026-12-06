@@ -946,6 +946,18 @@ function mount(){
  setProductScope("catalog");
  void loadSyncStatus();
 }
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
+// The HomsCard intelligence workspace belongs to the hidden admin subpanel.
+const providerPanel=$(PANEL);
+const adminSection=providerPanel?.closest('[data-admin-panel="homscard"]');
+function mountWhenAdminSectionVisible(){
+ if(!providerPanel||!adminSection||adminSection.classList.contains("hidden"))return;
+ mount();
+}
+if(adminSection){
+ const adminSectionObserver=new MutationObserver(mountWhenAdminSectionVisible);
+ adminSectionObserver.observe(adminSection,{attributes:true,attributeFilter:["class"]});
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountWhenAdminSectionVisible,{once:true});
+ else mountWhenAdminSectionVisible();
+}
 window.BaranHomsCardIntelligence={reload:load,syncNow,loadSyncStatus};
 })();
