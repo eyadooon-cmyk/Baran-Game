@@ -35,10 +35,14 @@ test("Rahaf customer phone push is suppressed only for her matching open convers
   assert.match(dispatcher, /baran_customer_chat_presence/);
 });
 
-test("both presence tables are private and in-app notification rows remain unchanged", () => {
+test("both presence tables are private and Rahaf direct-chat alerts are excluded from both inboxes", () => {
   assert.match(adminMigration, /enable row level security/i);
   assert.match(adminMigration, /revoke all on table public\.baran_admin_chat_presence from public, anon, authenticated/i);
   assert.match(customerMigration, /enable row level security/i);
   assert.match(customerMigration, /revoke all on table public\.baran_customer_chat_presence from public, anon, authenticated/i);
-  assert.match(dispatcher, /baran_notifications/);
+  assert.match(endpoint, /if \(customerId === rahafCustomerId\)/);
+  assert.match(endpoint, /if \(conv\.customer_id === rahafCustomerId\)/);
+  assert.match(endpoint, /\.delete\(\)[\s\S]*?\.eq\("entity_type", "direct_chat"\)[\s\S]*?\.eq\("entity_id", conv\.id\)/);
+  assert.match(endpoint, /baran_direct_messages/);
+  assert.match(dispatcher, /private_chat_open/);
 });
