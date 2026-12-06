@@ -191,3 +191,13 @@ test("notification push monitor scopes DOM observation to the admin tree and bat
   assert.match(source, /observedRoot = adminRoot \|\| document\.documentElement;[\s\S]*?observer\.observe\(observedRoot, \{ childList: true, subtree: true \}\)/);
   assert.match(source, /if \(!document\.getElementById\("baranPushMonitor"\)\) mountPushMonitor\(\)/);
 });
+
+test("finance admin panel remains hidden until explicitly opened", async () => {
+  const financeCss = await readFile(new URL("../finance-center-redesign.css", import.meta.url), "utf8");
+  const financePanelStart = html.indexOf('data-admin-panel="finance"');
+  assert.notEqual(financePanelStart, -1);
+  const financePanelTag = html.slice(html.lastIndexOf("<div", financePanelStart), financePanelStart + 80);
+  assert.match(financePanelTag, /class="[^"]*admin-subpanel[^"]*hidden/);
+  assert.match(financePanelTag, /hidden/);
+  assert.match(financeCss, /\[data-admin-panel="finance"\]\.hidden,[\s\S]*?\[data-admin-panel="finance"\]\[hidden\]\{display:none!important\}/);
+});
