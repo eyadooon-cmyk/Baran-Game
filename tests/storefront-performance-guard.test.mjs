@@ -135,6 +135,8 @@ test("customer-center admin polling is not installed for signed-out visitors", a
   assert.match(source, /function installPanel\(\)\s*\{\s*\/\/ Do not create an admin-only polling loop for signed-out visitors\.\s*if \(!currentAccessToken\) return;/);
   assert.match(source, /async function syncSession\(\)[\s\S]*?if \(!token\) return;\s*installPanel\(\);/);
   assert.match(source, /client\.auth\.onAuthStateChange\([\s\S]*?if \(currentAccessToken\) \{\s*installPanel\(\);/);
+  assert.match(source, /let customerCenterFrame = 0;[\s\S]*?if \(customerCenterFrame\) return;[\s\S]*?customerCenterFrame = requestAnimationFrame\(/);
+  assert.match(source, /customerCenterFrame = 0;[\s\S]*?applyCustomerPresenceDots\(\);/);
 });
 
 test("HomsCard intelligence waits until its admin-only section is opened", async () => {

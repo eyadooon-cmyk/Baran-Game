@@ -279,9 +279,15 @@
     const customerList = document.getElementById(id);
     if (customerList) customerListObserver.observe(customerList, { childList: true, subtree: true });
   });
+  // Coalesce bursts of admin/customer-directory DOM mutations into one pass per frame.
+  let customerCenterFrame = 0;
   const observer = new MutationObserver(() => {
-    if (!document.getElementById("baranCustomerCenterLive")) installPanel();
-    applyCustomerPresenceDots();
+    if (customerCenterFrame) return;
+    customerCenterFrame = requestAnimationFrame(() => {
+      customerCenterFrame = 0;
+      if (!document.getElementById("baranCustomerCenterLive")) installPanel();
+      applyCustomerPresenceDots();
+    });
   });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
