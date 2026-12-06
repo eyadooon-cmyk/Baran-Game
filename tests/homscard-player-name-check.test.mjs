@@ -37,10 +37,10 @@ test("player checker loads before the single active HomsCard checkout interface"
 
 test("retired product manager is removed while approved player checkers remain available", async () => {
   const playerLoader = await readFile(new URL("../baran-game-player-checks.js", import.meta.url), "utf8");
-  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\\(/);
-  assert.doesNotMatch(index, /products\\.js|manage-products\\.html/);
-  assert.match(playerLoader, /import\\("\\.\\/freefire-check\\.js"\\)/);
-  assert.match(playerLoader, /import\\("\\.\\/pubg-check\\.js"\\)/);
+  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\(/);
+  assert.doesNotMatch(index, /products\.js|manage-products\.html/);
+  assert.match(playerLoader, /import\("\.\/freefire-check\.js"\)/);
+  assert.match(playerLoader, /import\("\.\/pubg-check\.js"\)/);
   assert.doesNotMatch(playerLoader, /BARAN_EXTRA_GAME_STORES|loadBaranExtraGameCatalog|yalla-ludo|ludo-club|billiards|whiteout|mobile-legends/);
 });
 
