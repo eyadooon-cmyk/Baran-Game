@@ -106,8 +106,8 @@ test("HomsCard intelligence waits until its admin-only section is opened", async
 
 test("retired product manager is excluded while Free Fire and PUBG player checks remain loaded", async () => {
   const loader = await readFile(new URL("../baran-game-player-checks.js", import.meta.url), "utf8");
-  assert.match(html, /baran-game-player-checks\\.js/);
-  assert.doesNotMatch(html, /products\\.js/);
-  assert.match(loader, /import\\("\\.\\/freefire-check\\.js"\\)/);
-  assert.match(loader, /import\\("\\.\\/pubg-check\\.js"\\)/);
+  assert.match(html, /baran-game-player-checks\.js/);
+  assert.doesNotMatch(html, /products\.js/);
+  assert.match(loader, /import\("\.\/freefire-check\.js"\)/);
+  assert.match(loader, /import\("\.\/pubg-check\.js"\)/);
 });
