@@ -28,6 +28,7 @@ function readKeyObject(name: string): string | undefined {
   try { return JSON.parse(raw).default; } catch { return undefined; }
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const rahafCustomerId = "a0abfadb-c66e-4943-95de-ae1b5fc29213";
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -111,6 +112,33 @@ Deno.serve(async (req: Request) => {
 
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return respond({ error: "بيانات الطلب غير صالحة." }, 400); }
+    if (body.action === "presence") {
+      if (!isAdmin) return respond({ error: "هذا الإجراء مخصص للإدارة فقط." }, 403);
+      const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : "";
+      if (!conversationId) {
+        const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
+        if (error) return respond({ error: "تعذر إنهاء حالة المحادثة الخاصة." }, 500);
+        return respond({ success: true, active: false });
+      }
+      if (!uuid.test(conversationId)) return respond({ error: "معرّف المحادثة غير صالح." }, 400);
+      const sessionId = typeof body.session_id === "string" && uuid.test(body.session_id) ? body.session_id : "";
+      if (!sessionId) return respond({ error: "معرّف الجلسة غير صالح." }, 400);
+      const { data: targetConversation, error: targetError } = await db.from("baran_direct_conversations")
+        .select("id,customer_id").eq("id", conversationId).maybeSingle();
+      if (targetError) return respond({ error: "تعذر التحقق من المحادثة." }, 500);
+      if (targetConversation?.customer_id !== rahafCustomerId) {
+        const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
+        if (error) return respond({ error: "تعذر تحديث حالة المحادثة." }, 500);
+        return respond({ success: true, active: false });
+      }
+      const { error: presenceError } = await db.from("baran_admin_chat_presence").upsert({
+        admin_user_id: user.id, conversation_id: conversationId, session_id: sessionId,
+        last_seen_at: new Date().toISOString()
+      }, { onConflict: "admin_user_id" });
+      if (presenceError) return respond({ error: "تعذر تفعيل وضع المحادثة الخاصة." }, 500);
+      return respond({ success: true, active: true });
+    }
+
     if (body.action === "ensure") {
       if (isAdmin) return respond({ error: "هذا الإجراء مخصص لحساب العميل." }, 403);
       const selection = "id,customer_id,started_by,created_at,updated_at,last_message,last_message_at";
