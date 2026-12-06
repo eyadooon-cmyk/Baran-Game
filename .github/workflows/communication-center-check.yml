@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'baran-admin-module-loader.js'
       - 'admin-store-support-ui.css'
       - 'admin-homscard-only.css'
       - 'tests/homscard-only-supplier-ui.test.mjs'
@@ -27,6 +28,7 @@ on:
     branches: [feature/communication-center-premium, feature/pro-support-ticket-center-20261125]
     paths:
       - 'index.html'
+      - 'baran-admin-module-loader.js'
       - 'communication-center.js'
       - '.github/workflows/communication-center-check.yml'
 
@@ -93,6 +95,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
           const html = readFileSync('index.html', 'utf8');
+          const adminLoader = readFileSync('baran-admin-module-loader.js', 'utf8');
           const js = readFileSync('communication-center.js', 'utf8');
           const checks = [
             ['communication script is loaded', html.includes('./communication-center.js?v=20261204-messaging-workspace-v3')],
@@ -135,7 +138,7 @@ jobs:
             ['failed login reports are rate-limited and marked unverified', readFileSync('supabase/migrations/20261117223000_customer_security_enforcement.sql', 'utf8').includes('baran_record_login_failure') && readFileSync('supabase/migrations/20261117223000_customer_security_enforcement.sql', 'utf8').includes('verified_by_auth_server')],
             ['login form hashes the email and never sends the password to telemetry', html.includes('reportFailedLogin(email)') && html.includes('identifier_hash:identifierHash') && !/reportFailedLogin\([^)]*password/.test(html)],
             ['admin customer profile includes security monitoring', readFileSync('customer-experience-suite.js', 'utf8').includes('مراقبة الدخول والأجهزة') && readFileSync('supabase/functions/baran-admin/index.ts', 'utf8').includes('customer_security_events')],
-            ['customer experience bundle cache version is refreshed', html.includes('./customer-experience-suite.js?v=20261119-customer-experience-separated-v2')],
+            ['customer experience bundle is admin-gated and cache version is refreshed', adminLoader.includes('./customer-experience-suite.js?v=20261119-customer-experience-separated-v2') && !html.includes('./customer-experience-suite.js?v=20261119-customer-experience-separated-v2')],
             ['customer directory shows member ID instead of email in cards', html.includes('ID: "+(item.member_code||"غير متوفر")') && !html.includes('subtitle.textContent=item.email||item.member_code')],
             ['customer directory status filter is wired', html.includes('opsCustomerStatusFilter') && html.includes('statusOf(item)')],
             ['customer directory includes copy-ID actions and last activity', html.includes('copyCustomerMemberCode(item.member_code') && html.includes('last_activity_at||item.last_sign_in_at||item.last_order_at')],
