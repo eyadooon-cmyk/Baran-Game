@@ -3,4 +3,11 @@
   /* The animated glow and logo filter are decorative; avoid continuous mobile GPU work. */
   header:before { animation: none !important; opacity: .72 !important; }
   header .logo { animation: none !important; }
+
+  /* Phones need fewer image pixels than desktop; keep the same hero artwork and crop. */
+  header {
+    background-image:
+      linear-gradient(110deg,rgba(9,8,13,.94),rgba(25,18,33,.72) 52%,rgba(9,8,13,.9)),
+      url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=58") !important;
+  }
 }
