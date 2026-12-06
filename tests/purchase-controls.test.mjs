@@ -122,7 +122,8 @@ test("HomsCard Free Fire launch controls are mounted in the visible independent 
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  assert.match(loader, /admin-operations\\.js\\?v=20261203-name-only-gallery-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
@@ -212,7 +213,8 @@ test("HomsCard Free Fire launch controls are mounted in the visible independent 
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  assert.match(loader, /admin-operations\\.js\\?v=20261203-name-only-gallery-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
