@@ -438,7 +438,7 @@ test("BARO admin order cards expose notification entity ids for direct navigatio
 });
 
 test("BARO admin panel waits for its data before resolving navigation", () => {
-  const source = read("../index.html");
+  const source = read("../index.html") + read("../baran-admin-lazy-tools.js");
   assert.match(source, /return typeof loadBaroAdmin==="function"\?Promise\.resolve\(loadBaroAdmin\(\)\):Promise\.resolve\(\)/);
 });
 
