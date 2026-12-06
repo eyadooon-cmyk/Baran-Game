@@ -5,6 +5,7 @@ const ui=await readFile(new URL("../baran-storefront-catalog.js",import.meta.url
 const store=await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js",import.meta.url),"utf8");
 const gateway=await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts",import.meta.url),"utf8");
 const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+const mobilePerformance=await readFile(new URL("../baran-performance-mobile.css",import.meta.url),"utf8");
 test("customer storefront renders manager-defined categories and public category pages",()=>{
  assert.match(ui,/baran_storefront_categories/);assert.match(ui,/dataset\.baranCustomStorefront/);
  assert.match(store,/custom:/);assert.match(store,/data-baran-custom-storefront/);
@@ -93,4 +94,30 @@ test("all manager-placed custom-category products remain visible but unready pro
 
 test("unavailable PUBG Turkish is excluded from customer game categories",()=>{
  assert.doesNotMatch(ui,/pubg-turkish|ببجي تركية|pubg turkish/i);
+});
+
+test("storefront renders database-backed categories before waiting for the live HomsCard catalog",()=>{
+ const categoriesReady=ui.indexOf('categories=Array.isArray(data.categories)?data.categories:[];');
+ const firstRender=ui.indexOf('render();',categoriesReady);
+ const liveCatalogRequest=ui.indexOf('const live=await sb.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog",catalog_section:"games"}});',firstRender);
+ assert.ok(categoriesReady>=0,"category data must be assigned");
+ assert.ok(firstRender>categoriesReady,"render must happen as soon as category data is ready");
+ assert.ok(liveCatalogRequest>firstRender,"live supplier catalog must be requested after the first render");
+ assert.match(ui,/liveGameCategories=\[\.\.\.counts\.values\(\)\];\s*render\(\);/);
+});
+
+test("authentication connection hints precede the blocking Supabase bootstrap script",()=>{
+ const cdn=html.indexOf('rel="preconnect" href="https://cdn.jsdelivr.net"');
+ const fallback=html.indexOf('rel="preconnect" href="https://unpkg.com"');
+ const api=html.indexOf('rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co"');
+ const bootstrap=html.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>');
+ assert.ok(cdn>=0&&cdn<bootstrap,"jsDelivr connection must warm before Supabase loads");
+ assert.ok(fallback>=0&&fallback<bootstrap,"fallback CDN connection must warm before Supabase loads");
+ assert.ok(api>=0&&api<bootstrap,"Supabase API connection must warm before session restoration");
+});
+
+test("mobile storefront hero uses a smaller responsive image while desktop artwork remains unchanged",()=>{
+ assert.match(mobilePerformance,/@media \(max-width: 700px\)/);
+ assert.match(mobilePerformance,/images\.unsplash\.com\/photo-1542751371-adc38448a05e\?auto=format&fit=crop&w=900&q=58/);
+ assert.match(mobilePerformance,/header \{/);
 });

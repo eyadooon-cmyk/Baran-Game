@@ -20,3 +20,21 @@ test("storefront writes remain admin-only and separated by command", () => {
   }
   assert.match(migration, /FROM public\.admin_users a[\s\S]*?a\.user_id = \(SELECT auth\.uid\(\)\)/i);
 });
+
+const publicReadFix = await readFile(new URL("../supabase/migrations/20261206160000_fix_storefront_public_read_policies_20261206.sql", import.meta.url), "utf8");
+
+test("anonymous storefront SELECT policies never reference the private admin_users table", () => {
+  const policy = (name) => {
+    const match = publicReadFix.match(new RegExp("CREATE POLICY " + name + "[\\s\\S]*?;", "i"));
+    assert.ok(match, "missing policy: " + name);
+    return match[0];
+  };
+  const categoryAnon = policy("storefront_categories_public_read");
+  const placementAnon = policy("product_storefront_placements_public_read");
+  assert.match(categoryAnon, /FOR SELECT TO anon/i);
+  assert.match(placementAnon, /FOR SELECT TO anon/i);
+  assert.doesNotMatch(categoryAnon, /admin_users/i);
+  assert.doesNotMatch(placementAnon, /admin_users/i);
+  assert.match(policy("storefront_categories_authenticated_read"), /admin_users/i);
+  assert.match(policy("product_storefront_placements_authenticated_read"), /admin_users/i);
+});
