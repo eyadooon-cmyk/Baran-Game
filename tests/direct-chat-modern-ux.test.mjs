@@ -7,7 +7,7 @@ const edgeSource = await readFile(new URL("../supabase/functions/baran-direct-ch
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
-  assert.ok(source.includes('app.classList.add("open");document.body.classList.toggle("baran-chat-page-open",!adminMode);startChatPolling();'));
+  assert.ok(source.includes('app.classList.add("open");document.body.classList.add("baran-chat-page-open");startChatPolling();'));
   assert.match(source, /poll=setInterval\([\s\S]*?\},8000\)/);
   assert.doesNotMatch(source, /if\(poll\)clearInterval\(poll\);poll=setInterval/);
 });
@@ -55,5 +55,8 @@ test("customer direct chat is a standalone full-screen page with a formal conver
   assert.match(source, /العودة للمتجر/);
   assert.ok(source.includes("body.baran-chat-page-open> :not(#baranChatApp){display:none!important}"));
   assert.ok(source.includes("body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!important;inset:0!important"));
-  assert.ok(source.includes('classList.toggle("baran-chat-page-open",!adminMode)'));
+  assert.ok(source.includes('document.body.classList.add("baran-chat-page-open")'));
+  assert.ok(source.includes('function customerTitle(customer)'));
+  assert.match(source, /function startConversation\(c\)[\s\S]*?customerTitle\(c\)/);
+  assert.match(source, /function closePage\(\)[\s\S]*?classList.remove\("baran-chat-page-open"\)/);
 });
