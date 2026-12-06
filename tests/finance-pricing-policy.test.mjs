@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../supabase/migrations/20261127171000_baran_general_pricing_policy.sql");
 const edge = read("../supabase/functions/baran-admin/index.ts");
 const index = read("../index.html");
+const adminLoader = read("../baran-admin-module-loader.js");
 const pricing = read("../finance-pricing.js");
 
 test("BARAN pricing policy is separate from the legacy exchange rate and has agreed launch defaults", () => {
@@ -30,7 +31,8 @@ test("Pricing policy updates are validated server-side and audited", () => {
 test("Finance hub loads the dedicated pricing policy and HomsCard USD preview", () => {
   assert.match(index, /id="financePricingPolicyMount"/);
   assert.match(index, /renderFinancePricingPolicy\(result\)/);
-  assert.match(index, /finance-pricing\.js\?v=20261203-usd-product-margin-v1/);
+  assert.match(adminLoader, /finance-pricing\.js\?v=20261203-usd-product-margin-v1/);
+  assert.doesNotMatch(index, /finance-pricing\.js\?v=/);
   assert.match(pricing, /String\(supplier\.name \|\| ""\).*homscard/);
   assert.match(pricing, /link\.currency \|\| ""\).*USD/);
   assert.match(pricing, /product_markup_percent/);
