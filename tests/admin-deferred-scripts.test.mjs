@@ -17,7 +17,11 @@ function scriptTag(path) {
 
 test("large admin-only panels are gated behind server authorization", () => {
   const paths = [
+    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+    "./finance-treasury.js?v=20261127-new-syp-v2",
+    "./finance-pricing.js?v=20261203-usd-product-margin-v1",
     "./admin-operations.js?v=20261203-name-only-gallery-v1",
+    "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1",
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
   ];
@@ -27,7 +31,7 @@ test("large admin-only panels are gated behind server authorization", () => {
   }
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
   assert.doesNotThrow(() => new Script(loader));
-  assert.ok(index.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v2"></script>'));
+  assert.ok(index.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>'));
   const adminStyles = [
     "customer-management-redesign.css",
     "admin-command-center.css",
@@ -48,9 +52,13 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
   const analysisTag = loader.indexOf("homscard-analysis.js");
   const intelligenceTag = loader.indexOf("homscard-intelligence.js");
   const configInline = index.indexOf('const SUPABASE_URL=');
-  const experienceTag = index.indexOf("customer-experience-suite.js");
+  const experienceTag = loader.indexOf("customer-experience-suite.js");
+  const operationsTag = loader.indexOf("admin-operations.js");
+  const lazyToolsTag = loader.indexOf("baran-admin-lazy-tools.js");
+  const purchaseControlsTag = loader.indexOf("baran-purchase-controls.js");
   assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
-  assert.ok(configInline >= 0 && configInline < experienceTag);
+  assert.ok(configInline >= 0 && experienceTag >= 0 && experienceTag < operationsTag);
+  assert.ok(lazyToolsTag >= 0 && lazyToolsTag < purchaseControlsTag);
   assert.match(intelligence, /document\.addEventListener\("DOMContentLoaded",mount/);
   assert.match(experience, /document\.addEventListener\("DOMContentLoaded"/);
   assert.match(operations, /window\.renderBaranCustomerExperience\(data\|\|\{\}\)/);
