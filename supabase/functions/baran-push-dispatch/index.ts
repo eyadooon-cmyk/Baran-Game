@@ -41,6 +41,31 @@ Deno.serve(async (req: Request) => {
       .eq("id", notificationId).maybeSingle();
     if (notificationError || !notification) return json({ error: "Notification not found" }, 404);
 
+    // Keep Rahaf's direct-chat push private while the admin is actively viewing that exact conversation.
+    // The notification row remains in the in-app inbox; only the phone push is suppressed.
+    if (notification.audience === "admin" && notification.entity_type === "direct_chat" && notification.entity_id) {
+      const { data: rahafConversation, error: rahafConversationError } = await admin
+        .from("baran_direct_conversations").select("id")
+        .eq("id", notification.entity_id).eq("customer_id", "a0abfadb-c66e-4943-95de-ae1b5fc29213").maybeSingle();
+      if (rahafConversationError) {
+        console.error("private chat target lookup failed", rahafConversationError.message);
+        return json({ error: "Could not verify private chat target" }, 500);
+      }
+      if (rahafConversation) {
+        const activeSince = new Date(Date.now() - 45000).toISOString();
+        const { data: activeChat, error: activeChatError } = await admin
+          .from("baran_admin_chat_presence").select("admin_user_id")
+          .eq("admin_user_id", notification.recipient_id)
+          .eq("conversation_id", notification.entity_id)
+          .gt("last_seen_at", activeSince).maybeSingle();
+        if (activeChatError) {
+          console.error("private chat presence lookup failed", activeChatError.message);
+          return json({ error: "Could not verify private chat presence" }, 500);
+        }
+        if (activeChat) return json({ success: true, sent: 0, reason: "private_chat_open" });
+      }
+    }
+
     const { data: preferences } = await admin.from("baran_notification_preferences")
       .select("support_enabled,wallet_enabled,orders_enabled,offers_enabled,security_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,timezone")
       .eq("user_id", notification.recipient_id).maybeSingle();
