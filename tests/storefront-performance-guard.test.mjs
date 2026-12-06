@@ -171,3 +171,13 @@ test("communication center batches DOM enhancement work to one pass per animatio
   assert.match(source, /let enhancementFrame=0;[\s\S]*?if\(enhancementFrame\)return;[\s\S]*?enhancementFrame=requestAnimationFrame\(/);
   assert.match(source, /enhancementObserver\.observe\(document\.documentElement,\{childList:true,subtree:true\}\)/);
 });
+
+test("communication center mount recovery batches document mutations per animation frame", async () => {
+  const source = await readFile(new URL("../communication-center.js", import.meta.url), "utf8");
+  assert.ok(source.includes("let communicationMountFrame=0;"));
+  assert.ok(source.includes("if(communicationMountFrame)return;"));
+  assert.ok(source.includes("communicationMountFrame=requestAnimationFrame("));
+  assert.ok(source.includes("if(!byId(ROOT_ID))mount();"));
+  assert.ok(source.includes('if(!byId("baranCustomerCommunicationCenter"))mountCustomer();'));
+  assert.ok(source.includes("communicationMountObserver.observe(document.documentElement,{childList:true,subtree:true})"));
+});
