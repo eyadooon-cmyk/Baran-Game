@@ -668,7 +668,16 @@ function ensureSupportComposerExtras(){
   }
 }
 document.addEventListener("DOMContentLoaded",ensureSupportComposerExtras);
-new MutationObserver(ensureSupportComposerExtras).observe(document.documentElement,{childList:true,subtree:true});
+/* Batch support-composer checks during DOM bursts; keep the initial setup synchronous. */
+let supportComposerFrame=0;
+const supportComposerObserver=new MutationObserver(()=>{
+  if(supportComposerFrame)return;
+  supportComposerFrame=requestAnimationFrame(()=>{
+    supportComposerFrame=0;
+    ensureSupportComposerExtras();
+  });
+});
+supportComposerObserver.observe(document.documentElement,{childList:true,subtree:true});
 ensureSupportComposerExtras();
 async function openSupportConversation(ticketId,audience){
   const prefix=audience==="admin"?"admin":"customer";
