@@ -51,6 +51,7 @@ jobs:
           node --check communication-center.js
           node --check direct-chat.js
           node --test tests/direct-chat-modern-ux.test.mjs
+          node --test tests/rahaf-private-chat-notifications.test.mjs
           node --check baran-guest-support-admin.js
           node --check community.js
           node --check customer-center.js
