@@ -6676,47 +6676,6 @@ function filterBaranCustomerDirectory(){
 }
 
 
-let baranSupplierAiBusy=false;
-async function baranSupplierAiAsk(mode){
-  if(baranSupplierAiBusy)return;
-  const question=document.getElementById("supplierAiQuestion");
-  const status=document.getElementById("supplierAiStatus");
-  const output=document.getElementById("supplierAiReply");
-  const counts=document.getElementById("supplierAiCounts");
-  const summaryButton=document.getElementById("supplierAiSummaryButton");
-  const askButton=document.getElementById("supplierAiAskButton");
-  const message=mode==="summary"?"":String(question?.value||"").trim();
-  if(mode!=="summary"&&!message){if(status)status.textContent="اكتب سؤالك أولاً.";return;}
-  baranSupplierAiBusy=true;
-  if(summaryButton)summaryButton.disabled=true;
-  if(askButton)askButton.disabled=true;
-  if(status)status.textContent="جاري قراءة بيانات الموردين وتحليلها...";
-  if(output)output.textContent="لحظات، المساعد يراجع البيانات الحالية.";
-  try{
-    const {data:{session},error:sessionError}=await sb.auth.getSession();
-    if(sessionError||!session?.access_token)throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
-    const response=await fetch(SUPABASE_URL+"/functions/v1/baran-supplier-manager",{
-      method:"POST",
-      headers:{"Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({mode,message})
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(result.error||"تعذر تشغيل المساعد.");
-    if(output)output.textContent=result.reply||"لم يصل تحليل.";
-    if(counts&&result.counts){
-      counts.textContent="البيانات الحالية: "+result.counts.suppliers+" مورد · "+result.counts.supplier_products+" سعر مورد مرتبط · "+result.counts.products+" منتج · "+result.counts.orders_in_latest_100+" طلب ضمن آخر 100 سجل";
-    }
-    if(status)status.textContent="اكتمل التحليل — "+new Date(result.generated_at||Date.now()).toLocaleString("ar");
-    if(question&&mode!=="summary")question.value="";
-  }catch(error){
-    if(status)status.textContent="تعذر التحليل: "+error.message;
-    if(output)output.textContent="لم يتم إنشاء التقرير. جرّب مرة أخرى بعد التأكد من الاتصال.";
-  }finally{
-    baranSupplierAiBusy=false;
-    if(summaryButton)summaryButton.disabled=false;
-    if(askButton)askButton.disabled=false;
-  }
-}
 
 function shamCashControlDate(value){
   if(!value)return "لا يوجد سجل";

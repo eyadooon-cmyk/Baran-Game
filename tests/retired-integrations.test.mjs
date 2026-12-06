@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261202120000_retire_legacy_supplier_adapters.sql", import.meta.url), "utf8");
 const controlCenter = readFileSync(new URL("../baran-ai-control-center.html", import.meta.url), "utf8");
+const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("runtime supplier adapter contract accepts HomsCard only", () => {
   assert.match(migration, /check \(adapter_key = 'homscard'\)/);
@@ -24,4 +25,9 @@ test("orphaned RTC supplier is deleted only after every operational reference is
 
 test("retired supplier manager is removed from the current AI control center", () => {
   assert.doesNotMatch(controlCenter, /baran-supplier-manager|data-role="suppliers"/);
+});
+
+
+test("retired supplier AI endpoint has no remaining storefront runtime hook", () => {
+  assert.doesNotMatch(index, /baranSupplierAiAsk|baran-supplier-manager|supplierAiQuestion|supplierAiStatus|supplierAiReply|supplierAiCounts|supplierAiSummaryButton|supplierAiAskButton/);
 });
