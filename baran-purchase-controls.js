@@ -23,7 +23,7 @@
     const group=node("section","admin-hub-group");
     group.dataset.adminGroup="";
     const head=node("div","admin-hub-group-title");
-    const number=node("span","","06");
+    const number=node("span","","07");
     const copy=node("div");copy.append(node("strong","","التحكم بالشراء والشحن"),node("small","","تشغيل مستقل لكل لعبة ومورد وباقة"));
     head.append(number,copy,node("em","","PURCHASE CONTROL"));
     const grid=node("div","admin-hub-grid");
