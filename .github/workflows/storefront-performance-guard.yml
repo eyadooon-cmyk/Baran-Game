@@ -2,7 +2,7 @@ name: Storefront performance guard
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, perf/nonblocking-google-fonts-20261206, cleanup/**]
     paths:
       - "index.html"
       - "baran-performance-mobile.css"
