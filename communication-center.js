@@ -270,7 +270,16 @@ function mount(){
 }
 function mountAll(){mount();mountCustomer();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountAll,{once:true});else mountAll();
-new MutationObserver(()=>{if(!byId(ROOT_ID))mount();if(!byId("baranCustomerCommunicationCenter"))mountCustomer();}).observe(document.documentElement,{childList:true,subtree:true});
+let communicationMountFrame=0;
+const communicationMountObserver=new MutationObserver(()=>{
+ if(communicationMountFrame)return;
+ communicationMountFrame=requestAnimationFrame(()=>{
+  communicationMountFrame=0;
+  if(!byId(ROOT_ID))mount();
+  if(!byId("baranCustomerCommunicationCenter"))mountCustomer();
+ });
+});
+communicationMountObserver.observe(document.documentElement,{childList:true,subtree:true});
 window.BaranCommunicationCenter=Object.assign(window.BaranCommunicationCenter||{},{
  mountAdmin:mount,
  openAdminSection(id){const root=byId(ROOT_ID);if(!root)return false;const tab=root.querySelector('[data-tab="'+id+'"]');if(tab){tab.click();root.scrollIntoView({behavior:"smooth",block:"start"});return true;}return false;}
