@@ -11,12 +11,3 @@
       url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=58") !important;
   }
 }
-
-@media (max-width: 700px) {
-  /* Stop the continuously moving marquee on phones to reduce persistent compositing work. */
-  .baran-ticker-track {
-    animation: none !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
-}
