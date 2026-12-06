@@ -7311,9 +7311,17 @@ async function loadCustomerNotifications(){
     return;
   }
   list.textContent="جاري تحميل الإشعارات...";
+  const expectedUserId=currentUser.id;
   const audience=currentUser.id===BARAN_OWNER_ID?"admin":"customer";
   let timeoutId=null;
   try{
+    // Do not query a private notification table with an anonymous/stale session.
+    const {data:authState,error:authStateError}=await sb.auth.getSession();
+    if(authStateError || !authState?.session?.access_token || authState.session.user?.id!==expectedUserId || currentUser?.id!==expectedUserId){
+      list.textContent="انتهت جلسة الدخول. سجّل الدخول مجدداً لعرض الإشعارات.";
+      if(count){count.textContent="0";count.classList.add("hidden");}
+      return;
+    }
     const loadPromise=Promise.all([
       sb.from("baran_notifications")
         .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
