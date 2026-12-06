@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co" crossorigin>
+<script async src="./baran-admin-module-loader.js?v=20261206-gated-v1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4245,10 +4246,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script defer src="./community.js?v=20261204-final-nav-v1"></script>
 <script defer src="./communication-center.js?v=20261204-messaging-workspace-v3"></script>
 <script defer src="./baran-assistant.js?v=20261204-assistant-tab-v3"></script>
-<script defer src="./admin-operations.js?v=20261203-name-only-gallery-v1"></script>
-<script defer src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
-<script defer src="./homscard-intelligence.js?v=20261202-smart-controls-v3"></script>
-<script defer src="./admin-assistant.js?v=20261130-admin-routing-v1"></script>
+
+
+
+
 <script defer src="./automatic-fulfillment.js?v=20261116-auto-1"></script>
 <script defer src="./baro.js?v=20261123-selected-game-view-0eb45a5"></script>
 <script defer src="./baro-management.js?v=20261119-external-sales-2"></script>
@@ -4281,6 +4282,7 @@ function say(text){
 }
 
 function showLogin(text){
+  window.baranAdminModuleAuthorization=false;
   document.getElementById("sessionBoot")?.classList.add("done");
   if(typeof stopBaranNotificationPolling==="function")stopBaranNotificationPolling();
   if(baranAdminNotificationPoll){clearInterval(baranAdminNotificationPoll);baranAdminNotificationPoll=null;}
@@ -6002,6 +6004,7 @@ async function openStaffPortal(button){
 }
 
 async function checkAdminAccess(){
+  window.baranAdminModuleAuthorization=false;
   const navButton=document.getElementById("adminNavButton");
   const staffButton=document.getElementById("staffPortalNavButton");
   const staffTasksButton=document.getElementById("staffTasksNavButton");
@@ -6024,6 +6027,19 @@ async function checkAdminAccess(){
   try{
     await callAdminApi("POST",{action:"admin_check"});
     baranAdminPanelAuthorized=true;
+    window.baranAdminModuleAuthorization=true;
+    window.dispatchEvent(new Event("baran-admin-authorized"));
+    if(typeof window.loadBaranAdminModules==="function"){
+      await window.loadBaranAdminModules();
+    }else{
+      await new Promise(resolve=>{
+        let settled=false;
+        const finish=()=>{if(settled)return;settled=true;resolve();};
+        window.addEventListener("baran-admin-loader-ready",finish,{once:true});
+        window.setTimeout(finish,8000);
+      });
+      if(typeof window.loadBaranAdminModules==="function")await window.loadBaranAdminModules();
+    }
     if(navButton)navButton.classList.remove("hidden");
     if(drawerButton)drawerButton.classList.remove("hidden");
     if(currentUser.id==="7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"){moveOwnerWalletToolsToAdmin();/* Customer deposit form remains visible for the owner on the payment screen. */loadWalletExchangeSettings();loadWalletExchangeHistory();loadOwnerFundingHistory();}
@@ -7747,6 +7763,7 @@ function closeGuestAccountPrompt(){
 }
 // Public browsing keeps account-only destinations and writes behind the sign-in gate.
 function showGuestStore(){
+  window.baranAdminModuleAuthorization=false;
   if(passwordRecoveryActive){
     if(typeof showPasswordRecovery==="function")showPasswordRecovery();
     return;
@@ -9229,7 +9246,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 }
 </style>
 
-<script defer src="./admin-command-center.js?v=20261119-command-v1"></script>
+
 <script defer src="./customer-experience-suite.js?v=20261119-customer-experience-separated-v2"></script>
 <script defer src="./customer-center.js?v=20261119-customer-center-session-ui"></script>
 <script defer src="./direct-chat.js?v=20261204-exact-thread-v6"></script>
@@ -9306,10 +9323,10 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 </script>
 
 <script defer src="./baran-visitor-analytics.js?v=20261124-admin-exclusion-1"></script>
-<script defer src="./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"></script>
+
 <script defer src="./baran-turnstile-auth.js?v=20261130-device-captcha-1"></script>
 <script defer src="./baran-guest-support.js?v=20261125-auto-reply-1"></script>
-<script defer src="./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"></script>
+
 
 <style id="baran-support-composer-mobile-fix">
 /* Keep support reply input readable and the send button on its own row. */
@@ -10506,7 +10523,7 @@ body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none
 }
 </style>
 
-<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>
+
 <script defer src="./baran-storefront-catalog.js?v=20261205-approved-games-isolated-checkout-v1"></script>
-<script defer src="./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"></script>
+
 <script defer src="./device-unlock.js?v=20261130-native-lock-v1"></script>
