@@ -567,7 +567,7 @@
     wrap.append(inputRow);field.append(wrap);
     const showLocalValidation=()=>{
       const checked=validateTelecomTarget(input.value,mode.value,p.network);
-      quoteReady=false;buy.disabled=true;buy.textContent="تأكيد الشراء";
+      quoteReady=false;setBuyReady(false,"تأكيد الشراء");
       networkStatus.hidden=true;networkStatus.textContent="";networkStatus.className="baran-telecom-network-status";
       if(!input.value.trim())return;
       if(!checked.valid){
@@ -595,25 +595,31 @@
     const savePending=value=>{try{sessionStorage.setItem(pendingKey,value);}catch{}};
     const clearPending=()=>{try{sessionStorage.removeItem(pendingKey);}catch{}};
     let requestId=readPending(),orderId=null,quoteReady=false;
+    const setBuyReady=(ready,label)=>{
+      buy.disabled=!ready;
+      buy.setAttribute("aria-disabled",String(!ready));
+      buy.classList.toggle("is-ready",ready);
+      if(label)buy.textContent=label;
+    };
     quote.addEventListener("click",async()=>{
       const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
       if(!checked.valid){result.textContent=checked.message;return;}
       const player=checked.value;
-      quote.disabled=true;buy.disabled=true;quoteReady=false;result.textContent="جارٍ التحقق من صيغة البيانات والشبكة والمنتج والسعر…";
+      quote.disabled=true;quoteReady=false;setBuyReady(false,"تأكيد الشراء");result.textContent="جارٍ التحقق من صيغة البيانات والشبكة والمنتج والسعر…";
       try{
         const data=await invoke({action:"homscard_selected_quote",product_code:p.product_code,quantity:1,player_id:player,telecom_target_type:targetType,payment_currency:"SYP"});
         if(data.charged!==false||data.order_created!==false)throw Error("استجابة غير متوقعة؛ أوقفنا المتابعة لحماية الرصيد.");
         const q=data.quote||{};result.textContent="السعر النهائي: "+Number(q.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة · "+(data.can_purchase?"الشراء جاهز":"الشراء متوقف من مفاتيح التحكم");
-        quoteReady=data.can_purchase===true;requestId=requestId||crypto.randomUUID();savePending(requestId);buy.disabled=!quoteReady;
-        buy.textContent=quoteReady?"تأكيد الشراء والشحن":"الشراء متوقف حالياً";
-      }catch(error){result.textContent=error.message||"تعذر مراجعة السعر.";}
+        quoteReady=data.can_purchase===true;requestId=requestId||crypto.randomUUID();savePending(requestId);
+        setBuyReady(quoteReady,quoteReady?"تأكيد الشراء والشحن":"الشراء متوقف حالياً");
+      }catch(error){quoteReady=false;setBuyReady(false,"أعد مراجعة السعر");result.textContent=error.message||"تعذر مراجعة السعر.";}
       finally{quote.disabled=!supported;}
     });
     buy.addEventListener("click",async()=>{
       if(!quoteReady||!requestId)return;
       const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
-      if(!checked.valid){result.textContent=checked.message;quoteReady=false;buy.disabled=true;return;}
-      const player=checked.value;buy.disabled=true;quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
+      if(!checked.valid){result.textContent=checked.message;quoteReady=false;setBuyReady(false,"تأكيد الشراء");return;}
+      const player=checked.value;buy.disabled=true;buy.setAttribute("aria-disabled","true");buy.classList.remove("is-ready");quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
       try{
         const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
           player_id:player,telecom_target_type:targetType,payment_currency:"SYP",request_id:requestId});
@@ -629,7 +635,7 @@
           }catch(error){result.textContent=error.message||"تعذر التحقق حالياً.";}finally{check.disabled=false;}});
           actions.append(check);
         }
-      }catch(error){result.textContent=(error.message||"تعذر حسم نتيجة الطلب.")+" إذا بقي الطلب قيد التحقق لا تعاود الشراء؛ تحقق من حالته أولاً.";}
+      }catch(error){quoteReady=false;setBuyReady(false,"أعد مراجعة السعر");result.textContent=(error.message||"تعذر حسم نتيجة الطلب.")+" إذا بقي الطلب قيد التحقق لا تعاود الشراء؛ تحقق من حالته أولاً.";}
       finally{quote.disabled=!supported;}
     });
     actions.append(back,quote,buy);purchase.append(actions);modal.hidden=false;document.body.classList.add("baran-ia-modal-open");

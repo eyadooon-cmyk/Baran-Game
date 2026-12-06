@@ -10,6 +10,7 @@ const gameIdentityCleanupMigration = await readFile(new URL("../supabase/migrati
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const telecomCss = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
 const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
 const auditRefreshMigration = await readFile(new URL("../supabase/migrations/20261203001000_homscard_selected_checkout_audit_nonexpiring.sql", import.meta.url), "utf8");
 
@@ -263,4 +264,27 @@ test("non-2xx checkout errors parse the cloned Edge Function response so insuffi
     'رصيد محفظتك غير كافٍ لشراء هذه الباقة',
     'insufficient balance'
   ]) assert.ok(telecomUi.includes(token), "missing readable checkout error behavior: "+token);
+});
+
+
+test("telecom checkout uses the approved 2% database markup guard", async () => {
+  const fix = await readFile(new URL("../supabase/migrations/20261206203003_fix_homscard_telecom_checkout_markup_2_percent.sql", import.meta.url), "utf8");
+  assert.match(fix, /abs\(v_markup-2\)>0\.000001/);
+  assert.match(fix, /هامش 2%% محسوب بدقة/);
+  assert.doesNotMatch(fix, /abs\(v_markup-1\)>0\.000001/);
+});
+
+test("telecom confirm button synchronizes disabled, aria and ready visual states", () => {
+  assert.match(telecomUi, /const setBuyReady=\(ready,label\)=>/);
+  assert.match(telecomUi, /buy\.setAttribute\("aria-disabled",String\(!ready\)\)/);
+  assert.match(telecomUi, /buy\.classList\.toggle\("is-ready",ready\)/);
+  assert.match(telecomUi, /setBuyReady\(quoteReady,quoteReady\?"تأكيد الشراء والشحن":"الشراء متوقف حالياً"\)/);
+  assert.match(telecomCss, /\.baran-telecom-disabled-buy\.is-ready:not\(:disabled\)/);
+});
+
+
+test("telecom checkout database fallback also defaults to 2% when product margin is null", async () => {
+  const fix = await readFile(new URL("../supabase/migrations/20261206203125_fix_homscard_telecom_markup_fallback_2_percent.sql", import.meta.url), "utf8");
+  assert.match(fix, /CASE WHEN v_product\.category=''telecom'' THEN 2 ELSE ss\.product_markup_percent END/);
+  assert.doesNotMatch(fix, /CASE WHEN v_product\.category=''telecom'' THEN 1 ELSE ss\.product_markup_percent END/);
 });

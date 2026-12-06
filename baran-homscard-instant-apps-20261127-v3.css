@@ -157,7 +157,9 @@ body.baran-ia-modal-open{overflow:hidden}
 .baran-telecom-no-param{margin:0;padding:12px;border:1px solid #624775;border-radius:12px;color:#cbbbd7;font-size:12px;line-height:1.8}
 .baran-telecom-modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .baran-telecom-modal-actions button{min-height:46px;border-radius:12px;font-weight:950}
-.baran-telecom-disabled-buy{border:0;background:#705c7c;color:#ddd;opacity:.55;cursor:not-allowed}
+.baran-telecom-disabled-buy{border:0;background:#705c7c;color:#ddd;opacity:.55;cursor:not-allowed;transition:opacity .18s ease,background .18s ease,box-shadow .18s ease}
+.baran-telecom-disabled-buy.is-ready:not(:disabled){background:linear-gradient(135deg,#8b6ba8,#68447f);color:#fff;opacity:1;cursor:pointer;box-shadow:0 5px 16px #8b6ba855}
+.baran-telecom-disabled-buy:disabled{opacity:.55;cursor:not-allowed}
 .baran-telecom-modal-actions .baran-ia-back{margin:0}
 @media(max-width:360px){.baran-telecom-modal{padding:13px}.baran-telecom-modal-actions{grid-template-columns:1fr}}
 
