@@ -6,8 +6,15 @@ let baranAssistantBusy = false;
 function openBaranSupportAssistant() {
   if (!currentUser) return;
   const support = document.getElementById("support");
-  const isOpen = support && !support.classList.contains("hidden");
-  if (!isOpen && typeof showSection === "function") showSection("support", null);
+  const fab = document.getElementById("aiAssistantFab");
+  const isSupportVisible = support && !support.classList.contains("hidden");
+  // The floating robot is a true toggle: a second tap closes the assistant
+  // and returns to the previous section instead of reopening the same page.
+  if (isSupportVisible && fab?.classList.contains("is-open")) {
+    closeBaranSupportAssistant();
+    return;
+  }
+  if (!isSupportVisible && typeof showSection === "function") showSection("support", null);
 
   // The support robot is a direct shortcut to the assistant, not to the
   // default tab of the communication workspace.
@@ -15,7 +22,6 @@ function openBaranSupportAssistant() {
     window.BaranCustomerCommunicationCenter.openTab("assistant");
   }
 
-  const fab = document.getElementById("aiAssistantFab");
   if (fab) { fab.classList.add("is-open"); fab.setAttribute("aria-expanded", "true"); }
   const panel = document.getElementById("aiAssistantPanel");
   if (panel) panel.classList.add("baran-chat-enter");
