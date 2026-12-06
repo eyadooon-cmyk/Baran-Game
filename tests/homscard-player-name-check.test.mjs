@@ -35,11 +35,13 @@ test("player checker loads before the single active HomsCard checkout interface"
   assert.match(variable, /لا توجد منتجات متاحة حالياً ضمن هذا القسم/);
 });
 
-test("legacy non-approved game catalog is removed from customer storefront", async () => {
+test("retired product manager is removed while approved player checkers remain available", async () => {
   const playerLoader = await readFile(new URL("../baran-game-player-checks.js", import.meta.url), "utf8");
-  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\(/);
-  assert.doesNotMatch(products, /BARAN_EXTRA_GAME_STORES|loadBaranExtraGameCatalog|yalla-ludo|ludo-club|billiards|whiteout|mobile-legends/);
-  assert.doesNotMatch(products, /باقة ثابتة من كتالوج حمص كارد|الأسعار من كتالوج حمص كارد/);
+  assert.doesNotMatch(index, /GAME PRICES|gameProductCatalog|serviceProductCatalog|loadCatalog\\(/);
+  assert.doesNotMatch(index, /products\\.js|manage-products\\.html/);
+  assert.match(playerLoader, /import\\("\\.\\/freefire-check\\.js"\\)/);
+  assert.match(playerLoader, /import\\("\\.\\/pubg-check\\.js"\\)/);
+  assert.doesNotMatch(playerLoader, /BARAN_EXTRA_GAME_STORES|loadBaranExtraGameCatalog|yalla-ludo|ludo-club|billiards|whiteout|mobile-legends/);
 });
 
 test("Jawaker and other game products use the unified selected-product path without SKU-865 restrictions", async () => {
