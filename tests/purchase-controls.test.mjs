@@ -10,6 +10,7 @@ const ui = await readFile(new URL("../baran-purchase-controls.js", import.meta.u
 const launchMigration = await readFile(new URL("../supabase/migrations/20261201000400_homscard_safe_freefire_launch.sql", import.meta.url), "utf8");
 const launchFunction = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
 const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 
 test("selected HomsCard game products use local approval and game-level controls without SKU allowlists", () => {
   assert.match(gateway, /catalog_group === "homscard_fixed"/);
@@ -118,11 +119,12 @@ test("admin HomsCard panel offers preparation, live-check guidance, launch, and 
 
 test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
   const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
@@ -208,11 +210,12 @@ test("admin HomsCard panel offers preparation, live-check guidance, launch, and 
 
 test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
   const adminOps = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(html, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
   assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
   assert.match(adminOps, /تجهيز الربط للقراءة فقط/);

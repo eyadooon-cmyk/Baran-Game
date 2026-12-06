@@ -6,6 +6,7 @@ const source = await readFile(new URL("../supabase/functions/baran-homscard-conn
 const migration = await readFile(new URL("../supabase/migrations/20261125110000_add_homscard_supplier_api.sql", import.meta.url), "utf8");
 const adminUi = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 const indexHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const intelligenceUi = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const catalogSyncWorker = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const auditMigration = await readFile(new URL("../supabase/migrations/20261126100000_add_homscard_audit_storage.sql", import.meta.url), "utf8");
@@ -575,7 +576,7 @@ test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /homscardRunLiveAgreedGamesAudit\(\)/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
-  assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
 });
 
 test("Supplier price monitor reads only supplier-price events and stays separate from FX and retail prices", () => {
@@ -626,6 +627,6 @@ test("HomsCard admin catalog uses a responsive image gallery with bounded pagina
   assert.match(adminUi, /function homscardSafeImageUrl\(value\)/);
   assert.match(indexHtml, /معرض كتالوج HomsCard المصنف بالصور/);
   assert.match(indexHtml, /\.homscard-gallery-grid/);
-  assert.match(indexHtml, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261203-name-only-gallery-v1/);
   assert.doesNotMatch(adminUi.slice(adminUi.indexOf("function renderHomsCardCatalog"), adminUi.indexOf("function homscardAutoAuditParse")), /functions\\.invoke|create_order|wallet_balance|fulfillment/);
 });

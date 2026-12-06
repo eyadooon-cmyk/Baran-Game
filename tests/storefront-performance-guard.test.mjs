@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-performance-mobile.css", import.meta.url), "utf8");
@@ -27,52 +28,60 @@ test("storefront first-render hints are present without changing commerce flows"
 });
 
 
-test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
+test("admin-only helpers load only after the server confirms admin access", async () => {
   const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  assert.doesNotThrow(() => new Script(loader));
   const bootstrapStart = html.indexOf("const SUPABASE_URL=");
   const mainStart = html.lastIndexOf("<script>", bootstrapStart);
   const mainEnd = html.indexOf("</script>", mainStart);
   const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
-  assert.ok(html.includes('<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>'));
+  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v2"></script>'));
+  const adminAssets = [
+    "admin-operations.js",
+    "homscard-analysis.js",
+    "homscard-intelligence.js",
+    "admin-assistant.js",
+    "admin-command-center.js",
+    "baran-visitor-analytics-admin.js",
+    "baran-guest-support-admin.js",
+    "baran-admin-lazy-tools.js",
+    "baran-storefront-manager.js"
+  ];
+  for (const asset of adminAssets) {
+    assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
+    assert.ok(loader.includes(asset), "Missing gated admin module: "+asset);
+  }
   assert.ok(mainScript.includes("restoreSession();"));
-  assert.ok(mainScript.includes("const BARAN_OWNER_ID="));
-  assert.ok(!mainScript.includes("function showAdminPanel("));
-  assert.ok(!mainScript.includes("function loadBaranStaffList("));
+  assert.ok(mainScript.includes("await callAdminApi"));
+  assert.ok(mainScript.indexOf("await callAdminApi") < mainScript.indexOf("window.baranAdminModuleAuthorization=true"));
+  assert.ok(loader.includes("await domReady()"));
+  assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(adminTools.includes("function showAdminPanel("));
   assert.ok(adminTools.includes("function loadBaranStaffList("));
-  assert.ok(adminTools.includes("const BARAN_SECTION_ASSISTANTS="));
   assert.ok(!adminTools.includes("baran-checkout"));
   assert.ok(!adminTools.includes("baran-order"));
 });
 
-
-test("admin-only stylesheets load without blocking the storefront while shared customer styles remain unchanged", () => {
-  const lines = html.split(/\r?\n/);
-  const asyncAdminStyles = [
+test("admin-only stylesheets are fetched only after admin authorization", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  const adminStyles = [
+    "customer-management-redesign.css",
     "admin-command-center.css",
+    "finance-center-redesign.css",
     "baran-club-admin-premium.css",
     "admin-dashboard-redesign.css",
-    "admin-homscard-only.css"
-  ];
-  for (const file of asyncAdminStyles) {
-    const tag = lines.find(line => line.includes(file));
-    assert.ok(tag, `Expected admin stylesheet link for ${file}`);
-    assert.match(tag, /rel="stylesheet"/);
-    assert.match(tag, /media="print"/);
-    assert.match(tag, /onload="this\.media='all'"/);
-  }
-  const sharedCustomerStyles = [
-    "customer-management-redesign.css",
-    "finance-center-redesign.css",
+    "admin-homscard-only.css",
     "customer-admin-redesign.css",
     "admin-store-support-ui.css"
   ];
-  for (const file of sharedCustomerStyles) {
-    const tag = lines.find(line => line.includes(file));
-    assert.ok(tag, `Expected shared stylesheet link for ${file}`);
-    assert.match(tag, /rel="stylesheet"/);
-    assert.doesNotMatch(tag, /media="print"|onload=/);
+  for (const file of adminStyles) {
+    assert.ok(loader.includes(file), "Expected gated admin stylesheet "+file);
+    assert.ok(!html.includes(file), "Admin stylesheet must not load for visitors: "+file);
   }
+  assert.ok(loader.indexOf("await appendStyle(href)") < loader.indexOf("await appendScript(src)"));
+  assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
+  assert.ok(html.includes("baran-ai-assistants-readable.css"));
 });
 
 test("dynamic game categories do not request database or live supplier catalogs on the home screen", async () => {
