@@ -74,3 +74,16 @@ test("admin-only stylesheets load without blocking the storefront while shared c
     assert.doesNotMatch(tag, /media="print"|onload=/);
   }
 });
+
+test("dynamic game categories do not request database or live supplier catalogs on the home screen", async () => {
+  const catalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
+  assert.match(catalog, /function loadCategoriesWhenVisible\(\)/);
+  assert.match(catalog, /section\.classList\.contains\("hidden"\)/);
+  assert.match(catalog, /new MutationObserver\(loadCategoriesWhenVisible\)/);
+  const startAt = catalog.indexOf("function start(){");
+  const startEnd = catalog.indexOf('if(document.readyState==="loading")', startAt);
+  assert.ok(startAt >= 0 && startEnd > startAt);
+  const startup = catalog.slice(startAt, startEnd);
+  assert.doesNotMatch(startup, /fetchCategories\(\)\.catch/);
+  assert.match(startup, /observer\.observe\(section/);
+});
