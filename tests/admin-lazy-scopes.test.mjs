@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const lazyAdmin = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+const adminUi = index + lazyAdmin;
 const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 
 test("admin finance panel requests only the finance scope", () => {
-  assert.ok(index.includes('id==="finance"?"finance"'));
-  assert.ok(index.includes('id==="suppliers"?"suppliers"'));
-  assert.ok(index.includes('id==="loyalty"?"loyalty"'));
-  assert.ok(index.includes('id==="customer-experience"?"customer-experience"'));
+  assert.ok(adminUi.includes('id==="finance"?"finance"'));
+  assert.ok(adminUi.includes('id==="suppliers"?"suppliers"'));
+  assert.ok(adminUi.includes('id==="loyalty"?"loyalty"'));
+  assert.ok(adminUi.includes('id==="customer-experience"?"customer-experience"'));
   assert.match(index, /callAdminApi\("GET",null,"finance"\)/);
   assert.match(index, /scope==="finance"\)\?document\.getElementById\("financeReportPeriod"\)/);
   assert.match(index, /await loadAdminPanel\("finance"\)/);
