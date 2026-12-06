@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../baran-performance-mobile.css", import.meta.url), "utf8");
+
+test("storefront first-render hints are present without changing commerce flows", () => {
+  assert.match(html, /rel="preload" as="script"[^>]+supabase-js/);
+  assert.match(html, /rel="preconnect" href="https:\/\/images\.unsplash\.com"/);
+  assert.match(html, /baran-performance-mobile\.css/);
+  const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
+  assert.ok(images.length > 0);
+  for (const tag of images) {
+    assert.match(tag, /decoding="async"/);
+    if (/loading="lazy"/.test(tag)) assert.match(tag, /fetchpriority="low"/);
+  }
+  assert.ok(html.includes('<script defer src="./baran-homscard-player-name-check.js'));
+  assert.ok(html.includes('<script defer src="./baran-homscard-instant-apps-20261127-v3.js'));
+  assert.match(css, /header:before\s*\{\s*animation:\s*none/);
+  assert.match(css, /header \.logo\s*\{\s*animation:\s*none/);
+});
+
+
+test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
+  const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const bootstrapStart = html.indexOf("const SUPABASE_URL=");
+  const mainStart = html.lastIndexOf("<script>", bootstrapStart);
+  const mainEnd = html.indexOf("</script>", mainStart);
+  const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  assert.ok(html.includes('<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>'));
+  assert.ok(mainScript.includes("restoreSession();"));
+  assert.ok(mainScript.includes("const BARAN_OWNER_ID="));
+  assert.ok(!mainScript.includes("function showAdminPanel("));
+  assert.ok(!mainScript.includes("function loadBaranStaffList("));
+  assert.ok(adminTools.includes("function showAdminPanel("));
+  assert.ok(adminTools.includes("function loadBaranStaffList("));
+  assert.ok(adminTools.includes("const BARAN_SECTION_ASSISTANTS="));
+  assert.ok(!adminTools.includes("baran-checkout"));
+  assert.ok(!adminTools.includes("baran-order"));
+});

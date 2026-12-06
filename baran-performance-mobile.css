@@ -1,0 +1,6 @@
+/* BARAN GAME performance pass — presentation only. No commerce or data-flow rules. */
+@media (max-width: 700px) {
+  /* The animated glow and logo filter are decorative; avoid continuous mobile GPU work. */
+  header:before { animation: none !important; opacity: .72 !important; }
+  header .logo { animation: none !important; }
+}

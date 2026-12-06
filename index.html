@@ -37,7 +37,7 @@
 *{box-sizing:border-box}
 #sessionBoot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 35%,#24172f 0%,#09080d 68%);color:#f3e9fa;font-family:Cairo,Arial,sans-serif}#sessionBoot .session-boot-mark{width:58px;height:58px;display:grid;place-items:center;border:1px solid #b996d1;border-radius:18px;background:linear-gradient(145deg,#5b3d70,#21172d);font:900 30px Orbitron,Arial,sans-serif;box-shadow:0 0 28px #9b70bd55}#sessionBoot strong{font:900 17px Orbitron,Cairo,sans-serif;letter-spacing:1px}#sessionBoot span{font-size:12px;color:#b9a9c9}#sessionBoot.done{display:none!important}
 body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{position:relative;isolation:isolate;min-height:260px;padding:42px 16px 34px;text-align:center;overflow:hidden;background:linear-gradient(110deg,rgba(9,8,13,.94),rgba(25,18,33,.72) 52%,rgba(9,8,13,.9)),url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1600&q=85") center 42%/cover no-repeat;border-bottom:2px solid var(--green);box-shadow:0 12px 35px #0008}
+header{position:relative;isolation:isolate;min-height:260px;padding:42px 16px 34px;text-align:center;overflow:hidden;background:linear-gradient(110deg,rgba(9,8,13,.94),rgba(25,18,33,.72) 52%,rgba(9,8,13,.9)),url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=72") center 42%/cover no-repeat;border-bottom:2px solid var(--green);box-shadow:0 12px 35px #0008}
 header:before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(circle at 50% 45%,rgba(155,105,190,.24),transparent 36%);animation:baranGlow 7s ease-in-out infinite alternate}
 header:after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#8b6ba8,transparent);box-shadow:0 0 18px #8b6ba8}
 header .logo{display:inline-flex;align-items:center;justify-content:center;gap:11px;font-size:clamp(30px,6vw,46px);font-weight:1000;letter-spacing:2px;color:#eee8f4;text-shadow:0 0 12px #8b6ba8,0 0 30px #8b6ba8;animation:baranPulse 3.5s ease-in-out infinite}
@@ -2347,6 +2347,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   <link rel="stylesheet" href="./admin-store-support-ui.css?v=20261202-admin-support-ui-v3">
   <link rel="stylesheet" href="./admin-homscard-only.css?v=20261202-homscard-only-v1">
 <link rel="stylesheet" href="./customer-order-center-polish.css?v=20261205-order-center-v1">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" crossorigin>
+<link rel="stylesheet" href="./baran-performance-mobile.css?v=20261206-first-render-v1">
 </head>
 <body>
 
@@ -2476,7 +2481,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     </div>
     <button class="drawer-profile-card" type="button" onclick="navigateDrawer('account')" aria-label="فتح حسابي">
       <span class="drawer-profile-avatar">
-        <img id="drawerAccountAvatar" class="hidden" alt="الصورة الشخصية">
+        <img id="drawerAccountAvatar" class="hidden" alt="الصورة الشخصية" decoding="async">
         <span id="drawerAccountAvatarFallback">B</span>
       </span>
       <span class="drawer-profile-details">
@@ -2568,19 +2573,19 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </div>
         <div class="baran-home-discover-grid">
           <button class="baran-home-discover-card" type="button" onclick="showSection('automaticGames',null)">
-            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&amp;q=85" alt="قسم الألعاب" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&amp;q=85" alt="قسم الألعاب" loading="lazy" decoding="async" fetchpriority="low">
             <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b>استعرض الباقات ←</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('appsStore',null)">
-            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85" alt="قسم التطبيقات" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85" alt="قسم التطبيقات" loading="lazy" decoding="async" fetchpriority="low">
             <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b>استعرض الباقات ←</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('telecomStore',null)">
-            <img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=900&amp;q=85" alt="قسم الاتصالات" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=900&amp;q=85" alt="قسم الاتصالات" loading="lazy" decoding="async" fetchpriority="low">
             <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b>استعرض الباقات ←</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('digitalWalletsStore',null)">
-            <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&amp;q=85" alt="قسم المحافظ الرقمية" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&amp;q=85" alt="قسم المحافظ الرقمية" loading="lazy" decoding="async" fetchpriority="low">
             <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>المحافظ الرقمية</strong><small>USDT · Wish Money · Sham Cash</small><b>استعرض الخدمات ←</b></span>
           </button>
         </div>
@@ -2608,19 +2613,19 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <label class="baran-auto-search"><span aria-hidden="true">⌕</span><input type="search" placeholder="ابحث عن لعبة أو خدمة..." autocomplete="off" oninput="filterAutomaticCatalog(this, '#games .baran-auto-category-grid .item')"><kbd>بحث</kbd></label>
       <div class="grid baran-auto-category-grid">
         <button class="item" type="button" onclick="showSection('automaticGames',null)">
-          <span class="baran-auto-category-art baran-auto-games-art"><img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&amp;q=88" alt="أجهزة وأجواء ألعاب إلكترونية" loading="lazy"></span>
+          <span class="baran-auto-category-art baran-auto-games-art"><img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=1200&amp;q=88" alt="أجهزة وأجواء ألعاب إلكترونية" loading="lazy" decoding="async" fetchpriority="low"></span>
           <span class="item-content"><strong>الألعاب</strong><span>PUBG MOBILE وFree Fire وجواكر وألعاب أخرى</span><span class="small">استعراض الألعاب ←</span></span>
         </button>
         <button class="item" type="button" onclick="showSection('appsStore',null)">
-          <span class="baran-auto-category-art baran-auto-apps-art"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200&amp;q=88" alt="أجهزة وتطبيقات رقمية" loading="lazy"></span>
+          <span class="baran-auto-category-art baran-auto-apps-art"><img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200&amp;q=88" alt="أجهزة وتطبيقات رقمية" loading="lazy" decoding="async" fetchpriority="low"></span>
           <span class="item-content"><strong>التطبيقات</strong><span>اشحن عملات ورصيد تطبيقات البث والمحادثة مثل Bigo وChamet وLikee، وأرسل الهدايا وتفاعل داخل التطبيق.</span><span class="small">استعراض تطبيقات الشحن ←</span></span>
         </button>
         <button class="item" type="button" onclick="showSection('telecomStore',null)">
-          <span class="baran-auto-category-art baran-auto-telecom-art"><img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=1200&amp;q=88" alt="شبكات واتصالات" loading="lazy"></span>
+          <span class="baran-auto-category-art baran-auto-telecom-art"><img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=1200&amp;q=88" alt="شبكات واتصالات" loading="lazy" decoding="async" fetchpriority="low"></span>
           <span class="item-content"><strong>الاتصالات</strong><span>باقات سيرياتل وMTN سوريا</span><span class="small">استعراض باقات الاتصالات ←</span></span>
         </button>
         <button class="item" type="button" onclick="showSection('digitalWalletsStore',null)">
-          <span class="baran-auto-category-art baran-auto-wallet-art"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&amp;q=88" alt="خدمات المحافظ الرقمية الخارجية" loading="lazy"></span>
+          <span class="baran-auto-category-art baran-auto-wallet-art"><img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&amp;q=88" alt="خدمات المحافظ الرقمية الخارجية" loading="lazy" decoding="async" fetchpriority="low"></span>
           <span class="item-content"><strong>المحافظ</strong><span>USDT وWish Money وSham Cash</span><span class="small">استعراض خدمات المحافظ ←</span></span>
         </button>
       </div>
@@ -2646,11 +2651,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="baran-auto-games-group-heading"><span>الألعاب الرئيسية</span><small>الأكثر طلباً</small></div>
         <div class="grid baran-auto-games-grid">
         <button class="item" type="button" onclick="showSection('freeFireStore',null)">
-          <img src="https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg" alt="FREE FIRE" loading="lazy">
+          <img src="https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg" alt="FREE FIRE" loading="lazy" decoding="async" fetchpriority="low">
           <span class="item-content"><strong>FREE FIRE</strong><span>جواهر وعضويات Free Fire</span><span class="small">فتح متجر Free Fire ←</span></span>
         </button>
         <button class="item" type="button" onclick="showSection('pubgStore',null)">
-          <img src="https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg" alt="PUBG MOBILE" loading="lazy">
+          <img src="https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg" alt="PUBG MOBILE" loading="lazy" decoding="async" fetchpriority="low">
           <span class="item-content"><strong>PUBG MOBILE</strong><span>شدات UC وباقات اللعبة</span><span class="small">فتح متجر PUBG ←</span></span>
         </button>
         </div>
@@ -2659,7 +2664,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="baran-auto-games-group-heading"><span>ألعاب أخرى</span><small>اكتشف المزيد</small></div>
         <div class="grid baran-auto-games-grid">
         <button class="item" type="button" onclick="showSection('jawakerStore',null)">
-          <span class="baran-auto-game-art baran-jawaker-art"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23e6bd67'/%3E%3Cstop offset='1' stop-color='%23241727'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='80' cy='80' r='76' fill='url(%23g)' stroke='%23f4d99a' stroke-width='3'/%3E%3Cpath d='M43 111V55l19 17 18-33 18 33 19-17v56z' fill='%23f7e7bd' stroke='%238e6129' stroke-width='4' stroke-linejoin='round'/%3E%3Ctext x='80' y='137' text-anchor='middle' font-family='Arial' font-size='14' font-weight='900' fill='%23fff1ce'%3EJAWAKER%3C/text%3E%3C/svg%3E" alt="شعار جواكر" loading="lazy" style="display:block;width:100%;height:100%;max-height:112px;object-fit:contain"></span>
+          <span class="baran-auto-game-art baran-jawaker-art"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23e6bd67'/%3E%3Cstop offset='1' stop-color='%23241727'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='80' cy='80' r='76' fill='url(%23g)' stroke='%23f4d99a' stroke-width='3'/%3E%3Cpath d='M43 111V55l19 17 18-33 18 33 19-17v56z' fill='%23f7e7bd' stroke='%238e6129' stroke-width='4' stroke-linejoin='round'/%3E%3Ctext x='80' y='137' text-anchor='middle' font-family='Arial' font-size='14' font-weight='900' fill='%23fff1ce'%3EJAWAKER%3C/text%3E%3C/svg%3E" alt="شعار جواكر" loading="lazy" style="display:block;width:100%;height:100%;max-height:112px;object-fit:contain" decoding="async" fetchpriority="low"></span>
           <span class="item-content"><strong>جواكر · JAWAKER</strong><span>توكنز السيرفرات ومسرّعات جواكر</span><span class="small">فتح متجر جواكر ←</span></span>
         </button>
         </div>
@@ -2671,11 +2676,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   <div class="hero"><h2>الشحن اليدوي · الألعاب</h2><p>اختر اللعبة التي تريد استعراض منتجاتها.</p></div>
   <div class="grid baran-manual-games-grid">
     <button class="item" type="button" onclick="openBaroManualGame('freefire')">
-      <img src="https://prod.assets.earlygamecdn.com/images/Free-Fire-Codes_2025-11-20-093139_akqi.jpg?transform=Banner+Webp" alt="FREE FIRE" loading="lazy">
+      <img src="https://prod.assets.earlygamecdn.com/images/Free-Fire-Codes_2025-11-20-093139_akqi.jpg?transform=Banner+Webp" alt="FREE FIRE" loading="lazy" decoding="async" fetchpriority="low">
       <span class="item-content"><strong>FREE FIRE</strong><span>جواهر وعضويات فري فاير</span></span>
     </button>
     <button class="item" type="button" onclick="openBaroManualGame('pubg')">
-      <img src="https://pbs.twimg.com/media/EZrVgJ_XkAQX9jX.jpg" alt="PUBG MOBILE" loading="lazy">
+      <img src="https://pbs.twimg.com/media/EZrVgJ_XkAQX9jX.jpg" alt="PUBG MOBILE" loading="lazy" decoding="async" fetchpriority="low">
       <span class="item-content"><strong>PUBG MOBILE</strong><span>شدات UC وباقات ببجي</span></span>
     </button>
     <button class="item" type="button" onclick="openBaroManualGame('jawaker')">
@@ -2817,57 +2822,57 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       
       <div id="baranTelecomProviders" class="grid baran-auto-category-grid baran-telecom-provider-picker hidden" hidden aria-hidden="true">
         <button class="item" type="button" onclick="showTelecomProvider('syriatel')">
-          <img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="سيرياتل" loading="lazy">
+          <img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="سيرياتل" loading="lazy" decoding="async" fetchpriority="low">
           <span class="item-content"><strong>سيرياتل · SYRIATEL</strong><span>باقات سيرياتل المتوفرة حالياً</span><span class="small">عرض 13 باقة متوفرة ←</span></span>
         </button>
         <button class="item" type="button" onclick="showTelecomProvider('mtn')">
-          <img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN سوريا" loading="lazy">
+          <img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN سوريا" loading="lazy" decoding="async" fetchpriority="low">
           <span class="item-content"><strong>MTN سوريا</strong><span>باقات MTN المتوفرة حالياً</span><span class="small">عرض 20 باقة متوفرة ←</span></span>
         </button>
       </div>
-      <section class="baran-telecom-provider-section hidden" id="baranSyriatelPackages"><button class="secondary baran-back-button" type="button" onclick="showTelecomProviders()">← العودة لشركات الاتصالات</button><label class="baran-telecom-search"><span>⌕</span><input type="search" placeholder="ابحث ضمن باقات سيرياتل..." oninput="filterAutomaticCatalog(this, '#baranSyriatelPackages .baran-telecom-package')"></label><div class="baran-telecom-provider-heading"><div><h3>سيرياتل</h3><p>اختر الباقة المناسبة من سيرياتل</p></div><span>22 باقة</span></div><div class="grid baran-telecom-packages-grid"><article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="100.96 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/sososososososososog_6g.jpeg" alt="100.96 syriatel" loading="lazy"><div class="item-content"><strong>100.96 syriatel</strong><span class="baran-telecom-status ">متاح حالياً</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="115.38 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="115.38 Syriatel" loading="lazy"><div class="item-content"><strong>115.38 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="20.19 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="20.19 Syriatel" loading="lazy"><div class="item-content"><strong>20.19 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="40.38 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="40.38 Syriatel" loading="lazy"><div class="item-content"><strong>40.38 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="52.88 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="52.88 Syriatel" loading="lazy"><div class="item-content"><strong>52.88 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="72.11 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="72.11 Syriatel" loading="lazy"><div class="item-content"><strong>72.11 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+      <section class="baran-telecom-provider-section hidden" id="baranSyriatelPackages"><button class="secondary baran-back-button" type="button" onclick="showTelecomProviders()">← العودة لشركات الاتصالات</button><label class="baran-telecom-search"><span>⌕</span><input type="search" placeholder="ابحث ضمن باقات سيرياتل..." oninput="filterAutomaticCatalog(this, '#baranSyriatelPackages .baran-telecom-package')"></label><div class="baran-telecom-provider-heading"><div><h3>سيرياتل</h3><p>اختر الباقة المناسبة من سيرياتل</p></div><span>22 باقة</span></div><div class="grid baran-telecom-packages-grid"><article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="100.96 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/sososososososososog_6g.jpeg" alt="100.96 syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>100.96 syriatel</strong><span class="baran-telecom-status ">متاح حالياً</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="115.38 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="115.38 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>115.38 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="20.19 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="20.19 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>20.19 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="40.38 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="40.38 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>40.38 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="52.88 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="52.88 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>52.88 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="72.11 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="72.11 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>72.11 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
 
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="9.61 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="9.61 Syriatel" loading="lazy"><div class="item-content"><strong>9.61 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="96.15 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/sososososososososog_6g.jpeg" alt="96.15 syriatel" loading="lazy"><div class="item-content"><strong>96.15 syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-
-
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="9.61 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="9.61 Syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>9.61 Syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="96.15 syriatel"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/sososososososososog_6g.jpeg" alt="96.15 syriatel" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>96.15 syriatel</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
 
 
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 240.38"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 240.38" loading="lazy"><div class="item-content"><strong>syriatel 240.38</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
 
 
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 432.69"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 432.69" loading="lazy"><div class="item-content"><strong>syriatel 432.69</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 576.92"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 576.92" loading="lazy"><div class="item-content"><strong>syriatel 576.92</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 240.38"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 240.38" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>syriatel 240.38</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
 
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 721.15"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 721.15" loading="lazy"><div class="item-content"><strong>syriatel 721.15</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
 
-<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 951.92"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 951.92" loading="lazy"><div class="item-content"><strong>syriatel 951.92</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article></div></section>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 432.69"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 432.69" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>syriatel 432.69</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 576.92"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 576.92" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>syriatel 576.92</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 721.15"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 721.15" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>syriatel 721.15</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+
+<article class="item baran-telecom-package is-listed" data-provider="syriatel" data-package-name="syriatel 951.92"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/nhnhjmk90121.jpeg" alt="syriatel 951.92" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>syriatel 951.92</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article></div></section>
       
-      <section class="baran-telecom-provider-section hidden" id="baranMtnPackages"><button class="secondary baran-back-button" type="button" onclick="showTelecomProviders()">← العودة لشركات الاتصالات</button><label class="baran-telecom-search"><span>⌕</span><input type="search" placeholder="ابحث ضمن باقات MTN..." oninput="filterAutomaticCatalog(this, '#baranMtnPackages .baran-telecom-package')"></label><div class="baran-telecom-provider-heading"><div><h3>MTN سوريا</h3><p>اختر الباقة المناسبة من MTN سوريا</p></div><span>20 باقة</span></div><div class="grid baran-telecom-packages-grid"><article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="50 mtn"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="50 MTN" loading="lazy"><div class="item-content"><strong>50 MTN</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 100"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN 100" loading="lazy"><div class="item-content"><strong>MTN 100</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 1000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 1000" loading="lazy"><div class="item-content"><strong>MTN 1000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 150"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN 150" loading="lazy"><div class="item-content"><strong>MTN 150</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 200"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 200" loading="lazy"><div class="item-content"><strong>MTN 200</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 2000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 2000" loading="lazy"><div class="item-content"><strong>MTN 2000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 2500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 2500" loading="lazy"><div class="item-content"><strong>MTN 2500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 260"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 260" loading="lazy"><div class="item-content"><strong>MTN 260</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 300"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 300" loading="lazy"><div class="item-content"><strong>MTN 300</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 3500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 3500" loading="lazy"><div class="item-content"><strong>MTN 3500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 360"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 360" loading="lazy"><div class="item-content"><strong>MTN 360</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 400"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 400" loading="lazy"><div class="item-content"><strong>MTN 400</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 4500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 4500" loading="lazy"><div class="item-content"><strong>MTN 4500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 480"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 480" loading="lazy"><div class="item-content"><strong>MTN 480</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 500" loading="lazy"><div class="item-content"><strong>MTN 500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 5000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 5000" loading="lazy"><div class="item-content"><strong>MTN 5000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 6000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 6000" loading="lazy"><div class="item-content"><strong>MTN 6000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 700"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 700" loading="lazy"><div class="item-content"><strong>MTN 700</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 7200"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 7200" loading="lazy"><div class="item-content"><strong>MTN 7200</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
-<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn3000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN3000" loading="lazy"><div class="item-content"><strong>MTN3000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article></div></section>
+      <section class="baran-telecom-provider-section hidden" id="baranMtnPackages"><button class="secondary baran-back-button" type="button" onclick="showTelecomProviders()">← العودة لشركات الاتصالات</button><label class="baran-telecom-search"><span>⌕</span><input type="search" placeholder="ابحث ضمن باقات MTN..." oninput="filterAutomaticCatalog(this, '#baranMtnPackages .baran-telecom-package')"></label><div class="baran-telecom-provider-heading"><div><h3>MTN سوريا</h3><p>اختر الباقة المناسبة من MTN سوريا</p></div><span>20 باقة</span></div><div class="grid baran-telecom-packages-grid"><article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="50 mtn"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="50 MTN" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>50 MTN</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 100"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN 100" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 100</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 1000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 1000" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 1000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 150"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/ki987645612098nbv.jpeg" alt="MTN 150" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 150</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 200"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 200" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 200</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 2000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 2000" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 2000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 2500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 2500" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 2500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 260"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 260" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 260</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 300"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 300" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 300</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 3500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 3500" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 3500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 360"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 360" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 360</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 400"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 400" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 400</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 4500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 4500" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 4500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 480"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 480" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 480</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 500"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 500" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 500</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 5000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 5000" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 5000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 6000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 6000" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 6000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 700"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 700" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 700</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn 7200"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN 7200" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN 7200</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article>
+<article class="item baran-telecom-package is-listed" data-provider="mtn" data-package-name="mtn3000"><img src="https://dailycard-media.s3.amazonaws.com/product_packages_images/WhatsApp_Image_2026-01-05_at_10.23.19_PM.jpeg" alt="MTN3000" loading="lazy" decoding="async" fetchpriority="low"><div class="item-content"><strong>MTN3000</strong><span class="baran-telecom-status ">متوفر حسب آخر تدقيق</span></div></article></div></section>
     </section>
 
 
@@ -2884,7 +2889,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
     <section id="wallet" class="hidden wallet-page">
       <div class="wallet-hero">
-        <img class="wallet-watermark" src="./assets/wallet-currency-watermark.svg" alt="" aria-hidden="true">
+        <img class="wallet-watermark" src="./assets/wallet-currency-watermark.svg" alt="" aria-hidden="true" decoding="async">
         <div class="wallet-hero-content">
           <span class="wallet-eyebrow">BARAN GAME · WALLET</span>
           <h2>محفظتك الرقمية</h2>
@@ -3038,7 +3043,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="shamcash-card-shell">
           <button class="payment-method-card shamcash-method" type="button" aria-controls="shamCashPayment" aria-expanded="false" onclick="showShamCashDeposit()">
             <span class="payment-method-logo-wrap">
-              <img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1" alt="شعار شام كاش" loading="lazy">
+              <img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1" alt="شعار شام كاش" loading="lazy" decoding="async" fetchpriority="low">
             </span>
             <span class="payment-method-info">
               <strong>شام كاش</strong>
@@ -3070,7 +3075,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="shamcash-detail-top">
           <button class="shamcash-back-button baran-back-button" type="button" onclick="hideShamCashDeposit()">‹ رجوع إلى طرق الدفع</button>
           <div class="shamcash-detail-brand">
-            <span class="payment-method-logo-wrap"><img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1" alt="شعار شام كاش"></span>
+            <span class="payment-method-logo-wrap"><img src="https://i0.wp.com/www.zarkachat.com/wp-content/uploads/2024/12/cham-cash-342342f.webp?fit=850%2C850&ssl=1" alt="شعار شام كاش" decoding="async"></span>
             <div><strong>شام كاش</strong><small>تفاصيل شحن محفظة Baran Game</small></div>
           </div>
         </div>
@@ -3175,7 +3180,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <span class="account-heading-mark" aria-hidden="true">✦</span>
       </div>
       <div class="account-identity-card account-identity-card-pro">
-        <div class="account-avatar-wrap account-avatar-wrap-pro"><img id="accountAvatar" class="account-avatar hidden" alt="الصورة الشخصية"><div id="accountAvatarFallback" class="account-avatar-fallback">B</div></div>
+        <div class="account-avatar-wrap account-avatar-wrap-pro"><img id="accountAvatar" class="account-avatar hidden" alt="الصورة الشخصية" decoding="async"><div id="accountAvatarFallback" class="account-avatar-fallback">B</div></div>
         <div class="account-identity-details account-identity-details-pro">
           <span class="account-welcome-label">أهلاً في BARAN GAME</span>
           <div class="account-name-row"><strong id="accountDisplayName">مستخدم Baran Game</strong><span id="accountVipBadge" class="account-vip-badge hidden" aria-hidden="true" title="عضوية VIP">👑 VIP</span></div>
@@ -4230,22 +4235,22 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   </div>
 </div>
 
-<script src="./products.js?v=20261129-clean-legacy-catalog-v1"></script>
-<script src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
-<script src="./baran-homscard-instant-apps-20261127-v3.js?v=20261205-approved-games-isolated-checkout-v1"></script>
-<script src="./account-security.js"></script>
-<script src="./profile-settings.js?v=20261107-1"></script>
-<script src="./community.js?v=20261204-final-nav-v1"></script>
-<script src="./communication-center.js?v=20261204-messaging-workspace-v3"></script>
-<script src="./baran-assistant.js?v=20261204-assistant-tab-v3"></script>
-<script src="./admin-operations.js?v=20261203-name-only-gallery-v1"></script>
+<script defer src="./products.js?v=20261129-clean-legacy-catalog-v1"></script>
+<script defer src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
+<script defer src="./baran-homscard-instant-apps-20261127-v3.js?v=20261205-approved-games-isolated-checkout-v1"></script>
+<script defer src="./account-security.js"></script>
+<script defer src="./profile-settings.js?v=20261107-1"></script>
+<script defer src="./community.js?v=20261204-final-nav-v1"></script>
+<script defer src="./communication-center.js?v=20261204-messaging-workspace-v3"></script>
+<script defer src="./baran-assistant.js?v=20261204-assistant-tab-v3"></script>
+<script defer src="./admin-operations.js?v=20261203-name-only-gallery-v1"></script>
 <script defer src="./homscard-analysis.js?v=20261127-api-package-v2"></script>
 <script defer src="./homscard-intelligence.js?v=20261202-smart-controls-v3"></script>
 <script defer src="./admin-assistant.js?v=20261130-admin-routing-v1"></script>
-<script src="./automatic-fulfillment.js?v=20261116-auto-1"></script>
-<script src="./baro.js?v=20261123-selected-game-view-0eb45a5"></script>
-<script src="./baro-management.js?v=20261119-external-sales-2"></script>
-<script src="./baro-ai.js?v=20261121-navi-v3"></script>
+<script defer src="./automatic-fulfillment.js?v=20261116-auto-1"></script>
+<script defer src="./baro.js?v=20261123-selected-game-view-0eb45a5"></script>
+<script defer src="./baro-management.js?v=20261119-external-sales-2"></script>
+<script defer src="./baro-ai.js?v=20261121-navi-v3"></script>
 <script>
 const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
 const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
@@ -4312,301 +4317,11 @@ function switchSecurityDepositTab(tab){
 }
 
 
-/* مساعدين متخصصين داخل أقسام الإدارة — قراءة وتحليل فقط */
-const BARAN_SECTION_ASSISTANTS={
-  overview:{title:"مساعد الإحصائيات",icon:"📊",scope:"أنت متخصص قسم الرئيسية والإحصائيات. حلّل مؤشرات المتجر والأداء والتنبيهات والاتجاهات، وميّز الأرقام المؤكدة عن الاستنتاجات."},
-  "financial-support":{title:"مساعد التذاكر المالية",icon:"🧾",scope:"أنت متخصص مراجعة التذاكر المالية. صنّف الحالات واشرح المخاطر وما يجب على المدير التحقق منه يدوياً. ممنوع اعتماد حوالة أو تعديل رصيد أو اقتراح اعتبار رسالة الزبون إثبات دفع."},
-  users:{title:"مساعد المستخدمين",icon:"👥",scope:"أنت متخصص حسابات المستخدمين. حلّل مشاكل التسجيل والدخول والحسابات والولاء بشكل يحمي الخصوصية. لا تطلب كلمات مرور أو رموز تحقق ولا تكشف بيانات شخصية."},
-  orders:{title:"مساعد الطلبات",icon:"📦",scope:"أنت متخصص متابعة الطلبات. راجع الحالات المعلقة والمتأخرة والفاشلة والتنفيذ وتكاليف الموردين، واشرح سبباً مرجحاً وخطوات تشخيص آمنة. لا تغيّر حالة طلب ولا تعد بموعد غير مثبت."},
-  suppliers:{title:"مساعد الموردين والمنتجات",icon:"🤝",scope:"أنت متخصص الموردين والمنتجات. حلّل الربط والأسعار والتكاليف والتوفر ومشاكل API وهوامش الربح، وقدّم توصيات فقط ولا تعدّل مورداً أو سعراً."},
-  loyalty:{title:"مساعد نقاط الولاء",icon:"🎁",scope:"أنت متخصص تحليل برنامج الولاء. راجع النقاط والاتجاهات واكتشف الحالات غير المعتادة واقترح مراجعة، ولا تضف أو تخصم نقاطاً."},
-  security:{title:"مساعد الأمان",icon:"🛡️",scope:"أنت متخصص الأمان وسجل التدقيق. حلّل الأحداث والتنبيهات ومحاولات الدخول والأنشطة غير المعتادة، واذكر الدليل ومستوى الخطورة وخطوات التحقق. لا تغيّر صلاحيات أو إعدادات أمان."},
-  recovery:{title:"مساعد استعادة الحسابات",icon:"🔐",scope:"أنت متخصص إجراءات استعادة الحساب. ساعد المدير على فهم سجل التحقق والنواقص، ولا تتجاوز التحقق من الملكية ولا تكشف أسرار الحساب."},
-  support:{title:"مساعد الدعم الفني",icon:"🎧",scope:"أنت متخصص الدعم الفني. صنّف التذاكر واقترح خطوات حل وردوداً مسودة فقط. لا ترسل الردود ولا تغيّر حالة التذكرة من هذه الواجهة."},
-  finance:{title:"المحلل المالي",icon:"💰",scope:"أنت محلل مالي للقراءة فقط. حلّل المبيعات والتكاليف والمصاريف وصافي الربح وافصل USD عن SYP. لا تعدّل أرصدة أو دفعات أو قيوداً مالية ولا تنفذ أي إجراء مالي."}
-};
-const baranSectionAssistantHistory={};
-function ensureBaranSectionAssistant(sectionId){
-  const config=BARAN_SECTION_ASSISTANTS[sectionId];
-  const panel=document.querySelector('[data-admin-panel="'+sectionId+'"]');
-  if(!config||!panel)return;
-  const existing=panel.querySelector(".baran-section-assistant");
-  if(existing){panel.appendChild(existing);return;}
-  const card=document.createElement("section");
-  card.className="baran-section-assistant";
-  card.style.cssText="margin:18px 0;padding:15px;background:linear-gradient(145deg,#21182c,#100d15);border:1px solid #8b6ba8;border-radius:15px";
-  const heading=document.createElement("h3");
-  heading.textContent=config.icon+" "+config.title;
-  heading.style.cssText="margin:0 0 6px;color:#d7c4e8";
-  const intro=document.createElement("p");
-  intro.className="small";
-  intro.textContent="مساعد متخصص بهذا القسم، يقرأ بيانات المتجر ويحللها ويقترح الخطوات. لا ينفذ تغييرات أو عمليات حساسة.";
-  const messages=document.createElement("div");
-  messages.className="baran-section-assistant-messages";
-  messages.style.cssText="height:190px;overflow-y:auto;padding:10px;margin:10px 0;background:#100b16;border:1px solid #40334b;border-radius:11px;display:flex;flex-direction:column;gap:8px";
-  const greeting=document.createElement("div");
-  greeting.className="ai-chat-message bot";
-  greeting.textContent="أهلاً! أنا "+config.title+"، جاهز أساعدك بتحليل هذا القسم.";
-  messages.appendChild(greeting);
-  const form=document.createElement("form");
-  form.className="ai-assistant-form";
-  const input=document.createElement("input");
-  input.type="text";input.maxLength=500;input.autocomplete="off";
-  input.placeholder="اكتب سؤالك عن هذا القسم...";
-  input.setAttribute("aria-label","سؤال "+config.title);
-  const send=document.createElement("button");
-  send.type="submit";send.textContent="اسأل";
-  form.append(input,send);
-  const status=document.createElement("div");
-  status.className="ops-muted";
-  status.style.marginTop="8px";
-  status.textContent="🔒 قراءة وتحليل فقط — العمليات الحساسة تبقى بيدك.";
-  form.addEventListener("submit",event=>{
-    event.preventDefault();
-    sendBaranSectionAssistant(sectionId,input,messages,status,send);
-  });
-  card.append(heading,intro,messages,form,status);
-  panel.appendChild(card);
-}
-function appendBaranSectionMessage(container,role,value){
-  const bubble=document.createElement("div");
-  bubble.className="ai-chat-message "+(role==="user"?"user":"bot");
-  bubble.textContent=String(value||"");
-  container.appendChild(bubble);
-  container.scrollTop=container.scrollHeight;
-}
-async function sendBaranSectionAssistant(sectionId,input,messages,status,sendButton){
-  const config=BARAN_SECTION_ASSISTANTS[sectionId];
-  const question=String(input.value||"").trim();
-  if(!config||!question)return;
-  input.value="";
-  input.disabled=true;sendButton.disabled=true;
-  appendBaranSectionMessage(messages,"user",question);
-  const history=baranSectionAssistantHistory[sectionId]||(baranSectionAssistantHistory[sectionId]=[]);
-  history.push({role:"user",content:"[القسم الحالي: "+config.title+"] "+config.scope+"\nطلب المدير: "+question});
-  status.textContent="جاري تحليل بيانات القسم...";
-  const pending=document.createElement("div");
-  pending.className="ai-chat-message bot";pending.textContent="لحظة، عم راجع البيانات...";
-  messages.appendChild(pending);messages.scrollTop=messages.scrollHeight;
-  try{
-    const {data:{session},error:sessionError}=await sb.auth.getSession();
-    if(sessionError||!session?.access_token)throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
-    const response=await fetch(SUPABASE_URL+"/functions/v1/baran-admin-assistant",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},
-      body:JSON.stringify({messages:history.slice(-10)})
-    });
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||typeof result.reply!=="string")throw new Error(result.error||"تعذر الحصول على رد المساعد.");
-    pending.textContent=result.reply;
-    history.push({role:"assistant",content:result.reply.slice(0,1200)});
-    if(history.length>10)history.splice(0,history.length-10);
-    status.textContent="تم تحديث التحليل: "+new Date().toLocaleTimeString("ar");
-  }catch(error){
-    pending.textContent="تعذر التحليل: "+(error.message||"خطأ غير معروف");
-    pending.classList.add("error");
-    history.pop();
-    status.textContent="لم يكتمل الطلب. يمكنك المحاولة مجدداً.";
-  }finally{
-    input.disabled=false;sendButton.disabled=false;input.focus();
-    messages.scrollTop=messages.scrollHeight;
-  }
-}
 
 
 const BARAN_OWNER_ID="7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
-async function callBaranStaffPortal(action,payload={}){
-  const {data,error}=await sb.functions.invoke("baran-staff-portal",{
-    body:{action,...payload}
-  });
-  if(error)throw error;
-  if(data?.error)throw new Error(data.error);
-  return data?.result;
-}
-function staffEscapeHtml(value){
-  return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
-async function loadBaranStaffList(){
-  const box=document.getElementById("staffCurrentList");
-  if(!box)return;
-  if(!currentUser||currentUser.id!==BARAN_OWNER_ID){box.textContent="غير مصرح.";return;}
-  box.textContent="جاري تحميل قائمة المشرفين...";
-  try{
-    const rowsResult=await callBaranStaffPortal("staff_list");
-    const rows=Array.isArray(rowsResult)?rowsResult:[];
-    if(!rows.length){box.textContent="لا يوجد مشرفون مسجلون حالياً.";return;}
-    box.innerHTML=rows.map(row=>{
-      const email=staffEscapeHtml(row.email);
-      const active=!!row.is_active;
-      return '<div class="ops-item"><strong>'+email+'</strong><p class="small">الدور: '+staffEscapeHtml(row.role||"moderator")+' — الحالة: '+(active?"مفعّل":"موقوف")+'</p>'+(active?'<button type="button" class="secondary" data-staff-email="'+email+'" data-staff-enabled="false">إلغاء صلاحية المشرف</button>':'')+'</div>';
-    }).join("");
-    box.querySelectorAll("button[data-staff-email]").forEach(button=>{
-      button.addEventListener("click",()=>setBaranModerator(button.dataset.staffEmail,button.dataset.staffEnabled==="true"));
-    });
-  }catch(error){
-    box.textContent="تعذر تحميل قائمة المشرفين: "+(error.message||"خطأ غير معروف");
-  }
-}
-async function findBaranStaffUser(){
-  const input=document.getElementById("staffEmailInput");
-  const result=document.getElementById("staffFindResult");
-  const button=document.getElementById("staffFindButton");
-  if(!input||!result||!button)return;
-  if(!currentUser||currentUser.id!==BARAN_OWNER_ID){result.textContent="غير مصرح.";return;}
-  const email=input.value.trim();
-  if(!email){result.textContent="اكتب البريد الإلكتروني أولاً.";return;}
-  button.disabled=true;result.textContent="جاري البحث...";
-  try{
-    const data=await callBaranStaffPortal("staff_find_user",{email});
-    if(!data||!data.found){result.textContent="لم يتم العثور على حساب بهذا البريد. يجب أن يكون الحساب مسجلاً مسبقاً.";return;}
-    if(data.is_owner){result.textContent="هذا بريد حساب المالك، ولا يمكن تحويله إلى مشرف.";return;}
-    const safeEmail=staffEscapeHtml(data.email);
-    result.innerHTML='<div class="ops-item"><strong>تم العثور على الحساب</strong><p dir="ltr">'+safeEmail+'</p><p class="small">'+(data.already_moderator?"هذا الحساب مشرف مفعّل حالياً.":"الحساب غير مفعّل كمشرف.")+'</p>'+(data.already_moderator?'':'<button type="button" class="full" data-staff-email="'+safeEmail+'" data-staff-enabled="true">تفعيل صلاحية المشرفة</button>')+'</div>';
-    result.querySelector("button[data-staff-email]")?.addEventListener("click",event=>{
-      const target=event.currentTarget;
-      setBaranModerator(target.dataset.staffEmail,target.dataset.staffEnabled==="true");
-    });
-  }catch(error){result.textContent="تعذر البحث: "+(error.message||"خطأ غير معروف");}
-  finally{button.disabled=false;}
-}
-async function setBaranModerator(email,enabled){
-  if(!currentUser||currentUser.id!==BARAN_OWNER_ID){alert("هذا الإجراء للمالك فقط.");return;}
-  if(enabled){
-    const portalReady=await sb.functions.invoke("baran-staff-portal",{body:{action:"dashboard"}});
-    if(portalReady.error||!portalReady.data||portalReady.data.role!=="owner"){
-      alert("تعذر التحقق من جاهزية بوابة المشرفة. لم يتم منح أي صلاحية.");
-      return;
-    }
-  }
-  const action=enabled?"تفعيل صلاحية المشرف المحدودة لهذا الحساب":"إلغاء صلاحية المشرف عن هذا الحساب";
-  if(!confirm("تأكيد "+action+"؟\n"+email+"\n\nلن تُمنح صلاحيات مالية."))return;
-  const result=document.getElementById("staffFindResult");
-  if(result)result.textContent="جاري تنفيذ التغيير...";
-  try{
-    await callBaranStaffPortal("staff_set_moderator",{email,enabled});
-    if(result)result.textContent=enabled?"تم تفعيل دور المشرف في قاعدة البيانات.":"تم إلغاء دور المشرف في قاعدة البيانات.";
-    await loadBaranStaffList();
-  }catch(error){
-    if(result)result.textContent="لم يتم تغيير الصلاحية: "+(error.message||"خطأ غير معروف");
-  }
-}
  
 /* فهرس تنقّل داخلي تلقائي لكل قسم إداري */
-function buildAdminSectionNav(panel,id){
-  if(!panel)return;
-  panel.querySelectorAll(":scope > .admin-workspace-index").forEach(node=>node.remove());
-  panel.querySelectorAll(".admin-workspace-heading").forEach(node=>node.classList.remove("admin-workspace-heading"));
-  panel.querySelectorAll("[data-admin-workspace-anchor]").forEach(node=>{if(node.dataset.adminWorkspaceGeneratedId==="true")node.removeAttribute("id");node.removeAttribute("data-admin-workspace-anchor");node.removeAttribute("data-admin-workspace-generated-id");node.removeAttribute("tabindex");});
-  // التبويبات الموجودة في الدعم والأمان هي طريقة التنقل الأساسية لهذين القسمين.
-  if(panel.querySelector(":scope .support-tabs,:scope .security-tabs"))return;
-  const headings=[...panel.querySelectorAll("h2,h3")].filter(heading=>{
-    if(heading.closest(".admin-subpanel-head,.baran-section-assistant,.admin-workspace-index,.announcement-panel"))return false;
-    if(heading.closest(".hidden,[hidden]"))return false;
-    const label=(heading.textContent||"").replace(/\s+/g," ").trim();
-    return label.length>2;
-  });
-  const seen=new Set();
-  const stops=headings.filter(heading=>{
-    const label=(heading.textContent||"").replace(/\s+/g," ").trim();
-    const key=label.toLocaleLowerCase("ar");
-    if(seen.has(key))return false;
-    seen.add(key);return true;
-  });
-  if(stops.length<2)return;
-  const nav=document.createElement("nav");
-  nav.className="admin-workspace-index";
-  nav.setAttribute("aria-label","التنقل بين مهام هذا القسم");
-  const intro=document.createElement("div");
-  intro.className="admin-workspace-index-intro";
-  const title=document.createElement("strong");title.textContent="خريطة القسم";
-  const note=document.createElement("span");note.textContent="انتقل مباشرة إلى المهمة التي تريدها";
-  intro.append(title,note);
-  const links=document.createElement("div");links.className="admin-workspace-index-links";
-  stops.forEach((heading,index)=>{
-    const anchor=heading.id||("admin-workspace-"+id+"-"+(index+1));
-    if(!heading.id){heading.id=anchor;heading.dataset.adminWorkspaceGeneratedId="true";}
-    heading.tabIndex=-1;heading.dataset.adminWorkspaceAnchor="true";
-    heading.classList.add("admin-workspace-heading");
-    const link=document.createElement("button");
-    link.type="button";link.className="admin-workspace-index-link";
-    link.textContent=String(index+1).padStart(2,"0")+" · "+(heading.textContent||"").replace(/\s+/g," ").trim();
-    link.addEventListener("click",()=>{
-      heading.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});
-      heading.focus({preventScroll:true});
-    });
-    links.appendChild(link);
-  });
-  const count=document.createElement("span");count.className="admin-workspace-index-count";count.textContent=stops.length+" محطات";
-  nav.append(intro,links,count);
-  const head=panel.querySelector(":scope > .admin-subpanel-head");
-  if(head)head.insertAdjacentElement("afterend",nav);else panel.insertBefore(nav,panel.firstChild);
-}
-function filterAdminHub(query){
-  const root=document.getElementById("adminHub");if(!root)return;
-  const q=String(query||"").trim().toLocaleLowerCase("ar");
-  const cards=[...root.querySelectorAll(".admin-hub-card")];let shown=0;
-  cards.forEach(card=>{const hay=(card.innerText+" "+(card.dataset.adminSearch||"")).toLocaleLowerCase("ar");const match=!q||hay.includes(q);card.classList.toggle("admin-search-hidden",!match);if(match&&!card.classList.contains("hidden"))shown++;});
-  root.querySelectorAll("[data-admin-group]").forEach(group=>{const visible=[...group.querySelectorAll(".admin-hub-card")].some(card=>!card.classList.contains("admin-search-hidden")&&!card.classList.contains("hidden"));group.classList.toggle("admin-search-hidden",!visible);});
-  const status=document.getElementById("adminHubSearchStatus"),empty=document.getElementById("adminHubNoResults");
-  if(status)status.textContent=q?(shown+" قسم متاح لبحثك. اختر النتيجة المناسبة للمتابعة."):"اختر مجالاً للبدء أو اكتب اسم القسم للوصول إليه مباشرة.";
-  if(empty)empty.classList.toggle("hidden",!q||shown>0);
-}
-function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
-function showAdminPanel(id){
-  if(id==="baro-finance"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel==="baro-finance";panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});if(typeof window.loadBaroFinanceWorkspace==="function")return window.loadBaroFinanceWorkspace();const mount=document.getElementById("baroFinanceStandaloneMount");if(mount)mount.innerHTML='<div class="deposit-card" role="alert">تعذر تحميل ملف مالية BARO. حدّث الصفحة، وإذا استمرت المشكلة أرسل لنا هذه الرسالة.</div>';return Promise.resolve();}
-  if(id==="baro"||id==="baro-orders"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel===id;panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});return typeof loadBaroAdmin==="function"?Promise.resolve(loadBaroAdmin()):Promise.resolve();}
-  const admin=document.getElementById("admin");
-  if(!admin||!currentUser)return Promise.resolve();
-  if((id==="wallet-finance"||id==="staff-management"||id==="shamcash-control")&&currentUser.id!=="7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"){alert("هذا القسم مخصص للمالك فقط.");return Promise.resolve();}
-  const hub=document.getElementById("adminHub");
-  if(hub)hub.classList.add("hidden");
-  admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel===id;panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});
-  if(id==="homscard"){
-    const homsPanel=admin.querySelector('.admin-subpanel[data-admin-panel="homscard"]');
-    const providerCard=document.getElementById("homscardProviderPanel");
-    if(homsPanel){homsPanel.hidden=false;homsPanel.classList.remove("hidden");homsPanel.style.removeProperty("display");}
-    if(providerCard){providerCard.hidden=false;providerCard.removeAttribute("hidden");providerCard.classList.remove("hidden");providerCard.style.setProperty("display","block","important");providerCard.style.setProperty("visibility","visible","important");providerCard.style.setProperty("opacity","1","important");}
-  }
-  buildAdminSectionNav(admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]'),id);
-  if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
-  let panelLoad=Promise.resolve();
-  if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":id==="shamcash-control"?"shamcash-control":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
-  }
-  if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
-  if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
-  if(id==="promotions"&&typeof loadBaranPromotionsManager==="function")panelLoad=loadBaranPromotionsManager();
-  if(id==="suppliers"&&typeof loadBaranAutomaticControl==="function")loadBaranAutomaticControl();
-  if(id==="staff-management")loadBaranStaffList();
-  if(id==="wallet-finance"){
-    if(typeof loadWalletExchangeSettings==="function")loadWalletExchangeSettings();
-    if(typeof loadWalletExchangeHistory==="function")loadWalletExchangeHistory();
-    if(typeof loadOwnerFundingHistory==="function")loadOwnerFundingHistory();
-  }
-  window.scrollTo({top:0,behavior:"smooth"});
-  return panelLoad.then(result=>{
-    if(BARAN_SECTION_ASSISTANTS[id]){
-      ensureBaranSectionAssistant(id);
-      const activePanel=admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]');
-      if(activePanel){
-        // اجمع مساعدي هذا القسم في النهاية بعد اكتمال تحميل محتواه الديناميكي.
-        [".baran-section-assistant","#baranAdminAssistant","#supplierManagerAi"].forEach(selector=>{
-          const assistant=activePanel.querySelector(selector);
-          if(assistant)activePanel.appendChild(assistant);
-        });
-      }
-    }
-    return result;
-  });
-}
-function closeAdminPanel(){
-  const admin=document.getElementById("admin");
-  if(!admin)return;
-  admin.querySelectorAll(".admin-subpanel").forEach(panel=>{panel.classList.add("hidden");panel.hidden=true;panel.style.setProperty("display","none","important");});
-  const hub=document.getElementById("adminHub");
-  if(hub)hub.classList.remove("hidden");
-  window.scrollTo({top:0,behavior:"smooth"});
-}
 
 
 let baranStoreSearchProducts=null;
@@ -9506,8 +9221,8 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 
 <script defer src="./admin-command-center.js?v=20261119-command-v1"></script>
 <script defer src="./customer-experience-suite.js?v=20261119-customer-experience-separated-v2"></script>
-<script src="./customer-center.js?v=20261119-customer-center-session-ui"></script>
-<script src="./direct-chat.js?v=20261204-exact-thread-v6"></script>
+<script defer src="./customer-center.js?v=20261119-customer-center-session-ui"></script>
+<script defer src="./direct-chat.js?v=20261204-exact-thread-v6"></script>
 <style id="baran-push-invite-polish-20261119">
 #baranPushInvite{z-index:100001}
 #baranPushInvite .baran-welcome-content{display:flex;flex-direction:column;gap:12px}
@@ -9523,11 +9238,11 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 #baranPushInvite .baran-welcome-content{max-height:min(88dvh,760px);overflow-y:auto}
 @media(max-width:420px){#baranPushInvite{padding:12px}#baranPushInvite .baran-welcome-art{height:105px}#baranPushInvite .baran-welcome-content{padding:17px 15px}#baranPushInvite .baran-welcome-content h2{font-size:21px}#baranPushInvite .baran-push-guide{font-size:12px;padding:10px}}
 </style>
-<script src="./notification-enhancements.js?v=20261129-push-monitor-v5"></script>
-<script src="./android-back-navigation.js?v=20261204-final-nav-v1"></script>
-<script src="./loyalty-coupons.js?v=20261121-club-v4"></script>
-<script src="./finance-treasury.js?v=20261127-new-syp-v2"></script>
-<script src="./finance-pricing.js?v=20261203-usd-product-margin-v1"></script>
+<script defer src="./notification-enhancements.js?v=20261129-push-monitor-v5"></script>
+<script defer src="./android-back-navigation.js?v=20261204-final-nav-v1"></script>
+<script defer src="./loyalty-coupons.js?v=20261121-club-v4"></script>
+<script defer src="./finance-treasury.js?v=20261127-new-syp-v2"></script>
+<script defer src="./finance-pricing.js?v=20261203-usd-product-margin-v1"></script>
 <script>
 (function(){
   let baranDeferredInstallPrompt=null;
@@ -9580,10 +9295,10 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 })();
 </script>
 
-<script src="./baran-visitor-analytics.js?v=20261124-admin-exclusion-1"></script>
+<script defer src="./baran-visitor-analytics.js?v=20261124-admin-exclusion-1"></script>
 <script defer src="./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"></script>
-<script src="./baran-turnstile-auth.js?v=20261130-device-captcha-1"></script>
-<script src="./baran-guest-support.js?v=20261125-auto-reply-1"></script>
+<script defer src="./baran-turnstile-auth.js?v=20261130-device-captcha-1"></script>
+<script defer src="./baran-guest-support.js?v=20261125-auto-reply-1"></script>
 <script defer src="./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"></script>
 
 <style id="baran-support-composer-mobile-fix">
@@ -9896,7 +9611,7 @@ function renderBaranHomsCardAppsCatalog(){
     {id:"910",name:"لايكي - Likee",description:"شحن رصيد Likee لاستخدامه في البث المباشر ودعم صناع المحتوى بالهدايا.",image:"https://homscard.com/uploads/thumbs/2db94c85544a2b1d538042e08564fc9f1c914cbb_360.webp",min:50,max:50000,input:"USER ID"}
   ];
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const card=p=>'<article class="baran-hc-app-card" data-product-id="'+p.id+'" data-search="'+esc((p.name+" "+p.id).toLowerCase())+'"><div class="baran-hc-app-image"><div class="baran-hc-app-image-frame"><img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async" onerror="this.parentElement.innerHTML=\'<span>📱</span>\'"></div><span class="baran-hc-app-image-glow" aria-hidden="true"></span></div><div class="baran-hc-app-copy"><strong>'+esc(p.name)+'</strong><p class="baran-hc-app-description">'+esc(p.description)+'</p><div class="baran-hc-app-meta"><span>BARAN GAME</span><span>#'+p.id+'</span></div><div class="baran-hc-app-qty">الكمية المتاحة: '+p.min.toLocaleString("en-US")+' – '+p.max.toLocaleString("en-US")+'</div><span class="baran-hc-app-state">حاسبة كمية وتسعير مباشر · معاينة فقط</span></div></article>';
+  const card=p=>'<article class="baran-hc-app-card" data-product-id="'+p.id+'" data-search="'+esc((p.name+" "+p.id).toLowerCase())+'"><div class="baran-hc-app-image"><div class="baran-hc-app-image-frame"><img src="'+esc(p.image)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async" fetchpriority="low" onerror="this.parentElement.innerHTML=\'<span>📱</span>\'"></div><span class="baran-hc-app-image-glow" aria-hidden="true"></span></div><div class="baran-hc-app-copy"><strong>'+esc(p.name)+'</strong><p class="baran-hc-app-description">'+esc(p.description)+'</p><div class="baran-hc-app-meta"><span>BARAN GAME</span><span>#'+p.id+'</span></div><div class="baran-hc-app-qty">الكمية المتاحة: '+p.min.toLocaleString("en-US")+' – '+p.max.toLocaleString("en-US")+'</div><span class="baran-hc-app-state">حاسبة كمية وتسعير مباشر · معاينة فقط</span></div></article>';
   root.innerHTML='<div class="baran-hc-apps-intro"><strong>شحن تطبيقات البث والتواصل</strong><br>اختر الكمية بنفسك، وشاهد السعر بالليرة السورية الجديدة فقط قبل أي خطوة. الحاسبة للمعاينة فقط ولا تنشئ طلباً ولا تخصم رصيداً.</div><input class="baran-hc-apps-search" type="search" placeholder="ابحث عن تطبيق أو رقم المنتج..." aria-label="البحث في التطبيقات"><div class="baran-hc-apps-group"><h3>تطبيقات البث المباشر والتواصل <small>12 خدمة شحن بكمية متغيرة</small></h3><div class="baran-hc-apps-grid" id="baranHomsAppsGrid">'+items.map(card).join("")+'</div></div><div class="baran-hc-app-empty" id="baranHomsAppsNoResults" hidden>ما لقينا تطبيق بهالاسم.</div>';
   const grid=root.querySelector("#baranHomsAppsGrid");
   items.forEach(p=>{
@@ -10781,6 +10496,7 @@ body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none
 }
 </style>
 
+<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>
 <script defer src="./baran-storefront-catalog.js?v=20261205-approved-games-isolated-checkout-v1"></script>
 <script defer src="./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"></script>
-<script src="./device-unlock.js?v=20261130-native-lock-v1"></script>
+<script defer src="./device-unlock.js?v=20261130-native-lock-v1"></script>
