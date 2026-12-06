@@ -45,7 +45,7 @@ test("admin-only helpers are deferred without moving session or commerce bootstr
 
 
 test("admin-only stylesheets load without blocking the storefront while shared customer styles remain unchanged", () => {
-  const lines = html.split(/\\r?\\n/);
+  const lines = html.split(/\r?\n/);
   const asyncAdminStyles = [
     "admin-command-center.css",
     "baran-club-admin-premium.css",
@@ -57,7 +57,7 @@ test("admin-only stylesheets load without blocking the storefront while shared c
     assert.ok(tag, `Expected admin stylesheet link for ${file}`);
     assert.match(tag, /rel="stylesheet"/);
     assert.match(tag, /media="print"/);
-    assert.match(tag, /onload="this\\.media='all'"/);
+    assert.match(tag, /onload="this\.media='all'"/);
   }
   const sharedCustomerStyles = [
     "customer-management-redesign.css",
