@@ -24,15 +24,17 @@ test("storefront first-render hints are present without changing commerce flows"
 
 test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
   const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
-  const mainScript = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .find(([, attrs, body]) => !attrs.trim() && body.length > 150000)?.[2] || "";
-  assert.match(html, /<script defer src="\\.\\/baran-admin-lazy-tools\\.js\\?v=20261206-admin-lazy-v1"><\\/script>/);
-  assert.match(mainScript, /restoreSession\\(\\);/);
-  assert.match(mainScript, /const BARAN_OWNER_ID=/);
-  assert.doesNotMatch(mainScript, /function showAdminPanel\\(/);
-  assert.doesNotMatch(mainScript, /function loadBaranStaffList\\(/);
-  assert.match(adminTools, /function showAdminPanel\\(/);
-  assert.match(adminTools, /function loadBaranStaffList\\(/);
-  assert.match(adminTools, /const BARAN_SECTION_ASSISTANTS=/);
-  assert.doesNotMatch(adminTools, /SUPABASE_URL.*functions\\/v1\\/(?:baran-order|baran-checkout)/);
+  const mainStart = html.indexOf("<script>\\nconst SUPABASE_URL=");
+  const mainEnd = html.indexOf("</script>", mainStart);
+  const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
+  assert.ok(html.includes('<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>'));
+  assert.ok(mainScript.includes("restoreSession();"));
+  assert.ok(mainScript.includes("const BARAN_OWNER_ID="));
+  assert.ok(!mainScript.includes("function showAdminPanel("));
+  assert.ok(!mainScript.includes("function loadBaranStaffList("));
+  assert.ok(adminTools.includes("function showAdminPanel("));
+  assert.ok(adminTools.includes("function loadBaranStaffList("));
+  assert.ok(adminTools.includes("const BARAN_SECTION_ASSISTANTS="));
+  assert.ok(!adminTools.includes("baran-checkout"));
+  assert.ok(!adminTools.includes("baran-order"));
 });
