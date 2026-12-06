@@ -10,6 +10,7 @@ const gameIdentityCleanupMigration = await readFile(new URL("../supabase/migrati
 const telecomPricing = await readFile(new URL("../supabase/migrations/20261202065019_20261202090000_homscard_telecom_auto_pricing.sql", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const telecomUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const storefrontHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const telecomCss = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
 const controlsUi = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
 const auditRefreshMigration = await readFile(new URL("../supabase/migrations/20261203001000_homscard_selected_checkout_audit_nonexpiring.sql", import.meta.url), "utf8");
@@ -287,4 +288,10 @@ test("telecom checkout database fallback also defaults to 2% when product margin
   const fix = await readFile(new URL("../supabase/migrations/20261206203125_fix_homscard_telecom_markup_fallback_2_percent.sql", import.meta.url), "utf8");
   assert.match(fix, /CASE WHEN v_product\.category=''telecom'' THEN 2 ELSE ss\.product_markup_percent END/);
   assert.doesNotMatch(fix, /CASE WHEN v_product\.category=''telecom'' THEN 1 ELSE ss\.product_markup_percent END/);
+});
+
+
+test("telecom checkout JavaScript and CSS receive fresh storefront cache keys", () => {
+  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261206-telecom-checkout-ready-state-v1"));
+  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.css?v=20261206-telecom-checkout-ready-state-v1"));
 });
