@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const experience = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
@@ -13,20 +14,19 @@ function scriptTag(path) {
   return index.match(new RegExp("<script\\b([^>]*)src=[\\\"']" + escaped + "[\\\"'][^>]*>"))?.[1] || "";
 }
 
-test("large admin-only panels are deferred without async reordering", () => {
-  for (const path of [
-    "./homscard-intelligence.js?v=20261202-smart-controls-v3",
-    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
-  ]) {
-    const attrs = scriptTag(path);
-    assert.match(attrs, /\bdefer\b/);
-    assert.doesNotMatch(attrs, /\basync\b/);
-  }
+test("admin-only panels are gated behind verified admin access", () => {
+  const experienceAttrs = scriptTag("./customer-experience-suite.js?v=20261119-customer-experience-separated-v2");
+  assert.match(experienceAttrs, /\bdefer\b/);
+  assert.doesNotMatch(experienceAttrs, /\basync\b/);
+  assert.ok(!index.includes("homscard-intelligence.js"));
+  assert.ok(loader.includes("./homscard-intelligence.js?v=20261202-smart-controls-v3"));
+  assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
+  assert.ok(loader.indexOf("homscard-analysis.js") < loader.indexOf("homscard-intelligence.js"));
 });
 
 test("deferred panels retain their prerequisites and DOM-ready initialization", () => {
-  const analysisTag = index.indexOf("homscard-analysis.js");
-  const intelligenceTag = index.indexOf("homscard-intelligence.js");
+  const analysisTag = loader.indexOf("homscard-analysis.js");
+  const intelligenceTag = loader.indexOf("homscard-intelligence.js");
   const configInline = index.indexOf('const SUPABASE_URL=');
   const experienceTag = index.indexOf("customer-experience-suite.js");
   assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
