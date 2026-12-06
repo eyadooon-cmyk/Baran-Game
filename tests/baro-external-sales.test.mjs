@@ -8,6 +8,7 @@ const migration=read("supabase/migrations/20261119120000_baro_external_manual_sa
 const edge=read("supabase/functions/baran-baro-manual/index.ts");
 const ui=read("baro-management.js");
 const index=read("index.html");
+const adminLoader=read("baran-admin-module-loader.js");
 
 test("External BARO sales are separate from customer orders and wallets",()=>{
   assert.match(migration,/create table if not exists public\.baro_manual_external_sales/);
@@ -35,7 +36,8 @@ test("External sales retain supplier and both original currencies with USD equiv
   assert.match(ui,/baroExternalSupplier/);
   assert.match(ui,/baroExternalSaleRate/);
   assert.match(ui,/baroExternalCostRate/);
-  assert.match(index,/baro-management\.js\?v=20261119-external-sales-2/);
+  assert.match(adminLoader,/baro-management\.js\?v=20261119-external-sales-2/);
+  assert.doesNotMatch(index,/baro-management\.js\?v=/);
 });
 
 test("External sale retains its idempotency key until the finance refresh succeeds",()=>{
