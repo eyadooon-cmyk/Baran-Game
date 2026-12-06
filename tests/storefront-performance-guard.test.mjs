@@ -100,6 +100,6 @@ test("HomsCard intelligence waits until its admin-only section is opened", async
   assert.match(source, /closest\('\[data-admin-panel="homscard"\]'\)/);
   assert.match(source, /function mountWhenAdminSectionVisible\(\)\s*\{[\s\S]*?adminSection\.classList\.contains\("hidden"\)\)return;[\s\S]*?mount\(\);/);
   assert.match(source, /new MutationObserver\(mountWhenAdminSectionVisible\)/);
-  assert.match(source, /observer\.observe\(adminSection,\{attributes:true,attributeFilter:\["class"\]\}\)/);
+  assert.match(source, /adminSectionObserver\.observe\(adminSection,\{attributes:true,attributeFilter:\["class"\]\}\)/);
   assert.doesNotMatch(source, /document\.addEventListener\("DOMContentLoaded",mount,\{once:true\}\)/);
 });
