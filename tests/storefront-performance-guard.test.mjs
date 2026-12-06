@@ -90,6 +90,13 @@ test("admin-only stylesheets are fetched only after admin authorization", async 
   assert.ok(html.includes("baran-ai-assistants-readable.css"));
 });
 
+test("retired static apps preview is removed while the live HomsCard host remains", async () => {
+  const storefront = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /baran-homscard-apps-catalog-(?:data-)?20261127/);
+  assert.match(html, /id="appsProductCatalog"/);
+  assert.match(storefront, /if\(!host&&id==="appsStore"\)host=\$\("appsProductCatalog"\)/);
+});
+
 test("dynamic game categories do not request database or live supplier catalogs on the home screen", async () => {
   const catalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
   assert.match(catalog, /function loadCategoriesWhenVisible\(\)/);
