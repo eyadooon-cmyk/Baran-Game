@@ -94,3 +94,13 @@ test("all manager-placed custom-category products remain visible but unready pro
 test("unavailable PUBG Turkish is excluded from customer game categories",()=>{
  assert.doesNotMatch(ui,/pubg-turkish|ببجي تركية|pubg turkish/i);
 });
+
+test("storefront renders database-backed categories before waiting for the live HomsCard catalog",()=>{
+ const categoriesReady=ui.indexOf('categories=Array.isArray(data.categories)?data.categories:[];');
+ const firstRender=ui.indexOf('render();',categoriesReady);
+ const liveCatalogRequest=ui.indexOf('const live=await sb.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog",catalog_section:"games"}});',firstRender);
+ assert.ok(categoriesReady>=0,"category data must be assigned");
+ assert.ok(firstRender>categoriesReady,"render must happen as soon as category data is ready");
+ assert.ok(liveCatalogRequest>firstRender,"live supplier catalog must be requested after the first render");
+ assert.match(ui,/liveGameCategories=\[\.\.\.counts\.values\(\)\];\s*render\(\);/);
+});
