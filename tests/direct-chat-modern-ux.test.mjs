@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../direct-chat.js", import.meta.url), "utf8");
+const edgeSource = await readFile(new URL("../supabase/functions/baran-direct-chat/index.ts", import.meta.url), "utf8");
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
@@ -36,4 +37,12 @@ test("direct chat includes an emoji picker and mobile-friendly message composer"
   assert.match(source, /function insertEmoji\(emoji\)/);
   assert.match(source, /ev\.key==="Enter"&&!ev\.shiftKey/);
   assert.match(source, /m\.read_at/);
+});
+
+test("direct chat Edge Function allows the active Cloudflare Pages origin and GitHub Pages fallback", () => {
+  assert.match(edgeSource, /"https:\/\/baran-game\.pages\.dev"/);
+  assert.match(edgeSource, /"https:\/\/eyadooon-cmyk\.github\.io"/);
+  assert.match(edgeSource, /function headersFor\(origin: string \| null\)/);
+  assert.match(edgeSource, /headers: headersFor\(origin\)/);
+  assert.match(edgeSource, /const respond = \(body: unknown, status = 200\) => json\(body, status, origin\)/);
 });
