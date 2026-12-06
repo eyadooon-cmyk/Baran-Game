@@ -21,7 +21,7 @@ test("storefront writes remain admin-only and separated by command", () => {
   assert.match(migration, /FROM public\.admin_users a[\s\S]*?a\.user_id = \(SELECT auth\.uid\(\)\)/i);
 });
 
-const publicReadFix = await readFile(new URL("../supabase/migrations/20261206143443_fix_storefront_public_read_policies_20261206.sql", import.meta.url), "utf8");
+const publicReadFix = await readFile(new URL("../supabase/migrations/20261206160000_fix_storefront_public_read_policies_20261206.sql", import.meta.url), "utf8");
 
 test("anonymous storefront SELECT policies never reference the private admin_users table", () => {
   const policy = (name) => {
