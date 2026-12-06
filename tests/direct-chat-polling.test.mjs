@@ -6,7 +6,7 @@ const source = await readFile(new URL("../direct-chat.js", import.meta.url), "ut
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
-  assert.ok(source.includes('app.classList.add("open");document.body.classList.toggle("baran-chat-page-open",!adminMode);startChatPolling();'));
+  assert.ok(source.includes('app.classList.add("open");document.body.classList.add("baran-chat-page-open");startChatPolling();'));
   assert.match(source, /poll=setInterval\([\s\S]*?\},8000\)/);
   assert.doesNotMatch(source, /if\(poll\)clearInterval\(poll\);poll=setInterval/);
 });
