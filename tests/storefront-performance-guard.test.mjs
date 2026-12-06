@@ -30,21 +30,13 @@ test("storefront first-render hints are present without changing commerce flows"
 
 test("storefront loads only the game player checkers, not the legacy product admin runtime", async () => {
   const loader = await readFile(new URL("../baran-player-check-loader.js", import.meta.url), "utf8");
+  assert.doesNotThrow(() => new Script(loader));
   assert.ok(!html.includes("products.js?v=20261129-clean-legacy-catalog-v1"));
   assert.ok(html.includes("baran-player-check-loader.js?v=20261206-player-checks-v1"));
   assert.ok(loader.includes('import("./freefire-check.js")'));
   assert.ok(loader.includes('import("./pubg-check.js")'));
   assert.ok(loader.includes("Baran Free Fire checker could not load"));
   assert.ok(loader.includes("Baran PUBG checker could not load"));
-});
-
-test("storefront player-check bootstrap preserves both game validators and parses cleanly", async () => {
-  const loader = await readFile(new URL("../baran-player-check-loader.js", import.meta.url), "utf8");
-  assert.doesNotThrow(() => new Script(loader));
-  assert.ok(loader.includes('import("./freefire-check.js")'));
-  assert.ok(loader.includes('import("./pubg-check.js")'));
-  assert.ok(!html.includes("products.js?v=20261129-clean-legacy-catalog-v1"));
-  assert.ok(html.includes("baran-player-check-loader.js?v=20261206-player-checks-v1"));
 });
 
 test("admin-only helpers load only after the server confirms admin access", async () => {
