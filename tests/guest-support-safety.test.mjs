@@ -9,6 +9,7 @@ const adminUi = readFileSync(new URL("../baran-guest-support-admin.js", import.m
 const assistant = readFileSync(new URL("../supabase/functions/baran-admin-offline/index.ts", import.meta.url), "utf8");
 const registeredAutoReply = readFileSync(new URL("../supabase/functions/baran-auto-support-reply/index.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const adminLoader = readFileSync(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 
 test("guest support tables are isolated behind RLS and service role", () => {
   assert.match(migration, /alter table public\.baran_guest_support_tickets enable row level security/i);
@@ -87,7 +88,8 @@ test("financial guest tickets are explicitly escalated and never treated as an a
 
 test("guest and registered-customer tickets share one admin support workspace", () => {
   assert.match(app, /id="supportTabGuests"[\s\S]*?switchSupportTab\('guests'\)/);
-  assert.match(app, /baran-guest-support-admin\.js\?v=20261204-guest-ticket-target-v3/);
+  assert.match(adminLoader, /baran-guest-support-admin\.js\?v=20261204-guest-ticket-target-v3/);
+  assert.doesNotMatch(app, /baran-guest-support-admin\.js/);
   assert.match(app, /id="supportGuestView"[\s\S]*?id="baranGuestAdminMount"/);
   assert.match(app, /function switchSupportTab\(tab\)[\s\S]*?selected==="guests"[\s\S]*?loadBaranGuestSupportAdmin/);
   assert.match(app, /data-admin-panel="guest-support"[\s\S]*?showAdminPanel\('support'\)/);
