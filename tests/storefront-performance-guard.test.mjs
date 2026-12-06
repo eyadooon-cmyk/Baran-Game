@@ -94,3 +94,12 @@ test("customer-center admin polling is not installed for signed-out visitors", a
   assert.match(source, /async function syncSession\(\)[\s\S]*?if \(!token\) return;\s*installPanel\(\);/);
   assert.match(source, /client\.auth\.onAuthStateChange\([\s\S]*?if \(currentAccessToken\) \{\s*installPanel\(\);/);
 });
+
+test("HomsCard intelligence waits until its admin-only section is opened", async () => {
+  const source = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+  assert.match(source, /closest\('\[data-admin-panel="homscard"\]'\)/);
+  assert.match(source, /function mountWhenAdminSectionVisible\(\)\s*\{[\s\S]*?adminSection\.classList\.contains\("hidden"\)\)return;[\s\S]*?mount\(\);/);
+  assert.match(source, /new MutationObserver\(mountWhenAdminSectionVisible\)/);
+  assert.match(source, /observer\.observe\(adminSection,\{attributes:true,attributeFilter:\["class"\]\}\)/);
+  assert.doesNotMatch(source, /document\.addEventListener\("DOMContentLoaded",mount,\{once:true\}\)/);
+});
