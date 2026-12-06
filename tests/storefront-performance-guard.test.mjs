@@ -36,7 +36,7 @@ test("admin-only helpers load only after the server confirms admin access", asyn
   const mainStart = html.lastIndexOf("<script>", bootstrapStart);
   const mainEnd = html.indexOf("</script>", mainStart);
   const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
-  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v2"></script>'));
+  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>'));
   const adminAssets = [
     "admin-operations.js",
     "homscard-analysis.js",
@@ -46,7 +46,11 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     "baran-visitor-analytics-admin.js",
     "baran-guest-support-admin.js",
     "baran-admin-lazy-tools.js",
-    "baran-storefront-manager.js"
+    "baran-storefront-manager.js",
+    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+    "./finance-treasury.js?v=20261127-new-syp-v2",
+    "./finance-pricing.js?v=20261203-usd-product-margin-v1",
+    "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1"
   ];
   for (const asset of adminAssets) {
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
