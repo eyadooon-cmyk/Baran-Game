@@ -285,6 +285,6 @@ test("telecom confirm button synchronizes disabled, aria and ready visual states
 
 test("telecom checkout database fallback also defaults to 2% when product margin is null", async () => {
   const fix = await readFile(new URL("../supabase/migrations/20261206203125_fix_homscard_telecom_markup_fallback_2_percent.sql", import.meta.url), "utf8");
-  assert.match(fix, /CASE WHEN v_product\.category='telecom' THEN 2 ELSE ss\.product_markup_percent END/);
-  assert.doesNotMatch(fix, /CASE WHEN v_product\.category='telecom' THEN 1 ELSE ss\.product_markup_percent END/);
+  assert.match(fix, /CASE WHEN v_product\.category=''telecom'' THEN 2 ELSE ss\.product_markup_percent END/);
+  assert.doesNotMatch(fix, /CASE WHEN v_product\.category=''telecom'' THEN 1 ELSE ss\.product_markup_percent END/);
 });
