@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "supabase/migrations/20261206150000_split_storefront_admin_policies.sql"
+      - "supabase/migrations/20261206143443_fix_storefront_public_read_policies_20261206.sql"
       - "tests/storefront-rls-policy-overlap.test.mjs"
       - ".github/workflows/storefront-rls-policy-safety.yml"
 jobs:
