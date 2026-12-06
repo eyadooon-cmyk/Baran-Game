@@ -196,10 +196,10 @@ test("finance admin panel remains hidden until explicitly opened", async () => {
   const financeCss = await readFile(new URL("../finance-center-redesign.css", import.meta.url), "utf8");
   const financePanelTag = [...html.matchAll(/<[^>]*data-admin-panel=["']finance["'][^>]*>/g)]
     .map(([tag]) => tag)
-    .find(tag => /<div\\b/.test(tag));
+    .find(tag => /<div\b/.test(tag));
   assert.ok(financePanelTag, "Finance admin panel markup must exist.");
   assert.match(financePanelTag, /class=["'][^"']*admin-subpanel[^"']*hidden/);
-  assert.match(financePanelTag, /\\bhidden\\b/);
+  assert.match(financePanelTag, /\bhidden\b/);
   assert.match(financeCss, /\[data-admin-panel="finance"\]\.hidden,[\s\S]*?\[data-admin-panel="finance"\]\[hidden\]\{display:none!important\}/);
 });
 
