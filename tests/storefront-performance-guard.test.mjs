@@ -201,3 +201,10 @@ test("finance admin panel remains hidden until explicitly opened", async () => {
   assert.match(financePanelTag, /hidden/);
   assert.match(financeCss, /\[data-admin-panel="finance"\]\.hidden,[\s\S]*?\[data-admin-panel="finance"\]\[hidden\]\{display:none!important\}/);
 });
+
+test("dynamically added admin workgroups continue numbering without duplicates", async () => {
+  const purchase = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+  const storefront = await readFile(new URL("../baran-storefront-manager.js", import.meta.url), "utf8");
+  assert.match(purchase, /node\("span","","07"\)/);
+  assert.match(storefront, /node\("span","","08"\)/);
+});
