@@ -8,6 +8,7 @@ on:
       - "baran-performance-mobile.css"
       - "tests/storefront-performance-guard.test.mjs"
       - "tests/admin-deferred-scripts.test.mjs"
+      - "tests/admin-secondary-deferred-scripts.test.mjs"
       - "tests/storefront-category-placement-ui.test.mjs"
       - ".github/workflows/storefront-performance-guard.yml"
   push:
