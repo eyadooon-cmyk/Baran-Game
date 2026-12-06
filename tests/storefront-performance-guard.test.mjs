@@ -24,7 +24,8 @@ test("storefront first-render hints are present without changing commerce flows"
 
 test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
   const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
-  const mainStart = html.indexOf("<script>\\nconst SUPABASE_URL=");
+  const bootstrapStart = html.indexOf("const SUPABASE_URL=");
+  const mainStart = html.lastIndexOf("<script>", bootstrapStart);
   const mainEnd = html.indexOf("</script>", mainStart);
   const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
   assert.ok(html.includes('<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>'));
