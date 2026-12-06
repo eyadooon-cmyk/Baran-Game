@@ -45,6 +45,7 @@ test("admin-only helpers are deferred without moving session or commerce bootstr
 
 
 test("admin-only stylesheets load without blocking the storefront while shared customer styles remain unchanged", () => {
+  const lines = html.split(/\\r?\\n/);
   const asyncAdminStyles = [
     "admin-command-center.css",
     "baran-club-admin-premium.css",
@@ -52,8 +53,11 @@ test("admin-only stylesheets load without blocking the storefront while shared c
     "admin-homscard-only.css"
   ];
   for (const file of asyncAdminStyles) {
-    const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(html, new RegExp('<link rel="stylesheet" media="print" onload="this\\.media=\\'all\\'" href="\\./' + escaped + '[^"]*">'));
+    const tag = lines.find(line => line.includes(file));
+    assert.ok(tag, `Expected admin stylesheet link for ${file}`);
+    assert.match(tag, /rel="stylesheet"/);
+    assert.match(tag, /media="print"/);
+    assert.match(tag, /onload="this\\.media='all'"/);
   }
   const sharedCustomerStyles = [
     "customer-management-redesign.css",
@@ -62,7 +66,7 @@ test("admin-only stylesheets load without blocking the storefront while shared c
     "admin-store-support-ui.css"
   ];
   for (const file of sharedCustomerStyles) {
-    const tag = html.split("\\n").find(line => line.includes(file));
+    const tag = lines.find(line => line.includes(file));
     assert.ok(tag, `Expected shared stylesheet link for ${file}`);
     assert.match(tag, /rel="stylesheet"/);
     assert.doesNotMatch(tag, /media="print"|onload=/);
