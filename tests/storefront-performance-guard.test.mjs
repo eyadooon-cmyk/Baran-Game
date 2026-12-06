@@ -10,6 +10,8 @@ test("storefront first-render hints are present without changing commerce flows"
   assert.match(html, /rel="preconnect" href="https:\/\/images\.unsplash\.com"/);
   assert.match(html, /baran-performance-mobile\.css/);
   assert.match(html, /<img[^>]*decoding="async"/);
+  assert.match(html, /<script defer src="\\.\/baran-homscard-player-name-check\\.js/);
+  assert.match(html, /<script defer src="\\.\/baran-homscard-instant-apps-20261127-v3\\.js/);
   assert.match(css, /header:before\s*\{\s*animation:\s*none/);
   assert.match(css, /header \.logo\s*\{\s*animation:\s*none/);
 });
