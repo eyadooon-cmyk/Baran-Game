@@ -7,6 +7,8 @@ on:
       - "index.html"
       - "baran-performance-mobile.css"
       - "tests/storefront-performance-guard.test.mjs"
+      - "tests/admin-deferred-scripts.test.mjs"
+      - "tests/admin-secondary-deferred-scripts.test.mjs"
       - ".github/workflows/storefront-performance-guard.yml"
   push:
     branches: [main]
@@ -30,4 +32,4 @@ jobs:
         with:
           node-version: 22
       - name: Run storefront performance regression test
-        run: node --test tests/storefront-performance-guard.test.mjs
+        run: node --test tests/storefront-performance-guard.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs
