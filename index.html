@@ -3795,7 +3795,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <section id="securityAuditView" class="security-view hidden" role="tabpanel" aria-labelledby="securityLogTab">
           <div class="security-section-title"><span>🛡️</span><div><h3>سجل أمان وعمليات الإدارة</h3><p>مراجعة تغييرات الطلبات والموردين ونقاط الولاء.</p></div></div>
           <div id="opsAuditLog" class="ops-list">جاري تحميل سجل العمليات...</div>
-          <button class="full secondary" type="button" onclick="window.location.href='./manage-products.html'">⚙️ إدارة المنتجات وسعر الصرف</button>
+          <button class="full secondary" type="button" onclick="showAdminPanel('homscard').then(()=>document.getElementById('homscardHubSection')?.scrollIntoView({behavior:'smooth',block:'start'}))">🏛️ فتح مركز كتالوج حمص كارد</button>
           <div class="security-divider"></div>
           <div class="security-section-title"><span>🔔</span><div><h3>تنبيهات الإدارة</h3><p>تنبيهات وصول طلب جديد أو إيداع أو تذكرة دعم.</p></div></div>
           <div id="adminNotifications" class="notification-box">جاري تحميل تنبيهات الإدارة...</div>
