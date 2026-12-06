@@ -113,29 +113,42 @@ Deno.serve(async (req: Request) => {
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return respond({ error: "بيانات الطلب غير صالحة." }, 400); }
     if (body.action === "presence") {
-      if (!isAdmin) return respond({ error: "هذا الإجراء مخصص للإدارة فقط." }, 403);
       const conversationId = typeof body.conversation_id === "string" ? body.conversation_id : "";
+      const sessionId = typeof body.session_id === "string" && uuid.test(body.session_id) ? body.session_id : "";
       if (!conversationId) {
-        const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
+        const table = isAdmin ? "baran_admin_chat_presence" : "baran_customer_chat_presence";
+        const userColumn = isAdmin ? "admin_user_id" : "customer_user_id";
+        const { error } = await db.from(table).delete().eq(userColumn, user.id);
         if (error) return respond({ error: "تعذر إنهاء حالة المحادثة الخاصة." }, 500);
         return respond({ success: true, active: false });
       }
-      if (!uuid.test(conversationId)) return respond({ error: "معرّف المحادثة غير صالح." }, 400);
-      const sessionId = typeof body.session_id === "string" && uuid.test(body.session_id) ? body.session_id : "";
-      if (!sessionId) return respond({ error: "معرّف الجلسة غير صالح." }, 400);
+      if (!uuid.test(conversationId) || !sessionId) return respond({ error: "بيانات حالة المحادثة غير صالحة." }, 400);
       const { data: targetConversation, error: targetError } = await db.from("baran_direct_conversations")
         .select("id,customer_id").eq("id", conversationId).maybeSingle();
       if (targetError) return respond({ error: "تعذر التحقق من المحادثة." }, 500);
-      if (targetConversation?.customer_id !== rahafCustomerId) {
-        const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
+      if (isAdmin) {
+        if (targetConversation?.customer_id !== rahafCustomerId) {
+          const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
+          if (error) return respond({ error: "تعذر تحديث حالة المحادثة." }, 500);
+          return respond({ success: true, active: false });
+        }
+        const { error: presenceError } = await db.from("baran_admin_chat_presence").upsert({
+          admin_user_id: user.id, conversation_id: conversationId, session_id: sessionId,
+          last_seen_at: new Date().toISOString()
+        }, { onConflict: "admin_user_id" });
+        if (presenceError) return respond({ error: "تعذر تفعيل وضع المحادثة الخاصة." }, 500);
+        return respond({ success: true, active: true });
+      }
+      if (user.id !== rahafCustomerId || targetConversation?.customer_id !== user.id) {
+        const { error } = await db.from("baran_customer_chat_presence").delete().eq("customer_user_id", user.id);
         if (error) return respond({ error: "تعذر تحديث حالة المحادثة." }, 500);
         return respond({ success: true, active: false });
       }
-      const { error: presenceError } = await db.from("baran_admin_chat_presence").upsert({
-        admin_user_id: user.id, conversation_id: conversationId, session_id: sessionId,
+      const { error: customerPresenceError } = await db.from("baran_customer_chat_presence").upsert({
+        customer_user_id: user.id, conversation_id: conversationId, session_id: sessionId,
         last_seen_at: new Date().toISOString()
-      }, { onConflict: "admin_user_id" });
-      if (presenceError) return respond({ error: "تعذر تفعيل وضع المحادثة الخاصة." }, 500);
+      }, { onConflict: "customer_user_id" });
+      if (customerPresenceError) return respond({ error: "تعذر تفعيل خصوصية المحادثة." }, 500);
       return respond({ success: true, active: true });
     }
 
