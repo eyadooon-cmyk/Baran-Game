@@ -117,7 +117,7 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.doesNotMatch(experienceLoader, /callAdminApi\("GET",null,"(?:customers|orders)"\)/);
   assert.ok(experienceLoader.includes("summary_scope_limited:true"));
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
-  assert.ok(index.includes('id==="customer-experience"?"customer-experience"'));
+  assert.ok(adminUi.includes('id==="customer-experience"?"customer-experience"'));
 });
 
 test("supplier, loyalty and order mutations refresh only their own panel", () => {
