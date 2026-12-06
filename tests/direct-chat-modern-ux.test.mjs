@@ -54,7 +54,7 @@ test("customer direct chat is a dedicated full-screen page with a formal convers
   assert.match(source, /القناة الرسمية للتواصل مع إدارة BARAN GAME/);
   assert.match(source, /العودة للمتجر/);
   assert.match(source, /baran-chat-page-open/);
-  assert.match(source, /body\\.baran-chat-page-open> :not\\(#baranChatApp\\)\\{display:none!important\\}/);
-  assert.match(source, /body\\.baran-chat-page-open>#baranChatApp\\{display:flex!important;position:fixed!important;inset:0!important/);
-  assert.match(source, /classList\\.toggle\\("baran-chat-page-open",!adminMode\\)/);
+  assert.ok(source.includes("body.baran-chat-page-open> :not(#baranChatApp){display:none!important}"));
+  assert.ok(source.includes("body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!important;inset:0!important"));
+  assert.ok(source.includes('classList.toggle("baran-chat-page-open",!adminMode)'));
 });
