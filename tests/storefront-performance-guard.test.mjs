@@ -46,21 +46,24 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     "baran-visitor-analytics-admin.js",
     "baran-guest-support-admin.js",
     "baran-admin-lazy-tools.js",
-    "baran-storefront-manager.js",
-    "baro.js",
-    "baro-management.js"
+    "baran-storefront-manager.js"
   ];
   for (const asset of adminAssets) {
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
     assert.ok(loader.includes(asset), "Missing gated admin module: "+asset);
   }
+  for (const asset of ["baro.js?v=20261123-selected-game-view", "baro-management.js?v=20261119-external-sales-2"]) {
+    assert.ok(loader.includes(asset), "Missing gated BARO admin module: "+asset);
+    assert.ok(!html.includes(asset), "BARO admin script leaked into visitor HTML: "+asset);
+  }
+  assert.ok(!html.includes("baro-ai.js?v=20261121-navi-v3"), "Hidden customer BARO assistant must not load for visitors.");
   assert.ok(mainScript.includes("restoreSession();"));
   assert.ok(mainScript.includes("await callAdminApi"));
   assert.ok(mainScript.indexOf("await callAdminApi") < mainScript.indexOf("window.baranAdminModuleAuthorization=true"));
   assert.ok(loader.includes("await domReady()"));
   assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(adminTools.includes("function showAdminPanel("));
-  assert.ok(!html.includes("baro-ai.js"), "Hidden customer BARO assistant must not load for visitors.");
+
   assert.ok(adminTools.includes("function loadBaranStaffList("));
   assert.ok(!adminTools.includes("baran-checkout"));
   assert.ok(!adminTools.includes("baran-order"));
