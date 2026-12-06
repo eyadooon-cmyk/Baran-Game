@@ -7,7 +7,7 @@ const edgeSource = await readFile(new URL("../supabase/functions/baran-direct-ch
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
-  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?app\.classList\.add\("open"\);startChatPolling\(\)/);
+  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?app\.classList\.add\("open"\);document\.body\.classList\.add\("baran-chat-page-open"\);startChatPolling\(\)/);
   assert.match(source, /poll=setInterval\([\s\S]*?\},8000\)/);
   assert.doesNotMatch(source, /if\(poll\)clearInterval\(poll\);poll=setInterval/);
 });
@@ -45,4 +45,13 @@ test("direct chat Edge Function allows the active Cloudflare Pages origin and Gi
   assert.match(edgeSource, /function headersFor\(origin: string \| null\)/);
   assert.match(edgeSource, /headers: headersFor\(origin\)/);
   assert.match(edgeSource, /const respond = \(body: unknown, status = 200\) => json\(body, status, origin\)/);
+});
+
+test("customer direct chat is a dedicated full-screen page with a formal conversation title", () => {
+  assert.match(source, /width:100vw;height:100vh;height:100dvh/);
+  assert.match(source, /\.customer-page \.bcp-sidebar\{display:none!important\}/);
+  assert.match(source, /محادثة الدعم الرسمية/);
+  assert.match(source, /القناة الرسمية للتواصل مع إدارة BARAN GAME/);
+  assert.match(source, /العودة للمتجر/);
+  assert.match(source, /baran-chat-page-open/);
 });

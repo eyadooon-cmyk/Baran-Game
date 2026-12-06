@@ -11,7 +11,30 @@ async function api(method="GET",params={},body){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر تنفيذ الطلب.");return d;
 }
 function styles(){if($("baranChatPageStyles"))return;const s=el("style");s.id="baranChatPageStyles";s.textContent=`
-#baranChatApp{position:fixed;inset:0;z-index:100500;background:#100c15;color:#f6effb;display:none;direction:rtl;font-family:inherit}
+#baranChatApp{position:fixed;inset:0;z-index:100500;width:100vw;height:100vh;height:100dvh;min-height:0;overflow:hidden;background:#100c15;color:#f6effb;display:none;direction:rtl;font-family:inherit}
+body.baran-chat-page-open{overflow:hidden!important;overscroll-behavior:none!important}
+#baranChatApp.customer-page .bcp-layout{display:flex;max-width:none;width:100%;height:100%;min-height:0;padding:clamp(8px,1.8vw,22px);gap:0}
+#baranChatApp.customer-page .bcp-sidebar{display:none!important}
+#baranChatApp.customer-page .bcp-main{display:flex!important;flex:1 1 auto;width:100%;max-width:none;min-width:0;height:100%;border-radius:0;border:0;background:#120e17}
+#baranChatApp.customer-page .bcp-chat-head{padding:16px 22px;min-height:82px}
+#baranChatApp.customer-page .bcp-thread{padding:clamp(16px,3vw,34px);gap:14px}
+#baranChatApp.customer-page .bcp-bubble{max-width:min(78%,760px);padding:13px 16px;font-size:14px}
+#baranChatApp.customer-page .bcp-compose{padding:16px 22px calc(14px + env(safe-area-inset-bottom,0px))}
+#baranChatApp.customer-page .bcp-compose textarea{min-height:52px;max-height:160px}
+#baranChatApp.customer-page .bcp-send,#baranChatApp.customer-page .bcp-emoji-toggle{height:52px}
+#baranChatApp.customer-page .bcp-status{padding:8px 22px}
+#baranChatApp.customer-page .bcp-chat-title{font-size:16px}
+#baranChatApp.customer-page .bcp-chat-hint{font-size:12px}
+#baranChatApp.customer-page .bcp-back{display:none!important}
+@media(max-width:680px){
+ #baranChatApp.customer-page .bcp-layout{display:flex;padding:0}
+ #baranChatApp.customer-page .bcp-main{border-radius:0}
+ #baranChatApp.customer-page .bcp-chat-head{min-height:72px;padding:10px 14px}
+ #baranChatApp.customer-page .bcp-thread{padding:12px 10px 18px}
+ #baranChatApp.customer-page .bcp-bubble{max-width:88%;font-size:14px}
+ #baranChatApp.customer-page .bcp-compose{padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+ #baranChatApp.customer-page .bcp-status{padding:6px 12px}
+}
 #baranChatApp.open{display:flex;flex-direction:column}
 #baranChatApp *{box-sizing:border-box}
 .bcp-top{height:64px;flex:0 0 64px;display:flex;align-items:center;gap:12px;padding:0 18px;background:#1b1422;border-bottom:1px solid #493456}
@@ -64,7 +87,7 @@ function styles(){if($("baranChatPageStyles"))return;const s=el("style");s.id="b
 }
 `;document.head.append(s);}
 function ensureApp(){if($("baranChatApp"))return;const app=el("div");app.id="baranChatApp";
- const top=el("header","bcp-top");top.append(el("strong","bcp-brand","BARAN GAME"),el("span","bcp-subtitle","محادثات خاصة وآمنة"),Object.assign(el("button","bcp-close","إغلاق ✕"),{type:"button",onclick:closePage}));
+ const top=el("header","bcp-top");top.append(el("strong","bcp-brand","BARAN GAME · مركز المحادثات"),el("span","bcp-subtitle","محادثة الدعم الرسمية"),Object.assign(el("button","bcp-close","العودة للمتجر ←"),{type:"button",onclick:closePage}));
  const layout=el("div","bcp-layout"),side=el("aside","bcp-sidebar"),sh=el("div","bcp-side-head"),heading=el("h3","","💬 المحادثات"),search=el("input","bcp-search");search.id="bcpSearch";search.placeholder="ابحث عن مستخدم...";search.addEventListener("input",renderList);const list=el("div","bcp-list");list.id="bcpList";sh.append(heading,search);side.append(sh,list);
  const main=el("main","bcp-main"),chatHead=el("div","bcp-chat-head"),back=el("button","bcp-back","← المحادثات");back.type="button";back.onclick=()=>setView("list");const avatar=el("div","bcp-avatar","B");avatar.id="bcpAvatar";const titleWrap=el("div"),title=el("div","bcp-chat-title","اختر محادثة");title.id="bcpTitle";const hint=el("div","bcp-chat-hint","رسائلك مع إدارة باران");hint.id="bcpHint";titleWrap.append(title,hint);chatHead.append(back,avatar,titleWrap);
  const thread=el("div","bcp-thread");thread.id="bcpThread";const status=el("div","bcp-status","");status.id="bcpStatus";const form=el("form","bcp-compose"),ta=el("textarea");ta.id="bcpInput";ta.rows=1;ta.maxLength=2000;ta.placeholder="اكتب رسالة...";ta.required=true;
@@ -95,11 +118,11 @@ function refreshOpenChat(){
  else if(adminMode)void loadAdminList();
  else void loadCustomerThread();
 }
-function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");startChatPolling();app.classList.toggle("admin-view",adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
+function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");document.body.classList.add("baran-chat-page-open");startChatPolling();app.classList.toggle("admin-view",adminMode);app.classList.toggle("customer-page",!adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
  $("bcpSearch").placeholder=adminMode?"ابحث باسم العميل أو رقمه...":"محادثة إدارة باران";
  $("bcpSearch").style.display=adminMode?"block":"none";
- $("bcpTitle").textContent=adminMode?"اختر عميلاً":"إدارة باران";$("bcpHint").textContent=adminMode?"ابدأ محادثة مباشرة مع أي عميل":"محادثتك الخاصة مع فريق الإدارة";$("bcpAvatar").textContent=adminMode?"👥":"B";
- $("bcpThread").replaceChildren();const welcome=el("div","bcp-welcome");welcome.append(el("b","",adminMode?"مركز محادثات العملاء":"مرحباً بك في محادثات باران"),el("span","",adminMode?"اختر عميلاً من القائمة لفتح المحادثة":"ستظهر رسائل الإدارة هنا عند بدء المحادثة"));$("bcpThread").append(welcome);
+ $("bcpTitle").textContent=adminMode?"اختر عميلاً":"محادثة الدعم الرسمية";$("bcpHint").textContent=adminMode?"ابدأ محادثة مباشرة مع أي عميل":"القناة الرسمية للتواصل مع إدارة BARAN GAME";$("bcpAvatar").textContent=adminMode?"👥":"B";
+ $("bcpThread").replaceChildren();const welcome=el("div","bcp-welcome");welcome.append(el("b","",adminMode?"مركز محادثات العملاء":"محادثتك الرسمية مع إدارة باران"),el("span","",adminMode?"اختر عميلاً من القائمة لفتح المحادثة":"اكتب رسالتك هنا، وستبقى هذه المحادثة محفوظة عند عودتك"));$("bcpThread").append(welcome);
  $("bcpInput").disabled=false;$("bcpInput").placeholder=adminMode?"اكتب رسالة...":"اكتب رسالتك إلى إدارة باران...";$("bcpStatus").textContent="";$("bcpEmojiPanel").hidden=true;
 
  if(adminMode)loadAdminList();else if(!deferCustomerThreadLoad)loadCustomerThread();
@@ -118,9 +141,9 @@ async function ensureCustomerConversation(){const d=await api("POST",{}, {action
 async function loadCustomerThread(){const seq=++customerLoadSeq;try{if(!currentConversation)await ensureCustomerConversation();if(seq!==customerLoadSeq)return;const knownId=currentConversation;const d=await api("GET",{conversation_id:knownId});if(seq!==customerLoadSeq)return;if(!d.conversation){if(currentConversation){$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالتك إلى إدارة باران...";$("bcpStatus").textContent="تعذر تحديث الرسائل مؤقتاً؛ يمكنك متابعة الكتابة والمحاولة مجدداً.";return;}$("bcpThread").replaceChildren();const w=el("div","bcp-welcome");w.append(el("b","","لا توجد محادثة بعد"),el("span","","عندما تبدأ الإدارة محادثة معك ستصلك رسالة إشعار وتظهر هنا."));$("bcpThread").append(w);$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالتك إلى إدارة باران...";$("bcpStatus").textContent="المحادثة جاهزة؛ جارٍ تحديث الرسائل.";setView("thread");return;}currentConversation=d.conversation.id;currentCustomer={full_name:"إدارة باران"};$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالتك إلى إدارة باران...";drawMessages(d.messages||[]);$("bcpStatus").textContent="محادثة خاصة مع إدارة باران";setView("thread");}catch(e){if(seq!==customerLoadSeq)return;$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالتك إلى إدارة باران...";$("bcpStatus").textContent="تعذر تحميل السجل حالياً: "+e.message+" — يمكنك كتابة الرسالة والمحاولة مجدداً.";}}
 function drawMessages(rows){const box=$("bcpThread");if(!box)return;const bottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;box.replaceChildren();let dayKey="";rows.forEach(m=>{const dt=new Date(m.created_at),nextDay=dt.toLocaleDateString("ar-SY");if(nextDay!==dayKey){dayKey=nextDay;box.append(el("div","bcp-date",nextDay));}const mine=adminMode?m.sender_role==="admin":m.sender_role==="customer";const b=el("div","bcp-bubble "+(mine?"mine":"theirs"));if(m.sender_role==="admin"){const author=el("strong","bcp-admin-author","✦ مدير BARAN GAME");b.append(author);}b.append(document.createTextNode(m.message));const time=dt.toLocaleTimeString("ar-SY",{hour:"2-digit",minute:"2-digit"});const label=m.sender_role==="admin"?"المدير":m.sender_role==="customer"?(adminMode?"العميل":"أنت"):"مساعد باران";const meta=el("small","bcp-meta",label+" · "+time);if(mine&&m.read_at)meta.append(el("span","bcp-read","✓✓"));b.append(meta);box.append(b);});if(bottom)box.scrollTop=box.scrollHeight;}
 async function sendMessage(e){e.preventDefault();const input=$("bcpInput"),message=input.value.trim();if(!message)return;const btn=e.submitter||$("bcpAppSend");if(btn)btn.disabled=true;try{if(!adminMode&&!currentConversation)await ensureCustomerConversation();if(!currentConversation)throw new Error("اختر محادثة أولاً.");await api("POST",{}, {action:"send",conversation_id:currentConversation,message});input.value="";input.style.height="45px";$("bcpEmojiPanel").hidden=true;await (adminMode?loadThread():loadCustomerThread());}catch(x){$("bcpStatus").textContent=x.message;}finally{if(btn)btn.disabled=false;}}
-function closePage(){$("baranChatApp")?.classList.remove("open","mobile-thread");stopChatPolling();}
+function closePage(){$("baranChatApp")?.classList.remove("open","mobile-thread","customer-page");document.body.classList.remove("baran-chat-page-open");stopChatPolling();}
 async function launchAdmin(id){openPage(true);if(!id)return false;try{const detail=await api("GET",{conversation_id:String(id)});const conv=detail.conversation;if(!conv?.id){$("bcpStatus").textContent="المحادثة المرتبطة بالإشعار غير موجودة.";return false;}currentConversation=conv.id;currentCustomer=detail.customer||{full_name:"عميل باران"};$("bcpTitle").textContent=currentCustomer.full_name||currentCustomer.member_code||"عميل باران";$("bcpHint").textContent=[currentCustomer.member_code,currentCustomer.phone].filter(Boolean).join(" · ")||"محادثة مباشرة";$("bcpAvatar").textContent=(currentCustomer.full_name||"B").slice(0,1);$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالة...";setView("thread");drawMessages(detail.messages||[]);$("bcpStatus").textContent="تم فتح المحادثة المحددة";return true;}catch(e){$("bcpStatus").textContent="تعذر فتح المحادثة: "+e.message;return false;}}
-async function launchCustomerNotification(id){if(!id)return false;deferCustomerThreadLoad=true;openPage(false);deferCustomerThreadLoad=false;try{const detail=await api("GET",{conversation_id:String(id)});const conv=detail.conversation;if(!conv?.id){$("bcpStatus").textContent="المحادثة المرتبطة بالإشعار غير موجودة أو لا تملك صلاحية الوصول.";return false;}currentConversation=conv.id;currentCustomer={full_name:"إدارة باران"};$("bcpTitle").textContent="إدارة باران";$("bcpHint").textContent="محادثتك الخاصة مع فريق الإدارة";$("bcpAvatar").textContent="B";$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالة...";setView("thread");drawMessages(detail.messages||[]);$("bcpStatus").textContent="تم فتح المحادثة المرتبطة بالإشعار";return true;}catch(e){$("bcpStatus").textContent="تعذر فتح المحادثة: "+e.message;return false;}}
+async function launchCustomerNotification(id){if(!id)return false;deferCustomerThreadLoad=true;openPage(false);deferCustomerThreadLoad=false;try{const detail=await api("GET",{conversation_id:String(id)});const conv=detail.conversation;if(!conv?.id){$("bcpStatus").textContent="المحادثة المرتبطة بالإشعار غير موجودة أو لا تملك صلاحية الوصول.";return false;}currentConversation=conv.id;currentCustomer={full_name:"إدارة باران"};$("bcpTitle").textContent="محادثة الدعم الرسمية";$("bcpHint").textContent="القناة الرسمية للتواصل مع إدارة BARAN GAME";$("bcpAvatar").textContent="B";$("bcpInput").disabled=false;$("bcpInput").placeholder="اكتب رسالة...";setView("thread");drawMessages(detail.messages||[]);$("bcpStatus").textContent="تم فتح المحادثة المرتبطة بالإشعار";return true;}catch(e){$("bcpStatus").textContent="تعذر فتح المحادثة: "+e.message;return false;}}
 function mount(){styles();ensureApp();
  ["baranUserDirectoryList","opsCustomers"].forEach(listId=>{const list=$(listId);if(!list||list.dataset.chatPageBound)return;list.dataset.chatPageBound="1";const decorate=()=>list.querySelectorAll(".customer-directory-item[data-customer-id]").forEach(card=>{if(card.querySelector(".bcp-open"))return;const id=card.dataset.customerId;if(!id)return;const b=el("button","bcp-open","💬 مراسلة مباشرة");b.type="button";b.onclick=()=>launchAdminForCustomer(id);card.append(b);});new MutationObserver(decorate).observe(list,{childList:true,subtree:true});decorate();});
 }
