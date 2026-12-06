@@ -12,7 +12,9 @@ async function api(method="GET",params={},body){
 }
 function styles(){if($("baranChatPageStyles"))return;const s=el("style");s.id="baranChatPageStyles";s.textContent=`
 #baranChatApp{position:fixed;inset:0;z-index:100500;width:100vw;height:100vh;height:100dvh;min-height:0;overflow:hidden;background:#100c15;color:#f6effb;display:none;direction:rtl;font-family:inherit}
-body.baran-chat-page-open{overflow:hidden!important;overscroll-behavior:none!important}
+html:has(body.baran-chat-page-open),body.baran-chat-page-open{width:100%!important;height:100%!important;min-height:100%!important;margin:0!important;overflow:hidden!important;overscroll-behavior:none!important}
+body.baran-chat-page-open> :not(#baranChatApp){display:none!important}
+body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;z-index:2147483000!important;overflow:hidden!important;}
 #baranChatApp.customer-page .bcp-layout{display:flex;max-width:none;width:100%;height:100%;min-height:0;padding:clamp(8px,1.8vw,22px);gap:0}
 #baranChatApp.customer-page .bcp-sidebar{display:none!important}
 #baranChatApp.customer-page .bcp-main{display:flex!important;flex:1 1 auto;width:100%;max-width:none;min-width:0;height:100%;border-radius:0;border:0;background:#120e17}
@@ -163,7 +165,7 @@ function refreshOpenChat(){
  else if(adminMode)void loadAdminList();
  else void loadCustomerThread();
 }
-function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");document.body.classList.add("baran-chat-page-open");startChatPolling();app.classList.toggle("admin-view",adminMode);app.classList.toggle("customer-page",!adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
+function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");document.body.classList.toggle("baran-chat-page-open",!adminMode);startChatPolling();app.classList.toggle("admin-view",adminMode);app.classList.toggle("customer-page",!adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
  $("bcpSearch").placeholder=adminMode?"ابحث باسم العميل أو رقمه...":"محادثة إدارة باران";
  $("bcpSearch").style.display=adminMode?"block":"none";
  $("bcpTitle").textContent=adminMode?"اختر عميلاً":"محادثة الدعم الرسمية";$("bcpHint").textContent=adminMode?"ابدأ محادثة مباشرة مع أي عميل":"القناة الرسمية للتواصل مع إدارة BARAN GAME";$("bcpAvatar").textContent=adminMode?"👥":"B";
