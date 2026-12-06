@@ -39,6 +39,11 @@ test("floating customer support robot opens the assistant tab directly", () => {
   assert.match(center, /activeTab\(\)[\s\S]*?aria-selected/);
 });
 
+test("floating support robot closes on the second tap", () => {
+  assert.match(assistant, /if \(isSupportVisible && fab\?\.classList\.contains\("is-open"\)\) \{[\s\S]*?closeBaranSupportAssistant\(\);[\s\S]*?return;/);
+  assert.match(assistant, /function closeBaranSupportAssistant\(\)[\s\S]*?fab\.classList\.remove\("is-open"\)[\s\S]*?setAttribute\("aria-expanded", "false"\)/);
+});
+
 test("admin messages workspace exposes the direct-chat inbox", () => {
   assert.ok(center.includes('bcc-direct-chat-launch') && center.includes('window.openBaranDirectChatInbox'));
   assert.ok(chat.includes('window.openBaranDirectChatInbox=()=>openPage(true)'));
