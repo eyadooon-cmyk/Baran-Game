@@ -6,6 +6,14 @@ import { Script } from "node:vm";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-performance-mobile.css", import.meta.url), "utf8");
 
+
+test("retired animated ticker styles stay removed because no ticker markup or behavior remains", async () => {
+  const premium = await readFile(new URL("../baran-premium.css", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /baran-ticker|baranTickerMove/i);
+  assert.doesNotMatch(premium, /baran-ticker|baranTickerMove/i);
+  assert.doesNotMatch(html, /class=["'][^"']*baran-ticker/i);
+});
+
 test("storefront first-render hints are present without changing commerce flows", () => {
   assert.match(html, /rel="preload" as="script"[^>]+supabase-js/);
   assert.match(html, /rel="preload" as="style" href="https:\/\/fonts\.googleapis\.com\/css2/);
