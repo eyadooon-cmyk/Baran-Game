@@ -97,6 +97,16 @@ Deno.serve(async (req: Request) => {
 
     let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400); }
+    if (body.action === "ensure") {
+      if (isAdmin) return json({ error: "هذا الإجراء مخصص لحساب العميل." }, 403);
+      const { data: conv, error } = await db.from("baran_direct_conversations")
+        .upsert({ customer_id: user.id }, { onConflict: "customer_id" })
+        .select("id,customer_id,started_by,created_at,updated_at,last_message,last_message_at")
+        .single();
+      if (error || !conv) return json({ error: "تعذر تجهيز محادثتك. حاول مجدداً." }, 500);
+      return json({ success: true, conversation: conv });
+    }
+
     if (body.action === "start") {
       if (!isAdmin) return json({ error: "بدء المحادثة متاح للإدارة فقط." }, 403);
       const customerId = typeof body.customer_id === "string" ? body.customer_id : "";
