@@ -11,6 +11,9 @@
     "./admin-store-support-ui.css?v=20261202-admin-support-ui-v3"
   ];
   const modules=[
+    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+    "./finance-treasury.js?v=20261127-new-syp-v2",
+    "./finance-pricing.js?v=20261203-usd-product-margin-v1",
     "./admin-operations.js?v=20261203-name-only-gallery-v1",
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
@@ -21,6 +24,7 @@
     "./baro.js?v=20261123-selected-game-view-0eb45a5",
     "./baro-management.js?v=20261119-external-sales-2",
     "./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1",
+    "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1",
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];
   const loaded=window.__baranAdminModulesLoaded||(window.__baranAdminModulesLoaded=new Set());
