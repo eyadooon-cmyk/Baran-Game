@@ -130,3 +130,8 @@
   #shamCashPayment .shamcash-receive-qr{padding:10px!important}
   #shamCashPayment .shamcash-receive-qr img{width:100%!important}
 }
+
+/* Keep finance hidden whenever its admin subpanel is inactive.
+   The base panel's display rule must never override .hidden or the hidden attribute. */
+[data-admin-panel="finance"].hidden,
+[data-admin-panel="finance"][hidden]{display:none!important}
