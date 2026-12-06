@@ -94,6 +94,14 @@ test("admin-only stylesheets are fetched only after admin authorization", async 
   assert.ok(html.includes("baran-ai-assistants-readable.css"));
 });
 
+test("product detail overlay implementation is not overwritten by a legacy duplicate", () => {
+  const definitions = [...html.matchAll(/function baranAddProductDetails\s*\(/g)];
+  assert.equal(definitions.length, 1, "Only one product details implementation should be active.");
+  assert.match(html, /overlay\.id="baranProductDetailsPage"/);
+  assert.match(html, /className="bpd-cta"/);
+  assert.doesNotMatch(html, /panel\.className="baran-product-detail-panel"/);
+});
+
 test("retired static apps preview is removed while the live HomsCard host remains", async () => {
   const storefront = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
   assert.doesNotMatch(html, /baran-homscard-apps-catalog-(?:data-)?20261127/);
