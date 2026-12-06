@@ -14,6 +14,8 @@ test("storefront first-render hints are present without changing commerce flows"
   assert.match(html, /baran-performance-mobile\.css/);
   const images = [...html.matchAll(/<img\b[^>]*>/g)].map(([tag]) => tag);
   assert.ok(images.length > 0);
+  assert.match(html, /<img class="wallet-watermark"[^>]+loading="lazy"/);
+  assert.match(html, /<img src="https:\/\/i0\.wp\.com\/www\.zarkachat\.com\/[^"]+" alt="شعار شام كاش" loading="lazy"/);
   for (const tag of images) {
     assert.match(tag, /decoding="async"/);
     if (/loading="lazy"/.test(tag)) assert.match(tag, /fetchpriority="low"/);
