@@ -5,6 +5,9 @@ on:
     branches: [main, perf/nonblocking-google-fonts-20261206, cleanup/**]
     paths:
       - "index.html"
+      - "tests/guest-support-safety.test.mjs"
+      - "baran-player-check-loader.js"
+      - "baran-admin-module-loader.js"
       - "baran-performance-mobile.css"
       - "tests/storefront-performance-guard.test.mjs"
       - "tests/admin-deferred-scripts.test.mjs"
@@ -32,5 +35,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check gated loader syntax
+        run: node --check baran-admin-module-loader.js && node --check baran-player-check-loader.js
       - name: Run storefront performance regression test
-        run: node --test tests/storefront-performance-guard.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/storefront-category-placement-ui.test.mjs
+        run: node --test tests/storefront-performance-guard.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/storefront-category-placement-ui.test.mjs tests/guest-support-safety.test.mjs
