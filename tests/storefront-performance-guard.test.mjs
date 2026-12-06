@@ -20,3 +20,19 @@ test("storefront first-render hints are present without changing commerce flows"
   assert.match(css, /header:before\s*\{\s*animation:\s*none/);
   assert.match(css, /header \.logo\s*\{\s*animation:\s*none/);
 });
+
+
+test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
+  const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const mainScript = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
+    .find(([, attrs, body]) => !attrs.trim() && body.length > 150000)?.[2] || "";
+  assert.match(html, /<script defer src="\\.\\/baran-admin-lazy-tools\\.js\\?v=20261206-admin-lazy-v1"><\\/script>/);
+  assert.match(mainScript, /restoreSession\\(\\);/);
+  assert.match(mainScript, /const BARAN_OWNER_ID=/);
+  assert.doesNotMatch(mainScript, /function showAdminPanel\\(/);
+  assert.doesNotMatch(mainScript, /function loadBaranStaffList\\(/);
+  assert.match(adminTools, /function showAdminPanel\\(/);
+  assert.match(adminTools, /function loadBaranStaffList\\(/);
+  assert.match(adminTools, /const BARAN_SECTION_ASSISTANTS=/);
+  assert.doesNotMatch(adminTools, /SUPABASE_URL.*functions\\/v1\\/(?:baran-order|baran-checkout)/);
+});
