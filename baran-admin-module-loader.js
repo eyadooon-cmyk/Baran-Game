@@ -3,6 +3,12 @@
 
   // These modules are admin-only. The server-verified admin_check in index.html
   // is the only code path that enables this loader.
+  const styles=[
+    "./customer-management-redesign.css?v=20261119-v2",
+    "./admin-command-center.css?v=20261119-command-v1",
+    "./finance-center-redesign.css?v=20261203-shamcash-qr-v1"
+  ];
+
   const modules=[
     "./admin-operations.js?v=20261203-name-only-gallery-v1",
     "./homscard-analysis.js?v=20261127-api-package-v2",
@@ -17,6 +23,24 @@
 
   const loaded=window.__baranAdminModulesLoaded||(window.__baranAdminModulesLoaded=new Set());
   let loadingPromise=null;
+
+  const loadedStyles=window.__baranAdminStylesLoaded||(window.__baranAdminStylesLoaded=new Set());
+
+  function appendStyle(href){
+    if(loadedStyles.has(href))return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const link=document.createElement("link");
+      link.rel="stylesheet";
+      link.href=href;
+      link.dataset.baranAdminStyle="true";
+      link.onload=()=>{loadedStyles.add(href);resolve();};
+      link.onerror=()=>{
+        link.remove();
+        reject(new Error("تعذر تحميل تنسيق الإدارة: "+href.split("?")[0]));
+      };
+      document.head.appendChild(link);
+    });
+  }
 
   function appendScript(src){
     if(loaded.has(src))return Promise.resolve();
@@ -39,6 +63,10 @@
     if(loadingPromise)return loadingPromise;
     loadingPromise=(async()=>{
       try{
+        for(const href of styles){
+          if(window.baranAdminModuleAuthorization!==true)return false;
+          await appendStyle(href);
+        }
         for(const src of modules){
           if(window.baranAdminModuleAuthorization!==true)return false;
           await appendScript(src);
