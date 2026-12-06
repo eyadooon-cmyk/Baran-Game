@@ -27,17 +27,26 @@ test("storefront first-render hints are present without changing commerce flows"
 });
 
 
-test("admin-only helpers are deferred without moving session or commerce bootstrap", async () => {
+test("admin-only helpers load only after the server confirms admin access", async () => {
   const adminTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
   const bootstrapStart = html.indexOf("const SUPABASE_URL=");
   const mainStart = html.lastIndexOf("<script>", bootstrapStart);
   const mainEnd = html.indexOf("</script>", mainStart);
   const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
-  assert.ok(html.includes('<script defer src="./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"></script>'));
+  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v1"></script>'));
+  assert.ok(!html.includes("admin-operations.js"));
+  assert.ok(!html.includes("baran-admin-lazy-tools.js"));
   assert.ok(mainScript.includes("restoreSession();"));
   assert.ok(mainScript.includes("const BARAN_OWNER_ID="));
+  assert.ok(mainScript.includes('await callAdminApi("POST",{action:"admin_check"})'));
+  assert.ok(mainScript.includes("window.baranAdminModuleAuthorization=true"));
+  assert.ok(mainScript.indexOf('await callAdminApi("POST",{action:"admin_check"})') < mainScript.indexOf("window.baranAdminModuleAuthorization=true"));
   assert.ok(!mainScript.includes("function showAdminPanel("));
   assert.ok(!mainScript.includes("function loadBaranStaffList("));
+  assert.ok(loader.includes("if(window.baranAdminModuleAuthorization!==true)return Promise.resolve(false)"));
+  assert.ok(loader.includes('"./admin-operations.js?v=20261203-name-only-gallery-v1"'));
+  assert.ok(loader.includes('"./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1"'));
   assert.ok(adminTools.includes("function showAdminPanel("));
   assert.ok(adminTools.includes("function loadBaranStaffList("));
   assert.ok(adminTools.includes("const BARAN_SECTION_ASSISTANTS="));
@@ -46,33 +55,25 @@ test("admin-only helpers are deferred without moving session or commerce bootstr
 });
 
 
-test("admin-only stylesheets load without blocking the storefront while shared customer styles remain unchanged", () => {
-  const lines = html.split(/\r?\n/);
-  const asyncAdminStyles = [
+test("admin-only stylesheets are fetched only after admin authorization", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  const adminStyles = [
+    "customer-management-redesign.css",
     "admin-command-center.css",
+    "finance-center-redesign.css",
     "baran-club-admin-premium.css",
     "admin-dashboard-redesign.css",
-    "admin-homscard-only.css"
-  ];
-  for (const file of asyncAdminStyles) {
-    const tag = lines.find(line => line.includes(file));
-    assert.ok(tag, `Expected admin stylesheet link for ${file}`);
-    assert.match(tag, /rel="stylesheet"/);
-    assert.match(tag, /media="print"/);
-    assert.match(tag, /onload="this\.media='all'"/);
-  }
-  const sharedCustomerStyles = [
-    "customer-management-redesign.css",
-    "finance-center-redesign.css",
+    "admin-homscard-only.css",
     "customer-admin-redesign.css",
     "admin-store-support-ui.css"
   ];
-  for (const file of sharedCustomerStyles) {
-    const tag = lines.find(line => line.includes(file));
-    assert.ok(tag, `Expected shared stylesheet link for ${file}`);
-    assert.match(tag, /rel="stylesheet"/);
-    assert.doesNotMatch(tag, /media="print"|onload=/);
+  for (const file of adminStyles) {
+    assert.ok(loader.includes(file), `Expected gated admin stylesheet ${file}`);
+    assert.ok(!html.includes(file), `Admin stylesheet ${file} must not load for visitors`);
   }
+  assert.ok(loader.indexOf("await appendStyle(href)") < loader.indexOf("await appendScript(src)"));
+  assert.ok(loader.includes("baranAdminModuleAuthorization!==true"));
+  assert.ok(html.includes("baran-ai-assistants-readable.css"));
 });
 
 test("dynamic game categories do not request database or live supplier catalogs on the home screen", async () => {
