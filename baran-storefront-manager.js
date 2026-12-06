@@ -80,7 +80,7 @@
  function mount(){
   const admin=$("admin"),hub=$("adminHub");if(!admin||!hub||$("baranStorefrontManagerPanel"))return;
   const group=node("section","admin-hub-group");group.dataset.adminGroup="";
-  const head=node("div","admin-hub-group-title");head.append(node("span","","07"));
+  const head=node("div","admin-hub-group-title");head.append(node("span","","08"));
   const copy=node("div","");copy.append(node("strong","","تنظيم أقسام المتجر"),node("small","","تحديد مكان ظهور كل منتج وإنشاء أقسام رئيسية وفرعية"));
   head.append(copy,node("em","","STOREFRONT"));const grid=node("div","admin-hub-grid");
   const card=node("button","admin-hub-card");card.type="button";card.dataset.adminSearch="أقسام المتجر تصنيف عرض المنتجات HomsCard";

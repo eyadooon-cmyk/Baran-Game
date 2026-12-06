@@ -191,3 +191,21 @@ test("notification push monitor scopes DOM observation to the admin tree and bat
   assert.match(source, /observedRoot = adminRoot \|\| document\.documentElement;[\s\S]*?observer\.observe\(observedRoot, \{ childList: true, subtree: true \}\)/);
   assert.match(source, /if \(!document\.getElementById\("baranPushMonitor"\)\) mountPushMonitor\(\)/);
 });
+
+test("finance admin panel remains hidden until explicitly opened", async () => {
+  const financeCss = await readFile(new URL("../finance-center-redesign.css", import.meta.url), "utf8");
+  const financePanelTag = [...html.matchAll(/<[^>]*data-admin-panel=["']finance["'][^>]*>/g)]
+    .map(([tag]) => tag)
+    .find(tag => /<div\b/.test(tag));
+  assert.ok(financePanelTag, "Finance admin panel markup must exist.");
+  assert.match(financePanelTag, /class=["'][^"']*admin-subpanel[^"']*hidden/);
+  assert.match(financePanelTag, /\bhidden\b/);
+  assert.match(financeCss, /\[data-admin-panel="finance"\]\.hidden,[\s\S]*?\[data-admin-panel="finance"\]\[hidden\]\{display:none!important\}/);
+});
+
+test("dynamically added admin workgroups continue numbering without duplicates", async () => {
+  const purchase = await readFile(new URL("../baran-purchase-controls.js", import.meta.url), "utf8");
+  const storefront = await readFile(new URL("../baran-storefront-manager.js", import.meta.url), "utf8");
+  assert.match(purchase, /node\("span","","07"\)/);
+  assert.match(storefront, /node\("span","","08"\)/);
+});
