@@ -66,6 +66,32 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    // Suppress Rahaf's own phone push when she is actively viewing her direct chat with the admin.
+    // This affects only the phone push; the in-app notification row remains available in her inbox.
+    if (notification.audience === "customer" && notification.entity_type === "direct_chat" && notification.entity_id &&
+        notification.recipient_id === "a0abfadb-c66e-4943-95de-ae1b5fc29213") {
+      const { data: rahafConversation, error: customerConversationError } = await admin
+        .from("baran_direct_conversations").select("id")
+        .eq("id", notification.entity_id).eq("customer_id", notification.recipient_id).maybeSingle();
+      if (customerConversationError) {
+        console.error("private customer chat target lookup failed", customerConversationError.message);
+        return json({ error: "Could not verify private customer chat target" }, 500);
+      }
+      if (rahafConversation) {
+        const activeSince = new Date(Date.now() - 45000).toISOString();
+        const { data: activeCustomerChat, error: customerPresenceError } = await admin
+          .from("baran_customer_chat_presence").select("customer_user_id")
+          .eq("customer_user_id", notification.recipient_id)
+          .eq("conversation_id", notification.entity_id)
+          .gt("last_seen_at", activeSince).maybeSingle();
+        if (customerPresenceError) {
+          console.error("private customer chat presence lookup failed", customerPresenceError.message);
+          return json({ error: "Could not verify private customer chat presence" }, 500);
+        }
+        if (activeCustomerChat) return json({ success: true, sent: 0, reason: "private_chat_open" });
+      }
+    }
+
     const { data: preferences } = await admin.from("baran_notification_preferences")
       .select("support_enabled,wallet_enabled,orders_enabled,offers_enabled,security_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,timezone")
       .eq("user_id", notification.recipient_id).maybeSingle();
