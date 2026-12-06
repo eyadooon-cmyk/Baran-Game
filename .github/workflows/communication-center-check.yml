@@ -15,6 +15,7 @@ on:
       - 'tests/admin-store-support-ui.test.mjs'
       - 'baran-guest-support*.js'
       - 'tests/notification-routing.test.mjs'
+      - 'tests/notification-session-guard.test.mjs'
       - 'tests/guest-support-safety.test.mjs'
       - 'communication-center.js'
       - 'direct-chat.js'
@@ -56,6 +57,8 @@ jobs:
           node --check baran-guest-support-admin.js
       - name: Run notification routing and workspace regression tests
         run: node --test tests/notification-routing.test.mjs
+      - name: Run notification session guard regression tests
+        run: node --test tests/notification-session-guard.test.mjs
       - name: Run final storefront navigation and notification layout tests
         run: node --test tests/storefront-final-navigation.test.mjs
       - name: Run guest support safety tests

@@ -35,6 +35,7 @@ async function loadMyNotifications(){
     box.textContent="سجّل الدخول لعرض إشعاراتك.";
     return;
   }
+  const expectedUserId=currentUser.id;
   baranNotificationsLoading=true;
   box.textContent="جاري تحميل إشعاراتك...";
   let notificationTimeoutId=null;
@@ -44,6 +45,12 @@ async function loadMyNotifications(){
   retry.className="notification-read-action";
   retry.textContent="إعادة المحاولة";
   try{
+    // A stale UI user object must never authorize an anonymous PostgREST read.
+    const {data:authState,error:authStateError}=await sb.auth.getSession();
+    if(authStateError || !authState?.session?.access_token || authState.session.user?.id!==expectedUserId || currentUser?.id!==expectedUserId){
+      box.textContent="انتهت جلسة الدخول. سجّل الدخول مجدداً لعرض الإشعارات.";
+      return;
+    }
     // Prevent a stalled network request from leaving the customer-facing loader forever.
     const query=sb.from("baran_notifications")
       .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
