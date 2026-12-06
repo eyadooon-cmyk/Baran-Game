@@ -1,0 +1,79 @@
+(function(){
+  "use strict";
+  const styles=[
+    "./customer-management-redesign.css?v=20261119-v2",
+    "./admin-command-center.css?v=20261119-command-v1",
+    "./finance-center-redesign.css?v=20261203-shamcash-qr-v1",
+    "./baran-club-admin-premium.css?v=20261121-v1",
+    "./admin-dashboard-redesign.css?v=20261119-admin-v1",
+    "./admin-homscard-only.css?v=20261202-homscard-only-v1",
+    "./customer-admin-redesign.css?v=20261119-crm-v1",
+    "./admin-store-support-ui.css?v=20261202-admin-support-ui-v3"
+  ];
+  const modules=[
+    "./admin-operations.js?v=20261203-name-only-gallery-v1",
+    "./homscard-analysis.js?v=20261127-api-package-v2",
+    "./homscard-intelligence.js?v=20261202-smart-controls-v3",
+    "./admin-assistant.js?v=20261130-admin-routing-v1",
+    "./admin-command-center.js?v=20261119-command-v1",
+    "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
+    "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
+    "./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1",
+    "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
+  ];
+  const loaded=window.__baranAdminModulesLoaded||(window.__baranAdminModulesLoaded=new Set());
+  const loadedStyles=window.__baranAdminStylesLoaded||(window.__baranAdminStylesLoaded=new Set());
+  let loadingPromise=null;
+  function domReady(){
+    if(document.readyState!=="loading")return Promise.resolve();
+    return new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
+  }
+  function appendStyle(href){
+    if(loadedStyles.has(href))return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const link=document.createElement("link");link.rel="stylesheet";link.href=href;link.dataset.baranAdminStyle="true";
+      link.onload=()=>{loadedStyles.add(href);resolve();};
+      link.onerror=()=>{link.remove();reject(new Error("تعذر تحميل تنسيق الإدارة: "+href.split("?")[0]));};
+      document.head.appendChild(link);
+    });
+  }
+  function appendScript(src){
+    if(loaded.has(src))return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement("script");script.src=src;script.async=false;script.dataset.baranAdminModule="true";
+      script.onload=()=>{loaded.add(src);resolve();};
+      script.onerror=()=>{script.remove();reject(new Error("تعذر تحميل وحدة الإدارة: "+src.split("?")[0]));};
+      document.head.appendChild(script);
+    });
+  }
+  function loadBaranAdminModules(){
+    if(window.baranAdminModuleAuthorization!==true)return Promise.resolve(false);
+    if(loadingPromise)return loadingPromise;
+    loadingPromise=(async()=>{
+      try{
+        await domReady();
+        for(const href of styles){
+          if(window.baranAdminModuleAuthorization!==true)return false;
+          await appendStyle(href);
+        }
+        for(const src of modules){
+          if(window.baranAdminModuleAuthorization!==true)return false;
+          await appendScript(src);
+        }
+        window.baranAdminModulesReady=true;
+        window.dispatchEvent(new Event("baran-admin-modules-ready"));
+        return true;
+      }catch(error){
+        loadingPromise=null;
+        window.baranAdminModulesError=error.message;
+        console.error("BARAN admin modules failed to load:",error);
+        return false;
+      }
+    })();
+    return loadingPromise;
+  }
+  window.loadBaranAdminModules=loadBaranAdminModules;
+  window.dispatchEvent(new Event("baran-admin-loader-ready"));
+  window.addEventListener("baran-admin-authorized",loadBaranAdminModules);
+  if(window.baranAdminModuleAuthorization===true)loadBaranAdminModules();
+})();
