@@ -22,6 +22,10 @@
   const {data,error}=await sb.functions.invoke("baran-order-gateway",{body:{action:"baran_storefront_categories"}});
   if(error||!data?.success)throw Error(data?.error||error?.message||"تعذر تحميل أقسام المتجر");
   categories=Array.isArray(data.categories)?data.categories:[];
+  // Render the database-backed storefront immediately. The live supplier catalog
+  // is enrichment only and must never hold the first customer-facing render.
+  liveGameCategories=[];
+  render();
   try{
    const live=await sb.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog",catalog_section:"games"}});
    if(!live.error&&live.data?.success){
@@ -43,9 +47,9 @@
      counts.set(key,current);
     });
     liveGameCategories=[...counts.values()];
+    render();
    }
   }catch{liveGameCategories=[];}
-  render();
  }
  function openCategory(category){
   const main=document.querySelector("main");if(!main)return;
