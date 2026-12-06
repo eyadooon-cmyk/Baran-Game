@@ -46,7 +46,9 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     "baran-visitor-analytics-admin.js",
     "baran-guest-support-admin.js",
     "baran-admin-lazy-tools.js",
-    "baran-storefront-manager.js"
+    "baran-storefront-manager.js",
+    "baro.js",
+    "baro-management.js"
   ];
   for (const asset of adminAssets) {
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
@@ -58,6 +60,7 @@ test("admin-only helpers load only after the server confirms admin access", asyn
   assert.ok(loader.includes("await domReady()"));
   assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(adminTools.includes("function showAdminPanel("));
+  assert.ok(!html.includes("baro-ai.js"), "Hidden customer BARO assistant must not load for visitors.");
   assert.ok(adminTools.includes("function loadBaranStaffList("));
   assert.ok(!adminTools.includes("baran-checkout"));
   assert.ok(!adminTools.includes("baran-order"));
