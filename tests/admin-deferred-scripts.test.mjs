@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
@@ -25,6 +26,22 @@ test("large admin-only panels are gated behind server authorization", () => {
     assert.ok(!index.includes(path));
   }
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
+  assert.doesNotThrow(() => new Script(loader));
+  assert.ok(index.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v2"></script>'));
+  const adminStyles = [
+    "customer-management-redesign.css",
+    "admin-command-center.css",
+    "finance-center-redesign.css",
+    "baran-club-admin-premium.css",
+    "admin-dashboard-redesign.css",
+    "admin-homscard-only.css",
+    "customer-admin-redesign.css",
+    "admin-store-support-ui.css"
+  ];
+  for (const style of adminStyles) {
+    assert.ok(loader.includes(style), "Missing gated admin style: "+style);
+    assert.ok(!index.includes(style), "Admin style loaded for visitors: "+style);
+  }
 });
 
 test("deferred panels retain their prerequisites and DOM-ready initialization", () => {
