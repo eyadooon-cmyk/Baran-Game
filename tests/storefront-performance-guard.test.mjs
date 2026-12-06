@@ -95,9 +95,9 @@ test("admin-only stylesheets are fetched only after admin authorization", async 
 });
 
 test("product detail overlay implementation is not overwritten by a legacy duplicate", () => {
-  const definitions = [...html.matchAll(/function baranAddProductDetails\\s*\\(/g)];
+  const definitions = [...html.matchAll(/function baranAddProductDetails\s*\(/g)];
   assert.equal(definitions.length, 1, "Only one product details implementation should be active.");
-  assert.match(html, /id="baranProductDetailsPage"/);
+  assert.match(html, /overlay\.id="baranProductDetailsPage"/);
   assert.match(html, /className="bpd-cta"/);
   assert.doesNotMatch(html, /baran-product-detail-panel/);
 });
