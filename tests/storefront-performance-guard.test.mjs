@@ -52,12 +52,18 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
     assert.ok(loader.includes(asset), "Missing gated admin module: "+asset);
   }
+  for (const asset of ["baro.js?v=20261123-selected-game-view", "baro-management.js?v=20261119-external-sales-2"]) {
+    assert.ok(loader.includes(asset), "Missing gated BARO admin module: "+asset);
+    assert.ok(!html.includes(asset), "BARO admin script leaked into visitor HTML: "+asset);
+  }
+  assert.ok(!html.includes("baro-ai.js?v=20261121-navi-v3"), "Hidden customer BARO assistant must not load for visitors.");
   assert.ok(mainScript.includes("restoreSession();"));
   assert.ok(mainScript.includes("await callAdminApi"));
   assert.ok(mainScript.indexOf("await callAdminApi") < mainScript.indexOf("window.baranAdminModuleAuthorization=true"));
   assert.ok(loader.includes("await domReady()"));
   assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(adminTools.includes("function showAdminPanel("));
+
   assert.ok(adminTools.includes("function loadBaranStaffList("));
   assert.ok(!adminTools.includes("baran-checkout"));
   assert.ok(!adminTools.includes("baran-order"));
@@ -82,6 +88,13 @@ test("admin-only stylesheets are fetched only after admin authorization", async 
   assert.ok(loader.indexOf("await appendStyle(href)") < loader.indexOf("await appendScript(src)"));
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
   assert.ok(html.includes("baran-ai-assistants-readable.css"));
+});
+
+test("retired static apps preview is removed while the live HomsCard host remains", async () => {
+  const storefront = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /baran-homscard-apps-catalog-(?:data-)?20261127/);
+  assert.match(html, /id="appsProductCatalog"/);
+  assert.match(storefront, /if\(!host&&id==="appsStore"\)host=\$\("appsProductCatalog"\)/);
 });
 
 test("dynamic game categories do not request database or live supplier catalogs on the home screen", async () => {

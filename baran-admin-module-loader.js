@@ -18,6 +18,8 @@
     "./admin-command-center.js?v=20261119-command-v1",
     "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
     "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
+    "./baro.js?v=20261123-selected-game-view-0eb45a5",
+    "./baro-management.js?v=20261119-external-sales-2",
     "./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1",
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];

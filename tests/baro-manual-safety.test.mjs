@@ -103,7 +103,7 @@ test("Customer BARO catalogue exposes approved Free Fire SYP sale prices only, n
 
 
 test("BARO remains embedded for administration while its manual customer sections stay hidden", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   assert.match(app, /<section id="baroManual" class="hidden">/);
   assert.match(app, /<section id="manualGames" class="hidden">/);
   assert.match(app, /#manualGames,#baroManual\{display:none!important\}/);
@@ -124,10 +124,11 @@ test("Signed-out visitors can read only the public BARO catalogue, never custome
 });
 
 test("BARO and automatic fulfilment remain separate client modules and controls", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   const automatic = read("../automatic-fulfillment.js");
   assert.match(app, /src="\.\/automatic-fulfillment\.js/);
-  assert.match(app, /src="\.\/baro\.js/);
+  assert.match(app, /baro\.js\?v=20261123-selected-game-view/);
+  assert.doesNotMatch(read("../index.html"), /baro\.js\?v=/);
   assert.match(automatic, /baranAutomaticEnabled/);
   assert.match(automatic, /baran-automatic-fulfillment-control/);
   assert.doesNotMatch(automatic, /baroEndpoint|baro_manual/);
@@ -198,7 +199,7 @@ test("BARO customer catalogue keeps grouped sections and is not overwritten by t
   assert.match(customerCatalogue, /" SYP"/);
   assert.match(customerCatalogue, /استقبال الطلبات مغلق حالياً/);
   assert.match(customerCatalogue, /createElement\("button"\);card\.type="button";card\.className="baro-catalog-product-card/);
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   assert.match(app, /<div class="game-checkout"><h3>بيانات طلب الشحن اليدوي<\/h3>/);
   assert.match(app, /id="baroSubmitOrder" class="full" type="button" hidden/);
   assert.match(baroFinance, /displayed_price_usd_snapshot/);
@@ -250,7 +251,7 @@ test("BARO price history, audit, customer notifications and scheduled private ba
 });
 
 test("BARO management dashboard loads as a separate admin workspace and automatic control is moved out", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   assert.match(app, /baro-management\.js/);
   assert.match(app, /data-admin-panel="suppliers">[\s\S]*?baranAutomaticToggle/);
   const baroPanel = app.split('data-admin-panel="baro"')[1]?.split('data-admin-panel="suppliers"')[0] ?? "";
@@ -273,7 +274,7 @@ test("BARO snapshots the exchange rate used when SYP payment is actually verifie
 
 
 test("BARO customer ID form stays visible while order submission remains gated", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   assert.match(app, /<div class="game-checkout"><h3>بيانات طلب الشحن اليدوي<\/h3>/);
   assert.match(app, /id="baroSubmitOrder" class="full" type="button" hidden/);
   assert.match(ui, /if\(checkout\)checkout\.classList\.remove\("hidden"\);/);
@@ -313,7 +314,7 @@ test("BARO staff without catalog or order permissions cannot see those admin pan
 
 
 test("BARO manual requests require explicit player ID confirmation in UI, Edge Function, and database", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   const confirmationMigration = read("../supabase/migrations/20261117210000_baro_player_id_confirmation_and_status_notifications.sql");
   assert.match(app, /id="baroPlayerIdConfirmed" type="checkbox"/);
   assert.match(ui, /playerIdConfirmed=baroEl\("baroPlayerIdConfirmed"\)\?\.checked===true/);
@@ -466,7 +467,7 @@ test("BARO manual orders show a copyable player ID and a single completion actio
 
 
 test("BARO catalogue and manual orders are separate admin workspaces", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js");
+  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   const catalogue = app.split('data-admin-panel="baro"')[1]?.split('data-admin-panel="baro-orders"')[0] ?? "";
   const orders = app.split('data-admin-panel="baro-orders"')[1]?.split('data-admin-panel="baro-finance"')[0] ?? "";
   assert.match(catalogue, /id="baroAdminProducts"/);
