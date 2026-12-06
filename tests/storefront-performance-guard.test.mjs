@@ -183,3 +183,11 @@ test("communication center mount recovery batches document mutations per animati
   assert.ok(source.includes('if(!byId("baranCustomerCommunicationCenter"))mountCustomer();'));
   assert.ok(source.includes("communicationMountObserver.observe(document.documentElement,{childList:true,subtree:true})"));
 });
+
+test("notification push monitor scopes DOM observation to the admin tree and batches mutation callbacks", async () => {
+  const source = await readFile(new URL("../notification-enhancements.js", import.meta.url), "utf8");
+  assert.match(source, /let mountFrame = 0;[\s\S]*?if \(mountFrame\) return;[\s\S]*?mountFrame = requestAnimationFrame\(/);
+  assert.match(source, /const adminRoot = document\.getElementById\("admin"\);[\s\S]*?observer\.observe\(adminRoot, \{ childList: true, subtree: true \}\)/);
+  assert.match(source, /observedRoot = adminRoot \|\| document\.documentElement;[\s\S]*?observer\.observe\(observedRoot, \{ childList: true, subtree: true \}\)/);
+  assert.match(source, /if \(!document\.getElementById\("baranPushMonitor"\)\) mountPushMonitor\(\)/);
+});

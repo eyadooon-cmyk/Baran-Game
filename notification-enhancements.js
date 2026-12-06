@@ -263,17 +263,29 @@
     }
   }
 
-  // Admin UI is rendered after login; mount the monitor when its anchor appears.
+  // Admin UI is rendered after login. Watch only the admin subtree once it exists.
   function watchAdminNotifications() {
     mountPushMonitor();
     if (!document.documentElement || window.baranPushMonitorObserver) return;
-    window.baranPushMonitorObserver = new MutationObserver(() => {
-      if (!document.getElementById("baranPushMonitor")) mountPushMonitor();
+    let observedRoot = null;
+    let mountFrame = 0;
+    const observer = new MutationObserver(() => {
+      if (mountFrame) return;
+      mountFrame = requestAnimationFrame(() => {
+        mountFrame = 0;
+        const adminRoot = document.getElementById("admin");
+        if (adminRoot && observedRoot !== adminRoot) {
+          observer.disconnect();
+          observedRoot = adminRoot;
+          observer.observe(adminRoot, { childList: true, subtree: true });
+        }
+        if (!document.getElementById("baranPushMonitor")) mountPushMonitor();
+      });
     });
-    window.baranPushMonitorObserver.observe(document.documentElement, {
-      childList: true,
-      subtree: true
-    });
+    window.baranPushMonitorObserver = observer;
+    const adminRoot = document.getElementById("admin");
+    observedRoot = adminRoot || document.documentElement;
+    observer.observe(observedRoot, { childList: true, subtree: true });
   }
 
   window.startBaranNotificationPolling = startRealtime;
