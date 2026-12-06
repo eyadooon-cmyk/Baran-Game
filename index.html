@@ -8399,28 +8399,6 @@ document.addEventListener("input",event=>{
 </script>
 <script id="baran-service-catalog">
 
-function baranAddProductDetails(parent,product,categoryLabel){
- const favorite=document.createElement("button");
- favorite.type="button";favorite.className="baran-favorite-toggle";
- const saved=readBaranFavorites().some(item=>item.product_code===String(product?.product_code||""));
- favorite.classList.toggle("is-favorite",saved);favorite.textContent=saved?"♥":"♡";
- favorite.setAttribute("aria-pressed",String(saved));
- favorite.setAttribute("aria-label",saved?"إزالة من المفضلة":"إضافة إلى المفضلة");
- favorite.title=saved?"إزالة من المفضلة":"إضافة إلى المفضلة";
- favorite.addEventListener("click",()=>toggleBaranFavorite(product,categoryLabel,favorite));
- const toggle=document.createElement("button");toggle.type="button";toggle.className="baran-product-detail-toggle";toggle.textContent="＋ تفاصيل المنتج";toggle.setAttribute("aria-expanded","false");
- const panel=document.createElement("div");panel.className="baran-product-detail-panel";panel.hidden=true;
- const title=document.createElement("strong");title.textContent="تفاصيل "+(product.name||"المنتج");
- const description=document.createElement("div");description.textContent=product.description||"لا توجد تفاصيل إضافية منشورة لهذا المنتج حالياً.";
- const category=document.createElement("div");category.textContent="القسم: "+categoryLabel;
- const code=document.createElement("div");code.textContent="رمز المنتج: "+(product.product_code||"غير متوفر");
- const isWalletCategory=/محافظ|wallet/i.test(String(categoryLabel||""));
- const price=document.createElement("div");price.textContent="السعر: "+(typeof baranServicePrice==="function"?baranServicePrice(product):baranMoneyText(product));
- const availability=document.createElement("div");availability.textContent="حالة الشراء: "+((Number(product.price_usd)>0||Number(product.price_syp)>0)?"السعر مسجل — تنفيذ الطلب غير مفعّل قبل اعتماد المورد":"بانتظار اعتماد السعر والمورد");
- panel.append(title,description,category,code);if(!isWalletCategory)panel.append(price);panel.append(availability);
- toggle.addEventListener("click",()=>{const opening=panel.hidden;panel.hidden=!opening;toggle.setAttribute("aria-expanded",String(opening));toggle.textContent=opening?"－ إخفاء التفاصيل":"＋ تفاصيل المنتج";});
- parent.append(favorite,toggle,panel);
-}
 
 function baranServicePrice(product){
  const syp=product.price_syp==null||product.price_syp===""?null:Number(product.price_syp);
