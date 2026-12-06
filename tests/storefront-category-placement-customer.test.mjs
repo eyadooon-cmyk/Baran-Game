@@ -104,3 +104,13 @@ test("storefront renders database-backed categories before waiting for the live 
  assert.ok(liveCatalogRequest>firstRender,"live supplier catalog must be requested after the first render");
  assert.match(ui,/liveGameCategories=\[\.\.\.counts\.values\(\)\];\s*render\(\);/);
 });
+
+test("authentication connection hints precede the blocking Supabase bootstrap script",()=>{
+ const cdn=html.indexOf('rel="preconnect" href="https://cdn.jsdelivr.net"');
+ const fallback=html.indexOf('rel="preconnect" href="https://unpkg.com"');
+ const api=html.indexOf('rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co"');
+ const bootstrap=html.indexOf('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>');
+ assert.ok(cdn>=0&&cdn<bootstrap,"jsDelivr connection must warm before Supabase loads");
+ assert.ok(fallback>=0&&fallback<bootstrap,"fallback CDN connection must warm before Supabase loads");
+ assert.ok(api>=0&&api<bootstrap,"Supabase API connection must warm before session restoration");
+});
