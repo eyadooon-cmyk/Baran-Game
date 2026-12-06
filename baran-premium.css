@@ -94,9 +94,6 @@ p{line-height:1.85}
 .ai-chat-message.user{background:#765092}
 footer{color:#a99bb5;border-top:1px solid rgba(139,105,164,.18);margin-top:30px}
 #message{color:#d7b8ec}
-.baran-ticker{border-color:rgba(183,138,216,.28);background:linear-gradient(90deg,transparent,rgba(40,27,53,.65),transparent)}
-.baran-ticker-copy span{color:#ead8f7}
-.baran-ticker-copy .baran-ticker-welcome{color:#d8b5f0}
 @media(min-width:760px){
   main{padding-top:28px}
   .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
