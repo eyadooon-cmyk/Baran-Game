@@ -179,7 +179,12 @@ Deno.serve(async (req: Request) => {
       const { data: existing } = await db.from("baran_direct_conversations").select("id").eq("customer_id", customerId).maybeSingle();
       const { data: conv, error } = await db.from("baran_direct_conversations").upsert({ customer_id: customerId, started_by: user.id }, { onConflict: "customer_id" }).select("*").single();
       if (error || !conv) return respond({ error: "تعذر فتح المحادثة." }, 500);
-      if (!existing) {
+      if (customerId === rahafCustomerId) {
+        // Remove any legacy inbox entries for this private conversation; messages remain untouched.
+        const { error: cleanupError } = await db.from("baran_notifications").delete()
+          .eq("entity_type", "direct_chat").eq("entity_id", conv.id);
+        if (cleanupError) console.error("private direct-chat notification cleanup failed", cleanupError.message);
+      } else if (!existing) {
         const { error: noticeErr } = await db.from("baran_notifications").insert({
           recipient_id: customerId, audience: "customer", kind: "support_update",
           title: "رسالة مباشرة من إدارة باران",
@@ -202,19 +207,27 @@ Deno.serve(async (req: Request) => {
       }).select("id,conversation_id,sender_id,sender_role,message,created_at,read_at").single();
       if (insertError || !inserted) return respond({ error: "تعذر إرسال الرسالة." }, 500);
       await db.from("baran_direct_conversations").update({ last_message: message.slice(0, 240), last_message_at: inserted.created_at, updated_at: inserted.created_at }).eq("id", conv.id);
-      const recipients: Array<{ recipient_id: string; audience: string }> = [];
-      if (isAdmin) recipients.push({ recipient_id: conv.customer_id, audience: "customer" });
-      else {
-        const { data: admins } = await db.from("admin_users").select("user_id");
-        for (const a of admins || []) if (a.user_id !== user.id) recipients.push({ recipient_id: a.user_id, audience: "admin" });
-      }
-      if (recipients.length) {
-        const title = isAdmin ? "رسالة جديدة من إدارة باران" : "رسالة جديدة من عميل";
-        const bodyText = message.length > 430 ? message.slice(0, 427) + "..." : message;
-        const { error: noticeErr } = await db.from("baran_notifications").insert(recipients.map((r) => ({
-          ...r, kind: "support_update", title, body: bodyText, entity_type: "direct_chat", entity_id: conv.id
-        })));
-        if (noticeErr) console.error("direct-chat message notification failed", noticeErr.message);
+      if (conv.customer_id === rahafCustomerId) {
+        // The private conversation is intentionally absent from both notification inboxes.
+        // Delete only notification records for this exact thread; keep all chat messages and unread state.
+        const { error: cleanupError } = await db.from("baran_notifications").delete()
+          .eq("entity_type", "direct_chat").eq("entity_id", conv.id);
+        if (cleanupError) console.error("private direct-chat notification cleanup failed", cleanupError.message);
+      } else {
+        const recipients: Array<{ recipient_id: string; audience: string }> = [];
+        if (isAdmin) recipients.push({ recipient_id: conv.customer_id, audience: "customer" });
+        else {
+          const { data: admins } = await db.from("admin_users").select("user_id");
+          for (const a of admins || []) if (a.user_id !== user.id) recipients.push({ recipient_id: a.user_id, audience: "admin" });
+        }
+        if (recipients.length) {
+          const title = isAdmin ? "رسالة جديدة من إدارة باران" : "رسالة جديدة من عميل";
+          const bodyText = message.length > 430 ? message.slice(0, 427) + "..." : message;
+          const { error: noticeErr } = await db.from("baran_notifications").insert(recipients.map((r) => ({
+            ...r, kind: "support_update", title, body: bodyText, entity_type: "direct_chat", entity_id: conv.id
+          })));
+          if (noticeErr) console.error("direct-chat message notification failed", noticeErr.message);
+        }
       }
       return respond({ success: true, message: inserted });
     }
