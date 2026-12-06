@@ -205,7 +205,9 @@ window.openBaranDirectChatNotification=async function(item,audience){if(item?.en
 window.openBaranDirectChatAdmin=launchAdminForCustomer;window.openBaranDirectChatCustomer=()=>openPage(false);window.openBaranDirectChatInbox=()=>openPage(true);
 document.addEventListener("DOMContentLoaded",mount);if(document.readyState!=="loading")mount();
 document.addEventListener("visibilitychange",()=>{
- if(document.visibilityState==="visible"){refreshOpenChat();startChatPolling();startRahafPresence();}
- else{stopChatPolling();stopRahafPresence();}
+ if(document.visibilityState==="visible"){refreshOpenChat();startChatPolling();}
+ else stopChatPolling();
+ if(document.visibilityState==="visible")startRahafPresence();
+ else stopRahafPresence();
 });
 })();
