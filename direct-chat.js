@@ -165,7 +165,7 @@ function refreshOpenChat(){
  else if(adminMode)void loadAdminList();
  else void loadCustomerThread();
 }
-function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");document.body.classList.add("baran-chat-page-open");startChatPolling();app.classList.toggle("admin-view",adminMode);app.classList.toggle("customer-page",!adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
+function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=adminMode===nextAdmin;adminMode=nextAdmin;const app=$("baranChatApp");app.classList.add("open");document.body.classList.toggle("baran-chat-page-open",!adminMode);startChatPolling();app.classList.toggle("admin-view",adminMode);app.classList.toggle("customer-page",!adminMode);app.dataset.view=adminMode?"admin":"customer";if(!sameMode||adminMode){currentConversation=null;currentCustomer=null;}setView("list");
  $("bcpSearch").placeholder=adminMode?"ابحث باسم العميل أو رقمه...":"محادثة إدارة باران";
  $("bcpSearch").style.display=adminMode?"block":"none";
  $("bcpTitle").textContent=adminMode?"اختر عميلاً":"محادثة الدعم الرسمية";$("bcpHint").textContent=adminMode?"ابدأ محادثة مباشرة مع أي عميل":"القناة الرسمية للتواصل مع إدارة BARAN GAME";$("bcpAvatar").textContent=adminMode?"👥":"B";
