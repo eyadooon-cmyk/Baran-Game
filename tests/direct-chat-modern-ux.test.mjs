@@ -46,3 +46,12 @@ test("direct chat Edge Function allows the active Cloudflare Pages origin and Gi
   assert.match(edgeSource, /headers: headersFor\(origin\)/);
   assert.match(edgeSource, /const respond = \(body: unknown, status = 200\) => json\(body, status, origin\)/);
 });
+
+test("customer direct chat is a dedicated full-screen page with a formal conversation title", () => {
+  assert.match(source, /width:100vw;height:100vh;height:100dvh/);
+  assert.match(source, /\.customer-page \.bcp-sidebar\{display:none!important\}/);
+  assert.match(source, /محادثة الدعم الرسمية/);
+  assert.match(source, /القناة الرسمية للتواصل مع إدارة BARAN GAME/);
+  assert.match(source, /العودة للمتجر/);
+  assert.match(source, /baran-chat-page-open/);
+});
