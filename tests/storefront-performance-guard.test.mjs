@@ -42,3 +42,29 @@ test("admin-only helpers are deferred without moving session or commerce bootstr
   assert.ok(!adminTools.includes("baran-checkout"));
   assert.ok(!adminTools.includes("baran-order"));
 });
+
+
+test("admin-only stylesheets load without blocking the storefront while shared customer styles remain unchanged", () => {
+  const asyncAdminStyles = [
+    "admin-command-center.css",
+    "baran-club-admin-premium.css",
+    "admin-dashboard-redesign.css",
+    "admin-homscard-only.css"
+  ];
+  for (const file of asyncAdminStyles) {
+    const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(html, new RegExp('<link rel="stylesheet" media="print" onload="this\\.media=\\'all\\'" href="\\./' + escaped + '[^"]*">'));
+  }
+  const sharedCustomerStyles = [
+    "customer-management-redesign.css",
+    "finance-center-redesign.css",
+    "customer-admin-redesign.css",
+    "admin-store-support-ui.css"
+  ];
+  for (const file of sharedCustomerStyles) {
+    const tag = html.split("\\n").find(line => line.includes(file));
+    assert.ok(tag, `Expected shared stylesheet link for ${file}`);
+    assert.match(tag, /rel="stylesheet"/);
+    assert.doesNotMatch(tag, /media="print"|onload=/);
+  }
+});
