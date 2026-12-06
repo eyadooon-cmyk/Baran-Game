@@ -3,15 +3,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const loader = readFileSync(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../admin-store-support-ui.css", import.meta.url), "utf8");
 
-test("admin UI polish stylesheet loads after feature styles", () => {
+test("admin UI polish stylesheet loads after feature styles through the authorized loader", () => {
   const feature = html.indexOf('baran-homscard-instant-apps-20261127-v3.css');
-  const polish = html.indexOf('admin-store-support-ui.css');
   const visual = html.indexOf('baran-visual-consistency-20261129.css');
-  const headEnd = html.indexOf('</head>');
-  assert.ok(feature >= 0 && visual > feature && polish > visual && polish < headEnd);
-  assert.ok(html.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
+  const adminStylesStart = loader.indexOf("const styles=[");
+  const customerAdmin = loader.indexOf("customer-admin-redesign.css", adminStylesStart);
+  const polish = loader.indexOf("admin-store-support-ui.css", adminStylesStart);
+  const stylesEnd = loader.indexOf("];", adminStylesStart);
+  assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && customerAdmin > adminStylesStart && polish > customerAdmin && polish < stylesEnd);
+  assert.ok(loader.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
+  assert.ok(!html.includes("admin-store-support-ui.css"));
 });
 
 test("HomsCard provider panel does not override its responsive grid with inline display", () => {
