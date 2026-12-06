@@ -85,6 +85,51 @@ body.baran-chat-page-open{overflow:hidden!important;overscroll-behavior:none!imp
  .bcp-back{display:inline-block}.bcp-chat-head{min-height:64px;padding:10px}
  .bcp-thread{padding:12px}.bcp-bubble{max-width:88%}.bcp-compose{padding:9px}.bcp-send{padding:0 14px}
 }
+
+/* Customer conversation: true edge-to-edge app layout */
+#baranChatApp.customer-page{position:fixed!important;inset:0!important;width:100%!important;height:100vh!important;height:100dvh!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#0d0912!important}
+#baranChatApp.customer-page .bcp-top{height:72px;min-height:72px;flex:0 0 72px;padding:0 clamp(16px,3vw,36px);background:linear-gradient(105deg,#24142f 0%,#17101f 55%,#21132c 100%);border-bottom:1px solid #68477b}
+#baranChatApp.customer-page .bcp-brand{font-size:17px;letter-spacing:.2px}
+#baranChatApp.customer-page .bcp-subtitle{display:block;font-size:12px;color:#d2b9e1;margin-right:14px}
+#baranChatApp.customer-page .bcp-layout{display:flex!important;flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;gap:0!important}
+#baranChatApp.customer-page .bcp-main{display:flex!important;position:relative!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;width:100%!important;height:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#120d18!important}
+#baranChatApp.customer-page .bcp-chat-head{flex:0 0 auto;min-height:88px;padding:16px clamp(16px,4vw,48px);background:linear-gradient(100deg,#21162b,#18111f);border-bottom:1px solid #4a3558}
+#baranChatApp.customer-page .bcp-avatar{width:52px;height:52px;flex-basis:52px;border:1px solid #c39bd6;box-shadow:0 0 0 4px #a16abb1c;font-size:20px}
+#baranChatApp.customer-page .bcp-chat-title{font-size:18px;font-weight:900;line-height:1.4}
+#baranChatApp.customer-page .bcp-chat-hint{font-size:12px;color:#c6b2d2;margin-top:5px}
+#baranChatApp.customer-page .bcp-thread{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;padding:clamp(18px,4vw,48px)!important;gap:18px!important;background-color:#100b15;background-image:radial-gradient(#a77ac018 1px,transparent 1px);background-size:22px 22px}
+#baranChatApp.customer-page .bcp-welcome{max-width:520px;margin:28px auto;padding:24px 28px;border:1px solid #594267;border-radius:20px;background:linear-gradient(145deg,#25182f,#19111f);box-shadow:0 12px 38px #0005}
+#baranChatApp.customer-page .bcp-welcome b{font-size:20px;color:#f4e8fb}
+#baranChatApp.customer-page .bcp-welcome span{display:block;color:#c8b5d3;line-height:1.8}
+#baranChatApp.customer-page .bcp-bubble{max-width:min(76%,720px)!important;padding:14px 18px!important;border-radius:18px!important;font-size:15px!important;line-height:1.8!important;box-shadow:0 5px 18px #0004!important}
+#baranChatApp.customer-page .bcp-bubble.mine{background:linear-gradient(135deg,#70458a,#503165)!important;border:1px solid #a77ac0!important;border-bottom-left-radius:5px!important}
+#baranChatApp.customer-page .bcp-bubble.theirs{background:#251d2c!important;border:1px solid #51405c!important;border-bottom-right-radius:5px!important}
+#baranChatApp.customer-page .bcp-meta{font-size:11px!important;color:#e0d1e8}
+#baranChatApp.customer-page .bcp-status{flex:0 0 auto;padding:8px clamp(16px,4vw,48px);background:#17101e;color:#cdb9d8;border-top:1px solid #382941}
+#baranChatApp.customer-page .bcp-compose{flex:0 0 auto;align-items:flex-end;gap:10px;padding:16px clamp(14px,3vw,36px) calc(16px + env(safe-area-inset-bottom,0px))!important;background:#1c1423;border-top:1px solid #50375f;box-shadow:0 -8px 28px #0003}
+#baranChatApp.customer-page .bcp-compose textarea{min-height:54px!important;max-height:150px!important;padding:15px 17px!important;border-radius:16px!important;border-color:#745589!important;background:#100b15!important;font-size:16px!important}
+#baranChatApp.customer-page .bcp-send,#baranChatApp.customer-page .bcp-emoji-toggle{height:54px!important;min-width:54px;border-radius:15px!important}
+#baranChatApp.customer-page .bcp-send{min-width:94px;font-size:14px}
+#baranChatApp.customer-page .bcp-close{padding:11px 16px;border-radius:13px;border-color:#806092;background:#382447;font-weight:800}
+#baranChatApp.customer-page .bcp-back{display:none!important}
+@media(max-width:680px){
+ #baranChatApp.customer-page .bcp-top{height:62px;min-height:62px;flex-basis:62px;padding:0 12px;gap:8px}
+ #baranChatApp.customer-page .bcp-brand{font-size:14px}
+ #baranChatApp.customer-page .bcp-subtitle{display:none}
+ #baranChatApp.customer-page .bcp-close{padding:9px 11px;font-size:12px;white-space:nowrap}
+ #baranChatApp.customer-page .bcp-layout{display:flex!important;padding:0!important;height:auto!important}
+ #baranChatApp.customer-page .bcp-main{display:flex!important;height:auto!important;border-radius:0!important}
+ #baranChatApp.customer-page .bcp-chat-head{min-height:76px;padding:10px 14px;gap:12px}
+ #baranChatApp.customer-page .bcp-avatar{width:46px;height:46px;flex-basis:46px}
+ #baranChatApp.customer-page .bcp-chat-title{font-size:16px}
+ #baranChatApp.customer-page .bcp-thread{padding:16px 12px 22px!important;gap:14px!important}
+ #baranChatApp.customer-page .bcp-bubble{max-width:88%!important;padding:12px 14px!important;font-size:14px!important}
+ #baranChatApp.customer-page .bcp-compose{gap:7px;padding:10px 9px calc(10px + env(safe-area-inset-bottom,0px))!important}
+ #baranChatApp.customer-page .bcp-compose textarea{min-height:48px!important;padding:12px!important}
+ #baranChatApp.customer-page .bcp-send,#baranChatApp.customer-page .bcp-emoji-toggle{height:48px!important;min-width:46px}
+ #baranChatApp.customer-page .bcp-send{min-width:68px;padding:0 10px;font-size:12px}
+ #baranChatApp.customer-page .bcp-status{padding:6px 12px;font-size:10px}
+}
 `;document.head.append(s);}
 function ensureApp(){if($("baranChatApp"))return;const app=el("div");app.id="baranChatApp";
  const top=el("header","bcp-top");top.append(el("strong","bcp-brand","BARAN GAME · مركز المحادثات"),el("span","bcp-subtitle","محادثة الدعم الرسمية"),Object.assign(el("button","bcp-close","العودة للمتجر ←"),{type:"button",onclick:closePage}));
@@ -125,7 +170,7 @@ function openPage(isAdmin){ensureApp();const nextAdmin=!!isAdmin;const sameMode=
  $("bcpThread").replaceChildren();const welcome=el("div","bcp-welcome");welcome.append(el("b","",adminMode?"مركز محادثات العملاء":"محادثتك الرسمية مع إدارة باران"),el("span","",adminMode?"اختر عميلاً من القائمة لفتح المحادثة":"اكتب رسالتك هنا، وستبقى هذه المحادثة محفوظة عند عودتك"));$("bcpThread").append(welcome);
  $("bcpInput").disabled=false;$("bcpInput").placeholder=adminMode?"اكتب رسالة...":"اكتب رسالتك إلى إدارة باران...";$("bcpStatus").textContent="";$("bcpEmojiPanel").hidden=true;
 
- if(adminMode)loadAdminList();else if(!deferCustomerThreadLoad)loadCustomerThread();
+ if(adminMode)loadAdminList();else{setView("thread");if(!deferCustomerThreadLoad)loadCustomerThread();}
 }
 function renderList(){const list=$("bcpList");if(!list)return;list.replaceChildren();const q=($("bcpSearch")?.value||"").trim().toLowerCase();
  const rows=adminMode?customers.filter(c=>[c.full_name,c.phone,c.member_code,c.email].some(x=>(x||"").toLowerCase().includes(q))):[];
