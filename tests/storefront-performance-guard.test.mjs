@@ -155,3 +155,9 @@ test("retired product manager is excluded while Free Fire and PUBG player checks
   assert.match(loader, /import\("\.\/freefire-check\.js"\)/);
   assert.match(loader, /import\("\.\/pubg-check\.js"\)/);
 });
+
+test("communication center batches DOM enhancement work to one pass per animation frame", async () => {
+  const source = await readFile(new URL("../communication-center.js", import.meta.url), "utf8");
+  assert.match(source, /let enhancementFrame=0;[\\s\\S]*?if\\(enhancementFrame\\)return;[\\s\\S]*?enhancementFrame=requestAnimationFrame\\(/);
+  assert.match(source, /enhancementObserver\\.observe\\(document\\.documentElement,\\{childList:true,subtree:true\\}\\)/);
+});
