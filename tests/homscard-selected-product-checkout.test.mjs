@@ -264,3 +264,19 @@ test("non-2xx checkout errors parse the cloned Edge Function response so insuffi
     'insufficient balance'
   ]) assert.ok(telecomUi.includes(token), "missing readable checkout error behavior: "+token);
 });
+
+
+test("telecom checkout uses the approved 2% database markup guard", async () => {
+  const fix = await readFile(new URL("../supabase/migrations/20261206190000_fix_homscard_telecom_checkout_markup_2_percent.sql", import.meta.url), "utf8");
+  assert.match(fix, /abs\(v_markup-2\)>0\.000001/);
+  assert.match(fix, /هامش 2%% محسوب بدقة/);
+  assert.doesNotMatch(fix, /abs\(v_markup-1\)>0\.000001/);
+});
+
+test("telecom confirm button synchronizes disabled, aria and ready visual states", () => {
+  assert.match(telecomUi, /const setBuyReady=\(ready,label\)=>/);
+  assert.match(telecomUi, /buy\.setAttribute\("aria-disabled",String\(!ready\)\)/);
+  assert.match(telecomUi, /buy\.classList\.toggle\("is-ready",ready\)/);
+  assert.match(telecomUi, /setBuyReady\(quoteReady,quoteReady\?"تأكيد الشراء والشحن":"الشراء متوقف حالياً"\)/);
+  assert.match(telecomUi, /\.baran-telecom-disabled-buy\.is-ready:not\(:disabled\)/);
+});
