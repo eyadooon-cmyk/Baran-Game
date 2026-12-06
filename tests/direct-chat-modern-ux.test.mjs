@@ -7,7 +7,7 @@ const edgeSource = await readFile(new URL("../supabase/functions/baran-direct-ch
 
 test("direct chat starts its refresh timer only when the chat opens", () => {
   assert.match(source, /function startChatPolling\(\)/);
-  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?app\.classList\.add\("open"\);startChatPolling\(\)/);
+  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?app\.classList\.add\("open"\);document\.body\.classList\.add\("baran-chat-page-open"\);startChatPolling\(\)/);
   assert.match(source, /poll=setInterval\([\s\S]*?\},8000\)/);
   assert.doesNotMatch(source, /if\(poll\)clearInterval\(poll\);poll=setInterval/);
 });
