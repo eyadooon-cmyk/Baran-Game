@@ -29,6 +29,8 @@ function readKeyObject(name: string): string | undefined {
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const rahafCustomerId = "a0abfadb-c66e-4943-95de-ae1b5fc29213";
+// This private thread belongs only to the primary BARAN administrator.
+const rahafPrivateAdminId = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
@@ -71,24 +73,26 @@ Deno.serve(async (req: Request) => {
         if (q) query = query.or(`full_name.ilike.%${q.replace(/[,%()]/g, "")}%,phone.ilike.%${q.replace(/[,%()]/g, "")}%,member_code.ilike.%${q.replace(/[,%()]/g, "")}%`);
         const { data: profiles, error } = await query;
         if (error) return respond({ error: "تعذر تحميل قائمة العملاء." }, 500);
-        const ids = (profiles || []).map((p) => p.id);
+        const visibleProfiles = (profiles || []).filter((p) => p.id !== rahafCustomerId || user.id === rahafPrivateAdminId);
+        const ids = visibleProfiles.map((p) => p.id);
         const [{ data: authUsers }, { data: convs }] = await Promise.all([
           db.auth.admin.listUsers({ page: 1, perPage: 1000 }),
           ids.length ? db.from("baran_direct_conversations").select("id,customer_id,last_message,last_message_at").in("customer_id", ids) : Promise.resolve({ data: [] }),
         ]);
         const emailById = new Map((authUsers?.users || []).map((u) => [u.id, u.email || null]));
         const convByUser = new Map((convs || []).map((c) => [c.customer_id, c]));
-        return respond({ success: true, customers: (profiles || []).map((p) => ({ ...p, email: emailById.get(p.id) || null, conversation: convByUser.get(p.id) || null })) });
+        return respond({ success: true, customers: visibleProfiles.map((p) => ({ ...p, email: emailById.get(p.id) || null, conversation: convByUser.get(p.id) || null })) });
       }
 
       const requestedId = params.get("conversation_id");
       if (isAdmin && !requestedId) {
         const { data: convs, error } = await db.from("baran_direct_conversations").select("id,customer_id,started_by,created_at,updated_at,last_message,last_message_at").order("last_message_at", { ascending: false, nullsFirst: false }).limit(100);
         if (error) return respond({ error: "تعذر تحميل المحادثات." }, 500);
-        const ids = (convs || []).map((c) => c.customer_id);
+        const visibleConversations = (convs || []).filter((c) => c.customer_id !== rahafCustomerId || user.id === rahafPrivateAdminId);
+        const ids = visibleConversations.map((c) => c.customer_id);
         const { data: profiles } = ids.length ? await db.from("profiles").select("id,full_name,phone,member_code").in("id", ids) : { data: [] };
         const profileMap = new Map((profiles || []).map((p) => [p.id, p]));
-        return respond({ success: true, conversations: (convs || []).map((c) => ({ ...c, customer: profileMap.get(c.customer_id) || null })) });
+        return respond({ success: true, conversations: visibleConversations.map((c) => ({ ...c, customer: profileMap.get(c.customer_id) || null })) });
       }
 
       let convQuery = db.from("baran_direct_conversations").select("id,customer_id,started_by,created_at,updated_at,last_message,last_message_at");
@@ -98,6 +102,7 @@ Deno.serve(async (req: Request) => {
       const { data: conv, error: convError } = await convQuery.maybeSingle();
       if (convError) return respond({ error: "تعذر تحميل المحادثة." }, 500);
       if (!conv || (!isAdmin && conv.customer_id !== user.id)) return respond({ success: true, conversation: null, messages: [] });
+      if (conv.customer_id === rahafCustomerId && isAdmin && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة ولا تملك صلاحية الوصول." }, 403);
       await db.from("baran_direct_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conv.id).neq("sender_id", user.id).is("read_at", null);
       const { data: messages, error: msgError } = await db.from("baran_direct_messages").select("id,conversation_id,sender_id,sender_role,message,created_at,read_at").eq("conversation_id", conv.id).order("created_at", { ascending: true }).limit(300);
       if (msgError) return respond({ error: "تعذر تحميل الرسائل." }, 500);
@@ -107,7 +112,19 @@ Deno.serve(async (req: Request) => {
         const { data: authUser } = await db.auth.admin.getUserById(conv.customer_id);
         customer = { ...profile, email: authUser?.user?.email || null };
       }
-      return respond({ success: true, conversation: conv, customer, messages: messages || [], is_admin: isAdmin });
+      let peerPresence = null;
+      if (conv.customer_id === rahafCustomerId) {
+        if (isAdmin) {
+          const { data } = await db.from("baran_customer_chat_presence").select("last_seen_at")
+            .eq("customer_user_id", conv.customer_id).eq("conversation_id", conv.id).maybeSingle();
+          peerPresence = data || null;
+        } else {
+          const { data } = await db.from("baran_admin_chat_presence").select("last_seen_at")
+            .eq("conversation_id", conv.id).order("last_seen_at", { ascending: false }).limit(1).maybeSingle();
+          peerPresence = data || null;
+        }
+      }
+      return respond({ success: true, conversation: conv, customer, messages: messages || [], is_admin: isAdmin, peer_presence: peerPresence });
     }
 
     let body: Record<string, unknown>;
@@ -127,6 +144,7 @@ Deno.serve(async (req: Request) => {
         .select("id,customer_id").eq("id", conversationId).maybeSingle();
       if (targetError) return respond({ error: "تعذر التحقق من المحادثة." }, 500);
       if (isAdmin) {
+        if (targetConversation?.customer_id === rahafCustomerId && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة بحساب الإدارة الأساسي." }, 403);
         if (targetConversation?.customer_id !== rahafCustomerId) {
           const { error } = await db.from("baran_admin_chat_presence").delete().eq("admin_user_id", user.id);
           if (error) return respond({ error: "تعذر تحديث حالة المحادثة." }, 500);
@@ -174,6 +192,7 @@ Deno.serve(async (req: Request) => {
       if (!isAdmin) return respond({ error: "بدء المحادثة متاح للإدارة فقط." }, 403);
       const customerId = typeof body.customer_id === "string" ? body.customer_id : "";
       if (!uuid.test(customerId) || customerId === user.id) return respond({ error: "حدد حساب عميل صحيح." }, 400);
+      if (customerId === rahafCustomerId && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة بحساب الإدارة الأساسي." }, 403);
       const { data: target } = await db.auth.admin.getUserById(customerId);
       if (!target?.user) return respond({ error: "العميل غير موجود." }, 404);
       const { data: existing } = await db.from("baran_direct_conversations").select("id").eq("customer_id", customerId).maybeSingle();
@@ -202,6 +221,7 @@ Deno.serve(async (req: Request) => {
       if (!uuid.test(conversationId) || message.length < 1 || message.length > 2000) return respond({ error: "اكتب رسالة من 1 إلى 2000 حرف." }, 400);
       const { data: conv, error: convError } = await db.from("baran_direct_conversations").select("id,customer_id").eq("id", conversationId).maybeSingle();
       if (convError || !conv || (!isAdmin && conv.customer_id !== user.id)) return respond({ error: "المحادثة غير موجودة أو لا تملك صلاحية الوصول." }, 404);
+      if (conv.customer_id === rahafCustomerId && isAdmin && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة ولا تملك صلاحية الإرسال." }, 403);
       const { data: inserted, error: insertError } = await db.from("baran_direct_messages").insert({
         conversation_id: conv.id, sender_id: user.id, sender_role: isAdmin ? "admin" : "customer", message
       }).select("id,conversation_id,sender_id,sender_role,message,created_at,read_at").single();
