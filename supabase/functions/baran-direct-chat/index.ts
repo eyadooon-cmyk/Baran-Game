@@ -112,7 +112,19 @@ Deno.serve(async (req: Request) => {
         const { data: authUser } = await db.auth.admin.getUserById(conv.customer_id);
         customer = { ...profile, email: authUser?.user?.email || null };
       }
-      return respond({ success: true, conversation: conv, customer, messages: messages || [], is_admin: isAdmin });
+      let peerPresence = null;
+      if (conv.customer_id === rahafCustomerId) {
+        if (isAdmin) {
+          const { data } = await db.from("baran_customer_chat_presence").select("last_seen_at")
+            .eq("customer_user_id", conv.customer_id).eq("conversation_id", conv.id).maybeSingle();
+          peerPresence = data || null;
+        } else {
+          const { data } = await db.from("baran_admin_chat_presence").select("last_seen_at")
+            .eq("conversation_id", conv.id).order("last_seen_at", { ascending: false }).limit(1).maybeSingle();
+          peerPresence = data || null;
+        }
+      }
+      return respond({ success: true, conversation: conv, customer, messages: messages || [], is_admin: isAdmin, peer_presence: peerPresence });
     }
 
     let body: Record<string, unknown>;
