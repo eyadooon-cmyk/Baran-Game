@@ -180,6 +180,9 @@ body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!im
 #baranChatApp.customer-page .bcp-bubble{border-radius:19px!important}
 #baranChatApp.customer-page .bcp-bubble.mine{border-bottom-right-radius:5px!important}
 #baranChatApp.customer-page .bcp-bubble.theirs{border-bottom-left-radius:5px!important}
+/* Ensure the customer-page legacy bubble borders cannot restore a boxed message frame */
+#baranChatApp .bcp-bubble.mine,#baranChatApp .bcp-bubble.theirs{border:0!important;outline:0!important}
+#baranChatApp.customer-page .bcp-bubble.mine,#baranChatApp.customer-page .bcp-bubble.theirs{border:0!important;outline:0!important}
 /* Compact message actions: hidden behind a subtle overflow trigger */
 #baranChatApp .bcp-bubble-tools{position:relative;display:flex!important;justify-content:flex-end;align-items:center;gap:0;margin-top:3px;padding:0 1px;min-height:22px}
 #baranChatApp .bcp-actions-toggle{appearance:none!important;-webkit-appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:22px!important;min-height:22px!important;margin:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;box-shadow:none!important;color:#d9c3e6!important;font-size:19px!important;font-weight:700!important;line-height:1!important;opacity:.38;cursor:pointer;transition:opacity .16s ease,background .16s ease}
