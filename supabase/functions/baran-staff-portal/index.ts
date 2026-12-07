@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
-const ORIGIN = "https://eyadooon-cmyk.github.io";
+const ORIGIN = "https://baran-game.pages.dev";
 const headers = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
