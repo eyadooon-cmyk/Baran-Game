@@ -88,3 +88,13 @@ test("direct chat provides natural reply, copy, in-thread search and jump-to-lat
   assert.match(source, /bcp-reply-quote/);
   assert.match(source, /replyTarget\?"↪ "/);
 });
+
+test("private chat reports peer online and last-seen status without new presence tables", () => {
+  assert.match(edgeSource, /let peerPresence = null/);
+  assert.match(edgeSource, /baran_customer_chat_presence/);
+  assert.match(edgeSource, /baran_admin_chat_presence/);
+  assert.match(edgeSource, /peer_presence: peerPresence/);
+  assert.match(source, /function updatePeerPresence\(presence,peerLabel\)/);
+  assert.match(source, /متصل الآن/);
+  assert.match(source, /آخر ظهور منذ/);
+});
