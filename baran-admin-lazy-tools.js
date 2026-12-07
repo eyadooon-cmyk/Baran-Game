@@ -260,7 +260,6 @@ function showAdminPanel(id){
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
   if(id==="promotions"&&typeof loadBaranPromotionsManager==="function")panelLoad=loadBaranPromotionsManager();
-  if(id==="suppliers"&&typeof loadBaranAutomaticControl==="function")loadBaranAutomaticControl();
   if(id==="staff-management")loadBaranStaffList();
   if(id==="wallet-finance"){
     if(typeof loadWalletExchangeSettings==="function")loadWalletExchangeSettings();

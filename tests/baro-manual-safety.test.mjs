@@ -110,7 +110,7 @@ test("BARO remains embedded for administration while its manual customer section
   assert.match(app, /data-admin-panel="baro"/);
   assert.match(app, /onclick="showAdminPanel\('baro'\)"/);
   assert.match(app, /loadBaroAdmin\(\)/);
-  assert.match(app, /loadBaranAutomaticControl\(\)/);
+  assert.doesNotMatch(app, /loadBaranAutomaticControl|baranAutomaticToggle/);
 });
 
 test("Signed-out visitors can read only the public BARO catalogue, never customer or finance data", () => {
@@ -123,15 +123,15 @@ test("Signed-out visitors can read only the public BARO catalogue, never custome
   assert.match(ui, /if\(!currentUser\)[\s\S]*تسجيل الدخول مطلوب لمتابعة طلبات BARO/);
 });
 
-test("BARO and automatic fulfilment remain separate client modules and controls", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
-  const automatic = read("../automatic-fulfillment.js");
-  assert.match(app, /src="\.\/automatic-fulfillment\.js/);
+test("BARO stays isolated and the unbacked automatic-fulfillment toggle is retired", () => {
+  const index = read("../index.html");
+  const lazy = read("../baran-admin-lazy-tools.js");
+  const app = index + lazy + read("../baran-admin-module-loader.js");
   assert.match(app, /baro\.js\?v=20261123-selected-game-view/);
-  assert.doesNotMatch(read("../index.html"), /baro\.js\?v=/);
-  assert.match(automatic, /baranAutomaticEnabled/);
-  assert.match(automatic, /baran-automatic-fulfillment-control/);
-  assert.doesNotMatch(automatic, /baroEndpoint|baro_manual/);
+  assert.doesNotMatch(index, /baro\.js\?v=/);
+  assert.doesNotMatch(index, /automatic-fulfillment\.js|baranAutomaticToggle|baranAutomaticStatus/);
+  assert.doesNotMatch(lazy, /loadBaranAutomaticControl|baran-automatic-fulfillment-control/);
+  assert.doesNotMatch(app, /baranAutomaticEnabled|baran-automatic-fulfillment-control/);
   assert.doesNotMatch(ui, /baranAutomaticControlUrl|baran_supplier_prepare_order/);
 });
 
@@ -250,13 +250,16 @@ test("BARO price history, audit, customer notifications and scheduled private ba
   assert.match(management, /إنشاء نسخة احتياطية الآن/);
 });
 
-test("BARO management dashboard loads as a separate admin workspace and automatic control is moved out", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
+test("BARO management dashboard remains separate and the unbacked supplier toggle stays retired", () => {
+  const index = read("../index.html");
+  const lazy = read("../baran-admin-lazy-tools.js");
+  const app = index + lazy + read("../baran-admin-module-loader.js");
   assert.match(app, /baro-management\.js/);
-  assert.match(app, /data-admin-panel="suppliers">[\s\S]*?baranAutomaticToggle/);
+  assert.match(index, /data-admin-panel="suppliers"/);
+  assert.doesNotMatch(index, /baranAutomaticToggle|baranAutomaticStatus|automatic-fulfillment\.js/);
+  assert.doesNotMatch(lazy, /loadBaranAutomaticControl|baran-automatic-fulfillment-control/);
   const baroPanel = app.split('data-admin-panel="baro"')[1]?.split('data-admin-panel="suppliers"')[0] ?? "";
   assert.doesNotMatch(baroPanel, /baranAutomaticToggle/);
-  assert.match(app, /if\(id==="suppliers"&&typeof loadBaranAutomaticControl==="function"\)/);
   assert.match(management, /BARO CONTROL/);
   assert.match(management, /تحديث بيانات BARO/);
 });
