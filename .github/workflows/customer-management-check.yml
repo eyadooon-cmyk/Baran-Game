@@ -10,6 +10,7 @@ on:
       - 'direct-chat.js'
       - 'admin-operations.js'
       - 'supabase/functions/baran-direct-chat/**'
+      - 'tests/direct-chat-modern-ux.test.mjs'
       - '.github/workflows/customer-management-check.yml'
   push:
     branches: [feature/customer-management-redesign]
@@ -19,6 +20,7 @@ on:
       - 'customer-experience-suite.js'
       - 'direct-chat.js'
       - 'supabase/functions/baran-direct-chat/**'
+      - 'tests/direct-chat-modern-ux.test.mjs'
       - '.github/workflows/customer-management-check.yml'
 
 jobs:
@@ -44,6 +46,8 @@ jobs:
         run: deno check supabase/functions/baran-direct-chat/index.ts
       - name: Test paginated customer directory and aggregate security
         run: node --test tests/admin-customer-pagination.test.mjs
+      - name: Test direct chat privacy and modern conversation tools
+        run: node --test tests/direct-chat-modern-ux.test.mjs
       - name: Check page wiring and separated customer experience panel
         run: |
           node --input-type=module <<'NODE'
