@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ORIGIN="https://eyadooon-cmyk.github.io";
+const ORIGIN="https://baran-game.pages.dev";
 const headers={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
 function readKeyObject(name:string):string|undefined{const raw=Deno.env.get(name);if(!raw)return undefined;try{return JSON.parse(raw).default;}catch{return undefined;}}
