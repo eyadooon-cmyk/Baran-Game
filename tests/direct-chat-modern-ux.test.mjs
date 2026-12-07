@@ -60,3 +60,19 @@ test("customer direct chat is a standalone full-screen page with a formal conver
   assert.match(source, /function startConversation\(c\)[\s\S]*?customerTitle\(c\)/);
   assert.match(source, /function closePage\(\)[\s\S]*?classList.remove\("baran-chat-page-open"\)/);
 });
+
+test("Rahaf private thread is visible and writable only by the primary administrator", () => {
+  assert.match(edgeSource, /const rahafPrivateAdminId = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"/);
+  assert.match(edgeSource, /visibleProfiles = \(profiles \|\| \[\]\)\.filter\(\(p\) => p\.id !== rahafCustomerId \|\| user\.id === rahafPrivateAdminId\)/);
+  assert.match(edgeSource, /visibleConversations = \(convs \|\| \[\]\)\.filter\(\(c\) => c\.customer_id !== rahafCustomerId \|\| user\.id === rahafPrivateAdminId\)/);
+  assert.match(edgeSource, /conv\.customer_id === rahafCustomerId && isAdmin && user\.id !== rahafPrivateAdminId/);
+  assert.match(edgeSource, /customerId === rahafCustomerId && user\.id !== rahafPrivateAdminId/);
+  assert.match(edgeSource, /targetConversation\?\.customer_id === rahafCustomerId && user\.id !== rahafPrivateAdminId/);
+});
+
+test("customer accounts can only use their own admin-support conversation, never another customer's thread", () => {
+  assert.match(edgeSource, /else if \(!isAdmin\) convQuery = convQuery\.eq\("customer_id", user\.id\)/);
+  assert.match(edgeSource, /!isAdmin && conv\.customer_id !== user\.id/);
+  assert.match(edgeSource, /if \(isAdmin\) return respond\(\{ error: "هذا الإجراء مخصص لحساب العميل\." \}, 403\)/);
+  assert.doesNotMatch(edgeSource, /recipient_customer_id|peer_customer_id|customer_to_customer/);
+});
