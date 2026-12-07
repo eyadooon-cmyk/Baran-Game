@@ -76,3 +76,15 @@ test("customer accounts can only use their own admin-support conversation, never
   assert.match(edgeSource, /if \(isAdmin\) return respond\(\{ error: "هذا الإجراء مخصص لحساب العميل\." \}, 403\)/);
   assert.doesNotMatch(edgeSource, /recipient_customer_id|peer_customer_id|customer_to_customer/);
 });
+
+test("direct chat provides natural reply, copy, in-thread search and jump-to-latest tools", () => {
+  assert.match(source, /function beginReply\(message\)/);
+  assert.match(source, /function clearReply\(\)/);
+  assert.match(source, /bcpReplyPreview/);
+  assert.match(source, /bcpMessageSearch/);
+  assert.match(source, /function filterVisibleMessages\(\)/);
+  assert.match(source, /navigator\.clipboard\.writeText/);
+  assert.match(source, /bcpJumpLatest/);
+  assert.match(source, /bcp-reply-quote/);
+  assert.match(source, /replyTarget\?"↪ "/);
+});
