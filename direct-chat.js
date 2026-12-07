@@ -158,10 +158,10 @@ body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!im
 @media(max-width:680px){.bcp-head-actions{gap:4px}.bcp-tool-btn{min-width:36px;height:36px;padding:0 8px}.bcp-bubble-tools{opacity:1}.bcp-jump-latest{bottom:94px;left:12px}}
 /* Mobile composer: give the message field its own full-width row */
 @media(max-width:680px){
- #baranChatApp .bcp-compose{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important}
+ #baranChatApp .bcp-compose{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))!important}
  #baranChatApp .bcp-compose textarea{grid-column:1/-1!important;width:100%!important;min-width:0!important;min-height:58px!important;max-height:144px!important;padding:13px 14px!important;line-height:1.55!important;resize:none!important}
- #baranChatApp .bcp-compose .bcp-emoji-toggle{grid-column:2;grid-row:2;width:46px;min-width:46px;height:44px!important}
- #baranChatApp .bcp-compose .bcp-send{grid-column:3;grid-row:2;min-width:76px;height:44px!important;padding:0 14px!important;font-size:13px}
+ #baranChatApp .bcp-compose .bcp-emoji-toggle{grid-column:1;grid-row:2;width:46px;min-width:46px;height:44px!important}
+ #baranChatApp .bcp-compose .bcp-send{grid-column:2;grid-row:2;min-width:76px;height:44px!important;padding:0 14px!important;font-size:13px}
  #baranChatApp .bcp-reply-preview{margin:0 12px 8px;min-height:40px}
 }
 
