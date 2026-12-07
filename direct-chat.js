@@ -15,7 +15,7 @@ async function api(method="GET",params={},body){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"تعذر تنفيذ الطلب.");return d;
 }
 function styles(){
- if($("baranChatPageStyles"))return;
+ const previousStyles=$("baranChatPageStyles");if(previousStyles)previousStyles.remove();
  const s=el("style");s.id="baranChatPageStyles";s.textContent=`
 /* BARAN direct chat — unified visual system */
 #baranChatApp{position:fixed;inset:0;z-index:100500;width:100vw;height:100vh;height:100dvh;min-height:0;overflow:hidden;display:none;direction:rtl;color:#f7f0fb;font-family:inherit;background:#100b16;--chat-bg:#100b16;--chat-panel:#1b1423;--chat-panel-soft:#241a2e;--chat-border:#493557;--chat-muted:#bbaac8;--chat-lilac:#d9bce9;--chat-purple:#8b6ba8;--chat-gold:#e5c27b}
