@@ -7437,17 +7437,27 @@ function showGuestStore(){
   if(profile){const name=profile.querySelector(".drawer-profile-details strong");const detail=profile.querySelector(".drawer-profile-details>span");const hint=profile.querySelector(".drawer-profile-details small");if(name)name.textContent="زائر BARAN GAME";if(detail)detail.textContent="تصفّح المتجر بحرية";if(hint)hint.textContent="سجّل الدخول عند إتمام طلبك";}
   showSection("home",null,{fromHistory:true});
 }
+function withSessionBootTimeout(promise,label){
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>{
+      timer=window.setTimeout(()=>reject(new Error("انتهت مهلة "+label)),12000);
+    })
+  ]).finally(()=>window.clearTimeout(timer));
+}
 async function restoreSession(){
   try{
-    const {data,error}=await sb.auth.getSession();
+    const {data,error}=await withSessionBootTimeout(sb.auth.getSession(),"استعادة جلسة BARAN GAME");
 
     if(error) throw error;
 
     if(passwordRecoveryActive)return;
     if(data.session){
-      const {data:verified,error:verifyError}=await sb.auth.getUser();
+      const {data:verified,error:verifyError}=await withSessionBootTimeout(sb.auth.getUser(),"التحقق من جلسة BARAN GAME");
       if(verifyError||!verified.user){
-        await sb.auth.signOut({scope:"local"});
+        // Do not let a stalled remote sign-out keep the installed app on its boot screen.
+        sb.auth.signOut({scope:"local"}).catch(error=>console.warn("تعذر إنهاء الجلسة غير الصالحة:",error));
         showLogin("تعذر تأكيد الجلسة. سجّل الدخول مجدداً.");
         return;
       }
@@ -7465,9 +7475,9 @@ async function restoreSession(){
         // Google OAuth does not pass through our email sign-up form, so mark genuinely new Google accounts here.
         if(!hasWelcomeState&&Number.isFinite(createdAt)&&accountAge>=0&&accountAge<15*60*1000){
           try{
-            const {data:welcomeUpdate,error:welcomeUpdateError}=await sb.auth.updateUser({
+            const {data:welcomeUpdate,error:welcomeUpdateError}=await withSessionBootTimeout(sb.auth.updateUser({
               data:{...metadata,baran_welcome_pending:true}
-            });
+            }),"تهيئة ترحيب الحساب");
             if(!welcomeUpdateError&&welcomeUpdate?.user)welcomeUser=welcomeUpdate.user;
             else welcomeUser={...welcomeUser,user_metadata:{...metadata,baran_welcome_pending:true}};
           }catch(welcomeError){
@@ -7487,7 +7497,8 @@ async function restoreSession(){
       showGuestStore();
     }
   }catch(error){
-    showLogin("تعذر استعادة الجلسة. سجّل الدخول مجدداً.");
+    console.warn("تعذر استعادة جلسة BARAN GAME؛ سيتم فتح التصفح كزائر:",error);
+    showGuestStore();
   }
 }
 

@@ -28,3 +28,20 @@ test("community notification loader rejects stale UI users before private-table 
   assert.match(loader, /authState\.session\.user\?\.id!==expectedUserId/);
   assert.match(loader, /currentUser\?\.id!==expectedUserId/);
 });
+
+test("installed app cannot remain stuck on the session boot screen when auth restoration stalls", () => {
+  const start = html.indexOf("async function restoreSession()");
+  const end = html.indexOf("\nsb.auth.onAuthStateChange", start);
+  assert.ok(start >= 0 && end > start, "session restoration must remain present");
+  const restore = html.slice(start, end);
+  const timeoutStart = html.indexOf("function withSessionBootTimeout(");
+  assert.ok(timeoutStart >= 0 && timeoutStart < start, "startup timeout helper must be defined before session restoration");
+  const timeoutHelper = html.slice(timeoutStart, start);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.getSession\(\)/);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.getUser\(\)/);
+  assert.match(timeoutHelper, /انتهت مهلة/);
+  assert.match(restore, /showGuestStore\(\)/);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.updateUser/);
+  assert.match(restore, /sb\.auth\.signOut\(\{scope:"local"\}\)\.catch/);
+  assert.doesNotMatch(restore, /catch\(error\)\s*\{\s*showLogin\(/);
+});
