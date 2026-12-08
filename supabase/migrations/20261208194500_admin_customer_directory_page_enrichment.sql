@@ -63,9 +63,9 @@ begin
   from public.profiles p
   left join auth.users au on au.id = p.id
   left join lateral (
-    select identity_data
-    from auth.identities
-    where user_id = p.id and provider = 'google'
+    select i.identity_data
+    from auth.identities i
+    where i.user_id = p.id and i.provider = 'google'
     limit 1
   ) google_identity on true
   left join lateral (
