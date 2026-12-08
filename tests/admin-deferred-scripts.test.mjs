@@ -31,7 +31,7 @@ test("large admin-only panels are gated behind server authorization", () => {
   }
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
   assert.doesNotThrow(() => new Script(loader));
-  assert.ok(index.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>'));
+  assert.ok(index.includes('<script async src="./baran-admin-module-loader.js?v=20261208-parallel-styles-v1"></script>'));
   const adminStyles = [
     "customer-management-redesign.css",
     "admin-command-center.css",
