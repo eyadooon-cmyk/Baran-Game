@@ -30,8 +30,8 @@ test("selected checkout fails closed when supplier health or latest balance evid
   assert.match(migration, /latest_balance\.checked_at >= now\(\) - interval '10 minutes'/);
   assert.match(migration, /latest_balance\.status = 'ok'/);
   assert.match(migration, /ORDER BY b\.checked_at DESC\s+LIMIT 1/);
-  assert.match(migration, /latest_balance\.balance >= greatest\(/);
-  assert.match(migration, /cfg\.last_balance >= greatest\(/);
+  assert.match(migration, /latest_balance\.balance > greatest\(/);
+  assert.match(migration, /cfg\.last_balance > greatest\(/);
 });
 
 test("safety migration does not rewrite live supplier thresholds, switch states, prices, or wallets", () => {
