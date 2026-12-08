@@ -13,7 +13,7 @@ test('HomsCard selected checkout validates request and serializes idempotent ret
   assert.match(selectedCheckout, /p_request_id\s+uuid/i);
   assert.match(selectedCheckout, /pg_advisory_xact_lock\s*\(/i);
   assert.match(selectedCheckout, /client_request_id\s*=\s*p_request_id/i);
-  assert.match(selectedCheckout, /معرّف الطلب مستخدم مع بيانات مختلفة/);
+  assert.match(selectedCheckout, /معرّف الطلب مستخدم لطلب مختلف/);
 });
 
 test('HomsCard selected checkout requires an enabled product, supplier mapping, and purchase control', () => {
