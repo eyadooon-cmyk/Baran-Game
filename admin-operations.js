@@ -40,10 +40,13 @@ function renderOpsNotifications(rows){
 }
 
 let baranMonitorBusy=false;
+let baranMonitorLastLoadedAt=0;
+const BARAN_MONITOR_CACHE_MS=30*1000;
 async function loadOpsMonitor(){
   const statusBox=document.getElementById("opsMonitorStatus");
   const alertsBox=document.getElementById("opsMonitorAlerts");
   if(!statusBox||!alertsBox||baranMonitorBusy||!currentUser)return;
+  if(Date.now()-baranMonitorLastLoadedAt<BARAN_MONITOR_CACHE_MS)return;
   baranMonitorBusy=true;
   try{
     const {data:{session},error:sessionError}=await sb.auth.getSession();
@@ -124,6 +127,7 @@ async function loadOpsMonitor(){
         alertsBox.appendChild(card);
       });
     }
+    baranMonitorLastLoadedAt=Date.now();
   }catch(error){
     statusBox.textContent="تعذر تحميل حالة المراقبة: "+(error?.message||"خطأ غير معروف");
     alertsBox.replaceChildren();
