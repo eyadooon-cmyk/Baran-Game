@@ -81,6 +81,7 @@ Deno.serve(async (req: Request) => {
       if (!item || typeof item !== "object") return json({ error: "Invalid event item" }, 400);
       let eventId: string;
       let details: Record<string, unknown>;
+      let tx: string | null = null;
       if (eventKind === "transactions") {
         if (!safeId(item.transaction_id, 120)) return json({ error: "Missing transaction id" }, 400);
         eventId = "tx:" + group.account_id + ":" + item.transaction_id;
@@ -95,7 +96,7 @@ Deno.serve(async (req: Request) => {
         };
       } else {
         if (!safeId(item.invoice_id, 120)) return json({ error: "Missing invoice id" }, 400);
-        const tx = item.payment && safeId(item.payment.transaction_id, 120) ? item.payment.transaction_id : null;
+        tx = item.payment && safeId(item.payment.transaction_id, 120) ? item.payment.transaction_id : null;
         eventId = "inv:" + group.account_id + ":" + item.invoice_id + ":" + bodyHash.slice(0, 24);
         details = {
           account_id: group.account_id,
