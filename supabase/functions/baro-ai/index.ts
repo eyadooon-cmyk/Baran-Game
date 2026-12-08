@@ -131,7 +131,7 @@ function answerFor(
   let matched: Product[] = [];
   if (game && numbers.length) {
     matched = category.filter((p) => {
-      const productNumbers = normalize(p.product_name).match(/\d+/g) || [];
+      const productNumbers: string[] = normalize(p.product_name).match(/\d+/g) || [];
       return numbers.some((n) => productNumbers.includes(n));
     });
   }
