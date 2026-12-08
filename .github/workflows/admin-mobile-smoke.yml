@@ -23,7 +23,7 @@ jobs:
       - name: Checkout latest reviewed PR 607 revision
         uses: actions/checkout@v4
         with:
-          ref: 8f32b88f20d528ef3bc79ee7ceef967f086fd0d6
+          ref: a39a22a2e3a1840c778007c37bba30c53be308fe
           persist-credentials: false
       - name: Validate protected test configuration
         shell: bash
