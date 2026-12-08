@@ -69,7 +69,9 @@ test("admin entry and scoped actions avoid the full dashboard reload", () => {
 
 test("security audit tab uses a narrow read-only scope instead of the full admin dashboard", () => {
   assert.match(index, /loadAdminPanel\("security-audit"\)/);
-  const start = index.indexOf('if(scope==="security-audit"){');
+  const loaderStart = index.indexOf('async function loadAdminPanel(scope="all",customerOptions={})');
+  const tryStart = index.indexOf("  try{", loaderStart);
+  const start = index.indexOf('if(scope==="security-audit"){', tryStart);
   const end = index.indexOf('if(scope==="suppliers"){', start + 1);
   assert.ok(start >= 0 && end > start);
   const loader = index.slice(start, end);
