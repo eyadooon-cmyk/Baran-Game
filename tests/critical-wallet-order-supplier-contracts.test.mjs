@@ -49,7 +49,7 @@ test('fixed Free Fire checkout keeps its approved product-to-SKU allowlist', () 
 });
 
 test('BARO customer order creation defers wallet movement and makes retries idempotent', () => {
-  assert.match(walletOnCompletion, /wallet_charge_mode\s*=\s*'wallet_on_completion'/i);
+  assert.match(walletOnCompletion, /wallet_charge_mode in \('legacy_reserved','wallet_on_completion'\)/i);
   assert.match(walletOnCompletion, /wallet_changed',false/i);
   assert.match(walletOnCompletion, /wallet_charge_replayed/i);
   assert.match(walletOnCompletion, /idempotency_key\s*=\s*p_idempotency_key/i);
