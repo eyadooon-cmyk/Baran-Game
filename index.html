@@ -649,9 +649,6 @@ section,.auth-card{border-color:#49345f}
 .wallet-balance-card{display:flex;flex-direction:column;justify-content:flex-start;min-height:174px}
 .wallet-balance-caption{margin-top:auto}
 .wallet-refresh-button{margin:4px 0 22px;letter-spacing:.1px}
-.wallet-page #walletAdminTransfers{display:grid;gap:14px;margin-top:10px}
-.wallet-page #walletAdminTransfers>.wallet-transfer-panel,
-.wallet-page #walletAdminTransfers>.wallet-transfer-history{margin:0}
 .wallet-page .wallet-transfer-panel,
 .wallet-page .wallet-transfer-history,
 .wallet-page #ownerWalletFundingPanel,
@@ -687,24 +684,13 @@ section,.auth-card{border-color:#49345f}
 .wallet-page .deposit-id{margin:12px 0;padding:13px;border:1px dashed #9870b6;border-radius:11px;background:#100c16;color:#e5cafa;font-size:13px;letter-spacing:.4px;overflow-wrap:anywhere}
 .wallet-page #depositHistory,
 .wallet-page #ownerFundingHistory,
-.wallet-page #walletExchangeHistory,
 .wallet-page #walletTransferHistory{display:grid;gap:8px;margin-top:10px}
 .wallet-page #depositHistory>div,
 .wallet-page #ownerFundingHistory>div,
-.wallet-page #walletExchangeHistory>div,
 .wallet-page #walletTransferHistory>div{padding:11px;border:1px solid #49345f;border-radius:11px;background:#17121f;line-height:1.7;overflow-wrap:anywhere}
 .wallet-page>h2{padding:12px 14px;margin:22px 0 10px!important;border-right:3px solid #a56bd6;border-radius:8px;background:#21182b;color:#eadcf5!important;font-size:17px}
-.wallet-page #walletAdminTransfers .finance-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.wallet-page #walletAdminTransfers .finance-card{background:#1a1422;border-color:#59416d}
-.wallet-page #walletAdminTransfers .finance-card strong{font-size:14px}
-.wallet-page #walletAdminTransfers .finance-card label{font-size:12px}
-.wallet-page #walletAdminTransfers .finance-card input{width:100%;min-width:0}
-.wallet-page #walletExchangePreview,
-.wallet-page #ownerUsdSalePreview{border-right:3px solid #a56bd6}
-.wallet-page #walletExchangeMessage,
 .wallet-page #walletTransferMessage,
 .wallet-page #ownerFundingMessage,
-.wallet-page #ownerUsdSaleMessage,
 .wallet-page #depositMessage{display:block;min-height:22px;margin-top:9px;padding:7px 9px;border-radius:8px;background:#ffffff08;line-height:1.7}
 @media(max-width:520px){
  .wallet-page{padding:12px!important}
@@ -717,13 +703,10 @@ section,.auth-card{border-color:#49345f}
  .wallet-page .wallet-transfer-heading{align-items:flex-start;gap:10px}
  .wallet-page .wallet-transfer-icon{width:42px;height:42px;flex-basis:42px;font-size:23px}
  .wallet-page .wallet-transfer-heading h2{font-size:15px}
- .wallet-page #walletAdminTransfers .finance-grid{grid-template-columns:1fr}
  .wallet-page .wallet-transfer-search{grid-template-columns:minmax(0,1fr) 78px}
  .wallet-page .wallet-transfer-search button{padding:10px 8px}
- .wallet-page #walletExchangeSubmitButton,
  .wallet-page #walletTransferSubmitButton,
  .wallet-page #ownerFundingSubmitButton,
- .wallet-page #ownerUsdSaleSubmitButton,
  .wallet-page #depositSubmitButton{width:100%}
 }
 @media(max-width:350px){
@@ -5290,7 +5273,7 @@ async function loadWalletTransactions(){
   const {data,error}=await sb.from("wallet_transactions").select("id,amount,currency,transaction_type,description,created_at,order_id,deposit_request_id").eq("user_id",user.id).order("created_at",{ascending:false}).limit(100);
   if(error)throw error;box.replaceChildren();
   if(!data?.length){const e=document.createElement("div");e.className="wallet-history-empty";e.innerHTML='<span>◈</span><strong>لا توجد حركات مسجلة بعد</strong><small>ستظهر هنا العمليات عندما تسجلها أنظمة المتجر.</small>';box.appendChild(e);return;}
-  const labels={deposit:"إيداع رصيد",purchase:"شراء",order:"شراء طلب",refund:"استرداد",withdrawal:"سحب رصيد",owner_usd_sale_out:"تسوية بيع دولار",adjustment:"تسوية رصيد"};
+  const labels={deposit:"إيداع رصيد",purchase:"شراء",order:"شراء طلب",refund:"استرداد",withdrawal:"سحب رصيد",adjustment:"تسوية رصيد"};
   for(const item of data){const row=document.createElement("article");row.className="wallet-deposit-item";row.dataset.notificationEntityId=String(item.id||"");const top=document.createElement("div");top.className="wallet-deposit-top";
    const title=document.createElement("strong");title.textContent=labels[item.transaction_type]||String(item.transaction_type||"حركة محفظة");
    const amount=document.createElement("strong");amount.className="wallet-deposit-amount";const v=Number(item.amount||0);amount.textContent=(v>0?"+":"")+v.toLocaleString("en-US",{maximumFractionDigits:2})+" "+String(item.currency||"");amount.style.color=v<0?"#ff9292":"#a9e8bd";top.append(title,amount);
@@ -5732,10 +5715,8 @@ async function checkAdminAccess(){
   if(staffAssistantDrawerButton)staffAssistantDrawerButton.classList.add("hidden");
   baranStaffPortalAuthorized=false;baranStaffPortalData=null;
   baranAdminPanelAuthorized=false;
-  const walletAdminTransfers=document.getElementById("walletAdminTransfers");
   if(navButton)navButton.classList.add("hidden");
   if(drawerButton)drawerButton.classList.add("hidden");
-  if(walletAdminTransfers)walletAdminTransfers.classList.add("hidden");
   if(!currentUser)return false;
   try{
     await callAdminApi("POST",{action:"admin_check"});
@@ -6137,16 +6118,15 @@ function renderAdminDepositRequestList(container,requests,isOwner=false){
     container.appendChild(empty);return;
   }
   requests.forEach(item=>{
-    const isOwnerSale=item.request_source==="owner_usd_sale";
     const labels={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض"};
     const card=document.createElement("article");card.className="admin-request deposit-request-card";
     card.dataset.depositRequestId=String(item.id||"");
     const head=document.createElement("div");head.className="deposit-request-head";
     const heading=document.createElement("div");heading.className="deposit-request-heading";
     const eyebrow=document.createElement("span");eyebrow.className="deposit-request-eyebrow";
-    eyebrow.textContent=isOwnerSale?"بيع رصيد دولار":isOwner?"تمويل محفظة المالك":"طلب إيداع";
+    eyebrow.textContent=isOwner?"تمويل محفظة المالك":"طلب إيداع";
     const title=document.createElement("strong");title.className="deposit-request-title";
-    title.textContent=isOwnerSale?"شحن دولار للزبون":isOwner?"شحن محفظة المالك":"طلب شحن محفظة";
+    title.textContent=isOwner?"شحن محفظة المالك":"طلب شحن محفظة";
     heading.append(eyebrow,title);
     const badge=document.createElement("span");badge.className="deposit-request-status "+(item.status==="pending"?"pending":item.status==="approved"?"approved":"rejected");
     badge.textContent=labels[item.status]||item.status||"غير محدد";head.append(heading,badge);card.appendChild(head);
@@ -6161,12 +6141,11 @@ function renderAdminDepositRequestList(container,requests,isOwner=false){
       const valueNode=document.createElement("strong");valueNode.textContent=value||"—";if(dir)valueNode.dir=dir;
       cell.append(caption,valueNode);details.appendChild(cell);
     };
-    addDetail(isOwnerSale?"الزبون المستلم":isOwner?"نوع الطلب":"حساب الزبون",
-      isOwnerSale?(item.recipient_email||item.recipient_id):isOwner?"شحن محفظة المالك":(item.customer_email||item.user_id),"auto");
+    addDetail(isOwner?"نوع الطلب":"حساب الزبون",
+      isOwner?"شحن محفظة المالك":(item.customer_email||item.user_id),"auto");
     addDetail("رقم العملية",item.transfer_reference,"ltr");
     addDetail("تاريخ الطلب",item.created_at?new Date(item.created_at).toLocaleString("ar"):"—");
     card.appendChild(details);
-    if(isOwnerSale){const note=document.createElement("p");note.className="deposit-request-warning";note.textContent="عند الموافقة يُخصم المقابل بالليرة من محفظة المالك.";card.appendChild(note);}
     const footer=document.createElement("div");footer.className="deposit-request-footer";
     const id=document.createElement("span");id.className="deposit-request-id";id.textContent="رقم الطلب: "+item.id;id.dir="ltr";footer.appendChild(id);
     if(item.receipt_url){const link=document.createElement("a");link.href=item.receipt_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="🖼️ عرض إثبات التحويل";link.className="deposit-receipt-link";footer.appendChild(link);}
@@ -6600,10 +6579,8 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     if(scope==="deposits"){
       const result=await callAdminApi("GET",null,"deposits");
       const requests=result.requests||[];
-      renderAdminDepositRequestList(container,requests.filter(x=>x.request_source!=="owner_wallet"&&x.request_source!=="owner_usd_sale"));
+      renderAdminDepositRequestList(container,requests.filter(x=>x.request_source!=="owner_wallet"));
       if(ownerContainer)renderAdminDepositRequestList(ownerContainer,requests.filter(x=>x.request_source==="owner_wallet"),true);
-      const saleContainer=document.getElementById("adminOwnerUsdSaleRequests");
-      if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
       return result;
     }
     if(scope==="recovery"){
@@ -6644,10 +6621,8 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       customer_security_events:result.customer_security_events||[]
     });
     const requests=result.requests||[];
-    renderAdminDepositRequestList(container,requests.filter(x=>x.request_source!=="owner_wallet"&&x.request_source!=="owner_usd_sale"));
+    renderAdminDepositRequestList(container,requests.filter(x=>x.request_source!=="owner_wallet"));
     if(ownerContainer)renderAdminDepositRequestList(ownerContainer,requests.filter(x=>x.request_source==="owner_wallet"),true);
-    const saleContainer=document.getElementById("adminOwnerUsdSaleRequests");
-    if(saleContainer)renderAdminDepositRequestList(saleContainer,requests.filter(x=>x.request_source==="owner_usd_sale"),false);
     if(typeof renderOperationsDashboard==="function")renderOperationsDashboard(result);
     if(typeof renderAdminNotifications==="function")renderAdminNotifications(result.notifications||[]);
     renderFinance(result.finance||{});
