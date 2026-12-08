@@ -183,7 +183,9 @@ function buildAdminSectionNav(panel,id){
   panel.querySelectorAll("[data-admin-workspace-anchor]").forEach(node=>{if(node.dataset.adminWorkspaceGeneratedId==="true")node.removeAttribute("id");node.removeAttribute("data-admin-workspace-anchor");node.removeAttribute("data-admin-workspace-generated-id");node.removeAttribute("tabindex");});
   // التبويبات الموجودة في الدعم والأمان هي طريقة التنقل الأساسية لهذين القسمين.
   if(panel.querySelector(":scope .support-tabs,:scope .security-tabs"))return;
-  const headings=[...panel.querySelectorAll("h2,h3")].filter(heading=>{
+  // اعرض عناوين المهام الرئيسية فقط؛ عناوين h3 داخل البطاقات ليست أقسام تنقّل مستقلة.
+  const headings=[...panel.querySelectorAll("h2")].filter(heading=>{
+    if(heading.closest(".admin-subpanel")!==panel)return false;
     if(heading.closest(".admin-subpanel-head,.baran-section-assistant,.admin-workspace-index,.announcement-panel"))return false;
     if(heading.closest(".hidden,[hidden]"))return false;
     const label=(heading.textContent||"").replace(/\s+/g," ").trim();
