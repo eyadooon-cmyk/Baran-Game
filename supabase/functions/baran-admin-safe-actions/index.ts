@@ -1,5 +1,23 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-const headers = {"Access-Control-Allow-Origin":"https://eyadooon-cmyk.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Content-Type":"application/json","Cache-Control":"no-store"};
+const ALLOWED_ORIGINS = new Set([
+  "https://baran-game.pages.dev",
+  "https://eyadooon-cmyk.github.io",
+]);
+function isAllowedOrigin(origin:string):boolean {
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/.test(origin);
+}
+function corsHeaders(origin=""):Record<string,string> {
+  const headers:Record<string,string> = {
+    "Access-Control-Allow-Headers":"authorization, apikey, content-type",
+    "Access-Control-Allow-Methods":"POST, OPTIONS",
+    "Vary":"Origin",
+    "Content-Type":"application/json",
+    "Cache-Control":"no-store"
+  };
+  if(isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"]=origin;
+  return headers;
+}
 const productFields = new Set(["name","description","category","sort_order","is_active","price_usd","price_syp"]);
 const categories = new Set(["game","ai","vpn","gift_card","app"]);
 const ticketFields = new Set(["status"]);
@@ -42,7 +60,7 @@ function validSupplier(k:string,v:unknown):boolean {
  if(k==="is_active") return typeof v==="boolean";
  return false;
 }
-const reply = (x: unknown, status=200) => new Response(JSON.stringify(x),{status,headers});
+const reply = (x: unknown, status=200, origin="") => new Response(JSON.stringify(x),{status,headers:corsHeaders(origin)});
 function validProductCreate(c:any):boolean {
  const allowed=["product_code","name","description","category","sort_order","is_active","price_usd","price_syp"];
  if(!c||typeof c!=="object"||Array.isArray(c)||Object.keys(c).length!==8||Object.keys(c).some(k=>!allowed.includes(k)))return false;
@@ -70,26 +88,32 @@ function validReview(k:string,v:unknown):boolean {
  return reviewFields.has(k) && k==="status" && typeof v==="string" && reviewStatuses.has(v);
 }
 Deno.serve(async(req:Request)=>{
- if(req.method==="OPTIONS"){const o=req.headers.get("Origin");if(o&&o!=="https://eyadooon-cmyk.github.io")return new Response("Forbidden",{status:403});return new Response("ok",{headers});}
- if(req.method!=="POST")return reply({error:"Method not allowed"},405);
- const origin=req.headers.get("Origin");if(origin&&origin!=="https://eyadooon-cmyk.github.io")return reply({error:"Origin not allowed"},403);
+ const origin=req.headers.get("Origin")??"";
+ const responseOrigin=isAllowedOrigin(origin)?origin:"";
+ const respond=(body:unknown,status=200)=>reply(body,status,responseOrigin);
+ if(req.method==="OPTIONS"){
+  if(origin&&!isAllowedOrigin(origin))return new Response("Forbidden",{status:403});
+  return new Response("ok",{headers:corsHeaders(responseOrigin)});
+ }
+ if(origin&&!isAllowedOrigin(origin))return respond({error:"Origin not allowed"},403);
+ if(req.method!=="POST")return respond({error:"Method not allowed"},405);
  try{
   const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if(!url||!anon||!service)return reply({error:"Server configuration incomplete"},500);
+  if(!url||!anon||!service)return respond({error:"Server configuration incomplete"},500);
   const auth=req.headers.get("Authorization")||"",token=auth.startsWith("Bearer ")?auth.slice(7):"";
-  if(!token)return reply({error:"Authentication required"},401);
+  if(!token)return respond({error:"Authentication required"},401);
   const authClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:authData,error:authErr}=await authClient.auth.getUser(token);
-  if(authErr||!authData.user)return reply({error:"Invalid session"},401);
+  if(authErr||!authData.user)return respond({error:"Invalid session"},401);
   const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:isAdmin,error:adminErr}=await db.rpc("admin_is_user",{p_user_id:authData.user.id});
-  if(adminErr||isAdmin!==true)return reply({error:"Administrator access required"},403);
+  if(adminErr||isAdmin!==true)return respond({error:"Administrator access required"},403);
   const body=await req.json().catch(()=>null);
-  if(!body||!["plan","execute"].includes(body.mode))return reply({error:"Invalid request"},400);
+  if(!body||!["plan","execute"].includes(body.mode))return respond({error:"Invalid request"},400);
 
   if(body.mode==="plan"){
    const command=typeof body.command==="string"?body.command.trim().slice(0,700):"";
-   if(command.length<5)return reply({error:"اكتب وصفاً واضحاً للمهمة."},400);
+   if(command.length<5)return respond({error:"اكتب وصفاً واضحاً للمهمة."},400);
    if(/loyalty_coupons|customer_loyalty|loyalty_transactions|loyalty_tiers|coupon_redemptions|store_coupons|الولاء|القسائم|النقاط|كوبون|قسيمة/i.test(command) && /تشخيص|شخّص|افحص|فحص|تحقق|تحقّق|راجع|قراءة|مشكلة|خطأ|صلاحيات|جدول|جداول/i.test(command)) {
     const checks = await Promise.all([
      db.from("customer_loyalty").select("user_id",{count:"exact",head:true}),
@@ -101,7 +125,7 @@ Deno.serve(async(req:Request)=>{
     ]);
     const names=["customer_loyalty","loyalty_transactions","loyalty_coupons","loyalty_tiers","coupon_redemptions","store_coupons"];
     const diagnostic=checks.map((x:any,i:number)=>({table:names[i],accessible:!x.error,row_count:x.error?null:x.count,error:x.error?String(x.error.message||"read failed").slice(0,240):null}));
-    return reply({diagnostic:{mode:"read_only",message:"فحص مباشر للقراءة فقط. لم يتم تعديل أي بيانات.",tables:diagnostic,all_accessible:diagnostic.every((x:any)=>x.accessible)}});
+    return respond({diagnostic:{mode:"read_only",message:"فحص مباشر للقراءة فقط. لم يتم تعديل أي بيانات.",tables:diagnostic,all_accessible:diagnostic.every((x:any)=>x.accessible)}});
    }
    const [{data:productRows,error:productErr},{data:ticketRows,error:ticketErr},{data:reviewRows,error:reviewErr},{data:supplierRows,error:supplierErr},{data:fulfillmentRows,error:fulfillmentErr},{data:supplierProductRows,error:supplierProductErr},{data:orderRows,error:orderErr},{data:announcementRows,error:announcementErr}]=await Promise.all([
     db.from("products").select("id,product_code,name,description,category,sort_order,is_active,price_usd,price_syp,updated_at").order("sort_order").limit(100),
@@ -113,7 +137,7 @@ Deno.serve(async(req:Request)=>{
     db.from("orders").select("id,product_code,quantity,status,created_at").order("created_at",{ascending:false}).limit(100),
     db.from("store_announcements").select("id,kind,title,body,status,created_at,updated_at,published_at,notification_count").order("created_at",{ascending:false}).limit(30)
    ]);
-   if(productErr||ticketErr||reviewErr||supplierErr||fulfillmentErr||supplierProductErr||orderErr||announcementErr)return reply({error:"تعذر تحميل بيانات أحد أقسام الإدارة."},502);
+   if(productErr||ticketErr||reviewErr||supplierErr||fulfillmentErr||supplierProductErr||orderErr||announcementErr)return respond({error:"تعذر تحميل بيانات أحد أقسام الإدارة."},502);
    const products=(productRows||[]).map((p:any)=>({id:p.id,product_code:p.product_code,name:p.name,description:p.description,category:p.category,sort_order:p.sort_order,is_active:p.is_active,price_usd:p.price_usd,price_syp:p.price_syp,updated_at:p.updated_at}));
    const tickets=(ticketRows||[]).map((t:any)=>({id:t.id,ticket_key:t.ticket_code||t.id,subject:t.subject||"بدون عنوان",message:String(t.message||"").slice(0,1200),status:t.status,updated_at:t.updated_at}));
    const reviews=(reviewRows||[]).map((v:any)=>({id:v.id,ticket_key:v.ticket_code||v.id,subject:v.subject||"تقييم بدون عنوان",message:String(v.message||"").slice(0,1200),rating:v.rating,status:v.status,updated_at:v.updated_at}));
@@ -247,68 +271,68 @@ Deno.serve(async(req:Request)=>{
    };
    const useOfflineFallback=()=>{
     const fallback=buildOfflineProposal();
-    if(fallback.error)return reply({error:fallback.error,code:"OFFLINE_NEEDS_CLARIFICATION"},fallback.status||400);
+    if(fallback.error)return respond({error:fallback.error,code:"OFFLINE_NEEDS_CLARIFICATION"},fallback.status||400);
     if(!fallback.proposal)return null;
     proposal=fallback.proposal;
     return null;
    };
    const offlinePlanResponse=useOfflineFallback();
     if(offlinePlanResponse)return offlinePlanResponse;
-    if(!proposal)return reply({
+    if(!proposal)return respond({
      error:"هذا الأمر خارج المهام الداخلية المحددة حالياً. اذكر رمز المنتج أو رقم التذكرة أو UUID المطلوب، وحدد التغيير بدقة. لم يتم أي تعديل.",
      code:"INTERNAL_COMMAND_UNSUPPORTED"
     },422);
-    if(proposal.error)return reply({error:String(proposal.error).slice(0,300)},422);
-   if(proposal.target_type==="announcement_create"){const c=proposal.changes||{};const es=Object.entries(c);if(typeof proposal.target_key!=="string"||es.length!==3||es.some(([k,v])=>!validAnnouncement(k,v))||String(c.title).trim()!==proposal.target_key.trim())return reply({error:"بيانات مسودة الإعلان غير صالحة."},422);return reply({proposal:{target_type:"announcement_create",target_id:null,target_key:proposal.target_key,target_name:String(c.title).trim(),before:{},changes:{kind:c.kind,title:String(c.title).trim(),body:String(c.body).trim()},reason:String(proposal.reason||"إنشاء مسودة إعلان").slice(0,300)},requires_confirmation:true,notice:"سيتم إنشاء مسودة فقط. لن يصل أي إشعار للزبائن قبل طلب النشر وموافقتك عليه بشكل منفصل."});}
-   if(proposal.target_type==="announcement_publish"){const rec=announcements.find((x:any)=>x.id===proposal.target_key);if(!rec||rec.status!=="draft"||Object.keys(proposal.changes||{}).length!==1||proposal.changes.status!=="published")return reply({error:"لا توجد مسودة مطابقة قابلة للنشر."},422);return reply({proposal:{target_type:"announcement_publish",target_id:rec.id,target_key:rec.id,target_name:rec.title,before:{status:rec.status},changes:{status:"published"},reason:String(proposal.reason||"نشر إعلان").slice(0,300),expected_updated_at:rec.updated_at},requires_confirmation:true,notice:"سيتم إرسال إشعار للزبائن غير الإداريين، وقد تصلهم إشعارات الهاتف حسب اشتراكهم. هذا الإجراء لا يمكن التراجع عن إرسال الإشعارات."});}
-   if(proposal.target_type==="product_create"){const c=proposal.changes||{};if(!validProductCreate(c)||typeof proposal.target_key!=="string"||proposal.target_key!==c.product_code)return reply({error:"بيانات المنتج الجديد غير صالحة."},422);if(products.some((x:any)=>x.product_code===c.product_code))return reply({error:"رمز المنتج مستخدم مسبقاً. اختر رمزاً آخر."},409);return reply({proposal:{target_type:"product_create",target_id:null,target_key:c.product_code,target_name:String(c.name).trim(),before:{},changes:{...c,name:String(c.name).trim()},reason:String(proposal.reason||"إنشاء منتج جديد").slice(0,300)},requires_confirmation:true,notice:"سيُنشأ المنتج غير نشط وبلا سعر ما لم تحدد السعر صراحة. لن يظهر للزبائن قبل تفعيله وتحديد أسعاره."});}
-   if(!["product","ticket","review","supplier","supplier_create","fulfillment_note","supplier_product_note","supplier_product","supplier_product_create","order_status"].includes(proposal.target_type)||typeof proposal.target_key!=="string"||!proposal.changes||typeof proposal.changes!=="object"||Array.isArray(proposal.changes))return reply({error:"الاقتراح غير مكتمل؛ لم يحدث أي تعديل."},422);
-   if(["supplier","supplier_create"].includes(proposal.target_type))return reply({error:"إدارة الموردين القديمة متوقفة؛ المورد المعتمد الوحيد هو HomsCard. يمكن إدارة روابط منتجات HomsCard فقط."},409);
+    if(proposal.error)return respond({error:String(proposal.error).slice(0,300)},422);
+   if(proposal.target_type==="announcement_create"){const c=proposal.changes||{};const es=Object.entries(c);if(typeof proposal.target_key!=="string"||es.length!==3||es.some(([k,v])=>!validAnnouncement(k,v))||String(c.title).trim()!==proposal.target_key.trim())return respond({error:"بيانات مسودة الإعلان غير صالحة."},422);return respond({proposal:{target_type:"announcement_create",target_id:null,target_key:proposal.target_key,target_name:String(c.title).trim(),before:{},changes:{kind:c.kind,title:String(c.title).trim(),body:String(c.body).trim()},reason:String(proposal.reason||"إنشاء مسودة إعلان").slice(0,300)},requires_confirmation:true,notice:"سيتم إنشاء مسودة فقط. لن يصل أي إشعار للزبائن قبل طلب النشر وموافقتك عليه بشكل منفصل."});}
+   if(proposal.target_type==="announcement_publish"){const rec=announcements.find((x:any)=>x.id===proposal.target_key);if(!rec||rec.status!=="draft"||Object.keys(proposal.changes||{}).length!==1||proposal.changes.status!=="published")return respond({error:"لا توجد مسودة مطابقة قابلة للنشر."},422);return respond({proposal:{target_type:"announcement_publish",target_id:rec.id,target_key:rec.id,target_name:rec.title,before:{status:rec.status},changes:{status:"published"},reason:String(proposal.reason||"نشر إعلان").slice(0,300),expected_updated_at:rec.updated_at},requires_confirmation:true,notice:"سيتم إرسال إشعار للزبائن غير الإداريين، وقد تصلهم إشعارات الهاتف حسب اشتراكهم. هذا الإجراء لا يمكن التراجع عن إرسال الإشعارات."});}
+   if(proposal.target_type==="product_create"){const c=proposal.changes||{};if(!validProductCreate(c)||typeof proposal.target_key!=="string"||proposal.target_key!==c.product_code)return respond({error:"بيانات المنتج الجديد غير صالحة."},422);if(products.some((x:any)=>x.product_code===c.product_code))return respond({error:"رمز المنتج مستخدم مسبقاً. اختر رمزاً آخر."},409);return respond({proposal:{target_type:"product_create",target_id:null,target_key:c.product_code,target_name:String(c.name).trim(),before:{},changes:{...c,name:String(c.name).trim()},reason:String(proposal.reason||"إنشاء منتج جديد").slice(0,300)},requires_confirmation:true,notice:"سيُنشأ المنتج غير نشط وبلا سعر ما لم تحدد السعر صراحة. لن يظهر للزبائن قبل تفعيله وتحديد أسعاره."});}
+   if(!["product","ticket","review","supplier","supplier_create","fulfillment_note","supplier_product_note","supplier_product","supplier_product_create","order_status"].includes(proposal.target_type)||typeof proposal.target_key!=="string"||!proposal.changes||typeof proposal.changes!=="object"||Array.isArray(proposal.changes))return respond({error:"الاقتراح غير مكتمل؛ لم يحدث أي تعديل."},422);
+   if(["supplier","supplier_create"].includes(proposal.target_type))return respond({error:"إدارة الموردين القديمة متوقفة؛ المورد المعتمد الوحيد هو HomsCard. يمكن إدارة روابط منتجات HomsCard فقط."},409);
    const isProduct=proposal.target_type==="product",isTicket=proposal.target_type==="ticket",isReview=proposal.target_type==="review",isSupplier=proposal.target_type==="supplier",isSupplierCreate=proposal.target_type==="supplier_create",isFulfillmentNote=proposal.target_type==="fulfillment_note",isSupplierProductNote=proposal.target_type==="supplier_product_note",isSupplierProduct=proposal.target_type==="supplier_product",isSupplierProductCreate=proposal.target_type==="supplier_product_create",isOrder=proposal.target_type==="order_status";
    const record:any=isProduct?products.find((x:any)=>x.product_code===proposal.target_key):isTicket?tickets.find((x:any)=>x.ticket_key===proposal.target_key):isReview?reviews.find((x:any)=>x.ticket_key===proposal.target_key):isSupplier?suppliers.find((x:any)=>x.name===proposal.target_key):isFulfillmentNote?fulfillment.find((x:any)=>x.order_id===proposal.target_key):(isSupplierProductNote||isSupplierProduct)?supplierProducts.find((x:any)=>x.id===proposal.target_key):isOrder?orders.find((x:any)=>x.id===proposal.target_key):null;
    const entries=Object.entries(proposal.changes),validator=isProduct?validProduct:isTicket?validTicket:isReview?validReview:isSupplier?validSupplier:isFulfillmentNote?validFulfillment:(isSupplierProductNote||isSupplierProduct)?validSupplierProduct:validOrderStatus;
    if(isSupplierProductCreate){
     const supplier=suppliers.find((x:any)=>x.id===proposal.changes.supplier_id),product=products.find((x:any)=>x.id===proposal.changes.product_id);
-    if(!validSupplierProductCreate(proposal.changes)||!supplier||!product||proposal.target_key!==supplier.name+" | "+product.product_code)return reply({error:"بيانات ربط المورد بالمنتج غير صالحة أو أن المورد/المنتج غير موجود."},422);
-    if(supplierProducts.some((x:any)=>x.supplier_id===proposal.changes.supplier_id&&x.product_id===proposal.changes.product_id))return reply({error:"هذا المنتج مربوط بهذا المورد بالفعل."},409);
+    if(!validSupplierProductCreate(proposal.changes)||!supplier||!product||proposal.target_key!==supplier.name+" | "+product.product_code)return respond({error:"بيانات ربط المورد بالمنتج غير صالحة أو أن المورد/المنتج غير موجود."},422);
+    if(supplierProducts.some((x:any)=>x.supplier_id===proposal.changes.supplier_id&&x.product_id===proposal.changes.product_id))return respond({error:"هذا المنتج مربوط بهذا المورد بالفعل."},409);
    } else if(isSupplierCreate){
-    if(entries.length!==3||entries.some(([k,v])=>!validSupplier(k,v))||typeof proposal.changes.name!=="string"||String(proposal.changes.name).trim().toLowerCase()!==proposal.target_key.trim().toLowerCase())return reply({error:"بيانات إنشاء المورد غير مكتملة أو تتضمن حقلاً غير مسموح."},422);
-    if(suppliers.some((x:any)=>x.name.trim().toLowerCase()===proposal.target_key.trim().toLowerCase()))return reply({error:"يوجد مورد بهذا الاسم بالفعل. استخدم تعديل المورد الموجود."},409);
-   } else if(!record||entries.length!==1||entries.some(([k,v])=>!validator(k,v))||(isOrder&&(!validOrderTransition(record.status,proposal.changes.status)||typeof record.created_at!=="string")))return reply({error:"العنصر غير معروف أو يتضمن الاقتراح حقلاً غير مسموح."},422);
+    if(entries.length!==3||entries.some(([k,v])=>!validSupplier(k,v))||typeof proposal.changes.name!=="string"||String(proposal.changes.name).trim().toLowerCase()!==proposal.target_key.trim().toLowerCase())return respond({error:"بيانات إنشاء المورد غير مكتملة أو تتضمن حقلاً غير مسموح."},422);
+    if(suppliers.some((x:any)=>x.name.trim().toLowerCase()===proposal.target_key.trim().toLowerCase()))return respond({error:"يوجد مورد بهذا الاسم بالفعل. استخدم تعديل المورد الموجود."},409);
+   } else if(!record||entries.length!==1||entries.some(([k,v])=>!validator(k,v))||(isOrder&&(!validOrderTransition(record.status,proposal.changes.status)||typeof record.created_at!=="string")))return respond({error:"العنصر غير معروف أو يتضمن الاقتراح حقلاً غير مسموح."},422);
    const before:Record<string,unknown>={},changes:Record<string,unknown>={};
    if(isSupplierProductCreate){Object.assign(changes,proposal.changes);} else if(isSupplierCreate){changes.name=String(proposal.changes.name).trim();changes.notes=proposal.changes.notes;changes.is_active=proposal.changes.is_active;}
    else for(const [k,v] of entries){before[k]=(record as any)[k];changes[k]=k==="name"?String(v).trim():v;}
-   if(!isSupplierCreate&&!isSupplierProductCreate&&Object.keys(changes).every(k=>JSON.stringify(before[k])===JSON.stringify(changes[k])))return reply({error:"القيمة المقترحة مطابقة للقيمة الحالية."},422);
+   if(!isSupplierCreate&&!isSupplierProductCreate&&Object.keys(changes).every(k=>JSON.stringify(before[k])===JSON.stringify(changes[k])))return respond({error:"القيمة المقترحة مطابقة للقيمة الحالية."},422);
    const internalAuto = isFulfillmentNote || isSupplierProductNote || (isSupplier && entries.length===1 && entries[0][0]==="notes");
-   return reply({proposal:{target_type:proposal.target_type,target_id:record?.id||record?.order_id||null,target_key:proposal.target_key,target_name:isSupplierProductCreate?proposal.target_key:isProduct?record.name:(isTicket||isReview)?(record.subject||(isReview?"تقييم زبون":"تذكرة دعم")):isSupplier?record.name:isFulfillmentNote?"ملاحظات تنفيذ الطلب":(isSupplierProductNote||isSupplierProduct)?"ربط المورد بالمنتج":isOrder?("طلب "+record.product_code):changes.name,before,changes,reason:String(proposal.reason||"مهمة إدارية").slice(0,300),expected_updated_at:record?.updated_at||null,expected_created_at:isOrder?record.created_at:null},requires_confirmation:!internalAuto,auto_execute:internalAuto,notice:internalAuto?"مهمة داخلية بحتة: سيتم تنفيذها تلقائياً بعد التحقق من السجل، مع تسجيلها في سجل التدقيق، دون أي إشعار للزبون أو تغيير مالي.":isSupplierProductCreate?"سيتم إنشاء ربط المورد بالمنتج بعد مراجعة التكلفة والعملة والأولوية وموافقتك.":isTicket?"تنبيه: تغيير حالة التذكرة قد يرسل إشعاراً للزبون. لن يتم ذلك إلا بعد موافقتك الصريحة.":isReview?"سيتم اعتماد التقييم أو رفضه فقط، دون كتابة رد أو حذف التقييم.":isSupplierCreate?"سيتم إنشاء سجل مورد أساسي فقط دون بيانات اتصال أو تكاليف أو API. لن يتم الحفظ إلا بعد موافقتك.":"لن يتم الحفظ إلا بعد موافقتك الصريحة."});
+   return respond({proposal:{target_type:proposal.target_type,target_id:record?.id||record?.order_id||null,target_key:proposal.target_key,target_name:isSupplierProductCreate?proposal.target_key:isProduct?record.name:(isTicket||isReview)?(record.subject||(isReview?"تقييم زبون":"تذكرة دعم")):isSupplier?record.name:isFulfillmentNote?"ملاحظات تنفيذ الطلب":(isSupplierProductNote||isSupplierProduct)?"ربط المورد بالمنتج":isOrder?("طلب "+record.product_code):changes.name,before,changes,reason:String(proposal.reason||"مهمة إدارية").slice(0,300),expected_updated_at:record?.updated_at||null,expected_created_at:isOrder?record.created_at:null},requires_confirmation:!internalAuto,auto_execute:internalAuto,notice:internalAuto?"مهمة داخلية بحتة: سيتم تنفيذها تلقائياً بعد التحقق من السجل، مع تسجيلها في سجل التدقيق، دون أي إشعار للزبون أو تغيير مالي.":isSupplierProductCreate?"سيتم إنشاء ربط المورد بالمنتج بعد مراجعة التكلفة والعملة والأولوية وموافقتك.":isTicket?"تنبيه: تغيير حالة التذكرة قد يرسل إشعاراً للزبون. لن يتم ذلك إلا بعد موافقتك الصريحة.":isReview?"سيتم اعتماد التقييم أو رفضه فقط، دون كتابة رد أو حذف التقييم.":isSupplierCreate?"سيتم إنشاء سجل مورد أساسي فقط دون بيانات اتصال أو تكاليف أو API. لن يتم الحفظ إلا بعد موافقتك.":"لن يتم الحفظ إلا بعد موافقتك الصريحة."});
   }
 
-  if(body.confirm!==true||!body.proposal||typeof body.proposal!=="object")return reply({error:"يلزم تأكيد صريح للاقتراح."},400);
+  if(body.confirm!==true||!body.proposal||typeof body.proposal!=="object")return respond({error:"يلزم تأكيد صريح للاقتراح."},400);
   const announcementProposal=body.proposal;
   if(announcementProposal.target_type==="announcement_create"||announcementProposal.target_type==="announcement_publish"){
    if(announcementProposal.target_type==="announcement_create"){
     const c=announcementProposal.changes||{};const ks=Object.keys(c);
-    if(announcementProposal.before===null||Object.keys(announcementProposal.before||{}).length!==0||ks.length!==3||ks.some((k:string)=>!validAnnouncement(k,c[k]))||String(c.title).trim()!==announcementProposal.target_key)return reply({error:"بيانات مسودة الإعلان غير صالحة."},400);
+    if(announcementProposal.before===null||Object.keys(announcementProposal.before||{}).length!==0||ks.length!==3||ks.some((k:string)=>!validAnnouncement(k,c[k]))||String(c.title).trim()!==announcementProposal.target_key)return respond({error:"بيانات مسودة الإعلان غير صالحة."},400);
     const {data,error}=await db.rpc("baran_admin_announcement_action",{p_admin_id:authData.user.id,p_action:"create",p_kind:c.kind,p_title:String(c.title).trim(),p_body:String(c.body).trim()});
-    if(error||!data?.success)return reply({error:"تعذر إنشاء مسودة الإعلان. لم يتم إرسال إشعار."},409);
-    return reply({success:true,message:"تم إنشاء مسودة الإعلان وتسجيلها في سجل التدقيق. لم يُرسل شيء للزبائن.",record:data.record,notification_count:0});
+    if(error||!data?.success)return respond({error:"تعذر إنشاء مسودة الإعلان. لم يتم إرسال إشعار."},409);
+    return respond({success:true,message:"تم إنشاء مسودة الإعلان وتسجيلها في سجل التدقيق. لم يُرسل شيء للزبائن.",record:data.record,notification_count:0});
    }
-   if(typeof announcementProposal.target_id!=="string"||typeof announcementProposal.expected_updated_at!=="string"||announcementProposal.changes?.status!=="published"||announcementProposal.before?.status!=="draft")return reply({error:"بيانات نشر المسودة غير صالحة."},400);
+   if(typeof announcementProposal.target_id!=="string"||typeof announcementProposal.expected_updated_at!=="string"||announcementProposal.changes?.status!=="published"||announcementProposal.before?.status!=="draft")return respond({error:"بيانات نشر المسودة غير صالحة."},400);
    const {data,error}=await db.rpc("baran_admin_announcement_action",{p_admin_id:authData.user.id,p_action:"publish",p_announcement_id:announcementProposal.target_id,p_expected_updated_at:announcementProposal.expected_updated_at});
-   if(error||!data?.success)return reply({error:"تعذر نشر المسودة أو أنها تغيرت. أعد فحصها؛ لم يتم إرسال إشعار مكرر."},409);
-   return reply({success:true,message:"تم نشر الإعلان وإرسال إشعارات الزبائن وتسجيل العملية في سجل التدقيق.",record:data.record,notification_count:data.notification_count,notice:"عدد الإشعارات المنشأة: "+data.notification_count});
+   if(error||!data?.success)return respond({error:"تعذر نشر المسودة أو أنها تغيرت. أعد فحصها؛ لم يتم إرسال إشعار مكرر."},409);
+   return respond({success:true,message:"تم نشر الإعلان وإرسال إشعارات الزبائن وتسجيل العملية في سجل التدقيق.",record:data.record,notification_count:data.notification_count,notice:"عدد الإشعارات المنشأة: "+data.notification_count});
   }
   const p=body.proposal,isProduct=p.target_type==="product",isProductCreate=p.target_type==="product_create",isTicket=p.target_type==="ticket",isReview=p.target_type==="review",isSupplier=p.target_type==="supplier",isSupplierCreate=p.target_type==="supplier_create",isFulfillmentNote=p.target_type==="fulfillment_note",isSupplierProductNote=p.target_type==="supplier_product_note",isSupplierProduct=p.target_type==="supplier_product",isSupplierProductCreate=p.target_type==="supplier_product_create",isOrder=p.target_type==="order_status";
-  if((!isProduct&&!isProductCreate&&!isTicket&&!isReview&&!isSupplier&&!isSupplierCreate&&!isFulfillmentNote&&!isSupplierProductNote&&!isSupplierProduct&&!isSupplierProductCreate&&!isOrder)||typeof p.target_key!=="string"||!p.before||!p.changes||typeof p.before!=="object"||typeof p.changes!=="object"||Array.isArray(p.before)||Array.isArray(p.changes))return reply({error:"بيانات المعاينة غير صالحة."},400);
-  if(!isProductCreate&&!isSupplierCreate&&!isSupplierProductCreate&&(typeof p.target_id!=="string"||(isOrder?typeof p.expected_created_at!=="string":typeof p.expected_updated_at!=="string")))return reply({error:"بيانات العنصر غير صالحة."},400);
+  if((!isProduct&&!isProductCreate&&!isTicket&&!isReview&&!isSupplier&&!isSupplierCreate&&!isFulfillmentNote&&!isSupplierProductNote&&!isSupplierProduct&&!isSupplierProductCreate&&!isOrder)||typeof p.target_key!=="string"||!p.before||!p.changes||typeof p.before!=="object"||typeof p.changes!=="object"||Array.isArray(p.before)||Array.isArray(p.changes))return respond({error:"بيانات المعاينة غير صالحة."},400);
+  if(!isProductCreate&&!isSupplierCreate&&!isSupplierProductCreate&&(typeof p.target_id!=="string"||(isOrder?typeof p.expected_created_at!=="string":typeof p.expected_updated_at!=="string")))return respond({error:"بيانات العنصر غير صالحة."},400);
   const keys=Object.keys(p.changes),validator=isProduct?validProduct:isTicket?validTicket:isReview?validReview:isSupplier?validSupplier:isFulfillmentNote?validFulfillment:validSupplierProduct;
   if(isProductCreate){
-   if(!validProductCreate(p.changes)||keys.length!==8||Object.keys(p.before).length!==0||p.target_key!==p.changes.product_code)return reply({error:"بيانات إنشاء المنتج غير صالحة."},400);
+   if(!validProductCreate(p.changes)||keys.length!==8||Object.keys(p.before).length!==0||p.target_key!==p.changes.product_code)return respond({error:"بيانات إنشاء المنتج غير صالحة."},400);
   }else if(isSupplierProductCreate){
-   if(!validSupplierProductCreate(p.changes)||keys.length!==8||Object.keys(p.before).length!==0||!p.target_key.includes(" | "))return reply({error:"بيانات ربط المورد بالمنتج غير صالحة."},400);
+   if(!validSupplierProductCreate(p.changes)||keys.length!==8||Object.keys(p.before).length!==0||!p.target_key.includes(" | "))return respond({error:"بيانات ربط المورد بالمنتج غير صالحة."},400);
   }else if(isSupplierCreate){
-   if(keys.length!==3||keys.some(k=>!validSupplier(k,p.changes[k]))||Object.keys(p.before).length!==0||String(p.changes.name).trim().toLowerCase()!==p.target_key.trim().toLowerCase())return reply({error:"بيانات إنشاء المورد غير صالحة."},400);
-  }else if(keys.length!==1||keys.some(k=>!validator(k,p.changes[k])||!(k in p.before))||(isOrder&&!validOrderTransition(p.before.status,p.changes.status)))return reply({error:"يتضمن التعديل حقلاً غير مسموح."},400);
+   if(keys.length!==3||keys.some(k=>!validSupplier(k,p.changes[k]))||Object.keys(p.before).length!==0||String(p.changes.name).trim().toLowerCase()!==p.target_key.trim().toLowerCase())return respond({error:"بيانات إنشاء المورد غير صالحة."},400);
+  }else if(keys.length!==1||keys.some(k=>!validator(k,p.changes[k])||!(k in p.before))||(isOrder&&!validOrderTransition(p.before.status,p.changes.status)))return respond({error:"يتضمن التعديل حقلاً غير مسموح."},400);
   const table=(isProduct||isProductCreate)?"products":(isTicket||isReview)?"customer_feedback":isSupplier?"suppliers":isFulfillmentNote?"order_fulfillment":isOrder?"orders":"supplier_products";
   const select=isProduct?"id,product_code,name,description,category,sort_order,is_active,price_usd,price_syp,updated_at":(isTicket||isReview)?"id,ticket_code,subject,status,updated_at,feedback_type":isSupplier?"id,name,notes,is_active,updated_at":isFulfillmentNote?"order_id,internal_notes,updated_at":isOrder?"id,product_code,quantity,status,created_at":"id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,updated_at";
   let current:any=null;
@@ -317,16 +341,16 @@ Deno.serve(async(req:Request)=>{
    query=isFulfillmentNote?query.eq("order_id",p.target_id):query.eq("id",p.target_id);
    if(isOrder)query=query.eq("id",p.target_id).eq("status",p.before.status).eq("created_at",p.expected_created_at);else if(isProduct)query=query.eq("product_code",p.target_key);else if(isTicket)query=query.eq("feedback_type","support");else if(isReview)query=query.eq("feedback_type","review");else if(isSupplier)query=query.eq("name",p.target_key);else if(isFulfillmentNote)query=query.eq("order_id",p.target_key);else if(isSupplierProductNote||isSupplierProduct)query=query.eq("id",p.target_id);
    const found=await query.maybeSingle();current=found.data;
-   if(found.error||!current)return reply({error:"العنصر لم يعد موجوداً. أعد إنشاء المعاينة."},409);
-   if(current.updated_at!==p.expected_updated_at||keys.some(k=>JSON.stringify((current as any)[k])!==JSON.stringify(p.before[k])))return reply({error:"تغيّرت البيانات بعد المعاينة. لم أنفذ شيئاً؛ أعد المعاينة."},409);
+   if(found.error||!current)return respond({error:"العنصر لم يعد موجوداً. أعد إنشاء المعاينة."},409);
+   if(current.updated_at!==p.expected_updated_at||keys.some(k=>JSON.stringify((current as any)[k])!==JSON.stringify(p.before[k])))return respond({error:"تغيّرت البيانات بعد المعاينة. لم أنفذ شيئاً؛ أعد المعاينة."},409);
   }else if(isProductCreate){
    const {data:duplicate,error:duplicateErr}=await db.from("products").select("id").eq("product_code",p.target_key).limit(1);
-   if(duplicateErr)return reply({error:"تعذر التحقق من رمز المنتج."},502);
-   if(duplicate?.length)return reply({error:"رمز المنتج أُضيف بعد المعاينة. أعد إعداد المعاينة."},409);
+   if(duplicateErr)return respond({error:"تعذر التحقق من رمز المنتج."},502);
+   if(duplicate?.length)return respond({error:"رمز المنتج أُضيف بعد المعاينة. أعد إعداد المعاينة."},409);
   }else if(isSupplierCreate){
    const {data:duplicate,error:duplicateErr}=await db.from("suppliers").select("id").ilike("name",p.target_key).limit(1);
-   if(duplicateErr)return reply({error:"تعذر التحقق من عدم تكرار المورد."},502);
-   if(duplicate?.length)return reply({error:"تمت إضافة مورد بهذا الاسم بعد المعاينة. أعد فحص القائمة."},409);
+   if(duplicateErr)return respond({error:"تعذر التحقق من عدم تكرار المورد."},502);
+   if(duplicate?.length)return respond({error:"تمت إضافة مورد بهذا الاسم بعد المعاينة. أعد فحص القائمة."},409);
   }else{
    const c=p.changes;
    const [{data:supplier,error:supplierErr},{data:product,error:productErr},{data:duplicate,error:duplicateErr}]=await Promise.all([
@@ -334,13 +358,13 @@ Deno.serve(async(req:Request)=>{
     db.from("products").select("id,product_code").eq("id",c.product_id).maybeSingle(),
     db.from("supplier_products").select("id").eq("supplier_id",c.supplier_id).eq("product_id",c.product_id).limit(1)
    ]);
-   if(supplierErr||productErr||duplicateErr)return reply({error:"تعذر التحقق من المورد والمنتج قبل الربط."},502);
-   if(!supplier||!product||p.target_key!==supplier.name+" | "+product.product_code)return reply({error:"تغير المورد أو المنتج بعد المعاينة. أعد إنشاء المعاينة."},409);
-   if(duplicate?.length)return reply({error:"تم إنشاء هذا الربط بعد المعاينة. أعد فحص القائمة."},409);
+   if(supplierErr||productErr||duplicateErr)return respond({error:"تعذر التحقق من المورد والمنتج قبل الربط."},502);
+   if(!supplier||!product||p.target_key!==supplier.name+" | "+product.product_code)return respond({error:"تغير المورد أو المنتج بعد المعاينة. أعد إنشاء المعاينة."},409);
+   if(duplicate?.length)return respond({error:"تم إنشاء هذا الربط بعد المعاينة. أعد فحص القائمة."},409);
   }
   const entityType=(isProduct||isProductCreate)?"product":isTicket?"support_ticket":isReview?"customer_review":isSupplier?"supplier":isFulfillmentNote?"order_fulfillment_note":(isSupplierProductCreate||isSupplierProduct)?"supplier_product_link":isOrder?"order_status":"supplier_product_note";
   const {data:audit,error:auditErr}=await db.from("admin_audit_log").insert({admin_id:authData.user.id,action:"safe_admin_action_requested",entity_type:entityType,entity_id:(isProductCreate||isSupplierCreate||isSupplierProductCreate)?null:p.target_id,details:{status:"in_progress",target_key:p.target_key,before:p.before,proposed:p.changes,reason:String(p.reason||"").slice(0,300)}}).select("id").single();
-  if(auditErr||!audit)return reply({error:"تعذر إنشاء سجل التدقيق؛ لم يتم التعديل."},502);
+  if(auditErr||!audit)return respond({error:"تعذر إنشاء سجل التدقيق؛ لم يتم التعديل."},502);
   let updated:any=null,updateErr:any=null;
   if(isProductCreate){
    const result=await db.from("products").insert({product_code:p.changes.product_code,name:p.changes.name,description:p.changes.description,category:p.changes.category,sort_order:p.changes.sort_order,is_active:false,price_usd:p.changes.price_usd,price_syp:p.changes.price_syp}).select(select).single();
@@ -358,9 +382,9 @@ Deno.serve(async(req:Request)=>{
    const result=await (isOrder?updateQuery:updateQuery.eq("updated_at",p.expected_updated_at)).select(select).maybeSingle();
    updated=result.data;updateErr=result.error;
   }
-  if(updateErr||!updated){await db.from("admin_audit_log").update({action:"safe_admin_action_failed",details:{status:"failed",target_key:p.target_key,before:p.before,proposed:p.changes}}).eq("id",audit.id);return reply({error:"لم يتم التعديل؛ راجع سجل العمليات."},409);}
+  if(updateErr||!updated){await db.from("admin_audit_log").update({action:"safe_admin_action_failed",details:{status:"failed",target_key:p.target_key,before:p.before,proposed:p.changes}}).eq("id",audit.id);return respond({error:"لم يتم التعديل؛ راجع سجل العمليات."},409);}
   const {error:finishErr}=await db.from("admin_audit_log").update({entity_id:updated.id,action:"safe_admin_action_completed",details:{status:"completed",target_key:p.target_key,before:p.before,after:Object.fromEntries(keys.map(k=>[k,(updated as any)[k]])),reason:String(p.reason||"").slice(0,300)}}).eq("id",audit.id);
-  if(finishErr){console.error("audit finalization failed",finishErr.message,audit.id);return reply({success:true,warning:"تم التعديل لكن تعذر تحديث حالة سجل التدقيق. راجع سجل العمليات.",record:updated});}
-  return reply({success:true,message:"تم تنفيذ المهمة وتسجيلها في سجل التدقيق.",record:updated,notice:isProductCreate?"تم إنشاء المنتج كمسودة غير نشطة. لم يظهر للزبائن ولم يُنشر.":isOrder?"تم تحديث حالة الطلب فقط، وقد أُرسل إشعار للزبون تلقائياً.":isTicket?"قد يكون وصل إشعار للزبون بتحديث حالة تذكرته.":isReview?"تم تحديث حالة التقييم فقط دون إرسال رد للزبون.":isSupplierCreate?"تم إنشاء سجل المورد الأساسي فقط؛ لم تتم إضافة بيانات اتصال أو تكاليف أو API.":isSupplierProductCreate?"تم ربط المورد بالمنتج وتسجيل التكلفة والعملة بعد موافقتك.":undefined});
- }catch(e){console.error("baran-admin-safe-actions error",e instanceof Error?e.message:"unknown");return reply({error:"حدث خطأ داخلي أثناء معالجة المهمة الآمنة."},500);}
+  if(finishErr){console.error("audit finalization failed",finishErr.message,audit.id);return respond({success:true,warning:"تم التعديل لكن تعذر تحديث حالة سجل التدقيق. راجع سجل العمليات.",record:updated});}
+  return respond({success:true,message:"تم تنفيذ المهمة وتسجيلها في سجل التدقيق.",record:updated,notice:isProductCreate?"تم إنشاء المنتج كمسودة غير نشطة. لم يظهر للزبائن ولم يُنشر.":isOrder?"تم تحديث حالة الطلب فقط، وقد أُرسل إشعار للزبون تلقائياً.":isTicket?"قد يكون وصل إشعار للزبون بتحديث حالة تذكرته.":isReview?"تم تحديث حالة التقييم فقط دون إرسال رد للزبون.":isSupplierCreate?"تم إنشاء سجل المورد الأساسي فقط؛ لم تتم إضافة بيانات اتصال أو تكاليف أو API.":isSupplierProductCreate?"تم ربط المورد بالمنتج وتسجيل التكلفة والعملة بعد موافقتك.":undefined});
+ }catch(e){console.error("baran-admin-safe-actions error",e instanceof Error?e.message:"unknown");return respond({error:"حدث خطأ داخلي أثناء معالجة المهمة الآمنة."},500);}
 });
