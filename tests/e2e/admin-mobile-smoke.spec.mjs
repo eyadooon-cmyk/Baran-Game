@@ -62,7 +62,7 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   });
   const customerPanel = page.locator('.admin-subpanel[data-admin-panel="users"]');
   await expect(customerPanel).toBeVisible({ timeout: 30000 });
-  await expect(page.locator("#baranUserDirectoryList")).not.toContainText("جاري تحميل دليل المستخدمين", { timeout: 60000 });
+  await expect(page.locator("#opsCustomers")).not.toContainText("جاري تحميل المستخدمين", { timeout: 60000 });
   await expect(page.locator("#adminMessage")).not.toContainText(/تعذر تحميل|فشل/i);
 
   // HomsCard: verify lazy module and panel mount only. No supplier action or purchase is invoked.
