@@ -3683,6 +3683,9 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <section class="baran-club-admin-section">
           <div class="baran-club-admin-section-title"><div><span>POINTS CONTROL</span><h3>تعديل نقاط زبون</h3><p>كل تعديل يُرسل إلى الخادم ويُسجّل في سجل التدقيق.</p></div><b>✦</b></div>
           <div class="baran-club-admin-form ops-form">
+            <label for="opsLoyaltyCustomerSearch">ابحث عن الزبون بالاسم أو الرقم أو الهاتف</label>
+            <input id="opsLoyaltyCustomerSearch" type="search" maxlength="120" autocomplete="off" placeholder="اكتب حرفين أو أكثر..." oninput="opsSearchLoyaltyCustomersDebounced()">
+            <div id="opsLoyaltyCustomerSearchMessage" class="ops-muted" role="status" aria-live="polite">اكتب حرفين أو أكثر للبحث عن أي زبون.</div>
             <label for="opsLoyaltyCustomer">اختر الزبون</label>
             <select id="opsLoyaltyCustomer"><option value="">اختر الزبون</option></select>
             <label for="opsPointsDelta">عدد النقاط</label>
@@ -3703,7 +3706,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <p>القسيمة ليست رصيداً نقدياً ولا يمكن سحبها. يصدرها الزبون من حسابه عند استيفاء النقاط، ويحدد الخادم الخصم الفعلي وفق هامش ربح المنتج. لا توجد هنا أداة لتغيير قيمة القسيمة يدوياً.</p>
         </section>
         <section class="baran-club-admin-section">
-          <div class="baran-club-admin-section-title"><div><span>MEMBER ACCOUNTS</span><h3>أرصدة أعضاء BARAN CLUB</h3><p>عرض نقاط كل زبون وإجمالي ما جمعه خلال عضويته.</p></div><b>👥</b></div>
+          <div class="baran-club-admin-section-title"><div><span>MEMBER ACCOUNTS</span><h3>أحدث 100 عضو لديهم نقاط</h3><p>نعرض أحدث سجلات الأعضاء ذوي الرصيد؛ ويمكنك البحث عن أي زبون من الأعلى لتعديل نقاطه.</p></div><b>👥</b></div>
           <div id="opsLoyaltyCustomers" class="ops-list">جاري تحميل أرصدة النقاط...</div>
         </section>
       </div>
@@ -5449,8 +5452,8 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="+encodeURIComponent(scope);
-    if(scope==="customers"){
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit"||scope==="loyalty-customers")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="customers"||scope==="loyalty-customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
       if(options.search)params.set("search",String(options.search).slice(0,120));
@@ -6523,7 +6526,7 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     }
     if(scope==="loyalty"){
       const result=await callAdminApi("GET",null,"loyalty");
-      if(typeof renderOpsLoyalty==="function")renderOpsLoyalty(result.customers||[],result.loyalty_customers||[]);
+      if(typeof renderOpsLoyalty==="function")renderOpsLoyalty(result.customers||[],result.loyalty_customers||[],result.customer_count||0,result.loyalty_stats||{});
       return result;
     }
     if(scope==="customer-experience"){
