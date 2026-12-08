@@ -286,10 +286,12 @@ Deno.serve(async (req: Request) => {
       if (rows.length === 0) return respond({ orders: [] });
 
       const orderIds = rows.map((item) => item.id);
-      const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
+      const userIds = [...new Set(rows.map((item) => item.user_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0))];
       const [
         { data: fulfillmentRows, error: fulfillmentError },
         { data: profiles, error: profilesError },
+        emailLookup,
       ] = await Promise.all([
         admin.from("order_fulfillment")
           .select("order_id,supplier_reference,supplier_status")
@@ -297,6 +299,7 @@ Deno.serve(async (req: Request) => {
         admin.from("profiles")
           .select("id,full_name,phone")
           .in("id", userIds),
+        admin.rpc("admin_customer_email_lookup", { p_admin_id: user.id, p_customer_ids: userIds }),
       ]);
 
       if (fulfillmentError || profilesError) {
@@ -304,17 +307,13 @@ Deno.serve(async (req: Request) => {
           fulfillmentError?.message || profilesError?.message);
         return respond({ error: "تعذر تحميل تفاصيل الطلبات." }, 500);
       }
+      if (emailLookup.error) console.error("baran-admin: batched order customer email lookup failed", emailLookup.error.message);
 
-      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item]));
-      const emailByUser = new Map<string, string | null>();
-      await Promise.all(userIds.map(async (userId) => {
-        const { data, error: userLookupError } = await admin.auth.admin.getUserById(userId);
-        if (userLookupError) {
-          console.error("baran-admin: scoped order customer lookup failed", userLookupError.message);
-        }
-        emailByUser.set(userId, data?.user?.email ?? null);
-      }));
+      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile] as const));
+      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item] as const));
+      const emailByUser = new Map<string, string | null>(
+        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
+      );
 
       const enriched = rows.map((item) => {
         const profile = profileByUser.get(item.user_id);
