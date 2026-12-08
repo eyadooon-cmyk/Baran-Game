@@ -1270,7 +1270,7 @@ footer{color:#9f91aa}
 #authScreen #email:focus,#authScreen #password:focus{outline:none;border-color:#c39add;background:#100b17;box-shadow:0 0 0 3px rgba(174,126,207,.16),0 0 18px rgba(174,126,207,.10)}
 #authScreen #email::placeholder,#authScreen #password::placeholder{color:#8f819d}
 #authScreen #loginButton{min-height:52px;margin-top:13px;border:1px solid #d2b4e8;border-radius:13px;background:linear-gradient(110deg,#d7b9eb,#9b70bd 55%,#79529b);color:#160e20;font-size:15px;font-weight:900;box-shadow:0 9px 24px rgba(135,88,171,.25)}
-#authScreen #googleLoginButton{min-height:49px;margin-top:10px;border:1px solid #71617d;border-radius:13px;background:linear-gradient(145deg,#f7f3fa,#e7deed);color:#24182d;font-size:14px;font-weight:850}
+#authScreen #googleLoginButton,#signupScreen #signupGoogleButton{min-height:49px;margin-top:10px;border:1px solid #71617d;border-radius:13px;background:linear-gradient(145deg,#f7f3fa,#e7deed);color:#24182d;font-size:14px;font-weight:850}
 #authScreen #signupButton,#authScreen #forgotPasswordButton{min-height:45px;margin-top:9px;border:1px solid #574365;border-radius:12px;background:rgba(49,35,62,.72);color:#e8d8f3;font-size:13px;font-weight:800}
 #authScreen #signupButton:hover,#authScreen #forgotPasswordButton:hover{border-color:#a77bc4;background:#392747}
 #authScreen .auth-card>p.small:last-of-type{margin:18px 0 5px!important;color:#9587a1;font-size:11px;line-height:1.9}
@@ -2396,6 +2396,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   <div class="auth-logo">BARAN GAME</div>
   <h2 style="text-align:center">إنشاء حساب جديد 📝</h2>
   <p class="small" style="text-align:center">أنشئ حسابك للوصول إلى المتجر والمحفظة.</p>
+  <button id="signupGoogleButton" class="full secondary baran-google-auth-button" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
   <label for="signupEmail">البريد الإلكتروني</label>
   <input id="signupEmail" type="email" autocomplete="email" placeholder="أدخل بريدك الإلكتروني">
   <label for="signupReferralCode">رمز دعوة صديق (اختياري)</label>
@@ -4985,9 +4986,11 @@ async function signUp(){
   finally{button.disabled=false;}
 }
 async function signInWithGoogle(){
-  const button=document.getElementById("googleLoginButton");
+  const signupVisible=!document.getElementById("signupScreen")?.classList.contains("hidden");
+  const button=document.getElementById(signupVisible?"signupGoogleButton":"googleLoginButton");
+  const note=signupVisible?document.getElementById("signupMessage"):document.getElementById("message");
   if(button)button.disabled=true;
-  say("جاري تحويلك إلى Google...");
+  if(note)note.textContent="جاري تحويلك إلى Google...";
   try{
     const {error}=await sb.auth.signInWithOAuth({
       provider:"google",
@@ -4995,7 +4998,7 @@ async function signInWithGoogle(){
     });
     if(error)throw error;
   }catch(error){
-    say("تعذر تسجيل الدخول عبر Google: "+error.message);
+    if(note)note.textContent="تعذر التسجيل عبر Google: "+(error.message||"حدث خطأ غير معروف.");
     if(button)button.disabled=false;
   }
 }
