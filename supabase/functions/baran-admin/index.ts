@@ -312,7 +312,7 @@ Deno.serve(async (req: Request) => {
       const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile] as const));
       const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item] as const));
       const emailByUser = new Map<string, string | null>(
-        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
       );
 
       const enriched = rows.map((item) => {
@@ -361,7 +361,7 @@ Deno.serve(async (req: Request) => {
       });
       if (emailLookup.error) console.error("baran-admin: batched support email lookup failed", emailLookup.error.message);
       const emailByUser = new Map<string, string | null>(
-        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
       );
       const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
       return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
@@ -472,11 +472,11 @@ Deno.serve(async (req: Request) => {
       if (emailLookup.error) console.error("baran-admin: batched deposit email lookup failed", emailLookup.error.message);
       if (receiptLookup.error) console.error("baran-admin: batched deposit receipt signing failed", receiptLookup.error.message);
       const emailByUser = new Map<string, string | null>(
-        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
       );
       const receiptUrlByPath = new Map<string, string>();
       for (const receipt of receiptLookup.data ?? []) {
-        if (receipt.error) console.error("baran-admin: individual receipt signing failed", receipt.error.message);
+        if (receipt.error) console.error("baran-admin: individual receipt signing failed", receipt.error);
         else if (receipt.path && receipt.signedUrl) receiptUrlByPath.set(receipt.path, receipt.signedUrl);
       }
       const enriched = (requests ?? []).map((item) => ({
