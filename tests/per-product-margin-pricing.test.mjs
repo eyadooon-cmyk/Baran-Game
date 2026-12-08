@@ -28,7 +28,7 @@ test("Supplier cost and margin changes automatically reprice without lowering th
 });
 
 test("Fixed, variable and Jawaker quote paths use each product's margin", () => {
-  assert.match(gateway, /markup_percent:productMarkup/);
+  assert.match(gateway, /markup_percent\s*:\s*productMarkup/);
   assert.match(gateway, /marginBySku/);
   assert.match(gateway, /productMarkupPercent/);
   assert.match(gateway, /Array\.isArray\(marginMapping\?\.products\)/);
