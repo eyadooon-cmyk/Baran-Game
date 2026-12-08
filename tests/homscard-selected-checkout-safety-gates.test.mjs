@@ -21,7 +21,7 @@ test("selected checkout requires the exact game switch for PUBG, Free Fire, and 
   assert.match(migration, /'JAWAKER_%' THEN 'jawaker'/);
   assert.match(migration, /sp\.category <> 'game' OR sp\.game_key IS NOT NULL/);
   assert.match(migration, /c\.scope = 'game' AND c\.scope_key = sp\.game_key/);
-  assert.match(migration, /count\(\*\) = CASE WHEN sp\.category = 'game' THEN 4 ELSE 3 END/);
+  assert.match(migration, /count\(\*\) = CASE WHEN bool_or\(sp\.category = 'game'\) THEN 4 ELSE 3 END/);
 });
 
 test("selected checkout fails closed when supplier health or latest balance evidence is stale or low", () => {
