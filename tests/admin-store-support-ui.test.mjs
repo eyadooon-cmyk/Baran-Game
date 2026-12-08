@@ -71,6 +71,6 @@ test("guest support search filters the already loaded ticket list without anothe
   assert.ok(handler, "guest support search handler must exist");
   assert.ok(handler.includes("searchText=search.value.trim().toLowerCase()"));
   assert.ok(handler.includes("render(lastTickets)"));
-  assert.equal(/\\bload\\s*\\(/.test(handler), false);
+  assert.equal(handler.includes("load("), false);
   assert.ok(guestAdmin.includes("const filtered=lastTickets.filter"));
 });
