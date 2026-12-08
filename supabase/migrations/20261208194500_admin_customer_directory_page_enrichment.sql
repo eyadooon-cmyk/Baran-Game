@@ -5,6 +5,9 @@ begin;
 create index if not exists orders_customer_directory_user_created_idx
   on public.orders (user_id, created_at desc);
 
+create index if not exists baran_push_subscriptions_user_id_idx
+  on public.baran_push_subscriptions (user_id);
+
 create or replace function public.admin_customer_directory_page_enrichment(
   p_admin_id uuid,
   p_customer_ids uuid[]
@@ -15,6 +18,8 @@ returns table (
   display_name text,
   avatar_url text,
   last_sign_in_at timestamptz,
+  last_seen_at timestamptz,
+  push_subscription_count bigint,
   order_count bigint,
   lifetime_spend_usd numeric,
   lifetime_spend_syp numeric,
@@ -56,6 +61,8 @@ begin
       nullif(google_identity.identity_data ->> 'picture', '')
     ) as avatar_url,
     au.last_sign_in_at,
+    presence_stats.last_seen_at,
+    coalesce(push_stats.push_subscription_count, 0)::bigint,
     coalesce(order_stats.order_count, 0)::bigint,
     coalesce(order_stats.lifetime_spend_usd, 0)::numeric,
     coalesce(order_stats.lifetime_spend_syp, 0)::numeric,
@@ -68,6 +75,16 @@ begin
     where i.user_id = p.id and i.provider = 'google'
     limit 1
   ) google_identity on true
+  left join lateral (
+    select max(cp.last_seen_at) as last_seen_at
+    from public.customer_presence cp
+    where cp.user_id = p.id
+  ) presence_stats on true
+  left join lateral (
+    select count(*)::bigint as push_subscription_count
+    from public.baran_push_subscriptions bps
+    where bps.user_id = p.id
+  ) push_stats on true
   left join lateral (
     select
       count(*)::bigint as order_count,
