@@ -237,7 +237,7 @@ Deno.serve(async (req: Request) => {
         : { data: [], error: null };
       if (localProductsError) throw new Error("Unable to validate local game and telecom products");
       const localById = new Map((localProducts ?? []).map((p: any) => [p.id, p]));
-      const liveBySku = new Map(products.map((p: any) => [String(p.id), p.data]));
+      const liveBySku = new Map<string, any>(products.map((p: any): [string, any] => [String(p.id), p.data]));
       for (const mapping of mappings ?? []) {
         const sku = String(mapping.supplier_sku ?? "");
         const live = liveBySku.get(sku);
