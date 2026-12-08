@@ -10,6 +10,7 @@ const assistant = readFileSync(new URL("../supabase/functions/baran-admin-offlin
 const registeredAutoReply = readFileSync(new URL("../supabase/functions/baran-auto-support-reply/index.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const adminLoader = readFileSync(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const adminLazy = readFileSync(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
 
 test("guest support tables are isolated behind RLS and service role", () => {
   assert.match(migration, /alter table public\.baran_guest_support_tickets enable row level security/i);
@@ -92,7 +93,10 @@ test("guest and registered-customer tickets share one admin support workspace", 
   assert.doesNotMatch(app, /baran-guest-support-admin\.js/);
   assert.match(app, /id="supportGuestView"[\s\S]*?id="baranGuestAdminMount"/);
   assert.match(app, /function switchSupportTab\(tab\)[\s\S]*?selected==="guests"[\s\S]*?loadBaranGuestSupportAdmin/);
-  assert.match(app, /data-admin-panel="guest-support"[\s\S]*?showAdminPanel\('support'\)/);
+  assert.doesNotMatch(app, /data-admin-panel="guest-support"/);
+  assert.match(adminLoader, /support:\["\.\/baran-guest-support-admin\.js/);
+  assert.match(adminLazy, /const openGuestSupport=id==="guest-support";\s*if\(openGuestSupport\)id="support"/);
+  assert.match(adminLazy, /if\(openGuestSupport&&typeof switchSupportTab==="function"\)switchSupportTab\("guests"\)/);
   assert.match(adminUi, /\$\("baranGuestAdminMount"\)/);
   assert.match(adminUi, /mount\.appendChild\(panel\)/);
   assert.doesNotMatch(adminUi, /admin\.appendChild\(panel\)/);
