@@ -67,6 +67,32 @@ test("admin entry and scoped actions avoid the full dashboard reload", () => {
   assert.ok(index.includes('await loadAdminPanel("finance")'));
 });
 
+test("security audit tab uses a narrow read-only scope instead of the full admin dashboard", () => {
+  assert.match(index, /loadAdminPanel\("security-audit"\)/);
+  const start = index.indexOf('if(scope==="security-audit"){');
+  const end = index.indexOf('if(scope==="suppliers"){', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const loader = index.slice(start, end);
+  assert.match(loader, /callAdminApi\("GET",null,"security-audit"\)/);
+  assert.match(loader, /renderOpsAuditLog/);
+  assert.match(loader, /renderOpsNotifications/);
+  const edgeStart = admin.indexOf('searchParams.get("scope") === "security-audit"');
+  const edgeEnd = admin.indexOf('searchParams.get("scope") === "suppliers"', edgeStart + 1);
+  assert.ok(edgeStart >= 0 && edgeEnd > edgeStart);
+  const handler = admin.slice(edgeStart, edgeEnd);
+  assert.match(handler, /from\("admin_audit_log"\)/);
+  assert.match(handler, /from\("baran_notifications"\)/);
+  assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+  assert.doesNotMatch(handler, /from\("orders"\)|from\("profiles"\)|admin_finance_data/);
+});
+
+test("customer workspace consolidates the duplicate user directory without losing legacy navigation", () => {
+  assert.doesNotMatch(index, /data-admin-panel="user-directory"/);
+  assert.doesNotMatch(index, /onclick="showAdminPanel\('user-directory'\)"/);
+  assert.match(lazyAdmin, /if\(id==="user-directory"\)id="users"/);
+  assert.match(index, /renderBaranCustomerDirectory\(result\.customers\|\|\[\],result\.pagination\|\|\{\},result\.stats\|\|\{\}\)/);
+});
+
 test("orders and deposits keep separate read-only scopes", () => {
   assert.match(admin, /searchParams\.get\("scope"\) === "orders"/);
   assert.match(admin, /searchParams\.get\("scope"\) === "deposits"/);
