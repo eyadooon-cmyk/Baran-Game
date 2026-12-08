@@ -13,6 +13,9 @@ test.use({
 });
 
 test("real admin can open customer and HomsCard workspaces on mobile without runtime failures", async ({ page }) => {
+  // The admin authorization path includes a serverless function and lazy module loading.
+  // Keep the whole test alive long enough for the explicit 90-second authorization wait.
+  test.setTimeout(150000);
   expect(email, "Set BARAN_ADMIN_SMOKE_EMAIL in GitHub Actions secrets").toBeTruthy();
   expect(password, "Set BARAN_ADMIN_SMOKE_PASSWORD in GitHub Actions secrets").toBeTruthy();
 
@@ -20,8 +23,11 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   const localAssetFailures = [];
   const adminApiFailures = [];
   const homscardModuleRequests = [];
+  const browserConsoleErrors = [];
+  const adminApiResponses = [];
 
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("console", message => { if (message.type() === "error") browserConsoleErrors.push(message.text()); });
   page.on("request", request => {
     if (request.url().includes("homscard-admin-workspace.js")) homscardModuleRequests.push(request.url());
   });
@@ -54,7 +60,20 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   await page.locator("#password").fill(password);
   await page.locator("#loginButton").click();
 
-  await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 90000 });
+  try {
+    await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 90000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => ({
+      loginMessage: document.querySelector("#message")?.textContent?.trim() || "",
+      appShellVisible: !document.querySelector("#appShell")?.classList.contains("hidden"),
+      authScreenVisible: !document.querySelector("#authScreen")?.classList.contains("hidden"),
+      accountInfoPresent: Boolean(document.querySelector("#accountInfo")?.textContent?.trim()),
+      adminModuleAuthorized: window.baranAdminModuleAuthorization === true,
+    }));
+    throw new Error("Admin authorization did not reveal the admin navigation button. " +
+      JSON.stringify({ diagnostics, adminApiResponses, adminApiFailures, browserConsoleErrors, pageErrors }) +
+      "\\nOriginal Playwright error: " + error.message);
+  }
   await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 30000 });
   await page.locator("#menuToggle").click();
   await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 15000 });
