@@ -24,8 +24,8 @@ AS $function$
                WHERE ai.product_id = sp.supplier_sku
                  AND ai.page_status = 'success'
                  AND (
-                   coalesce(ai.product_name, '') ~* '(فري\\s*فاير|free\\s*fire)'
-                   OR coalesce(ai.page_data->>'text', '') ~* '(فري\\s*فاير|free\\s*fire)'
+                   coalesce(ai.product_name, '') ~* '(فري\s*فاير|free\s*fire)'
+                   OR coalesce(ai.page_data->>'text', '') ~* '(فري\s*فاير|free\s*fire)'
                  )
              ) THEN 'freefire'
              WHEN p.product_code LIKE 'JAWAKER_%' THEN 'jawaker'
