@@ -372,3 +372,15 @@ test("support and deposit pages batch customer email lookup and receipt signing"
   assert.match(support, /admin_customer_email_lookup/);
   assert.doesNotMatch(support, /auth\.admin\.getUserById/);
 });
+
+
+test("orders page resolves customer emails in one batch instead of one Auth request per order", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "orders"');
+  const end = admin.indexOf('searchParams.get("scope") === "recovery"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /admin_customer_email_lookup/);
+  assert.doesNotMatch(handler, /auth\.admin\.getUserById/);
+  assert.match(handler, /profileByUser/);
+  assert.match(handler, /fulfillmentByOrder/);
+});
