@@ -30,3 +30,14 @@ test("all inline classic scripts in index.html parse successfully", () => {
   }
   assert.ok(checked > 0, "expected inline JavaScript to be checked");
 });
+
+
+test("owner funding request handler is declared exactly once at top-level source", () => {
+  const declarations = html.match(/async function submitOwnerFundingRequest\s*\(/g) || [];
+  assert.equal(declarations.length, 1, "owner funding handler must not be duplicated or nested");
+  assert.doesNotMatch(
+    html,
+    /async function submitOwnerFundingRequest\s*\(\)\s*\{\s*async function submitOwnerFundingRequest\s*\(/,
+    "owner funding handler must not wrap a second declaration"
+  );
+});
