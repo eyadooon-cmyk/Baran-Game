@@ -66,7 +66,16 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
   assert.ok(loader.includes('"baro-finance":['));
   assert.ok(loader.includes('"guest-support":['));
   assert.ok(loader.includes('"visitor-analytics":['));
-  assert.ok(configInline >= 0 && experienceTag >= 0 && experienceTag < operationsTag);
+  assert.ok(configInline >= 0 && experienceTag >= 0 && operationsTag >= 0 && experienceTag > operationsTag);
+  assert.equal(eagerModules.includes("customer-experience-suite.js"), false);
+  assert.equal(eagerModules.includes("finance-treasury.js"), false);
+  assert.equal(eagerModules.includes("finance-pricing.js"), false);
+  assert.equal(eagerModules.includes("admin-assistant.js"), false);
+  assert.equal(eagerModules.includes("admin-command-center.js"), false);
+  assert.ok(loader.includes('users:["./customer-experience-suite.js'));
+  assert.ok(loader.includes('"customer-experience":["./customer-experience-suite.js'));
+  assert.ok(loader.includes('finance:[\n      "./finance-treasury.js'));
+  assert.ok(loader.includes('overview:[\n      "./admin-assistant.js'));
   assert.ok(lazyToolsTag >= 0 && lazyToolsTag < purchaseControlsTag);
   assert.match(intelligence, /document\.addEventListener\("DOMContentLoaded",mount/);
   assert.match(experience, /document\.addEventListener\("DOMContentLoaded"/);
