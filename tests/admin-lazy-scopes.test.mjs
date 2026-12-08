@@ -7,6 +7,8 @@ const lazyAdmin = await readFile(new URL("../baran-admin-lazy-tools.js", import.
 const adminUi = index + lazyAdmin;
 const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
+const communicationCenter = await readFile(new URL("../communication-center.js", import.meta.url), "utf8");
 
 test("admin finance panel requests only the finance scope", () => {
   assert.ok(adminUi.includes('id==="finance"?"finance"'));
@@ -146,6 +148,17 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(experienceLoader.includes("summary_scope_limited:true"));
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
   assert.ok(adminUi.includes('id==="customer-experience"?"customer-experience"'));
+});
+
+test("admin notification routes refresh only the destination workspace", () => {
+  assert.doesNotMatch(community, /await loadAdminPanel\(\);/);
+  assert.match(community, /showAdminPanel\("users"\)/);
+  assert.match(community, /showAdminPanel\("security"\)/);
+  assert.match(community, /loadAdminPanel\("support"\)/);
+  assert.match(community, /loadAdminPanel\("security-audit"\)/);
+  assert.match(community, /showAdminPanel\("overview"\)/);
+  assert.match(communicationCenter, /loadAdminPanel\("security-audit"\)/);
+  assert.doesNotMatch(communicationCenter, /await loadAdminPanel\(\)/);
 });
 
 test("supplier, loyalty and order mutations refresh only their own panel", () => {
