@@ -270,3 +270,11 @@ test("wallet history is not fetched during initial balance load", async () => {
   const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
   assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
 });
+
+
+test("admin module styles load in parallel while dependency-ordered scripts stay sequential", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  assert.match(loader, /Promise\.all\(styles\.map\(async href=>/);
+  assert.match(loader, /for\(const src of modules\)/);
+  assert.match(index, /baran-admin-module-loader\.js\?v=20261208-parallel-styles-v1/);
+});
