@@ -19,8 +19,12 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   const pageErrors = [];
   const localAssetFailures = [];
   const adminApiFailures = [];
+  const homscardModuleRequests = [];
 
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("request", request => {
+    if (request.url().includes("homscard-admin-workspace.js")) homscardModuleRequests.push(request.url());
+  });
   page.on("response", response => {
     const url = new URL(response.url());
     if (url.origin === new URL(baseURL).origin &&
@@ -66,6 +70,7 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   const customerPanel = page.locator('.admin-subpanel[data-admin-panel="users"]');
   await expect(customerPanel).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#opsCustomers")).not.toContainText("جاري تحميل المستخدمين", { timeout: 60000 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await expect(page.locator("#adminMessage")).not.toContainText(/تعذر تحميل|فشل/i);
 
   // HomsCard: verify lazy module and panel mount only. No supplier action or purchase is invoked.
@@ -75,10 +80,12 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   const homsPanel = page.locator('.admin-subpanel[data-admin-panel="homscard"]');
   await expect(homsPanel).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#homscardHubSection")).toBeVisible({ timeout: 30000 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   await expect.poll(() => page.evaluate(() =>
     [...(window.__baranAdminModulesLoaded || [])].some(src => src.includes("homscard-admin-workspace.js"))
   ), { timeout: 30000 }).toBe(true);
 
+  expect(homscardModuleRequests, "The HomsCard workspace module should be requested only once").toHaveLength(1);
   expect(adminApiFailures, "The admin API must not reject the read-only workspace requests").toEqual([]);
   expect(localAssetFailures, "Local JavaScript/CSS assets must load successfully").toEqual([]);
   expect(pageErrors, "The admin mobile session must not throw uncaught JavaScript errors").toEqual([]);
