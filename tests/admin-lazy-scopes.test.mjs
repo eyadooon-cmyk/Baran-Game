@@ -88,6 +88,8 @@ test("security audit tab uses a narrow read-only scope instead of the full admin
   assert.match(handler, /from\("baran_notifications"\)/);
   assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
   assert.doesNotMatch(handler, /from\("orders"\)|from\("profiles"\)|admin_finance_data/);
+  assert.match(handler, /\.in\("id",\s*supportIds\)/);
+  assert.match(handler, /notifications\.filter/);
 });
 
 test("customer workspace consolidates the duplicate user directory without losing legacy navigation", () => {
