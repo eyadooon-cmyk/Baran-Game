@@ -92,6 +92,17 @@ test("security audit tab uses a narrow read-only scope instead of the full admin
   assert.match(handler, /notifications\.filter/);
 });
 
+test("admin workspace navigation lists only primary headings, not nested card subtitles", async () => {
+  const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const start = lazy.indexOf("function buildAdminSectionNav(");
+  const end = lazy.indexOf("function filterAdminHub(", start + 1);
+  assert.ok(start >= 0 && end > start);
+  const builder = lazy.slice(start, end);
+  assert.match(builder, /panel\.querySelectorAll\("h2"\)/);
+  assert.match(builder, /heading\.closest\("\.admin-subpanel"\)!==panel/);
+  assert.doesNotMatch(builder, /querySelectorAll\("h2,h3"\)/);
+});
+
 test("customer workspace consolidates the duplicate user directory without losing legacy navigation", () => {
   assert.doesNotMatch(index, /data-admin-panel="user-directory"/);
   assert.doesNotMatch(index, /onclick="showAdminPanel\('user-directory'\)"/);
