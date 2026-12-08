@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
@@ -54,4 +55,77 @@ test("deferred visitor analytics and guest-support admin expose their existing l
   assert.match(visitorAdmin, /window\.loadBaranVisitorAnalytics=async function/);
   assert.match(guestSupportAdmin, /document\.addEventListener\("DOMContentLoaded",init/);
   assert.match(guestSupportAdmin, /window\.loadBaranGuestSupportAdmin=load/);
+});
+
+test("admin stylesheet failures are isolated and do not prevent JavaScript modules from loading", () => {
+  const styleLoop = loader.indexOf("for(const href of styles)");
+  const scriptLoop = loader.indexOf("for(const src of modules)", styleLoop);
+  assert.ok(styleLoop >= 0 && scriptLoop > styleLoop, "styles must be handled before admin scripts");
+  const stylePhase = loader.slice(styleLoop, scriptLoop);
+  assert.match(stylePhase, /try\s*\{\s*await appendStyle\(href\);?\s*\}\s*catch\(error\)\s*\{/);
+  assert.match(stylePhase, /styleErrors\.push\(error\.message\)/);
+  assert.match(stylePhase, /window\.baranAdminStylesErrors=styleErrors/);
+  assert.match(loader.slice(scriptLoop), /await appendScript\(src\)/);
+  assert.match(loader.slice(scriptLoop), /window\.baranAdminModulesReady=true/);
+});
+
+
+test("a failed admin stylesheet does not prevent any admin JavaScript module from loading", async () => {
+  const window = {
+    baranAdminModuleAuthorization: true,
+    addEventListener() {},
+    dispatchEvent() {}
+  };
+  let failedOneStyle = false;
+  let scriptLoads = 0;
+  let styleLoads = 0;
+  const document = {
+    readyState: "complete",
+    addEventListener() {},
+    createElement(tag) {
+      return {
+        tagName: tag.toUpperCase(),
+        dataset: {},
+        remove() {}
+      };
+    },
+    head: {
+      appendChild(element) {
+        queueMicrotask(() => {
+          if (element.tagName === "LINK") {
+            styleLoads += 1;
+            if (!failedOneStyle) {
+              failedOneStyle = true;
+              element.onerror();
+            } else {
+              element.onload();
+            }
+          } else {
+            scriptLoads += 1;
+            element.onload();
+          }
+        });
+      }
+    }
+  };
+  const warnings = [];
+  const sandbox = {
+    window,
+    document,
+    Event,
+    console: {
+      warn(...args) { warnings.push(args); },
+      error(...args) { throw new Error(args.map(String).join(" ")); }
+    },
+    queueMicrotask
+  };
+  runInNewContext(loader, sandbox);
+  const loaded = await window.loadBaranAdminModules();
+  assert.equal(loaded, true);
+  assert.equal(styleLoads, 8);
+  assert.equal(scriptLoads, 15);
+  assert.equal(window.baranAdminModulesReady, true);
+  assert.equal(window.baranAdminStylesErrors.length, 1);
+  assert.equal(warnings.length, 1);
+  assert.equal(window.baranAdminModulesError, undefined);
 });
