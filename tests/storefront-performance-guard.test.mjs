@@ -44,7 +44,7 @@ test("admin-only helpers load only after the server confirms admin access", asyn
   const mainStart = html.lastIndexOf("<script>", bootstrapStart);
   const mainEnd = html.indexOf("</script>", mainStart);
   const mainScript = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : "";
-  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>'));
+  assert.ok(html.includes('<script async src="./baran-admin-module-loader.js?v=20261208-parallel-styles-v1"></script>'));
   const adminAssets = [
     "admin-operations.js",
     "homscard-analysis.js",
