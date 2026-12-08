@@ -488,10 +488,20 @@ async function toggleBaroManualEnabled(){
 }
 async function loadBaroAdmin(){
  const products=baroEl("baroAdminProducts"),orders=baroEl("baroAdminOrders");
- if(!products||!orders)return;
- products.textContent="جاري تحميل كتالوج BARO...";orders.textContent="جاري تحميل الطلبات...";
- try{const data=await baroApi("GET",null,"admin");baroAdminProducts=data.products||[];baroAdminOrders=data.orders||[];baroAdminSettings=data.settings||{low_margin_percent:10};baroAdminManualEnabled=data.manual_enabled===true;renderBaroAdmin();baroAdminMessage("تم تحميل بيانات BARO من المتجر.");}
- catch(e){products.textContent=e.message;orders.textContent="تعذر تحميل الطلبات.";}
+ if(!products&&!orders)return null;
+ if(products)products.textContent="جاري تحميل كتالوج BARO...";
+ if(orders)orders.textContent="جاري تحميل الطلبات...";
+ try{
+  const data=await baroApi("GET",null,"admin");
+  baroAdminProducts=data.products||[];baroAdminOrders=data.orders||[];
+  baroAdminSettings=data.settings||{low_margin_percent:10};baroAdminManualEnabled=data.manual_enabled===true;
+  renderBaroAdmin();baroAdminMessage("تم تحميل بيانات BARO من المتجر.");
+  return data;
+ }catch(e){
+  if(products)products.textContent=e.message;
+  if(orders)orders.textContent="تعذر تحميل الطلبات.";
+  return null;
+ }
 }
 
 

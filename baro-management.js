@@ -378,13 +378,13 @@
     };
   }
 
-  async function showTab(tab) {
+  async function showTab(tab,options={}) {
     financeWorkspaceActive=false;activeTab=tab;const node=root();if(!node)return;
     node.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
     msg("");
     try{
-      if(tab==="overview"){await loadAdmin();await loadOverview();}
-      else if(tab==="suppliers"){await loadAdmin();await loadSuppliers();}
+      if(tab==="overview"){if(!options.adminDataLoaded)await loadAdmin();await loadOverview();}
+      else if(tab==="suppliers"){if(!options.adminDataLoaded)await loadAdmin();await loadSuppliers();}
       else if(tab==="history")await loadHistory();
       else if(tab==="staff")await loadStaff();
       else if(tab==="assistant")await loadAdminAssistant();
@@ -451,15 +451,19 @@
   async function refreshAll(){
     financeWorkspaceActive=false;
     if(loading)return;loading=true;msg("جاري تحديث بيانات BARO...");
-    try{await loadAccess();await loadAdmin();await showTab(activeTab);msg("تم تحديث بيانات BARO.");}
+    try{await loadAccess();await loadAdmin();await showTab(activeTab,{adminDataLoaded:true});msg("تم تحديث بيانات BARO.");}
     catch(e){msg(e.message);}
     finally{loading=false;}
   }
   const baseLoadAdmin=window.loadBaroAdmin;
   if(typeof baseLoadAdmin==="function"){
     window.loadBaroAdmin=async function(){
-      await baseLoadAdmin();
-      try{await loadAccess();await loadAdmin();await showTab(activeTab);}catch(e){msg(e.message);}
+      const data=await baseLoadAdmin();
+      try{
+        await loadAccess();
+        if(data)adminData=data;
+        await showTab(activeTab,{adminDataLoaded:!!data});
+      }catch(e){msg(e.message);}
     };
   }
   window.loadBaroManagement=refreshAll;

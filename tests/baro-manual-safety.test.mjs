@@ -489,3 +489,21 @@ test("Targeted notification sender gives explicit success or failure feedback", 
   assert.match(sender, /بقي النص محفوظاً/);
   assert.match(sender, /button\.textContent="جاري الإرسال\.\.\."/);
 });
+
+
+test("BARO catalogue and orders panels can load independently and return their fetched admin data", () => {
+  const loader = ui.slice(ui.indexOf("async function loadBaroAdmin()"), ui.indexOf("/* The main catalogue renderer", ui.indexOf("async function loadBaroAdmin()")));
+  assert.match(loader, /if\(!products&&!orders\)return null/);
+  assert.match(loader, /if\(products\)products\.textContent/);
+  assert.match(loader, /if\(orders\)orders\.textContent/);
+  assert.match(loader, /return data/);
+});
+
+test("BARO management reuses the already fetched admin payload instead of requesting it repeatedly", () => {
+  assert.match(management, /async function showTab\(tab,options=\{\}\)/);
+  assert.match(management, /if\(!options\.adminDataLoaded\)await loadAdmin\(\)/);
+  assert.match(management, /const data=await baseLoadAdmin\(\)/);
+  assert.match(management, /if\(data\)adminData=data/);
+  assert.match(management, /showTab\(activeTab,\{adminDataLoaded:!!data\}\)/);
+  assert.match(management, /showTab\(activeTab,\{adminDataLoaded:true\}\)/);
+});
