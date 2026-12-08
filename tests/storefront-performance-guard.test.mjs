@@ -136,7 +136,7 @@ test("customer-center dashboard polling runs only while the admin customer panel
   const source = await readFile(new URL("../customer-center.js", import.meta.url), "utf8");
   assert.match(source, /function isUsersPanelVisible\(\)/);
   assert.match(source, /function startCustomerCenterPolling\(\)[\s\S]*?if \(!isUsersPanelVisible\(\) \|\| window\.baranCustomerCenterPoll\) return;/);
-  assert.match(source, /function syncCustomerCenterPanel\(\)[\s\S]*?if \(!isUsersPanelVisible\(\)\) \{\s*stopCustomerCenterPolling\(\);\s*return;/);
+  assert.match(source, /function syncCustomerCenterPanel\(\)[\s\S]*?if \(!isUsersPanelVisible\(\) \|\| !list \|\| !list\.children\.length\) \{\s*stopCustomerCenterPolling\(\);\s*return;/);
   assert.match(source, /async function loadOnline\(\)\s*\{\s*if \(!isUsersPanelVisible\(\) \|\| customerCenterLoadBusy\) return;/);
   assert.match(source, /panelObserver\.observe\(usersPanel, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/);
   assert.match(source, /adminObserver\.observe\(adminRoot, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/);
