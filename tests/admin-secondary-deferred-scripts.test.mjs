@@ -8,6 +8,7 @@ const loader = await readFile(new URL("../baran-admin-module-loader.js", import.
 const adminAssistant = await readFile(new URL("../admin-assistant.js", import.meta.url), "utf8");
 const homscardAnalysis = await readFile(new URL("../homscard-analysis.js", import.meta.url), "utf8");
 const homscardIntelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
+const homscardWorkspace = await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8");
 const visitorAdmin = await readFile(new URL("../baran-visitor-analytics-admin.js", import.meta.url), "utf8");
 const guestSupportAdmin = await readFile(new URL("../baran-guest-support-admin.js", import.meta.url), "utf8");
 
@@ -20,6 +21,7 @@ test("section-only admin modules are registered in deferred groups and load afte
   const paths = [
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
+    "./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1",
     "./admin-assistant.js?v=20261130-admin-routing-v1",
     "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
     "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
@@ -29,6 +31,7 @@ test("section-only admin modules are registered in deferred groups and load afte
     assert.ok(!index.includes(path));
   }
   assert.ok(loader.indexOf(paths[0]) < loader.indexOf(paths[1]));
+  assert.ok(loader.indexOf(paths[1]) < loader.indexOf(paths[2]), "HomsCard workspace loads after its analysis dependencies");
   assert.ok(loader.includes("sectionModules="));
   assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(loader.includes("window.loadBaranAdminSectionModules=loadBaranAdminSectionModules"));
@@ -51,6 +54,8 @@ test("gated admin assistant starts after Supabase client setup and server author
 test("deferred HomsCard analysis remains available before intelligence initializes", () => {
   assert.match(homscardAnalysis, /root\.BaranHomsCardAuditEngine=Object\.freeze/);
   assert.match(homscardIntelligence, /const auditEngine=window\.BaranHomsCardAuditEngine/);
+  assert.match(homscardWorkspace, /function homscardInitSupplierSnapshot\(\)/);
+  assert.match(homscardWorkspace, /async function opsTestHomsCard\(action\)/);
 });
 
 test("deferred visitor analytics and guest-support admin expose their existing lazy actions", () => {
@@ -148,6 +153,7 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.equal(await window.loadBaranAdminSectionModules("homscard"), true);
   assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
   assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
+  assert.ok(loadedScripts[11].includes("homscard-admin-workspace.js"));
   const beforeBaro = loadedScripts.length;
   const [baro, orders] = await Promise.all([
     window.loadBaranAdminSectionModules("baro"),
@@ -162,5 +168,5 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
   assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
   assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
-  assert.equal(loadedScripts.length, 15);
+  assert.equal(loadedScripts.length, 16);
 });
