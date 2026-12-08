@@ -129,8 +129,8 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   runInNewContext(loader, sandbox);
   const loaded = await window.loadBaranAdminModules();
   assert.equal(loaded, true);
-  assert.equal(styleLoads, 8);
-  assert.equal(scriptLoads, 9);
+  assert.equal(styleLoads, 2);
+  assert.equal(scriptLoads, 4);
   assert.equal(window.baranAdminModulesReady, true);
   assert.equal(window.baranAdminStylesErrors.length, 1);
   assert.equal(warnings.length, 1);
@@ -149,7 +149,15 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   };
   runInNewContext(loader, { window, document, Event, console: { warn() {}, error(...args) { throw new Error(args.map(String).join(" ")); } }, queueMicrotask });
   assert.equal(await window.loadBaranAdminModules(), true);
-  assert.equal(loadedScripts.length, 9, "only shared modules load at admin entry");
+  assert.equal(loadedScripts.length, 4, "only shared modules load at admin entry");
+  assert.equal(await window.loadBaranAdminSectionModules("overview"), true);
+  assert.ok(loadedScripts[4].includes("admin-assistant.js"));
+  assert.ok(loadedScripts[5].includes("admin-command-center.js"));
+  assert.equal(await window.loadBaranAdminSectionModules("users"), true);
+  assert.ok(loadedScripts[6].includes("customer-experience-suite.js"));
+  assert.equal(await window.loadBaranAdminSectionModules("finance"), true);
+  assert.ok(loadedScripts[7].includes("finance-treasury.js"));
+  assert.ok(loadedScripts[8].includes("finance-pricing.js"));
   assert.equal(await window.loadBaranAdminSectionModules("homscard"), true);
   assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
   assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
