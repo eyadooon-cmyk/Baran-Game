@@ -11,4 +11,5 @@ test("owner wallet UI exposes only the supported funding request flow", () => {
   assert.match(html, /loadOwnerFundingHistory\(\)/);
   assert.doesNotMatch(html, /ownerWalletRpc\("(?:get_exchange_settings|update_exchange_rates|exchange_currency|find_recipient|submit_usd_sale_request)"/);
   assert.doesNotMatch(html, /walletExchangeAdminPanel|walletExchangeRates|walletExchangeSource|ownerUsdSalePanel|submitOwnerUsdSaleRequest|findOwnerUsdSaleRecipient/);
+  assert.doesNotMatch(html, /owner_usd_sale|ownerUsdSale|walletExchange|wallet_exchange|walletAdminTransfers/);
 });
