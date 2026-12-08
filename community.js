@@ -200,7 +200,6 @@ async function openBaranNotificationTarget(item,audience){
   if(isAdmin&&entityType==="customer"&&entityId){
     if(typeof showSection==="function")showSection("admin",null);
     if(typeof showAdminPanel==="function")await showAdminPanel("users");
-    if(typeof loadAdminPanel==="function")await loadAdminPanel();
     const directory=document.getElementById("opsCustomers")||document.getElementById("baranUserDirectoryList");
     const exact=directory?directory.querySelector('[data-customer-id="'+CSS.escape(String(entityId))+'"]'):null;
     if(exact){
@@ -234,7 +233,6 @@ async function openBaranNotificationTarget(item,audience){
     if(adminRoot)adminRoot.classList.remove("hidden");
     if(typeof showAdminPanel==="function")await showAdminPanel("security");
     if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("deposits");
-    if(typeof loadAdminPanel==="function")await loadAdminPanel();
     const requests=document.getElementById("adminRequests");
     const exact=entityId&&requests?requests.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]'):null;
     const destination=exact||requests||document.getElementById("securityDepositsView");
@@ -279,7 +277,7 @@ async function openBaranNotificationTarget(item,audience){
       adminRoot?.querySelectorAll(".admin-subpanel").forEach(panel=>{
         panel.classList.toggle("hidden",panel.dataset.adminPanel!=="support");
       });
-      if(typeof loadAdminPanel==="function")await loadAdminPanel();
+      if(typeof loadAdminPanel==="function")await loadAdminPanel("support");
     }
     if(typeof switchSupportTab==="function")switchSupportTab("tickets");
     const typeFilter=document.getElementById("adminFeedbackTypeFilter");
@@ -317,7 +315,8 @@ async function openBaranNotificationTarget(item,audience){
     window.BaranCustomerCommunicationCenter?.openTab("tickets");
   }
   if(isAdmin){
-    if(typeof loadAdminPanel==="function")await loadAdminPanel();
+    if(typeof showAdminPanel==="function")await showAdminPanel("overview");
+    else if(typeof loadAdminPanel==="function")await loadAdminPanel("overview");
   }else if(section==="support"&&typeof loadMyFeedback==="function")await loadMyFeedback();
   else if(section==="orders"&&typeof loadMyOrders==="function")await loadMyOrders();
   else if(section==="wallet"){
@@ -523,7 +522,7 @@ async function markAdminFeedbackRead(id,button){
   if(button)button.disabled=true;
   try{
     await callAdminApi("POST",{action:"feedback_mark_read",feedback_id:id});
-    await loadAdminPanel();
+    await loadAdminPanel("support");
   }catch(error){
     if(button)button.disabled=false;
     alert("تعذر تحديد التذكرة كمقروءة: "+error.message);
@@ -631,7 +630,7 @@ async function updateSupportTicketMeta(){
     if(meta)meta.dataset.saved="1";
     await openSupportConversation(activeSupportConversation.id,"admin");
     // Refresh the admin bell immediately so resolved-ticket alerts disappear without waiting for polling.
-    if(typeof loadAdminPanel==="function")await loadAdminPanel();
+    if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
   }catch(error){alert("تعذر تحديث التذكرة: "+error.message);}
 }
 function ensureSupportComposerExtras(){
