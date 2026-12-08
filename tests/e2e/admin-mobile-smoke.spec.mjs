@@ -38,9 +38,9 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
         response.status() >= 400) {
       localAssetFailures.push(`${response.status()} ${url.pathname}`);
     }
-    if (/\/functions\/v1\/baran-admin(?:\?|$)/.test(url.pathname) &&
-        response.status() >= 400) {
-      adminApiFailures.push(`${response.status()} ${url.pathname}`);
+    if (/\\/functions\\/v1\\/baran-admin(?:\\?|$)/.test(url.pathname)) {
+      adminApiResponses.push(`${response.status()} ${url.pathname}`);
+      if (response.status() >= 400) adminApiFailures.push(`${response.status()} ${url.pathname}`);
     }
   });
 
