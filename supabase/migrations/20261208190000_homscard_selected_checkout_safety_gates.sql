@@ -53,7 +53,7 @@ AS $function$
     )
     AND coalesce((
       SELECT bool_and(c.enabled)
-         AND count(*) = CASE WHEN sp.category = 'game' THEN 4 ELSE 3 END
+         AND count(*) = CASE WHEN bool_or(sp.category = 'game') THEN 4 ELSE 3 END
       FROM selected_product sp
       JOIN private.baran_purchase_controls c
         ON (c.scope = 'store' AND c.scope_key = 'checkout')
