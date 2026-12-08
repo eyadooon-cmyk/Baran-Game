@@ -58,10 +58,17 @@
     loadingPromise=(async()=>{
       try{
         await domReady();
+        const styleErrors=[];
         for(const href of styles){
           if(window.baranAdminModuleAuthorization!==true)return false;
-          await appendStyle(href);
+          try{
+            await appendStyle(href);
+          }catch(error){
+            styleErrors.push(error.message);
+            console.warn("BARAN admin style failed to load; continuing with admin modules:",error);
+          }
         }
+        window.baranAdminStylesErrors=styleErrors;
         for(const src of modules){
           if(window.baranAdminModuleAuthorization!==true)return false;
           await appendScript(src);
