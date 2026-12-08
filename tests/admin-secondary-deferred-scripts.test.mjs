@@ -131,3 +131,36 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   assert.equal(warnings.length, 1);
   assert.equal(window.baranAdminModulesError, undefined);
 });
+
+
+test("section modules are fetched on first open, in dependency order, and deduplicated across concurrent navigation", async () => {
+  const window = { baranAdminModuleAuthorization: true, addEventListener() {}, dispatchEvent() {} };
+  const loadedScripts = [];
+  const document = {
+    readyState: "complete",
+    addEventListener() {},
+    createElement(tag) { return { tagName: tag.toUpperCase(), dataset: {}, remove() {} }; },
+    head: { appendChild(element) { queueMicrotask(() => { if (element.tagName === "SCRIPT") { loadedScripts.push(element.src); element.onload(); } else element.onload(); }); } }
+  };
+  runInNewContext(loader, { window, document, Event, console: { warn() {}, error(...args) { throw new Error(args.map(String).join(" ")); } }, queueMicrotask });
+  assert.equal(await window.loadBaranAdminModules(), true);
+  assert.equal(loadedScripts.length, 9, "only shared modules load at admin entry");
+  assert.equal(await window.loadBaranAdminSectionModules("homscard"), true);
+  assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
+  assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
+  const beforeBaro = loadedScripts.length;
+  const [baro, orders] = await Promise.all([
+    window.loadBaranAdminSectionModules("baro"),
+    window.loadBaranAdminSectionModules("baro-orders")
+  ]);
+  assert.equal(baro, true);
+  assert.equal(orders, true);
+  assert.equal(loadedScripts.length - beforeBaro, 2, "shared BARO files load once despite concurrent navigation");
+  assert.ok(loadedScripts.at(-2).includes("baro.js"));
+  assert.ok(loadedScripts.at(-1).includes("baro-management.js"));
+  assert.equal(await window.loadBaranAdminSectionModules("baro-finance"), true);
+  assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
+  assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
+  assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
+  assert.equal(loadedScripts.length, 16);
+});
