@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../storefront-final-polish.css", import.meta.url), "utf8");
@@ -100,4 +101,65 @@ test("admin back navigation binds open and close handlers after deferred admin m
   assert.match(back, /originalCloseAdminPanel = typeof window\.closeAdminPanel === "function"/);
   assert.match(back, /wrapped\.__baranBackNavigationWrapped = true/);
   assert.match(back, /originalShowAdminPanel\.call\(window, state\.adminPanel\)/);
+});
+
+
+test("Android Back wraps admin navigation when its functions are defined after startup", () => {
+  const listeners = new Map();
+  let activeAdminPanel = null;
+  const history = {
+    state: null,
+    entries: [],
+    pushState(state) {
+      this.state = state;
+      this.entries.push(state);
+    },
+    back() {}
+  };
+  const window = {
+    currentUser: { id: "admin-test" },
+    addEventListener(name, callback) { listeners.set(name, callback); },
+    confirm() { return false; },
+    scrollTo() {},
+    showSection() {},
+    goBackSection() {},
+    showApp() {}
+  };
+  const document = {
+    querySelector(selector) {
+      if (selector === "main > section[id]:not(.hidden)") return { id: "admin" };
+      if (selector === "#admin .admin-subpanel:not(.hidden)") {
+        return activeAdminPanel ? { dataset: { adminPanel: activeAdminPanel } } : null;
+      }
+      return null;
+    }
+  };
+  runInNewContext(back, {
+    window,
+    document,
+    history,
+    location: { href: "https://baran-game.pages.dev/" }
+  });
+
+  assert.equal(window.showAdminPanel, undefined, "admin navigation must be absent before the gated module loads");
+  let closeCalls = 0;
+  window.showAdminPanel = function (id) {
+    activeAdminPanel = id;
+    return "opened";
+  };
+  window.closeAdminPanel = function () {
+    closeCalls += 1;
+    activeAdminPanel = null;
+  };
+
+  listeners.get("baran-admin-modules-ready")();
+  assert.equal(window.showAdminPanel.__baranBackNavigationWrapped, true);
+  assert.equal(window.showAdminPanel("finance"), "opened");
+  assert.equal(history.state.adminPanel, "finance");
+
+  listeners.get("popstate")({
+    state: { baranGame: true, root: true, section: "admin", adminPanel: null }
+  });
+  assert.equal(closeCalls, 1, "Back must call the late-loaded closeAdminPanel function");
+  assert.equal(activeAdminPanel, null, "Back must return to the admin hub");
 });
