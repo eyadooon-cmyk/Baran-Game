@@ -30,6 +30,11 @@ test("customer directory uses one database aggregate instead of downloading full
   assert.match(scope, /customerEnrichmentByUser\.get\(profile\.id\)/);
   assert.match(scope, /Number\(enrichment\?\.order_count \?\? 0\)/);
   assert.match(scope, /Number\(enrichment\?\.lifetime_spend_usd \?\? 0\)/);
+  assert.match(scope, /last_activity_at: enrichment\?\.last_seen_at/);
+  assert.match(scope, /push_subscription_count: Number\(enrichment\?\.push_subscription_count \?\? 0\)/);
+  assert.doesNotMatch(scope, /for\s*\(let from = 0/);
+  assert.doesNotMatch(scope, /from\("baran_push_subscriptions"\)/);
+  assert.doesNotMatch(scope, /from\("customer_presence"\)/);
 });
 
 test("customer aggregate totals are admin-checked and service-role only", () => {
@@ -74,6 +79,11 @@ test("customer page enrichment aggregates complete order history behind a bounde
   assert.match(pageEnrichmentMigration, /sum\(o\.total_price_usd\)/i);
   assert.match(pageEnrichmentMigration, /sum\(o\.total_price_syp\)/i);
   assert.match(pageEnrichmentMigration, /max\(o\.created_at\)/i);
+  assert.match(pageEnrichmentMigration, /public\.customer_presence/i);
+  assert.match(pageEnrichmentMigration, /public\.baran_push_subscriptions/i);
+  assert.match(pageEnrichmentMigration, /push_subscription_count bigint/i);
+  assert.match(pageEnrichmentMigration, /last_seen_at timestamptz/i);
+  assert.match(pageEnrichmentMigration, /create index if not exists baran_push_subscriptions_user_id_idx/i);
   assert.match(pageEnrichmentMigration, /cardinality\(p_customer_ids\)[\s\S]*> 50/i);
   assert.match(pageEnrichmentMigration, /Administrator access required/i);
   assert.match(pageEnrichmentMigration, /grant execute on function public\.admin_customer_directory_page_enrichment\(uuid, uuid\[\]\) to service_role/i);
