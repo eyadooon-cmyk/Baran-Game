@@ -118,3 +118,11 @@ test("admin section navigation awaits its own deferred modules before showing th
   assert.ok(show.includes("await window.loadBaranAdminSectionModules(id)"));
   assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('if(id==="baro-finance")'));
 });
+
+
+test("guest support is a shortcut into the unified support workspace, not a duplicate panel", () => {
+  assert.doesNotMatch(index, /data-admin-panel="guest-support"/);
+  assert.match(lazy, /const openGuestSupport=id==="guest-support";\s*if\(openGuestSupport\)id="support"/);
+  assert.match(lazy, /if\(openGuestSupport&&typeof switchSupportTab==="function"\)switchSupportTab\("guests"\)/);
+  assert.match(loader, /support:\["\.\/baran-guest-support-admin\.js/);
+});
