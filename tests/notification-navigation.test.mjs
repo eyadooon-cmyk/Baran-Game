@@ -8,6 +8,10 @@ const targetStart = community.indexOf("async function openBaranNotificationTarge
 const targetEnd = community.indexOf("\n}", targetStart);
 assert.ok(targetStart >= 0 && targetEnd > targetStart, "notification target handler must exist");
 const target = community.slice(targetStart, targetEnd);
+const adminChatStart = chat.indexOf("async function launchAdmin(id)");
+const adminChatEnd = chat.indexOf("async function launchCustomerNotification", adminChatStart);
+assert.ok(adminChatStart >= 0 && adminChatEnd > adminChatStart, "admin direct-chat handler must exist");
+const adminChat = chat.slice(adminChatStart, adminChatEnd);
 
 test("direct-chat notifications are routed before generic support keyword matching", () => {
   const direct = target.indexOf('if(entityType==="direct_chat")');
@@ -17,14 +21,14 @@ test("direct-chat notifications are routed before generic support keyword matchi
   assert.ok(target.includes('sb.rpc("baran_mark_notification_read",{p_notification_id:item.id})'));
 });
 
-test("admin direct-chat notification opens the exact conversation without navigating to the admin dashboard", () => {
+test("admin direct-chat notification opens the exact conversation without generic navigation", () => {
   assert.ok(chat.includes("window.openBaranDirectChatNotification=async function(item,audience)"));
   assert.ok(chat.includes("return await launchAdmin(String(item.entity_id))"));
-  assert.ok(chat.includes('api("GET",{conversation_id:String(id)})'));
-  assert.ok(chat.includes("currentConversation=conv.id"));
-  assert.ok(chat.includes("drawMessages(detail.messages||[])"));
-  assert.ok(!chat.includes('showAdminPanel("user-directory")'));
-  assert.ok(!chat.includes('showSection("admin"'));
-  assert.ok(!chat.includes("startConversation(c)"));
-  assert.ok(chat.includes("openPage(false)"));
+  assert.ok(adminChat.includes("openPage(true)"));
+  assert.ok(adminChat.includes('api("GET",{conversation_id:String(id)})'));
+  assert.ok(adminChat.includes("currentConversation=conv.id"));
+  assert.ok(adminChat.includes("drawMessages(detail.messages||[])"));
+  assert.ok(!adminChat.includes("showAdminPanel("));
+  assert.ok(!adminChat.includes("showSection("));
+  assert.ok(!adminChat.includes("startConversation("));
 });
