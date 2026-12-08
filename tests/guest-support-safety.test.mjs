@@ -101,6 +101,15 @@ test("guest and registered-customer tickets share one admin support workspace", 
 
 test("admin ticket center exposes conversation history, filters, priority, and all statuses", () => {
   assert.match(api, /action === "admin_thread"/);
+  const adminActionsStart = api.indexOf('if (action === "admin_list" || action === "admin_thread"');
+  const adminActions = api.slice(adminActionsStart, adminActionsStart + 9000);
+  assert.ok(adminActionsStart >= 0, "admin action block must exist");
+  assert.match(adminActions, /const user = await adminUser\(\)/);
+  assert.ok(
+    adminActions.indexOf("const user = await adminUser()") < adminActions.indexOf('if (action === "admin_thread")'),
+    "admin authorization must run before loading or marking a ticket read"
+  );
+  assert.match(api, /async function adminUser\([\s\S]*?admin\.rpc\("admin_is_user"/);
   assert.match(api, /notifyAdmins\(\s*ticket\.id,\s*ticket\.ticket_code/);
   assert.match(api, /admin_read_at: null/);
   assert.match(api, /admin_is_user/);
