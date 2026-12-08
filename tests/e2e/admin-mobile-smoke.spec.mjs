@@ -1,0 +1,82 @@
+import { test, expect } from "@playwright/test";
+
+const baseURL = process.env.BARAN_SMOKE_URL || "https://baran-game.pages.dev/";
+const email = process.env.BARAN_ADMIN_SMOKE_EMAIL;
+const password = process.env.BARAN_ADMIN_SMOKE_PASSWORD;
+
+test.use({
+  browserName: "chromium",
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 1,
+  isMobile: true,
+  hasTouch: true,
+});
+
+test("real admin can open customer and HomsCard workspaces on mobile without runtime failures", async ({ page }) => {
+  expect(email, "Set BARAN_ADMIN_SMOKE_EMAIL in GitHub Actions secrets").toBeTruthy();
+  expect(password, "Set BARAN_ADMIN_SMOKE_PASSWORD in GitHub Actions secrets").toBeTruthy();
+
+  const pageErrors = [];
+  const localAssetFailures = [];
+  const adminApiFailures = [];
+
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
+  page.on("response", response => {
+    const url = new URL(response.url());
+    if (url.origin === new URL(baseURL).origin &&
+        /\.(?:js|css)(?:$|\?)/i.test(url.href) &&
+        response.status() >= 400) {
+      localAssetFailures.push(`${response.status()} ${url.pathname}`);
+    }
+    if (/\/functions\/v1\/baran-admin(?:\?|$)/.test(url.pathname) &&
+        response.status() >= 400) {
+      adminApiFailures.push(`${response.status()} ${url.pathname}`);
+    }
+  });
+
+  const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
+  expect(response, "The live storefront should return an HTTP response").not.toBeNull();
+  expect(response.status()).toBeLessThan(400);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+
+  // Open the real sign-in form; credentials remain in Actions Secrets only.
+  await page.evaluate(() => {
+    if (typeof window.showLogin !== "function") throw new Error("Sign-in screen entry point is unavailable");
+    window.showLogin("اختبار آلي آمن للوحة الإدارة");
+  });
+  await expect(page.locator("#authScreen")).not.toHaveClass(/hidden/);
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await page.locator("#loginButton").click();
+
+  await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 90000 });
+  await page.locator("#adminNavButton").click();
+  await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#adminHub")).toBeVisible({ timeout: 30000 });
+
+  // Customer directory: read-only navigation and list rendering only.
+  await page.evaluate(async () => {
+    if (typeof window.showAdminPanel !== "function") throw new Error("Admin workspace navigation is unavailable");
+    await window.showAdminPanel("users");
+  });
+  const customerPanel = page.locator('.admin-subpanel[data-admin-panel="users"]');
+  await expect(customerPanel).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#baranUserDirectoryList")).not.toContainText("جاري تحميل دليل المستخدمين", { timeout: 60000 });
+  await expect(page.locator("#adminMessage")).not.toContainText(/تعذر تحميل|فشل/i);
+
+  // HomsCard: verify lazy module and panel mount only. No supplier action or purchase is invoked.
+  await page.evaluate(async () => {
+    await window.showAdminPanel("homscard");
+  });
+  const homsPanel = page.locator('.admin-subpanel[data-admin-panel="homscard"]');
+  await expect(homsPanel).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#homscardHubSection")).toBeVisible({ timeout: 30000 });
+  await expect.poll(() => page.evaluate(() =>
+    [...(window.__baranAdminModulesLoaded || [])].some(src => src.includes("homscard-admin-workspace.js"))
+  ), { timeout: 30000 }).toBe(true);
+
+  expect(adminApiFailures, "The admin API must not reject the read-only workspace requests").toEqual([]);
+  expect(localAssetFailures, "Local JavaScript/CSS assets must load successfully").toEqual([]);
+  expect(pageErrors, "The admin mobile session must not throw uncaught JavaScript errors").toEqual([]);
+});
