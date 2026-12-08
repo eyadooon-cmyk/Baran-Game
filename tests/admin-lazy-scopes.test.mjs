@@ -101,6 +101,10 @@ test("admin workspace navigation lists only primary headings, not nested card su
   assert.match(builder, /panel\.querySelectorAll\("h2"\)/);
   assert.match(builder, /heading\.closest\("\.admin-subpanel"\)!==panel/);
   assert.doesNotMatch(builder, /querySelectorAll\("h2,h3"\)/);
+  const showStart = lazy.indexOf("function showAdminPanel(");
+  const showEnd = lazy.indexOf("function closeAdminPanel(", showStart + 1);
+  assert.ok(showStart >= 0 && showEnd > showStart);
+  assert.match(lazy.slice(showStart, showEnd), /buildAdminSectionNav\(activePanel,id\)/);
 });
 
 test("customer workspace consolidates the duplicate user directory without losing legacy navigation", () => {
