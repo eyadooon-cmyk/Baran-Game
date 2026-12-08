@@ -7439,7 +7439,12 @@ function showGuestStore(){
 }
 async function restoreSession(){
   try{
-    const {data,error}=await sb.auth.getSession();
+    // A stalled auth/network request must never leave the installed app behind the boot screen forever.
+    const sessionResult=await Promise.race([
+      sb.auth.getSession(),
+      new Promise((_,reject)=>window.setTimeout(()=>reject(new Error("انتهت مهلة استعادة الجلسة")),12000))
+    ]);
+    const {data,error}=sessionResult;
 
     if(error) throw error;
 
@@ -7487,7 +7492,9 @@ async function restoreSession(){
       showGuestStore();
     }
   }catch(error){
-    showLogin("تعذر استعادة الجلسة. سجّل الدخول مجدداً.");
+    console.warn("تعذر استعادة جلسة BARAN GAME؛ سيتم فتح التصفح كزائر:",error);
+    // Public browsing is safe without a session; the customer can sign in again when needed.
+    showGuestStore();
   }
 }
 
