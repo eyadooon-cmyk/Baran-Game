@@ -89,3 +89,15 @@ test("notification routing remains entity-first and dedicated direct chat stays 
   assert.match(community, /const notificationText=/);
   assert.match(community, /entityType===\"baran_guest_support_tickets\"/);
 });
+
+
+test("admin back navigation binds open and close handlers after deferred admin modules load", () => {
+  assert.match(back, /let originalShowAdminPanel = null/);
+  assert.match(back, /let originalCloseAdminPanel = null/);
+  assert.match(back, /function installAdminPanelNavigation\(\)/);
+  assert.match(back, /window\.addEventListener\("baran-admin-modules-ready", installAdminPanelNavigation\)/);
+  assert.match(back, /if \(window\.baranAdminModulesReady === true\) installAdminPanelNavigation\(\)/);
+  assert.match(back, /originalCloseAdminPanel = typeof window\.closeAdminPanel === "function"/);
+  assert.match(back, /wrapped\.__baranBackNavigationWrapped = true/);
+  assert.match(back, /originalShowAdminPanel\.call\(window, state\.adminPanel\)/);
+});
