@@ -89,8 +89,9 @@ grant execute on function public.admin_customer_directory_page_enrichment(uuid, 
 
 
 
-create index if not exists customer_loyalty_updated_at_idx
-  on public.customer_loyalty (updated_at desc);
+create index if not exists customer_loyalty_positive_updated_at_idx
+  on public.customer_loyalty (updated_at desc)
+  where points_balance > 0;
 
 create or replace function public.admin_customer_email_lookup(
   p_admin_id uuid,
@@ -119,10 +120,7 @@ begin
   return query
   select au.id, au.email
   from auth.users au
-  where au.id = any(coalesce(p_customer_ids, array[]::uuid[]))
-    and not exists (
-      select 1 from public.admin_users a where a.user_id = au.id
-    );
+  where au.id = any(coalesce(p_customer_ids, array[]::uuid[]));
 end;
 $$;
 
