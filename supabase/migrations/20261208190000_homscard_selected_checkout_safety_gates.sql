@@ -75,18 +75,23 @@ AS $function$
         AND cfg.last_balance IS NOT NULL
         AND EXISTS (
           SELECT 1
-          FROM private.baran_supplier_balance_snapshots b
-          WHERE b.supplier_id = sp.supplier_id
-            AND b.currency = coalesce(cfg.balance_currency, 'USD')
-            AND b.checked_at >= now() - interval '10 minutes'
-            AND b.status = 'ok'
-            AND b.balance >= greatest(
+          FROM (
+            SELECT b.balance, b.threshold, b.status, b.checked_at
+            FROM private.baran_supplier_balance_snapshots b
+            WHERE b.supplier_id = sp.supplier_id
+              AND b.currency = coalesce(cfg.balance_currency, 'USD')
+            ORDER BY b.checked_at DESC
+            LIMIT 1
+          ) latest_balance
+          WHERE latest_balance.checked_at >= now() - interval '10 minutes'
+            AND latest_balance.status = 'ok'
+            AND latest_balance.balance >= greatest(
               coalesce(cfg.low_balance_threshold, 0),
-              coalesce(b.threshold, 0)
+              coalesce(latest_balance.threshold, 0)
             )
             AND cfg.last_balance >= greatest(
               coalesce(cfg.low_balance_threshold, 0),
-              coalesce(b.threshold, 0)
+              coalesce(latest_balance.threshold, 0)
             )
         )
     );
