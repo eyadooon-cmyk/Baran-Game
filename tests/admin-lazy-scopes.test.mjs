@@ -316,3 +316,13 @@ test("admin module styles load in parallel while dependency-ordered scripts stay
   assert.match(loader, /for\(const src of modules\)/);
   assert.match(index, /baran-admin-module-loader\.js\?v=20261208-parallel-styles-v1/);
 });
+
+test("scoped admin overview also loads its health monitor and updates drawer badges", () => {
+  const start = index.indexOf('if(scope==="overview"){');
+  const end = index.indexOf('if(scope==="customers"){', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const overview = index.slice(start, end);
+  assert.match(overview, /updateAdminDrawerBadges\(stats\.stats\|\|\{\}\)/);
+  assert.match(overview, /void loadOpsMonitor\(\)/);
+  assert.match(operations, /async function loadOpsMonitor\(\)/);
+});
