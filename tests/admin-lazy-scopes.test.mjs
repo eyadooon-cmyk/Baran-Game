@@ -316,3 +316,12 @@ test("admin module styles load in parallel while dependency-ordered scripts stay
   assert.match(loader, /for\(const src of modules\)/);
   assert.match(index, /baran-admin-module-loader\.js\?v=20261208-parallel-styles-v1/);
 });
+
+test("security audit passes its scoped query through the shared admin API client", () => {
+  const start = index.indexOf("async function callAdminApi(");
+  const end = index.indexOf("\n}\n", start + 1);
+  assert.ok(start >= 0 && end > start);
+  const client = index.slice(start, end);
+  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="'));
+  assert.match(client, /scope==="security-audit"/);
+});

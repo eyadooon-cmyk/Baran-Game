@@ -5453,7 +5453,7 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="+encodeURIComponent(scope);
     if(scope==="customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
