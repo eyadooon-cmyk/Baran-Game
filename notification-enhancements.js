@@ -152,7 +152,7 @@
   }
 
   function startRealtime() {
-    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined") return;
+    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined" || !sb) return;
     if (realtimeChannel && currentRealtimeUser === currentUser.id) return;
     stopRealtime();
     currentRealtimeUser = currentUser.id;
