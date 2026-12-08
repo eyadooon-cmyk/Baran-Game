@@ -45,3 +45,33 @@ test("each inline classic JavaScript block parses independently", () => {
   }
   assert.ok(checked > 0, "expected inline classic JavaScript blocks");
 });
+
+
+test("index.html does not load the same local script path more than once", () => {
+  const paths = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
+    .map((match) => match[1].split("?")[0])
+    .filter((src) => src.startsWith("./"));
+  const seen = new Set();
+  const duplicates = new Set();
+  for (const path of paths) {
+    if (seen.has(path)) duplicates.add(path);
+    seen.add(path);
+  }
+  assert.deepEqual([...duplicates], [], "duplicate script tags can initialize handlers and observers more than once");
+});
+
+test("all deferred admin JavaScript and CSS assets declared by the module loader exist", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  const assets = [...loader.matchAll(/["']\.\/([^?"']+)(?:\?[^"']*)?["']/g)]
+    .map((match) => match[1]);
+  assert.ok(assets.length >= 20, "expected deferred admin styles and modules");
+  const missing = [];
+  for (const asset of assets) {
+    try {
+      await access(new URL("../" + asset, import.meta.url));
+    } catch {
+      missing.push(asset);
+    }
+  }
+  assert.deepEqual(missing, [], "all deferred admin assets must exist before deployment");
+});
