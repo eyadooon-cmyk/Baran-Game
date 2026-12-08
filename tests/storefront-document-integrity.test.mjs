@@ -75,3 +75,23 @@ test("all deferred admin JavaScript and CSS assets declared by the module loader
   }
   assert.deepEqual(missing, [], "all deferred admin assets must exist before deployment");
 });
+
+
+test("all locally loaded storefront and deferred admin JavaScript files parse as classic scripts", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  const directPaths = [...html.matchAll(/<script\b([^>]*)\bsrc=["']([^"']+)["'][^>]*>/gi)]
+    .filter((match) => !/type=["']module/i.test(match[1]))
+    .map((match) => match[2].split("?")[0])
+    .filter((src) => src.startsWith("./"));
+  const deferredPaths = [...loader.matchAll(/["']\.\/([^?"']+\.js)(?:\?[^"']*)?["']/g)]
+    .map((match) => "./" + match[1]);
+  const paths = [...new Set([...directPaths, ...deferredPaths])];
+  assert.ok(paths.length >= 30, "expected storefront and deferred admin JavaScript assets");
+  for (const path of paths) {
+    const source = await readFile(new URL("../" + path.slice(2), import.meta.url), "utf8");
+    assert.doesNotThrow(
+      () => new vm.Script(source, { filename: path }),
+      "JavaScript syntax error in " + path
+    );
+  }
+});
