@@ -178,3 +178,13 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
   assert.equal(loadedScripts.length, 16);
 });
+
+
+test("section styles are deferred and shared style requests are deduplicated", () => {
+  assert.match(loader, /const sectionStyles=\{/);
+  assert.match(loader, /pendingStyles\.has\(href\)/);
+  assert.match(loader, /await Promise\.all\(requiredStyles\.map/);
+  assert.match(loader, /window\.baranAdminSectionStylesErrors=styleErrors/);
+  const eagerStyles = loader.slice(loader.indexOf("const styles=["), loader.indexOf("const modules="));
+  assert.doesNotMatch(eagerStyles, /customer-management-redesign|customer-admin-redesign|finance-center-redesign|admin-command-center\.css|baran-club-admin-premium|admin-homscard-only/);
+});
