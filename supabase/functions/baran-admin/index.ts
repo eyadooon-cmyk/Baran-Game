@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
     if (origin && !isAllowedOrigin(origin)) return new Response("Forbidden", { status: 403 });
     return new Response("ok", { headers: corsHeaders(origin) });
   }
-  if (origin && !ALLOWED_ORIGINS.has(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return respond({ error: "Origin not allowed" }, 403, origin);
 
   try {
     const url = Deno.env.get("SUPABASE_URL");
