@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -12,4 +13,20 @@ test("owner wallet UI exposes only the supported funding request flow", () => {
   assert.doesNotMatch(html, /ownerWalletRpc\("(?:get_exchange_settings|update_exchange_rates|exchange_currency|find_recipient|submit_usd_sale_request)"/);
   assert.doesNotMatch(html, /walletExchangeAdminPanel|walletExchangeRates|walletExchangeSource|ownerUsdSalePanel|submitOwnerUsdSaleRequest|findOwnerUsdSaleRecipient/);
   assert.doesNotMatch(html, /owner_usd_sale|ownerUsdSale|walletExchange|wallet_exchange|walletAdminTransfers/);
+});
+
+
+test("all inline classic scripts in index.html parse successfully", () => {
+  const pattern = new RegExp("<script(?![^>]*src=)([^>]*)>([\\s\\S]*?)</script>", "gi");
+  let match;
+  let checked = 0;
+  while ((match = pattern.exec(html))) {
+    const attrs = match[1];
+    if (/application\/ld\+json|type=["']module/i.test(attrs)) continue;
+    const code = match[2].trim();
+    if (!code) continue;
+    assert.doesNotThrow(() => new vm.Script(code, { filename: "index.html:inline-script" }));
+    checked += 1;
+  }
+  assert.ok(checked > 0, "expected inline JavaScript to be checked");
 });
