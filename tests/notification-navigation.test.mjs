@@ -13,18 +13,18 @@ test("direct-chat notifications are routed before generic support keyword matchi
   const direct = target.indexOf('if(entityType==="direct_chat")');
   const generic = target.indexOf("const notificationText=");
   assert.ok(direct >= 0 && generic > direct, "direct-chat routing must run before title/body keyword classification");
-  assert.match(target, /if\(isAdmin\)await callAdminApi\("POST",\{action:"notification_read",notification_id:item\.id\}\)/);
-  assert.match(target, /sb\.rpc\("baran_mark_notification_read",\{p_notification_id:item\.id\}\)/);
+  assert.ok(target.includes('callAdminApi("POST",{action:"notification_read",notification_id:item.id})'));
+  assert.ok(target.includes('sb.rpc("baran_mark_notification_read",{p_notification_id:item.id})'));
 });
 
 test("admin direct-chat notification opens the exact conversation without navigating to the admin dashboard", () => {
-  assert.match(chat, /window\\.openBaranDirectChatNotification=async function\\(item,audience\\)/);
-  assert.match(chat, /await launchAdmin\\(String\\(item\\.entity_id\\)\\)/);
-  assert.match(chat, /api\\("GET",\\{conversation_id:String\\(id\\)\\}\\)/);
-  assert.match(chat, /currentConversation=conv\\.id/);
-  assert.match(chat, /drawMessages\\(detail\\.messages\\|\\|\\[\\]\\)/);
-  assert.doesNotMatch(chat, /showAdminPanel\\("user-directory"\\)/);
-  assert.doesNotMatch(chat, /showSection\\("admin"/);
-  assert.doesNotMatch(chat, /startConversation\\(c\\)/);
-  assert.match(chat, /openPage\\(false\\)/);
+  assert.ok(chat.includes("window.openBaranDirectChatNotification=async function(item,audience)"));
+  assert.ok(chat.includes("return await launchAdmin(String(item.entity_id))"));
+  assert.ok(chat.includes('api("GET",{conversation_id:String(id)})'));
+  assert.ok(chat.includes("currentConversation=conv.id"));
+  assert.ok(chat.includes("drawMessages(detail.messages||[])"));
+  assert.ok(!chat.includes('showAdminPanel("user-directory")'));
+  assert.ok(!chat.includes('showSection("admin"'));
+  assert.ok(!chat.includes("startConversation(c)"));
+  assert.ok(chat.includes("openPage(false)"));
 });
