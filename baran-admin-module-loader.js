@@ -14,7 +14,7 @@
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
-    "./admin-operations.js?v=20261203-name-only-gallery-v1",
+    "./admin-operations.js?v=20261208-core-split-v1",
 
 
     "./admin-assistant.js?v=20261130-admin-routing-v1",
@@ -30,7 +30,8 @@
   const sectionModules={
     homscard:[
       "./homscard-analysis.js?v=20261127-api-package-v2",
-      "./homscard-intelligence.js?v=20261202-smart-controls-v3"
+      "./homscard-intelligence.js?v=20261202-smart-controls-v3",
+      "./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1"
     ],
     "guest-support":["./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"],
     "visitor-analytics":["./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"],
