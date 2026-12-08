@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import { access } from "node:fs/promises";
+import { readFile, access } from "node:fs/promises";
+import vm from "node:vm";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -33,7 +33,6 @@ test("every locally referenced JavaScript file exists", async () => {
 });
 
 test("each inline classic JavaScript block parses independently", () => {
-  const vm = await import("node:vm");
   const pattern = /<script(?![^>]*\\bsrc=)([^>]*)>([\\s\\S]*?)<\\/script>/gi;
   let match;
   let checked = 0;
