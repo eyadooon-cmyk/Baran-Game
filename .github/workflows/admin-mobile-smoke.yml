@@ -7,12 +7,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: admin-mobile-smoke-${{ github.ref }}
+  group: admin-mobile-smoke
   cancel-in-progress: false
 
 jobs:
   admin-mobile:
-    name: Real admin mobile workspace test
+    name: Real admin mobile workspace test (pinned PR 607 revision)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -20,14 +20,17 @@ jobs:
       BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
       BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
-      - name: Checkout
+      - name: Checkout reviewed PR 607 revision
         uses: actions/checkout@v4
-      - name: Validate protected test credentials are configured
+        with:
+          ref: fedb9c7ebb70bf6d6573a3a1d9abb5f859f3e023
+          persist-credentials: false
+      - name: Validate protected test configuration
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${BARAN_SMOKE_URL}" || -z "${BARAN_ADMIN_SMOKE_EMAIL}" || -z "${BARAN_ADMIN_SMOKE_PASSWORD}" ]]; then
-            echo "::error::Set repository Actions Variable BARAN_ADMIN_SMOKE_URL to the current Cloudflare PR preview URL, and add BARAN_ADMIN_SMOKE_EMAIL plus BARAN_ADMIN_SMOKE_PASSWORD as repository Actions Secrets before running this workflow."
+            echo "::error::Configure BARAN_ADMIN_SMOKE_URL as a repository Actions Variable and BARAN_ADMIN_SMOKE_EMAIL plus BARAN_ADMIN_SMOKE_PASSWORD as repository Actions Secrets."
             exit 1
           fi
       - name: Setup Node.js
@@ -38,5 +41,5 @@ jobs:
         run: |
           npm install --no-save @playwright/test@1.56.1
           npx playwright install --with-deps chromium
-      - name: Test real admin customer and HomsCard workspaces on mobile
+      - name: Test customer and HomsCard workspaces on mobile
         run: npx playwright test tests/e2e/admin-mobile-smoke.spec.mjs --reporter=line
