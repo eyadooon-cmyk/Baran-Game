@@ -218,6 +218,7 @@
         cache: "no-store"
       });
       const result = await response.json().catch(() => ({}));
+      if (!isUsersPanelVisible()) return;
       if (!response.ok || result.success !== true) {
         if (response.status === 403 && result.error === "Administrator access required") {
           box.textContent = "هذه المعلومات خاصة بحساب الإدارة. سجّل الدخول بحساب المدير لعرض المتصلين والدعوات.";
