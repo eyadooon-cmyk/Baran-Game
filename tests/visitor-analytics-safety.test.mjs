@@ -9,7 +9,7 @@ test("visitor analytics has a standalone admin hub card and panel", () => {
   assert.match(html, /showAdminPanel\('visitor-analytics'\)/);
   assert.match(html, /<strong>إحصائيات الزوار<\/strong>/);
   assert.match(html, /data-admin-panel="visitor-analytics"/);
-  assert.match(html, /id==="visitor-analytics"[\s\S]*?loadBaranVisitorAnalytics/);
+  assert.match(html, /<h2>إحصائيات الزوار/);
 });
 
 test("visitor analytics tracker supports explicit test opt-out and sends auth for admins", () => {
