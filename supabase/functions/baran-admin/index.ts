@@ -522,11 +522,9 @@ Deno.serve(async (req: Request) => {
       const profiles = customerProfiles ?? [];
       const customerIds = profiles.map((profile) => profile.id);
       const customerWalletByUser = new Map<string, {balance_usd:number|string|null;balance_syp:number|string|null}>();
-      const pushSubscriptionCounts = new Map<string, number>();
-
-      const customerLastSeenByUser = new Map<string, string>();
       const customerEnrichmentByUser = new Map<string, {
         email:string|null;display_name:string|null;avatar_url:string|null;last_sign_in_at:string|null;
+        last_seen_at:string|null;push_subscription_count:number|string;
         order_count:number|string;lifetime_spend_usd:number|string;lifetime_spend_syp:number|string;last_order_at:string|null;
       }>();
       const accountControlsByUser = new Map<string, {status:string;reason:string|null;banned_until:string|null;updated_at?:string}>();
@@ -535,14 +533,13 @@ Deno.serve(async (req: Request) => {
       const loyaltyByUser = new Map<string, number>();
 
       if (customerIds.length) {
-        const [wallets, controls, notes, vipTags, loyalty, customerEnrichment, presence] = await Promise.all([
+        const [wallets, controls, notes, vipTags, loyalty, customerEnrichment] = await Promise.all([
           admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", customerIds),
           admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", customerIds),
           admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", customerIds),
           admin.rpc("admin_customer_directory_page_enrichment", { p_admin_id: user.id, p_customer_ids: customerIds }),
-          admin.from("customer_presence").select("user_id,last_seen_at").in("user_id", customerIds),
         ]);
         const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
         if (queryError) {
@@ -553,12 +550,7 @@ Deno.serve(async (req: Request) => {
           console.error("baran-admin: customer page aggregate enrichment failed", customerEnrichment.error.message);
           return respond({ error: "تعذر تحميل إحصائيات العملاء." }, 500);
         }
-        if (presence.error) {
-          console.error("baran-admin: customer presence page failed", presence.error.message);
-          return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
-        }
         for (const row of customerEnrichment.data ?? []) customerEnrichmentByUser.set(row.user_id, row);
-        for (const row of presence.data ?? []) if (row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
         for (const row of wallets.data ?? []) customerWalletByUser.set(row.user_id, row);
         for (const row of controls.data ?? []) {
           const activeBan = row.status === "banned" && (!row.banned_until || new Date(row.banned_until).getTime() > Date.now());
@@ -568,16 +560,6 @@ Deno.serve(async (req: Request) => {
         for (const row of vipTags.data ?? []) customerVipByUser.set(row.user_id, row);
         for (const row of loyalty.data ?? []) loyaltyByUser.set(row.user_id, Number(row.points_balance ?? 0));
 
-        for (let from = 0; ; from += 500) {
-          const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
-            .select("user_id").in("user_id", customerIds).range(from, from + 499);
-          if (subscriptionError) {
-            console.error("baran-admin: customer subscription page failed", subscriptionError.message);
-            return respond({ error: "تعذر تحميل حالات اشتراكات الإشعارات." }, 500);
-          }
-          for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
-          if (!subscriptionPage || subscriptionPage.length < 500) break;
-        }
       }
 
       const customers = profiles.map((profile) => {
@@ -589,7 +571,7 @@ Deno.serve(async (req: Request) => {
           display_name: profile.full_name || enrichment?.display_name || null,
           avatar_url: enrichment?.avatar_url ?? null,
           last_sign_in_at: enrichment?.last_sign_in_at ?? null,
-          last_activity_at: customerLastSeenByUser.get(profile.id) ?? enrichment?.last_sign_in_at ?? enrichment?.last_order_at ?? null,
+          last_activity_at: enrichment?.last_seen_at ?? enrichment?.last_sign_in_at ?? enrichment?.last_order_at ?? null,
           balance_usd: Number(wallet?.balance_usd ?? 0),
           balance_syp: Number(wallet?.balance_syp ?? 0),
           has_balance: Number(wallet?.balance_usd ?? 0) > 0 || Number(wallet?.balance_syp ?? 0) > 0,
@@ -601,7 +583,7 @@ Deno.serve(async (req: Request) => {
           admin_note: customerNotesByUser.get(profile.id)?.note ?? "",
           admin_note_updated_at: customerNotesByUser.get(profile.id)?.updated_at ?? null,
           is_vip: customerVipByUser.get(profile.id)?.is_vip === true,
-          push_subscription_count: pushSubscriptionCounts.get(profile.id) ?? 0,
+          push_subscription_count: Number(enrichment?.push_subscription_count ?? 0),
           vip_updated_at: customerVipByUser.get(profile.id)?.updated_at ?? null,
           account_control: accountControlsByUser.get(profile.id) ?? { status: "active", reason: null, banned_until: null },
         };
