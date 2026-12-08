@@ -15,19 +15,40 @@
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
     "./admin-operations.js?v=20261203-name-only-gallery-v1",
-    "./homscard-analysis.js?v=20261127-api-package-v2",
-    "./homscard-intelligence.js?v=20261202-smart-controls-v3",
+
+
     "./admin-assistant.js?v=20261130-admin-routing-v1",
     "./admin-command-center.js?v=20261119-command-v1",
-    "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
-    "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
-    "./baro.js?v=20261123-selected-game-view-0eb45a5",
-    "./baro-management.js?v=20261119-external-sales-2",
+
+
+
+
     "./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1",
     "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1",
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];
+  const sectionModules={
+    homscard:[
+      "./homscard-analysis.js?v=20261127-api-package-v2",
+      "./homscard-intelligence.js?v=20261202-smart-controls-v3"
+    ],
+    "guest-support":["./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"],
+    "visitor-analytics":["./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1"],
+    baro:[
+      "./baro.js?v=20261123-selected-game-view-0eb45a5",
+      "./baro-management.js?v=20261119-external-sales-2"
+    ],
+    "baro-orders":[
+      "./baro.js?v=20261123-selected-game-view-0eb45a5",
+      "./baro-management.js?v=20261119-external-sales-2"
+    ],
+    "baro-finance":[
+      "./baro.js?v=20261123-selected-game-view-0eb45a5",
+      "./baro-management.js?v=20261119-external-sales-2"
+    ]
+  };
   const loaded=window.__baranAdminModulesLoaded||(window.__baranAdminModulesLoaded=new Set());
+  const pendingScripts=window.__baranAdminModulePromises||(window.__baranAdminModulePromises=new Map());
   const loadedStyles=window.__baranAdminStylesLoaded||(window.__baranAdminStylesLoaded=new Set());
   let loadingPromise=null;
   function domReady(){
@@ -45,12 +66,30 @@
   }
   function appendScript(src){
     if(loaded.has(src))return Promise.resolve();
-    return new Promise((resolve,reject)=>{
+    if(pendingScripts.has(src))return pendingScripts.get(src);
+    const promise=new Promise((resolve,reject)=>{
       const script=document.createElement("script");script.src=src;script.async=false;script.dataset.baranAdminModule="true";
-      script.onload=()=>{loaded.add(src);resolve();};
-      script.onerror=()=>{script.remove();reject(new Error("تعذر تحميل وحدة الإدارة: "+src.split("?")[0]));};
+      script.onload=()=>{loaded.add(src);pendingScripts.delete(src);resolve();};
+      script.onerror=()=>{script.remove();pendingScripts.delete(src);reject(new Error("تعذر تحميل وحدة الإدارة: "+src.split("?")[0]));};
       document.head.appendChild(script);
     });
+    pendingScripts.set(src,promise);
+    return promise;
+  }
+  async function loadBaranAdminSectionModules(sectionId){
+    if(window.baranAdminModuleAuthorization!==true)return false;
+    const required=sectionModules[sectionId]||[];
+    try{
+      for(const src of required){
+        if(window.baranAdminModuleAuthorization!==true)return false;
+        await appendScript(src);
+      }
+      return true;
+    }catch(error){
+      window.baranAdminModulesError=error.message;
+      console.error("BARAN admin section modules failed to load:",error);
+      return false;
+    }
   }
   function loadBaranAdminModules(){
     if(window.baranAdminModuleAuthorization!==true)return Promise.resolve(false);
@@ -86,6 +125,7 @@
     return loadingPromise;
   }
   window.loadBaranAdminModules=loadBaranAdminModules;
+  window.loadBaranAdminSectionModules=loadBaranAdminSectionModules;
   window.dispatchEvent(new Event("baran-admin-loader-ready"));
   window.addEventListener("baran-admin-authorized",loadBaranAdminModules);
   if(window.baranAdminModuleAuthorization===true)loadBaranAdminModules();
