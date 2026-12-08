@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const experience = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
