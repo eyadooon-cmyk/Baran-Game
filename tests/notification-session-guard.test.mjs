@@ -31,7 +31,7 @@ test("community notification loader rejects stale UI users before private-table 
 
 test("installed app cannot remain stuck on the session boot screen when auth restoration stalls", () => {
   const start = html.indexOf("async function restoreSession()");
-  const end = html.indexOf("\nsb.auth.onAuthStateChange", start);
+  const end = html.indexOf("\n\nsb?.auth?.onAuthStateChange?.(", start);
   assert.ok(start >= 0 && end > start, "session restoration must remain present");
   const restore = html.slice(start, end);
   const timeoutStart = html.indexOf("function withSessionBootTimeout(");
@@ -44,4 +44,12 @@ test("installed app cannot remain stuck on the session boot screen when auth res
   assert.match(restore, /withSessionBootTimeout\(sb\.auth\.updateUser/);
   assert.match(restore, /sb\.auth\.signOut\(\{scope:"local"\}\)\.catch/);
   assert.doesNotMatch(restore, /catch\(error\)\s*\{\s*showLogin\(/);
+});
+
+
+test("installed app opens public storefront when Supabase SDK is unavailable", () => {
+  assert.match(html, /const sb=window\.supabase\?\.createClient \?/);
+  assert.match(html, /if\(!sb\?\.auth\)[\s\S]*?showGuestStore\(\)/);
+  assert.match(html, /sb\?\.auth\?\.onAuthStateChange\?\./);
+  assert.match(html, /BARAN startup fallback[\s\S]*?},18000\)/);
 });
