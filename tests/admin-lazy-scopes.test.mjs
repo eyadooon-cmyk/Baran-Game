@@ -150,6 +150,12 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(adminUi.includes('id==="customer-experience"?"customer-experience"'));
 });
 
+test("admin panel refresh and notification read never fall back to the full dashboard", () => {
+  assert.doesNotMatch(index, /await loadAdminPanel\(\);/);
+  assert.match(index, /await loadAdminPanel\("security-audit"\)/);
+  assert.match(index, /await showAdminPanel\("overview"\)/);
+});
+
 test("admin notification routes refresh only the destination workspace", () => {
   assert.doesNotMatch(community, /await loadAdminPanel\(\);/);
   assert.match(community, /showAdminPanel\("users"\)/);
