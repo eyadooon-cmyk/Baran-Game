@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const admin = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const admin = await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8");
 const connector = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 
 test("telecom audit is limited to the explicit MTN and Syriatel SKU set", () => {
