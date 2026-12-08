@@ -319,10 +319,10 @@
       } catch (e) { stats.textContent = "تعذر تحميل الإحصائيات: " + (e?.message || "تحقق من صلاحية قراءة سجل التدقيق."); }
       finally { refresh.disabled = false; }
     }
+    stats.textContent = "اضغط «تحديث الإحصائيات» لقراءة السجل عند الحاجة.";
     panel.append(title,note,stats,refresh);
     const status = document.getElementById("baranAdminAssistantStatus");
     if (status && status.parentNode === host) status.insertAdjacentElement("afterend", panel); else host.appendChild(panel);
-    void load();
   }
 
   function installDepartmentTeam() {
