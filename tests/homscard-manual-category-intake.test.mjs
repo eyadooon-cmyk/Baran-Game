@@ -7,42 +7,40 @@ const connector = await readFile(new URL("../supabase/functions/baran-homscard-c
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202100000_allow_telecom_product_category.sql", import.meta.url), "utf8");
 
-test("one product selection automatically classifies, links, prices, and activates eligible HomsCard products", () => {
-  assert.match(ui, /اختيار المنتج وتشغيله تلقائياً/);
-  assert.match(ui, /checksReady=checks\.length>=6&&checks\.every/);
-  assert.match(ui, /await prepareManualLink\(row,suggested,runButton,resultBox,status\)/);
-  assert.match(ui, /حدد تصنيف BARAN مرة واحدة لإكمال التشغيل/);
-  assert.match(ui, /category\.addEventListener\("change"/);
-  assert.match(ui, /local_category:localCategory/);
-  assert.match(ui, /المنتجات غير المدعومة تبقى مخفية بأمان/);
+test("HomsCard intake requires every supplier, input, and delivery check before preparing a product", () => {
+  assert.match(ui, /requiredCheckKeys=\["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"\]/);
+  assert.match(ui, /requiredCheckKeys\.every\(key=>checks\.some\(check=>check\.key===key\)\)/);
+  assert.match(ui, /checks\.every\(check=>check\.key==="mapping"\|\|check\.ok\)/);
+  assert.match(ui, /await prepareManualLink\(row,"",runButton,resultBox,status\)/);
+  assert.match(ui, /الشراء مفعّل لهذا المنتج/);
+  assert.match(ui, /لا ينشئ طلباً ولا يخصم رصيداً/);
 });
 
-test("connector validates a user-selected category and keeps excluded supplier sections blocked", () => {
+test("connector rejects excluded account, domain, code, and voucher products and validates local categories", () => {
   assert.match(connector, /allowedLocalCategories = new Set\(\["game","app","ai","vpn","gift_card","subscription","wallet","telecom"\]\)/);
-  assert.match(connector, /بيع حسابات\|دومينات\|domains/);
-  assert.match(connector, /price_usd: 0, price_syp: 0, is_active: false, catalog_visible: false/);
+  assert.match(connector, /domains\?/);
+  assert.match(connector, /بيع حسابات/);
+  assert.match(connector, /وهو مستبعد من BARAN GAME/);
+  assert.match(connector, /التصنيف المحلي المختار غير مسموح/);
 });
 
-test("telecom is the only new product category admitted by the migration", () => {
+test("telecom is explicitly admitted by the product category constraint", () => {
   assert.match(migration, /'telecom'/);
   assert.match(migration, /'game'.*'wallet'.*'telecom'/s);
 });
 
-
-test("variable-quantity applications such as Tango and TopTop are auto-classified as apps", () => {
-  assert.ok(ui.includes("tango|top\\s*top"));
-  assert.match(ui, /homscard_variable/);
-  assert.match(connector, /\["package","quantity"\]/);
-  assert.match(connector, /productType === "quantity" \? "homscard_variable" : "homscard_fixed"/);
-  assert.ok(connector.includes("/player\\s*id|"));
+test("Tango and TopTop are recognized app categories while variable quantity products require valid bounds", () => {
+  assert.ok(gateway.includes('"tango", "top top", "toptop"'));
+  assert.match(gateway, /appCategories\.has\(categoryKey\)/);
+  assert.match(gateway, /productType === "quantity" \? Number\(limits\.min\)/);
+  assert.match(gateway, /productType === "quantity" && localGroup === "homscard_variable"/);
+  assert.match(gateway, /Number\.isSafeInteger\(min\).*Number\.isSafeInteger\(max\)/s);
 });
 
-test("Tango and TopTop live app catalog accepts supplier-defined variable quantities", () => {
+test("Tango and TopTop app catalog supports supplier-defined variable quantities without creating orders", () => {
   assert.ok(gateway.includes('"tango", "top top", "toptop"'));
   assert.ok(gateway.includes('productType === "quantity"'));
-  assert.ok(gateway.includes('Number(limits.min)'));
-  assert.ok(gateway.includes('Number(limits.max)'));
-  assert.ok(gateway.includes('product_id:Number(supplierSku),order_uuid:supplierUuid,qty:quantity'));
-  assert.ok(gateway.includes('...(playerId?{player_id:playerId}:{})'));
-  assert.ok(gateway.includes('product.catalog_group!=="homscard_variable"'));
+  assert.ok(gateway.includes("Number(limits.min)"));
+  assert.ok(gateway.includes("Number(limits.max)"));
+  assert.ok(gateway.includes("preview_only: true"));
 });
