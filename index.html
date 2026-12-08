@@ -6595,6 +6595,8 @@ async function loadAdminPanel(scope="all",customerOptions={}){
           card.append(title,amount);statsBox.appendChild(card);
         });
       }
+      if(typeof updateAdminDrawerBadges==="function")updateAdminDrawerBadges(stats.stats||{});
+      if(typeof loadOpsMonitor==="function")void loadOpsMonitor();
       return stats;
     }
     if(scope==="customers"){
