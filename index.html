@@ -27,8 +27,46 @@
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co" crossorigin>
 <script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script>if(!window.supabase){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>');}</script>
+<script>
+/* Load the auth SDK without blocking HTML parsing; retry the secondary CDN if the first stalls. */
+window.baranSupabaseReady = new Promise((resolve,reject)=>{
+  const sources=[
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js",
+    "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"
+  ];
+  let index=0;
+  const attempt=()=>{
+    if(window.supabase?.createClient){resolve(window.supabase);return;}
+    if(index>=sources.length){reject(new Error("تعذر تحميل مكتبة الحساب من مصدريها."));return;}
+    const script=document.createElement("script");
+    script.src=sources[index++];
+    script.async=true;
+    let settled=false;
+    const timer=window.setTimeout(()=>{
+      if(settled)return;
+      settled=true;
+      script.remove();
+      attempt();
+    },6500);
+    script.onload=()=>{
+      if(settled)return;
+      settled=true;
+      window.clearTimeout(timer);
+      if(window.supabase?.createClient)resolve(window.supabase);
+      else{script.remove();attempt();}
+    };
+    script.onerror=()=>{
+      if(settled)return;
+      settled=true;
+      window.clearTimeout(timer);
+      script.remove();
+      attempt();
+    };
+    document.head.appendChild(script);
+  };
+  attempt();
+});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
@@ -2337,19 +2375,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 </header>
 
 <div id="sessionBoot" role="status" aria-live="polite"><div class="session-boot-mark">B</div><strong>BARAN GAME</strong><span>جاري تجهيز متجرك...</span></div>
-<script>
-/* Independent PWA boot failsafe: never let a failed third-party SDK hide the public storefront forever. */
-window.setTimeout(function(){
-  var boot=document.getElementById("sessionBoot");
-  if(!boot||boot.classList.contains("done"))return;
-  console.error("BARAN startup fallback: initialization did not finish; opening public storefront.");
-  boot.classList.add("done");
-  ["authScreen","signupScreen","passwordRecoveryScreen","lockScreen"].forEach(function(id){
-    var node=document.getElementById(id);if(node)node.classList.add("hidden");
-  });
-  var app=document.getElementById("appShell");if(app)app.classList.remove("hidden");
-},18000);
-</script>
 <div id="authScreen" class="hidden">
   <div class="auth-card">
     <div class="auth-logo">BARAN GAME</div>
@@ -4184,17 +4209,8 @@ const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
 
-const sb=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-  auth:{
-    persistSession:true,
-    autoRefreshToken:true,
-    detectSessionInUrl:true
-  }
-}) : null;
-window.baranSupabaseClient = sb;
-if (typeof window.initializeBaranAdminEnhancements === "function") {
-  window.initializeBaranAdminEnhancements();
-}
+let sb=null;
+window.baranSupabaseClient = null;
 
 let currentUser=null;
 let passwordRecoveryActive=window.location.hash.includes("type=recovery") ||
@@ -7520,19 +7536,35 @@ async function restoreSession(){
   }
 }
 
-sb?.auth?.onAuthStateChange?.((event,session)=>{
-  if(event==="PASSWORD_RECOVERY"){
-    document.getElementById("sessionBoot")?.classList.add("done");
-    passwordRecoveryActive=true;
-    if(typeof showPasswordRecovery==="function")showPasswordRecovery();
-  }
-  if(event==="SIGNED_OUT"){
-    currentUser=null;
+async function initializeBaranSupabase(){
+  try{
+    await withSessionBootTimeout(window.baranSupabaseReady,"تحميل مكتبة الحساب");
+    if(!window.supabase?.createClient)throw new Error("مكتبة الحساب غير جاهزة.");
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    });
+    window.baranSupabaseClient=sb;
+    if(typeof window.initializeBaranAdminEnhancements==="function"){
+      window.initializeBaranAdminEnhancements();
+    }
+    sb.auth.onAuthStateChange((event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){
+        document.getElementById("sessionBoot")?.classList.add("done");
+        passwordRecoveryActive=true;
+        if(typeof showPasswordRecovery==="function")showPasswordRecovery();
+      }
+      if(event==="SIGNED_OUT"){
+        currentUser=null;
+        showGuestStore();
+      }
+    });
+    await restoreSession();
+  }catch(error){
+    console.error("BARAN Supabase startup failed:",error);
     showGuestStore();
   }
-});
-
-restoreSession();
+}
+initializeBaranSupabase();
 </script>
 <script id="baran-game-package-selection">
 async function baranLoadCatalogReadinessReport(){

@@ -31,7 +31,7 @@ test("community notification loader rejects stale UI users before private-table 
 
 test("installed app cannot remain stuck on the session boot screen when auth restoration stalls", () => {
   const start = html.indexOf("async function restoreSession()");
-  const end = html.indexOf("\n\nsb?.auth?.onAuthStateChange?.(", start);
+  const end = html.indexOf("\nasync function initializeBaranSupabase()", start);
   assert.ok(start >= 0 && end > start, "session restoration must remain present");
   const restore = html.slice(start, end);
   const timeoutStart = html.indexOf("function withSessionBootTimeout(");
@@ -47,9 +47,19 @@ test("installed app cannot remain stuck on the session boot screen when auth res
 });
 
 
-test("installed app opens public storefront when Supabase SDK is unavailable", () => {
-  assert.match(html, /const sb=window\.supabase\?\.createClient \?/);
-  assert.match(html, /if\(!sb\?\.auth\)[\s\S]*?showGuestStore\(\)/);
-  assert.match(html, /sb\?\.auth\?\.onAuthStateChange\?\./);
-  assert.match(html, /BARAN startup fallback[\s\S]*?},18000\)/);
+test("PWA startup does not block HTML parsing on the Supabase CDN", () => {
+  assert.match(html, /window\.baranSupabaseReady = new Promise/);
+  assert.match(html, /script\.async=true/);
+  assert.match(html, /https:\/\/cdn\.jsdelivr\.net[\s\S]*?https:\/\/unpkg\.com/);
+  assert.doesNotMatch(html, /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/);
+});
+
+test("PWA initializes the authenticated client only after the SDK is ready", () => {
+  assert.match(html, /let sb=null/);
+  assert.match(html, /async function initializeBaranSupabase\(\)/);
+  assert.match(html, /await withSessionBootTimeout\(window\.baranSupabaseReady/);
+  assert.match(html, /window\.baranSupabaseClient=sb/);
+  assert.match(html, /await restoreSession\(\)/);
+  assert.doesNotMatch(html, /Independent PWA boot failsafe/);
+  assert.doesNotMatch(html, /},18000\)/);
 });
