@@ -1,0 +1,43 @@
+name: Restored active Edge Function source checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/baran-owner-wallet/**"
+      - "supabase/functions/baran-freefire-check/**"
+      - "supabase/functions/baran-admin-monitor/**"
+      - "supabase/functions/baran-shamcash-webhook/**"
+      - "supabase/functions/baran-shamcash-register/**"
+      - "supabase/functions/baran-ai-usage-stats/**"
+      - "supabase/functions/baro-ai/**"
+      - "supabase/functions/baran-pubg-check/**"
+      - ".github/workflows/recovered-edge-source-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/baran-owner-wallet/**"
+      - "supabase/functions/baran-freefire-check/**"
+      - "supabase/functions/baran-admin-monitor/**"
+      - "supabase/functions/baran-shamcash-webhook/**"
+      - "supabase/functions/baran-shamcash-register/**"
+      - "supabase/functions/baran-ai-usage-stats/**"
+      - "supabase/functions/baro-ai/**"
+      - "supabase/functions/baran-pubg-check/**"
+      - ".github/workflows/recovered-edge-source-check.yml"
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/baran-owner-wallet/index.ts
+      - run: deno check supabase/functions/baran-freefire-check/index.ts
+      - run: deno check supabase/functions/baran-admin-monitor/index.ts
+      - run: deno check supabase/functions/baran-shamcash-webhook/index.ts
+      - run: deno check supabase/functions/baran-shamcash-register/index.ts
+      - run: deno check supabase/functions/baran-ai-usage-stats/index.ts
+      - run: deno check supabase/functions/baro-ai/index.ts
+      - run: deno check supabase/functions/baran-pubg-check/index.ts
