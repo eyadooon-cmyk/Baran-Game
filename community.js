@@ -630,7 +630,7 @@ async function updateSupportTicketMeta(){
     if(meta)meta.dataset.saved="1";
     await openSupportConversation(activeSupportConversation.id,"admin");
     // Refresh the admin bell immediately so resolved-ticket alerts disappear without waiting for polling.
-    if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
+    if(typeof loadAdminPanel==="function")await Promise.all([loadAdminPanel("support"),loadAdminPanel("security-audit")]);
   }catch(error){alert("تعذر تحديث التذكرة: "+error.message);}
 }
 function ensureSupportComposerExtras(){
