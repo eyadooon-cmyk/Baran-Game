@@ -2337,6 +2337,19 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 </header>
 
 <div id="sessionBoot" role="status" aria-live="polite"><div class="session-boot-mark">B</div><strong>BARAN GAME</strong><span>جاري تجهيز متجرك...</span></div>
+<script>
+/* Independent PWA boot failsafe: never let a failed third-party SDK hide the public storefront forever. */
+window.setTimeout(function(){
+  var boot=document.getElementById("sessionBoot");
+  if(!boot||boot.classList.contains("done"))return;
+  console.error("BARAN startup fallback: initialization did not finish; opening public storefront.");
+  boot.classList.add("done");
+  ["authScreen","signupScreen","passwordRecoveryScreen","lockScreen"].forEach(function(id){
+    var node=document.getElementById(id);if(node)node.classList.add("hidden");
+  });
+  var app=document.getElementById("appShell");if(app)app.classList.remove("hidden");
+},18000);
+</script>
 <div id="authScreen" class="hidden">
   <div class="auth-card">
     <div class="auth-logo">BARAN GAME</div>
@@ -4171,13 +4184,13 @@ const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
 
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+const sb=window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   auth:{
     persistSession:true,
     autoRefreshToken:true,
     detectSessionInUrl:true
   }
-});
+}) : null;
 window.baranSupabaseClient = sb;
 if (typeof window.initializeBaranAdminEnhancements === "function") {
   window.initializeBaranAdminEnhancements();
@@ -7447,6 +7460,11 @@ function withSessionBootTimeout(promise,label){
   ]).finally(()=>window.clearTimeout(timer));
 }
 async function restoreSession(){
+  if(!sb?.auth){
+    console.warn("Supabase SDK غير متاح؛ سيتم فتح المتجر كزائر.");
+    showGuestStore();
+    return;
+  }
   try{
     const {data,error}=await withSessionBootTimeout(sb.auth.getSession(),"استعادة جلسة BARAN GAME");
 
@@ -7502,7 +7520,7 @@ async function restoreSession(){
   }
 }
 
-sb.auth.onAuthStateChange((event,session)=>{
+sb?.auth?.onAuthStateChange?.((event,session)=>{
   if(event==="PASSWORD_RECOVERY"){
     document.getElementById("sessionBoot")?.classList.add("done");
     passwordRecoveryActive=true;
