@@ -183,7 +183,9 @@ function buildAdminSectionNav(panel,id){
   panel.querySelectorAll("[data-admin-workspace-anchor]").forEach(node=>{if(node.dataset.adminWorkspaceGeneratedId==="true")node.removeAttribute("id");node.removeAttribute("data-admin-workspace-anchor");node.removeAttribute("data-admin-workspace-generated-id");node.removeAttribute("tabindex");});
   // التبويبات الموجودة في الدعم والأمان هي طريقة التنقل الأساسية لهذين القسمين.
   if(panel.querySelector(":scope .support-tabs,:scope .security-tabs"))return;
-  const headings=[...panel.querySelectorAll("h2,h3")].filter(heading=>{
+  // اعرض عناوين المهام الرئيسية فقط؛ عناوين h3 داخل البطاقات ليست أقسام تنقّل مستقلة.
+  const headings=[...panel.querySelectorAll("h2")].filter(heading=>{
+    if(heading.closest(".admin-subpanel")!==panel)return false;
     if(heading.closest(".admin-subpanel-head,.baran-section-assistant,.admin-workspace-index,.announcement-panel"))return false;
     if(heading.closest(".hidden,[hidden]"))return false;
     const label=(heading.textContent||"").replace(/\s+/g," ").trim();
@@ -237,6 +239,7 @@ function filterAdminHub(query){
 }
 function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
 function showAdminPanel(id){
+  if(id==="user-directory")id="users";
   if(id==="baro-finance"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel==="baro-finance";panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});if(typeof window.loadBaroFinanceWorkspace==="function")return window.loadBaroFinanceWorkspace();const mount=document.getElementById("baroFinanceStandaloneMount");if(mount)mount.innerHTML='<div class="deposit-card" role="alert">تعذر تحميل ملف مالية BARO. حدّث الصفحة، وإذا استمرت المشكلة أرسل لنا هذه الرسالة.</div>';return Promise.resolve();}
   if(id==="baro"||id==="baro-orders"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel===id;panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});return typeof loadBaroAdmin==="function"?Promise.resolve(loadBaroAdmin()):Promise.resolve();}
   const admin=document.getElementById("admin");
@@ -277,6 +280,8 @@ function showAdminPanel(id){
           const assistant=activePanel.querySelector(selector);
           if(assistant)activePanel.appendChild(assistant);
         });
+        // أعد بناء فهرس القسم بعد اكتمال التحميل حتى يشمل عناوين المهام التي رُسمت ديناميكياً.
+        buildAdminSectionNav(activePanel,id);
       }
     }
     return result;

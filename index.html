@@ -26,7 +26,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co" crossorigin>
-<script async src="./baran-admin-module-loader.js?v=20261206-gated-v3"></script>
+<script async src="./baran-admin-module-loader.js?v=20261208-parallel-styles-v1"></script>
 <script>
 /* Load the auth SDK without blocking HTML parsing; retry the secondary CDN if the first stalls. */
 window.baranSupabaseReady = new Promise((resolve,reject)=>{
@@ -3201,7 +3201,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>03</span><div><strong>العملاء وخدمة المتجر</strong><small>حسابات العملاء، طلبات المساعدة، واستعادة الوصول للحسابات.</small></div><em>CUSTOMER CARE</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card" data-admin-search="المستخدمين العملاء الزبائن الحسابات محافظ المستخدم users" onclick="showAdminPanel('users')"><span class="admin-hub-icon">👥</span><strong>ملفات العملاء</strong><small>اعرض حسابات الزبائن ومعلومات محافظهم ضمن صلاحياتك.</small><span class="admin-hub-open">إدارة العملاء <b>←</b></span></button>
-            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="عرض المستخدمين دليل المستخدمين قائمة العملاء البحث عن مستخدم user directory" onclick="showAdminPanel('user-directory')"><span class="admin-hub-icon">🗂️</span><strong>عرض المستخدمين</strong><small>قائمة مستقلة لكل الحسابات مع بحث سريع وفتح الملف الشامل مباشرة.</small><span class="admin-hub-open">فتح دليل المستخدمين <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="تجربة العملاء تحليلات شرائح العملاء الولاء نشاط المستخدمين customer experience intelligence" onclick="showAdminPanel('customer-experience')"><span class="admin-hub-icon">✦</span><strong>مركز تجربة العملاء</strong><small>إحصائيات النشاط والولاء والشرائح والأمان — منفصل عن إدارة الحسابات.</small><span class="admin-hub-open">تحليل تجربة العملاء <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الإشعارات إرسال تنبيهات رسائل للعملاء مركز الإشعارات" onclick="showAdminPanel('notifications-center')"><span class="admin-hub-icon">🔔</span><strong>مركز الإشعارات</strong><small>أرسل تنبيهاً لزبون محدد أو لفئة من العملاء أو للجميع.</small><span class="admin-hub-open">إدارة الإشعارات <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="الدعم الرسائل التذاكر الردود الآلية مساعد الزبائن support" onclick="showAdminPanel('support')"><span class="admin-hub-icon">🎧</span><strong>مركز خدمة العملاء</strong><small>تابع الرسائل والتذاكر والردود الآلية، واعرف ما ينتظر تدخلك.</small><span class="admin-hub-open">فتح مركز الدعم <b>←</b></span></button>
@@ -3409,20 +3408,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>✦ مركز تجربة العملاء</h2></div>
         <p class="small">تحليلات نشاط العملاء وشرائحهم وولائهم ومؤشرات الأمان. هذا المركز منفصل عن إدارة الحسابات والأرصدة.</p><button class="secondary" type="button" onclick="loadAdminPanel('customer-experience')">↻ تحديث مؤشرات تجربة العملاء</button>
         <div id="baranExperienceSuiteMount"><section id="baranExperienceSuite" class="baran-experience"><p class="small">جاري تحميل مؤشرات تجربة العملاء...</p></section></div>
-      </div>
-
-      <div class="admin-subpanel hidden" data-admin-panel="user-directory">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>عرض المستخدمين</h2></div>
-        <hr style="border-color:#40334b;margin:18px 0">
-        <div class="finance-section" style="padding:14px;margin:10px 0">
-          <div class="finance-section-heading"><div><span class="finance-kicker">BARAN GAME · USER DIRECTORY</span><h3>دليل حسابات المستخدمين</h3><p class="small">ابحث عن أي حساب وافتح ملفه الشامل مباشرة. البيانات للعرض الإداري فقط.</p></div><span class="finance-section-icon">🗂️</span></div>
-          <div id="baranUserDirectoryStats" class="customer-directory-stats"></div>
-        </div>
-        <input id="baranUserDirectorySearch" type="search" maxlength="120" placeholder="ابحث برقم العضوية أو الاسم أو الهاتف..." oninput="searchBaranCustomerDirectory(this.value)">
-        <select id="baranUserDirectorySort" aria-label="ترتيب المستخدمين" onchange="renderBaranUserDirectory()">
-          <option value="newest">الأحدث تسجيلاً</option><option value="usd">الأعلى رصيداً بالدولار</option><option value="syp">الأعلى رصيداً بالليرة</option>
-        </select>
-        <div id="baranUserDirectoryList" class="customer-directory-list" aria-live="polite">جاري تحميل المستخدمين...</div><div id="baranUserDirectoryPagination" class="ops-actions" aria-label="صفحات دليل المستخدمين"></div>
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="orders">
@@ -4258,7 +4243,7 @@ function switchSecurityDepositTab(tab){
   depositsButton.setAttribute("aria-selected",String(deposits));
   securityButton.setAttribute("aria-selected",String(!deposits));
   // تحميل سجل الأمان والتنبيهات عند فتح تبويبه فقط؛ تبويب الإيداعات يبقى خفيفاً.
-  if(!deposits&&currentUser&&typeof loadAdminPanel==="function")void loadAdminPanel("all");
+  if(!deposits&&currentUser&&typeof loadAdminPanel==="function")void loadAdminPanel("security-audit");
 }
 
 
@@ -4644,8 +4629,10 @@ async function refreshCurrentSection(){
         const adminPanelId=activeAdminPanel?.dataset.adminPanel;
         if(adminPanelId&&typeof showAdminPanel==="function"){
           await showAdminPanel(adminPanelId);
+        }else if(typeof showAdminPanel==="function"){
+          await showAdminPanel("overview");
         }else if(typeof loadAdminPanel==="function"){
-          await loadAdminPanel();
+          await loadAdminPanel("overview");
         }
         break;
       }
@@ -6244,9 +6231,7 @@ function renderBaranCustomerDirectory(customers,pagination={},stats={}){
     });
   }
   filterBaranCustomerDirectory();
-  renderBaranUserDirectory();
   renderCustomerDirectoryPagination("baranCustomerPagination");
-  renderCustomerDirectoryPagination("baranUserDirectoryPagination");
   if(typeof window.refreshBaranCustomerSegments==="function")window.refreshBaranCustomerSegments();
 }
 function renderBaranUserDirectory(){
@@ -6502,7 +6487,12 @@ async function loadAdminPanel(scope="all",customerOptions={}){
   const message=document.getElementById("adminMessage");
   if(!currentUser) return;
   const ownerContainer=document.getElementById("adminOwnerFundingRequests");
-  if(scope==="suppliers"){
+  if(scope==="security-audit"){
+    const auditBox=document.getElementById("opsAuditLog");
+    const notificationsBox=document.getElementById("adminNotifications");
+    if(auditBox)auditBox.textContent="جاري تحميل سجل العمليات...";
+    if(notificationsBox)notificationsBox.textContent="جاري تحميل التنبيهات...";
+  }else if(scope==="suppliers"){
     const suppliersBox=document.getElementById("opsSuppliers");
     const linksBox=document.getElementById("opsSupplierProducts");
     if(suppliersBox)suppliersBox.textContent="جاري تحميل دليل الموردين...";
@@ -6553,6 +6543,12 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     if(scope==="shamcash-control"){
       const result=await callAdminApi("GET",null,"shamcash-control");
       renderShamCashAutoControl(result.shamcash_control||null);
+      return result;
+    }
+    if(scope==="security-audit"){
+      const result=await callAdminApi("GET",null,"security-audit");
+      if(typeof renderOpsAuditLog==="function")renderOpsAuditLog(result.audit_log||[]);
+      if(typeof renderOpsNotifications==="function")renderOpsNotifications(result.notifications||[]);
       return result;
     }
     if(scope==="suppliers"){
@@ -6668,6 +6664,11 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     if(scope==="shamcash-control"){
       ["shamCashIntegrationStatus","shamCashAutoCreditStatus","shamCashEnvironmentStatus","shamCashTestScopeStatus"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent="تعذر التحميل";});
       const updated=document.getElementById("shamCashControlUpdated");if(updated)updated.textContent="تعذر تحميل حالة الربط: "+error.message;
+    }else if(scope==="security-audit"){
+      const auditBox=document.getElementById("opsAuditLog");
+      const notificationsBox=document.getElementById("adminNotifications");
+      if(auditBox)auditBox.textContent="تعذر تحميل سجل العمليات: "+error.message;
+      if(notificationsBox)notificationsBox.textContent="تعذر تحميل التنبيهات.";
     }else if(scope==="suppliers"){
       const suppliersBox=document.getElementById("opsSuppliers");
       const linksBox=document.getElementById("opsSupplierProducts");
@@ -6928,7 +6929,7 @@ async function markBaranNotificationCardRead(item,button,audience,card,state){
       card?.classList.remove("unread");
       if(state){state.textContent="مقروء";state.classList.remove("is-new");}
       if(button)button.remove();
-      if(typeof loadAdminPanel==="function")await loadAdminPanel();
+      if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
     }else{
       await markCustomerNotificationRead(item.id,button,audience);
       if(typeof loadMyNotifications==="function")await loadMyNotifications();

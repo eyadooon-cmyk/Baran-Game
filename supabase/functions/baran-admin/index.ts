@@ -90,6 +90,47 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "security-audit") {
+      const [auditResult, notificationsResult] = await Promise.all([
+        admin.from("admin_audit_log")
+          .select("id,admin_id,action,entity_type,entity_id,details,created_at")
+          .order("created_at", { ascending: false }).limit(100),
+        admin.from("baran_notifications")
+          .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
+          .eq("recipient_id", user.id).eq("audience", "admin")
+          .order("created_at", { ascending: false }).limit(50),
+      ]);
+      if (auditResult.error || notificationsResult.error) {
+        console.error("baran-admin: scoped security audit load failed",
+          auditResult.error?.message || notificationsResult.error?.message);
+        return respond({ error: "تعذر تحميل سجل الأمان والتنبيهات." }, 500);
+      }
+
+      const notifications = notificationsResult.data ?? [];
+      const supportIds = [...new Set(notifications
+        .filter((notification) => String(notification.entity_type || "").toLowerCase() === "customer_feedback")
+        .map((notification) => String(notification.entity_id || ""))
+        .filter(Boolean))];
+      if (supportIds.length) {
+        const closedSupportResult = await admin.from("customer_feedback").select("id")
+          .in("id", supportIds).eq("feedback_type", "support")
+          .in("status", ["completed", "rejected"]);
+        if (closedSupportResult.error) {
+          console.error("baran-admin: scoped closed-support filter failed", closedSupportResult.error.message);
+          return respond({ error: "تعذر تحميل سجل الأمان والتنبيهات." }, 500);
+        }
+        const closedSupportIds = new Set((closedSupportResult.data ?? []).map((row) => String(row.id)));
+        return respond({
+          audit_log: auditResult.data ?? [],
+          notifications: notifications.filter((notification) =>
+            String(notification.entity_type || "").toLowerCase() !== "customer_feedback" ||
+            !closedSupportIds.has(String(notification.entity_id || ""))
+          ),
+        });
+      }
+      return respond({ audit_log: auditResult.data ?? [], notifications });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "suppliers") {
       const [suppliersResult, linksResult, productsResult, integrationResult] = await Promise.all([
         admin.from("suppliers")

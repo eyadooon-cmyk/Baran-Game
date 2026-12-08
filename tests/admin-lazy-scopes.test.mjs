@@ -7,6 +7,8 @@ const lazyAdmin = await readFile(new URL("../baran-admin-lazy-tools.js", import.
 const adminUi = index + lazyAdmin;
 const admin = await readFile(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
+const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
+const communicationCenter = await readFile(new URL("../communication-center.js", import.meta.url), "utf8");
 
 test("admin finance panel requests only the finance scope", () => {
   assert.ok(adminUi.includes('id==="finance"?"finance"'));
@@ -67,6 +69,51 @@ test("admin entry and scoped actions avoid the full dashboard reload", () => {
   assert.ok(index.includes('await loadAdminPanel("finance")'));
 });
 
+test("security audit tab uses a narrow read-only scope instead of the full admin dashboard", () => {
+  assert.match(index, /loadAdminPanel\("security-audit"\)/);
+  const loaderStart = index.indexOf('async function loadAdminPanel(scope="all",customerOptions={})');
+  const tryStart = index.indexOf("  try{", loaderStart);
+  const start = index.indexOf('if(scope==="security-audit"){', tryStart);
+  const end = index.indexOf('if(scope==="suppliers"){', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const loader = index.slice(start, end);
+  assert.match(loader, /callAdminApi\("GET",null,"security-audit"\)/);
+  assert.match(loader, /renderOpsAuditLog/);
+  assert.match(loader, /renderOpsNotifications/);
+  const edgeStart = admin.indexOf('searchParams.get("scope") === "security-audit"');
+  const edgeEnd = admin.indexOf('searchParams.get("scope") === "suppliers"', edgeStart + 1);
+  assert.ok(edgeStart >= 0 && edgeEnd > edgeStart);
+  const handler = admin.slice(edgeStart, edgeEnd);
+  assert.match(handler, /from\("admin_audit_log"\)/);
+  assert.match(handler, /from\("baran_notifications"\)/);
+  assert.doesNotMatch(handler, /\.insert\s*\(|\.update\s*\(|\.delete\s*\(/);
+  assert.doesNotMatch(handler, /from\("orders"\)|from\("profiles"\)|admin_finance_data/);
+  assert.match(handler, /\.in\("id",\s*supportIds\)/);
+  assert.match(handler, /notifications\.filter/);
+});
+
+test("admin workspace navigation lists only primary headings, not nested card subtitles", async () => {
+  const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+  const start = lazy.indexOf("function buildAdminSectionNav(");
+  const end = lazy.indexOf("function filterAdminHub(", start + 1);
+  assert.ok(start >= 0 && end > start);
+  const builder = lazy.slice(start, end);
+  assert.match(builder, /panel\.querySelectorAll\("h2"\)/);
+  assert.match(builder, /heading\.closest\("\.admin-subpanel"\)!==panel/);
+  assert.doesNotMatch(builder, /querySelectorAll\("h2,h3"\)/);
+  const showStart = lazy.indexOf("function showAdminPanel(");
+  const showEnd = lazy.indexOf("function closeAdminPanel(", showStart + 1);
+  assert.ok(showStart >= 0 && showEnd > showStart);
+  assert.match(lazy.slice(showStart, showEnd), /buildAdminSectionNav\(activePanel,id\)/);
+});
+
+test("customer workspace consolidates the duplicate user directory without losing legacy navigation", () => {
+  assert.doesNotMatch(index, /data-admin-panel="user-directory"/);
+  assert.doesNotMatch(index, /onclick="showAdminPanel\('user-directory'\)"/);
+  assert.match(lazyAdmin, /if\(id==="user-directory"\)id="users"/);
+  assert.match(index, /renderBaranCustomerDirectory\(result\.customers\|\|\[\],result\.pagination\|\|\{\},result\.stats\|\|\{\}\)/);
+});
+
 test("orders and deposits keep separate read-only scopes", () => {
   assert.match(admin, /searchParams\.get\("scope"\) === "orders"/);
   assert.match(admin, /searchParams\.get\("scope"\) === "deposits"/);
@@ -118,6 +165,23 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(experienceLoader.includes("summary_scope_limited:true"));
   assert.ok(index.includes("renderBaranCustomerExperience(experienceData)"));
   assert.ok(adminUi.includes('id==="customer-experience"?"customer-experience"'));
+});
+
+test("admin panel refresh and notification read never fall back to the full dashboard", () => {
+  assert.doesNotMatch(index, /await loadAdminPanel\(\);/);
+  assert.match(index, /await loadAdminPanel\("security-audit"\)/);
+  assert.match(index, /await showAdminPanel\("overview"\)/);
+});
+
+test("admin notification routes refresh only the destination workspace", () => {
+  assert.doesNotMatch(community, /await loadAdminPanel\(\);/);
+  assert.match(community, /showAdminPanel\("users"\)/);
+  assert.match(community, /showAdminPanel\("security"\)/);
+  assert.match(community, /loadAdminPanel\("support"\)/);
+  assert.match(community, /loadAdminPanel\("security-audit"\)/);
+  assert.match(community, /showAdminPanel\("overview"\)/);
+  assert.match(communicationCenter, /loadAdminPanel\("security-audit"\)/);
+  assert.doesNotMatch(communicationCenter, /await loadAdminPanel\(\)/);
 });
 
 test("supplier, loyalty and order mutations refresh only their own panel", () => {
@@ -243,4 +307,12 @@ test("wallet history is not fetched during initial balance load", async () => {
   const refreshStart = html.indexOf("async function refreshCurrentSection()");
   const refreshEnd = html.indexOf("function showShamCashDeposit()", refreshStart);
   assert.ok(html.slice(refreshStart, refreshEnd).includes("await loadDepositRequests()"));
+});
+
+
+test("admin module styles load in parallel while dependency-ordered scripts stay sequential", async () => {
+  const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  assert.match(loader, /Promise\.all\(styles\.map\(async href=>/);
+  assert.match(loader, /for\(const src of modules\)/);
+  assert.match(index, /baran-admin-module-loader\.js\?v=20261208-parallel-styles-v1/);
 });

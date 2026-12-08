@@ -58,7 +58,7 @@ test("deferred visitor analytics and guest-support admin expose their existing l
 });
 
 test("admin stylesheet failures are isolated and do not prevent JavaScript modules from loading", () => {
-  const styleLoop = loader.indexOf("for(const href of styles)");
+  const styleLoop = loader.indexOf("Promise.all(styles.map(async href=>");
   const scriptLoop = loader.indexOf("for(const src of modules)", styleLoop);
   assert.ok(styleLoop >= 0 && scriptLoop > styleLoop, "styles must be handled before admin scripts");
   const stylePhase = loader.slice(styleLoop, scriptLoop);
