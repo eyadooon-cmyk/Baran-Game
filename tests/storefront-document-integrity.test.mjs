@@ -95,3 +95,24 @@ test("all locally loaded storefront and deferred admin JavaScript files parse as
     );
   }
 });
+
+
+test("index.html does not load duplicate local stylesheets and every local stylesheet exists", async () => {
+  const paths = [...html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)]
+    .map((match) => match[1].split("?")[0])
+    .filter((href) => href.startsWith("./") && /\.css$/i.test(href));
+  const seen = new Set();
+  const duplicates = new Set();
+  const missing = [];
+  for (const path of paths) {
+    if (seen.has(path)) duplicates.add(path);
+    seen.add(path);
+    try {
+      await access(new URL("../" + path.slice(2), import.meta.url));
+    } catch {
+      missing.push(path);
+    }
+  }
+  assert.deepEqual([...duplicates], [], "duplicate stylesheets add redundant requests and competing rules");
+  assert.deepEqual(missing, [], "all local stylesheets in index.html must resolve");
+});
