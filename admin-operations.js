@@ -311,18 +311,8 @@ function renderOpsSuppliers(suppliers,links,products,searchOnly=false){
         opsNode("div","ops-muted",opsText(s.contact_email)),opsNode("div","ops-muted",s.is_active?"مورد فعّال":"مورد متوقف"),
         opsNode("div","ops-muted","المنتجات المرتبطة: "+supplierLinks.length));
       if(s.notes)card.append(opsNode("div","ops-muted",s.notes));
-      const edit=opsNode("button","secondary","تعديل بيانات المورد");edit.type="button";
-      edit.onclick=()=>{
-        const set=(id,value)=>{const el=document.getElementById(id);if(el)el.value=value??"";};
-        set("opsSupplierId",s.id);set("opsSupplierName",s.name);set("opsSupplierContact",s.contact_name);
-        set("opsSupplierPhone",s.contact_phone);set("opsSupplierEmail",s.contact_email);set("opsSupplierNotes",s.notes);
-        const activeBox=document.getElementById("opsSupplierIsActive");if(activeBox)activeBox.checked=s.is_active===true;
-        document.getElementById("opsSupplierMessage").textContent="تعديل بيانات المورد: "+s.name;
-        document.getElementById("opsSupplierName")?.scrollIntoView({behavior:"smooth",block:"center"});
-      };
-      const toggle=opsNode("button","secondary",s.is_active?"إيقاف المورد":"إعادة تفعيل المورد");toggle.type="button";
-      toggle.onclick=()=>opsToggleSupplierStatus(s);
-      card.append(edit,toggle);box.appendChild(card);
+      card.append(opsNode("div","ops-muted","بيانات المورد للعرض فقط؛ إدارة الموردين العامة متوقفة. إدارة منتجات HomsCard وربطها متاحة في القسم أدناه."));
+      box.appendChild(card);
     });
   }
   if(searchOnly)return;
