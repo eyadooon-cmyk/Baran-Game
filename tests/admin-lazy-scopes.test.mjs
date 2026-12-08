@@ -326,7 +326,7 @@ test("security audit passes its scoped query through the shared admin API client
   const end = index.indexOf("\n}\n", start + 1);
   assert.ok(start >= 0 && end > start);
   const client = index.slice(start, end);
-  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="'));
+  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit"||scope==="loyalty-customers")endpoint+="?scope="'));
   assert.match(client, /scope==="security-audit"/);
 });
 
@@ -350,7 +350,7 @@ test("loyalty customer search is paginated and only fetches matching profile row
   assert.match(handler, /\.range\(offset, offset \+ pageSize - 1\)/);
   assert.match(handler, /query\.or\(/);
   assert.ok(index.includes('scope==="loyalty-customers"'));
-  assert.ok(index.includes('callAdminApi("GET",null,"loyalty-customers"'));
+  assert.ok(operations.includes('callAdminApi("GET",null,"loyalty-customers"'));
   assert.ok(operations.includes("opsSearchLoyaltyCustomersDebounced"));
   assert.ok(operations.includes("opsLoyaltyDefaultCustomers"));
 });
