@@ -238,8 +238,12 @@ function filterAdminHub(query){
   if(empty)empty.classList.toggle("hidden",!q||shown>0);
 }
 function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
-function showAdminPanel(id){
+async function showAdminPanel(id){
   if(id==="user-directory")id="users";
+  if(typeof window.loadBaranAdminSectionModules==="function"){
+    const ready=await window.loadBaranAdminSectionModules(id);
+    if(!ready)throw new Error("تعذر تحميل وحدات هذا القسم. حدّث الصفحة وحاول مجدداً.");
+  }
   if(id==="baro-finance"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel==="baro-finance";panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});if(typeof window.loadBaroFinanceWorkspace==="function")return window.loadBaroFinanceWorkspace();const mount=document.getElementById("baroFinanceStandaloneMount");if(mount)mount.innerHTML='<div class="deposit-card" role="alert">تعذر تحميل ملف مالية BARO. حدّث الصفحة، وإذا استمرت المشكلة أرسل لنا هذه الرسالة.</div>';return Promise.resolve();}
   if(id==="baro"||id==="baro-orders"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel===id;panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});return typeof loadBaroAdmin==="function"?Promise.resolve(loadBaroAdmin()):Promise.resolve();}
   const admin=document.getElementById("admin");
