@@ -280,6 +280,8 @@ function showAdminPanel(id){
           const assistant=activePanel.querySelector(selector);
           if(assistant)activePanel.appendChild(assistant);
         });
+        // أعد بناء فهرس القسم بعد اكتمال التحميل حتى يشمل عناوين المهام التي رُسمت ديناميكياً.
+        buildAdminSectionNav(activePanel,id);
       }
     }
     return result;
