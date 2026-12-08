@@ -73,6 +73,7 @@ on:
       - "tests/homscard-catalog-backend-load.test.mjs"
       - "tests/admin-deferred-scripts.test.mjs"
       - "tests/admin-secondary-deferred-scripts.test.mjs"
+      - "tests/storefront-document-integrity.test.mjs"
       - "direct-chat.js"
       - "tests/direct-chat-polling.test.mjs"
       - "tests/notification-polling-lifecycle.test.mjs"
