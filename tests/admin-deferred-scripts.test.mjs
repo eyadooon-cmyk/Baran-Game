@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
 const intelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
 const experience = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
@@ -49,14 +50,18 @@ test("large admin-only panels are gated behind server authorization", () => {
 });
 
 test("deferred panels retain their prerequisites and DOM-ready initialization", () => {
-  const analysisTag = loader.indexOf("homscard-analysis.js");
-  const intelligenceTag = loader.indexOf("homscard-intelligence.js");
+  const analysisTag = loader.indexOf('"./homscard-analysis.js');
+  const intelligenceTag = loader.indexOf('"./homscard-intelligence.js');
   const configInline = index.indexOf('const SUPABASE_URL=');
   const experienceTag = loader.indexOf("customer-experience-suite.js");
   const operationsTag = loader.indexOf("admin-operations.js");
   const lazyToolsTag = loader.indexOf("baran-admin-lazy-tools.js");
   const purchaseControlsTag = loader.indexOf("baran-purchase-controls.js");
   assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
+  assert.ok(loader.includes("sectionModules="));
+  assert.ok(loader.includes('"baro-finance":['));
+  assert.ok(loader.includes('"guest-support":['));
+  assert.ok(loader.includes('"visitor-analytics":['));
   assert.ok(configInline >= 0 && experienceTag >= 0 && experienceTag < operationsTag);
   assert.ok(lazyToolsTag >= 0 && lazyToolsTag < purchaseControlsTag);
   assert.match(intelligence, /document\.addEventListener\("DOMContentLoaded",mount/);
@@ -82,4 +87,21 @@ test("retired SyriaMarket catalog code and empty catalog artifacts are removed",
     "private.syrimarket_catalog_classification_draft",
     "private.syrimarket_catalog_backups",
   ]) assert.ok(retiredSupplierMigration.includes(table), "missing retired table: "+table);
+});
+
+
+test("large section-only modules are not loaded during initial admin entry", () => {
+  const eagerModules = loader.slice(loader.indexOf("const modules=["), loader.indexOf("const sectionModules="));
+  for (const file of ["homscard-analysis.js", "homscard-intelligence.js", "baran-guest-support-admin.js", "baran-visitor-analytics-admin.js", "baro.js", "baro-management.js"]) assert.equal(eagerModules.includes(file), false, file + " must be deferred");
+  assert.ok(loader.includes("window.loadBaranAdminSectionModules=loadBaranAdminSectionModules"));
+  assert.ok(loader.includes("pendingScripts.has(src)"));
+});
+
+test("admin section navigation awaits its own deferred modules before showing the panel", () => {
+  const start = lazy.indexOf("async function showAdminPanel(id){");
+  const end = lazy.indexOf("\nfunction closeAdminPanel", start);
+  assert.ok(start >= 0 && end > start);
+  const show = lazy.slice(start, end);
+  assert.ok(show.includes("await window.loadBaranAdminSectionModules(id)"));
+  assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('if(id==="baro-finance")'));
 });

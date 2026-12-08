@@ -97,7 +97,9 @@ test("admin-only stylesheets are fetched only after admin authorization", async 
     assert.ok(loader.includes(file), "Expected gated admin stylesheet "+file);
     assert.ok(!html.includes(file), "Admin stylesheet must not load for visitors: "+file);
   }
-  assert.ok(loader.indexOf("await appendStyle(href)") < loader.indexOf("await appendScript(src)"));
+  const mainLoaderStart = loader.indexOf("function loadBaranAdminModules(){");
+  const mainLoader = loader.slice(mainLoaderStart);
+  assert.ok(mainLoader.indexOf("await appendStyle(href)") < mainLoader.indexOf("await appendScript(src)"));
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
   assert.ok(html.includes("baran-ai-assistants-readable.css"));
 });

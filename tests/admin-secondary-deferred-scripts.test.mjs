@@ -16,7 +16,7 @@ function scriptAttrs(path) {
   return index.match(new RegExp("<script\\b([^>]*)src=[\\\"']" + escaped + "[\\\"'][^>]*>"))?.[1] || "";
 }
 
-test("secondary admin modules load sequentially only after admin authorization", () => {
+test("section-only admin modules are registered in deferred groups and load after authorization", () => {
   const paths = [
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
@@ -28,8 +28,10 @@ test("secondary admin modules load sequentially only after admin authorization",
     assert.ok(loader.includes(path), "Missing gated admin module: "+path);
     assert.ok(!index.includes(path));
   }
-  for (let i=1;i<paths.length;i++) assert.ok(loader.indexOf(paths[i-1]) < loader.indexOf(paths[i]));
+  assert.ok(loader.indexOf(paths[0]) < loader.indexOf(paths[1]));
+  assert.ok(loader.includes("sectionModules="));
   assert.ok(loader.includes("await appendScript(src)"));
+  assert.ok(loader.includes("window.loadBaranAdminSectionModules=loadBaranAdminSectionModules"));
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
 });
 
@@ -123,9 +125,42 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   const loaded = await window.loadBaranAdminModules();
   assert.equal(loaded, true);
   assert.equal(styleLoads, 8);
-  assert.equal(scriptLoads, 15);
+  assert.equal(scriptLoads, 9);
   assert.equal(window.baranAdminModulesReady, true);
   assert.equal(window.baranAdminStylesErrors.length, 1);
   assert.equal(warnings.length, 1);
   assert.equal(window.baranAdminModulesError, undefined);
+});
+
+
+test("section modules are fetched on first open, in dependency order, and deduplicated across concurrent navigation", async () => {
+  const window = { baranAdminModuleAuthorization: true, addEventListener() {}, dispatchEvent() {} };
+  const loadedScripts = [];
+  const document = {
+    readyState: "complete",
+    addEventListener() {},
+    createElement(tag) { return { tagName: tag.toUpperCase(), dataset: {}, remove() {} }; },
+    head: { appendChild(element) { queueMicrotask(() => { if (element.tagName === "SCRIPT") { loadedScripts.push(element.src); element.onload(); } else element.onload(); }); } }
+  };
+  runInNewContext(loader, { window, document, Event, console: { warn() {}, error(...args) { throw new Error(args.map(String).join(" ")); } }, queueMicrotask });
+  assert.equal(await window.loadBaranAdminModules(), true);
+  assert.equal(loadedScripts.length, 9, "only shared modules load at admin entry");
+  assert.equal(await window.loadBaranAdminSectionModules("homscard"), true);
+  assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
+  assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
+  const beforeBaro = loadedScripts.length;
+  const [baro, orders] = await Promise.all([
+    window.loadBaranAdminSectionModules("baro"),
+    window.loadBaranAdminSectionModules("baro-orders")
+  ]);
+  assert.equal(baro, true);
+  assert.equal(orders, true);
+  assert.equal(loadedScripts.length - beforeBaro, 2, "shared BARO files load once despite concurrent navigation");
+  assert.ok(loadedScripts.at(-2).includes("baro.js"));
+  assert.ok(loadedScripts.at(-1).includes("baro-management.js"));
+  assert.equal(await window.loadBaranAdminSectionModules("baro-finance"), true);
+  assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
+  assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
+  assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
+  assert.equal(loadedScripts.length, 15);
 });
