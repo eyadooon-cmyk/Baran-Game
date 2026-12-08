@@ -8,6 +8,7 @@ test("baran-admin CORS allows only this project's single-label Pages previews", 
   assert.ok(source.includes("function isAllowedOrigin(origin: string): boolean"));
   assert.ok(source.includes("ALLOWED_ORIGINS.has(origin)"));
   assert.ok(source.includes("if (origin && !isAllowedOrigin(origin))"));
+  assert.match(source, /if \(req\.method === "OPTIONS"\)[\s\S]*?if \(origin && !isAllowedOrigin\(origin\)\) return respond\(\{ error: "Origin not allowed" \}, 403, origin\);/);
   assert.ok(source.includes("/^https:\\\/\\\/[a-z0-9-]+\\\.baran-game\\\.pages\\\.dev$/"));
   assert.ok(source.includes('if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;'));
 });
