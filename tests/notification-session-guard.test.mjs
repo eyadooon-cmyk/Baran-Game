@@ -34,8 +34,11 @@ test("installed app cannot remain stuck on the session boot screen when auth res
   const end = html.indexOf("\nsb.auth.onAuthStateChange", start);
   assert.ok(start >= 0 && end > start, "session restoration must remain present");
   const restore = html.slice(start, end);
-  assert.match(restore, /Promise\.race\(\[/);
-  assert.match(restore, /انتهت مهلة استعادة الجلسة/);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.getSession\(\)/);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.getUser\(\)/);
+  assert.match(restore, /انتهت مهلة/);
   assert.match(restore, /showGuestStore\(\)/);
+  assert.match(restore, /withSessionBootTimeout\(sb\.auth\.updateUser/);
+  assert.match(restore, /sb\.auth\.signOut\(\{scope:"local"\}\)\.catch/);
   assert.doesNotMatch(restore, /catch\(error\)\s*\{\s*showLogin\(/);
 });
