@@ -58,6 +58,7 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
   const operationsTag = loader.indexOf("admin-operations.js");
   const lazyToolsTag = loader.indexOf("baran-admin-lazy-tools.js");
   const purchaseControlsTag = loader.indexOf("baran-purchase-controls.js");
+  const eagerModules = loader.slice(loader.indexOf("const modules=["), loader.indexOf("const sectionModules="));
   assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
   assert.ok(loader.includes("sectionModules="));
   assert.ok(loader.includes("./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1"));
