@@ -8,12 +8,12 @@ const source = await readFile(
 );
 
 test("safe admin actions allow production and project-owned Cloudflare Pages preview origins", () => {
-  assert.match(source, /"https:\/\/baran-game\.pages\.dev"/);
-  assert.match(source, /"https:\/\/eyadooon-cmyk\.github\.io"/);
-  assert.match(source, /function isAllowedOrigin\(origin:string\):boolean/);
-  assert.match(source, /\^https:\\\/\\\/[a-z0-9-\]+\\\.baran-game\\\.pages\\\.dev\$/);
-  assert.match(source, /const responseOrigin=isAllowedOrigin\(origin\)\?origin:""/);
-  assert.match(source, /headers:corsHeaders\(responseOrigin\)/);
+  assert.ok(source.includes('"https://baran-game.pages.dev"'));
+  assert.ok(source.includes('"https://eyadooon-cmyk.github.io"'));
+  assert.ok(source.includes("function isAllowedOrigin(origin:string):boolean"));
+  assert.ok(source.includes("/^https:\\/\\/[a-z0-9-]+\\.baran-game\\.pages\\.dev$/"));
+  assert.ok(source.includes('const responseOrigin=isAllowedOrigin(origin)?origin:""'));
+  assert.ok(source.includes("headers:corsHeaders(responseOrigin)"));
 });
 
 test("safe admin actions do not allow unrelated Pages domains or broad wildcard CORS", () => {
