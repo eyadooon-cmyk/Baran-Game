@@ -325,3 +325,13 @@ test("security audit passes its scoped query through the shared admin API client
   assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="'));
   assert.match(client, /scope==="security-audit"/);
 });
+
+test("scoped admin overview also loads its health monitor and updates drawer badges", () => {
+  const start = index.indexOf('if(scope==="overview"){');
+  const end = index.indexOf('if(scope==="customers"){' , start + 1);
+  assert.ok(start >= 0 && end > start);
+  const overview = index.slice(start, end);
+  assert.match(overview, /updateAdminDrawerBadges\(stats\.stats\|\|\{\}\)/);
+  assert.match(overview, /void loadOpsMonitor\(\)/);
+  assert.match(operations, /async function loadOpsMonitor\(\)/);
+});
