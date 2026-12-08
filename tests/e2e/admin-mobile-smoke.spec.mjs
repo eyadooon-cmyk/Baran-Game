@@ -51,7 +51,10 @@ test("real admin can open customer and HomsCard workspaces on mobile without run
   await page.locator("#loginButton").click();
 
   await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 90000 });
-  await page.locator("#adminNavButton").click();
+  await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 30000 });
+  await page.locator("#menuToggle").click();
+  await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 15000 });
+  await page.locator("#adminDrawerButton").click();
   await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#adminHub")).toBeVisible({ timeout: 30000 });
 
