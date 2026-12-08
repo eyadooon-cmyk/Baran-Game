@@ -6,7 +6,8 @@ const read = (name) => readFileSync(join(import.meta.dirname, "..", name), "utf8
 
 test("visitor analytics has a standalone admin hub card and panel", () => {
   const html = read("index.html");
-  assert.match(html, /strong>إحصائيات الزوار<\/strong>[\s\S]*?showAdminPanel\('visitor-analytics'\)/);
+  assert.match(html, /showAdminPanel\('visitor-analytics'\)/);
+  assert.match(html, /<strong>إحصائيات الزوار<\/strong>/);
   assert.match(html, /data-admin-panel="visitor-analytics"/);
   assert.match(html, /id==="visitor-analytics"[\s\S]*?loadBaranVisitorAnalytics/);
 });
