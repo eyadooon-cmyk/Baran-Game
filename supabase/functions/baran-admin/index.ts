@@ -231,7 +231,7 @@ Deno.serve(async (req: Request) => {
         }
         loyaltyProfiles = data ?? [];
       }
-      const loyaltyProfilesById = new Map(loyaltyProfiles.map((profile) => [profile.id, profile]));
+      const loyaltyProfilesById = new Map(loyaltyProfiles.map((profile) => [profile.id, profile] as const));
       const loyaltyCustomers = loyaltyRows.map((row) => ({
         ...row,
         id: row.user_id,
@@ -361,7 +361,7 @@ Deno.serve(async (req: Request) => {
       });
       if (emailLookup.error) console.error("baran-admin: batched support email lookup failed", emailLookup.error.message);
       const emailByUser = new Map<string, string | null>(
-        (emailLookup.data ?? []).map((row) => [row.user_id, row.email]),
+        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
       );
       const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
       return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
@@ -472,7 +472,7 @@ Deno.serve(async (req: Request) => {
       if (emailLookup.error) console.error("baran-admin: batched deposit email lookup failed", emailLookup.error.message);
       if (receiptLookup.error) console.error("baran-admin: batched deposit receipt signing failed", receiptLookup.error.message);
       const emailByUser = new Map<string, string | null>(
-        (emailLookup.data ?? []).map((row) => [row.user_id, row.email]),
+        (emailLookup.data ?? []).map((row) => [row.user_id, row.email] as const),
       );
       const receiptUrlByPath = new Map<string, string>();
       for (const receipt of receiptLookup.data ?? []) {
