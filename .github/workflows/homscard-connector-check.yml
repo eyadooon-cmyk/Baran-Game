@@ -47,6 +47,8 @@ on:
       - "homscard-intelligence.js"
       - "admin-operations.js"
       - "index.html"
+      - "android-back-navigation.js"
+      - "tests/storefront-final-navigation.test.mjs"
       - ".github/workflows/homscard-connector-check.yml"
   push:
     branches: [main, feat/dynamic-homscard-storefront-categories, fix/homscard-client-requires-full-intake-contract, fix/homscard-telecom-phone-input, fix/homscard-telecom-sql-case-parentheses, fix/syriatel-phone-input-label]
@@ -117,6 +119,8 @@ jobs:
         run: node --test tests/homscard-connector.test.mjs tests/homscard-analysis.test.mjs tests/homscard-product-intake.test.mjs tests/homscard-smart-product-controls.test.mjs
       - name: Run storefront document integrity regression tests
         run: node --test tests/storefront-document-integrity.test.mjs
+      - name: Run deferred admin back navigation regression tests
+        run: node --test tests/storefront-final-navigation.test.mjs
       - name: Run fixed and variable checkout contract tests
         run: node --test tests/homscard-fixed-checkout.test.mjs tests/homscard-selected-product-checkout.test.mjs tests/homscard-full-game-catalog-preview.test.mjs tests/homscard-player-name-check.test.mjs tests/homscard-catalog-backend-load.test.mjs tests/admin-deferred-scripts.test.mjs tests/admin-secondary-deferred-scripts.test.mjs tests/direct-chat-polling.test.mjs tests/notification-polling-lifecycle.test.mjs
       - name: Run wallet preview and disabled-checkout regression tests
@@ -132,3 +136,4 @@ jobs:
           node --check baran-purchase-controls.js
           node --check baran-storefront-manager.js
           node --check baran-storefront-catalog.js
+          node --check android-back-navigation.js

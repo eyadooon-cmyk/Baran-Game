@@ -5,8 +5,8 @@
   "use strict";
 
   const originalShowSection = window.showSection;
-  const originalShowAdminPanel = window.showAdminPanel;
-  const originalCloseAdminPanel = window.closeAdminPanel;
+  let originalShowAdminPanel = null;
+  let originalCloseAdminPanel = null;
   const originalGoBackSection = window.goBackSection;
   if (typeof originalShowSection !== "function") return;
 
@@ -58,8 +58,21 @@
     return result;
   };
 
-  if (typeof originalShowAdminPanel === "function") {
-    window.showAdminPanel = function (id, ...args) {
+  function installAdminPanelNavigation() {
+    const current = window.showAdminPanel;
+    if (typeof current !== "function") return false;
+    if (current.__baranBackNavigationWrapped === true) {
+      originalShowAdminPanel = current.__baranBackNavigationOriginal || current;
+      originalCloseAdminPanel = typeof window.closeAdminPanel === "function"
+        ? window.closeAdminPanel
+        : originalCloseAdminPanel;
+      return true;
+    }
+    originalShowAdminPanel = current;
+    originalCloseAdminPanel = typeof window.closeAdminPanel === "function"
+      ? window.closeAdminPanel
+      : null;
+    const wrapped = function (id, ...args) {
       const previous = currentAdminPanel();
       const result = originalShowAdminPanel.call(this, id, ...args);
       const active = currentAdminPanel();
@@ -72,7 +85,14 @@
       }
       return result;
     };
+    wrapped.__baranBackNavigationWrapped = true;
+    wrapped.__baranBackNavigationOriginal = originalShowAdminPanel;
+    window.showAdminPanel = wrapped;
+    return true;
   }
+
+  window.addEventListener("baran-admin-modules-ready", installAdminPanelNavigation);
+  if (window.baranAdminModulesReady === true) installAdminPanelNavigation();
 
   function showAdminHubFromBack() {
     adminPanelHistory.pop();

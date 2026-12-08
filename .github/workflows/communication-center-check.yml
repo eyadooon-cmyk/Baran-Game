@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'android-back-navigation.js'
+      - 'tests/storefront-final-navigation.test.mjs'
       - 'baran-admin-module-loader.js'
       - 'admin-store-support-ui.css'
       - 'admin-homscard-only.css'
@@ -55,6 +57,7 @@ jobs:
           node --check baran-guest-support-admin.js
           node --check community.js
           node --check customer-center.js
+          node --check android-back-navigation.js
           node --check baro.js
           node --check customer-experience-suite.js
           node --check baran-guest-support.js
