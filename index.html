@@ -4629,8 +4629,10 @@ async function refreshCurrentSection(){
         const adminPanelId=activeAdminPanel?.dataset.adminPanel;
         if(adminPanelId&&typeof showAdminPanel==="function"){
           await showAdminPanel(adminPanelId);
+        }else if(typeof showAdminPanel==="function"){
+          await showAdminPanel("overview");
         }else if(typeof loadAdminPanel==="function"){
-          await loadAdminPanel();
+          await loadAdminPanel("overview");
         }
         break;
       }
@@ -6927,7 +6929,7 @@ async function markBaranNotificationCardRead(item,button,audience,card,state){
       card?.classList.remove("unread");
       if(state){state.textContent="مقروء";state.classList.remove("is-new");}
       if(button)button.remove();
-      if(typeof loadAdminPanel==="function")await loadAdminPanel();
+      if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
     }else{
       await markCustomerNotificationRead(item.id,button,audience);
       if(typeof loadMyNotifications==="function")await loadMyNotifications();
