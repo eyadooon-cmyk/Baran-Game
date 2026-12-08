@@ -6288,35 +6288,39 @@ function filterBaranCustomerDirectory(){
     const hint=document.createElement("span");hint.className="customer-directory-chevron";hint.textContent="تفاصيل";
     summary.append(avatar,identity,balance,hint);
     const details=document.createElement("div");details.className="customer-directory-details";
-    const activityCount=Number(item.order_count||0);
-    const lastOrder=item.last_order_at?new Date(item.last_order_at).toLocaleString("ar"):"لا يوجد طلب سابق";
-    const daysSinceLastOrder=item.last_order_at?(Date.now()-new Date(item.last_order_at).getTime())/86400000:Infinity;
-    const segment=item.account_control?.status==="banned"?"موقوف":
-      !activityCount?"جديد":daysSinceLastOrder>30?"غير نشط":activityCount>=5?"دائم":"نشط";
-    const lastActivity=item.last_activity_at||item.last_sign_in_at||item.last_order_at||null;
-    const detailRows=[
-      ["📧","البريد الإلكتروني",item.email||"غير متوفر"],
-      ["📱","رقم الهاتف",item.phone||"غير مسجل"],
-      ["🪪","معرّف ID",item.member_code||"غير متوفر"],
-      ["🏷️","حالة العميل",segment],
-      ["📦","عدد الطلبات",activityCount.toLocaleString("en-US")],
-      ["🕒","آخر ظهور",lastActivity?new Date(lastActivity).toLocaleString("ar"):"لا يوجد ظهور مسجل"],
-      ["🛒","آخر طلب",lastOrder],
-      ["💳","إجمالي المشتريات بالدولار",financeMoney(item.lifetime_spend_usd,"USD")],
-      ["💰","إجمالي المشتريات بالليرة",financeMoney(item.lifetime_spend_syp,"SYP")],
-      ["⭐","نقاط الولاء",Number(item.loyalty_points||0).toLocaleString("en-US")],
-      ["💵","رصيد الدولار",financeMoney(item.balance_usd,"USD")],
-      ["💰","رصيد الليرة السورية",financeMoney(item.balance_syp,"SYP")]
-    ];
-    detailRows.forEach(([icon,label,value])=>{
-      const row=document.createElement("div");row.className="customer-detail-row";
-      const key=document.createElement("span");key.textContent=icon+" "+label;
-      const val=document.createElement("strong");val.textContent=value;
-      row.append(key,val);details.appendChild(row);
-    });
     details.style.display="none";
+    let detailsRendered=false;
     summary.addEventListener("click",()=>{
       const isOpen=card.classList.toggle("expanded");
+      if(isOpen&&!detailsRendered){
+        const activityCount=Number(item.order_count||0);
+        const lastOrder=item.last_order_at?new Date(item.last_order_at).toLocaleString("ar"):"لا يوجد طلب سابق";
+        const daysSinceLastOrder=item.last_order_at?(Date.now()-new Date(item.last_order_at).getTime())/86400000:Infinity;
+        const segment=item.account_control?.status==="banned"?"موقوف":
+          !activityCount?"جديد":daysSinceLastOrder>30?"غير نشط":activityCount>=5?"دائم":"نشط";
+        const lastActivity=item.last_activity_at||item.last_sign_in_at||item.last_order_at||null;
+        const detailRows=[
+          ["📧","البريد الإلكتروني",item.email||"غير متوفر"],
+          ["📱","رقم الهاتف",item.phone||"غير مسجل"],
+          ["🪪","معرّف ID",item.member_code||"غير متوفر"],
+          ["🏷️","حالة العميل",segment],
+          ["📦","عدد الطلبات",activityCount.toLocaleString("en-US")],
+          ["🕒","آخر ظهور",lastActivity?new Date(lastActivity).toLocaleString("ar"):"لا يوجد ظهور مسجل"],
+          ["🛒","آخر طلب",lastOrder],
+          ["💳","إجمالي المشتريات بالدولار",financeMoney(item.lifetime_spend_usd,"USD")],
+          ["💰","إجمالي المشتريات بالليرة",financeMoney(item.lifetime_spend_syp,"SYP")],
+          ["⭐","نقاط الولاء",Number(item.loyalty_points||0).toLocaleString("en-US")],
+          ["💵","رصيد الدولار",financeMoney(item.balance_usd,"USD")],
+          ["💰","رصيد الليرة السورية",financeMoney(item.balance_syp,"SYP")]
+        ];
+        detailRows.forEach(([icon,label,value])=>{
+          const row=document.createElement("div");row.className="customer-detail-row";
+          const key=document.createElement("span");key.textContent=icon+" "+label;
+          const val=document.createElement("strong");val.textContent=value;
+          row.append(key,val);details.appendChild(row);
+        });
+        detailsRendered=true;
+      }
       details.style.display=isOpen?"block":"none";
       summary.setAttribute("aria-expanded",isOpen?"true":"false");
       hint.textContent=isOpen?"إخفاء التفاصيل":"تفاصيل";
