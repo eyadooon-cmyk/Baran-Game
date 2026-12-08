@@ -165,7 +165,7 @@ Deno.serve(async (req: Request) => {
       const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
       const pageSize = 20;
       const offset = (page - 1) * pageSize;
-      const search = (params.get("search") || "").replace(/[^\\p{L}\\p{N}\\s-]/gu, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
+      const search = (params.get("search") || "").replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
       if (adminRowsError) {
         console.error("baran-admin: loyalty customer search admin exclusion failed", adminRowsError.message);
@@ -495,7 +495,7 @@ Deno.serve(async (req: Request) => {
       const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
       const pageSize = 20;
       const offset = (page - 1) * pageSize;
-      const search = (params.get("search") || "").replace(/[^\\p{L}\\p{N}\\s-]/gu, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
+      const search = (params.get("search") || "").replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
       if (adminRowsError) {
         console.error("baran-admin: scoped customer admin exclusion failed", adminRowsError.message);
