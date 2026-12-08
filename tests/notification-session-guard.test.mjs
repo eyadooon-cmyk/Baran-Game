@@ -28,3 +28,14 @@ test("community notification loader rejects stale UI users before private-table 
   assert.match(loader, /authState\.session\.user\?\.id!==expectedUserId/);
   assert.match(loader, /currentUser\?\.id!==expectedUserId/);
 });
+
+test("installed app cannot remain stuck on the session boot screen when auth restoration stalls", () => {
+  const start = html.indexOf("async function restoreSession()");
+  const end = html.indexOf("\nsb.auth.onAuthStateChange", start);
+  assert.ok(start >= 0 && end > start, "session restoration must remain present");
+  const restore = html.slice(start, end);
+  assert.match(restore, /Promise\.race\(\[/);
+  assert.match(restore, /انتهت مهلة استعادة الجلسة/);
+  assert.match(restore, /showGuestStore\(\)/);
+  assert.doesNotMatch(restore, /catch\(error\)\s*\{\s*showLogin\(/);
+});
