@@ -21,10 +21,11 @@ test("large admin-only panels are gated behind server authorization", () => {
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
-    "./admin-operations.js?v=20261203-name-only-gallery-v1",
+    "./admin-operations.js?v=20261208-core-split-v1",
     "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1",
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
+    "./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1",
   ];
   for (const path of paths) {
     assert.ok(loader.includes(path), "Missing gated admin module: "+path);
@@ -59,6 +60,9 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
   const purchaseControlsTag = loader.indexOf("baran-purchase-controls.js");
   assert.ok(analysisTag >= 0 && analysisTag < intelligenceTag);
   assert.ok(loader.includes("sectionModules="));
+  assert.ok(loader.includes("./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1"));
+  const eager = loader.slice(loader.indexOf("const modules=["), loader.indexOf("const sectionModules="));
+  assert.equal(eager.includes("homscard-admin-workspace.js"), false, "HomsCard admin workspace must load only when its section opens");
   assert.ok(loader.includes('"baro-finance":['));
   assert.ok(loader.includes('"guest-support":['));
   assert.ok(loader.includes('"visitor-analytics":['));
