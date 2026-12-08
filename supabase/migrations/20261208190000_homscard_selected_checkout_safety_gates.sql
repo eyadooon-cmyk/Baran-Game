@@ -18,6 +18,16 @@ AS $function$
            CASE
              WHEN p.product_code LIKE 'PUBG_MOBILE_%' THEN 'pubg'
              WHEN p.product_code LIKE 'FREEFIRE_ROBOT_%' THEN 'freefire'
+             WHEN EXISTS (
+               SELECT 1
+               FROM public.baran_homscard_audit_items ai
+               WHERE ai.product_id = sp.supplier_sku
+                 AND ai.page_status = 'success'
+                 AND (
+                   coalesce(ai.product_name, '') ~* '(فري\\s*فاير|free\\s*fire)'
+                   OR coalesce(ai.page_data->>'text', '') ~* '(فري\\s*فاير|free\\s*fire)'
+                 )
+             ) THEN 'freefire'
              WHEN p.product_code LIKE 'JAWAKER_%' THEN 'jawaker'
              ELSE NULL
            END AS game_key
