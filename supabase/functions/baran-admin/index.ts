@@ -426,7 +426,7 @@ Deno.serve(async (req: Request) => {
       const params = new URL(req.url).searchParams;
       const requestedPage = Number(params.get("page") || 1);
       const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
-      const pageSize = 40;
+      const pageSize = 20;
       const offset = (page - 1) * pageSize;
       const search = (params.get("search") || "").replace(/[^\\p{L}\\p{N}\\s-]/gu, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
@@ -457,26 +457,42 @@ Deno.serve(async (req: Request) => {
       const customerIds = profiles.map((profile) => profile.id);
       const customerWalletByUser = new Map<string, {balance_usd:number|string|null;balance_syp:number|string|null}>();
       const pushSubscriptionCounts = new Map<string, number>();
-      const customerOrderStats = new Map<string, {count:number;spendUsd:number;spendSyp:number;lastOrderAt:string|null}>();
+
       const customerLastSeenByUser = new Map<string, string>();
+      const customerEnrichmentByUser = new Map<string, {
+        email:string|null;display_name:string|null;avatar_url:string|null;last_sign_in_at:string|null;
+        order_count:number|string;lifetime_spend_usd:number|string;lifetime_spend_syp:number|string;last_order_at:string|null;
+      }>();
       const accountControlsByUser = new Map<string, {status:string;reason:string|null;banned_until:string|null;updated_at?:string}>();
       const customerNotesByUser = new Map<string, {note:string;updated_at:string|null;updated_by:string|null}>();
       const customerVipByUser = new Map<string, {is_vip:boolean;updated_at:string|null}>();
       const loyaltyByUser = new Map<string, number>();
 
       if (customerIds.length) {
-        const [wallets, controls, notes, vipTags, loyalty] = await Promise.all([
+        const [wallets, controls, notes, vipTags, loyalty, customerEnrichment, presence] = await Promise.all([
           admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", customerIds),
           admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", customerIds),
           admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", customerIds),
+          admin.rpc("admin_customer_directory_page_enrichment", { p_admin_id: user.id, p_customer_ids: customerIds }),
+          admin.from("customer_presence").select("user_id,last_seen_at").in("user_id", customerIds),
         ]);
         const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
         if (queryError) {
           console.error("baran-admin: scoped customer page enrichment failed", queryError.message);
           return respond({ error: "تعذر تحميل تفاصيل صفحة العملاء." }, 500);
         }
+        if (customerEnrichment.error) {
+          console.error("baran-admin: customer page aggregate enrichment failed", customerEnrichment.error.message);
+          return respond({ error: "تعذر تحميل إحصائيات العملاء." }, 500);
+        }
+        if (presence.error) {
+          console.error("baran-admin: customer presence page failed", presence.error.message);
+          return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
+        }
+        for (const row of customerEnrichment.data ?? []) customerEnrichmentByUser.set(row.user_id, row);
+        for (const row of presence.data ?? []) if (row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
         for (const row of wallets.data ?? []) customerWalletByUser.set(row.user_id, row);
         for (const row of controls.data ?? []) {
           const activeBan = row.status === "banned" && (!row.banned_until || new Date(row.banned_until).getTime() > Date.now());
@@ -496,68 +512,25 @@ Deno.serve(async (req: Request) => {
           for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
           if (!subscriptionPage || subscriptionPage.length < 500) break;
         }
-        const { data: presenceRows, error: presenceError } = await admin.from("customer_presence")
-          .select("user_id,last_seen_at").in("user_id", customerIds);
-        if (presenceError) {
-          console.error("baran-admin: customer presence page failed", presenceError.message);
-          return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
-        }
-        for (const row of presenceRows ?? []) if (row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
-
-        for (let from = 0; ; from += 500) {
-          const { data: orderPage, error: orderError } = await admin.from("orders")
-            .select("user_id,total_price_usd,total_price_syp,created_at")
-            .in("user_id", customerIds).order("created_at", { ascending: false })
-            .range(from, from + 499);
-          if (orderError) {
-            console.error("baran-admin: scoped customer order stats failed", orderError.message);
-            return respond({ error: "تعذر تحميل إحصائيات نشاط العملاء." }, 500);
-          }
-          for (const order of orderPage ?? []) {
-            const current = customerOrderStats.get(order.user_id) ?? { count: 0, spendUsd: 0, spendSyp: 0, lastOrderAt: null };
-            current.count += 1;
-            current.spendUsd += Number(order.total_price_usd ?? 0);
-            current.spendSyp += Number(order.total_price_syp ?? 0);
-            if (!current.lastOrderAt && order.created_at) current.lastOrderAt = order.created_at;
-            customerOrderStats.set(order.user_id, current);
-          }
-          if (!orderPage || orderPage.length < 500) break;
-        }
-      }
-
-      // Auth enrichment is limited to the visible page; no full Auth directory scan.
-      const authUsersById = new Map<string, any>();
-      for (let offset = 0; offset < customerIds.length; offset += 10) {
-        const batch = await Promise.all(customerIds.slice(offset, offset + 10).map(async (customerId) => {
-          const { data, error } = await admin.auth.admin.getUserById(customerId);
-          if (error) console.error("baran-admin: customer auth page lookup failed", error.message);
-          return [customerId, data?.user ?? null] as const;
-        }));
-        for (const [customerId, authUser] of batch) if (authUser) authUsersById.set(customerId, authUser);
       }
 
       const customers = profiles.map((profile) => {
-        const authUser = authUsersById.get(profile.id);
+        const enrichment = customerEnrichmentByUser.get(profile.id);
         const wallet = customerWalletByUser.get(profile.id);
-        const activity = customerOrderStats.get(profile.id);
-        const metadata = authUser?.user_metadata ?? {};
-        const identityData = authUser?.identities?.find((identity: any) => identity.provider === "google")?.identity_data ?? {};
-        const displayName = profile.full_name || metadata.full_name || metadata.name || identityData.full_name || identityData.name || identityData.given_name || null;
-        const avatarUrl = metadata.avatar_url || metadata.picture || metadata.avatar || identityData.avatar_url || identityData.picture || null;
         return {
           ...profile,
-          email: authUser?.email ?? null,
-          display_name: displayName,
-          avatar_url: avatarUrl,
-          last_sign_in_at: authUser?.last_sign_in_at ?? null,
-          last_activity_at: customerLastSeenByUser.get(profile.id) ?? authUser?.last_sign_in_at ?? activity?.lastOrderAt ?? null,
+          email: enrichment?.email ?? null,
+          display_name: profile.full_name || enrichment?.display_name || null,
+          avatar_url: enrichment?.avatar_url ?? null,
+          last_sign_in_at: enrichment?.last_sign_in_at ?? null,
+          last_activity_at: customerLastSeenByUser.get(profile.id) ?? enrichment?.last_sign_in_at ?? enrichment?.last_order_at ?? null,
           balance_usd: Number(wallet?.balance_usd ?? 0),
           balance_syp: Number(wallet?.balance_syp ?? 0),
           has_balance: Number(wallet?.balance_usd ?? 0) > 0 || Number(wallet?.balance_syp ?? 0) > 0,
-          order_count: activity?.count ?? 0,
-          lifetime_spend_usd: activity?.spendUsd ?? 0,
-          lifetime_spend_syp: activity?.spendSyp ?? 0,
-          last_order_at: activity?.lastOrderAt ?? null,
+          order_count: Number(enrichment?.order_count ?? 0),
+          lifetime_spend_usd: Number(enrichment?.lifetime_spend_usd ?? 0),
+          lifetime_spend_syp: Number(enrichment?.lifetime_spend_syp ?? 0),
+          last_order_at: enrichment?.last_order_at ?? null,
           loyalty_points: loyaltyByUser.get(profile.id) ?? 0,
           admin_note: customerNotesByUser.get(profile.id)?.note ?? "",
           admin_note_updated_at: customerNotesByUser.get(profile.id)?.updated_at ?? null,
