@@ -77,4 +77,9 @@ test("customer page enrichment aggregates complete order history behind a bounde
   assert.match(pageEnrichmentMigration, /cardinality\(p_customer_ids\)[\s\S]*> 50/i);
   assert.match(pageEnrichmentMigration, /Administrator access required/i);
   assert.match(pageEnrichmentMigration, /grant execute on function public\.admin_customer_directory_page_enrichment\(uuid, uuid\[\]\) to service_role/i);
+  assert.match(pageEnrichmentMigration, /create index if not exists customer_loyalty_updated_at_idx/i);
+  assert.match(pageEnrichmentMigration, /create or replace function public\.admin_customer_email_lookup/i);
+  assert.match(pageEnrichmentMigration, /create or replace function public\.admin_customer_loyalty_summary/i);
+  assert.match(pageEnrichmentMigration, /grant execute on function public\.admin_customer_email_lookup\(uuid, uuid\[\]\) to service_role/i);
+  assert.match(pageEnrichmentMigration, /grant execute on function public\.admin_customer_loyalty_summary\(uuid\) to service_role/i);
 });
