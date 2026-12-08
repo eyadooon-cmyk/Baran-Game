@@ -146,7 +146,8 @@
   }
 
   function syncCustomerCenterPanel() {
-    if (!isUsersPanelVisible()) {
+    const list = document.getElementById("opsCustomers");
+    if (!isUsersPanelVisible() || !list || !list.children.length) {
       stopCustomerCenterPolling();
       return;
     }
@@ -315,7 +316,10 @@
       if (customerCenterFrame) return;
       customerCenterFrame = requestAnimationFrame(() => {
         customerCenterFrame = 0;
-        if (isUsersPanelVisible()) applyCustomerPresenceDots();
+        if (isUsersPanelVisible()) {
+          applyCustomerPresenceDots();
+          syncCustomerCenterPanel();
+        }
       });
     });
     // Customer cards are appended directly to this list; nested badge updates do not need observation.
