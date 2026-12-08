@@ -55,3 +55,15 @@ test("deferred visitor analytics and guest-support admin expose their existing l
   assert.match(guestSupportAdmin, /document\.addEventListener\("DOMContentLoaded",init/);
   assert.match(guestSupportAdmin, /window\.loadBaranGuestSupportAdmin=load/);
 });
+
+test("admin stylesheet failures are isolated and do not prevent JavaScript modules from loading", () => {
+  const styleLoop = loader.indexOf("for(const href of styles)");
+  const scriptLoop = loader.indexOf("for(const src of modules)", styleLoop);
+  assert.ok(styleLoop >= 0 && scriptLoop > styleLoop, "styles must be handled before admin scripts");
+  const stylePhase = loader.slice(styleLoop, scriptLoop);
+  assert.match(stylePhase, /try\s*\{\s*await appendStyle\(href\);?\s*\}\s*catch\(error\)\s*\{/);
+  assert.match(stylePhase, /styleErrors\.push\(error\.message\)/);
+  assert.match(stylePhase, /window\.baranAdminStylesErrors=styleErrors/);
+  assert.match(loader.slice(scriptLoop), /await appendScript\(src\)/);
+  assert.match(loader.slice(scriptLoop), /window\.baranAdminModulesReady=true/);
+});
