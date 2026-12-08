@@ -14,6 +14,8 @@ const selectedCheckout = await readFile(
 test("selected checkout requires the exact game switch for PUBG, Free Fire, and Jawaker", () => {
   assert.match(migration, /'PUBG_MOBILE_%' THEN 'pubg'/);
   assert.match(migration, /'FREEFIRE_ROBOT_%' THEN 'freefire'/);
+  assert.match(migration, /ai\.product_id = sp\.supplier_sku/);
+  assert.match(migration, /product_name, ''\) ~\* '\(فري/);
   assert.match(migration, /'JAWAKER_%' THEN 'jawaker'/);
   assert.match(migration, /sp\.category = 'game' AND sp\.game_key IS NOT NULL/);
   assert.match(migration, /c\.scope = 'game' AND c\.scope_key = sp\.game_key/);
