@@ -25,6 +25,8 @@ AS $function$
                  AND ai.page_status = 'success'
                  AND (
                    coalesce(ai.product_name, '') ~* '(فري\s*فاير|free\s*fire)'
+                   OR coalesce(ai.product_data->>'category', '') ~* '(فري\s*فاير|free\s*fire)'
+                   OR coalesce(ai.product_data->>'name', '') ~* '(فري\s*فاير|free\s*fire)'
                    OR coalesce(ai.page_data->>'text', '') ~* '(فري\s*فاير|free\s*fire)'
                  )
              ) THEN 'freefire'
@@ -85,11 +87,11 @@ AS $function$
           ) latest_balance
           WHERE latest_balance.checked_at >= now() - interval '10 minutes'
             AND latest_balance.status = 'ok'
-            AND latest_balance.balance >= greatest(
+            AND latest_balance.balance > greatest(
               coalesce(cfg.low_balance_threshold, 0),
               coalesce(latest_balance.threshold, 0)
             )
-            AND cfg.last_balance >= greatest(
+            AND cfg.last_balance > greatest(
               coalesce(cfg.low_balance_threshold, 0),
               coalesce(latest_balance.threshold, 0)
             )
