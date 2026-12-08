@@ -16,7 +16,7 @@ function scriptAttrs(path) {
   return index.match(new RegExp("<script\\b([^>]*)src=[\\\"']" + escaped + "[\\\"'][^>]*>"))?.[1] || "";
 }
 
-test("secondary admin modules load sequentially only after admin authorization", () => {
+test("section-only admin modules are registered in deferred groups and load after authorization", () => {
   const paths = [
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
@@ -28,8 +28,10 @@ test("secondary admin modules load sequentially only after admin authorization",
     assert.ok(loader.includes(path), "Missing gated admin module: "+path);
     assert.ok(!index.includes(path));
   }
-  for (let i=1;i<paths.length;i++) assert.ok(loader.indexOf(paths[i-1]) < loader.indexOf(paths[i]));
+  assert.ok(loader.indexOf(paths[0]) < loader.indexOf(paths[1]));
+  assert.ok(loader.includes("sectionModules="));
   assert.ok(loader.includes("await appendScript(src)"));
+  assert.ok(loader.includes("window.loadBaranAdminSectionModules=loadBaranAdminSectionModules"));
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
 });
 
@@ -123,7 +125,7 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   const loaded = await window.loadBaranAdminModules();
   assert.equal(loaded, true);
   assert.equal(styleLoads, 8);
-  assert.equal(scriptLoads, 15);
+  assert.equal(scriptLoads, 9);
   assert.equal(window.baranAdminModulesReady, true);
   assert.equal(window.baranAdminStylesErrors.length, 1);
   assert.equal(warnings.length, 1);
