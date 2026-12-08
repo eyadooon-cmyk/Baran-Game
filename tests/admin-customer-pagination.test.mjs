@@ -46,3 +46,16 @@ test("customer UI uses remote search and pagination instead of a full local dire
   assert.match(html, /changeBaranCustomerPage\(page\+1\)/);
   assert.match(html, /renderBaranCustomerDirectory\(result\.customers\|\|\[\],result\.pagination\|\|\{\},result\.stats\|\|\{\}\)/);
 });
+
+
+test("customer directory builds expanded detail rows only when a customer opens their card", () => {
+  const start = html.indexOf('const details=document.createElement("div");details.className="customer-directory-details";');
+  const end = html.indexOf("const actionRow=", start);
+  assert.ok(start >= 0 && end > start);
+  const card = html.slice(start, end);
+  assert.match(card, /let detailsRendered=false/);
+  assert.match(card, /if\(isOpen&&!detailsRendered\)/);
+  assert.ok(card.indexOf("if(isOpen&&!detailsRendered)") < card.indexOf("const detailRows=["));
+  assert.match(card, /detailsRendered=true/);
+  assert.doesNotMatch(html, /function renderBaranUserDirectory\(/);
+});
