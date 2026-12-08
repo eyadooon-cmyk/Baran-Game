@@ -31,7 +31,7 @@ test("community notification loader rejects stale UI users before private-table 
 
 test("installed app cannot remain stuck on the session boot screen when auth restoration stalls", () => {
   const start = html.indexOf("async function restoreSession()");
-  const end = html.indexOf("\n\nsb?.auth?.onAuthStateChange?.(", start);
+  const end = html.indexOf("\nasync function initializeBaranSupabase()", start);
   assert.ok(start >= 0 && end > start, "session restoration must remain present");
   const restore = html.slice(start, end);
   const timeoutStart = html.indexOf("function withSessionBootTimeout(");
