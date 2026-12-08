@@ -11,10 +11,16 @@ test("admin UI polish stylesheet loads after feature styles through the authoriz
   const feature = html.indexOf('baran-homscard-instant-apps-20261127-v3.css');
   const visual = html.indexOf('baran-visual-consistency-20261129.css');
   const adminStylesStart = loader.indexOf("const styles=[");
-  const customerAdmin = loader.indexOf("customer-admin-redesign.css", adminStylesStart);
   const polish = loader.indexOf("admin-store-support-ui.css", adminStylesStart);
   const stylesEnd = loader.indexOf("];", adminStylesStart);
-  assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && customerAdmin > adminStylesStart && polish > customerAdmin && polish < stylesEnd);
+  const coreStyles = loader.slice(adminStylesStart, stylesEnd);
+  const sectionStylesStart = loader.indexOf("const sectionStyles={");
+  const sectionStyles = loader.slice(sectionStylesStart);
+  assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && polish > adminStylesStart && polish < stylesEnd);
+  assert.ok(coreStyles.includes("admin-dashboard-redesign.css"));
+  assert.ok(coreStyles.includes("admin-store-support-ui.css"));
+  assert.doesNotMatch(coreStyles, /customer-admin-redesign\.css|customer-management-redesign\.css/);
+  assert.ok(sectionStyles.includes("customer-admin-redesign.css"));
   assert.ok(loader.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
   assert.ok(!html.includes("admin-store-support-ui.css"));
 });
