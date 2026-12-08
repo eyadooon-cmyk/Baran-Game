@@ -130,7 +130,7 @@ function init(){
  const status=el("p","small","اضغط تحديث لقراءة تذاكر الزوار.");status.id="baranGuestAdminStatus";
  const refresh=el("button","","تحديث التذاكر");refresh.type="button";refresh.onclick=load;
  const toolbar=el("div","baran-guest-admin-actions");
- const search=el("input","");search.type="search";search.placeholder="ابحث برقم التذكرة أو البريد أو العنوان";search.setAttribute("aria-label","البحث في التذاكر");search.oninput=()=>{searchText=search.value.trim().toLowerCase();load();};
+ const search=el("input","");search.type="search";search.placeholder="ابحث برقم التذكرة أو البريد أو العنوان";search.setAttribute("aria-label","البحث في التذاكر");search.oninput=()=>{searchText=search.value.trim().toLowerCase();render(lastTickets);};
  const filter=el("select","");filter.setAttribute("aria-label","تصفية التذاكر حسب الحالة");
  [["all","كل الحالات"],["pending","بانتظار الدعم"],["in_progress","قيد المعالجة"],["answered","تم الرد"],["closed","مغلقة"]].forEach(([v,l])=>{const o=el("option","",l);o.value=v;filter.append(o);});filter.onchange=()=>{filterStatus=filter.value;load();};
  toolbar.append(search,filter);

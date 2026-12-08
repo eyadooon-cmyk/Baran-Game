@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const loader = readFileSync(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../admin-store-support-ui.css", import.meta.url), "utf8");
+const guestAdmin = readFileSync(new URL("../baran-guest-support-admin.js", import.meta.url), "utf8");
 
 test("admin UI polish stylesheet loads after feature styles through the authorized loader", () => {
   const feature = html.indexOf('baran-homscard-instant-apps-20261127-v3.css');
@@ -62,4 +63,14 @@ test("support conversation history overrides the obsolete 170px inline height", 
   assert.match(html, /\.support-conversation-messages\{[^}]*height:clamp\(280px,48vh,520px\)/);
   assert.doesNotMatch(html, /\.support-conversation-messages\{[^}]*min-height:170px/);
   assert.match(html, /@media\(max-width:680px\)\{\.support-conversation-messages\{height:42vh;min-height:250px/);
+});
+
+
+test("guest support search filters the already loaded ticket list without another network request", () => {
+  const handler = guestAdmin.split("search.oninput=()=>{")[1]?.split("};")[0] || "";
+  assert.ok(handler, "guest support search handler must exist");
+  assert.ok(handler.includes("searchText=search.value.trim().toLowerCase()"));
+  assert.ok(handler.includes("render(lastTickets)"));
+  assert.equal(handler.includes("load("), false);
+  assert.ok(guestAdmin.includes("const filtered=lastTickets.filter"));
 });
