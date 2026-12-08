@@ -26,7 +26,8 @@ test("selected checkout fails closed when supplier health or balance evidence is
   assert.match(migration, /cfg\.last_health_check_at >= now\(\) - interval '10 minutes'/);
   assert.match(migration, /cfg\.last_balance_check_at >= now\(\) - interval '10 minutes'/);
   assert.match(migration, /b\.checked_at >= now\(\) - interval '10 minutes'/);
-  assert.match(migration, /b\.status = 'ok'/);
+  assert.match(migration, /latest_balance\.status = 'ok'/);
+  assert.match(migration, /ORDER BY b\.checked_at DESC\s+LIMIT 1/);
   assert.match(migration, /b\.balance >= greatest\(/);
   assert.match(migration, /cfg\.last_balance >= greatest\(/);
 });
