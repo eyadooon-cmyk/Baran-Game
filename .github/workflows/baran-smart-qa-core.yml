@@ -45,12 +45,18 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             echo "admin_required=true" >> "$GITHUB_OUTPUT"
             echo "Manual full inspection requires authenticated admin coverage."
             exit 0
           fi
-          changed="$(git diff --name-only "$BASE_SHA"...HEAD)"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            compare_base="$BASE_SHA"
+          else
+            git fetch --no-tags origin main
+            compare_base="$(git merge-base origin/main HEAD)"
+          fi
+          changed="$(git diff --name-only "$compare_base"...HEAD)"
           printf '%s\n' "$changed"
           if printf '%s\n' "$changed" | grep -Eq '^(index\.html|[^/]+\.js|[^/]+\.css|admin[^/]*|tests/e2e/baran-mobile-inspection\.spec\.mjs|supabase/functions/|supabase/migrations/)'; then
             echo "admin_required=true" >> "$GITHUB_OUTPUT"
