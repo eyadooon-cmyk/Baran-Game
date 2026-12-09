@@ -31,4 +31,11 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.match(inspector, /download\.download/);
   assert.match(inspector, /الصورة لا تُرسل تلقائياً/);
   assert.match(inspector, /لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات/);
+  assert.match(inspector, /try \{ return !document\.getElementById\(decodeURIComponent\(target\)\); \}/);
+  assert.match(inspector, /brokenImages/);
+  assert.match(inspector, /smallTapTargets/);
+  assert.match(inspector, /unlabeledLinks/);
+  assert.match(inspector, /failedResources/);
+  assert.match(inspector, /domReadyMs/);
+  assert.match(inspector, /pageLoadMs/);
 });
