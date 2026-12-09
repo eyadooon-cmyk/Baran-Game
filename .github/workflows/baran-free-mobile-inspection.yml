@@ -23,8 +23,7 @@ jobs:
     timeout-minutes: 20
     env:
       BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
-      BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
-      BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
+      BARAN_ADMIN_SMOKE_STORAGE_STATE_B64: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
     steps:
       - name: Check out inspected revision
         uses: actions/checkout@v4
