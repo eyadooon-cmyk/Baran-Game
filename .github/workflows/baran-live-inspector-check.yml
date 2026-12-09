@@ -8,6 +8,7 @@ on:
       - 'baran-admin-module-loader.js'
       - 'baran-admin-lazy-tools.js'
       - 'baran-live-inspector.js'
+      - 'notification-enhancements.js'
       - 'tests/baran-live-inspector.test.mjs'
       - 'tests/admin-deferred-scripts.test.mjs'
       - '.github/workflows/baran-live-inspector-check.yml'
@@ -34,6 +35,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check baran-live-inspector.js
+          node --check notification-enhancements.js
           node --check baran-admin-module-loader.js
           node --check baran-admin-lazy-tools.js
       - name: Run inspector privacy and integration tests
