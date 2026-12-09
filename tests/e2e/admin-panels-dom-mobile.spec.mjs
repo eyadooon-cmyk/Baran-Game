@@ -131,7 +131,9 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
     expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
-    await page.screenshot({ path: resolve(screenshotDir, `${id}.png`), fullPage: false });
+    // Capture the selected panel itself, not the page viewport (which can still show the storefront above #admin).
+    await panel.scrollIntoViewIfNeeded();
+    await panel.screenshot({ path: resolve(screenshotDir, `${id}.png`), animations: "disabled" });
     checkedSections.push(id);
     sectionMetrics.push({ id, ...metrics });
   }
