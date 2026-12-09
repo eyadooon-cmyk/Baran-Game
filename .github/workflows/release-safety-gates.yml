@@ -125,6 +125,12 @@ jobs:
           else
             echo "admin_required=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: Block admin-impacting changes without a protected test session
+        if: steps.impact.outputs.admin_required == 'true' && env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 == ''
+        shell: bash
+        run: |
+          echo "::error::This change requires the protected 24-panel admin mobile inspection. Configure BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 with a dedicated test account session before this release can pass."
+          exit 1
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -141,15 +147,35 @@ jobs:
       - name: Run public mobile smoke when no admin session is configured
         if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 == ''
         run: npx playwright test tests/e2e/storefront-smoke.spec.mjs --reporter=line
-      - name: Require protected admin test session for admin-impacting changes
-        if: steps.impact.outputs.admin_required == 'true'
+      - name: Verify all 24 protected admin panels were actually inspected
+        if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != ''
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${BARAN_ADMIN_SMOKE_STORAGE_STATE_B64:-}" ]]; then
-            echo "::error::Admin-impacting release cannot pass without BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 for a dedicated protected test account."
+          report="$(find test-results -type f -name admin-readonly-report.json -print -quit)"
+          if [[ -z "$report" ]]; then
+            echo "::error::Admin inspection produced no coverage report."
             exit 1
           fi
+          node --input-type=module - "$report" <<'NODE'
+          import { readFileSync } from "node:fs";
+          const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
+          const expected = [
+            "overview", "finance", "users", "payment-gateway", "shamcash-control",
+            "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
+            "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
+            "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
+            "recovery", "staff-management", "guest-support", "support"
+          ];
+          const actual = report.checkedSections || [];
+          const unique = [...new Set(actual)];
+          const missing = expected.filter(id => !unique.includes(id));
+          if (actual.length !== 24 || unique.length !== 24 || missing.length) {
+            console.error(JSON.stringify({ expected: 24, actual: actual.length, unique: unique.length, missing }));
+            process.exit(1);
+          }
+          console.log("Verified protected mobile inspection: 24/24 admin panels.");
+          NODE
       - name: Publish explicit browser coverage report
         if: always()
         shell: bash
@@ -159,8 +185,14 @@ jobs:
         run: |
           {
             echo "## BARAN mobile release coverage"
-            if [[ -n "${ADMIN_STATE:-}" ]]; then
-              echo "- Protected admin mobile inspection: executed; review Playwright results for all 24 panels."
+            admin_report="$(find test-results -type f -name admin-readonly-report.json -print -quit 2>/dev/null || true)"
+            if [[ -n "${ADMIN_STATE:-}" && -n "$admin_report" ]]; then
+              checked="$(node -e 'const r=require(process.argv[1]); console.log((r.checkedSections||[]).length)' "$admin_report")"
+              if [[ "$checked" == "24" ]]; then
+                echo "- Protected admin mobile inspection: VERIFIED — 24/24 panels."
+              else
+                echo "- Protected admin mobile inspection: INCOMPLETE — ${checked}/24 panels."
+              fi
             elif [[ "${ADMIN_REQUIRED:-false}" == "true" ]]; then
               echo "- Protected admin mobile inspection: NOT TESTED — BLOCKED."
             else
