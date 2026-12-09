@@ -26,6 +26,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co" crossorigin>
+<script src="./baran-runtime-config.js?v=staging-isolation-v1"></script>
 <script async src="./baran-admin-module-loader.js?v=20261208-parallel-styles-v1"></script>
 <script>
 /* Load the auth SDK without blocking HTML parsing; retry the secondary CDN if the first stalls. */
@@ -4190,8 +4191,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 
 <script>
-const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
-const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
+const SUPABASE_URL=window.BARAN_RUNTIME_CONFIG.supabaseUrl;
+const SUPABASE_KEY=window.BARAN_RUNTIME_CONFIG.supabaseKey;
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
 
