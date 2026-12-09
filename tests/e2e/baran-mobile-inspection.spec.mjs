@@ -110,7 +110,14 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
     await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
 
     const checkedSections = [];
-    for (const id of ["users", "homscard"]) {
+    const adminPanels = [
+      "overview", "finance", "users", "payment-gateway", "shamcash-control",
+      "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
+      "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
+      "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
+      "recovery", "staff-management", "guest-support", "support"
+    ];
+    for (const id of adminPanels) {
       await page.evaluate(async panelId => {
         if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation unavailable");
         await window.showAdminPanel(panelId);
@@ -127,7 +134,7 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
       checkedSections,
       pageErrors,
       failedAdminRequests,
-      privacy: "No screenshots or page text captured for authenticated admin. No form values, customer records, balances, orders, supplier details, or financial values were read. No action, purchase, approval, or mutation button was clicked."
+      privacy: "Authenticated admin sections were opened only to verify navigation, panel visibility, mobile overflow, and runtime/API errors. No screenshots, page text, form values, customer records, balances, orders, supplier details, or financial values were collected or stored. No action, purchase, approval, or mutation button was clicked."
     }, null, 2));
     expect(failedAdminRequests, "Admin read-only API requests should not fail").toEqual([]);
     expect(pageErrors, "Admin pages should not throw uncaught JavaScript errors").toEqual([]);
