@@ -350,7 +350,7 @@
             checked.push({ id, status: "failed" });
           }
         }
-        await window.showAdminPanel(previousPanel).catch(() => {});
+        await Promise.resolve(window.showAdminPanel(previousPanel)).catch(() => {});
         const passed = checked.filter(item => item.status === "ok").length;
         const result = {
           checkedAt: new Date().toISOString(),
@@ -364,11 +364,11 @@
         };
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/24 لوحة ناجحة، " + failures.length + " إخفاق.";
-        render(inspect());
+         render(inspect());
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        if (failures.length) findings.prepend(element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي." )).dataset.level = "warning";
+        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/24 لوحة ناجحة، " + failures.length + " إخفاق.";
+        if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
         status.textContent = "تعذر تشغيل الاختبار الحي: " + String(error?.message || error);
       } finally {
