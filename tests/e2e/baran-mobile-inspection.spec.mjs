@@ -95,9 +95,14 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
   const failedAdminRequests = [];
   page.on("pageerror", error => pageErrors.push(String(error.message || "page error").slice(0, 160)));
   page.on("response", response => {
-    if (/\/functions\/v1\/baran-admin(?:\?|$)/.test(new URL(response.url()).pathname) && response.status() >= 400) {
-      failedAdminRequests.push({ status: response.status(), path: new URL(response.url()).pathname });
-    }
+    try {
+      const url = new URL(response.url());
+      const isEdgeFunction = /\/functions\/v1\//.test(url.pathname);
+      const isSameOriginFailure = url.origin === new URL(baseURL).origin;
+      if (response.status() >= 400 && (isEdgeFunction || isSameOriginFailure)) {
+        failedAdminRequests.push({ status: response.status(), path: url.pathname });
+      }
+    } catch {}
   });
 
   try {
@@ -110,6 +115,7 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
     await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
 
     const checkedSections = [];
+    const sectionMetrics = [];
     const adminPanels = [
       "overview", "finance", "users", "payment-gateway", "shamcash-control",
       "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
@@ -122,7 +128,25 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
         if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation unavailable");
         await window.showAdminPanel(panelId);
       }, id);
-      await expect(page.locator(`.admin-subpanel[data-admin-panel="${id}"]`)).toBeVisible({ timeout: 30000 });
+      const panel = page.locator(`.admin-subpanel[data-admin-panel="${id}"]`);
+      await expect(panel).toBeVisible({ timeout: 30000 });
+      const metrics = await panel.evaluate(element => {
+        const visible = node => {
+          const style = getComputedStyle(node);
+          const rect = node.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" &&
+            rect.width > 0 && rect.height > 0;
+        };
+        const headings = [...element.querySelectorAll("h1,h2,h3,h4,[role=heading]")]
+          .filter(visible).length;
+        const controls = [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")]
+          .filter(visible).length;
+        const textLength = (element.innerText || "").trim().length;
+        return { headings, controls, textLength };
+      });
+      expect(metrics.headings, `Admin section ${id} should render a visible heading`).toBeGreaterThan(0);
+      expect(metrics.textLength, `Admin section ${id} should render meaningful panel content`).toBeGreaterThan(20);
+      sectionMetrics.push({ id, ...metrics });
       checkedSections.push(id);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 4),
         `Admin section ${id} should fit the mobile viewport`).toBe(true);
@@ -132,6 +156,7 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
     await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify({
       checkedAt: new Date().toISOString(),
       checkedSections,
+      sectionMetrics,
       pageErrors,
       failedAdminRequests,
       privacy: "Authenticated admin sections were opened only to verify navigation, panel visibility, mobile overflow, and runtime/API errors. No screenshots, page text, form values, customer records, balances, orders, supplier details, or financial values were collected or stored. No action, purchase, approval, or mutation button was clicked."
