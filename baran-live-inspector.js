@@ -306,6 +306,7 @@
     const status = element("p", "baran-inspector-muted", "جاهز للفحص. افتح أي قسم ثم شغّل الفحص لمراجعته.");
     const report = element("textarea", "baran-inspector-report");
     const copyParts = element("div", "baran-inspector-copy-parts");
+    let reportChunks = [];
     const copyPartsHint = element("p", "baran-inspector-muted", "بعد الفحص قسّمنا التقرير إلى مقاطع قصيرة. انسخ كل مقطع بزر مستقل وأرسله، ولا تحتاج لنسخ التقرير كله.");
     report.readOnly = true;
     report.setAttribute("aria-label", "تقرير الفحص المحلي");
@@ -317,7 +318,7 @@
     liveAdminButton.type = "button";
     const captureButton = element("button", "secondary", "📷 التقط صورة للواجهة");
     captureButton.type = "button";
-    const copyButton = element("button", "secondary", "نسخ تقرير الفحص");
+    const copyButton = element("button", "secondary", "نسخ الجزء الأول");
     copyButton.type = "button";
     copyButton.disabled = true;
     actions.append(liveAdminButton, scanButton, captureButton, copyButton);
@@ -396,6 +397,9 @@
         }
       }
       if (current) chunks.push(current);
+      reportChunks = chunks;
+      copyButton.textContent = chunks.length ? "نسخ الجزء الأول" : "لا يوجد تقرير";
+      copyButton.disabled = !chunks.length;
       chunks.forEach((chunk, index) => {
         const button = element("button", "secondary", "نسخ الجزء " + (index + 1) + " من " + chunks.length);
         button.type = "button";
@@ -610,15 +614,9 @@
       catch (error) { status.textContent = "تعذر إكمال الفحص: " + (error?.message || "خطأ غير معروف"); }
       finally { scanButton.disabled = false; }
     });
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(report.value);
-        status.textContent = "تم نسخ التقرير. أرسله في محادثتنا لتحليل النتائج.";
-      } catch (_) {
-        report.focus();
-        report.select();
-        status.textContent = "تعذر النسخ التلقائي. تم تحديد التقرير؛ اختر نسخ من قائمة المتصفح.";
-      }
+    copyButton.addEventListener("click", () => {
+      if (!reportChunks.length) return;
+      copyTextPart(reportChunks[0], 1, reportChunks.length, copyButton);
     });
   };
 })();
