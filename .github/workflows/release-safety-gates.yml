@@ -18,33 +18,114 @@ jobs:
   regression:
     name: Full regression and syntax checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check all top-level browser JavaScript files
+      - name: Audit workflow references and duplicate code candidates
+        run: node scripts/baran-autopilot-audit.mjs
+      - name: Check every tracked JavaScript file
         shell: bash
         run: |
           set -euo pipefail
+          count=0
           while IFS= read -r -d '' file; do
             echo "Checking $file"
             node --check "$file"
-          done < <(find . -maxdepth 1 -type f -name '*.js' -print0)
+            count=$((count + 1))
+          done < <(find . -type d \( -name .git -o -name node_modules -o -name .wrangler \) -prune -o -type f -name '*.js' -print0)
+          if [[ "$count" -eq 0 ]]; then
+            echo "::error::No JavaScript files were found to syntax-check."
+            exit 1
+          fi
+          echo "Checked $count JavaScript files across the repository."
       - name: Run every top-level Node regression test
         run: node --test tests/*.test.mjs
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every tracked Supabase Edge Function
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t functions < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -type f | sort)
+          if [[ "${#functions[@]}" -eq 0 ]]; then
+            echo "::error::No tracked Edge Function entrypoints found."
+            exit 1
+          fi
+          printf 'Type-checking %s Edge Function entrypoints\n' "${#functions[@]}"
+          for file in "${functions[@]}"; do
+            echo "::group::deno check $file"
+            deno check "$file"
+            echo "::endgroup::"
+          done
 
   browser-smoke:
     name: Real mobile browser smoke test
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
+    env:
+      BARAN_ADMIN_SMOKE_STORAGE_STATE_B64: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Setup Node.js
+        with:
+          fetch-depth: 0
+      - name: Select the exact deployment to inspect
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          CONFIGURED_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            branch_slug="${HEAD_REF//\//-}"
+            target="https://${branch_slug}.baran-game.pages.dev/"
+          elif [[ -n "${CONFIGURED_URL:-}" ]]; then
+            target="$CONFIGURED_URL"
+          else
+            target="https://baran-game.pages.dev/"
+          fi
+          echo "BARAN_SMOKE_URL=$target" >> "$GITHUB_ENV"
+          echo "Testing deployment: $target" >> "$GITHUB_STEP_SUMMARY"
+      - name: Determine whether protected admin acceptance is required
+        id: impact
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "admin_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            compare_base="$BASE_SHA"
+          else
+            compare_base="$BEFORE_SHA"
+          fi
+          if [[ -z "$compare_base" || "$compare_base" =~ ^0+$ ]]; then
+            echo "admin_required=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed="$(git diff --name-only "$compare_base"...HEAD)"
+          printf '%s\n' "$changed"
+          if printf '%s\n' "$changed" | grep -Eq '^(index\.html|[^/]+\.(js|css)|admin[^/]*|supabase/functions/|supabase/migrations/|tests/e2e/baran-mobile-inspection\.spec\.mjs)'; then
+            echo "admin_required=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "admin_required=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -52,7 +133,48 @@ jobs:
         run: |
           npm install --no-save @playwright/test@1.56.1
           npx playwright install --with-deps chromium
-      - name: Test the live Cloudflare storefront on a mobile viewport
+      - name: Run public and protected admin mobile inspection
+        if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != ''
+        run: npx playwright test tests/e2e/baran-mobile-inspection.spec.mjs --reporter=line,json
         env:
-          BARAN_SMOKE_URL: https://baran-game.pages.dev/
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/playwright-report.json
+      - name: Run public mobile smoke when no admin session is configured
+        if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 == ''
         run: npx playwright test tests/e2e/storefront-smoke.spec.mjs --reporter=line
+      - name: Require protected admin test session for admin-impacting changes
+        if: steps.impact.outputs.admin_required == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${BARAN_ADMIN_SMOKE_STORAGE_STATE_B64:-}" ]]; then
+            echo "::error::Admin-impacting release cannot pass without BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 for a dedicated protected test account."
+            exit 1
+          fi
+      - name: Publish explicit browser coverage report
+        if: always()
+        shell: bash
+        env:
+          ADMIN_REQUIRED: ${{ steps.impact.outputs.admin_required }}
+          ADMIN_STATE: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
+        run: |
+          {
+            echo "## BARAN mobile release coverage"
+            if [[ -n "${ADMIN_STATE:-}" ]]; then
+              echo "- Protected admin mobile inspection: executed; review Playwright results for all 24 panels."
+            elif [[ "${ADMIN_REQUIRED:-false}" == "true" ]]; then
+              echo "- Protected admin mobile inspection: NOT TESTED — BLOCKED."
+            else
+              echo "- Protected admin mobile inspection: not required for this change; no pass is claimed."
+            fi
+            echo "- Live purchases, wallet debits, supplier orders, and production mutations are never used by this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload privacy-safe browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-release-mobile-${{ github.run_number }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
