@@ -171,7 +171,7 @@
     try {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw new Error("انتهت جلسة المدير.");
-      const response = await fetch("${window.BARAN_RUNTIME_CONFIG.supabaseUrl}/functions/v1/baran-customer-center", {
+      const response = await fetch(window.BARAN_RUNTIME_CONFIG.supabaseUrl+"/functions/v1/baran-customer-center", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + sessionData.session.access_token,
