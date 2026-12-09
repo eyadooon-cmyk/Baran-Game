@@ -13,6 +13,8 @@ test("work-plan CORS allows production and only this project's single-label Page
   assert.match(source, /if \(isAllowedOrigin\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin/);
   assert.match(source, /if \(origin && !isAllowedOrigin\(origin\)\)/);
   assert.match(source, /if \(req\.method === "OPTIONS"\)[\s\S]*?corsHeaders\(origin\)/);
+  assert.match(source, /const respond = \(body: unknown, status = 200, responseOrigin = origin\) => json\(body, status, responseOrigin\)/);
+  assert.doesNotMatch(source.slice(source.indexOf("Deno.serve(")), /return json\(/, "all handler responses must carry the request origin's CORS headers");
 });
 
 test("work-plan preview origin policy rejects unrelated, nested, and insecure origins", () => {
