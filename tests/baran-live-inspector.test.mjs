@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v3"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v4"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -22,7 +22,9 @@ test("live inspector is loaded only after admin authorization and only for its s
 
 test("inspector is local and read-only; it never reads customer or financial field values", () => {
   assert.doesNotMatch(inspector, /fetch\s*\(/);
-  assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
+  assert.doesNotMatch(inspector, /\.functions\.invoke/);
+  assert.match(inspector, /\.from\("admin_users"\)[\s\S]{0,100}\.select\("user_id"\)[\s\S]{0,100}\.eq\("user_id", user\.id\)/);
+  assert.doesNotMatch(inspector, /\.from\("(?!admin_users")[^"]+"\)/);
   assert.ok((inspector.match(/report\.value/g) || []).length >= 2);
   assert.doesNotMatch(inspector, /\b(?:input|control|node)\.value\b/);
   assert.equal((inspector.match(/download\.click\(\)/g) || []).length, 1);
@@ -52,7 +54,11 @@ test("notification auth listener tolerates the anonymous startup state before Su
 test("inspector offers in-app live admin verification using the current authenticated session", () => {
   assert.match(inspector, /window\.baranSupabaseClient \|\| window\.sb/);
   assert.match(inspector, /client\.auth\.getSession\(\)/);
-  assert.match(inspector, /client\.rpc\("admin_is_user"/);
+  assert.match(inspector, /\.from\("admin_users"\)/);
+  assert.match(inspector, /\.eq\("user_id", user\.id\)/);
+  assert.match(inspector, /roleError\.code/);
+  assert.match(inspector, /الحساب الحالي غير موجود في جدول admin_users/);
+
   assert.match(inspector, /in-app-authenticated-read-only/);
   assert.match(inspector, /اختبار حي لكل لوحات الإدارة بحسابي الحالي/);
   assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);

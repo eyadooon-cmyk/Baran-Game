@@ -329,8 +329,16 @@
         const { data: sessionData, error: sessionError } = await client.auth.getSession();
         const user = sessionData?.session?.user;
         if (sessionError || !user?.id) throw new Error("لا توجد جلسة دخول فعالة في المتجر. افتح الأداة من حساب المدير المسجل حالياً.");
-        const { data: isAdmin, error: roleError } = await client.rpc("admin_is_user", { p_user_id: user.id });
-        if (roleError || isAdmin !== true) throw new Error("الحساب الحالي غير مثبت كمدير من قاعدة البيانات.");
+        const { data: adminRow, error: roleError } = await client
+          .from("admin_users")
+          .select("user_id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (roleError) {
+          const code = roleError.code ? " [" + roleError.code + "]" : "";
+          throw new Error("تعذر قراءة إثبات صلاحية المدير من جدول admin_users" + code + ": " + String(roleError.message || "خطأ قاعدة بيانات").slice(0, 180));
+        }
+        if (!adminRow?.user_id) throw new Error("الجلسة فعالة، لكن الحساب الحالي غير موجود في جدول admin_users. لم يبدأ فحص اللوحات.");
         const panels = [...document.querySelectorAll("#admin .admin-subpanel[data-admin-panel]")];
         if (panels.length !== 24) throw new Error("عدد لوحات الإدارة المحملة هو " + panels.length + " وليس 24؛ أوقف الفحص لتجنب تقرير ناقص.");
         for (const original of panels) {
