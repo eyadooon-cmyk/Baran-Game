@@ -94,8 +94,8 @@ jobs:
             {
               echo "## BARAN Smart QA Core"
               echo ""
-              echo "- Static/regression checks: not yet run"
-              echo "- Public mobile browser: not yet run"
+              echo "- Static JavaScript syntax and full Node regression: executed; see preceding steps."
+              echo "- Public mobile browser smoke: executed; see preceding step."
               echo "- Admin mobile acceptance (24 panels): **NOT TESTED — BLOCKED**"
               echo ""
               echo "This change touches shared runtime/admin/database code, but the protected GitHub secret BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 is not configured. The workflow will not report a skipped admin test as a pass."
@@ -109,16 +109,15 @@ jobs:
         shell: bash
         env:
           ADMIN_REQUIRED: ${{ steps.impact.outputs.admin_required }}
-          ADMIN_SESSION_PRESENT: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != '' }}
-          JOB_STATUS: ${{ job.status }}
+          BARAN_ADMIN_SMOKE_STORAGE_STATE_B64: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
         run: |
           {
             echo "## BARAN Smart QA Core — coverage report"
             echo ""
             echo "- JavaScript syntax + full Node regression: see preceding required steps."
             echo "- Public mobile browser smoke: see preceding required steps."
-            if [[ "$ADMIN_SESSION_PRESENT" == "true" ]]; then
-              echo "- Admin mobile acceptance: **EXECUTED** — protected session supplied; all 24 panels are checked read-only."
+            if [[ -n "${BARAN_ADMIN_SMOKE_STORAGE_STATE_B64:-}" ]]; then
+              echo "- Admin mobile acceptance: **EXECUTED** — inspect the Playwright result to confirm whether all 24 panels passed."
             elif [[ "$ADMIN_REQUIRED" == "true" ]]; then
               echo "- Admin mobile acceptance: **NOT TESTED — BLOCKED**."
             else
