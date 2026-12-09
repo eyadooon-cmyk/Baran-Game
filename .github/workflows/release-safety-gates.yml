@@ -72,13 +72,30 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL || 'https://baran-game.pages.dev/' }}
       BARAN_ADMIN_SMOKE_STORAGE_STATE_B64: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Select the exact deployment to inspect
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          CONFIGURED_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${CONFIGURED_URL:-}" ]]; then
+            target="$CONFIGURED_URL"
+          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
+            branch_slug="${HEAD_REF//\//-}"
+            target="https://${branch_slug}.baran-game.pages.dev/"
+          else
+            target="https://baran-game.pages.dev/"
+          fi
+          echo "BARAN_SMOKE_URL=$target" >> "$GITHUB_ENV"
+          echo "Testing deployment: $target" >> "$GITHUB_STEP_SUMMARY"
       - name: Determine whether protected admin acceptance is required
         id: impact
         shell: bash
