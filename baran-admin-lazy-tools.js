@@ -1,5 +1,6 @@
 /* BARAN admin-only helpers: loaded after HTML parsing; no commerce or fulfillment logic. */
 /* مساعدين متخصصين داخل أقسام الإدارة — قراءة وتحليل فقط */
+window.baranIsOwnerSession = function(){ return !!currentUser && currentUser.id === BARAN_OWNER_ID; };
 const BARAN_SECTION_ASSISTANTS={
   overview:{title:"مساعد الإحصائيات",icon:"📊",scope:"أنت متخصص قسم الرئيسية والإحصائيات. حلّل مؤشرات المتجر والأداء والتنبيهات والاتجاهات، وميّز الأرقام المؤكدة عن الاستنتاجات."},
   "financial-support":{title:"مساعد التذاكر المالية",icon:"🧾",scope:"أنت متخصص مراجعة التذاكر المالية. صنّف الحالات واشرح المخاطر وما يجب على المدير التحقق منه يدوياً. ممنوع اعتماد حوالة أو تعديل رصيد أو اقتراح اعتبار رسالة الزبون إثبات دفع."},
