@@ -170,7 +170,7 @@
     const intro = element("div", "baran-inspector-card");
     intro.append(
       element("h3", "", "🧭 فاحص BARAN المباشر"),
-      element("p", "baran-inspector-muted", "يفحص بنية الواجهة المفتوحة من داخل المتجر، ويتيح الانتقال بين أقسام الإدارة. الفحص محلي وقراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ عمليات شراء أو تعديل.")
+      element("p", "baran-inspector-muted", "يستخدم جلسة المدير المفتوحة داخل المتجر للتحقق من صلاحية الإدارة ثم يفتح اللوحات الـ24 عبر تنقل التطبيق الحقيقي. قراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ شراءً أو تعديلاً. لا يحتاج جلسة متصفح منفصلة.")
     );
     const stats = element("div", "baran-inspector-grid");
     const findings = element("div", "baran-inspector-findings");
@@ -182,12 +182,14 @@
     const actions = element("div", "baran-inspector-actions");
     const scanButton = element("button", "", "🔍 افحص الواجهة الحالية");
     scanButton.type = "button";
+    const liveAdminButton = element("button", "", "🛡️ اختبار حي لكل لوحات الإدارة بحسابي الحالي");
+    liveAdminButton.type = "button";
     const captureButton = element("button", "secondary", "📷 التقط صورة للواجهة");
     captureButton.type = "button";
     const copyButton = element("button", "secondary", "نسخ تقرير الفحص");
     copyButton.type = "button";
     copyButton.disabled = true;
-    actions.append(scanButton, captureButton, copyButton);
+    actions.append(liveAdminButton, scanButton, captureButton, copyButton);
     intro.append(actions, status);
     const findingsCard = element("div", "baran-inspector-card");
     findingsCard.append(element("h3", "", "نتائج الفحص"));
@@ -311,6 +313,66 @@
       } finally {
         if (stream) stream.getTracks().forEach(track => track.stop());
         captureButton.disabled = false;
+      }
+    });
+
+    liveAdminButton.addEventListener("click", async () => {
+      if (liveAdminButton.disabled) return;
+      liveAdminButton.disabled = true;
+      const previousPanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])")?.dataset.adminPanel || "overview";
+      status.textContent = "جاري التحقق من جلسة المدير الحالية وصلاحيتها...";
+      const failures = [];
+      const checked = [];
+      try {
+        const client = window.baranSupabaseClient || window.sb;
+        if (!client?.auth || !client?.rpc) throw new Error("اتصال Supabase غير جاهز.");
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        const user = sessionData?.session?.user;
+        if (sessionError || !user?.id) throw new Error("لا توجد جلسة دخول فعالة في المتجر. افتح الأداة من حساب المدير المسجل حالياً.");
+        const { data: isAdmin, error: roleError } = await client.rpc("admin_is_user", { p_user_id: user.id });
+        if (roleError || isAdmin !== true) throw new Error("الحساب الحالي غير مثبت كمدير من قاعدة البيانات.");
+        const panels = [...document.querySelectorAll("#admin .admin-subpanel[data-admin-panel]")];
+        if (panels.length !== 24) throw new Error("عدد لوحات الإدارة المحملة هو " + panels.length + " وليس 24؛ أوقف الفحص لتجنب تقرير ناقص.");
+        for (const original of panels) {
+          const id = original.dataset.adminPanel;
+          try {
+            if (typeof window.showAdminPanel !== "function") throw new Error("نظام تنقل الإدارة غير متاح.");
+            await window.showAdminPanel(id);
+            const panel = document.querySelector('#admin .admin-subpanel[data-admin-panel="' + CSS.escape(id) + '"]');
+            const visible = !!panel && !panel.hidden && !panel.classList.contains("hidden") &&
+              getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0;
+            const textLength = (panel?.innerText || "").trim().length;
+            const heading = !!panel?.querySelector("h1,h2,h3,h4,[role=heading]");
+            if (!visible || !heading || textLength < 20) throw new Error("القسم لم يعرض محتوى فعلياً أو لم يصبح مرئياً.");
+            checked.push({ id, status: "ok" });
+          } catch (error) {
+            failures.push({ id, error: String(error?.message || error).slice(0, 160) });
+            checked.push({ id, status: "failed" });
+          }
+        }
+        await Promise.resolve(window.showAdminPanel(previousPanel)).catch(() => {});
+        const passed = checked.filter(item => item.status === "ok").length;
+        const result = {
+          checkedAt: new Date().toISOString(),
+          mode: "in-app-authenticated-read-only",
+          adminVerified: true,
+          checkedPanels: checked.length,
+          passedPanels: passed,
+          failedPanels: failures,
+          runtimeErrorsSinceInspectorLoaded: errorLog.length,
+          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير عبر admin_is_user."
+        };
+        report.value = JSON.stringify(result, null, 2);
+        copyButton.disabled = false;
+         render(inspect());
+        report.value = JSON.stringify(result, null, 2);
+        copyButton.disabled = false;
+        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/24 لوحة ناجحة، " + failures.length + " إخفاق.";
+        if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
+      } catch (error) {
+        status.textContent = "تعذر تشغيل الاختبار الحي: " + String(error?.message || error);
+      } finally {
+        liveAdminButton.disabled = false;
       }
     });
 

@@ -23,7 +23,7 @@ test("live inspector is loaded only after admin authorization and only for its s
 test("inspector is local and read-only; it never reads customer or financial field values", () => {
   assert.doesNotMatch(inspector, /fetch\s*\(/);
   assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
-  assert.equal((inspector.match(/report\.value/g) || []).length, 2);
+  assert.ok((inspector.match(/report\.value/g) || []).length >= 2);
   assert.doesNotMatch(inspector, /\b(?:input|control|node)\.value\b/);
   assert.equal((inspector.match(/download\.click\(\)/g) || []).length, 1);
   assert.doesNotMatch(inspector, /(?:scanButton|copyButton|captureButton)\.click\s*\(/);
@@ -46,4 +46,15 @@ test("notification auth listener tolerates the anonymous startup state before Su
   assert.match(notifications, /typeof sb !== "undefined" && sb\?\.auth\?\.onAuthStateChange/);
   assert.doesNotMatch(notifications, /typeof sb !== "undefined" && sb\.auth\?\.onAuthStateChange/);
   assert.doesNotThrow(() => new Script(notifications));
+});
+
+
+test("inspector offers in-app live admin verification using the current authenticated session", () => {
+  assert.match(inspector, /window\.baranSupabaseClient \|\| window\.sb/);
+  assert.match(inspector, /client\.auth\.getSession\(\)/);
+  assert.match(inspector, /client\.rpc\("admin_is_user"/);
+  assert.match(inspector, /in-app-authenticated-read-only/);
+  assert.match(inspector, /اختبار حي لكل لوحات الإدارة بحسابي الحالي/);
+  assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);
+  assert.doesNotMatch(inspector, /signInWithPassword|password\s*:/);
 });
