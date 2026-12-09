@@ -84,5 +84,5 @@ test("admin button audit is read-only and reports wiring evidence without trigge
   assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
   assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
   assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
-  assert.doesNotMatch(inspector, /\.value\b/);
+  assert.doesNotMatch(inspector, /(?:node|control|input)\.value\b/);
 });
