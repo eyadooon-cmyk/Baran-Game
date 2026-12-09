@@ -81,8 +81,13 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
     const metrics = await panel.evaluate(element => {
       const rendered = node => {
-        const style = getComputedStyle(node);
-        return style.display !== "none" && style.visibility !== "hidden" && !node.hidden;
+        // Ignore controls inside collapsed/hidden descendants; their zero rect is intentional.
+        for (let current = node; current && current !== element.parentElement; current = current.parentElement) {
+          const style = getComputedStyle(current);
+          if (style.display === "none" || style.visibility === "hidden" || current.hidden) return false;
+          if (current === element) break;
+        }
+        return true;
       };
       const visible = node => {
         const rect = node.getBoundingClientRect();
