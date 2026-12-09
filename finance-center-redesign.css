@@ -135,3 +135,32 @@
    The base panel's display rule must never override .hidden or the hidden attribute. */
 [data-admin-panel="finance"].hidden,
 [data-admin-panel="finance"][hidden]{display:none!important}
+
+
+/* Mobile overflow containment: keep wide finance previews inside their own
+   horizontal scroller instead of expanding the admin page viewport. */
+[data-admin-panel="finance"] #financePricingPreview{
+  display:block;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto!important;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+[data-admin-panel="finance"] #financePricingPreview table{
+  width:max-content;
+  min-width:760px;
+  max-width:none;
+}
+[data-admin-panel="finance"] #financePricingPreview th,
+[data-admin-panel="finance"] #financePricingPreview td{
+  white-space:nowrap;
+}
+@media(max-width:620px){
+  [data-admin-panel="finance"] #financePricingPreview{
+    margin-inline:0;
+    border-radius:10px;
+  }
+}
