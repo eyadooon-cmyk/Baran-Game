@@ -85,10 +85,10 @@ test("admin button audit is scoped to the visible active panel and never labels 
   assert.ok(inspector.includes("safeToExercise: false"));
   assert.ok(inspector.includes("sensitiveSkipped"));
   assert.ok(inspector.includes("skipReason"));
-  assert.doesNotMatch(inspector, /node\\.click\\(|button\\.click\\(/);
+  assert.equal(inspector.includes("node.click()") || inspector.includes("button.click()"), false);
   assert.doesNotMatch(inspector, /noWiringEvidence/);
   assert.doesNotMatch(inspector, /label: labelForClassification/);
-  assert.doesNotMatch(inspector, /(?:node|control|input)\\.value\\b/);
+  assert.equal(/(?:node|control|input)\.value\b/.test(inspector), false);
 });
 
 
