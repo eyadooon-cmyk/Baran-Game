@@ -35,6 +35,9 @@
       ".baran-inspector-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}",
       ".baran-inspector-nav button{min-width:0;white-space:normal}",
       ".baran-inspector-report{width:100%;min-height:145px;margin-top:9px;padding:10px;border:1px solid #493858;border-radius:10px;background:#0b0910;color:#eee8f4;font:12px/1.7 monospace;direction:ltr;text-align:left}",
+      ".baran-inspector-copy-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}",
+      ".baran-inspector-copy-parts button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}",
+      "@media(max-width:540px){.baran-inspector-copy-parts{grid-template-columns:1fr}}
       "@media(max-width:540px){.baran-inspector-grid,.baran-inspector-nav{grid-template-columns:1fr}.baran-inspector-card{padding:11px}}"
     ].join("");
     document.head.appendChild(style);
@@ -302,6 +305,8 @@
     const findings = element("div", "baran-inspector-findings");
     const status = element("p", "baran-inspector-muted", "جاهز للفحص. افتح أي قسم ثم شغّل الفحص لمراجعته.");
     const report = element("textarea", "baran-inspector-report");
+    const copyParts = element("div", "baran-inspector-copy-parts");
+    const copyPartsHint = element("p", "baran-inspector-muted", "بعد الفحص قسّمنا التقرير إلى مقاطع قصيرة. انسخ كل مقطع بزر مستقل وأرسله، ولا تحتاج لنسخ التقرير كله.");
     report.readOnly = true;
     report.setAttribute("aria-label", "تقرير الفحص المحلي");
     report.placeholder = "سيظهر التقرير هنا بعد الفحص.";
@@ -352,9 +357,53 @@
     const reportCard = element("div", "baran-inspector-card");
     reportCard.append(element("h3", "", "تقرير قابل للمشاركة"));
     reportCard.append(element("p", "baran-inspector-muted", "التقط صورة للشاشة الحالية إن كان المتصفح يدعم مشاركة الشاشة، أو استخدم لقطة شاشة الهاتف. الصورة لا تُرسل تلقائياً؛ ارفعها بنفسك في محادثتنا حتى أراجع التصميم بصرياً."));
-    reportCard.append(report);
+    reportCard.append(report, copyPartsHint, copyParts);
     root.append(intro, findingsCard, navigationCard, reportCard);
     target.replaceChildren(root);
+
+    async function copyTextPart(value, index, total, button) {
+      try {
+        await navigator.clipboard.writeText(value);
+        status.textContent = "تم نسخ الجزء " + index + " من " + total + ". أرسله ثم انسخ الجزء التالي.";
+      } catch (_) {
+        report.value = value;
+        report.focus();
+        report.select();
+        status.textContent = "تم تحديد الجزء " + index + " من " + total + ". اختر نسخ من قائمة المتصفح ثم انتقل للجزء التالي.";
+      }
+    }
+
+    function setReport(value) {
+      const fullText = String(value || "");
+      report.value = fullText;
+      copyParts.replaceChildren();
+      if (!fullText) return;
+      const maxChars = 2200;
+      const lines = fullText.split("\\n");
+      const chunks = [];
+      let current = "";
+      for (const line of lines) {
+        const candidate = current ? current + "\\n" + line : line;
+        if (candidate.length > maxChars && current) {
+          chunks.push(current);
+          current = line;
+        } else {
+          current = candidate;
+        }
+        while (current.length > maxChars) {
+          chunks.push(current.slice(0, maxChars));
+          current = current.slice(maxChars);
+        }
+      }
+      if (current) chunks.push(current);
+      chunks.forEach((chunk, index) => {
+        const button = element("button", "secondary", "نسخ الجزء " + (index + 1) + " من " + chunks.length);
+        button.type = "button";
+        button.addEventListener("click", () => copyTextPart(chunk, index + 1, chunks.length, button));
+        copyParts.appendChild(button);
+      });
+      copyPartsHint.textContent = "التقرير مقسّم إلى " + chunks.length + " أجزاء قصيرة (حتى نحو " + maxChars + " حرفاً لكل جزء). انسخها بالترتيب وأرسلها واحدة تلو الأخرى.";
+    }
 
     function render(result) {
       const values = [
@@ -412,7 +461,7 @@
         item.dataset.level = level;
         findings.appendChild(item);
       });
-      report.value = buildReport(result);
+      setReport(buildReport(result));
       copyButton.disabled = false;
       status.textContent = "اكتمل الفحص المحلي. " + result.sectionCount + " أقسام إدارة مرئية في خريطة التنقل.";
     }
@@ -541,10 +590,8 @@
           visualAudit,
           privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
-        report.value = JSON.stringify(result, null, 2);
-        copyButton.disabled = false;
-         render(inspect());
-        report.value = JSON.stringify(result, null, 2);
+        render(inspect());
+        setReport(JSON.stringify(result, null, 2));
         copyButton.disabled = false;
         status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
         if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
