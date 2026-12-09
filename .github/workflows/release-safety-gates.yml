@@ -174,7 +174,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          report="$(find test-results -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
+          report="$(find artifacts -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
           if [[ -z "$report" ]]; then
             echo "::error::The free 24-panel DOM/mobile inspection produced no report."
             exit 1
@@ -226,7 +226,7 @@ jobs:
         run: |
           {
             echo "## BARAN mobile release coverage"
-            structure_report="$(find test-results -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
+            structure_report="$(find artifacts -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
             if [[ -n "$structure_report" ]]; then
               checked="$(node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log((r.checkedSections||[]).length)' "$structure_report")"
               echo "- Free isolated Chromium admin DOM/mobile coverage: ${checked}/24 panels."
@@ -253,6 +253,7 @@ jobs:
         with:
           name: baran-release-mobile-${{ github.run_number }}
           path: |
+            artifacts/
             test-results/
             playwright-report/
           if-no-files-found: ignore
