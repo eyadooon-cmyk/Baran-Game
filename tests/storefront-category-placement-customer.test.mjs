@@ -109,7 +109,7 @@ test("storefront renders database-backed categories before waiting for the live 
 test("authentication connection hints precede the non-blocking Supabase bootstrap",()=>{
  const cdn=html.indexOf('rel="preconnect" href="https://cdn.jsdelivr.net"');
  const fallback=html.indexOf('rel="preconnect" href="https://unpkg.com"');
- const api=html.indexOf('rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co"');
+ const api=html.indexOf('rel="preconnect" href="https://tjvuqgcyvbowyfenrpau.supabase.co"');
  const bootstrap=html.indexOf("window.baranSupabaseReady = new Promise");
  assert.ok(cdn>=0&&cdn<bootstrap,"jsDelivr connection must warm before Supabase loads");
  assert.ok(fallback>=0&&fallback<bootstrap,"fallback CDN connection must warm before Supabase loads");
