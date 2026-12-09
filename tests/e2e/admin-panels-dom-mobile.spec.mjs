@@ -139,6 +139,6 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     checkedSections,
     sectionMetrics,
     visualEvidence: "One 390x844 Chromium screenshot per panel is saved under artifacts/admin-panels-mobile/. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
-    note: "Chromium inspected the real index.html admin panel markup and inline styles at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
+    note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
 });
