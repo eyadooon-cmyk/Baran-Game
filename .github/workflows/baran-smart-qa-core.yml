@@ -3,6 +3,8 @@ name: BARAN Smart QA Core
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [codex/baran-smart-qa-core]
   workflow_dispatch:
 
 permissions:
