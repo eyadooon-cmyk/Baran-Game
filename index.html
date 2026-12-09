@@ -3189,6 +3189,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="admin-hub-groups">
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>01</span><div><strong>غرفة القيادة والتشغيل</strong><small>الصورة العامة للمتجر، سير الطلبات، ومتابعة الأداء اليومي.</small></div><em>OPERATIONS</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الرئيسية الاحصائيات التقارير المراقبة النظام لوحة القيادة overview" onclick="showAdminPanel('overview')"><span class="admin-hub-icon">📊</span><strong>مركز القيادة والإحصائيات</strong><small>راقب نبض المتجر، المؤشرات، التنبيهات، ومساعد الإدارة من شاشة واحدة.</small><span class="admin-hub-open">ادخل إلى مركز القيادة <b>←</b></span></button>
+            <button type="button" class="admin-hub-card" data-admin-search="فاحص الواجهة الذكي فحص الصفحة التنقل أخطاء الأزرار الأداء ai inspector" onclick="showAdminPanel('ai-inspector')"><span class="admin-hub-icon">🧭</span><strong>فاحص BARAN المباشر</strong><small>افحص بنية الصفحات وروابطها وأخطاء الواجهة وتنقّل بين أقسام الإدارة بأمان.</small><span class="admin-hub-open">افتح الفاحص <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="الطلبات متابعة الطلبات حالات شحن شراء orders" onclick="showAdminPanel('orders')"><span class="admin-hub-icon">📦</span><strong>غرفة متابعة الطلبات</strong><small>راجع الطلبات وحالاتها وتفاصيل التنفيذ، وتابع ما يحتاج إلى تدخل.</small><span class="admin-hub-open">متابعة الطلبات <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>02</span><div><strong>المنتجات والتجارة</strong><small>إدارة ما نبيعه، جاهزية الكتالوج، العروض، وبرامج الولاء.</small></div><em>CATALOG & SALES</em></div><div class="admin-hub-grid">
@@ -3289,6 +3290,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="visitor-analytics"><div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>إحصائيات الزوار 📊</h2></div><p class="small">لوحة مستقلة عن المالية والدعم. تعرض بيانات مجمعة فقط ولا تحفظ عناوين IP أو معلومات الاتصال الشخصية.</p><div id="baranVisitorAnalyticsMount"></div></div>
+      <div class="admin-subpanel hidden" data-admin-panel="ai-inspector">
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>فاحص BARAN المباشر 🧭</h2></div>
+        <p class="small">أداة تشخيص محلية داخل لوحة الإدارة. لا تقرأ قيم الحقول أو بيانات الزبائن والأرصدة، ولا تنفذ عمليات تشغيلية.</p>
+        <div id="baranLiveInspectorMount"></div>
+      </div>
       <div class="admin-subpanel hidden" data-admin-panel="overview">
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>الرئيسية والإحصائيات</h2></div>
 <div class="admin-workgroup-label"><span>01</span><div><strong>نظرة عامة ومؤشرات الأداء</strong><small>ابدأ بقراءة وضع المتجر قبل الانتقال إلى الإجراءات</small></div></div>
