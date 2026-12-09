@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
         if (profileError) return respond({ error: "تعذر تحميل بيانات المشرفات." }, 502);
         moderators = (profiles ?? []).map((profile: any) => ({ user_id: profile.id, full_name: profile.full_name, member_code: profile.member_code }));
       }
-      return json({ tasks: data ?? [], moderators, read_only: true, checked_at: new Date().toISOString() });
+      return respond({ tasks: data ?? [], moderators, read_only: true, checked_at: new Date().toISOString() });
     }
     if (body?.action === "assign_task") {
       if (body.confirm !== true) return respond({ error: "تأكيد المالك مطلوب لإسناد المهمة." }, 400);
@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
         .select("id,task_code,title,assigned_to").eq("id", body.task_id).maybeSingle();
       if (previousError) return respond({ error: "تعذر قراءة إسناد المهمة الحالي." }, 502);
       if (!previous) return respond({ error: "المهمة غير موجودة." }, 404);
-      if (previous.assigned_to === assignedTo) return json({ task: previous, message: assignedTo ? "المهمة مسندة بالفعل لهذه المشرفة." : "المهمة غير مسندة أصلاً." });
+      if (previous.assigned_to === assignedTo) return respond({ task: previous, message: assignedTo ? "المهمة مسندة بالفعل لهذه المشرفة." : "المهمة غير مسندة أصلاً." });
       const { data: task, error: updateError } = await admin.from("baran_admin_work_plan")
         .update({ assigned_to: assignedTo, updated_by: user.id, updated_at: new Date().toISOString() })
         .eq("id", body.task_id).select("id,task_code,title,assigned_to").maybeSingle();
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
         entity_id: task.id, details: { task_code: task.task_code, previous_assigned_to: previous.assigned_to, assigned_to: task.assigned_to }
       });
       if (auditError) console.error("work plan assignment audit failed", auditError.message);
-      return json({ task, message: assignedTo === null ? "تم إلغاء إسناد المهمة وتسجيل العملية." : "تم إسناد المهمة للمشرفة وتسجيل العملية." });
+      return respond({ task, message: assignedTo === null ? "تم إلغاء إسناد المهمة وتسجيل العملية." : "تم إسناد المهمة للمشرفة وتسجيل العملية." });
     }
     if (body?.action === "status_update") {
       const validStatuses = ["new", "in_review", "in_progress", "blocked", "completed"];
@@ -124,7 +124,7 @@ Deno.serve(async (req: Request) => {
         console.error("work plan status update failed", error.message);
         return respond({ error: "تعذر تحديث الحالة. حدّث الصفحة وتأكد أن المهمة لم تتغير من جلسة أخرى." }, 409);
       }
-      return json({ task: data, message: "تم تحديث حالة المهمة وتسجيل العملية في سجل التدقيق." });
+      return respond({ task: data, message: "تم تحديث حالة المهمة وتسجيل العملية في سجل التدقيق." });
     }
     return respond({ error: "إجراء غير معروف." }, 400);
   } catch (error) {
