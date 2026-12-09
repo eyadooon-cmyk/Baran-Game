@@ -154,6 +154,16 @@
       "أقسام الإدارة:",
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
       "",
+      "الفحص الحي لجميع الأقسام:",
+      ...(result.liveScan ? [
+        "تم فحصه: " + result.liveScan.checkedCount + "/" + result.liveScan.expectedCount,
+        "ناجح: " + result.liveScan.passedCount,
+        "فاشل: " + result.liveScan.failedCount,
+        "أخطاء JavaScript الجديدة: " + result.liveScan.newRuntimeErrors.length,
+        "موارد فاشلة جديدة: " + result.liveScan.newFailedResources.length,
+        ...result.liveScan.sections.map(section => "- " + section.id + ": " + section.status + (section.reason ? " — " + section.reason : ""))
+      ] : ["لم يُشغّل بعد."]),
+      "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
       "حدود الفحص: هذا فحص بنيوي للواجهة وليس إثباتاً بأن كل زر أو عملية خلفية تعمل."
     ];
@@ -170,7 +180,7 @@
     const intro = element("div", "baran-inspector-card");
     intro.append(
       element("h3", "", "🧭 فاحص BARAN المباشر"),
-      element("p", "baran-inspector-muted", "يفحص بنية الواجهة المفتوحة من داخل المتجر، ويتيح الانتقال بين أقسام الإدارة. الفحص محلي وقراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ عمليات شراء أو تعديل.")
+      element("p", "baran-inspector-muted", "يفحص الواجهة الحالية أو يفتح أقسام الإدارة واحداً واحداً عبر نظام التنقل الحقيقي ويتأكد من تحميلها وعرضها. الفحص قراءة فقط؛ لا يضغط أزرار العمليات ولا يقرأ قيم الحقول أو بيانات الزبائن والأرصدة.")
     );
     const stats = element("div", "baran-inspector-grid");
     const findings = element("div", "baran-inspector-findings");
@@ -182,12 +192,14 @@
     const actions = element("div", "baran-inspector-actions");
     const scanButton = element("button", "", "🔍 افحص الواجهة الحالية");
     scanButton.type = "button";
+    const liveScanButton = element("button", "secondary", "🧪 فحص حي لكل أقسام الإدارة");
+    liveScanButton.type = "button";
     const captureButton = element("button", "secondary", "📷 التقط صورة للواجهة");
     captureButton.type = "button";
     const copyButton = element("button", "secondary", "نسخ تقرير الفحص");
     copyButton.type = "button";
     copyButton.disabled = true;
-    actions.append(scanButton, captureButton, copyButton);
+    actions.append(scanButton, liveScanButton, captureButton, copyButton);
     intro.append(actions, status);
     const findingsCard = element("div", "baran-inspector-card");
     findingsCard.append(element("h3", "", "نتائج الفحص"));
@@ -243,6 +255,8 @@
         ["تحميل الصفحة (ms)", result.pageLoadMs === null ? "—" : result.pageLoadMs],
         ["أخطاء JavaScript", result.runtimeErrors],
         ["تجاوز أفقي", result.horizontalOverflow ? "نعم" : "لا"],
+        ["أقسام فُحصت حياً", result.liveScan ? result.liveScan.passedCount + "/" + result.liveScan.expectedCount : "لم يُشغّل"],
+        ["أقسام فشل فحصها", result.liveScan ? result.liveScan.failedCount : "—"],
         ["القسم المفتوح", result.activeSection]
       ];
       stats.replaceChildren();
@@ -264,6 +278,8 @@
       if (result.failedResources) issues.push(["warning", "رُصدت " + result.failedResources + " استجابة مورد HTTP فاشلة ضمن الموارد التي يكشف المتصفح حالتها."]);
       if (result.horizontalOverflow) issues.push(["warning", "عرض الصفحة أكبر من عرض الشاشة؛ قد يظهر تمرير أفقي."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
+      if (result.liveScan?.failedCount) issues.push(["warning", "فشل تحميل أو عرض " + result.liveScan.failedCount + " قسم أثناء التنقل الحي. راجع تفاصيل التقرير."]);
+      if (result.liveScan && !result.liveScan.failedCount && !result.liveScan.newRuntimeErrors.length && !result.liveScan.newFailedResources.length) issues.push(["success", "نجح التنقل الحي وعرض جميع الأقسام دون أخطاء تشغيل أو موارد جديدة فاشلة."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
       issues.forEach(([level, message]) => {
         const item = element("div", "baran-inspector-finding", message);
@@ -320,6 +336,87 @@
       try { render(inspect()); }
       catch (error) { status.textContent = "تعذر إكمال الفحص: " + (error?.message || "خطأ غير معروف"); }
       finally { scanButton.disabled = false; }
+    });
+    liveScanButton.addEventListener("click", async () => {
+      if (typeof window.showAdminPanel !== "function") {
+        status.textContent = "تعذر الوصول إلى نظام التنقل الحقيقي للوحة الإدارة.";
+        return;
+      }
+      const panels = [...document.querySelectorAll("#admin .admin-subpanel[data-admin-panel]")];
+      if (!panels.length) {
+        status.textContent = "لم يتم العثور على أقسام الإدارة لفحصها.";
+        return;
+      }
+      const originalPanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
+      const originalId = originalPanel?.dataset.adminPanel || "ai-inspector";
+      const errorsBefore = errorLog.length;
+      const failedBefore = new Set(performance.getEntriesByType("resource")
+        .filter(entry => typeof entry.responseStatus === "number" && entry.responseStatus >= 400)
+        .map(entry => entry.name));
+      const sectionResults = [];
+      liveScanButton.disabled = true;
+      scanButton.disabled = true;
+      captureButton.disabled = true;
+      status.textContent = "بدأ الفحص الحي. سيتم فتح كل قسم عبر نظام الإدارة دون الضغط على أزرار تنفيذ العمليات...";
+      try {
+        for (let index = 0; index < panels.length; index++) {
+          const panel = panels[index];
+          const id = panel.dataset.adminPanel;
+          status.textContent = "فحص القسم " + (index + 1) + "/" + panels.length + ": " + id;
+          try {
+            await Promise.race([
+              window.showAdminPanel(id),
+              new Promise((_, reject) => window.setTimeout(() => reject(new Error("تجاوز تحميل القسم 20 ثانية")), 20000))
+            ]);
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const metrics = {
+              visible: !panel.hidden && !panel.classList.contains("hidden") && getComputedStyle(panel).display !== "none",
+              headings: [...panel.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(node => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+              }).length,
+              controls: [...panel.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(node => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+              }).length,
+              textLength: (panel.innerText || "").trim().length,
+              horizontalOverflow: panel.scrollWidth > panel.clientWidth + 4
+            };
+            const valid = metrics.visible && metrics.headings > 0 && metrics.textLength > 20 && !metrics.horizontalOverflow;
+            sectionResults.push({ id, status: valid ? "passed" : "failed", ...metrics,
+              ...(!valid ? { reason: !metrics.visible ? "القسم لم يصبح مرئياً" : metrics.headings === 0 ? "لا يوجد عنوان ظاهر" : metrics.textLength <= 20 ? "محتوى القسم غير كافٍ" : "تجاوز أفقي داخل القسم" } : {}) });
+          } catch (error) {
+            sectionResults.push({ id, status: "failed", reason: String(error?.message || "تعذر فتح القسم").slice(0, 140) });
+          }
+        }
+      } finally {
+        try {
+          await window.showAdminPanel(originalId);
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        } catch (error) {
+          sectionResults.push({ id: originalId, status: "failed", reason: "تعذر الرجوع للقسم الأصلي: " + String(error?.message || "خطأ").slice(0, 100) });
+        }
+        liveScanButton.disabled = false;
+        scanButton.disabled = false;
+        captureButton.disabled = false;
+      }
+      const newFailedResources = performance.getEntriesByType("resource")
+        .filter(entry => typeof entry.responseStatus === "number" && entry.responseStatus >= 400 && !failedBefore.has(entry.name))
+        .map(entry => ({ path: (() => { try { return new URL(entry.name).pathname; } catch { return "resource"; } })(), status: entry.responseStatus }));
+      const liveScan = {
+        checkedAt: new Date().toISOString(),
+        expectedCount: panels.length,
+        checkedCount: sectionResults.length,
+        passedCount: sectionResults.filter(section => section.status === "passed").length,
+        failedCount: sectionResults.filter(section => section.status === "failed").length,
+        newRuntimeErrors: errorLog.slice(Math.min(errorsBefore, errorLog.length)).map(item => ({ type: item.type, message: item.message })),
+        newFailedResources,
+        sections: sectionResults
+      };
+      render({ ...inspect(), liveScan });
+      status.textContent = "اكتمل الفحص الحي: " + liveScan.passedCount + "/" + liveScan.expectedCount + " قسم ناجح. لم يتم تنفيذ أي شراء أو اعتماد أو تعديل.";
     });
     copyButton.addEventListener("click", async () => {
       try {
