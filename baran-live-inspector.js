@@ -307,7 +307,7 @@
     const report = element("textarea", "baran-inspector-report");
     const copyParts = element("div", "baran-inspector-copy-parts");
     let reportChunks = [];
-    const copyPartsHint = element("p", "baran-inspector-muted", "بعد الفحص قسّمنا التقرير إلى مقاطع قصيرة. انسخ كل مقطع بزر مستقل وأرسله، ولا تحتاج لنسخ التقرير كله.");
+    const copyPartsHint = element("p", "baran-inspector-muted", "بعد الفحص سيظهر التقرير في 3 أقسام فقط، انسخها بالترتيب.");
     report.readOnly = true;
     report.setAttribute("aria-label", "تقرير الفحص المحلي");
     report.placeholder = "سيظهر التقرير هنا بعد الفحص.";
@@ -318,7 +318,7 @@
     liveAdminButton.type = "button";
     const captureButton = element("button", "secondary", "📷 التقط صورة للواجهة");
     captureButton.type = "button";
-    const copyButton = element("button", "secondary", "نسخ الجزء الأول");
+    const copyButton = element("button", "secondary", "نسخ القسم الأول");
     copyButton.type = "button";
     copyButton.disabled = true;
     actions.append(liveAdminButton, scanButton, captureButton, copyButton);
@@ -379,37 +379,36 @@
       report.value = fullText;
       copyParts.replaceChildren();
       if (!fullText) return;
-      const maxChars = 2200;
-      const lines = fullText.split("\n");
       const chunks = [];
-      let current = "";
-      for (const line of lines) {
-        const candidate = current ? current + "\n" + line : line;
-        if (candidate.length > maxChars && current) {
-          chunks.push(current);
-          current = line;
-        } else {
-          current = candidate;
-        }
-        while (current.length > maxChars) {
-          chunks.push(current.slice(0, maxChars));
-          current = current.slice(maxChars);
-        }
+      const boundaries = [];
+      for (let part = 1; part <= 2; part++) {
+        const target = Math.floor(fullText.length * part / 3);
+        const previous = boundaries.length ? boundaries[boundaries.length - 1] : 0;
+        const before = fullText.lastIndexOf("\n", target);
+        const after = fullText.indexOf("\n", target);
+        const candidates = [before >= previous ? before + 1 : -1, after > previous ? after + 1 : -1]
+          .filter(point => point > previous && point < fullText.length);
+        const boundary = candidates.length
+          ? candidates.reduce((best, point) => Math.abs(point - target) < Math.abs(best - target) ? point : best)
+          : target;
+        boundaries.push(boundary);
       }
-      if (current) chunks.push(current);
+      chunks.push(fullText.slice(0, boundaries[0]));
+      chunks.push(fullText.slice(boundaries[0], boundaries[1]));
+      chunks.push(fullText.slice(boundaries[1]));
       reportChunks = chunks;
-      copyButton.textContent = chunks.length ? "نسخ الجزء الأول" : "لا يوجد تقرير";
+      copyButton.textContent = chunks.length ? "نسخ القسم 1 من 3" : "لا يوجد تقرير";
       copyButton.disabled = !chunks.length;
       chunks.slice(1).forEach((chunk, offset) => {
         const index = offset + 1;
-        const button = element("button", "secondary", "نسخ الجزء " + (index + 1) + " من " + chunks.length);
+        const button = element("button", "secondary", "نسخ القسم " + (index + 1) + " من 3");
         button.type = "button";
         button.addEventListener("click", () => copyTextPart(chunk, index + 1, chunks.length, button));
         copyParts.appendChild(button);
       });
       copyPartsHint.textContent = chunks.length > 1
-        ? "الجزء الأول زره بالأعلى. بقية الأجزاء ظاهرة هنا مباشرة بعده؛ انسخها بالترتيب."
-        : "التقرير ضمن مقطع واحد؛ استخدم زر نسخ الجزء الأول بالأعلى.";
+        ? "قسّمنا التقرير إلى 3 أقسام فقط. انسخ الأقسام بالترتيب من الأزرار أعلاه."
+        : "استخدم زر نسخ الجزء الأول بالأعلى.";
     }
 
     function render(result) {
