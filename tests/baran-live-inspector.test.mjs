@@ -80,6 +80,8 @@ test("admin button audit is read-only and reports wiring evidence without trigge
   assert.match(inspector, /data-baran-inspector-safe-click/);
   assert.match(inspector, /sensitiveSkipped/);
   assert.match(inspector, /noWiringEvidence/);
+  assert.match(inspector, /labelPresent: accessibleName/);
+  assert.doesNotMatch(inspector, /label: labelForClassification/);
   assert.match(inspector, /buttonAudit: auditAdminButtons\(\)/);
   assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
   assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
