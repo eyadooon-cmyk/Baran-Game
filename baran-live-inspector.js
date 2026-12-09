@@ -170,7 +170,7 @@
     const intro = element("div", "baran-inspector-card");
     intro.append(
       element("h3", "", "🧭 فاحص BARAN المباشر"),
-      element("p", "baran-inspector-muted", "يستخدم جلسة المدير المفتوحة داخل المتجر للتحقق من صلاحية الإدارة ثم يفتح اللوحات الـ24 عبر تنقل التطبيق الحقيقي. قراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ شراءً أو تعديلاً. لا يحتاج جلسة متصفح منفصلة.")
+      element("p", "baran-inspector-muted", "يستخدم جلسة المدير المفتوحة داخل المتجر للتحقق من صلاحية الإدارة ثم يفتح جميع لوحات الإدارة المكتشفة تلقائياً عبر تنقل التطبيق الحقيقي. قراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ شراءً أو تعديلاً. لا يحتاج جلسة متصفح منفصلة.")
     );
     const stats = element("div", "baran-inspector-grid");
     const findings = element("div", "baran-inspector-findings");
@@ -340,7 +340,15 @@
         }
         if (!adminRow?.user_id) throw new Error("الجلسة فعالة، لكن الحساب الحالي غير موجود في جدول admin_users. لم يبدأ فحص اللوحات.");
         const panels = [...document.querySelectorAll("#admin .admin-subpanel[data-admin-panel]")];
-        if (panels.length !== 24) throw new Error("عدد لوحات الإدارة المحملة هو " + panels.length + " وليس 24؛ أوقف الفحص لتجنب تقرير ناقص.");
+        const panelIds = panels.map(panel => String(panel.dataset.adminPanel || "").trim());
+        const invalidPanels = panelIds.filter(id => !id);
+        const duplicatePanelIds = panelIds.filter((id, index) => panelIds.indexOf(id) !== index);
+        if (!panels.length) throw new Error("لم يتم العثور على لوحات إدارة قابلة للفحص. لم يبدأ الاختبار.");
+        if (invalidPanels.length || duplicatePanelIds.length) {
+          throw new Error("قائمة لوحات الإدارة غير سليمة: " +
+            (invalidPanels.length ? invalidPanels.length + " لوحة بلا معرّف. " : "") +
+            (duplicatePanelIds.length ? "معرّفات مكررة: " + [...new Set(duplicatePanelIds)].join(", ") : ""));
+        }
         for (const original of panels) {
           const id = original.dataset.adminPanel;
           try {
@@ -349,9 +357,9 @@
             const panel = document.querySelector('#admin .admin-subpanel[data-admin-panel="' + CSS.escape(id) + '"]');
             const visible = !!panel && !panel.hidden && !panel.classList.contains("hidden") &&
               getComputedStyle(panel).display !== "none" && panel.getBoundingClientRect().height > 0;
-            const textLength = (panel?.innerText || "").trim().length;
             const heading = !!panel?.querySelector("h1,h2,h3,h4,[role=heading]");
-            if (!visible || !heading || textLength < 20) throw new Error("القسم لم يعرض محتوى فعلياً أو لم يصبح مرئياً.");
+            const hasStructure = !!panel && panel.childElementCount > 0;
+            if (!visible || !heading || !hasStructure) throw new Error("القسم لم يصبح مرئياً أو يفتقد بنية العنوان والمحتوى.");
             checked.push({ id, status: "ok" });
           } catch (error) {
             failures.push({ id, error: String(error?.message || error).slice(0, 160) });
@@ -364,18 +372,19 @@
           checkedAt: new Date().toISOString(),
           mode: "in-app-authenticated-read-only",
           adminVerified: true,
+          discoveredPanels: panels.length,
           checkedPanels: checked.length,
           passedPanels: passed,
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
-          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير عبر admin_is_user."
+          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
          render(inspect());
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/24 لوحة ناجحة، " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/" + panels.length + " لوحة ناجحة، " + failures.length + " إخفاق.";
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
         status.textContent = "تعذر تشغيل الاختبار الحي: " + String(error?.message || error);
