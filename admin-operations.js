@@ -571,36 +571,78 @@ async function opsSimulateSupplierApi(){
   }catch(error){message.textContent="تعذر الفحص المحلي: "+error.message;}
 }
 
-function renderOpsLoyalty(customers,loyaltyRows){
+let opsLoyaltySearchTimer=null;
+let opsLoyaltySearchRequest=0;
+let opsLoyaltyDefaultCustomers=[];
+
+function opsSetLoyaltyCustomerOptions(customers,preserveSelection=true){
+  const select=document.getElementById("opsLoyaltyCustomer");
+  if(!select)return;
+  const previous=preserveSelection?select.value:"";
+  select.replaceChildren();
+  opsOption(select,"","اختر الزبون");
+  (customers||[]).forEach(customer=>opsOption(select,customer.id,opsCustomerDisplayName(customer)));
+  if(previous&&[...select.options].some(option=>option.value===previous))select.value=previous;
+}
+
+function opsSearchLoyaltyCustomersDebounced(){
+  const input=document.getElementById("opsLoyaltyCustomerSearch");
+  const message=document.getElementById("opsLoyaltyCustomerSearchMessage");
+  const search=(input?.value||"").trim();
+  if(opsLoyaltySearchTimer)clearTimeout(opsLoyaltySearchTimer);
+  const requestId=++opsLoyaltySearchRequest;
+  if(search.length<2){
+    opsSetLoyaltyCustomerOptions(opsLoyaltyDefaultCustomers,false);
+    if(message)message.textContent="اكتب حرفين أو أكثر للبحث عن أي زبون.";
+    return;
+  }
+  if(message)message.textContent="جارٍ البحث عن الزبائن...";
+  opsLoyaltySearchTimer=setTimeout(async()=>{
+    try{
+      const result=await callAdminApi("GET",null,"loyalty-customers",{page:1,search});
+      if(requestId!==opsLoyaltySearchRequest)return;
+      const matches=result.customers||[];
+      opsSetLoyaltyCustomerOptions(matches,false);
+      if(message)message.textContent=matches.length
+        ?"تم العثور على "+matches.length+" نتيجة. زد كلمات البحث إذا لم يظهر الزبون المطلوب."
+        :"لا توجد نتائج مطابقة. تحقق من الاسم أو الرقم أو الهاتف.";
+    }catch(error){
+      if(requestId===opsLoyaltySearchRequest&&message)message.textContent="تعذر البحث عن الزبون: "+error.message;
+    }
+  },320);
+}
+
+function renderOpsLoyalty(customers,loyaltyRows,customerCount=0,loyaltyStats={}){
   const select=document.getElementById("opsLoyaltyCustomer");
   const box=document.getElementById("opsLoyaltyCustomers");
   const statsBox=document.getElementById("opsLoyaltyStats");
-  const balances=new Map(loyaltyRows.map(row=>[row.user_id,row]));
+  if(opsLoyaltySearchTimer)clearTimeout(opsLoyaltySearchTimer);
+  opsLoyaltySearchRequest++;
+  opsLoyaltyDefaultCustomers=Array.isArray(customers)?customers:[];
+  const searchInput=document.getElementById("opsLoyaltyCustomerSearch");
+  if(searchInput)searchInput.value="";
+  const searchMessage=document.getElementById("opsLoyaltyCustomerSearchMessage");
+  if(searchMessage)searchMessage.textContent="اكتب حرفين أو أكثر للبحث عن أي زبون.";
   if(statsBox){
-    const totalPoints=loyaltyRows.reduce((sum,row)=>sum+Number(row.points_balance||0),0);
-    const lifetimePoints=loyaltyRows.reduce((sum,row)=>sum+Number(row.lifetime_earned||0),0);
-    const activeMembers=loyaltyRows.filter(row=>Number(row.points_balance||0)>0).length;
+    const totalPoints=Number(loyaltyStats.total_points||0);
+    const lifetimePoints=Number(loyaltyStats.lifetime_points||0);
+    const activeMembers=Number(loyaltyStats.members_with_points||0);
     statsBox.replaceChildren();
-    [["أعضاء البرنامج",customers.length],["أعضاء لديهم نقاط",activeMembers],["إجمالي النقاط الحالية",totalPoints],["النقاط المكتسبة تاريخياً",lifetimePoints]].forEach(([label,value])=>{
+    [["أعضاء البرنامج",Number(customerCount||0)],["أعضاء لديهم نقاط",activeMembers],["إجمالي النقاط الحالية",totalPoints],["النقاط المكتسبة تاريخياً",lifetimePoints]].forEach(([label,value])=>{
       const card=opsNode("div","ops-card");
       card.append(opsNode("div","ops-muted",label),opsNode("div","ops-value",Number(value).toLocaleString("en-US")));
       statsBox.appendChild(card);
     });
   }
-  if(select){
-    const old=select.value;select.replaceChildren();opsOption(select,"","اختر الزبون");
-    customers.forEach(c=>opsOption(select,c.id,opsCustomerDisplayName(c)));
-    if(old)select.value=old;
-  }
+  if(select)opsSetLoyaltyCustomerOptions(opsLoyaltyDefaultCustomers,true);
   if(box){
     box.replaceChildren();
-    if(!customers.length){box.textContent="لا توجد حسابات لعرضها.";return;}
-    customers.forEach(c=>{
-      const points=balances.get(c.id);
+    if(!loyaltyRows.length){box.textContent="لا يوجد أعضاء لديهم رصيد نقاط حالياً.";return;}
+    loyaltyRows.forEach(row=>{
       const card=opsNode("div","ops-item");
-      card.append(opsNode("strong","",opsCustomerDisplayName(c)));
-      card.append(opsNode("div","","النقاط الحالية: "+Number(points?.points_balance||0).toLocaleString("en-US")));
-      card.append(opsNode("div","ops-muted","إجمالي النقاط المكتسبة: "+Number(points?.lifetime_earned||0).toLocaleString("en-US")));
+      card.append(opsNode("strong","",opsCustomerDisplayName(row)));
+      card.append(opsNode("div","","النقاط الحالية: "+Number(row.points_balance||0).toLocaleString("en-US")));
+      card.append(opsNode("div","ops-muted","إجمالي النقاط المكتسبة: "+Number(row.lifetime_earned||0).toLocaleString("en-US")));
       box.appendChild(card);
     });
   }

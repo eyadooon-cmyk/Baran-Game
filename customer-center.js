@@ -12,6 +12,8 @@
       });
   let heartbeatTimer = null;
   let heartbeatBusy = false;
+  let customerCenterLoadBusy = false;
+  let customerCenterFrame = 0;
   let currentAccessToken = null;
 
   async function sendPresence(action) {
@@ -42,8 +44,11 @@
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = null;
     currentAccessToken = token;
-    if (!token) return;
-    installPanel();
+    if (!token) {
+      stopCustomerCenterPolling();
+      return;
+    }
+    syncCustomerCenterPanel();
     void sendPresence("heartbeat");
     heartbeatTimer = setInterval(() => {
       if (document.visibilityState === "visible") void sendPresence("heartbeat");
@@ -55,25 +60,25 @@
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = null;
     if (currentAccessToken) {
-      installPanel();
+      syncCustomerCenterPanel();
       void sendPresence("heartbeat");
       heartbeatTimer = setInterval(() => {
         if (document.visibilityState === "visible") void sendPresence("heartbeat");
       }, 45000);
-      if (document.getElementById("baranCustomerCenterLive") && !window.baranCustomerCenterPoll) {
-        void loadOnline();
-        window.baranCustomerCenterPoll = setInterval(() => {
-          if (document.visibilityState === "visible") void loadOnline();
-        }, 30000);
-      }
-    } else if (window.baranCustomerCenterPoll) {
-      clearInterval(window.baranCustomerCenterPoll);
-      window.baranCustomerCenterPoll = null;
+    } else {
+      stopCustomerCenterPolling();
+      document.getElementById("baranCustomerCenterLive")?.remove();
+      window.baranCustomerPresenceById = {};
     }
   });
   void syncSession();
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void sendPresence("heartbeat");
+    if (document.visibilityState === "visible") {
+      void sendPresence("heartbeat");
+      syncCustomerCenterPanel();
+    } else {
+      stopCustomerCenterPolling();
+    }
   });
 
   function node(tag, cls, value) {
@@ -113,9 +118,46 @@
     });
   }
 
+  function isUsersPanelVisible() {
+    const admin = document.getElementById("admin");
+    const host = document.querySelector('[data-admin-panel="users"]');
+    return Boolean(
+      currentAccessToken &&
+      document.visibilityState === "visible" &&
+      admin && !admin.classList.contains("hidden") &&
+      host && !host.classList.contains("hidden") && !host.hidden
+    );
+  }
+
+  function stopCustomerCenterPolling() {
+    if (window.baranCustomerCenterPoll) {
+      clearInterval(window.baranCustomerCenterPoll);
+      window.baranCustomerCenterPoll = null;
+    }
+  }
+
+  function startCustomerCenterPolling() {
+    if (!isUsersPanelVisible() || window.baranCustomerCenterPoll) return;
+    void loadOnline();
+    window.baranCustomerCenterPoll = setInterval(() => {
+      if (isUsersPanelVisible()) void loadOnline();
+      else stopCustomerCenterPolling();
+    }, 30000);
+  }
+
+  function syncCustomerCenterPanel() {
+    const list = document.getElementById("opsCustomers");
+    if (!isUsersPanelVisible() || !list || !list.children.length) {
+      stopCustomerCenterPolling();
+      return;
+    }
+    installPanel();
+    if (document.getElementById("baranCustomerCenterLive")) startCustomerCenterPolling();
+  }
+
   function installPanel() {
-    // Do not create an admin-only polling loop for signed-out visitors.
-    if (!currentAccessToken) return;
+    // Mount the live customer workspace only while the administrator is viewing customer accounts.
+    if (!isUsersPanelVisible()) return;
     const host = document.querySelector('[data-admin-panel="users"]');
     const list = document.getElementById("opsCustomers");
     if (!host || !list || document.getElementById("baranCustomerCenterLive")) return;
@@ -154,19 +196,14 @@
     referralPanel.append(referralStats, referralList);
     section.append(referralPanel);
     list.insertAdjacentElement("afterend", section);
-
-    void loadOnline();
-    if (!window.baranCustomerCenterPoll) {
-      window.baranCustomerCenterPoll = setInterval(() => {
-        if (document.visibilityState === "visible") void loadOnline();
-      }, 30000);
-    }
   }
 
   async function loadOnline() {
+    if (!isUsersPanelVisible() || customerCenterLoadBusy) return;
     const box = document.getElementById("baranCustomerCenterOnlineList");
     const stats = document.getElementById("baranCustomerCenterStats");
     if (!box || !stats) return;
+    customerCenterLoadBusy = true;
     box.textContent = "جارٍ تحديث حالة الاتصال...";
     try {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
@@ -182,15 +219,13 @@
         cache: "no-store"
       });
       const result = await response.json().catch(() => ({}));
+      if (!isUsersPanelVisible()) return;
       if (!response.ok || result.success !== true) {
         if (response.status === 403 && result.error === "Administrator access required") {
           box.textContent = "هذه المعلومات خاصة بحساب الإدارة. سجّل الدخول بحساب المدير لعرض المتصلين والدعوات.";
           const referralList = document.getElementById("baranCustomerReferralList");
           if (referralList) referralList.textContent = "سجّل الدخول بحساب الإدارة لعرض سجل الدعوات.";
-          if (window.baranCustomerCenterPoll) {
-            clearInterval(window.baranCustomerCenterPoll);
-            window.baranCustomerCenterPoll = null;
-          }
+          stopCustomerCenterPolling();
           return;
         }
         throw new Error(result.error || "تعذر تحميل القائمة.");
@@ -223,6 +258,8 @@
       });
     } catch (error) {
       box.textContent = "تعذر تحديث المتصلين: " + (error?.message || "خطأ غير معروف");
+    } finally {
+      customerCenterLoadBusy = false;
     }
   }
 
@@ -272,22 +309,37 @@
   }
 
   window.loadBaranCustomerCenter = loadOnline;
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installPanel);
-  else installPanel();
-  const customerListObserver = new MutationObserver(applyCustomerPresenceDots);
-  ["opsCustomers", "baranUserDirectoryList"].forEach(id => {
-    const customerList = document.getElementById(id);
-    if (customerList) customerListObserver.observe(customerList, { childList: true, subtree: true });
-  });
-  // Coalesce bursts of admin/customer-directory DOM mutations into one pass per frame.
-  let customerCenterFrame = 0;
-  const observer = new MutationObserver(() => {
-    if (customerCenterFrame) return;
-    customerCenterFrame = requestAnimationFrame(() => {
-      customerCenterFrame = 0;
-      if (!document.getElementById("baranCustomerCenterLive")) installPanel();
-      applyCustomerPresenceDots();
+
+  const customerList = document.getElementById("opsCustomers");
+  if (customerList) {
+    const customerListObserver = new MutationObserver(() => {
+      if (customerCenterFrame) return;
+      customerCenterFrame = requestAnimationFrame(() => {
+        customerCenterFrame = 0;
+        if (isUsersPanelVisible()) {
+          applyCustomerPresenceDots();
+          syncCustomerCenterPanel();
+        }
+      });
     });
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+    // Customer cards are appended directly to this list; nested badge updates do not need observation.
+    customerListObserver.observe(customerList, { childList: true });
+  }
+
+  const usersPanel = document.querySelector('[data-admin-panel="users"]');
+  if (usersPanel) {
+    const panelObserver = new MutationObserver(syncCustomerCenterPanel);
+    panelObserver.observe(usersPanel, { attributes: true, attributeFilter: ["class", "hidden"] });
+  }
+  const adminRoot = document.getElementById("admin");
+  if (adminRoot) {
+    const adminObserver = new MutationObserver(syncCustomerCenterPanel);
+    adminObserver.observe(adminRoot, { attributes: true, attributeFilter: ["class", "hidden"] });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncCustomerCenterPanel, { once: true });
+  } else {
+    syncCustomerCenterPanel();
+  }
 })();

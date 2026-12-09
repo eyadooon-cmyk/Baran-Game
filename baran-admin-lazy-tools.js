@@ -239,6 +239,8 @@ function filterAdminHub(query){
 }
 function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
 async function showAdminPanel(id){
+  const openGuestSupport=id==="guest-support";
+  if(openGuestSupport)id="support";
   if(id==="user-directory")id="users";
   if(typeof window.loadBaranAdminSectionModules==="function"){
     const ready=await window.loadBaranAdminSectionModules(id);
@@ -264,7 +266,6 @@ async function showAdminPanel(id){
   if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
     if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":id==="shamcash-control"?"shamcash-control":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
   }
-  if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
   if(id==="promotions"&&typeof loadBaranPromotionsManager==="function")panelLoad=loadBaranPromotionsManager();
   if(id==="staff-management")loadBaranStaffList();
@@ -275,6 +276,7 @@ async function showAdminPanel(id){
   }
   window.scrollTo({top:0,behavior:"smooth"});
   return panelLoad.then(result=>{
+    if(openGuestSupport&&typeof switchSupportTab==="function")switchSupportTab("guests");
     if(BARAN_SECTION_ASSISTANTS[id]){
       ensureBaranSectionAssistant(id);
       const activePanel=admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]');

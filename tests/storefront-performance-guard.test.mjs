@@ -132,13 +132,17 @@ test("dynamic game categories do not request database or live supplier catalogs 
   assert.match(startup, /observer\.observe\(section/);
 });
 
-test("customer-center admin polling is not installed for signed-out visitors", async () => {
+test("customer-center dashboard polling runs only while the admin customer panel is visible", async () => {
   const source = await readFile(new URL("../customer-center.js", import.meta.url), "utf8");
-  assert.match(source, /function installPanel\(\)\s*\{\s*\/\/ Do not create an admin-only polling loop for signed-out visitors\.\s*if \(!currentAccessToken\) return;/);
-  assert.match(source, /async function syncSession\(\)[\s\S]*?if \(!token\) return;\s*installPanel\(\);/);
-  assert.match(source, /client\.auth\.onAuthStateChange\([\s\S]*?if \(currentAccessToken\) \{\s*installPanel\(\);/);
-  assert.match(source, /let customerCenterFrame = 0;[\s\S]*?if \(customerCenterFrame\) return;[\s\S]*?customerCenterFrame = requestAnimationFrame\(/);
-  assert.match(source, /customerCenterFrame = 0;[\s\S]*?applyCustomerPresenceDots\(\);/);
+  assert.match(source, /function isUsersPanelVisible\(\)/);
+  assert.match(source, /function startCustomerCenterPolling\(\)[\s\S]*?if \(!isUsersPanelVisible\(\) \|\| window\.baranCustomerCenterPoll\) return;/);
+  assert.match(source, /function syncCustomerCenterPanel\(\)[\s\S]*?if \(!isUsersPanelVisible\(\) \|\| !list \|\| !list\.children\.length\) \{\s*stopCustomerCenterPolling\(\);\s*return;/);
+  assert.match(source, /async function loadOnline\(\)\s*\{\s*if \(!isUsersPanelVisible\(\) \|\| customerCenterLoadBusy\) return;/);
+  assert.match(source, /panelObserver\.observe\(usersPanel, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/);
+  assert.match(source, /adminObserver\.observe\(adminRoot, \{ attributes: true, attributeFilter: \["class", "hidden"\] \}\)/);
+  assert.doesNotMatch(source, /observer\.observe\(document\.documentElement/);
+  assert.match(source, /customerListObserver\.observe\(customerList, \{ childList: true \}\)/);
+  assert.doesNotMatch(source, /customerListObserver\.observe\(customerList, \{ childList: true, subtree: true \}\)/);
 });
 
 test("HomsCard intelligence waits until its admin-only section is opened", async () => {
@@ -210,4 +214,13 @@ test("dynamically added admin workgroups continue numbering without duplicates",
   const storefront = await readFile(new URL("../baran-storefront-manager.js", import.meta.url), "utf8");
   assert.match(purchase, /node\("span","","07"\)/);
   assert.match(storefront, /node\("span","","08"\)/);
+});
+
+
+test("customer experience enhancement watches only new customer cards and batches work", async () => {
+  const source = await readFile(new URL("../customer-experience-suite.js", import.meta.url), "utf8");
+  assert.match(source, /let profileEnhancementFrame=0/);
+  assert.match(source, /profileEnhancementFrame=requestAnimationFrame/);
+  assert.match(source, /observer\.observe\(list,\{childList:true\}\)/);
+  assert.doesNotMatch(source, /observer\.observe\(list,\{childList:true,subtree:true\}\)/);
 });

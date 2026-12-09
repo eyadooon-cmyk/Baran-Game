@@ -521,9 +521,18 @@
   }
   window.openBaranCustomerProfile = openProfile;
   window.renderBaranCustomerExperience = render;
-  const observer = new MutationObserver(attachProfileButtons);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => {
-    const list=$("opsCustomers"); if(list)observer.observe(list,{childList:true,subtree:true});
+  let profileEnhancementFrame=0;
+  const observer = new MutationObserver(() => {
+    if(profileEnhancementFrame)return;
+    profileEnhancementFrame=requestAnimationFrame(()=>{
+      profileEnhancementFrame=0;
+      attachProfileButtons();
+    });
   });
-  else { const list=$("opsCustomers"); if(list)observer.observe(list,{childList:true,subtree:true}); }
+  function observeCustomerDirectory(){
+    const list=$("opsCustomers");
+    if(list)observer.observe(list,{childList:true});
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",observeCustomerDirectory,{once:true});
+  else observeCustomerDirectory();
 })();

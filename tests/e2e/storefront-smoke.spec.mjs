@@ -14,7 +14,7 @@ test("live storefront loads as an Arabic RTL mobile experience without runtime f
   const pageErrors = [];
   const failedLocalAssets = [];
 
-  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   page.on("response", response => {
     const url = new URL(response.url());
     const pageOrigin = new URL(baseURL).origin;

@@ -144,6 +144,10 @@ test("loyalty has an isolated read-only scope and refresh path", () => {
   const handler = admin.slice(start, end);
   assert.ok(handler.includes('from("customer_loyalty")'));
   assert.ok(handler.includes('from("profiles")'));
+  assert.doesNotMatch(handler, /for\s*\(let from = 0/);
+  assert.match(handler, /\.range\(0, 19\)/);
+  assert.match(handler, /admin_customer_loyalty_summary/);
+  assert.match(handler, /\.gt\("points_balance", 0\)/);
   assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
   assert.ok(index.includes('callAdminApi("GET",null,"loyalty")'));
   assert.ok(index.includes("renderOpsLoyalty("));
@@ -322,7 +326,7 @@ test("security audit passes its scoped query through the shared admin API client
   const end = index.indexOf("\n}\n", start + 1);
   assert.ok(start >= 0 && end > start);
   const client = index.slice(start, end);
-  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="'));
+  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit"||scope==="loyalty-customers")endpoint+="?scope="'));
   assert.match(client, /scope==="security-audit"/);
 });
 
@@ -334,4 +338,49 @@ test("scoped admin overview also loads its health monitor and updates drawer bad
   assert.match(overview, /updateAdminDrawerBadges\(stats\.stats\|\|\{\}\)/);
   assert.match(overview, /void loadOpsMonitor\(\)/);
   assert.match(operations, /async function loadOpsMonitor\(\)/);
+});
+
+
+test("loyalty customer search is paginated and only fetches matching profile rows", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "loyalty-customers"');
+  const end = admin.indexOf('searchParams.get("scope") === "loyalty"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /const pageSize = 20/);
+  assert.match(handler, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(handler, /query\.or\(/);
+  assert.ok(index.includes('scope==="loyalty-customers"'));
+  assert.ok(operations.includes('callAdminApi("GET",null,"loyalty-customers"'));
+  assert.ok(operations.includes("opsSearchLoyaltyCustomersDebounced"));
+  assert.ok(operations.includes("opsLoyaltyDefaultCustomers"));
+});
+
+test("support and deposit pages batch customer email lookup and receipt signing", () => {
+  const depositStart = admin.indexOf('searchParams.get("scope") === "deposits"');
+  const depositEnd = admin.indexOf('searchParams.get("scope") === "customers"', depositStart + 1);
+  assert.ok(depositStart >= 0 && depositEnd > depositStart);
+  const deposits = admin.slice(depositStart, depositEnd);
+  assert.match(deposits, /admin_customer_email_lookup/);
+  assert.doesNotMatch(deposits, /auth\.admin\.getUserById/);
+  assert.match(deposits, /createSignedUrls\(/);
+  assert.doesNotMatch(deposits, /createSignedUrl\(/);
+
+  const supportStart = admin.indexOf('searchParams.get("scope") === "support"');
+  const supportEnd = admin.indexOf('searchParams.get("scope") === "shamcash-control"', supportStart + 1);
+  assert.ok(supportStart >= 0 && supportEnd > supportStart);
+  const support = admin.slice(supportStart, supportEnd);
+  assert.match(support, /admin_customer_email_lookup/);
+  assert.doesNotMatch(support, /auth\.admin\.getUserById/);
+});
+
+
+test("orders page resolves customer emails in one batch instead of one Auth request per order", () => {
+  const start = admin.indexOf('searchParams.get("scope") === "orders"');
+  const end = admin.indexOf('searchParams.get("scope") === "recovery"', start + 1);
+  assert.ok(start >= 0 && end > start);
+  const handler = admin.slice(start, end);
+  assert.match(handler, /admin_customer_email_lookup/);
+  assert.doesNotMatch(handler, /auth\.admin\.getUserById/);
+  assert.match(handler, /profileByUser/);
+  assert.match(handler, /fulfillmentByOrder/);
 });

@@ -86,7 +86,7 @@
   }
 
   async function loadPreferences() {
-    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined" || prefsLoading) return;
+    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined" || !sb || prefsLoading) return;
     prefsLoading = true;
     try {
       const { data, error } = await sb.from("baran_notification_preferences")
@@ -113,7 +113,7 @@
   }
 
   async function savePreferences() {
-    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined") return;
+    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined" || !sb) return;
     const read = key => Boolean(document.querySelector('[data-pref="' + key + '"]')?.checked);
     const payload = {
       user_id: currentUser.id,
@@ -152,7 +152,7 @@
   }
 
   function startRealtime() {
-    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined") return;
+    if (typeof currentUser === "undefined" || !currentUser || typeof sb === "undefined" || !sb) return;
     if (realtimeChannel && currentRealtimeUser === currentUser.id) return;
     stopRealtime();
     currentRealtimeUser = currentUser.id;
@@ -295,7 +295,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") { startRealtime(); refreshInbox(); }
   });
-  if (typeof sb !== "undefined" && sb.auth?.onAuthStateChange) {
+  if (typeof sb !== "undefined" && sb && sb.auth?.onAuthStateChange) {
     sb.auth.onAuthStateChange((_event, session) => {
       if (session?.user?.id) { startRealtime(); loadPreferences(); }
       else stopRealtime();

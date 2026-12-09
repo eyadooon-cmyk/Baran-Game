@@ -159,37 +159,90 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "loyalty-customers") {
+      const params = new URL(req.url).searchParams;
+      const requestedPage = Number(params.get("page") || 1);
+      const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
+      const pageSize = 20;
+      const offset = (page - 1) * pageSize;
+      const search = (params.get("search") || "").replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+      const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
+      if (adminRowsError) {
+        console.error("baran-admin: loyalty customer search admin exclusion failed", adminRowsError.message);
+        return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
+      }
+      const adminUserIds = (adminRows ?? []).map((row) => row.user_id).filter(Boolean);
+      let query = admin.from("profiles")
+        .select("id,member_code,full_name,phone", { count: "exact" })
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (adminUserIds.length) query = query.not("id", "in", "(" + adminUserIds.join(",") + ")");
+      if (search) query = query.or("member_code.ilike.%" + search + "%,full_name.ilike.%" + search + "%,phone.ilike.%" + search + "%");
+      const { data: customers, count, error } = await query;
+      if (error) {
+        console.error("baran-admin: bounded loyalty customer search failed", error.message);
+        return respond({ error: "تعذر البحث عن الزبائن." }, 500);
+      }
+      return respond({
+        customers: customers ?? [],
+        pagination: { page, page_size: pageSize, total: Number(count ?? 0), has_previous: page > 1, has_next: offset + (customers?.length ?? 0) < Number(count ?? 0) },
+      });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "loyalty") {
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
       if (adminRowsError) {
         console.error("baran-admin: scoped loyalty admin exclusion failed", adminRowsError.message);
         return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
       }
-      const adminUserIds = new Set((adminRows ?? []).map((row) => row.user_id));
-      const customers: Array<{id:string;member_code:string|null;full_name:string|null}> = [];
-      const pageSize = 500;
-      for (let from = 0; ; from += pageSize) {
-        const { data: page, error } = await admin.from("profiles")
-          .select("id,member_code,full_name")
-          .order("created_at", { ascending: false }).order("id", { ascending: true })
-          .range(from, from + pageSize - 1);
-        if (error) {
-          console.error("baran-admin: scoped loyalty customers failed", error.message);
-          return respond({ error: "تعذر تحميل أعضاء برنامج الولاء." }, 500);
-        }
-        customers.push(...(page ?? []).filter((profile) => !adminUserIds.has(profile.id)));
-        if (!page || page.length < pageSize) break;
-      }
-      const { data: loyaltyRows, error: loyaltyError } = await admin.from("customer_loyalty")
+      const adminUserIds = (adminRows ?? []).map((row) => row.user_id).filter(Boolean);
+      let customerPageQuery = admin.from("profiles")
+        .select("id,member_code,full_name,phone", { count: "exact" })
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(0, 19);
+      let loyaltyQuery = admin.from("customer_loyalty")
         .select("user_id,points_balance,lifetime_earned,updated_at")
+        .gt("points_balance", 0)
         .order("updated_at", { ascending: false }).limit(100);
-      if (loyaltyError) {
-        console.error("baran-admin: scoped loyalty balances failed", loyaltyError.message);
-        return respond({ error: "تعذر تحميل أرصدة نقاط الولاء." }, 500);
+      if (adminUserIds.length) {
+        const excluded = "(" + adminUserIds.join(",") + ")";
+        customerPageQuery = customerPageQuery.not("id", "in", excluded);
+        loyaltyQuery = loyaltyQuery.not("user_id", "in", excluded);
       }
+      const [customerPageResult, loyaltyResult, summaryResult] = await Promise.all([
+        customerPageQuery,
+        loyaltyQuery,
+        admin.rpc("admin_customer_loyalty_summary", { p_admin_id: user.id }),
+      ]);
+      if (customerPageResult.error || loyaltyResult.error || summaryResult.error) {
+        console.error("baran-admin: bounded loyalty workspace failed",
+          customerPageResult.error?.message || loyaltyResult.error?.message || summaryResult.error?.message);
+        return respond({ error: "تعذر تحميل بيانات برنامج الولاء." }, 500);
+      }
+      const loyaltyRows = loyaltyResult.data ?? [];
+      const loyaltyUserIds = [...new Set(loyaltyRows.map((row) => row.user_id).filter(Boolean))];
+      let loyaltyProfiles: any[] = [];
+      if (loyaltyUserIds.length) {
+        const { data, error } = await admin.from("profiles")
+          .select("id,member_code,full_name").in("id", loyaltyUserIds);
+        if (error) {
+          console.error("baran-admin: loyalty member labels failed", error.message);
+          return respond({ error: "تعذر تحميل أسماء أعضاء برنامج الولاء." }, 500);
+        }
+        loyaltyProfiles = data ?? [];
+      }
+      const loyaltyProfilesById = new Map(loyaltyProfiles.map((profile) => [profile.id, profile] as const));
+      const loyaltyCustomers = loyaltyRows.map((row) => ({
+        ...row,
+        id: row.user_id,
+        member_code: loyaltyProfilesById.get(row.user_id)?.member_code ?? null,
+        full_name: loyaltyProfilesById.get(row.user_id)?.full_name ?? null,
+      }));
       return respond({
-        customers,
-        loyalty_customers: (loyaltyRows ?? []).filter((row) => !adminUserIds.has(row.user_id)),
+        customers: customerPageResult.data ?? [],
+        customer_count: Number(customerPageResult.count ?? 0),
+        loyalty_customers: loyaltyCustomers,
+        loyalty_stats: summaryResult.data ?? {},
       });
     }
 
@@ -233,10 +286,12 @@ Deno.serve(async (req: Request) => {
       if (rows.length === 0) return respond({ orders: [] });
 
       const orderIds = rows.map((item) => item.id);
-      const userIds = [...new Set(rows.map((item) => item.user_id).filter(Boolean))];
+      const userIds = [...new Set(rows.map((item) => item.user_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0))];
       const [
         { data: fulfillmentRows, error: fulfillmentError },
         { data: profiles, error: profilesError },
+        emailLookup,
       ] = await Promise.all([
         admin.from("order_fulfillment")
           .select("order_id,supplier_reference,supplier_status")
@@ -244,6 +299,7 @@ Deno.serve(async (req: Request) => {
         admin.from("profiles")
           .select("id,full_name,phone")
           .in("id", userIds),
+        admin.rpc("admin_customer_email_lookup", { p_admin_id: user.id, p_customer_ids: userIds }),
       ]);
 
       if (fulfillmentError || profilesError) {
@@ -251,17 +307,13 @@ Deno.serve(async (req: Request) => {
           fulfillmentError?.message || profilesError?.message);
         return respond({ error: "تعذر تحميل تفاصيل الطلبات." }, 500);
       }
+      if (emailLookup.error) console.error("baran-admin: batched order customer email lookup failed", emailLookup.error.message);
 
-      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
-      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item]));
-      const emailByUser = new Map<string, string | null>();
-      await Promise.all(userIds.map(async (userId) => {
-        const { data, error: userLookupError } = await admin.auth.admin.getUserById(userId);
-        if (userLookupError) {
-          console.error("baran-admin: scoped order customer lookup failed", userLookupError.message);
-        }
-        emailByUser.set(userId, data?.user?.email ?? null);
-      }));
+      const profileByUser = new Map((profiles ?? []).map((profile) => [profile.id, profile] as const));
+      const fulfillmentByOrder = new Map((fulfillmentRows ?? []).map((item) => [item.order_id, item] as const));
+      const emailByUser = new Map<string, string | null>(
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
+      );
 
       const enriched = rows.map((item) => {
         const profile = profileByUser.get(item.user_id);
@@ -301,19 +353,20 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "تعذر تحميل صندوق رسائل الدعم." }, 500);
       }
       const feedbackRows = feedbackResult.data ?? [];
-      const userIds = [...new Set(feedbackRows.map((item) => item.user_id).filter(Boolean))];
-      const emailByUser = new Map<string, string | null>();
-      for (let offset = 0; offset < userIds.length; offset += 10) {
-        const batch = userIds.slice(offset, offset + 10);
-        await Promise.all(batch.map(async (userId) => {
-          const { data, error: lookupError } = await admin.auth.admin.getUserById(userId);
-          if (lookupError) console.error("baran-admin: scoped support email lookup failed", lookupError.message);
-          emailByUser.set(userId, data?.user?.email ?? null);
-        }));
-      }
+      const userIds = [...new Set(feedbackRows.map((item) => item.user_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0))];
+      const emailLookup = await admin.rpc("admin_customer_email_lookup", {
+        p_admin_id: user.id,
+        p_customer_ids: userIds,
+      });
+      if (emailLookup.error) console.error("baran-admin: batched support email lookup failed", emailLookup.error.message);
+      const emailByUser = new Map<string, string | null>(
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
+      );
       const feedback = feedbackRows.map((item) => ({ ...item, customer_email: emailByUser.get(item.user_id) ?? null }));
       return respond({ feedback, auto_support_queue: queueResult.data ?? [] });
     }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "shamcash-control") {
       const { data: controlRows, error: controlError } = await admin.rpc("baran_get_shamcash_control");
       const control = Array.isArray(controlRows) ? controlRows[0] : controlRows;
@@ -405,18 +458,31 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "Could not load deposit requests" }, 500);
       }
 
-      const enriched = await Promise.all((requests ?? []).map(async (item) => {
-        const { data, error: userLookupError } = await admin.auth.admin.getUserById(item.user_id);
-        if (userLookupError) console.error("baran-admin: customer lookup failed", userLookupError.message);
-        let receipt_url: string | null = null;
-        if (item.receipt_path) {
-          const { data: signedReceipt, error: receiptError } = await admin.storage
-            .from("shamcash-receipts")
-            .createSignedUrl(item.receipt_path, 600);
-          if (receiptError) console.error("baran-admin: receipt signing failed", receiptError.message);
-          receipt_url = signedReceipt?.signedUrl ?? null;
-        }
-        return { ...item, customer_email: data?.user?.email ?? null, receipt_url };
+      const customerIds = [...new Set((requests ?? []).map((item) => item.user_id)
+        .filter((id): id is string => typeof id === "string" && id.length > 0))];
+      const receiptPaths = [...new Set((requests ?? []).map((item) => item.receipt_path)
+        .filter((path): path is string => typeof path === "string" && path.length > 0))];
+      const receiptLookupPromise = receiptPaths.length
+        ? admin.storage.from("shamcash-receipts").createSignedUrls(receiptPaths, 600)
+        : Promise.resolve({ data: [], error: null });
+      const [emailLookup, receiptLookup] = await Promise.all([
+        admin.rpc("admin_customer_email_lookup", { p_admin_id: user.id, p_customer_ids: customerIds }),
+        receiptLookupPromise,
+      ]);
+      if (emailLookup.error) console.error("baran-admin: batched deposit email lookup failed", emailLookup.error.message);
+      if (receiptLookup.error) console.error("baran-admin: batched deposit receipt signing failed", receiptLookup.error.message);
+      const emailByUser = new Map<string, string | null>(
+        (emailLookup.data ?? []).map((row: { user_id: string; email: string | null }) => [row.user_id, row.email] as const),
+      );
+      const receiptUrlByPath = new Map<string, string>();
+      for (const receipt of receiptLookup.data ?? []) {
+        if (receipt.error) console.error("baran-admin: individual receipt signing failed", receipt.error);
+        else if (receipt.path && receipt.signedUrl) receiptUrlByPath.set(receipt.path, receipt.signedUrl);
+      }
+      const enriched = (requests ?? []).map((item) => ({
+        ...item,
+        customer_email: emailByUser.get(item.user_id) ?? null,
+        receipt_url: item.receipt_path ? receiptUrlByPath.get(item.receipt_path) ?? null : null,
       }));
 
       return respond({ requests: enriched });
@@ -426,9 +492,9 @@ Deno.serve(async (req: Request) => {
       const params = new URL(req.url).searchParams;
       const requestedPage = Number(params.get("page") || 1);
       const page = Number.isSafeInteger(requestedPage) ? Math.max(1, Math.min(requestedPage, 100000)) : 1;
-      const pageSize = 40;
+      const pageSize = 20;
       const offset = (page - 1) * pageSize;
-      const search = (params.get("search") || "").replace(/[^\\p{L}\\p{N}\\s-]/gu, " ").replace(/\\s+/g, " ").trim().slice(0, 120);
+      const search = (params.get("search") || "").replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
       const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
       if (adminRowsError) {
         console.error("baran-admin: scoped customer admin exclusion failed", adminRowsError.message);
@@ -456,27 +522,35 @@ Deno.serve(async (req: Request) => {
       const profiles = customerProfiles ?? [];
       const customerIds = profiles.map((profile) => profile.id);
       const customerWalletByUser = new Map<string, {balance_usd:number|string|null;balance_syp:number|string|null}>();
-      const pushSubscriptionCounts = new Map<string, number>();
-      const customerOrderStats = new Map<string, {count:number;spendUsd:number;spendSyp:number;lastOrderAt:string|null}>();
-      const customerLastSeenByUser = new Map<string, string>();
+      const customerEnrichmentByUser = new Map<string, {
+        email:string|null;display_name:string|null;avatar_url:string|null;last_sign_in_at:string|null;
+        last_seen_at:string|null;push_subscription_count:number|string;
+        order_count:number|string;lifetime_spend_usd:number|string;lifetime_spend_syp:number|string;last_order_at:string|null;
+      }>();
       const accountControlsByUser = new Map<string, {status:string;reason:string|null;banned_until:string|null;updated_at?:string}>();
       const customerNotesByUser = new Map<string, {note:string;updated_at:string|null;updated_by:string|null}>();
       const customerVipByUser = new Map<string, {is_vip:boolean;updated_at:string|null}>();
       const loyaltyByUser = new Map<string, number>();
 
       if (customerIds.length) {
-        const [wallets, controls, notes, vipTags, loyalty] = await Promise.all([
+        const [wallets, controls, notes, vipTags, loyalty, customerEnrichment] = await Promise.all([
           admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", customerIds),
           admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", customerIds),
           admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", customerIds),
+          admin.rpc("admin_customer_directory_page_enrichment", { p_admin_id: user.id, p_customer_ids: customerIds }),
         ]);
         const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
         if (queryError) {
           console.error("baran-admin: scoped customer page enrichment failed", queryError.message);
           return respond({ error: "تعذر تحميل تفاصيل صفحة العملاء." }, 500);
         }
+        if (customerEnrichment.error) {
+          console.error("baran-admin: customer page aggregate enrichment failed", customerEnrichment.error.message);
+          return respond({ error: "تعذر تحميل إحصائيات العملاء." }, 500);
+        }
+        for (const row of customerEnrichment.data ?? []) customerEnrichmentByUser.set(row.user_id, row);
         for (const row of wallets.data ?? []) customerWalletByUser.set(row.user_id, row);
         for (const row of controls.data ?? []) {
           const activeBan = row.status === "banned" && (!row.banned_until || new Date(row.banned_until).getTime() > Date.now());
@@ -486,83 +560,30 @@ Deno.serve(async (req: Request) => {
         for (const row of vipTags.data ?? []) customerVipByUser.set(row.user_id, row);
         for (const row of loyalty.data ?? []) loyaltyByUser.set(row.user_id, Number(row.points_balance ?? 0));
 
-        for (let from = 0; ; from += 500) {
-          const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
-            .select("user_id").in("user_id", customerIds).range(from, from + 499);
-          if (subscriptionError) {
-            console.error("baran-admin: customer subscription page failed", subscriptionError.message);
-            return respond({ error: "تعذر تحميل حالات اشتراكات الإشعارات." }, 500);
-          }
-          for (const row of subscriptionPage ?? []) pushSubscriptionCounts.set(row.user_id, (pushSubscriptionCounts.get(row.user_id) ?? 0) + 1);
-          if (!subscriptionPage || subscriptionPage.length < 500) break;
-        }
-        const { data: presenceRows, error: presenceError } = await admin.from("customer_presence")
-          .select("user_id,last_seen_at").in("user_id", customerIds);
-        if (presenceError) {
-          console.error("baran-admin: customer presence page failed", presenceError.message);
-          return respond({ error: "تعذر تحميل آخر نشاط للعملاء." }, 500);
-        }
-        for (const row of presenceRows ?? []) if (row.last_seen_at) customerLastSeenByUser.set(row.user_id, row.last_seen_at);
-
-        for (let from = 0; ; from += 500) {
-          const { data: orderPage, error: orderError } = await admin.from("orders")
-            .select("user_id,total_price_usd,total_price_syp,created_at")
-            .in("user_id", customerIds).order("created_at", { ascending: false })
-            .range(from, from + 499);
-          if (orderError) {
-            console.error("baran-admin: scoped customer order stats failed", orderError.message);
-            return respond({ error: "تعذر تحميل إحصائيات نشاط العملاء." }, 500);
-          }
-          for (const order of orderPage ?? []) {
-            const current = customerOrderStats.get(order.user_id) ?? { count: 0, spendUsd: 0, spendSyp: 0, lastOrderAt: null };
-            current.count += 1;
-            current.spendUsd += Number(order.total_price_usd ?? 0);
-            current.spendSyp += Number(order.total_price_syp ?? 0);
-            if (!current.lastOrderAt && order.created_at) current.lastOrderAt = order.created_at;
-            customerOrderStats.set(order.user_id, current);
-          }
-          if (!orderPage || orderPage.length < 500) break;
-        }
-      }
-
-      // Auth enrichment is limited to the visible page; no full Auth directory scan.
-      const authUsersById = new Map<string, any>();
-      for (let offset = 0; offset < customerIds.length; offset += 10) {
-        const batch = await Promise.all(customerIds.slice(offset, offset + 10).map(async (customerId) => {
-          const { data, error } = await admin.auth.admin.getUserById(customerId);
-          if (error) console.error("baran-admin: customer auth page lookup failed", error.message);
-          return [customerId, data?.user ?? null] as const;
-        }));
-        for (const [customerId, authUser] of batch) if (authUser) authUsersById.set(customerId, authUser);
       }
 
       const customers = profiles.map((profile) => {
-        const authUser = authUsersById.get(profile.id);
+        const enrichment = customerEnrichmentByUser.get(profile.id);
         const wallet = customerWalletByUser.get(profile.id);
-        const activity = customerOrderStats.get(profile.id);
-        const metadata = authUser?.user_metadata ?? {};
-        const identityData = authUser?.identities?.find((identity: any) => identity.provider === "google")?.identity_data ?? {};
-        const displayName = profile.full_name || metadata.full_name || metadata.name || identityData.full_name || identityData.name || identityData.given_name || null;
-        const avatarUrl = metadata.avatar_url || metadata.picture || metadata.avatar || identityData.avatar_url || identityData.picture || null;
         return {
           ...profile,
-          email: authUser?.email ?? null,
-          display_name: displayName,
-          avatar_url: avatarUrl,
-          last_sign_in_at: authUser?.last_sign_in_at ?? null,
-          last_activity_at: customerLastSeenByUser.get(profile.id) ?? authUser?.last_sign_in_at ?? activity?.lastOrderAt ?? null,
+          email: enrichment?.email ?? null,
+          display_name: profile.full_name || enrichment?.display_name || null,
+          avatar_url: enrichment?.avatar_url ?? null,
+          last_sign_in_at: enrichment?.last_sign_in_at ?? null,
+          last_activity_at: enrichment?.last_seen_at ?? enrichment?.last_sign_in_at ?? enrichment?.last_order_at ?? null,
           balance_usd: Number(wallet?.balance_usd ?? 0),
           balance_syp: Number(wallet?.balance_syp ?? 0),
           has_balance: Number(wallet?.balance_usd ?? 0) > 0 || Number(wallet?.balance_syp ?? 0) > 0,
-          order_count: activity?.count ?? 0,
-          lifetime_spend_usd: activity?.spendUsd ?? 0,
-          lifetime_spend_syp: activity?.spendSyp ?? 0,
-          last_order_at: activity?.lastOrderAt ?? null,
+          order_count: Number(enrichment?.order_count ?? 0),
+          lifetime_spend_usd: Number(enrichment?.lifetime_spend_usd ?? 0),
+          lifetime_spend_syp: Number(enrichment?.lifetime_spend_syp ?? 0),
+          last_order_at: enrichment?.last_order_at ?? null,
           loyalty_points: loyaltyByUser.get(profile.id) ?? 0,
           admin_note: customerNotesByUser.get(profile.id)?.note ?? "",
           admin_note_updated_at: customerNotesByUser.get(profile.id)?.updated_at ?? null,
           is_vip: customerVipByUser.get(profile.id)?.is_vip === true,
-          push_subscription_count: pushSubscriptionCounts.get(profile.id) ?? 0,
+          push_subscription_count: Number(enrichment?.push_subscription_count ?? 0),
           vip_updated_at: customerVipByUser.get(profile.id)?.updated_at ?? null,
           account_control: accountControlsByUser.get(profile.id) ?? { status: "active", reason: null, banned_until: null },
         };
