@@ -86,11 +86,11 @@ jobs:
           CONFIGURED_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
         run: |
           set -euo pipefail
-          if [[ -n "${CONFIGURED_URL:-}" ]]; then
-            target="$CONFIGURED_URL"
-          elif [[ "$EVENT_NAME" == "pull_request" ]]; then
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
             branch_slug="${HEAD_REF//\//-}"
             target="https://${branch_slug}.baran-game.pages.dev/"
+          elif [[ -n "${CONFIGURED_URL:-}" ]]; then
+            target="$CONFIGURED_URL"
           else
             target="https://baran-game.pages.dev/"
           fi
