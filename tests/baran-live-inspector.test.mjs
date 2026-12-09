@@ -73,3 +73,16 @@ test("inspector offers in-app live admin verification using the current authenti
   assert.match(inspector, /قراءة سجل الحساب الحالي فقط من admin_users/);
   assert.doesNotMatch(inspector, /signInWithPassword|password\s*:/);
 });
+
+
+test("admin button audit is read-only and reports wiring evidence without triggering real actions", () => {
+  assert.match(inspector, /function auditAdminButtons\(\)/);
+  assert.match(inspector, /data-baran-inspector-safe-click/);
+  assert.match(inspector, /sensitiveSkipped/);
+  assert.match(inspector, /noWiringEvidence/);
+  assert.match(inspector, /buttonAudit: auditAdminButtons\(\)/);
+  assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
+  assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
+  assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
+  assert.doesNotMatch(inspector, /\.value\b/);
+});
