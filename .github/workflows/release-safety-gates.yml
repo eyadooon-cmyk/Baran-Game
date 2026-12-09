@@ -201,33 +201,6 @@ jobs:
           }
           console.log("Verified authenticated live admin inspection: 24/24 panels.");
           NODE
-        shell: bash
-        run: |
-          set -euo pipefail
-          report="$(find test-results -type f -name admin-readonly-report.json -print -quit 2>/dev/null || true)"
-          if [[ -z "$report" ]]; then
-            echo "::error::Admin inspection produced no coverage report."
-            exit 1
-          fi
-          node --input-type=module - "$report" <<'NODE'
-          import { readFileSync } from "node:fs";
-          const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
-          const expected = [
-            "overview", "finance", "users", "payment-gateway", "shamcash-control",
-            "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
-            "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
-            "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
-            "recovery", "staff-management", "guest-support", "support"
-          ];
-          const actual = report.checkedSections || [];
-          const unique = [...new Set(actual)];
-          const missing = expected.filter(id => !unique.includes(id));
-          if (actual.length !== 24 || unique.length !== 24 || missing.length) {
-            console.error(JSON.stringify({ expected: 24, actual: actual.length, unique: unique.length, missing }));
-            process.exit(1);
-          }
-          console.log("Verified protected mobile inspection: 24/24 admin panels.");
-          NODE
       - name: Publish explicit browser coverage report
         if: always()
         shell: bash
