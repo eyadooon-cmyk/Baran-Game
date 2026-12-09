@@ -90,8 +90,9 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     sectionMetrics.push({ id, ...metrics });
   }
 
-  await mkdir(testInfo.outputDir, { recursive: true });
-  await writeFile(testInfo.outputPath("admin-structure-report.json"), JSON.stringify({
+  const reportDir = resolve(process.cwd(), "test-results");
+  await mkdir(reportDir, { recursive: true });
+  await writeFile(resolve(reportDir, "admin-structure-report.json"), JSON.stringify({
     checkedAt: new Date().toISOString(),
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
