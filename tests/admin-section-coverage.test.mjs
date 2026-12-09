@@ -36,9 +36,9 @@ test("admin module loading remains behind the server-confirmed authorization gat
   assert.match(loader, /if\(window\.baranAdminModuleAuthorization!==true\)return false/);
   assert.match(loader, /window\.addEventListener\("baran-admin-authorized",loadBaranAdminModules\)/);
   assert.ok(index.indexOf('await callAdminApi("POST",{action:"admin_check"})') < index.indexOf("window.baranAdminModuleAuthorization=true"));
-  assert.match(lazy, /id==="wallet-finance"\|\|id==="staff-management"\|\|id==="shamcash-control"\)&&currentUser\.id!==/);
+  assert.match(lazy, /if\(!admin\|\|!currentUser\)return Promise\.resolve\(\)/);
 });
 
 test("owner-only admin panels retain their explicit owner check", () => {
-  assert.match(lazy, /\(id==="wallet-finance"\|\|id==="staff-management"\|\|id==="shamcash-control"\)&&currentUser\.id!==/);
+  assert.ok(lazy.includes('if((id==="wallet-finance"||id==="staff-management"||id==="shamcash-control")&&currentUser.id!=='));
 });
