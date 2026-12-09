@@ -93,10 +93,13 @@
     const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     const scope = activePanel || document.querySelector("#admin");
     if (!scope) return { horizontalOverflow: false, overflowContainers: 0, clippedElements: 0, zeroSizeInteractive: 0, smallTapTargets: 0, brokenImages: 0, records: [] };
+    const rendered = node => {
+      const style = getComputedStyle(node);
+      return style.display !== "none" && style.visibility !== "hidden" && !node.hidden;
+    };
     const visible = node => {
       const rect = node.getBoundingClientRect();
-      const style = getComputedStyle(node);
-      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+      return rendered(node) && rect.width > 0 && rect.height > 0;
     };
     const records = [];
     const candidates = [scope, ...scope.querySelectorAll("*")].filter(visible);
@@ -125,7 +128,7 @@
         }
       }
     }
-    const interactive = [...scope.querySelectorAll("button,[role=button],a[href],input,select,textarea")].filter(visible);
+    const interactive = [...scope.querySelectorAll("button,[role=button],a[href],input,select,textarea")].filter(rendered);
     const zeroSizeInteractive = interactive.filter(node => {
       const rect = node.getBoundingClientRect();
       return rect.width < 1 || rect.height < 1;
