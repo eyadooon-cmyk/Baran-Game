@@ -2,8 +2,7 @@ import { test, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 
 const baseURL = process.env.BARAN_SMOKE_URL || "https://baran-game.pages.dev/";
-const email = process.env.BARAN_ADMIN_SMOKE_EMAIL || "";
-const password = process.env.BARAN_ADMIN_SMOKE_PASSWORD || "";
+const adminStorageStateB64 = process.env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 || "";
 
 test.use({
   browserName: "chromium",
@@ -16,7 +15,10 @@ test.use({
 test("public storefront mobile read-only smoke and visual capture", async ({ page }, testInfo) => {
   const pageErrors = [];
   const failedSameOriginResources = [];
-  page.on("pageerror", error => pageErrors.push(String(error.message || "page error").slice(0, 160)));
+  page.on("pageerror", error => pageErrors.push({
+    message: String(error.message || "page error").slice(0, 200),
+    stack: String(error.stack || "").split("\n").slice(0, 5).join("\n").slice(0, 700)
+  }));
   page.on("response", response => {
     try {
       if (new URL(response.url()).origin === new URL(baseURL).origin && response.status() >= 400) {
@@ -72,8 +74,23 @@ test("public storefront mobile read-only smoke and visual capture", async ({ pag
   expect(failedSameOriginResources, "Same-origin resources should load successfully").toEqual([]);
 });
 
-test("admin mobile read-only smoke (runs only when protected Actions secrets exist)", async ({ page }, testInfo) => {
-  test.skip(!email || !password, "Admin scan skipped: configure BARAN_ADMIN_SMOKE_EMAIL and BARAN_ADMIN_SMOKE_PASSWORD in GitHub Actions Secrets.");
+test("admin mobile read-only smoke (requires a protected, pre-authenticated browser state)", async ({ browser }, testInfo) => {
+  test.skip(!adminStorageStateB64, "Admin scan skipped: no protected BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 secret. Password login is not automated because BARAN requires an interactive Cloudflare Turnstile challenge; the test does not bypass it.");
+  let storageState;
+  try {
+    storageState = JSON.parse(Buffer.from(adminStorageStateB64, "base64").toString("utf8"));
+  } catch {
+    throw new Error("BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 is not valid base64-encoded Playwright storage state JSON.");
+  }
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+    storageState
+  });
+  const page = await context.newPage();
   const pageErrors = [];
   const failedAdminRequests = [];
   page.on("pageerror", error => pageErrors.push(String(error.message || "page error").slice(0, 160)));
@@ -83,42 +100,38 @@ test("admin mobile read-only smoke (runs only when protected Actions secrets exi
     }
   });
 
-  const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
-  expect(response?.status()).toBeLessThan(400);
-  await page.evaluate(() => {
-    if (typeof window.showLogin !== "function") throw new Error("Sign-in entry point unavailable");
-    window.showLogin("فحص آلي آمن");
-  });
-  await page.locator("#email").fill(email);
-  await page.locator("#password").fill(password);
-  await page.locator("#loginButton").click();
-  await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 90000 });
-  await expect(page.locator("#menuToggle")).toBeVisible();
-  await page.locator("#menuToggle").click();
-  await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 15000 });
-  await page.locator("#adminDrawerButton").click();
-  await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
+  try {
+    const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
+    expect(response?.status()).toBeLessThan(400);
+    await expect(page.locator("#adminNavButton")).toBeVisible({ timeout: 30000 });
+    await page.locator("#menuToggle").click();
+    await expect(page.locator("#adminDrawerButton")).toBeVisible({ timeout: 15000 });
+    await page.locator("#adminDrawerButton").click();
+    await expect(page.locator("#admin")).toBeVisible({ timeout: 30000 });
 
-  const checkedSections = [];
-  for (const id of ["users", "homscard"]) {
-    await page.evaluate(async panelId => {
-      if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation unavailable");
-      await window.showAdminPanel(panelId);
-    }, id);
-    await expect(page.locator(`.admin-subpanel[data-admin-panel="${id}"]`)).toBeVisible({ timeout: 30000 });
-    checkedSections.push(id);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 4),
-      `Admin section ${id} should fit the mobile viewport`).toBe(true);
+    const checkedSections = [];
+    for (const id of ["users", "homscard"]) {
+      await page.evaluate(async panelId => {
+        if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation unavailable");
+        await window.showAdminPanel(panelId);
+      }, id);
+      await expect(page.locator(`.admin-subpanel[data-admin-panel="${id}"]`)).toBeVisible({ timeout: 30000 });
+      checkedSections.push(id);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 4),
+        `Admin section ${id} should fit the mobile viewport`).toBe(true);
+    }
+
+    await mkdir(testInfo.outputDir, { recursive: true });
+    await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify({
+      checkedAt: new Date().toISOString(),
+      checkedSections,
+      pageErrors,
+      failedAdminRequests,
+      privacy: "No screenshots or page text captured for authenticated admin. No form values, customer records, balances, orders, supplier details, or financial values were read. No action, purchase, approval, or mutation button was clicked."
+    }, null, 2));
+    expect(failedAdminRequests, "Admin read-only API requests should not fail").toEqual([]);
+    expect(pageErrors, "Admin pages should not throw uncaught JavaScript errors").toEqual([]);
+  } finally {
+    await context.close();
   }
-
-  await mkdir(testInfo.outputDir, { recursive: true });
-  await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify({
-    checkedAt: new Date().toISOString(),
-    checkedSections,
-    pageErrors,
-    failedAdminRequests,
-    privacy: "No screenshots or page text captured for authenticated admin. No form values, customer data, balances, orders, supplier details, or financial values were read. No action, purchase, approval, or mutation button was clicked."
-  }, null, 2));
-  expect(failedAdminRequests, "Admin read-only API requests should not fail").toEqual([]);
-  expect(pageErrors, "Admin pages should not throw uncaught JavaScript errors").toEqual([]);
 });
