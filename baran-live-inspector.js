@@ -340,6 +340,9 @@
         }
         if (!adminRow?.user_id) throw new Error("الجلسة فعالة، لكن الحساب الحالي غير موجود في جدول admin_users. لم يبدأ فحص اللوحات.");
         const panels = [...document.querySelectorAll("#admin .admin-subpanel[data-admin-panel]")];
+        const ownerOnlyPanelIds = new Set(["shamcash-control", "wallet-finance", "staff-management"]);
+        const isOwner = typeof window.baranIsOwnerSession === "function" && window.baranIsOwnerSession();
+        const skipped = [];
         const panelIds = panels.map(panel => String(panel.dataset.adminPanel || "").trim());
         const invalidPanels = panelIds.filter(id => !id);
         const duplicatePanelIds = panelIds.filter((id, index) => panelIds.indexOf(id) !== index);
@@ -351,6 +354,10 @@
         }
         for (const original of panels) {
           const id = original.dataset.adminPanel;
+          if (ownerOnlyPanelIds.has(id) && !isOwner) {
+            skipped.push({ id, reason: "هذا القسم مخصص لحساب المالك فقط؛ لم تُجرّب محاولة فتحه." });
+            continue;
+          }
           try {
             if (typeof window.showAdminPanel !== "function") throw new Error("نظام تنقل الإدارة غير متاح.");
             await window.showAdminPanel(id);
@@ -375,6 +382,7 @@
           discoveredPanels: panels.length,
           checkedPanels: checked.length,
           passedPanels: passed,
+          skippedPanels: skipped,
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
           privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
@@ -384,7 +392,8 @@
          render(inspect());
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي بحساب المدير الحالي: " + passed + "/" + panels.length + " لوحة ناجحة، " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة متاحة ناجحة، " + skipped.length + " أقسام محمية تم تجاوزها، " + failures.length + " إخفاق.";
+        if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
         status.textContent = "تعذر تشغيل الاختبار الحي: " + String(error?.message || error);
