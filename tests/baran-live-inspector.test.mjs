@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-copy-first-chunk-v2"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-copy-parts-visible-v3"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -114,8 +114,12 @@ test("live inspector splits long reports into individually copyable mobile-sized
   assert.match(inspector, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(inspector, /report\.value = value;[\s\S]{0,100}report\.select\(\)/);
   assert.match(inspector, /setReport\(JSON\.stringify\(result, null, 2\)\)/);
-  assert.match(inspector, /انسخها بالترتيب وأرسلها واحدة تلو الأخرى/);
+  assert.match(inspector, /انسخ كل مقطع بزر مستقل وأرسله/);
   assert.match(inspector, /نسخ الجزء الأول/);
   assert.match(inspector, /copyTextPart\(reportChunks\[0\], 1, reportChunks\.length, copyButton\)/);
+  assert.match(inspector, /intro\.append\(actions, copyPartsHint, copyParts, status\)/);
+  assert.match(inspector, /chunks\.slice\(1\)\.forEach/);
+  assert.match(inspector, /بقية الأجزاء ظاهرة هنا مباشرة بعده/);
+  assert.match(inspector, /addEventListener العادية من خارج العنصر/);
   assert.doesNotMatch(inspector, /navigator\.clipboard\.writeText\(report\.value\)/);
 });

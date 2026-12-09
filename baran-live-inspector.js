@@ -252,7 +252,7 @@
       "الأزرار الظاهرة: " + result.buttonAudit.visible,
       "الأزرار المعطلة: " + result.buttonAudit.disabled,
       "أزرار بلا اسم واضح: " + result.buttonAudit.unnamed,
-      "أزرار بلا دليل ربط ظاهر: " + result.buttonAudit.noWiringEvidence,
+      "أزرار لا يمكن رصد ربطها من سمات HTML وحدها: " + result.buttonAudit.noWiringEvidence,
       "أزرار حساسة لم يتم الضغط عليها: " + result.buttonAudit.sensitiveSkipped,
       "أزرار موسومة صراحة للاختبار الآمن: " + result.buttonAudit.safeOptIn,
       "نقرات منفذة: " + result.buttonAudit.exercised,
@@ -281,10 +281,10 @@
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
       "",
       "تفاصيل الأزرار (رقم الزر والقسم والحالة فقط؛ دون حفظ نص الزر أو بياناته):",
-      ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لم يظهر دليل ربط" : "")),
+      ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لا يمكن رصد ربطه من سمات HTML وحدها" : "")),
       "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
-      "حدود الفحص: تدقيق الأزرار يفحص الاسم والظهور والتعطيل ودلائل الربط فقط. لا يعتبر وجود دليل الربط إثباتاً لنجاح الوظيفة، ولا ينفذ أي نقرة على زر حقيقي في هذه المرحلة."
+      "حدود الفحص: تدقيق الأزرار يفحص الاسم والظهور والتعطيل وسمات HTML ومستمعات onclick المباشرة فقط. لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر؛ لذلك عدم ظهور دليل HTML لا يعني أن الزر غير مربوط. لا يعتبر وجود أي دليل إثباتاً لنجاح الوظيفة، ولا ينفذ أي نقرة على زر حقيقي في هذه المرحلة."
     ];
     return lines.join("\n");
   }
@@ -322,7 +322,7 @@
     copyButton.type = "button";
     copyButton.disabled = true;
     actions.append(liveAdminButton, scanButton, captureButton, copyButton);
-    intro.append(actions, status);
+    intro.append(actions, copyPartsHint, copyParts, status);
     const findingsCard = element("div", "baran-inspector-card");
     findingsCard.append(element("h3", "", "نتائج الفحص"));
     findingsCard.append(stats, findings);
@@ -358,7 +358,7 @@
     const reportCard = element("div", "baran-inspector-card");
     reportCard.append(element("h3", "", "تقرير قابل للمشاركة"));
     reportCard.append(element("p", "baran-inspector-muted", "التقط صورة للشاشة الحالية إن كان المتصفح يدعم مشاركة الشاشة، أو استخدم لقطة شاشة الهاتف. الصورة لا تُرسل تلقائياً؛ ارفعها بنفسك في محادثتنا حتى أراجع التصميم بصرياً."));
-    reportCard.append(report, copyPartsHint, copyParts);
+    reportCard.append(report);
     root.append(intro, findingsCard, navigationCard, reportCard);
     target.replaceChildren(root);
 
@@ -400,13 +400,16 @@
       reportChunks = chunks;
       copyButton.textContent = chunks.length ? "نسخ الجزء الأول" : "لا يوجد تقرير";
       copyButton.disabled = !chunks.length;
-      chunks.forEach((chunk, index) => {
+      chunks.slice(1).forEach((chunk, offset) => {
+        const index = offset + 1;
         const button = element("button", "secondary", "نسخ الجزء " + (index + 1) + " من " + chunks.length);
         button.type = "button";
         button.addEventListener("click", () => copyTextPart(chunk, index + 1, chunks.length, button));
         copyParts.appendChild(button);
       });
-      copyPartsHint.textContent = "التقرير مقسّم إلى " + chunks.length + " أجزاء قصيرة (حتى نحو " + maxChars + " حرفاً لكل جزء). انسخها بالترتيب وأرسلها واحدة تلو الأخرى.";
+      copyPartsHint.textContent = chunks.length > 1
+        ? "الجزء الأول زره بالأعلى. بقية الأجزاء ظاهرة هنا مباشرة بعده؛ انسخها بالترتيب."
+        : "التقرير ضمن مقطع واحد؛ استخدم زر نسخ الجزء الأول بالأعلى.";
     }
 
     function render(result) {
@@ -458,7 +461,7 @@
       if (result.visualAudit.brokenImages) issues.push(["warning", "يوجد " + result.visualAudit.brokenImages + " صورة معطوبة ضمن القسم المفتوح."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
       if (result.buttonAudit.unnamed) issues.push(["warning", "يوجد " + result.buttonAudit.unnamed + " زر إدارة بلا اسم واضح."]);
-      if (result.buttonAudit.noWiringEvidence) issues.push(["warning", "يوجد " + result.buttonAudit.noWiringEvidence + " زر لم يظهر له دليل ربط من سمات الواجهة؛ يلزم تدقيقه برمجياً، وهذا ليس حكماً بأنه معطل."]);
+      if (result.buttonAudit.noWiringEvidence) issues.push(["warning", "يوجد " + result.buttonAudit.noWiringEvidence + " زر لا يمكن رصد ربطه من سمات HTML وحدها؛ قد يكون مربوطاً عبر addEventListener، لذلك هذه إشارة لمراجعة الكود وليست حكماً بأنه معطل."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
       issues.forEach(([level, message]) => {
         const item = element("div", "baran-inspector-finding", message);
