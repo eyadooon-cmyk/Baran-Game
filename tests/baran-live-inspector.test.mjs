@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v4"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v5"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -30,6 +30,10 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.equal((inspector.match(/download\.click\(\)/g) || []).length, 1);
   assert.doesNotMatch(inspector, /(?:scanButton|copyButton|captureButton)\.click\s*\(/);
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
+  assert.match(inspector, /const panels = \[\.\.\.document\.querySelectorAll\("#admin \.admin-subpanel\[data-admin-panel\]"\)\]/);
+  assert.match(inspector, /discoveredPanels: panels\.length/);
+  assert.doesNotMatch(inspector, /panels\.length !== 24|\/24 لوحة/);
+  assert.doesNotMatch(inspector, /panel\?\.innerText|panel\.innerText/);
   assert.match(inspector, /getDisplayMedia/);
   assert.match(inspector, /download\.download/);
   assert.match(inspector, /الصورة لا تُرسل تلقائياً/);
@@ -62,5 +66,6 @@ test("inspector offers in-app live admin verification using the current authenti
   assert.match(inspector, /in-app-authenticated-read-only/);
   assert.match(inspector, /اختبار حي لكل لوحات الإدارة بحسابي الحالي/);
   assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);
+  assert.match(inspector, /قراءة سجل الحساب الحالي فقط من admin_users/);
   assert.doesNotMatch(inspector, /signInWithPassword|password\s*:/);
 });
