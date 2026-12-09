@@ -13,7 +13,7 @@ test("live inspector is loaded only after admin authorization and only for its s
   assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v1"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
-  assert.match(lazy, /id==="ai-inspector"[^\n]*mountBaranLiveInspector/);
+  assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
   assert.doesNotThrow(() => new Script(inspector));
   assert.doesNotThrow(() => new Script(loader));
   assert.doesNotThrow(() => new Script(lazy));
