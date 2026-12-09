@@ -15,7 +15,7 @@ test("admin UI polish stylesheet loads after feature styles through the authoriz
   const polish = loader.indexOf("admin-store-support-ui.css", adminStylesStart);
   const stylesEnd = loader.indexOf("];", adminStylesStart);
   assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && customerAdmin > adminStylesStart && polish > customerAdmin && polish < stylesEnd);
-  assert.ok(loader.includes("admin-store-support-ui.css?v=20261202-admin-support-ui-v3"));
+  assert.ok(loader.includes("admin-store-support-ui.css?v=20261209-mobile-overflow-v1"));
   assert.ok(!html.includes("admin-store-support-ui.css"));
 });
 

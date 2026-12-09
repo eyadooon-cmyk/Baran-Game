@@ -3,12 +3,12 @@
   const styles=[
     "./customer-management-redesign.css?v=20261119-v2",
     "./admin-command-center.css?v=20261119-command-v1",
-    "./finance-center-redesign.css?v=20261203-shamcash-qr-v1",
+    "./finance-center-redesign.css?v=20261209-mobile-overflow-v1",
     "./baran-club-admin-premium.css?v=20261121-v1",
     "./admin-dashboard-redesign.css?v=20261119-admin-v1",
     "./admin-homscard-only.css?v=20261202-homscard-only-v1",
     "./customer-admin-redesign.css?v=20261119-crm-v1",
-    "./admin-store-support-ui.css?v=20261202-admin-support-ui-v3"
+    "./admin-store-support-ui.css?v=20261209-mobile-overflow-v1"
   ];
   const modules=[
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
