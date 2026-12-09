@@ -9,9 +9,7 @@
     turnstileSiteKey: "1x00000000000000000000AA"
   });
   const productionHosts = new Set(["baran-game.pages.dev"]);
-  if (productionHosts.has(location.hostname) ||
-      location.hostname === "baran-game.pages.dev" ||
-      location.hostname.endsWith(".baran-game.pages.dev")) {
+  if (productionHosts.has(location.hostname)) {
     throw new Error("Staging configuration refused to run on the production BARAN GAME host.");
   }
   if (!config.supabaseUrl.includes(config.supabaseProjectRef + ".supabase.co") ||
