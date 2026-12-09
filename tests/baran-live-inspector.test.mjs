@@ -98,6 +98,9 @@ test("visual audit detects measurable layout clipping, overflow, and mobile tap-
   assert.match(inspector, /smallTapTargets/);
   assert.match(inspector, /brokenImages/);
   assert.match(inspector, /visualAudit: auditVisualLayout\(\)/);
+  assert.match(inspector, /visualAudits\.push\(\{ id, \.\.\.auditVisualLayout\(\) \}\)/);
+  assert.match(inspector, /panelsChecked: visualAudits\.length/);
+  assert.match(inspector, /perPanel: visualAudits/);
   assert.match(inspector, /عناصر يُحتمل قصّها بصرياً/);
   assert.match(inspector, /أهداف لمس أصغر من 44px/);
   assert.match(inspector, /فحص بصري/);
