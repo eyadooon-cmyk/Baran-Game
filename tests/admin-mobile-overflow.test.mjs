@@ -24,5 +24,7 @@ test("admin mobile layout guard constrains nested grids and controls without hid
 test("mobile overflow styles are loaded only through the existing authorized admin style loader", () => {
   assert.match(loader, /\.\/finance-center-redesign\.css/);
   assert.match(loader, /\.\/admin-store-support-ui\.css/);
+  assert.match(loader, /finance-center-redesign\.css\?v=20261209-mobile-overflow-v1/);
+  assert.match(loader, /admin-store-support-ui\.css\?v=20261209-mobile-overflow-v1/);
   assert.match(loader, /baranAdminModuleAuthorization!==true/);
 });
