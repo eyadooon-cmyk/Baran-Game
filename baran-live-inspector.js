@@ -379,11 +379,11 @@
       copyParts.replaceChildren();
       if (!fullText) return;
       const maxChars = 2200;
-      const lines = fullText.split("\\n");
+      const lines = fullText.split("\n");
       const chunks = [];
       let current = "";
       for (const line of lines) {
-        const candidate = current ? current + "\\n" + line : line;
+        const candidate = current ? current + "\n" + line : line;
         if (candidate.length > maxChars && current) {
           chunks.push(current);
           current = line;
