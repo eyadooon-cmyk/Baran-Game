@@ -1,0 +1,40 @@
+name: BARAN live inspector checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'baran-admin-module-loader.js'
+      - 'baran-admin-lazy-tools.js'
+      - 'baran-live-inspector.js'
+      - 'tests/baran-live-inspector.test.mjs'
+      - 'tests/admin-deferred-scripts.test.mjs'
+      - '.github/workflows/baran-live-inspector-check.yml'
+  push:
+    branches: [feature/baran-live-inspector]
+    paths:
+      - 'index.html'
+      - 'baran-admin-module-loader.js'
+      - 'baran-admin-lazy-tools.js'
+      - 'baran-live-inspector.js'
+      - 'tests/baran-live-inspector.test.mjs'
+      - '.github/workflows/baran-live-inspector-check.yml'
+
+jobs:
+  inspector:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check baran-live-inspector.js
+          node --check baran-admin-module-loader.js
+          node --check baran-admin-lazy-tools.js
+      - name: Run inspector privacy and integration tests
+        run: node --test tests/baran-live-inspector.test.mjs tests/admin-deferred-scripts.test.mjs tests/retired-integrations.test.mjs
