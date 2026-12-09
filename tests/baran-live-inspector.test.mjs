@@ -10,7 +10,7 @@ const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v1"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v2"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -26,5 +26,8 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.doesNotMatch(inspector, /\b(?:input|control|node)\.value\b/);
   assert.doesNotMatch(inspector, /click\s*\(/);
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
+  assert.match(inspector, /getDisplayMedia/);
+  assert.match(inspector, /download\.download/);
+  assert.match(inspector, /الصورة لا تُرسل تلقائياً/);
   assert.match(inspector, /لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات/);
 });
