@@ -1,0 +1,58 @@
+name: BARAN automatic merge after release gates
+
+on:
+  workflow_run:
+    workflows: ["Release safety gates"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: baran-automerge-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  merge-after-required-gates:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'pull_request' &&
+          github.event.workflow_run.pull_requests[0].number != null }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate repository owner, PR head, and completed required checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          RELEASE_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$REPOSITORY" != "eyadooon-cmyk/Baran-Game" ]]; then
+            echo "Skip: unexpected repository."
+            exit 0
+          fi
+          details="$(gh pr view "$PR_NUMBER" --repo "$REPOSITORY" --json author,baseRefName,headRepository,isDraft,headRefOid)"
+          echo "$details" | jq -e \
+            --arg sha "$RELEASE_HEAD_SHA" \
+            '.author.login == "eyadooon-cmyk" and
+             .baseRefName == "main" and
+             .headRepository.name == "Baran-Game" and
+             .headRepository.owner.login == "eyadooon-cmyk" and
+             .isDraft == false and
+             .headRefOid == $sha' >/dev/null || {
+               echo "Skip: PR is not an owner-authored, same-repository, non-draft PR at the exact tested commit."
+               exit 0
+             }
+          gh pr checks "$PR_NUMBER" --repo "$REPOSITORY" --required
+      - name: Merge only after GitHub confirms required checks and ruleset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR_NUMBER" --repo "$REPOSITORY" --squash
