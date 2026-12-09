@@ -50,7 +50,8 @@
   function auditAdminButtons() {
     const nodes = [...document.querySelectorAll("#admin .admin-subpanel button, #admin .admin-subpanel [role=button]")];
     const records = nodes.map((node, index) => {
-      const label = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().replace(/\s+/g, " ").slice(0, 90);
+      const labelForClassification = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim();
+      const accessibleName = !!labelForClassification;
       const type = String(node.getAttribute("type") || (node.tagName === "BUTTON" && node.closest("form") ? "submit" : "button")).toLowerCase();
       const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((label + " " + actionHint).toLowerCase()) ||
@@ -63,12 +64,12 @@
       const visible = rect.width > 0 && rect.height > 0 && getComputedStyle(node).display !== "none" && getComputedStyle(node).visibility !== "hidden";
       return {
         index: index + 1,
-        label: label || "زر بلا اسم",
+        labelPresent: accessibleName,
         panel: node.closest("[data-admin-panel]")?.dataset.adminPanel || "admin",
         type,
         visible,
         disabled: !!node.disabled || node.getAttribute("aria-disabled") === "true",
-        accessibleName: !!label,
+        accessibleName,
         handlerEvidence,
         sensitive,
         safeOptIn,
@@ -206,8 +207,8 @@
       "أقسام الإدارة:",
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
       "",
-      "تفاصيل الأزرار (اسم الزر والقسم والحالة فقط):",
-      ...result.buttonAudit.records.map(item => "- " + item.label + " [" + item.panel + "] " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لم يظهر دليل ربط" : "")),
+      "تفاصيل الأزرار (رقم الزر والقسم والحالة فقط؛ دون حفظ نص الزر أو بياناته):",
+      ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لم يظهر دليل ربط" : "")),
       "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
       "حدود الفحص: تدقيق الأزرار يفحص الاسم والظهور والتعطيل ودلائل الربط فقط. لا يعتبر وجود دليل الربط إثباتاً لنجاح الوظيفة، ولا ينفذ أي نقرة على زر حقيقي في هذه المرحلة."
