@@ -463,6 +463,7 @@
       status.textContent = "جاري التحقق من جلسة المدير الحالية وصلاحيتها...";
       const failures = [];
       const checked = [];
+      const visualAudits = [];
       try {
         const client = window.baranSupabaseClient || window.sb;
         if (!client?.auth || !client?.rpc) throw new Error("اتصال Supabase غير جاهز.");
@@ -507,6 +508,7 @@
             const heading = !!panel?.querySelector("h1,h2,h3,h4,[role=heading]");
             const hasStructure = !!panel && panel.childElementCount > 0;
             if (!visible || !heading || !hasStructure) throw new Error("القسم لم يصبح مرئياً أو يفتقد بنية العنوان والمحتوى.");
+            visualAudits.push({ id, ...auditVisualLayout() });
             checked.push({ id, status: "ok" });
           } catch (error) {
             failures.push({ id, error: String(error?.message || error).slice(0, 160) });
@@ -515,6 +517,16 @@
         }
         await Promise.resolve(window.showAdminPanel(previousPanel)).catch(() => {});
         const passed = checked.filter(item => item.status === "ok").length;
+        const visualAudit = {
+          panelsChecked: visualAudits.length,
+          horizontalOverflowPanels: visualAudits.filter(item => item.horizontalOverflow).length,
+          overflowContainers: visualAudits.reduce((sum, item) => sum + item.overflowContainers, 0),
+          clippedElements: visualAudits.reduce((sum, item) => sum + item.clippedElements, 0),
+          zeroSizeInteractive: visualAudits.reduce((sum, item) => sum + item.zeroSizeInteractive, 0),
+          smallTapTargets: visualAudits.reduce((sum, item) => sum + item.smallTapTargets, 0),
+          brokenImages: visualAudits.reduce((sum, item) => sum + item.brokenImages, 0),
+          perPanel: visualAudits
+        };
         const result = {
           checkedAt: new Date().toISOString(),
           mode: "in-app-authenticated-read-only",
@@ -526,7 +538,7 @@
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
           buttonAudit: auditAdminButtons(),
-          visualAudit: auditVisualLayout(),
+          visualAudit,
           privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
         report.value = JSON.stringify(result, null, 2);
