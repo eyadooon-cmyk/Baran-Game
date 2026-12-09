@@ -1,0 +1,35 @@
+name: Staging Supabase isolation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "baran-runtime-config.js"
+      - "index.html"
+      - "customer-center.js"
+      - "baran-visitor-analytics.js"
+      - "baran-guest-support.js"
+      - "baran-guest-support-admin.js"
+      - "baran-turnstile-auth.js"
+      - "admin-work-plan.html"
+      - "baran-ai-control-center.html"
+      - "tests/staging-supabase-isolation.test.mjs"
+      - ".github/workflows/staging-supabase-isolation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging-isolation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run staging isolation regression tests
+        run: node --test tests/staging-supabase-isolation.test.mjs
