@@ -1,0 +1,53 @@
+name: BARAN free mobile browser inspection
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '*.js'
+      - 'tests/e2e/baran-mobile-inspection.spec.mjs'
+      - '.github/workflows/baran-free-mobile-inspection.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-free-mobile-inspection
+  cancel-in-progress: false
+
+jobs:
+  mobile-inspection:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+      BARAN_ADMIN_SMOKE_STORAGE_STATE_B64: ${{ secrets.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 }}
+    steps:
+      - name: Check out inspected revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test runner
+        run: |
+          npm install --no-save @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Inspect public storefront and (when configured) protected admin areas
+        run: npx playwright test tests/e2e/baran-mobile-inspection.spec.mjs --reporter=line,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/playwright-report.json
+      - name: Upload visual evidence and privacy-safe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-mobile-inspection-${{ github.run_number }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 7

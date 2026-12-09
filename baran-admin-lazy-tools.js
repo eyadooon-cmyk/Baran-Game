@@ -275,6 +275,11 @@ async function showAdminPanel(id){
   }
   window.scrollTo({top:0,behavior:"smooth"});
   return panelLoad.then(result=>{
+    if(id==="ai-inspector"){
+      const activePanel=admin.querySelector('.admin-subpanel[data-admin-panel="ai-inspector"]');
+      const mount=activePanel?.querySelector("#baranLiveInspectorMount");
+      if(mount&&typeof window.mountBaranLiveInspector==="function")window.mountBaranLiveInspector(mount);
+    }
     if(BARAN_SECTION_ASSISTANTS[id]){
       ensureBaranSectionAssistant(id);
       const activePanel=admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]');
