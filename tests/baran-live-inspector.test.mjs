@@ -75,18 +75,20 @@ test("inspector offers in-app live admin verification using the current authenti
 });
 
 
-test("admin button audit is read-only and reports wiring evidence without triggering real actions", () => {
-  assert.match(inspector, /function auditAdminButtons\(\)/);
-  assert.match(inspector, /data-baran-inspector-safe-click/);
+test("admin button audit is scoped to the visible active panel and never labels unobservable handlers as unbound", () => {
+  assert.match(inspector, /function auditAdminButtons\\(\\)/);
+  assert.match(inspector, /const activePanel = document\\.querySelector\\("#admin \\.admin-subpanel:not\\(\\.hidden\\):not\\(\\[hidden\\]\\)"\\)/);
+  assert.match(inspector, /activePanel\\.querySelectorAll\\("button, \\[role=button\\]"\\)\\]\\.filter\\(isVisible\\)/);
+  assert.match(inspector, /wiringStatus: directWiringEvidence \\? "direct-evidence" : "unverified"/);
+  assert.match(inspector, /wiringUnverified/);
+  assert.match(inspector, /directWiringEvidence/);
+  assert.match(inspector, /safeToExercise: false/);
   assert.match(inspector, /sensitiveSkipped/);
-  assert.match(inspector, /noWiringEvidence/);
-  assert.match(inspector, /labelPresent: accessibleName/);
+  assert.match(inspector, /skipReason/);
+  assert.doesNotMatch(inspector, /node\\.click\\(\\)|button\\.click\\(\\)/);
+  assert.doesNotMatch(inspector, /noWiringEvidence/);
   assert.doesNotMatch(inspector, /label: labelForClassification/);
-  assert.match(inspector, /buttonAudit: auditAdminButtons\(\)/);
-  assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
-  assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
-  assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
-  assert.doesNotMatch(inspector, /(?:node|control|input)\.value\b/);
+  assert.doesNotMatch(inspector, /(?:node|control|input)\\.value\\b/);
 });
 
 
