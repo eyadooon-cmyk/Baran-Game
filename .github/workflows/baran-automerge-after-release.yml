@@ -6,6 +6,7 @@ on:
     types: [completed]
 
 permissions:
+  checks: read
   contents: write
   pull-requests: write
 
