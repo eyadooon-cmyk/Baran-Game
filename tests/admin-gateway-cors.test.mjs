@@ -10,7 +10,7 @@ const source = await readFile(
 test("admin gateway CORS accepts production and only this project's single-label Pages previews", () => {
   assert.match(source, /function isAllowedOrigin\(origin: string\): boolean/);
   assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
-  assert.ok(source.includes("/^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/"), "only this project's single-label Pages previews are allowed");
+  assert.ok(source.includes(String.raw`/^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/`), "only this project's single-label Pages previews are allowed");
   assert.match(source, /if \(isAllowedOrigin\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin/);
   assert.match(source, /if \(origin && !isAllowedOrigin\(origin\)\)/);
   assert.match(source, /if \(req\.method === "OPTIONS"\)[\s\S]*?isAllowedOrigin\(origin\)/);
