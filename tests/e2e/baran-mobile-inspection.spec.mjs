@@ -12,12 +12,31 @@ test.use({
   hasTouch: true,
 });
 
+function isRelevantApiUrl(rawUrl) {
+  try {
+    const url = new URL(rawUrl);
+    return url.origin === new URL(baseURL).origin ||
+      url.hostname.endsWith(".supabase.co") ||
+      /\/(?:auth|rest|functions|storage|graphql)\/v1\//.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function safeErrorMessage(value) {
+  return String(value || "unknown error")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[redacted-token]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[redacted-email]")
+    .slice(0, 220);
+}
+
 test("public storefront mobile read-only smoke and visual capture", async ({ page }, testInfo) => {
   const pageErrors = [];
   const failedSameOriginResources = [];
   page.on("pageerror", error => pageErrors.push({
-    message: String(error.message || "page error").slice(0, 200),
-    stack: String(error.stack || "").split("\n").slice(0, 5).join("\n").slice(0, 700)
+    message: safeErrorMessage(error.message),
+    stack: safeErrorMessage(String(error.stack || "").split("\n").slice(0, 5).join("\n"))
   }));
   page.on("response", response => {
     try {
@@ -74,8 +93,8 @@ test("public storefront mobile read-only smoke and visual capture", async ({ pag
   expect(failedSameOriginResources, "Same-origin resources should load successfully").toEqual([]);
 });
 
-test("admin mobile read-only smoke (requires a protected, pre-authenticated browser state)", async ({ browser }, testInfo) => {
-  test.skip(!adminStorageStateB64, "Admin scan skipped: no protected BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 secret. Password login is not automated because BARAN requires an interactive Cloudflare Turnstile challenge; the test does not bypass it.");
+test("admin mobile live read-only runtime, navigation and API inspection", async ({ browser }, testInfo) => {
+  test.skip(!adminStorageStateB64, "Admin scan skipped: configure BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 with a protected Playwright storage state for the dedicated test admin. No password login or Turnstile bypass is attempted.");
   let storageState;
   try {
     storageState = JSON.parse(Buffer.from(adminStorageStateB64, "base64").toString("utf8"));
@@ -92,17 +111,35 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
   });
   const page = await context.newPage();
   const pageErrors = [];
+  const consoleErrors = [];
   const failedAdminRequests = [];
-  page.on("pageerror", error => pageErrors.push(String(error.message || "page error").slice(0, 160)));
-  page.on("response", response => {
+  const failedAdminRequestKeys = new Set();
+
+  const recordFailedRequest = (method, rawUrl, status, failure = "") => {
+    if (!isRelevantApiUrl(rawUrl)) return;
     try {
-      const url = new URL(response.url());
-      const isEdgeFunction = /\/functions\/v1\//.test(url.pathname);
-      const isSameOriginFailure = url.origin === new URL(baseURL).origin;
-      if (response.status() >= 400 && (isEdgeFunction || isSameOriginFailure)) {
-        failedAdminRequests.push({ status: response.status(), path: url.pathname });
+      const path = new URL(rawUrl).pathname;
+      const item = { method: String(method || "GET").slice(0, 10), path, status: status ?? null };
+      if (failure) item.failure = safeErrorMessage(failure);
+      const key = JSON.stringify(item);
+      if (!failedAdminRequestKeys.has(key)) {
+        failedAdminRequestKeys.add(key);
+        failedAdminRequests.push(item);
       }
     } catch {}
+  };
+
+  page.on("pageerror", error => pageErrors.push(safeErrorMessage(error.message)));
+  page.on("console", message => {
+    if (message.type() === "error") consoleErrors.push(safeErrorMessage(message.text()));
+  });
+  page.on("response", response => {
+    if (response.status() >= 400) {
+      recordFailedRequest(response.request().method(), response.url(), response.status());
+    }
+  });
+  page.on("requestfailed", request => {
+    recordFailedRequest(request.method(), request.url(), null, request.failure()?.errorText || "network request failed");
   });
 
   try {
@@ -129,7 +166,7 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
         await window.showAdminPanel(panelId);
       }, id);
       const panel = page.locator(`.admin-subpanel[data-admin-panel="${id}"]`);
-      await expect(panel).toBeVisible({ timeout: 30000 });
+      await expect(panel, `Admin panel ${id} should open through real application navigation`).toBeVisible({ timeout: 30000 });
       const metrics = await panel.evaluate(element => {
         const visible = node => {
           const style = getComputedStyle(node);
@@ -152,17 +189,31 @@ test("admin mobile read-only smoke (requires a protected, pre-authenticated brow
         `Admin section ${id} should fit the mobile viewport`).toBe(true);
     }
 
-    await mkdir(testInfo.outputDir, { recursive: true });
-    await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify({
+    await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+    const report = {
       checkedAt: new Date().toISOString(),
+      targetOrigin: new URL(baseURL).origin,
+      viewport: { width: 390, height: 844 },
+      coverageMode: "authenticated-live-read-only",
+      expectedPanelCount: 24,
       checkedSections,
       sectionMetrics,
-      pageErrors,
-      failedAdminRequests,
-      privacy: "Authenticated admin sections were opened only to verify navigation, panel visibility, mobile overflow, and runtime/API errors. No screenshots, page text, form values, customer records, balances, orders, supplier details, or financial values were collected or stored. No action, purchase, approval, or mutation button was clicked."
-    }, null, 2));
-    expect(failedAdminRequests, "Admin read-only API requests should not fail").toEqual([]);
-    expect(pageErrors, "Admin pages should not throw uncaught JavaScript errors").toEqual([]);
+      runtime: {
+        uncaughtJavaScriptErrors: pageErrors,
+        consoleErrors,
+        failedApiRequests: failedAdminRequests,
+        failedApiRequestCount: failedAdminRequests.length
+      },
+      privacy: "Only navigation, visible panel structure, mobile overflow, and sanitized runtime/API failure metadata were recorded. No screenshots, page text, form values, customer records, balances, orders, supplier details, or financial values were collected. No action, purchase, approval, or mutation button was clicked."
+    };
+    await mkdir(testInfo.outputDir, { recursive: true });
+    await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify(report, null, 2));
+
+    expect(checkedSections.length, "All 24 admin panels must be opened").toBe(24);
+    expect(new Set(checkedSections).size, "Each admin panel must be checked exactly once").toBe(24);
+    expect(failedAdminRequests, "Same-origin and Supabase API requests must not fail").toEqual([]);
+    expect(pageErrors, "Admin pages must not throw uncaught JavaScript errors").toEqual([]);
+    expect(consoleErrors, "Admin pages must not emit browser console errors").toEqual([]);
   } finally {
     await context.close();
   }
