@@ -54,7 +54,7 @@
       const accessibleName = !!labelForClassification;
       const type = String(node.getAttribute("type") || (node.tagName === "BUTTON" && node.closest("form") ? "submit" : "button")).toLowerCase();
       const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
-      const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((label + " " + actionHint).toLowerCase()) ||
+      const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((labelForClassification + " " + actionHint).toLowerCase()) ||
         type === "submit" || !!node.getAttribute("formaction");
       const safeOptIn = node.getAttribute("data-baran-inspector-safe-click") === "true";
       const handlerEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick") ||
@@ -89,6 +89,66 @@
     };
   }
 
+  function auditVisualLayout() {
+    const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
+    const scope = activePanel || document.querySelector("#admin");
+    if (!scope) return { horizontalOverflow: false, overflowContainers: 0, clippedElements: 0, zeroSizeInteractive: 0, smallTapTargets: 0, brokenImages: 0, records: [] };
+    const visible = node => {
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+    };
+    const records = [];
+    const candidates = [scope, ...scope.querySelectorAll("*")].filter(visible);
+    let overflowContainers = 0;
+    let clippedElements = 0;
+    for (const parent of candidates) {
+      const style = getComputedStyle(parent);
+      const rect = parent.getBoundingClientRect();
+      const clipsX = /hidden|clip/.test(style.overflowX);
+      const clipsY = /hidden|clip/.test(style.overflowY);
+      const hasOverflowX = parent.scrollWidth > parent.clientWidth + 4;
+      const hasOverflowY = parent.scrollHeight > parent.clientHeight + 4;
+      if ((clipsX && hasOverflowX) || (clipsY && hasOverflowY)) {
+        overflowContainers++;
+        records.push({ kind: "overflow-container", tag: parent.tagName.toLowerCase(), idPresent: !!parent.id });
+      }
+      if (!clipsX && !clipsY) continue;
+      for (const child of parent.children) {
+        if (!visible(child)) continue;
+        const childRect = child.getBoundingClientRect();
+        const clippedX = clipsX && (childRect.left < rect.left - 2 || childRect.right > rect.right + 2);
+        const clippedY = clipsY && (childRect.top < rect.top - 2 || childRect.bottom > rect.bottom + 2);
+        if (clippedX || clippedY) {
+          clippedElements++;
+          records.push({ kind: "clipped-child", tag: child.tagName.toLowerCase(), idPresent: !!child.id });
+        }
+      }
+    }
+    const interactive = [...scope.querySelectorAll("button,[role=button],a[href],input,select,textarea")].filter(visible);
+    const zeroSizeInteractive = interactive.filter(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.width < 1 || rect.height < 1;
+    }).length;
+    const smallTapTargets = interactive.filter(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+    }).length;
+    const images = [...scope.querySelectorAll("img")];
+    const brokenImages = images.filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length;
+    const viewportWidth = document.documentElement.clientWidth;
+    const documentWidth = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0);
+    return {
+      horizontalOverflow: documentWidth > viewportWidth + 4,
+      overflowContainers,
+      clippedElements,
+      zeroSizeInteractive,
+      smallTapTargets,
+      brokenImages,
+      records
+    };
+  }
+
   function inspect() {
     const ids = new Map();
     document.querySelectorAll("[id]").forEach(node => {
@@ -98,6 +158,7 @@
     const duplicateIds = [...ids.entries()].filter(([, count]) => count > 1);
     const buttons = [...document.querySelectorAll("button,[role=button]")];
     const buttonAudit = auditAdminButtons();
+    const visualAudit = auditVisualLayout();
     const unnamedButtons = buttons.filter(node =>
       !String(node.getAttribute("aria-label") || "").trim() &&
       !String(node.getAttribute("title") || "").trim() &&
@@ -153,6 +214,7 @@
       sectionCount: sections.length,
       buttonCount: buttons.length,
       buttonAudit,
+      visualAudit,
       controlCount: controls.length,
       duplicateIds,
       unnamedButtons: unnamedButtons.length,
@@ -202,7 +264,12 @@
       "زمن جاهزية DOM: " + (result.domReadyMs === null ? "غير متاح" : result.domReadyMs + "ms"),
       "زمن تحميل الصفحة: " + (result.pageLoadMs === null ? "غير متاح" : result.pageLoadMs + "ms"),
       "أخطاء JavaScript المرصودة منذ فتح الفاحص: " + result.runtimeErrors,
-      "تجاوز أفقي لمقاس الشاشة: " + (result.horizontalOverflow ? "نعم" : "لا"),
+      "تجاوز أفقي لمقاس الشاشة: " + (result.visualAudit.horizontalOverflow ? "نعم" : "لا"),
+      "حاويات بها محتوى متجاوز: " + result.visualAudit.overflowContainers,
+      "عناصر يُحتمل قصّها بصرياً: " + result.visualAudit.clippedElements,
+      "عناصر تفاعلية بحجم صفري: " + result.visualAudit.zeroSizeInteractive,
+      "أهداف لمس أصغر من 44px: " + result.visualAudit.smallTapTargets,
+      "صور معطوبة ضمن القسم المفتوح: " + result.visualAudit.brokenImages,
       "",
       "أقسام الإدارة:",
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
@@ -300,7 +367,11 @@
         ["جاهزية DOM (ms)", result.domReadyMs === null ? "—" : result.domReadyMs],
         ["تحميل الصفحة (ms)", result.pageLoadMs === null ? "—" : result.pageLoadMs],
         ["أخطاء JavaScript", result.runtimeErrors],
-        ["تجاوز أفقي", result.horizontalOverflow ? "نعم" : "لا"],
+        ["تجاوز أفقي", result.visualAudit.horizontalOverflow ? "نعم" : "لا"],
+        ["حاويات محتواها متجاوز", result.visualAudit.overflowContainers],
+        ["عناصر مقصوصة محتملة", result.visualAudit.clippedElements],
+        ["عناصر تفاعلية بحجم صفري", result.visualAudit.zeroSizeInteractive],
+        ["أهداف لمس صغيرة", result.visualAudit.smallTapTargets],
         ["القسم المفتوح", result.activeSection],
         ["أزرار الإدارة", result.buttonAudit.total],
         ["أزرار حساسة متجاوزة", result.buttonAudit.sensitiveSkipped],
@@ -323,7 +394,12 @@
       if (result.smallTapTargets) issues.push(["warning", "يوجد " + result.smallTapTargets + " زر أصغر من 44px وقد يصعب الضغط عليه على الهاتف."]);
       if (result.unlabeledLinks) issues.push(["warning", "يوجد " + result.unlabeledLinks + " رابط بلا اسم واضح لقارئ الشاشة."]);
       if (result.failedResources) issues.push(["warning", "رُصدت " + result.failedResources + " استجابة مورد HTTP فاشلة ضمن الموارد التي يكشف المتصفح حالتها."]);
-      if (result.horizontalOverflow) issues.push(["warning", "عرض الصفحة أكبر من عرض الشاشة؛ قد يظهر تمرير أفقي."]);
+      if (result.visualAudit.horizontalOverflow) issues.push(["warning", "يوجد تجاوز أفقي في عرض الصفحة؛ قد يظهر تمرير جانبي غير مقصود."]);
+      if (result.visualAudit.overflowContainers) issues.push(["warning", "يوجد " + result.visualAudit.overflowContainers + " حاوية لديها محتوى يتجاوز المساحة المرئية مع قص أو إخفاء التمرير."]);
+      if (result.visualAudit.clippedElements) issues.push(["warning", "يوجد " + result.visualAudit.clippedElements + " عنصر قد يكون مقصوصاً بسبب حدود حاوية؛ يلزم مراجعته بصرياً."]);
+      if (result.visualAudit.zeroSizeInteractive) issues.push(["warning", "يوجد " + result.visualAudit.zeroSizeInteractive + " عنصر تفاعلي بحجم صفري أو شبه صفري."]);
+      if (result.visualAudit.smallTapTargets) issues.push(["warning", "يوجد " + result.visualAudit.smallTapTargets + " هدف لمس أصغر من 44px وقد يصعب الضغط عليه على الهاتف."]);
+      if (result.visualAudit.brokenImages) issues.push(["warning", "يوجد " + result.visualAudit.brokenImages + " صورة معطوبة ضمن القسم المفتوح."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
       if (result.buttonAudit.unnamed) issues.push(["warning", "يوجد " + result.buttonAudit.unnamed + " زر إدارة بلا اسم واضح."]);
       if (result.buttonAudit.noWiringEvidence) issues.push(["warning", "يوجد " + result.buttonAudit.noWiringEvidence + " زر لم يظهر له دليل ربط من سمات الواجهة؛ يلزم تدقيقه برمجياً، وهذا ليس حكماً بأنه معطل."]);
@@ -446,14 +522,16 @@
           skippedPanels: skipped,
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
-          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
+          buttonAudit: auditAdminButtons(),
+          visualAudit: auditVisualLayout(),
+          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
          render(inspect());
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر إدارة دون تنفيذ نقرات؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
         if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
