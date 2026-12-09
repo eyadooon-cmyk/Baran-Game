@@ -56,6 +56,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
   const checkedSections = [];
   const sectionMetrics = [];
+  const screenshotDir = resolve(process.cwd(), "artifacts", "admin-panels-mobile");
+  await mkdir(screenshotDir, { recursive: true });
   for (const id of panels) {
     const panel = root.locator(`.admin-subpanel[data-admin-panel="${id}"]`);
     await root.locator(".admin-subpanel[data-admin-panel]").evaluateAll((nodes, activeId) => {
@@ -80,12 +82,40 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
         controls: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).length,
         textLength: (element.innerText || "").trim().length,
         clientWidth: element.clientWidth,
-        scrollWidth: element.scrollWidth
+        scrollWidth: element.scrollWidth,
+        zeroSizeInteractive: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width < 1 || rect.height < 1;
+        }).length,
+        smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+        }).length,
+        brokenImages: [...element.querySelectorAll("img")].filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length,
+        clippedElements: (() => {
+          let count = 0;
+          const parents = [element, ...element.querySelectorAll("*")].filter(visible);
+          for (const parent of parents) {
+            const style = getComputedStyle(parent);
+            if (!/(hidden|clip)/.test(style.overflowX + " " + style.overflowY)) continue;
+            const bounds = parent.getBoundingClientRect();
+            for (const child of parent.children) {
+              if (!visible(child)) continue;
+              const rect = child.getBoundingClientRect();
+              const clippedX = /(hidden|clip)/.test(style.overflowX) && (rect.left < bounds.left - 2 || rect.right > bounds.right + 2);
+              const clippedY = /(hidden|clip)/.test(style.overflowY) && (rect.top < bounds.top - 2 || rect.bottom > bounds.bottom + 2);
+              if (clippedX || clippedY) count++;
+            }
+          }
+          return count;
+        })()
       };
     });
     expect(metrics.headings, `Admin panel ${id} must have a visible heading`).toBeGreaterThan(0);
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
+    expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
+    await page.screenshot({ path: resolve(screenshotDir, `${id}.png`), fullPage: false });
     checkedSections.push(id);
     sectionMetrics.push({ id, ...metrics });
   }
@@ -97,6 +127,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
     sectionMetrics,
-    note: "Chromium inspected the real index.html admin panel markup and inline styles at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies DOM structure and mobile layout only; it is not an authenticated live-admin acceptance test."
+    visualEvidence: "One 390x844 Chromium screenshot per panel is saved under artifacts/admin-panels-mobile/. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
+    note: "Chromium inspected the real index.html admin panel markup and inline styles at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
 });
