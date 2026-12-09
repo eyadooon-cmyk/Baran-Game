@@ -47,6 +47,47 @@
     return node;
   }
 
+  function auditAdminButtons() {
+    const nodes = [...document.querySelectorAll("#admin .admin-subpanel button, #admin .admin-subpanel [role=button]")];
+    const records = nodes.map((node, index) => {
+      const label = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 90);
+      const type = String(node.getAttribute("type") || (node.tagName === "BUTTON" ? "submit" : "button")).toLowerCase();
+      const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
+      const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((label + " " + actionHint).toLowerCase()) ||
+        type === "submit" || !!node.getAttribute("formaction");
+      const safeOptIn = node.getAttribute("data-baran-inspector-safe-click") === "true";
+      const handlerEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick") ||
+        !!node.getAttribute("data-action") || !!node.getAttribute("data-target") ||
+        !!node.getAttribute("aria-controls") || !!node.closest("form");
+      const rect = node.getBoundingClientRect();
+      const visible = rect.width > 0 && rect.height > 0 && getComputedStyle(node).display !== "none" && getComputedStyle(node).visibility !== "hidden";
+      return {
+        index: index + 1,
+        label: label || "زر بلا اسم",
+        panel: node.closest("[data-admin-panel]")?.dataset.adminPanel || "admin",
+        type,
+        visible,
+        disabled: !!node.disabled || node.getAttribute("aria-disabled") === "true",
+        accessibleName: !!label,
+        handlerEvidence,
+        sensitive,
+        safeOptIn,
+        safeToExercise: safeOptIn && !sensitive && type !== "submit" && !node.disabled && visible
+      };
+    });
+    return {
+      total: records.length,
+      visible: records.filter(item => item.visible).length,
+      disabled: records.filter(item => item.disabled).length,
+      unnamed: records.filter(item => !item.accessibleName).length,
+      noWiringEvidence: records.filter(item => !item.handlerEvidence).length,
+      sensitiveSkipped: records.filter(item => item.sensitive).length,
+      safeOptIn: records.filter(item => item.safeToExercise).length,
+      exercised: 0,
+      records
+    };
+  }
+
   function inspect() {
     const ids = new Map();
     document.querySelectorAll("[id]").forEach(node => {
@@ -55,6 +96,7 @@
     });
     const duplicateIds = [...ids.entries()].filter(([, count]) => count > 1);
     const buttons = [...document.querySelectorAll("button,[role=button]")];
+    const buttonAudit = auditAdminButtons();
     const unnamedButtons = buttons.filter(node =>
       !String(node.getAttribute("aria-label") || "").trim() &&
       !String(node.getAttribute("title") || "").trim() &&
@@ -109,6 +151,7 @@
       activeSection: activePanel?.dataset.adminPanel || "مركز الأقسام",
       sectionCount: sections.length,
       buttonCount: buttons.length,
+      buttonAudit,
       controlCount: controls.length,
       duplicateIds,
       unnamedButtons: unnamedButtons.length,
@@ -135,6 +178,15 @@
       "أقسام الإدارة: " + result.sectionCount,
       "الأزرار والعناصر القابلة للنقر: " + result.buttonCount,
       "حقول الإدخال: " + result.controlCount,
+      "تدقيق أزرار الإدارة:",
+      "إجمالي الأزرار: " + result.buttonAudit.total,
+      "الأزرار الظاهرة: " + result.buttonAudit.visible,
+      "الأزرار المعطلة: " + result.buttonAudit.disabled,
+      "أزرار بلا اسم واضح: " + result.buttonAudit.unnamed,
+      "أزرار بلا دليل ربط ظاهر: " + result.buttonAudit.noWiringEvidence,
+      "أزرار حساسة لم يتم الضغط عليها: " + result.buttonAudit.sensitiveSkipped,
+      "أزرار موسومة صراحة للاختبار الآمن: " + result.buttonAudit.safeOptIn,
+      "نقرات منفذة: " + result.buttonAudit.exercised,
       "",
       "الملاحظات البنيوية:",
       "معرّفات HTML مكررة: " + result.duplicateIds.length,
@@ -154,8 +206,11 @@
       "أقسام الإدارة:",
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
       "",
+      "تفاصيل الأزرار (اسم الزر والقسم والحالة فقط):",
+      ...result.buttonAudit.records.map(item => "- " + item.label + " [" + item.panel + "] " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لم يظهر دليل ربط" : "")),
+      "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
-      "حدود الفحص: هذا فحص بنيوي للواجهة وليس إثباتاً بأن كل زر أو عملية خلفية تعمل."
+      "حدود الفحص: تدقيق الأزرار يفحص الاسم والظهور والتعطيل ودلائل الربط فقط. لا يعتبر وجود دليل الربط إثباتاً لنجاح الوظيفة، ولا ينفذ أي نقرة على زر حقيقي في هذه المرحلة."
     ];
     return lines.join("\n");
   }
@@ -170,7 +225,7 @@
     const intro = element("div", "baran-inspector-card");
     intro.append(
       element("h3", "", "🧭 فاحص BARAN المباشر"),
-      element("p", "baran-inspector-muted", "يستخدم جلسة المدير المفتوحة داخل المتجر للتحقق من صلاحية الإدارة ثم يفتح جميع لوحات الإدارة المكتشفة تلقائياً عبر تنقل التطبيق الحقيقي. قراءة فقط؛ لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ شراءً أو تعديلاً. لا يحتاج جلسة متصفح منفصلة.")
+      element("p", "baran-inspector-muted", "يستخدم جلسة المدير المفتوحة للتحقق من صلاحية الإدارة وفحص اللوحات. يتضمن تدقيقاً للأزرار دون الضغط على إجراءات حقيقية. لا يقرأ بيانات الزبائن أو الأرصدة ولا ينفذ شراءً أو تعديلاً.")
     );
     const stats = element("div", "baran-inspector-grid");
     const findings = element("div", "baran-inspector-findings");
@@ -245,7 +300,10 @@
         ["تحميل الصفحة (ms)", result.pageLoadMs === null ? "—" : result.pageLoadMs],
         ["أخطاء JavaScript", result.runtimeErrors],
         ["تجاوز أفقي", result.horizontalOverflow ? "نعم" : "لا"],
-        ["القسم المفتوح", result.activeSection]
+        ["القسم المفتوح", result.activeSection],
+        ["أزرار الإدارة", result.buttonAudit.total],
+        ["أزرار حساسة متجاوزة", result.buttonAudit.sensitiveSkipped],
+        ["أزرار بلا دليل ربط", result.buttonAudit.noWiringEvidence]
       ];
       stats.replaceChildren();
       values.forEach(([label, value]) => {
@@ -266,6 +324,8 @@
       if (result.failedResources) issues.push(["warning", "رُصدت " + result.failedResources + " استجابة مورد HTTP فاشلة ضمن الموارد التي يكشف المتصفح حالتها."]);
       if (result.horizontalOverflow) issues.push(["warning", "عرض الصفحة أكبر من عرض الشاشة؛ قد يظهر تمرير أفقي."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
+      if (result.buttonAudit.unnamed) issues.push(["warning", "يوجد " + result.buttonAudit.unnamed + " زر إدارة بلا اسم واضح."]);
+      if (result.buttonAudit.noWiringEvidence) issues.push(["warning", "يوجد " + result.buttonAudit.noWiringEvidence + " زر لم يظهر له دليل ربط من سمات الواجهة؛ يلزم تدقيقه برمجياً، وهذا ليس حكماً بأنه معطل."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
       issues.forEach(([level, message]) => {
         const item = element("div", "baran-inspector-finding", message);
@@ -392,7 +452,7 @@
          render(inspect());
         report.value = JSON.stringify(result, null, 2);
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة متاحة ناجحة، " + skipped.length + " أقسام محمية تم تجاوزها، " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر إدارة دون تنفيذ نقرات؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
         if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
