@@ -22,20 +22,20 @@ test.use({
 test("all 24 admin panel DOM sections render in a free isolated mobile Chromium inspection", async ({ page }, testInfo) => {
   const original = await readFile(sourcePath, "utf8");
   // Inline the repository's real local CSS while disabling scripts and remote styles.
-  const stylesheetLinks = [...original.matchAll(/<link\\b(?=[^>]*\\brel=["']stylesheet["'])[^>]*\\bhref=["']([^"']+)["'][^>]*>/gi)];
+  const stylesheetLinks = [...original.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)];
   const localCss = [];
   for (const match of stylesheetLinks) {
     const href = match[1];
-    if (/^(https?:)?\\/\\//i.test(href)) continue;
+    if (/^(https?:)?\/\//i.test(href)) continue;
     const cssUrl = new URL(href, "https://baran-game.pages.dev/");
-    const cssPath = resolve(process.cwd(), decodeURIComponent(cssUrl.pathname.replace(/^\\/+/, "")));
+    const cssPath = resolve(process.cwd(), decodeURIComponent(cssUrl.pathname.replace(/^\/+/, "")));
     localCss.push(await readFile(cssPath, "utf8"));
   }
   const fixture = original
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script\\s*>/gi, "")
-    .replace(/<link\\b(?=[^>]*\\brel=["']stylesheet["'])[^>]*>/gi, "")
-    .replace(/<link\\b(?=[^>]*\\brel=["']preload["'])[^>]*>/gi, "")
-    .replace("</head>", "<style>" + localCss.join("\\n") + "</style></head>");
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+    .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi, "")
+    .replace(/<link\b(?=[^>]*\brel=["']preload["'])[^>]*>/gi, "")
+    .replace("</head>", "<style>" + localCss.join("\n") + "</style></head>");
 
   await page.setContent(fixture, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
