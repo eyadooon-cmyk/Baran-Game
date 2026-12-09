@@ -71,12 +71,30 @@
     const anchors = [...document.querySelectorAll('a[href^="#"]')];
     const brokenAnchors = anchors.filter(node => {
       const target = node.getAttribute("href").slice(1);
-      return target && !document.getElementById(decodeURIComponent(target));
+      if (!target) return false;
+      try { return !document.getElementById(decodeURIComponent(target)); }
+      catch (_) { return true; }
     });
     const emptyLinks = [...document.querySelectorAll("a")].filter(node => {
       const href = String(node.getAttribute("href") || "").trim();
       return !href || href === "#";
     });
+    const brokenImages = [...document.images].filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length;
+    const smallTapTargets = buttons.filter(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+    }).length;
+    const unlabeledLinks = [...document.querySelectorAll("a[href]")].filter(node =>
+      !String(node.getAttribute("aria-label") || "").trim() &&
+      !String(node.textContent || "").trim() &&
+      !node.querySelector("img[alt],svg[aria-label],svg title")
+    ).length;
+    const failedResources = performance.getEntriesByType("resource").filter(entry =>
+      typeof entry.responseStatus === "number" && entry.responseStatus >= 400
+    ).length;
+    const navigationTiming = performance.getEntriesByType("navigation")[0];
+    const domReadyMs = navigationTiming ? Math.round(navigationTiming.domContentLoadedEventEnd - navigationTiming.startTime) : null;
+    const pageLoadMs = navigationTiming && navigationTiming.loadEventEnd > 0 ? Math.round(navigationTiming.loadEventEnd - navigationTiming.startTime) : null;
     const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     const viewportWidth = document.documentElement.clientWidth;
     const documentWidth = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0);
@@ -97,6 +115,12 @@
       unlabeledControls: unlabeledControls.length,
       brokenAnchors: brokenAnchors.length,
       emptyLinks: emptyLinks.length,
+      brokenImages,
+      smallTapTargets,
+      unlabeledLinks,
+      failedResources,
+      domReadyMs,
+      pageLoadMs,
       runtimeErrors: errorLog.length,
       sections
     };
@@ -118,6 +142,12 @@
       "حقول بلا تسمية وصول: " + result.unlabeledControls,
       "روابط داخلية هدفها مفقود: " + result.brokenAnchors,
       "روابط فارغة أو # فقط: " + result.emptyLinks,
+      "صور لم تُحمّل: " + result.brokenImages,
+      "أزرار أصغر من 44px: " + result.smallTapTargets,
+      "روابط بلا اسم وصول: " + result.unlabeledLinks,
+      "موارد HTTP فاشلة المرصودة: " + result.failedResources,
+      "زمن جاهزية DOM: " + (result.domReadyMs === null ? "غير متاح" : result.domReadyMs + "ms"),
+      "زمن تحميل الصفحة: " + (result.pageLoadMs === null ? "غير متاح" : result.pageLoadMs + "ms"),
       "أخطاء JavaScript المرصودة منذ فتح الفاحص: " + result.runtimeErrors,
       "تجاوز أفقي لمقاس الشاشة: " + (result.horizontalOverflow ? "نعم" : "لا"),
       "",
@@ -205,6 +235,12 @@
         ["حقول بلا تسمية", result.unlabeledControls],
         ["روابط داخلية مكسورة", result.brokenAnchors],
         ["روابط فارغة", result.emptyLinks],
+        ["صور معطوبة", result.brokenImages],
+        ["أزرار صغيرة", result.smallTapTargets],
+        ["روابط بلا تسمية", result.unlabeledLinks],
+        ["موارد فاشلة", result.failedResources],
+        ["جاهزية DOM (ms)", result.domReadyMs === null ? "—" : result.domReadyMs],
+        ["تحميل الصفحة (ms)", result.pageLoadMs === null ? "—" : result.pageLoadMs],
         ["أخطاء JavaScript", result.runtimeErrors],
         ["تجاوز أفقي", result.horizontalOverflow ? "نعم" : "لا"],
         ["القسم المفتوح", result.activeSection]
@@ -222,6 +258,10 @@
       if (result.unlabeledControls) issues.push(["warning", "يوجد " + result.unlabeledControls + " حقل إدخال بلا تسمية وصول واضحة."]);
       if (result.brokenAnchors) issues.push(["warning", "يوجد " + result.brokenAnchors + " رابط داخلي يشير إلى هدف غير موجود."]);
       if (result.emptyLinks) issues.push(["warning", "يوجد " + result.emptyLinks + " رابط فارغ أو يشير إلى # فقط."]);
+      if (result.brokenImages) issues.push(["warning", "يوجد " + result.brokenImages + " صورة لم تُحمّل بشكل صحيح."]);
+      if (result.smallTapTargets) issues.push(["warning", "يوجد " + result.smallTapTargets + " زر أصغر من 44px وقد يصعب الضغط عليه على الهاتف."]);
+      if (result.unlabeledLinks) issues.push(["warning", "يوجد " + result.unlabeledLinks + " رابط بلا اسم واضح لقارئ الشاشة."]);
+      if (result.failedResources) issues.push(["warning", "رُصدت " + result.failedResources + " استجابة مورد HTTP فاشلة ضمن الموارد التي يكشف المتصفح حالتها."]);
       if (result.horizontalOverflow) issues.push(["warning", "عرض الصفحة أكبر من عرض الشاشة؛ قد يظهر تمرير أفقي."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
