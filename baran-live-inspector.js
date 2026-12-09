@@ -37,7 +37,7 @@
       ".baran-inspector-report{width:100%;min-height:145px;margin-top:9px;padding:10px;border:1px solid #493858;border-radius:10px;background:#0b0910;color:#eee8f4;font:12px/1.7 monospace;direction:ltr;text-align:left}",
       ".baran-inspector-copy-parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}",
       ".baran-inspector-copy-parts button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}",
-      "@media(max-width:540px){.baran-inspector-copy-parts{grid-template-columns:1fr}}
+      "@media(max-width:540px){.baran-inspector-copy-parts{grid-template-columns:1fr}}",
       "@media(max-width:540px){.baran-inspector-grid,.baran-inspector-nav{grid-template-columns:1fr}.baran-inspector-card{padding:11px}}"
     ].join("");
     document.head.appendChild(style);
