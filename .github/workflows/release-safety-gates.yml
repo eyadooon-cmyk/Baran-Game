@@ -90,6 +90,8 @@ jobs:
             branch_slug="${HEAD_REF//\//-}"
             # Cloudflare Pages truncates branch preview aliases to 28 characters.
             branch_slug="${branch_slug:0:28}"
+            # Avoid a trailing hyphen: it produces a different, nonexistent Pages alias.
+            branch_slug="${branch_slug%-}"
             target="https://${branch_slug}.baran-game.pages.dev/"
           elif [[ -n "${CONFIGURED_URL:-}" ]]; then
             target="$CONFIGURED_URL"

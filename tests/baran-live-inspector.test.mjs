@@ -105,3 +105,14 @@ test("visual audit detects measurable layout clipping, overflow, and mobile tap-
   assert.match(inspector, /أهداف لمس أصغر من 44px/);
   assert.match(inspector, /فحص بصري/);
 });
+
+test("live inspector splits long reports into individually copyable mobile-sized parts", () => {
+  assert.match(inspector, /function setReport\(value\)/);
+  assert.match(inspector, /const maxChars = 2200/);
+  assert.match(inspector, /نسخ الجزء /);
+  assert.match(inspector, /copyTextPart\(chunk, index \+ 1, chunks\.length, button\)/);
+  assert.match(inspector, /navigator\.clipboard\.writeText\(value\)/);
+  assert.match(inspector, /report\.value = value;[\s\S]{0,100}report\.select\(\)/);
+  assert.match(inspector, /setReport\(JSON\.stringify\(result, null, 2\)\)/);
+  assert.match(inspector, /انسخها بالترتيب وأرسلها واحدة تلو الأخرى/);
+});
