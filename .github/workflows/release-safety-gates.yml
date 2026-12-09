@@ -96,6 +96,21 @@ jobs:
           fi
           echo "BARAN_SMOKE_URL=$target" >> "$GITHUB_ENV"
           echo "Testing deployment: $target" >> "$GITHUB_STEP_SUMMARY"
+      - name: Wait for the selected Cloudflare deployment to become ready
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            status="$(curl -L -sS -o /tmp/baran-preview.html -w '%{http_code}' --max-time 15 "$BARAN_SMOKE_URL" || true)"
+            if [[ "$status" == "200" ]]; then
+              echo "Selected deployment is ready (HTTP 200)."
+              exit 0
+            fi
+            echo "Deployment not ready yet (HTTP ${status:-no-response}); attempt $attempt/36."
+            sleep 10
+          done
+          echo "::error::The selected Cloudflare deployment did not return HTTP 200 within six minutes."
+          exit 1
       - name: Determine whether protected admin acceptance is required
         id: impact
         shell: bash
@@ -153,7 +168,7 @@ jobs:
         if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 == ''
         run: npx playwright test tests/e2e/storefront-smoke.spec.mjs --reporter=line
       - name: Verify all 24 admin panels were inspected in isolated Chromium
-        if: success()
+        if: always()
         shell: bash
         run: |
           set -euo pipefail
