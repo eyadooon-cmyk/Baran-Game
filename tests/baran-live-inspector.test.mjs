@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-three-report-sections-v1"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-active-panel-button-audit-v1"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -75,18 +75,20 @@ test("inspector offers in-app live admin verification using the current authenti
 });
 
 
-test("admin button audit is read-only and reports wiring evidence without triggering real actions", () => {
-  assert.match(inspector, /function auditAdminButtons\(\)/);
-  assert.match(inspector, /data-baran-inspector-safe-click/);
-  assert.match(inspector, /sensitiveSkipped/);
-  assert.match(inspector, /noWiringEvidence/);
-  assert.match(inspector, /labelPresent: accessibleName/);
+test("admin button audit is scoped to the visible active panel and never labels unobservable handlers as unbound", () => {
+  assert.ok(inspector.includes("function auditAdminButtons()"));
+  assert.ok(inspector.includes('document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])")'));
+  assert.ok(inspector.includes('activePanel.querySelectorAll("button, [role=button]")].filter(isVisible)'));
+  assert.ok(inspector.includes('wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified"'));
+  assert.ok(inspector.includes("wiringUnverified"));
+  assert.ok(inspector.includes("directWiringEvidence"));
+  assert.ok(inspector.includes("safeToExercise: false"));
+  assert.ok(inspector.includes("sensitiveSkipped"));
+  assert.ok(inspector.includes("skipReason"));
+  assert.equal(inspector.includes("node.click()") || inspector.includes("button.click()"), false);
+  assert.doesNotMatch(inspector, /noWiringEvidence/);
   assert.doesNotMatch(inspector, /label: labelForClassification/);
-  assert.match(inspector, /buttonAudit: auditAdminButtons\(\)/);
-  assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
-  assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
-  assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
-  assert.doesNotMatch(inspector, /(?:node|control|input)\.value\b/);
+  assert.equal(/(?:node|control|input)\.value\b/.test(inspector), false);
 });
 
 
