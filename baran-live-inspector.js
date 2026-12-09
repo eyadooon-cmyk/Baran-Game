@@ -50,7 +50,7 @@
   function auditAdminButtons() {
     const nodes = [...document.querySelectorAll("#admin .admin-subpanel button, #admin .admin-subpanel [role=button]")];
     const records = nodes.map((node, index) => {
-      const label = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().replace(/\\s+/g, " ").slice(0, 90);
+      const label = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().replace(/\s+/g, " ").slice(0, 90);
       const type = String(node.getAttribute("type") || (node.tagName === "BUTTON" && node.closest("form") ? "submit" : "button")).toLowerCase();
       const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((label + " " + actionHint).toLowerCase()) ||
