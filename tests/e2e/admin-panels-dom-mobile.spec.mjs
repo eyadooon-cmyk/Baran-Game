@@ -34,8 +34,12 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     if (boot) boot.style.setProperty("display", "none", "important");
     const admin = document.getElementById("admin");
     if (!admin) throw new Error("Admin root #admin is missing from index.html");
-    admin.classList.remove("hidden");
-    admin.hidden = false;
+    // Reveal the containing app shell as well; in production it is hidden until auth completes.
+    for (let node = admin; node && node !== document.body; node = node.parentElement) {
+      node.classList?.remove("hidden");
+      if ("hidden" in node) node.hidden = false;
+      if (getComputedStyle(node).display === "none") node.style.setProperty("display", "block", "important");
+    }
     admin.style.setProperty("display", "block", "important");
     admin.style.setProperty("visibility", "visible", "important");
   });
