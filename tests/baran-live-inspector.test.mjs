@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-copy-parts-visible-v3"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-three-report-sections-v1"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -106,20 +106,20 @@ test("visual audit detects measurable layout clipping, overflow, and mobile tap-
   assert.match(inspector, /فحص بصري/);
 });
 
-test("live inspector splits long reports into individually copyable mobile-sized parts", () => {
-  assert.match(inspector, /function setReport\(value\)/);
-  assert.match(inspector, /const maxChars = 2200/);
-  assert.match(inspector, /نسخ الجزء /);
-  assert.match(inspector, /copyTextPart\(chunk, index \+ 1, chunks\.length, button\)/);
-  assert.match(inspector, /navigator\.clipboard\.writeText\(value\)/);
-  assert.match(inspector, /report\.value = value;[\s\S]{0,100}report\.select\(\)/);
-  assert.match(inspector, /setReport\(JSON\.stringify\(result, null, 2\)\)/);
-  assert.match(inspector, /انسخ كل مقطع بزر مستقل وأرسله/);
-  assert.match(inspector, /نسخ الجزء الأول/);
-  assert.match(inspector, /copyTextPart\(reportChunks\[0\], 1, reportChunks\.length, copyButton\)/);
-  assert.match(inspector, /intro\.append\(actions, copyPartsHint, copyParts, status\)/);
-  assert.match(inspector, /chunks\.slice\(1\)\.forEach/);
-  assert.match(inspector, /بقية الأجزاء ظاهرة هنا مباشرة بعده/);
-  assert.match(inspector, /addEventListener العادية من خارج العنصر/);
-  assert.doesNotMatch(inspector, /navigator\.clipboard\.writeText\(report\.value\)/);
+test("live inspector always divides reports into exactly three copyable sections", () => {
+  assert.match(inspector, /function setReport\\(value\\)/);
+  assert.match(inspector, /for \\(let part = 1; part <= 2; part\\+\\+\\)/);
+  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(0, boundaries\\[0\\]\\)\\)/);
+  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(boundaries\\[0\\], boundaries\\[1\\]\\)\\)/);
+  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(boundaries\\[1\\]\\)\\)/);
+  assert.match(inspector, /نسخ القسم الأول/);
+  assert.match(inspector, /نسخ القسم /);
+  assert.match(inspector, /قسّمنا التقرير إلى 3 أقسام فقط/);
+  assert.match(inspector, /copyTextPart\\(chunk, index \\+ 1, chunks\\.length, button\\)/);
+  assert.match(inspector, /navigator\\.clipboard\\.writeText\\(value\\)/);
+  assert.match(inspector, /report\\.value = value;[\\s\\S]{0,100}report\\.select\\(\\)/);
+  assert.match(inspector, /intro\\.append\\(actions, copyPartsHint, copyParts, status\\)/);
+  assert.match(inspector, /chunks\\.slice\\(1\\)\\.forEach/);
+  assert.doesNotMatch(inspector, /const maxChars = 2200/);
+  assert.doesNotMatch(inspector, /navigator\\.clipboard\\.writeText\\(report\\.value\\)/);
 });
