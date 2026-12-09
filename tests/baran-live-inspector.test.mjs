@@ -107,19 +107,19 @@ test("visual audit detects measurable layout clipping, overflow, and mobile tap-
 });
 
 test("live inspector always divides reports into exactly three copyable sections", () => {
-  assert.match(inspector, /function setReport\\(value\\)/);
-  assert.match(inspector, /for \\(let part = 1; part <= 2; part\\+\\+\\)/);
-  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(0, boundaries\\[0\\]\\)\\)/);
-  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(boundaries\\[0\\], boundaries\\[1\\]\\)\\)/);
-  assert.match(inspector, /chunks\\.push\\(fullText\\.slice\\(boundaries\\[1\\]\\)\\)/);
+  assert.match(inspector, /function setReport\(value\)/);
+  assert.match(inspector, /for \(let part = 1; part <= 2; part\+\+\)/);
+  assert.match(inspector, /chunks\.push\(fullText\.slice\(0, boundaries\[0\]\)\)/);
+  assert.match(inspector, /chunks\.push\(fullText\.slice\(boundaries\[0\], boundaries\[1\]\)\)/);
+  assert.match(inspector, /chunks\.push\(fullText\.slice\(boundaries\[1\]\)\)/);
   assert.match(inspector, /نسخ القسم الأول/);
   assert.match(inspector, /نسخ القسم /);
   assert.match(inspector, /قسّمنا التقرير إلى 3 أقسام فقط/);
-  assert.match(inspector, /copyTextPart\\(chunk, index \\+ 1, chunks\\.length, button\\)/);
-  assert.match(inspector, /navigator\\.clipboard\\.writeText\\(value\\)/);
-  assert.match(inspector, /report\\.value = value;[\\s\\S]{0,100}report\\.select\\(\\)/);
-  assert.match(inspector, /intro\\.append\\(actions, copyPartsHint, copyParts, status\\)/);
-  assert.match(inspector, /chunks\\.slice\\(1\\)\\.forEach/);
+  assert.match(inspector, /copyTextPart\(chunk, index \+ 1, chunks\.length, button\)/);
+  assert.match(inspector, /navigator\.clipboard\.writeText\(value\)/);
+  assert.match(inspector, /report\.value = value;[\s\S]{0,100}report\.select\(\)/);
+  assert.match(inspector, /intro\.append\(actions, copyPartsHint, copyParts, status\)/);
+  assert.match(inspector, /chunks\.slice\(1\)\.forEach/);
   assert.doesNotMatch(inspector, /const maxChars = 2200/);
-  assert.doesNotMatch(inspector, /navigator\\.clipboard\\.writeText\\(report\\.value\\)/);
+  assert.doesNotMatch(inspector, /navigator\.clipboard\.writeText\(report\.value\)/);
 });
