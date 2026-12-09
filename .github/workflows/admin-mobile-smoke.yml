@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   admin-mobile:
-    name: Real admin mobile workspace test (PR 607 reviewed revision)
+    name: Real admin mobile workspace test (dispatched PR revision)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -20,10 +20,10 @@ jobs:
       BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
       BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
-      - name: Checkout latest reviewed PR 607 revision
+      - name: Checkout exact revision selected for this workflow run
         uses: actions/checkout@v4
         with:
-          ref: 04cdc57d69c2144624925d8a0749a3a36f7b6a2c
+          ref: ${{ github.sha }}
           persist-credentials: false
       - name: Validate protected test configuration
         shell: bash
