@@ -209,3 +209,13 @@
     min-width:0;
   }
 }
+
+
+/* Preserve native table layout for the wide finance preview. The generic admin
+   table scroller rule above must not turn this table into a block element. */
+#admin .admin-subpanel #financePricingPreview table{
+  display:table;
+  width:max-content;
+  min-width:760px;
+  max-width:none;
+}
