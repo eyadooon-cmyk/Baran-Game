@@ -16,6 +16,7 @@ test("admin mobile layout guard constrains nested grids and controls without hid
   assert.match(adminCss, /#admin \.admin-subpanel[\s\S]*?min-width:0/);
   assert.match(adminCss, /\.finance-grid,\.ops-grid,\.baro-mgmt-grid/);
   assert.match(adminCss, /#admin \.admin-subpanel table\s*\{[^}]*overflow-x:auto/i);
+  assert.match(adminCss, /#admin \.admin-subpanel #financePricingPreview table\s*\{[^}]*display:table/i);
   assert.match(adminCss, /#homscardIntelligenceCenter pre,[\s\S]*?white-space:pre-wrap/i);
   assert.doesNotMatch(adminCss, /#admin\s*\{[^}]*overflow-x:\s*hidden/i);
 });
