@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v5"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-inspector-v6"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -32,6 +32,10 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
   assert.match(inspector, /const panels = \[\.\.\.document\.querySelectorAll\("#admin \.admin-subpanel\[data-admin-panel\]"\)\]/);
   assert.match(inspector, /discoveredPanels: panels\.length/);
+  assert.match(inspector, /ownerOnlyPanelIds = new Set\(\["shamcash-control", "wallet-finance", "staff-management"\]\)/);
+  assert.match(inspector, /window\.baranIsOwnerSession\(\)/);
+  assert.match(inspector, /skippedPanels: skipped/);
+  assert.match(lazy, /window\.baranIsOwnerSession = function\(\)\{ return !!currentUser && currentUser\.id === BARAN_OWNER_ID; \}/);
   assert.doesNotMatch(inspector, /panels\.length !== 24|\/24 لوحة/);
   assert.doesNotMatch(inspector, /panel\?\.innerText|panel\.innerText/);
   assert.match(inspector, /getDisplayMedia/);
