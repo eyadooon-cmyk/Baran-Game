@@ -114,7 +114,7 @@ test("live inspector splits long reports into individually copyable mobile-sized
   assert.match(inspector, /navigator\.clipboard\.writeText\(value\)/);
   assert.match(inspector, /report\.value = value;[\s\S]{0,100}report\.select\(\)/);
   assert.match(inspector, /setReport\(JSON\.stringify\(result, null, 2\)\)/);
-  assert.match(inspector, /انسخها بالترتيب وأرسلها واحدة تلو الأخرى/);
+  assert.match(inspector, /انسخ كل مقطع بزر مستقل وأرسله/);
   assert.match(inspector, /نسخ الجزء الأول/);
   assert.match(inspector, /copyTextPart\(reportChunks\[0\], 1, reportChunks\.length, copyButton\)/);
   assert.match(inspector, /intro\.append\(actions, copyPartsHint, copyParts, status\)/);
