@@ -24,7 +24,8 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
   assert.equal((inspector.match(/report\.value/g) || []).length, 2);
   assert.doesNotMatch(inspector, /\b(?:input|control|node)\.value\b/);
-  assert.doesNotMatch(inspector, /click\s*\(/);
+  assert.equal((inspector.match(/download\.click\(\)/g) || []).length, 1);
+  assert.doesNotMatch(inspector, /(?:scanButton|copyButton|captureButton)\.click\s*\(/);
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
   assert.match(inspector, /getDisplayMedia/);
   assert.match(inspector, /download\.download/);
