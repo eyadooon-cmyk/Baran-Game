@@ -152,10 +152,12 @@
     const actions = element("div", "baran-inspector-actions");
     const scanButton = element("button", "", "🔍 افحص الواجهة الحالية");
     scanButton.type = "button";
+    const captureButton = element("button", "secondary", "📷 التقط صورة للواجهة");
+    captureButton.type = "button";
     const copyButton = element("button", "secondary", "نسخ تقرير الفحص");
     copyButton.type = "button";
     copyButton.disabled = true;
-    actions.append(scanButton, copyButton);
+    actions.append(scanButton, captureButton, copyButton);
     intro.append(actions, status);
     const findingsCard = element("div", "baran-inspector-card");
     findingsCard.append(element("h3", "", "نتائج الفحص"));
@@ -191,7 +193,7 @@
     navigationCard.appendChild(nav);
     const reportCard = element("div", "baran-inspector-card");
     reportCard.append(element("h3", "", "تقرير قابل للمشاركة"));
-    reportCard.append(element("p", "baran-inspector-muted", "انسخ التقرير وأرسله في محادثتنا لتحليل النتائج. لا يتضمن قيماً شخصية أو مالية."));
+    reportCard.append(element("p", "baran-inspector-muted", "التقط صورة للشاشة الحالية إن كان المتصفح يدعم مشاركة الشاشة، أو استخدم لقطة شاشة الهاتف. الصورة لا تُرسل تلقائياً؛ ارفعها بنفسك في محادثتنا حتى أراجع التصميم بصرياً."));
     reportCard.append(report);
     root.append(intro, findingsCard, navigationCard, reportCard);
     target.replaceChildren(root);
@@ -232,6 +234,45 @@
       copyButton.disabled = false;
       status.textContent = "اكتمل الفحص المحلي. " + result.sectionCount + " أقسام إدارة مرئية في خريطة التنقل.";
     }
+
+    captureButton.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+        status.textContent = "هذا المتصفح لا يدعم التقاط الشاشة من داخل الصفحة. استخدم لقطة شاشة الهاتف (زر التشغيل + خفض الصوت) ثم ارفع الصورة في محادثتنا.";
+        return;
+      }
+      captureButton.disabled = true;
+      let stream;
+      try {
+        status.textContent = "اختر مشاركة علامة تبويب المتجر من نافذة المتصفح. لن تُرسل الصورة إلى أي خادم.";
+        stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+        const video = document.createElement("video");
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        await video.play();
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        if (!video.videoWidth || !video.videoHeight) throw new Error("تعذر قراءة إطار الشاشة");
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز الصورة");
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(value => value ? resolve(value) : reject(new Error("تعذر إنشاء ملف الصورة")), "image/png"));
+        const imageUrl = URL.createObjectURL(blob);
+        const download = element("a");
+        download.href = imageUrl;
+        download.download = "baran-visual-review-" + new Date().toISOString().replace(/[:.]/g, "-") + ".png";
+        download.click();
+        window.setTimeout(() => URL.revokeObjectURL(imageUrl), 30000);
+        status.textContent = "تم تجهيز صورة الشاشة وحفظها على جهازك. ارفعها هنا لتحليل الألوان والتوزيع والمسافات.";
+      } catch (error) {
+        status.textContent = "لم تكتمل اللقطة (ربما ألغيت المشاركة أو رفضها المتصفح). يمكنك استخدام لقطة شاشة الهاتف ورفعها هنا.";
+      } finally {
+        if (stream) stream.getTracks().forEach(track => track.stop());
+        captureButton.disabled = false;
+      }
+    });
 
     scanButton.addEventListener("click", () => {
       scanButton.disabled = true;
