@@ -64,7 +64,7 @@
     const unlabeledControls = controls.filter(node => {
       if (node.type === "hidden" || node.getAttribute("aria-hidden") === "true") return false;
       const id = node.id;
-      const hasLabel = id && !!document.querySelector('label[for="' + CSS.escape(id) + '"]');
+      const hasLabel = !!node.labels?.length || !!node.closest("label");
       return !hasLabel && !String(node.getAttribute("aria-label") || "").trim() &&
         !String(node.getAttribute("aria-labelledby") || "").trim();
     });
