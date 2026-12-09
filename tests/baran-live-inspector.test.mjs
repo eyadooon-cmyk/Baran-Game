@@ -47,3 +47,14 @@ test("notification auth listener tolerates the anonymous startup state before Su
   assert.doesNotMatch(notifications, /typeof sb !== "undefined" && sb\.auth\?\.onAuthStateChange/);
   assert.doesNotThrow(() => new Script(notifications));
 });
+
+
+test("inspector offers in-app live admin verification using the current authenticated session", () => {
+  assert.match(inspector, /window\.baranSupabaseClient \|\| window\.sb/);
+  assert.match(inspector, /client\.auth\.getSession\(\)/);
+  assert.match(inspector, /client\.rpc\("admin_is_user"/);
+  assert.match(inspector, /in-app-authenticated-read-only/);
+  assert.match(inspector, /اختبار حي لكل لوحات الإدارة بحسابي الحالي/);
+  assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);
+  assert.doesNotMatch(inspector, /signInWithPassword|password\s*:/);
+});
