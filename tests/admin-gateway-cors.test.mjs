@@ -8,16 +8,16 @@ const source = await readFile(
 );
 
 test("admin gateway CORS accepts production and only this project's single-label Pages previews", () => {
-  assert.match(source, /function isAllowedOrigin\\(origin: string\\): boolean/);
-  assert.match(source, /ALLOWED_ORIGINS\\.has\\(origin\\)/);
-  assert.ok(source.includes("/^https:\\\\/\\\\/[a-z0-9-]+\\\\.baran-game\\\\.pages\\\\.dev$/"), "only this project's single-label Pages previews are allowed");
-  assert.match(source, /if \\(isAllowedOrigin\\(origin\\)\\) headers\\["Access-Control-Allow-Origin"\\] = origin/);
-  assert.match(source, /if \\(origin && !isAllowedOrigin\\(origin\\)\\)/);
-  assert.match(source, /if \\(req\\.method === "OPTIONS"\\)[\\s\\S]*?isAllowedOrigin\\(origin\\)/);
+  assert.match(source, /function isAllowedOrigin\(origin: string\): boolean/);
+  assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
+  assert.ok(source.includes("/^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/"), "only this project's single-label Pages previews are allowed");
+  assert.match(source, /if \(isAllowedOrigin\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin/);
+  assert.match(source, /if \(origin && !isAllowedOrigin\(origin\)\)/);
+  assert.match(source, /if \(req\.method === "OPTIONS"\)[\s\S]*?isAllowedOrigin\(origin\)/);
 });
 
 test("admin gateway CORS rejects unrelated, nested, and insecure preview origins", () => {
-  const previewOrigin = /^https:\\/\\/[a-z0-9-]+\\.baran-game\\.pages\\.dev$/;
+  const previewOrigin = /^https:\/\/[a-z0-9-]+\.baran-game\.pages\.dev$/;
   assert.equal(previewOrigin.test("https://60437abc.baran-game.pages.dev"), true);
   assert.equal(previewOrigin.test("https://codex-admin-section-coverage.baran-game.pages.dev"), true);
   assert.equal(previewOrigin.test("https://evil.pages.dev"), false);
