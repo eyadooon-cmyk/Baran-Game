@@ -18,11 +18,11 @@
     if (heartbeatBusy || !currentAccessToken) return;
     heartbeatBusy = true;
     try {
-      await fetch("https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-customer-center", {
+      await fetch("${window.BARAN_RUNTIME_CONFIG.supabaseUrl}/functions/v1/baran-customer-center", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + currentAccessToken,
-          "apikey": "sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un",
+          "apikey": window.BARAN_RUNTIME_CONFIG.supabaseKey,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({ action, session_id: sessionId }),
@@ -171,11 +171,11 @@
     try {
       const { data: sessionData, error: sessionError } = await client.auth.getSession();
       if (sessionError || !sessionData?.session?.access_token) throw new Error("انتهت جلسة المدير.");
-      const response = await fetch("https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-customer-center", {
+      const response = await fetch("${window.BARAN_RUNTIME_CONFIG.supabaseUrl}/functions/v1/baran-customer-center", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + sessionData.session.access_token,
-          "apikey": "sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un",
+          "apikey": window.BARAN_RUNTIME_CONFIG.supabaseKey,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({ action: "dashboard" }),
