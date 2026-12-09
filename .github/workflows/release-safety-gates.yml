@@ -88,6 +88,8 @@ jobs:
           set -euo pipefail
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             branch_slug="${HEAD_REF//\//-}"
+            # Cloudflare Pages truncates branch preview aliases to 28 characters.
+            branch_slug="${branch_slug:0:28}"
             target="https://${branch_slug}.baran-game.pages.dev/"
           elif [[ -n "${CONFIGURED_URL:-}" ]]; then
             target="$CONFIGURED_URL"
