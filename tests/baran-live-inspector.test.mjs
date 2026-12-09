@@ -41,6 +41,18 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.match(inspector, /pageLoadMs/);
 });
 
+test("live inspector offers a full read-only runtime navigation scan for every admin section", () => {
+  assert.match(inspector, /فحص حي لكل أقسام الإدارة/);
+  assert.match(inspector, /window\\.showAdminPanel\\(id\\)/);
+  assert.match(inspector, /expectedCount: panels\\.length/);
+  assert.match(inspector, /passedCount:/);
+  assert.match(inspector, /failedCount:/);
+  assert.match(inspector, /newRuntimeErrors/);
+  assert.match(inspector, /newFailedResources/);
+  assert.match(inspector, /لم يتم تنفيذ أي شراء أو اعتماد أو تعديل/);
+  assert.doesNotMatch(inspector, /(?:\\.click\\(\\)|\\.submit\\(\\))/);
+});
+
 
 test("notification auth listener tolerates the anonymous startup state before Supabase initializes", () => {
   assert.match(notifications, /typeof sb !== "undefined" && sb\?\.auth\?\.onAuthStateChange/);
