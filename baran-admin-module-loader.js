@@ -28,7 +28,7 @@
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];
   const sectionModules={
-    "ai-inspector":["./baran-live-inspector.js?v=20261210-copy-first-chunk-v2"],
+    "ai-inspector":["./baran-live-inspector.js?v=20261210-copy-parts-visible-v3"],
     homscard:[
       "./homscard-analysis.js?v=20261127-api-package-v2",
       "./homscard-intelligence.js?v=20261202-smart-controls-v3",
