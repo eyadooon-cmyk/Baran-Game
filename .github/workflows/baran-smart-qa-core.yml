@@ -34,6 +34,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Audit workflow references, legacy pins, and duplicate code candidates
+        run: node scripts/baran-autopilot-audit.mjs
+
       - name: Determine whether protected admin acceptance is required
         id: impact
         shell: bash
