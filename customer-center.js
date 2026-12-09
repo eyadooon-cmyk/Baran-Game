@@ -18,7 +18,7 @@
     if (heartbeatBusy || !currentAccessToken) return;
     heartbeatBusy = true;
     try {
-      await fetch("${window.BARAN_RUNTIME_CONFIG.supabaseUrl}/functions/v1/baran-customer-center", {
+      await fetch(window.BARAN_RUNTIME_CONFIG.supabaseUrl+"/functions/v1/baran-customer-center", {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + currentAccessToken,
