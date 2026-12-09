@@ -11,7 +11,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-inspector-v6"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-button-audit-v1"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -72,4 +72,36 @@ test("inspector offers in-app live admin verification using the current authenti
   assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);
   assert.match(inspector, /قراءة سجل الحساب الحالي فقط من admin_users/);
   assert.doesNotMatch(inspector, /signInWithPassword|password\s*:/);
+});
+
+
+test("admin button audit is read-only and reports wiring evidence without triggering real actions", () => {
+  assert.match(inspector, /function auditAdminButtons\(\)/);
+  assert.match(inspector, /data-baran-inspector-safe-click/);
+  assert.match(inspector, /sensitiveSkipped/);
+  assert.match(inspector, /noWiringEvidence/);
+  assert.match(inspector, /labelPresent: accessibleName/);
+  assert.doesNotMatch(inspector, /label: labelForClassification/);
+  assert.match(inspector, /buttonAudit: auditAdminButtons\(\)/);
+  assert.match(inspector, /نقرات منفذة: " \+ result\.buttonAudit\.exercised/);
+  assert.match(inspector, /لا ينفذ أي نقرة على زر حقيقي في هذه المرحلة/);
+  assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
+  assert.doesNotMatch(inspector, /(?:node|control|input)\.value\b/);
+});
+
+
+test("visual audit detects measurable layout clipping, overflow, and mobile tap-target risks", () => {
+  assert.match(inspector, /function auditVisualLayout\(\)/);
+  assert.match(inspector, /overflowContainers/);
+  assert.match(inspector, /clippedElements/);
+  assert.match(inspector, /zeroSizeInteractive/);
+  assert.match(inspector, /smallTapTargets/);
+  assert.match(inspector, /brokenImages/);
+  assert.match(inspector, /const visualAudit = auditVisualLayout\(\)/);
+  assert.match(inspector, /visualAudits\.push\(\{ id, \.\.\.auditVisualLayout\(\) \}\)/);
+  assert.match(inspector, /panelsChecked: visualAudits\.length/);
+  assert.match(inspector, /perPanel: visualAudits/);
+  assert.match(inspector, /عناصر يُحتمل قصّها بصرياً/);
+  assert.match(inspector, /أهداف لمس أصغر من 44px/);
+  assert.match(inspector, /فحص بصري/);
 });

@@ -21,12 +21,21 @@ test.use({
 
 test("all 24 admin panel DOM sections render in a free isolated mobile Chromium inspection", async ({ page }, testInfo) => {
   const original = await readFile(sourcePath, "utf8");
-  // Keep the repository's real HTML and inline CSS, but do not execute app scripts,
-  // authenticate, call Supabase, or touch production data in this structural test.
+  // Inline the repository's real local CSS while disabling scripts and remote styles.
+  const stylesheetLinks = [...original.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)];
+  const localCss = [];
+  for (const match of stylesheetLinks) {
+    const href = match[1];
+    if (/^(https?:)?\/\//i.test(href)) continue;
+    const cssUrl = new URL(href, "https://baran-game.pages.dev/");
+    const cssPath = resolve(process.cwd(), decodeURIComponent(cssUrl.pathname.replace(/^\/+/, "")));
+    localCss.push(await readFile(cssPath, "utf8"));
+  }
   const fixture = original
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi, "")
-    .replace(/<link\b(?=[^>]*\brel=["']preload["'])[^>]*>/gi, "");
+    .replace(/<link\b(?=[^>]*\brel=["']preload["'])[^>]*>/gi, "")
+    .replace("</head>", "<style>" + localCss.join("\n") + "</style></head>");
 
   await page.setContent(fixture, { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
@@ -56,6 +65,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
   const checkedSections = [];
   const sectionMetrics = [];
+  const screenshotDir = resolve(process.cwd(), "artifacts", "admin-panels-mobile");
+  await mkdir(screenshotDir, { recursive: true });
   for (const id of panels) {
     const panel = root.locator(`.admin-subpanel[data-admin-panel="${id}"]`);
     await root.locator(".admin-subpanel[data-admin-panel]").evaluateAll((nodes, activeId) => {
@@ -69,23 +80,58 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
     const metrics = await panel.evaluate(element => {
+      const rendered = node => {
+        // Ignore controls inside collapsed/hidden descendants; their zero rect is intentional.
+        for (let current = node; current && current !== element.parentElement; current = current.parentElement) {
+          const style = getComputedStyle(current);
+          if (style.display === "none" || style.visibility === "hidden" || current.hidden) return false;
+          if (current === element) break;
+        }
+        return true;
+      };
       const visible = node => {
-        const style = getComputedStyle(node);
         const rect = node.getBoundingClientRect();
-        return style.display !== "none" && style.visibility !== "hidden" &&
-          rect.width > 0 && rect.height > 0;
+        return rendered(node) && rect.width > 0 && rect.height > 0;
       };
       return {
         headings: [...element.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length,
         controls: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).length,
         textLength: (element.innerText || "").trim().length,
         clientWidth: element.clientWidth,
-        scrollWidth: element.scrollWidth
+        scrollWidth: element.scrollWidth,
+        zeroSizeInteractive: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(rendered).filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width < 1 || rect.height < 1;
+        }).length,
+        smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
+          const rect = node.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
+        }).length,
+        brokenImages: [...element.querySelectorAll("img")].filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length,
+        clippedElements: (() => {
+          let count = 0;
+          const parents = [element, ...element.querySelectorAll("*")].filter(visible);
+          for (const parent of parents) {
+            const style = getComputedStyle(parent);
+            if (!/(hidden|clip)/.test(style.overflowX + " " + style.overflowY)) continue;
+            const bounds = parent.getBoundingClientRect();
+            for (const child of parent.children) {
+              if (!visible(child)) continue;
+              const rect = child.getBoundingClientRect();
+              const clippedX = /(hidden|clip)/.test(style.overflowX) && (rect.left < bounds.left - 2 || rect.right > bounds.right + 2);
+              const clippedY = /(hidden|clip)/.test(style.overflowY) && (rect.top < bounds.top - 2 || rect.bottom > bounds.bottom + 2);
+              if (clippedX || clippedY) count++;
+            }
+          }
+          return count;
+        })()
       };
     });
     expect(metrics.headings, `Admin panel ${id} must have a visible heading`).toBeGreaterThan(0);
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
+    expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
+    await page.screenshot({ path: resolve(screenshotDir, `${id}.png`), fullPage: false });
     checkedSections.push(id);
     sectionMetrics.push({ id, ...metrics });
   }
@@ -97,6 +143,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
     sectionMetrics,
-    note: "Chromium inspected the real index.html admin panel markup and inline styles at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies DOM structure and mobile layout only; it is not an authenticated live-admin acceptance test."
+    visualEvidence: "One 390x844 Chromium screenshot per panel is saved under artifacts/admin-panels-mobile/. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
+    note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
 });
