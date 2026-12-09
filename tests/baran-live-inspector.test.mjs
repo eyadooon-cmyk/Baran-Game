@@ -22,7 +22,9 @@ test("live inspector is loaded only after admin authorization and only for its s
 
 test("inspector is local and read-only; it never reads customer or financial field values", () => {
   assert.doesNotMatch(inspector, /fetch\s*\(/);
-  assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
+  assert.doesNotMatch(inspector, /\.functions\.invoke/);
+  assert.match(inspector, /\.from\("admin_users"\)\.select\("user_id"\)\.eq\("user_id", user\.id\)/);
+  assert.doesNotMatch(inspector, /\.from\("(?!admin_users")[^"]+"\)/);
   assert.ok((inspector.match(/report\.value/g) || []).length >= 2);
   assert.doesNotMatch(inspector, /\b(?:input|control|node)\.value\b/);
   assert.equal((inspector.match(/download\.click\(\)/g) || []).length, 1);
