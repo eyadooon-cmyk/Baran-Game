@@ -28,7 +28,7 @@ test("all admin section routes resolve to exactly one existing panel", () => {
 
 test("mobile admin entry controls used by the browser inspector exist in the real markup", () => {
   for (const id of ["adminNavButton", "adminDrawerButton", "menuToggle", "admin", "adminHub"]) {
-    assert.match(index, new RegExp('id=["']' + id + '["']'), "missing admin inspection selector: " + id);
+    assert.match(index, new RegExp(`id=["']${id}["']`), "missing admin inspection selector: " + id);
   }
 });
 
