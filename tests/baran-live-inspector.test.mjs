@@ -52,7 +52,9 @@ test("notification auth listener tolerates the anonymous startup state before Su
 test("inspector offers in-app live admin verification using the current authenticated session", () => {
   assert.match(inspector, /window\.baranSupabaseClient \|\| window\.sb/);
   assert.match(inspector, /client\.auth\.getSession\(\)/);
-  assert.match(inspector, /client\.rpc\("admin_is_user"/);
+  assert.match(inspector, /client\.rpc\("baran_inspector_is_admin"\)/);
+  assert.match(inspector, /roleError\.code/);
+  assert.match(inspector, /user_id الحالي غير موجود في جدول admin_users/);
   assert.match(inspector, /in-app-authenticated-read-only/);
   assert.match(inspector, /اختبار حي لكل لوحات الإدارة بحسابي الحالي/);
   assert.match(inspector, /لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل/);
