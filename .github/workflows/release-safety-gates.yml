@@ -120,7 +120,7 @@ jobs:
           fi
           changed="$(git diff --name-only "$compare_base"...HEAD)"
           printf '%s\n' "$changed"
-          if printf '%s\n' "$changed" | grep -Eq '^(index\.html|[^/]+\.(js|css)|admin[^/]*|supabase/functions/|supabase/migrations/|tests/e2e/baran-mobile-inspection\.spec\.mjs)'; then
+          if printf '%s\\n' "$changed" | grep -Eq '^(\\.github/workflows/|index\\.html|[^/]+\\.(js|css)|admin[^/]*|supabase/functions/|supabase/migrations/|tests/e2e/|scripts/baran-autopilot-audit\\.mjs$)'; then
             echo "admin_required=true" >> "$GITHUB_OUTPUT"
           else
             echo "admin_required=false" >> "$GITHUB_OUTPUT"
