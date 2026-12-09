@@ -444,7 +444,7 @@
         ["القسم المفتوح", result.activeSection],
         ["أزرار الإدارة", result.buttonAudit.total],
         ["أزرار حساسة متجاوزة", result.buttonAudit.sensitiveSkipped],
-        ["أزرار بلا دليل ربط", result.buttonAudit.noWiringEvidence]
+        ["أزرار ربطها غير مثبت", result.buttonAudit.wiringUnverified]
       ];
       stats.replaceChildren();
       values.forEach(([label, value]) => {
@@ -471,7 +471,7 @@
       if (result.visualAudit.brokenImages) issues.push(["warning", "يوجد " + result.visualAudit.brokenImages + " صورة معطوبة ضمن القسم المفتوح."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
       if (result.buttonAudit.unnamed) issues.push(["warning", "يوجد " + result.buttonAudit.unnamed + " زر إدارة بلا اسم واضح."]);
-      if (result.buttonAudit.noWiringEvidence) issues.push(["warning", "يوجد " + result.buttonAudit.noWiringEvidence + " زر لا يمكن رصد ربطه من سمات HTML وحدها؛ قد يكون مربوطاً عبر addEventListener، لذلك هذه إشارة لمراجعة الكود وليست حكماً بأنه معطل."]);
+      if (result.buttonAudit.wiringUnverified) issues.push(["info", "يوجد " + result.buttonAudit.wiringUnverified + " زر لم يمكن إثبات ربطه من خارج العنصر؛ قد يكون مربوطاً عبر addEventListener، ولا يُعد ذلك دليلاً على تعطله."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
       issues.forEach(([level, message]) => {
         const item = element("div", "baran-inspector-finding", message);
