@@ -7,6 +7,7 @@ const inspector = await readFile(new URL("../baran-live-inspector.js", import.me
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const notifications = await readFile(new URL("../notification-enhancements.js", import.meta.url), "utf8");
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
@@ -38,4 +39,11 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.match(inspector, /failedResources/);
   assert.match(inspector, /domReadyMs/);
   assert.match(inspector, /pageLoadMs/);
+});
+
+
+test("notification auth listener tolerates the anonymous startup state before Supabase initializes", () => {
+  assert.match(notifications, /typeof sb !== "undefined" && sb\?\.auth\?\.onAuthStateChange/);
+  assert.doesNotMatch(notifications, /typeof sb !== "undefined" && sb\.auth\?\.onAuthStateChange/);
+  assert.doesNotThrow(() => new Script(notifications));
 });
