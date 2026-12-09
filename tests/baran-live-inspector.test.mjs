@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
+
+const inspector = await readFile(new URL("../baran-live-inspector.js", import.meta.url), "utf8");
+const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+
+test("live inspector is loaded only after admin authorization and only for its section", () => {
+  assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261209-inspector-v1"\]/);
+  assert.match(index, /data-admin-panel="ai-inspector"/);
+  assert.match(index, /showAdminPanel\('ai-inspector'\)/);
+  assert.match(lazy, /id==="ai-inspector"[^\n]*mountBaranLiveInspector/);
+  assert.doesNotThrow(() => new Script(inspector));
+  assert.doesNotThrow(() => new Script(loader));
+  assert.doesNotThrow(() => new Script(lazy));
+});
+
+test("inspector is local and read-only; it never reads customer or financial field values", () => {
+  assert.doesNotMatch(inspector, /fetch\s*\(/);
+  assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
+  assert.doesNotMatch(inspector, /\.value\s*\)/);
+  assert.doesNotMatch(inspector, /\.value\s*;/);
+  assert.doesNotMatch(inspector, /click\s*\(/);
+  assert.match(inspector, /window\.showAdminPanel\(id\)/);
+  assert.match(inspector, /لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات/);
+});
