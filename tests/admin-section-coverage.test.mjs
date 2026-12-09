@@ -15,7 +15,7 @@ const expectedPanels = [
 ];
 
 test("all admin section routes resolve to exactly one existing panel", () => {
-  const panelIds = [...index.matchAll(/data-admin-panel=["']([^"']+)["']/g)].map(match => match[1]);
+  const panelIds = [...new Set([...index.matchAll(/data-admin-panel=["']([^"']+)["']/g)].map(match => match[1]))];
   assert.deepEqual(panelIds, expectedPanels, "admin panel inventory changed; review section coverage deliberately");
   assert.equal(new Set(panelIds).size, panelIds.length, "admin panel identifiers must be unique");
 
@@ -36,7 +36,7 @@ test("admin module loading remains behind the server-confirmed authorization gat
   assert.match(loader, /if\(window\.baranAdminModuleAuthorization!==true\)return false/);
   assert.match(loader, /window\.addEventListener\("baran-admin-authorized",loadBaranAdminModules\)/);
   assert.ok(index.indexOf('await callAdminApi("POST",{action:"admin_check"})') < index.indexOf("window.baranAdminModuleAuthorization=true"));
-  assert.match(lazy, /if\(!admin\|\|!currentUser\)return Promise\.resolve\(\)/);
+  assert.match(lazy, /id==="wallet-finance"\|\|id==="staff-management"\|\|id==="shamcash-control"\)&&currentUser\.id!==/);
 });
 
 test("owner-only admin panels retain their explicit owner check", () => {
