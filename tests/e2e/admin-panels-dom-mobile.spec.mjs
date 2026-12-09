@@ -71,11 +71,13 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
     const metrics = await panel.evaluate(element => {
-      const visible = node => {
+      const rendered = node => {
         const style = getComputedStyle(node);
+        return style.display !== "none" && style.visibility !== "hidden" && !node.hidden;
+      };
+      const visible = node => {
         const rect = node.getBoundingClientRect();
-        return style.display !== "none" && style.visibility !== "hidden" &&
-          rect.width > 0 && rect.height > 0;
+        return rendered(node) && rect.width > 0 && rect.height > 0;
       };
       return {
         headings: [...element.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length,
@@ -83,7 +85,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
         textLength: (element.innerText || "").trim().length,
         clientWidth: element.clientWidth,
         scrollWidth: element.scrollWidth,
-        zeroSizeInteractive: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
+        zeroSizeInteractive: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(rendered).filter(node => {
           const rect = node.getBoundingClientRect();
           return rect.width < 1 || rect.height < 1;
         }).length,
