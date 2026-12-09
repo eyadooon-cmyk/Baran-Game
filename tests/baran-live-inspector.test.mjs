@@ -22,8 +22,8 @@ test("live inspector is loaded only after admin authorization and only for its s
 test("inspector is local and read-only; it never reads customer or financial field values", () => {
   assert.doesNotMatch(inspector, /fetch\s*\(/);
   assert.doesNotMatch(inspector, /\.functions\.invoke|\.from\s*\(/);
-  assert.doesNotMatch(inspector, /\.value\s*\)/);
-  assert.doesNotMatch(inspector, /\.value\s*;/);
+  const valueAccesses = [...inspector.matchAll(/\\b([A-Za-z_$][\\w$]*)\\.value\\b/g)].map(match => match[1]);
+  assert.deepEqual(valueAccesses, ["report", "report"], "only the inspector's own report textarea may be read or written");
   assert.doesNotMatch(inspector, /click\s*\(/);
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
   assert.match(inspector, /لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات/);
