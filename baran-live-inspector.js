@@ -51,7 +51,16 @@
   }
 
   function auditAdminButtons() {
-    const nodes = [...document.querySelectorAll("#admin .admin-subpanel button, #admin .admin-subpanel [role=button]")];
+    const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
+    if (!activePanel) {
+      return { panel: null, total: 0, visible: 0, disabled: 0, unnamed: 0, directWiringEvidence: 0, wiringUnverified: 0, sensitiveSkipped: 0, safeOptIn: 0, exercised: 0, records: [] };
+    }
+    const isVisible = node => {
+      const rect = node.getBoundingClientRect();
+      const style = getComputedStyle(node);
+      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden" && !node.hidden;
+    };
+    const nodes = [...activePanel.querySelectorAll("button, [role=button]")].filter(isVisible);
     const records = nodes.map((node, index) => {
       const labelForClassification = String(node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim();
       const accessibleName = !!labelForClassification;
@@ -60,33 +69,35 @@
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((labelForClassification + " " + actionHint).toLowerCase()) ||
         type === "submit" || !!node.getAttribute("formaction");
       const safeOptIn = node.getAttribute("data-baran-inspector-safe-click") === "true";
-      const handlerEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick") ||
-        !!node.getAttribute("data-action") || !!node.getAttribute("data-target") ||
-        !!node.getAttribute("aria-controls") || !!node.closest("form");
+      const directWiringEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick");
       const rect = node.getBoundingClientRect();
-      const visible = rect.width > 0 && rect.height > 0 && getComputedStyle(node).display !== "none" && getComputedStyle(node).visibility !== "hidden";
+      const disabled = !!node.disabled || node.getAttribute("aria-disabled") === "true";
       return {
         index: index + 1,
         labelPresent: accessibleName,
-        panel: node.closest("[data-admin-panel]")?.dataset.adminPanel || "admin",
+        panel: activePanel.dataset.adminPanel || "admin",
         type,
-        visible,
-        disabled: !!node.disabled || node.getAttribute("aria-disabled") === "true",
+        visible: true,
+        disabled,
         accessibleName,
-        handlerEvidence,
+        directWiringEvidence,
+        wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified",
         sensitive,
+        skipReason: sensitive ? (type === "submit" ? "form-submit-or-sensitive-action" : "sensitive-action") : null,
         safeOptIn,
-        safeToExercise: safeOptIn && !sensitive && type !== "submit" && !node.disabled && visible
+        safeToExercise: false
       };
     });
     return {
+      panel: activePanel.dataset.adminPanel || "admin",
       total: records.length,
-      visible: records.filter(item => item.visible).length,
+      visible: records.length,
       disabled: records.filter(item => item.disabled).length,
       unnamed: records.filter(item => !item.accessibleName).length,
-      noWiringEvidence: records.filter(item => !item.handlerEvidence).length,
+      directWiringEvidence: records.filter(item => item.directWiringEvidence).length,
+      wiringUnverified: records.filter(item => item.wiringStatus === "unverified").length,
       sensitiveSkipped: records.filter(item => item.sensitive).length,
-      safeOptIn: records.filter(item => item.safeToExercise).length,
+      safeOptIn: records.filter(item => item.safeOptIn && !item.sensitive && !item.disabled).length,
       exercised: 0,
       records
     };
@@ -252,7 +263,7 @@
       "الأزرار الظاهرة: " + result.buttonAudit.visible,
       "الأزرار المعطلة: " + result.buttonAudit.disabled,
       "أزرار بلا اسم واضح: " + result.buttonAudit.unnamed,
-      "أزرار لا يمكن رصد ربطها من سمات HTML وحدها: " + result.buttonAudit.noWiringEvidence,
+      "أزرار لديها دليل ربط مباشر: " + result.buttonAudit.directWiringEvidence,\n      "أزرار ربطها غير مثبت (ولا يعني أنها معطلة): " + result.buttonAudit.wiringUnverified,
       "أزرار حساسة لم يتم الضغط عليها: " + result.buttonAudit.sensitiveSkipped,
       "أزرار موسومة صراحة للاختبار الآمن: " + result.buttonAudit.safeOptIn,
       "نقرات منفذة: " + result.buttonAudit.exercised,
@@ -281,10 +292,10 @@
       ...result.sections.map(section => "- " + section.title + " [" + section.id + "]"),
       "",
       "تفاصيل الأزرار (رقم الزر والقسم والحالة فقط؛ دون حفظ نص الزر أو بياناته):",
-      ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (!item.handlerEvidence ? "، لا يمكن رصد ربطه من سمات HTML وحدها" : "")),
+      ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (item.wiringStatus === "unverified" ? "، الربط غير مثبت" : "، دليل ربط مباشر") + (item.sensitive ? "، حساس: تخطّي آمن (" + item.skipReason + ")" : "")),
       "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
-      "حدود الفحص: تدقيق الأزرار يفحص الاسم والظهور والتعطيل وسمات HTML ومستمعات onclick المباشرة فقط. لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر؛ لذلك عدم ظهور دليل HTML لا يعني أن الزر غير مربوط. لا يعتبر وجود أي دليل إثباتاً لنجاح الوظيفة، ولا ينفذ أي نقرة على زر حقيقي في هذه المرحلة."
+      "حدود الفحص: الأزرار محسوبة من القسم المفتوح والظاهر فقط. دليل الربط المباشر يلتقط onclick فقط؛ لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر، لذلك الحالة غير المثبتة لا تعني أن الزر غير مربوط. لا ينفذ الفاحص نقرات فعلية حالياً، ويتخطى الإجراءات الحساسة وإرسال النماذج."
     ];
     return lines.join("\n");
   }
