@@ -88,3 +88,17 @@ test("admin button audit is read-only and reports wiring evidence without trigge
   assert.doesNotMatch(inspector, /node\.click\(\)|button\.click\(\)/);
   assert.doesNotMatch(inspector, /(?:node|control|input)\.value\b/);
 });
+
+
+test("visual audit detects measurable layout clipping, overflow, and mobile tap-target risks", () => {
+  assert.match(inspector, /function auditVisualLayout\(\)/);
+  assert.match(inspector, /overflowContainers/);
+  assert.match(inspector, /clippedElements/);
+  assert.match(inspector, /zeroSizeInteractive/);
+  assert.match(inspector, /smallTapTargets/);
+  assert.match(inspector, /brokenImages/);
+  assert.match(inspector, /visualAudit: auditVisualLayout\(\)/);
+  assert.match(inspector, /عناصر يُحتمل قصّها بصرياً/);
+  assert.match(inspector, /أهداف لمس أصغر من 44px/);
+  assert.match(inspector, /فحص بصري/);
+});
