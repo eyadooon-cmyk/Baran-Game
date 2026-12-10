@@ -33,6 +33,7 @@
       button.className="baran-command-tab";
       button.id="baran-command-tab-"+item.id;
       button.setAttribute("role","tab");
+      button.dataset.baranInspectorSafeClick="tab-navigation-v1";
       button.setAttribute("aria-controls",section.id);
       button.setAttribute("aria-selected",index===0?"true":"false");
       button.innerHTML='<span class="baran-command-tab-icon" aria-hidden="true">'+item.icon+'</span><span class="baran-command-tab-copy"><strong>'+item.label+'</strong><small>'+item.hint+'</small></span><span class="baran-command-tab-arrow" aria-hidden="true">‹</span>';
