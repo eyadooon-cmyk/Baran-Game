@@ -306,7 +306,9 @@
       "أزرار ربطها غير مثبت (ولا يعني أنها معطلة): " + result.buttonAudit.wiringUnverified,
       "أزرار حساسة لم يتم الضغط عليها: " + result.buttonAudit.sensitiveSkipped,
       "أزرار موسومة صراحة للاختبار الآمن: " + result.buttonAudit.safeOptIn,
-      "نقرات منفذة: " + result.buttonAudit.exercised,
+      "تفاعلات آمنة ناجحة: " + (result.buttonAudit.safeInteractionsPassed || 0),
+      "تفاعلات آمنة فاشلة: " + (result.buttonAudit.safeInteractionsFailed || 0),
+      "تفاعلات آمنة منفذة: " + result.buttonAudit.exercised,
       "",
       "الملاحظات البنيوية:",
       "معرّفات HTML مكررة: " + result.duplicateIds.length,
@@ -570,6 +572,7 @@
       const failures = [];
       const checked = [];
       const visualAudits = [];
+      const buttonAudits = [];
       try {
         const client = window.baranSupabaseClient || window.sb;
         if (!client?.auth || !client?.rpc) throw new Error("اتصال Supabase غير جاهز.");
@@ -615,6 +618,7 @@
             const hasStructure = !!panel && panel.childElementCount > 0;
             if (!visible || !heading || !hasStructure) throw new Error("القسم لم يصبح مرئياً أو يفتقد بنية العنوان والمحتوى.");
             visualAudits.push({ id, ...auditVisualLayout() });
+            buttonAudits.push({ id, ...auditAdminButtons(panel, { exerciseSafe: true }) });
             checked.push({ id, status: "ok" });
           } catch (error) {
             failures.push({ id, error: String(error?.message || error).slice(0, 160) });
@@ -633,6 +637,21 @@
           brokenImages: visualAudits.reduce((sum, item) => sum + item.brokenImages, 0),
           perPanel: visualAudits
         };
+        const buttonAudit = {
+          panelCount: buttonAudits.length,
+          total: buttonAudits.reduce((sum, item) => sum + item.total, 0),
+          visible: buttonAudits.reduce((sum, item) => sum + item.visible, 0),
+          disabled: buttonAudits.reduce((sum, item) => sum + item.disabled, 0),
+          unnamed: buttonAudits.reduce((sum, item) => sum + item.unnamed, 0),
+          directWiringEvidence: buttonAudits.reduce((sum, item) => sum + item.directWiringEvidence, 0),
+          wiringUnverified: buttonAudits.reduce((sum, item) => sum + item.wiringUnverified, 0),
+          sensitiveSkipped: buttonAudits.reduce((sum, item) => sum + item.sensitiveSkipped, 0),
+          safeOptIn: buttonAudits.reduce((sum, item) => sum + item.safeOptIn, 0),
+          exercised: buttonAudits.reduce((sum, item) => sum + item.exercised, 0),
+          safeInteractionsPassed: buttonAudits.reduce((sum, item) => sum + item.safeInteractionsPassed, 0),
+          safeInteractionsFailed: buttonAudits.reduce((sum, item) => sum + item.safeInteractionsFailed, 0),
+          perPanel: buttonAudits
+        };
         const result = {
           checkedAt: new Date().toISOString(),
           mode: "in-app-authenticated-read-only",
@@ -643,7 +662,7 @@
           skippedPanels: skipped,
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
-          buttonAudit: auditAdminButtons(),
+          buttonAudit,
           visualAudit,
           privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
