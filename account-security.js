@@ -97,16 +97,14 @@ async function changeAccountPassword(){
   if(next!==confirmNext){message.textContent="تأكيد كلمة المرور غير مطابق.";return;}
   if(next===current){message.textContent="اختر كلمة مرور مختلفة عن الحالية.";return;}
   button.disabled=true;
-  message.textContent="جاري التحقق من كلمة المرور الحالية...";
+  message.textContent="جاري فحص كلمة المرور الجديدة...";
   try{
-    const {error:verifyError}=await sb.auth.signInWithPassword({email:currentUser.email,password:current});
-    if(verifyError)throw new Error("كلمة المرور الحالية غير صحيحة.");
-    message.textContent="تم التحقق من هويتك. جاري فحص كلمة المرور الجديدة...";
     let exposureCount;
     try{exposureCount=await checkPasswordExposure(next);}
     catch(checkError){message.textContent="تعذر فحص التسريبات حالياً؛ لم يتم تغيير كلمة المرور. حاول لاحقاً.";return;}
     if(exposureCount>0){message.textContent="كلمة المرور الجديدة ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مختلفة.";return;}
-    const {error}=await sb.auth.updateUser({password:next});
+    message.textContent="جاري التحقق من كلمة المرور الحالية وتحديث الجديدة...";
+    const {error}=await sb.auth.updateUser({current_password:current,password:next});
     if(error)throw error;
     ["currentAccountPassword","newAccountPassword","confirmAccountPassword"].forEach(id=>document.getElementById(id).value="");
     message.textContent="تم تغيير كلمة المرور بنجاح.";
