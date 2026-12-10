@@ -144,7 +144,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     // Chromium rounds fractional CSS bounds to device pixels; allow at most
     // two pixels of rasterization difference while rejecting viewport-sized captures.
     expect(Math.abs(imageWidth - box.width), `Admin panel ${id} screenshot width must match the selected element`).toBeLessThanOrEqual(2);
-    expect(Math.abs(imageHeight - box.height), `Admin panel ${id} screenshot height must match the selected element`).toBeLessThanOrEqual(1);
+    expect(Math.abs(imageHeight - box.height), `Admin panel ${id} screenshot height must match the selected element`).toBeLessThanOrEqual(2);
     const sha256 = createHash("sha256").update(screenshot).digest("hex");
     await writeFile(resolve(screenshotDir, `${id}.png`), screenshot);
     screenshotEvidence.push({ id, sha256, width: imageWidth, height: imageHeight, bytes: screenshot.length });
