@@ -295,7 +295,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") { startRealtime(); refreshInbox(); }
   });
-  if (typeof sb !== "undefined" && sb && sb.auth?.onAuthStateChange) {
+  if (typeof sb !== "undefined" && sb?.auth?.onAuthStateChange) {
     sb.auth.onAuthStateChange((_event, session) => {
       if (session?.user?.id) { startRealtime(); loadPreferences(); }
       else stopRealtime();
