@@ -15,30 +15,34 @@ concurrency:
 
 jobs:
   admin-mobile:
-    name: Real admin mobile workspace test
+    name: Isolated staging and real admin mobile tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
-      BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+      BARAN_SMOKE_URL: \${{ vars.BARAN_ADMIN_SMOKE_URL }}
       BARAN_STAGING_SMOKE_URL: https://staging-supabase-isolation-v.baran-game.pages.dev
-      BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
-      BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
+      BARAN_ADMIN_SMOKE_EMAIL: \${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
+      BARAN_ADMIN_SMOKE_PASSWORD: \${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
       - name: Checkout exact revision selected for this workflow run
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: \${{ github.sha }}
           persist-credentials: false
 
-      - name: Validate protected test configuration
+      - name: Validate isolated staging target
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${BARAN_SMOKE_URL}" || -z "${BARAN_ADMIN_SMOKE_EMAIL}" || -z "${BARAN_ADMIN_SMOKE_PASSWORD}" ]]; then
-            echo "::error::Missing BARAN_ADMIN_SMOKE_URL variable or admin smoke test credentials."
-            exit 1
-          fi
-          node -e 'for (const name of ["BARAN_SMOKE_URL","BARAN_STAGING_SMOKE_URL"]) { const u=new URL(process.env[name]); const h=u.hostname.toLowerCase(); if(u.protocol!=="https:") throw new Error(name+" must use HTTPS"); if(h!=="baran-game.pages.dev" && !h.endsWith(".baran-game.pages.dev")) throw new Error(name+" must be an approved BARAN Pages origin"); if(u.username || u.password) throw new Error("Credentials are forbidden in smoke target URLs"); console.log(name+":",u.origin); }'
+          node <<'NODE'
+          const u = new URL(process.env.BARAN_STAGING_SMOKE_URL);
+          if (u.protocol !== "https:" ||
+              u.hostname !== "staging-supabase-isolation-v.baran-game.pages.dev" ||
+              u.username || u.password) {
+            throw new Error("The staging smoke target must be the fixed isolated PR #609 preview over HTTPS.");
+          }
+          console.log("Staging isolation target:", u.origin);
+          NODE
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -50,16 +54,64 @@ jobs:
           npm install --no-save @playwright/test@1.56.1
           npx playwright install --with-deps chromium
 
-      - name: Run real mobile admin smoke
-        id: smoke
+      - name: Run isolated staging runtime smoke
+        id: staging_smoke
         continue-on-error: true
-        run: npx playwright test --config=playwright.admin-smoke.config.mjs
+        run: npx playwright test --config=playwright.admin-smoke.config.mjs tests/e2e/staging-runtime-smoke.spec.mjs
 
-      - name: Publish browser evidence
+      - name: Publish staging browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: admin-mobile-smoke-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: admin-mobile-staging-evidence-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop before admin test when staging isolation fails
+        if: steps.staging_smoke.outcome == 'failure'
+        run: |
+          echo "::error::Staging isolation or Turnstile test widget did not pass. Admin credentials were not used."
+          exit 1
+
+      - name: Validate protected PR admin preview and test credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const raw = process.env.BARAN_SMOKE_URL || "";
+          const email = process.env.BARAN_ADMIN_SMOKE_EMAIL || "";
+          const password = process.env.BARAN_ADMIN_SMOKE_PASSWORD || "";
+          if (!raw || !email || !password) {
+            throw new Error("Missing BARAN_ADMIN_SMOKE_URL or dedicated admin smoke credentials.");
+          }
+          const u = new URL(raw);
+          if (u.protocol !== "https:" ||
+              !u.hostname.endsWith(".baran-game.pages.dev") ||
+              u.hostname === "baran-game.pages.dev" ||
+              u.hostname === "staging-supabase-isolation-v.baran-game.pages.dev" ||
+              u.username || u.password) {
+            throw new Error("Admin smoke target must be a dedicated PR preview, never production or the PR #609 staging-only preview.");
+          }
+          if (password === email) {
+            throw new Error("BARAN_ADMIN_SMOKE_PASSWORD is incorrectly configured; it must be a distinct password, not the email address.");
+          }
+          console.log("Admin PR preview target:", u.origin);
+          console.log("Dedicated test credential shape: valid (values withheld).");
+          NODE
+
+      - name: Run real mobile admin smoke
+        id: admin_smoke
+        continue-on-error: true
+        run: npx playwright test --config=playwright.admin-smoke.config.mjs tests/e2e/admin-mobile-smoke.spec.mjs
+
+      - name: Publish admin browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-mobile-admin-evidence-\${{ github.run_id }}-\${{ github.run_attempt }}
           path: |
             test-results/
             playwright-report/
@@ -73,16 +125,14 @@ jobs:
           {
             echo "## Admin mobile browser smoke"
             echo
-            echo "- Admin target: ${BARAN_SMOKE_URL}"
-            echo "- Staging target: ${BARAN_STAGING_SMOKE_URL}"
-            echo "- Revision: ${GITHUB_SHA}"
-            if [[ "${{ steps.smoke.outcome }}" == "success" ]]; then
-              echo "- Result: PASS"
-            else
-              echo "- Result: FAIL — inspect the attached Playwright evidence."
-            fi
-          } >> "${GITHUB_STEP_SUMMARY}"
+            echo "- Staging isolation: \${{ steps.staging_smoke.outcome }}"
+            echo "- Real admin mobile test: \${{ steps.admin_smoke.outcome || 'not run (staging or preflight blocked)' }}"
+            echo "- Revision: \${GITHUB_SHA}"
+            echo "- Admin target: withheld from summary; validated as a non-production PR preview."
+            echo "- Credentials: values never printed; authenticated trace and video capture disabled."
+            echo "- Evidence: separate staging and admin artifacts are uploaded when available."
+          } >> "\${GITHUB_STEP_SUMMARY}"
 
-      - name: Fail workflow when browser test fails
-        if: steps.smoke.outcome == 'failure'
+      - name: Fail workflow when admin browser test fails
+        if: steps.admin_smoke.outcome == 'failure'
         run: exit 1
