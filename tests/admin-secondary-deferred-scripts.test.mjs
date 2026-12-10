@@ -129,7 +129,7 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   runInNewContext(loader, sandbox);
   const loaded = await window.loadBaranAdminModules();
   assert.equal(loaded, true);
-  assert.equal(styleLoads, 8);
+  assert.equal(styleLoads, 9);
   assert.equal(scriptLoads, 9);
   assert.equal(window.baranAdminModulesReady, true);
   assert.equal(window.baranAdminStylesErrors.length, 1);
