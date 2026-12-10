@@ -1,7 +1,7 @@
 (function(){
 "use strict";
-const ENDPOINT="https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-guest-support";
-const SITE_KEY="0x4AAAAAAGNY2P5q5hGyUECS";
+const ENDPOINT="${CONFIG_URL}+"/functions/v1/baran-guest-support"";
+const SITE_KEY=window.BARAN_RUNTIME_CONFIG.turnstileSiteKey;
 const $=id=>document.getElementById(id);
 const esc=(s)=>String(s??"");
 let widget=null, captchaToken="", activeTicket=null, trackingSecret=null;
