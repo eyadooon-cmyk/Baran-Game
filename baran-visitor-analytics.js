@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const endpoint="${CONFIG_URL}+"/functions/v1/baran-visitor-analytics"";
+const endpoint=window.BARAN_RUNTIME_CONFIG.supabaseUrl+"/functions/v1/baran-visitor-analytics";
 const OPT_OUT_KEY="baranVisitorAnalyticsOptOut";
 function sessionId(){
  try{
