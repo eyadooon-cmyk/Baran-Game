@@ -4,6 +4,27 @@ const baseURL = process.env.BARAN_SMOKE_URL || "https://baran-game.pages.dev/";
 const email = process.env.BARAN_ADMIN_SMOKE_EMAIL;
 const password = process.env.BARAN_ADMIN_SMOKE_PASSWORD;
 const origin = new URL(baseURL).origin;
+const diagnosticsByPage = new WeakMap();
+
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const diagnostics = diagnosticsByPage.get(page);
+  if (diagnostics) {
+    console.log("[ADMIN_SMOKE_DIAGNOSTICS] " + JSON.stringify(diagnostics));
+    await testInfo.attach("admin-smoke-diagnostics", {
+      body: Buffer.from(JSON.stringify(diagnostics, null, 2)),
+      contentType: "application/json",
+    });
+  }
+  try {
+    await testInfo.attach("admin-smoke-failure-screenshot", {
+      body: await page.screenshot({ fullPage: true, animations: "disabled" }),
+      contentType: "image/png",
+    });
+  } catch (error) {
+    console.log("[ADMIN_SMOKE_SCREENSHOT_ERROR] " + error.message);
+  }
+});
 
 test.use({
   browserName: "chromium",
@@ -35,6 +56,7 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
     homscardModuleRequests: [],
     checkpoints: [],
   };
+  diagnosticsByPage.set(page, diagnostics);
   const checkpoint = name => diagnostics.checkpoints.push({ name, at: new Date().toISOString() });
 
   page.on("pageerror", error => diagnostics.pageErrors.push(error.stack || error.message));
@@ -65,21 +87,6 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
       diagnostics.authResponses.push(`${response.status()} ${url.pathname}`);
     }
   });
-
-  const attachDiagnostics = async label => {
-    await testInfo.attach(`${label}-diagnostics`, {
-      body: Buffer.from(JSON.stringify(diagnostics, null, 2)),
-      contentType: "application/json",
-    });
-    try {
-      await testInfo.attach(`${label}-screenshot`, {
-        body: await page.screenshot({ fullPage: true, animations: "disabled" }),
-        contentType: "image/png",
-      });
-    } catch (error) {
-      diagnostics.screenshotError = error.message;
-    }
-  };
 
   checkpoint("navigation-start");
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
@@ -128,7 +135,6 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   const loginState = await readLoginState();
 
   if (loginState !== "authorized") {
-    await attachDiagnostics("login-blocked");
     throw new Error(
       loginState === "turnstile-blocked"
         ? "SECURITY_GATE_BLOCKED: The real Turnstile challenge did not produce a server-accepted token. No admin API request was made; customer/HomsCard checks were correctly not attempted. Use an isolated staging origin with matching Turnstile test configuration for automated authentication."
