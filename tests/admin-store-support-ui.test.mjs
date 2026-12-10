@@ -74,3 +74,23 @@ test("guest support search filters the already loaded ticket list without anothe
   assert.equal(handler.includes("load("), false);
   assert.ok(guestAdmin.includes("const filtered=lastTickets.filter"));
 });
+
+test("visual audit remediation stylesheet is loaded after admin feature styles", () => {
+  assert.ok(loader.includes("admin-visual-audit-remediation.css?v=20261210-homscard-promo-touch-v1"));
+  assert.ok(loader.indexOf("admin-visual-audit-remediation.css") > loader.indexOf("admin-store-support-ui.css"));
+});
+
+test("HomsCard provider panel no longer clips descendants", () => {
+  assert.match(css, /#homscardProviderPanel\s*\{[^}]*display:grid!important/s);
+  const remediation = readFileSync(new URL("../admin-visual-audit-remediation.css", import.meta.url), "utf8");
+  assert.match(remediation, /#homscardProviderPanel\s*\{[^}]*overflow:visible!important/s);
+});
+
+test("promotion product checkboxes have a full-size mobile tap target", () => {
+  const remediation = readFileSync(new URL("../admin-visual-audit-remediation.css", import.meta.url), "utf8");
+  assert.match(remediation, /#promoCouponProducts label/);
+  assert.match(remediation, /#promoCampaignProducts label/);
+  assert.match(remediation, /min-height:48px!important/);
+  assert.match(remediation, /width:22px!important/);
+  assert.match(remediation, /height:22px!important/);
+});
