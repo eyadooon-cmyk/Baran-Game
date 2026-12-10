@@ -45,4 +45,8 @@ test("workflow gates admin credentials behind staging verification and preserves
   assert.match(workflow, /retention-days:\s*14/);
   assert.match(workflow, /Fail workflow when admin browser test fails/);
   assert.match(workflow, /cancel-in-progress:\s*true/);
+  const jobEnv = workflow.match(/admin-mobile:[\s\S]*?    env:([\s\S]*?)    steps:/)?.[1] || "";
+  assert.doesNotMatch(jobEnv, /BARAN_ADMIN_SMOKE_(?:EMAIL|PASSWORD)/);
+  assert.match(workflow, /Validate protected PR admin preview and test credentials[\s\S]*?env:[\s\S]*?BARAN_ADMIN_SMOKE_EMAIL:[\s\S]*?BARAN_ADMIN_SMOKE_PASSWORD:/);
+  assert.match(workflow, /Run real mobile admin smoke[\s\S]*?env:[\s\S]*?BARAN_ADMIN_SMOKE_EMAIL:[\s\S]*?BARAN_ADMIN_SMOKE_PASSWORD:/);
 });
