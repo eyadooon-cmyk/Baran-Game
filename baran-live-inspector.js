@@ -50,10 +50,10 @@
     return node;
   }
 
-  function auditAdminButtons() {
-    const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
+  function auditAdminButtons(panelOverride, options = {}) {
+    const activePanel = panelOverride || document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     if (!activePanel) {
-      return { panel: null, total: 0, visible: 0, disabled: 0, unnamed: 0, directWiringEvidence: 0, wiringUnverified: 0, sensitiveSkipped: 0, safeOptIn: 0, exercised: 0, records: [] };
+      return { panel: null, total: 0, visible: 0, disabled: 0, unnamed: 0, directWiringEvidence: 0, wiringUnverified: 0, sensitiveSkipped: 0, safeOptIn: 0, exercised: 0, safeInteractionsPassed: 0, safeInteractionsFailed: 0, safeInteractions: [], records: [] };
     }
     const isVisible = node => {
       const rect = node.getBoundingClientRect();
@@ -68,10 +68,17 @@
       const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((labelForClassification + " " + actionHint).toLowerCase()) ||
         type === "submit" || !!node.getAttribute("formaction");
-      const safeOptIn = node.getAttribute("data-baran-inspector-safe-click") === "true";
+      const safeAction = node.getAttribute("data-baran-inspector-safe-click") || "";
       const directWiringEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick");
-      const rect = node.getBoundingClientRect();
       const disabled = !!node.disabled || node.getAttribute("aria-disabled") === "true";
+      const inForm = !!node.closest("form");
+      const controlledId = node.getAttribute("aria-controls") || "";
+      const controlled = controlledId ? document.getElementById(controlledId) : null;
+      const validTab = safeAction === "tab-navigation-v1" && node.tagName === "BUTTON" &&
+        type === "button" && node.getAttribute("role") === "tab" &&
+        !!controlled && activePanel.contains(controlled) && controlled.getAttribute("role") === "tabpanel" &&
+        activePanel.querySelectorAll('button[data-baran-inspector-safe-click="tab-navigation-v1"][role="tab"]').length >= 2;
+      const safeOptIn = !sensitive && !disabled && !inForm && validTab;
       return {
         index: index + 1,
         labelPresent: accessibleName,
@@ -84,10 +91,14 @@
         wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified",
         sensitive,
         skipReason: sensitive ? (type === "submit" ? "form-submit-or-sensitive-action" : "sensitive-action") : null,
+        safeAction: safeOptIn ? safeAction : null,
         safeOptIn,
-        safeToExercise: false
+        safeToExercise: safeOptIn
       };
     });
+    const safeInteractions = options.exerciseSafe === true
+      ? exerciseSafeAdminTabs(activePanel, nodes, records)
+      : [];
     return {
       panel: activePanel.dataset.adminPanel || "admin",
       total: records.length,
@@ -97,10 +108,38 @@
       directWiringEvidence: records.filter(item => item.directWiringEvidence).length,
       wiringUnverified: records.filter(item => item.wiringStatus === "unverified").length,
       sensitiveSkipped: records.filter(item => item.sensitive).length,
-      safeOptIn: records.filter(item => item.safeOptIn && !item.sensitive && !item.disabled).length,
-      exercised: 0,
+      safeOptIn: records.filter(item => item.safeOptIn).length,
+      exercised: safeInteractions.filter(item => item.status === "passed").length,
+      safeInteractionsPassed: safeInteractions.filter(item => item.status === "passed").length,
+      safeInteractionsFailed: safeInteractions.filter(item => item.status === "failed").length,
+      safeInteractions,
       records
     };
+  }
+
+  function exerciseSafeAdminTabs(panel, nodes, records) {
+    const candidates = nodes.map((node, index) => ({ node, record: records[index] }))
+      .filter(item => item.record.safeToExercise && !item.node.disabled);
+    const selected = candidates.find(item => item.node.getAttribute("aria-selected") === "true");
+    const targetTab = candidates.find(item => item !== selected);
+    if (!selected || !targetTab) return [];
+    const previousPanel = document.getElementById(selected.node.getAttribute("aria-controls"));
+    const targetPanel = document.getElementById(targetTab.node.getAttribute("aria-controls"));
+    if (!previousPanel || !targetPanel || !panel.contains(previousPanel) || !panel.contains(targetPanel)) return [];
+    let passed = false;
+    try {
+      targetTab.node.click();
+      passed = targetTab.node.getAttribute("aria-selected") === "true" &&
+        targetPanel.hidden === false && selected.node.getAttribute("aria-selected") === "false" &&
+        previousPanel.hidden === true;
+    } catch (_) {
+      passed = false;
+    } finally {
+      try { selected.node.click(); } catch (_) {}
+    }
+    const restored = selected.node.getAttribute("aria-selected") === "true" &&
+      previousPanel.hidden === false && targetPanel.hidden === true;
+    return [{ action: "tab-navigation", status: passed && restored ? "passed" : "failed", stateRestored: restored }];
   }
 
   function auditVisualLayout() {
@@ -267,7 +306,10 @@
       "أزرار ربطها غير مثبت (ولا يعني أنها معطلة): " + result.buttonAudit.wiringUnverified,
       "أزرار حساسة لم يتم الضغط عليها: " + result.buttonAudit.sensitiveSkipped,
       "أزرار موسومة صراحة للاختبار الآمن: " + result.buttonAudit.safeOptIn,
-      "نقرات منفذة: " + result.buttonAudit.exercised,
+      "تفاعلات آمنة ناجحة: " + (result.buttonAudit.safeInteractionsPassed || 0),
+      "تفاعلات آمنة فاشلة: " + (result.buttonAudit.safeInteractionsFailed || 0),
+      "تفاعلات آمنة منفذة: " + result.buttonAudit.exercised,
+      "تفاصيل التفاعلات الآمنة: " + JSON.stringify(result.buttonAudit.perPanel || []),
       "",
       "الملاحظات البنيوية:",
       "معرّفات HTML مكررة: " + result.duplicateIds.length,
@@ -296,7 +338,7 @@
       ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (item.wiringStatus === "unverified" ? "، الربط غير مثبت" : "، دليل ربط مباشر") + (item.sensitive ? "، حساس: تخطّي آمن (" + item.skipReason + ")" : "")),
       "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
-      "حدود الفحص: الأزرار محسوبة من القسم المفتوح والظاهر فقط. دليل الربط المباشر يلتقط onclick فقط؛ لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر، لذلك الحالة غير المثبتة لا تعني أن الزر غير مربوط. لا ينفذ الفاحص نقرات فعلية حالياً، ويتخطى الإجراءات الحساسة وإرسال النماذج."
+      "حدود الفحص: الأزرار محسوبة من القسم المفتوح والظاهر فقط. دليل الربط المباشر يلتقط onclick فقط؛ لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر، لذلك الحالة غير المثبتة لا تعني أن الزر غير مربوط. الفحص السريع لا ينفذ نقرات. في الاختبار الحي تُختبر فقط تبويبات العرض الموسومة صراحةً التي تبدّل لوحات داخل القسم نفسه، ثم يُعاد التبويب السابق. تُتخطى الإجراءات الحساسة وإرسال النماذج دائماً."
     ];
     return lines.join("\n");
   }
@@ -531,6 +573,7 @@
       const failures = [];
       const checked = [];
       const visualAudits = [];
+      const buttonAudits = [];
       try {
         const client = window.baranSupabaseClient || window.sb;
         if (!client?.auth || !client?.rpc) throw new Error("اتصال Supabase غير جاهز.");
@@ -576,6 +619,7 @@
             const hasStructure = !!panel && panel.childElementCount > 0;
             if (!visible || !heading || !hasStructure) throw new Error("القسم لم يصبح مرئياً أو يفتقد بنية العنوان والمحتوى.");
             visualAudits.push({ id, ...auditVisualLayout() });
+            buttonAudits.push({ id, ...auditAdminButtons(panel, { exerciseSafe: true }) });
             checked.push({ id, status: "ok" });
           } catch (error) {
             failures.push({ id, error: String(error?.message || error).slice(0, 160) });
@@ -594,6 +638,21 @@
           brokenImages: visualAudits.reduce((sum, item) => sum + item.brokenImages, 0),
           perPanel: visualAudits
         };
+        const buttonAudit = {
+          panelCount: buttonAudits.length,
+          total: buttonAudits.reduce((sum, item) => sum + item.total, 0),
+          visible: buttonAudits.reduce((sum, item) => sum + item.visible, 0),
+          disabled: buttonAudits.reduce((sum, item) => sum + item.disabled, 0),
+          unnamed: buttonAudits.reduce((sum, item) => sum + item.unnamed, 0),
+          directWiringEvidence: buttonAudits.reduce((sum, item) => sum + item.directWiringEvidence, 0),
+          wiringUnverified: buttonAudits.reduce((sum, item) => sum + item.wiringUnverified, 0),
+          sensitiveSkipped: buttonAudits.reduce((sum, item) => sum + item.sensitiveSkipped, 0),
+          safeOptIn: buttonAudits.reduce((sum, item) => sum + item.safeOptIn, 0),
+          exercised: buttonAudits.reduce((sum, item) => sum + item.exercised, 0),
+          safeInteractionsPassed: buttonAudits.reduce((sum, item) => sum + item.safeInteractionsPassed, 0),
+          safeInteractionsFailed: buttonAudits.reduce((sum, item) => sum + item.safeInteractionsFailed, 0),
+          perPanel: buttonAudits
+        };
         const result = {
           checkedAt: new Date().toISOString(),
           mode: "in-app-authenticated-read-only",
@@ -604,14 +663,14 @@
           skippedPanels: skipped,
           failedPanels: failures,
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
-          buttonAudit: auditAdminButtons(),
+          buttonAudit,
           visualAudit,
-          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
+          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل؛ اقتصر التفاعل على تبويبات عرض موسومة صراحةً، مع إعادة العرض السابق. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
         render(inspect());
         setReport(JSON.stringify(result, null, 2));
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ اختبار " + result.buttonAudit.exercised + " تفاعل آمن؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
         if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
