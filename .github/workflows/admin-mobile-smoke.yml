@@ -73,6 +73,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Verify smoke harness security and coverage contracts
+        run: node --test tests/admin-mobile-smoke-contract.test.mjs
+
       - name: Install Playwright
         run: |
           npm install --no-save @playwright/test@1.56.1
