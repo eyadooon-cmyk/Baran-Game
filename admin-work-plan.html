@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09080d">
 <title>خطة العمل اليومية | BARAN GAME</title>
+<script src="./baran-runtime-config.js?v=staging-isolation-v1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 :root{--bg:#09080d;--panel:#17131b;--line:#40334b;--accent:#8b6ba8;--muted:#b9a9c9}
@@ -45,8 +46,8 @@ textarea{min-height:65px;resize:vertical}
 <script>
 (function(){
 "use strict";
-const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
-const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
+const SUPABASE_URL=window.BARAN_RUNTIME_CONFIG.supabaseUrl;
+const SUPABASE_KEY=window.BARAN_RUNTIME_CONFIG.supabaseKey;
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const statusBox=document.getElementById("status"),tasksBox=document.getElementById("tasks"),summary=document.getElementById("summary");
 const labels={new:"جديدة",in_review:"قيد المراجعة",in_progress:"قيد التنفيذ",blocked:"متوقفة",completed:"مكتملة"};
