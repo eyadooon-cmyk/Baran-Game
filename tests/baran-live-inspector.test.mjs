@@ -12,7 +12,7 @@ const notifications = await readFile(new URL("../notification-enhancements.js", 
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-safe-ui-interactions-v1"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-deep-audit-v2"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -80,7 +80,10 @@ test("admin button audit is scoped to the visible active panel and never labels 
   assert.ok(inspector.includes("function auditAdminButtons("));
   assert.ok(inspector.includes('document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])")'));
   assert.ok(inspector.includes('activePanel.querySelectorAll("button, [role=button]")].filter(isVisible)'));
-  assert.ok(inspector.includes('wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified"'));
+  assert.ok(inspector.includes('const wiringStatus = directWiringEvidence ? "inline-handler-observed" : "not-observable-from-dom"'));
+  assert.ok(inspector.includes('wiringEvidence: directWiringEvidence ? "inline-handler" : "listener-not-enumerable"'));
+  assert.ok(inspector.includes("addEventListener/delegated handlers"));
+  assert.ok(inspector.includes("wiringUnverified"));
   assert.ok(inspector.includes("wiringUnverified"));
   assert.ok(inspector.includes("directWiringEvidence"));
   assert.ok(inspector.includes("safeToExercise: safeOptIn"));
@@ -105,6 +108,10 @@ test("admin button audit is scoped to the visible active panel and never labels 
 
 test("visual audit detects measurable layout clipping, overflow, and mobile tap-target risks", () => {
   assert.match(inspector, /function auditVisualLayout\(\)/);
+  assert.match(inspector, /const clippingParents = new Map\(\)/);
+  assert.match(inspector, /clipped-descendant/);
+  assert.match(inspector, /brokenAriaReferences/);
+  assert.match(inspector, /aria-controls.*aria-labelledby.*aria-describedby/);
   assert.match(inspector, /overflowContainers/);
   assert.match(inspector, /clippedElements/);
   assert.match(inspector, /zeroSizeInteractive/);
@@ -116,6 +123,8 @@ test("visual audit detects measurable layout clipping, overflow, and mobile tap-
   assert.match(inspector, /perPanel: visualAudits/);
   assert.match(inspector, /عناصر يُحتمل قصّها بصرياً/);
   assert.match(inspector, /أهداف لمس أصغر من 44px/);
+  assert.match(inspector, /مراجع ARIA تشير إلى عناصر غير موجودة/);
+  assert.match(inspector, /لا يمكن تعدادها بأمان من DOM/);
   assert.match(inspector, /فحص بصري/);
 });
 
