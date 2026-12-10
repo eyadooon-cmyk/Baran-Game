@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const admin = readFileSync(new URL("./e2e/admin-mobile-smoke.spec.mjs", import.meta.url), "utf8");
 const staging = readFileSync(new URL("./e2e/staging-runtime-smoke.spec.mjs", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/admin-mobile-smoke.yml", import.meta.url), "utf8");
+const notifications = readFileSync(new URL("../notification-enhancements.js", import.meta.url), "utf8");
 
 test("admin smoke fails closed unless the preview is isolated from production", () => {
   assert.match(admin, /productionOrigin\s*=\s*"https:\/\/baran-game\.pages\.dev"/);
@@ -49,4 +50,9 @@ test("workflow gates admin credentials behind staging verification and preserves
   assert.doesNotMatch(jobEnv, /BARAN_ADMIN_SMOKE_(?:EMAIL|PASSWORD)/);
   assert.match(workflow, /Validate protected PR admin preview and test credentials[\s\S]*?env:[\s\S]*?BARAN_ADMIN_SMOKE_EMAIL:[\s\S]*?BARAN_ADMIN_SMOKE_PASSWORD:/);
   assert.match(workflow, /Run real mobile admin smoke[\s\S]*?env:[\s\S]*?BARAN_ADMIN_SMOKE_EMAIL:[\s\S]*?BARAN_ADMIN_SMOKE_PASSWORD:/);
+});
+
+
+test("notification bootstrap safely tolerates an unavailable Supabase client", () => {
+  assert.match(notifications, /typeof sb !== "undefined" && sb\?\.auth\?\.onAuthStateChange/);
 });
