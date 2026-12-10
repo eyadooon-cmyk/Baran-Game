@@ -1,0 +1,51 @@
+/* BARAN admin visual audit remediation — scoped presentation-only fixes.
+   Fixes measured HomsCard clipping and promotion product checkbox tap targets.
+   Does not change handlers, data access, permissions, purchases or finance flows. */
+#homscardProviderPanel{
+  overflow:visible!important;
+}
+
+/* Each product is selectable through its full label, not a tiny checkbox glyph. */
+#admin [data-admin-panel="promotions"] #promoCouponProducts label,
+#admin [data-admin-panel="promotions"] #promoCampaignProducts label{
+  display:flex!important;
+  align-items:center!important;
+  gap:12px!important;
+  min-height:48px!important;
+  padding:8px 11px!important;
+  margin:5px 0!important;
+  border:1px solid #493858!important;
+  border-radius:11px!important;
+  background:#17111f!important;
+  cursor:pointer!important;
+  line-height:1.6!important;
+  overflow-wrap:anywhere!important;
+}
+#admin [data-admin-panel="promotions"] #promoCouponProducts label input[type="checkbox"],
+#admin [data-admin-panel="promotions"] #promoCampaignProducts label input[type="checkbox"]{
+  appearance:auto!important;
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  min-width:22px!important;
+  height:22px!important;
+  min-height:22px!important;
+  padding:0!important;
+  margin:0!important;
+  accent-color:#a77bc5;
+}
+#admin [data-admin-panel="promotions"] #promoCouponProducts label span,
+#admin [data-admin-panel="promotions"] #promoCampaignProducts label span{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  line-height:1.6!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:520px){
+  #admin [data-admin-panel="promotions"] #promoCouponProducts label,
+  #admin [data-admin-panel="promotions"] #promoCampaignProducts label{
+    min-height:52px!important;
+    padding:9px 10px!important;
+  }
+}
