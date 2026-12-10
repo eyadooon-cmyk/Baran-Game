@@ -76,7 +76,7 @@ test.use({
 });
 
 test("real admin opens customer and HomsCard workspaces on isolated mobile preview", async ({ page }, testInfo) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   expect(baseURL, "BARAN_ADMIN_SMOKE_URL must point to a dedicated PR preview").toBeTruthy();
   expect(origin, "Production storefront is forbidden as an admin smoke target").not.toBe(productionOrigin);
   expect(origin, "The PR #609 staging-only preview cannot stand in for PR #607").not.toBe(stagingOrigin);
@@ -306,6 +306,53 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
   await expect(page.locator("#adminMessage")).not.toContainText(/تعذر تحميل|فشل/i);
   await capturePanel(testInfo, "customer-workspace-mobile-screenshot", customerPanel);
   checkpoint("customer-workspace-rendered");
+
+  // Exercise every PR #607 workspace through its read-only navigation path.
+  // Never click approval, payment, webhook, loyalty adjustment, or supplier controls.
+  const visitReadOnlyPanel = async (key, selector, screenshotName, loadingSelector, loadingText) => {
+    await page.evaluate(async panelKey => window.showAdminPanel(panelKey), key);
+    const panel = page.locator(selector);
+    await expect(panel).toBeVisible({ timeout: 30000 });
+    if (loadingSelector && loadingText) {
+      await expect(page.locator(loadingSelector)).not.toContainText(loadingText, { timeout: 60000 });
+    }
+    await assertMobileWidth(key + "-workspace");
+    await capturePanel(testInfo, screenshotName, panel);
+    checkpoint(key + "-workspace-rendered");
+  };
+
+  await visitReadOnlyPanel(
+    "orders",
+    '.admin-subpanel[data-admin-panel="orders"]',
+    "orders-workspace-mobile-screenshot",
+    "#opsOrders",
+    "جاري تحميل الطلبات..."
+  );
+
+  await visitReadOnlyPanel(
+    "support",
+    '.admin-subpanel[data-admin-panel="support"]',
+    "support-workspace-mobile-screenshot",
+    "#baranAutoSupportStats",
+    "جاري تحميل الإحصائيات..."
+  );
+  await expect(page.locator("#baranAutoSupportQueue")).not.toContainText("جاري تحميل التذاكر...", { timeout: 60000 });
+
+  await visitReadOnlyPanel(
+    "security",
+    '.admin-subpanel[data-admin-panel="security"]',
+    "deposits-security-workspace-mobile-screenshot",
+    "#adminRequests",
+    "جاري تحميل الطلبات..."
+  );
+
+  await visitReadOnlyPanel(
+    "loyalty",
+    '.admin-subpanel[data-admin-panel="loyalty"]',
+    "loyalty-workspace-mobile-screenshot",
+    "#opsLoyaltyStats",
+    "جاري تحميل إحصائيات الولاء..."
+  );
 
   // HomsCard workspace: mount and lazy-load only. Never invoke supplier or purchase actions.
   await page.evaluate(async () => window.showAdminPanel("homscard"));
