@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 
 const sourcePath = resolve(process.cwd(), "index.html");
 const panels = [
@@ -65,6 +66,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
   const checkedSections = [];
   const sectionMetrics = [];
+  const screenshotEvidence = [];
   const screenshotDir = resolve(process.cwd(), "artifacts", "admin-panels-mobile");
   await mkdir(screenshotDir, { recursive: true });
   for (const id of panels) {
@@ -131,12 +133,26 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
     expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
-    // Capture the selected panel itself, not the page viewport (which can still show the storefront above #admin).
+    // Capture the selected panel element itself, never the page viewport.
     await panel.scrollIntoViewIfNeeded();
-    await panel.screenshot({ path: resolve(screenshotDir, `${id}.png`), animations: "disabled" });
+    const box = await panel.boundingBox();
+    expect(box, `Admin panel ${id} must have a measurable screenshot boundary`).not.toBeNull();
+    const screenshot = await panel.screenshot({ animations: "disabled" });
+    expect(screenshot.subarray(0, 8).toString("hex"), `Admin panel ${id} must produce a valid PNG`).toBe("89504e470d0a1a0a");
+    const imageWidth = screenshot.readUInt32BE(16);
+    const imageHeight = screenshot.readUInt32BE(20);
+    expect(imageWidth, `Admin panel ${id} screenshot width must match the selected element`).toBe(Math.round(box.width));
+    expect(imageHeight, `Admin panel ${id} screenshot height must match the selected element`).toBe(Math.round(box.height));
+    const sha256 = createHash("sha256").update(screenshot).digest("hex");
+    await writeFile(resolve(screenshotDir, `${id}.png`), screenshot);
+    screenshotEvidence.push({ id, sha256, width: imageWidth, height: imageHeight, bytes: screenshot.length });
     checkedSections.push(id);
     sectionMetrics.push({ id, ...metrics });
   }
+
+  const uniqueScreenshotHashes = new Set(screenshotEvidence.map(item => item.sha256));
+  expect(screenshotEvidence.length, "Exactly one screenshot must be recorded for every admin panel").toBe(24);
+  expect(uniqueScreenshotHashes.size, "Every admin panel screenshot must be unique; duplicate captures invalidate visual evidence").toBe(24);
 
   const reportDir = resolve(process.cwd(), "artifacts");
   await mkdir(reportDir, { recursive: true });
@@ -145,7 +161,9 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
     sectionMetrics,
-    visualEvidence: "One 390x844 Chromium screenshot per panel is saved under artifacts/admin-panels-mobile/. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
+    screenshotEvidence,
+    uniqueScreenshotCount: uniqueScreenshotHashes.size,
+    visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
     note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
 });
