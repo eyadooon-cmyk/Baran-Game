@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: admin-mobile-smoke
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   admin-mobile:
