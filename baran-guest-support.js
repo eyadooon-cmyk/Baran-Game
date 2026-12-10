@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const ENDPOINT="${CONFIG_URL}+"/functions/v1/baran-guest-support"";
+const ENDPOINT=window.BARAN_RUNTIME_CONFIG.supabaseUrl+"/functions/v1/baran-guest-support";
 const SITE_KEY=window.BARAN_RUNTIME_CONFIG.turnstileSiteKey;
 const $=id=>document.getElementById(id);
 const esc=(s)=>String(s??"");
