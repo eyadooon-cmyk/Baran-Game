@@ -1,18 +1,44 @@
 import { test, expect } from "@playwright/test";
 
-const baseURL = process.env.BARAN_SMOKE_URL || "https://baran-game.pages.dev/";
+const baseURL = process.env.BARAN_SMOKE_URL || "";
 const email = process.env.BARAN_ADMIN_SMOKE_EMAIL;
 const password = process.env.BARAN_ADMIN_SMOKE_PASSWORD;
-const origin = new URL(baseURL).origin;
+const productionOrigin = "https://baran-game.pages.dev";
+const stagingOrigin = "https://staging-supabase-isolation-v.baran-game.pages.dev";
+const productionProject = "yabpmdzsiuyxxkcqakfs.supabase.co";
+const stagingProject = "tjvuqgcyvbowyfenrpau";
+const stagingSiteKey = "1x00000000000000000000AA";
+const origin = baseURL ? new URL(baseURL).origin : "";
 const diagnosticsByPage = new WeakMap();
+
+function turnstileFrames(page) {
+  return page.frames()
+    .map(frame => frame.url())
+    .filter(url =>
+      url.startsWith("https://challenges.cloudflare.com/cdn-cgi/challenge-platform/") &&
+      url.includes("/turnstile/") &&
+      url.includes("/" + stagingSiteKey + "/")
+    );
+}
+
+async function capturePanel(testInfo, name, locator) {
+  await testInfo.attach(name, {
+    body: await locator.screenshot({ animations: "disabled" }),
+    contentType: "image/png",
+  });
+}
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
-  // Never preserve the test account identifier or password in screenshots/error snapshots.
+  // Clear credentials before any failure screenshot or DOM snapshot is retained.
   await page.locator("#email").fill("REDACTED").catch(() => {});
   await page.locator("#password").fill("REDACTED").catch(() => {});
   const diagnostics = diagnosticsByPage.get(page);
   if (diagnostics) {
+    diagnostics.turnstileFrames = turnstileFrames(page).map(url => {
+      const parsed = new URL(url);
+      return parsed.origin + parsed.pathname;
+    });
     console.log("[ADMIN_SMOKE_DIAGNOSTICS] " + JSON.stringify(diagnostics));
     await testInfo.attach("admin-smoke-diagnostics", {
       body: Buffer.from(JSON.stringify(diagnostics, null, 2)),
@@ -43,24 +69,40 @@ test.use({
   colorScheme: "dark",
   locale: "ar",
   timezoneId: "Asia/Damascus",
+  // Auth traces/videos can preserve credentials in action parameters and DOM snapshots.
+  // Staging keeps full traces; this authenticated test keeps redacted screenshots and diagnostics only.
+  trace: "off",
+  video: "off",
 });
 
-test("real admin opens customer and HomsCard workspaces on mobile", async ({ page }, testInfo) => {
-  test.setTimeout(180000);
+test("real admin opens customer and HomsCard workspaces on isolated mobile preview", async ({ page }, testInfo) => {
+  test.setTimeout(150000);
+  expect(baseURL, "BARAN_ADMIN_SMOKE_URL must point to a dedicated PR preview").toBeTruthy();
+  expect(origin, "Production storefront is forbidden as an admin smoke target").not.toBe(productionOrigin);
+  expect(origin, "The PR #609 staging-only preview cannot stand in for PR #607").not.toBe(stagingOrigin);
+  expect(new URL(baseURL).hostname.endsWith(".baran-game.pages.dev"),
+    "Admin smoke target must be a BARAN Cloudflare Pages preview").toBe(true);
   expect(email, "BARAN_ADMIN_SMOKE_EMAIL must exist in Actions Secrets").toBeTruthy();
   expect(password, "BARAN_ADMIN_SMOKE_PASSWORD must exist in Actions Secrets").toBeTruthy();
+  expect(password, "Admin password secret must not be the email address").not.toBe(email);
 
   const diagnostics = {
     target: origin,
     viewport: testInfo.project.use.viewport,
+    runtime: null,
     pageErrors: [],
     consoleErrors: [],
+    firstPartyConsoleErrors: [],
     failedRequests: [],
     localAssetFailures: [],
+    supabaseRequests: [],
+    productionSupabaseRequests: [],
     adminApiResponses: [],
     adminApiFailures: [],
     authResponses: [],
     turnstileRequests: [],
+    turnstileFailures: [],
+    turnstileFrames: [],
     homscardModuleRequests: [],
     checkpoints: [],
   };
@@ -69,62 +111,123 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
 
   page.on("pageerror", error => diagnostics.pageErrors.push(error.stack || error.message));
   page.on("console", message => {
-    if (message.type() === "error") diagnostics.consoleErrors.push(message.text());
+    if (message.type() !== "error") return;
+    diagnostics.consoleErrors.push(message.text());
+    const location = message.location();
+    if (!location.url || new URL(location.url).origin === origin) {
+      diagnostics.firstPartyConsoleErrors.push(message.text());
+    }
   });
   page.on("requestfailed", request => {
-    diagnostics.failedRequests.push({
-      url: request.url(),
+    const url = new URL(request.url());
+    const item = {
+      origin: url.origin,
+      path: url.pathname,
       error: request.failure()?.errorText || "unknown",
-    });
+    };
+    diagnostics.failedRequests.push(item);
+    if (url.hostname === "challenges.cloudflare.com" ||
+        url.hostname.endsWith(".challenges.cloudflare.com")) {
+      diagnostics.turnstileFailures.push(item);
+    }
   });
   page.on("request", request => {
-    const url = request.url();
-    if (url.includes("challenges.cloudflare.com")) diagnostics.turnstileRequests.push(url);
-    if (url.includes("homscard-admin-workspace.js")) diagnostics.homscardModuleRequests.push(url);
+    const url = new URL(request.url());
+    if (url.hostname.endsWith(".supabase.co")) {
+      diagnostics.supabaseRequests.push(url.origin + url.pathname);
+    }
+    if (url.hostname === productionProject) {
+      diagnostics.productionSupabaseRequests.push(url.origin + url.pathname);
+    }
+    if (url.hostname === "challenges.cloudflare.com" ||
+        url.hostname.endsWith(".challenges.cloudflare.com")) {
+      diagnostics.turnstileRequests.push(url.origin + url.pathname);
+    }
+    if (url.origin === origin && url.pathname.endsWith("/homscard-admin-workspace.js")) {
+      diagnostics.homscardModuleRequests.push(url.pathname);
+    }
   });
   page.on("response", response => {
     const url = new URL(response.url());
     if (url.origin === origin && /\.(?:js|css)(?:$|\?)/i.test(url.href) && response.status() >= 400) {
-      diagnostics.localAssetFailures.push(`${response.status()} ${url.pathname}`);
+      diagnostics.localAssetFailures.push(response.status() + " " + url.pathname);
     }
     if (url.pathname.endsWith("/functions/v1/baran-admin")) {
-      diagnostics.adminApiResponses.push(`${response.status()} ${url.pathname}`);
-      if (response.status() >= 400) diagnostics.adminApiFailures.push(`${response.status()} ${url.pathname}`);
+      diagnostics.adminApiResponses.push(response.status() + " " + url.pathname);
+      if (response.status() >= 400) diagnostics.adminApiFailures.push(response.status() + " " + url.pathname);
     }
     if (url.pathname.includes("/auth/v1/")) {
-      diagnostics.authResponses.push(`${response.status()} ${url.pathname}`);
+      diagnostics.authResponses.push(response.status() + " " + url.pathname);
     }
   });
 
   checkpoint("navigation-start");
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
-  expect(response, "The target storefront must return an HTTP response").not.toBeNull();
-  expect(response.status(), "The target storefront must be healthy").toBeLessThan(400);
+  expect(response, "The PR preview must return an HTTP response").not.toBeNull();
+  expect(response.status(), "The PR preview must be healthy").toBeLessThan(400);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  checkpoint("storefront-ready");
+
+  // Fail closed before entering credentials unless this exact preview is isolated.
+  const runtime = await page.evaluate(() => {
+    const config = window.BARAN_RUNTIME_CONFIG;
+    return config ? {
+      environment: config.environment,
+      supabaseProjectRef: config.supabaseProjectRef,
+      supabaseUrl: config.supabaseUrl,
+      turnstileSiteKey: config.turnstileSiteKey,
+    } : null;
+  });
+  diagnostics.runtime = runtime ? {
+    environment: runtime.environment,
+    supabaseProjectRef: runtime.supabaseProjectRef,
+    supabaseUrl: runtime.supabaseUrl,
+    turnstileSiteKeyPresent: Boolean(runtime.turnstileSiteKey),
+  } : null;
+  expect(runtime, "PR preview must expose its runtime isolation config").toMatchObject({
+    environment: "staging",
+    supabaseProjectRef: stagingProject,
+    supabaseUrl: "https://" + stagingProject + ".supabase.co",
+    turnstileSiteKey: stagingSiteKey,
+  });
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  checkpoint("isolated-runtime-verified");
+
+  expect(diagnostics.productionSupabaseRequests,
+    "No production Supabase request is allowed before authentication").toEqual([]);
 
   await page.evaluate(() => {
     if (typeof window.showLogin !== "function") throw new Error("Sign-in entry point is unavailable");
     window.showLogin("اختبار آلي آمن للوحة الإدارة");
   });
   await expect(page.locator("#authScreen")).not.toHaveClass(/hidden/);
+  await expect(page.locator("#baranTurnstileLogin")).toHaveCount(1);
+
   await page.locator("#email").fill(email);
   await page.locator("#password").fill(password);
 
-  // Verify that the real security widget is mounted before attempting authentication.
-  const securityWidget = page.locator("#baranTurnstileLogin");
-  await expect.poll(async () => ({
-    container: await securityWidget.count(),
-    iframe: await page.locator('iframe[src*="challenges.cloudflare.com"]').count(),
-  }), { timeout: 20000, message: "Cloudflare Turnstile widget did not mount on the login screen" })
-    .toMatchObject({ container: 1 });
-  checkpoint("turnstile-mounted");
+  await expect.poll(() => turnstileFrames(page).length, {
+    timeout: 25000,
+    message: "The isolated preview did not load a Turnstile frame using the staging test key",
+  }).toBeGreaterThan(0);
+  diagnostics.turnstileFrames = turnstileFrames(page).map(url => {
+    const parsed = new URL(url);
+    return parsed.origin + parsed.pathname;
+  });
+  checkpoint("turnstile-frame-loaded");
+
+  // A mounted frame is not proof of verification. Require the real widget callback token.
+  await expect.poll(() => page.locator(
+    '#baranTurnstileLogin input[name="cf-turnstile-response"]'
+  ).evaluate(element => Boolean(element.value)), {
+    timeout: 30000,
+    message: "TURNSTILE_TOKEN_NOT_READY: the test widget did not return a response token; login was not submitted",
+  }).toBe(true);
+  checkpoint("turnstile-token-ready");
 
   await page.locator("#loginButton").click();
   checkpoint("login-submitted");
 
-  // Stop promptly when the app explicitly reports a missing Turnstile token.
   const readLoginState = () => page.evaluate(() => {
     const message = document.querySelector("#message")?.textContent?.trim() || "";
     const adminVisible = !!document.querySelector("#adminNavButton") &&
@@ -143,12 +246,10 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   const loginState = await readLoginState();
 
   if (loginState !== "authorized") {
-    await page.locator("#email").fill("REDACTED").catch(() => {});
-    await page.locator("#password").fill("REDACTED").catch(() => {});
     throw new Error(
       loginState === "turnstile-blocked"
-        ? "SECURITY_GATE_BLOCKED: The real Turnstile challenge did not produce a server-accepted token. No admin API request was made; customer/HomsCard checks were correctly not attempted. Use an isolated staging origin with matching Turnstile test configuration for automated authentication."
-        : "AUTHENTICATION_REJECTED: The test account was not authenticated. See attached diagnostics for the app message and network responses."
+        ? "SECURITY_GATE_BLOCKED: Supabase did not accept the Turnstile response. Admin workspaces were not opened."
+        : "AUTHENTICATION_REJECTED: The isolated test admin account was not authenticated. See redacted diagnostics."
     );
   }
   checkpoint("admin-authorized");
@@ -161,6 +262,25 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   await expect(page.locator("#adminHub")).toBeVisible({ timeout: 30000 });
   checkpoint("admin-hub-open");
 
+  const assertMobileWidth = async label => {
+    const metrics = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      offenders: [...document.querySelectorAll("body *")].filter(element => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 &&
+          (rect.right > window.innerWidth + 2 || rect.left < -2);
+      }).slice(0, 12).map(element => ({
+        tag: element.tagName,
+        id: element.id || "",
+        className: typeof element.className === "string" ? element.className.slice(0, 100) : "",
+      })),
+    }));
+    diagnostics.checkpoints.push({ name: label + "-layout", metrics });
+    expect(metrics.documentWidth, label + " must not overflow the mobile viewport")
+      .toBeLessThanOrEqual(metrics.viewportWidth + 1);
+  };
+
   // Customer workspace: read-only navigation and rendering.
   await page.evaluate(async () => {
     if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation is unavailable");
@@ -169,10 +289,9 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   const customerPanel = page.locator('.admin-subpanel[data-admin-panel="users"]');
   await expect(customerPanel).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#opsCustomers")).not.toContainText("جاري تحميل المستخدمين", { timeout: 60000 });
-  await expect.poll(() => page.evaluate(() =>
-    document.documentElement.scrollWidth <= window.innerWidth + 1
-  )).toBe(true);
+  await assertMobileWidth("customer-workspace");
   await expect(page.locator("#adminMessage")).not.toContainText(/تعذر تحميل|فشل/i);
+  await capturePanel(testInfo, "customer-workspace-mobile-screenshot", customerPanel);
   checkpoint("customer-workspace-rendered");
 
   // HomsCard workspace: mount and lazy-load only. Never invoke supplier or purchase actions.
@@ -180,17 +299,20 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   const homsPanel = page.locator('.admin-subpanel[data-admin-panel="homscard"]');
   await expect(homsPanel).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#homscardHubSection")).toBeVisible({ timeout: 30000 });
-  await expect.poll(() => page.evaluate(() =>
-    document.documentElement.scrollWidth <= window.innerWidth + 1
-  )).toBe(true);
+  await assertMobileWidth("homscard-workspace");
   await expect.poll(() => page.evaluate(() =>
     [...(window.__baranAdminModulesLoaded || [])].some(src => src.includes("homscard-admin-workspace.js"))
   ), { timeout: 30000 }).toBe(true);
-  expect(diagnostics.homscardModuleRequests, "HomsCard module should be requested exactly once").toHaveLength(1);
+  expect(diagnostics.homscardModuleRequests,
+    "HomsCard workspace module should be requested exactly once").toHaveLength(1);
+  await capturePanel(testInfo, "homscard-workspace-mobile-screenshot", homsPanel);
   checkpoint("homscard-workspace-rendered");
 
+  expect(diagnostics.productionSupabaseRequests,
+    "Admin preview must never contact production Supabase").toEqual([]);
   expect(diagnostics.adminApiFailures, "Admin API requests must not fail").toEqual([]);
   expect(diagnostics.localAssetFailures, "First-party JS/CSS assets must load").toEqual([]);
   expect(diagnostics.pageErrors, "No uncaught browser JavaScript errors are allowed").toEqual([]);
+  expect(diagnostics.firstPartyConsoleErrors, "No first-party console errors are allowed").toEqual([]);
   checkpoint("all-assertions-passed");
 });
