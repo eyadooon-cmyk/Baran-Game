@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BARAN GAME | متجر الألعاب والخدمات الرقمية</title>
 <meta name="description" content="BARAN GAME متجر للألعاب والتطبيقات والاتصالات والمحافظ الرقمية. تصفح خدمات الشحن المتاحة واطلب بسهولة وأمان.">
-<meta name="robots" content="index, follow, max-image-preview:large">
-<link rel="canonical" href="https://baran-game.pages.dev/">
+<meta name="robots" content="noindex, nofollow">
+
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_SY">
 <meta property="og:site_name" content="BARAN GAME">
@@ -25,7 +25,8 @@
 <meta name="twitter:description" content="اشحن PUBG MOBILE وFree Fire عبر متجر BARAN GAME.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://unpkg.com" crossorigin>
-<link rel="preconnect" href="https://yabpmdzsiuyxxkcqakfs.supabase.co" crossorigin>
+<link rel="preconnect" href="https://tjvuqgcyvbowyfenrpau.supabase.co" crossorigin>
+<script src="./baran-runtime-config.js?v=staging-isolation-v1"></script>
 <script async src="./baran-admin-module-loader.js?v=20261208-parallel-styles-v1"></script>
 <script>
 /* Load the auth SDK without blocking HTML parsing; retry the secondary CDN if the first stalls. */
@@ -4189,8 +4190,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 
 <script>
-const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
-const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
+const SUPABASE_URL=window.BARAN_RUNTIME_CONFIG.supabaseUrl;
+const SUPABASE_KEY=window.BARAN_RUNTIME_CONFIG.supabaseKey;
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
 
