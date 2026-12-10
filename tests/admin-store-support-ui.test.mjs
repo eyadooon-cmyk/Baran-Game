@@ -81,9 +81,9 @@ test("visual audit remediation stylesheet is loaded after admin feature styles",
 });
 
 test("HomsCard provider panel no longer clips descendants", () => {
-  assert.match(css, /#homscardProviderPanel\\s*\\{[^}]*display:grid!important/s);
+  assert.match(css, /#homscardProviderPanel\s*\{[^}]*display:grid!important/s);
   const remediation = readFileSync(new URL("../admin-visual-audit-remediation.css", import.meta.url), "utf8");
-  assert.match(remediation, /#homscardProviderPanel\\s*\\{[^}]*overflow:visible!important/s);
+  assert.match(remediation, /#homscardProviderPanel\s*\{[^}]*overflow:visible!important/s);
 });
 
 test("promotion product checkboxes have a full-size mobile tap target", () => {
