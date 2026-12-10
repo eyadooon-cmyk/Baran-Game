@@ -112,7 +112,7 @@
       disabled: records.filter(item => item.disabled).length,
       unnamed: records.filter(item => !item.accessibleName).length,
       directWiringEvidence: records.filter(item => item.directWiringEvidence).length,
-      wiringUnverified: records.filter(item => item.wiringStatus === "unverified").length,
+      wiringUnverified: records.filter(item => item.wiringStatus === "not-observable-from-dom").length,
       sensitiveSkipped: records.filter(item => item.sensitive).length,
       safeOptIn: records.filter(item => item.safeOptIn).length,
       exercised: safeInteractions.filter(item => item.status === "passed").length,
@@ -233,7 +233,7 @@
       return count + ["aria-controls", "aria-labelledby", "aria-describedby"].reduce((inner, attr) => {
         const value = String(node.getAttribute(attr) || "").trim();
         if (!value) return inner;
-        return inner + value.split(/\\s+/).filter(id => !document.getElementById(id)).length;
+        return inner + value.split(/\s+/).filter(id => !document.getElementById(id)).length;
       }, 0);
     }, 0);
     const buttons = [...document.querySelectorAll("button,[role=button]")];
