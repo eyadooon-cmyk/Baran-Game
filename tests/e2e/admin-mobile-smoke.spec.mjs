@@ -110,7 +110,7 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   checkpoint("login-submitted");
 
   // Stop promptly when the app explicitly reports a missing Turnstile token.
-  const loginState = await expect.poll(async () => page.evaluate(() => {
+  const readLoginState = () => page.evaluate(() => {
     const message = document.querySelector("#message")?.textContent?.trim() || "";
     const adminVisible = !!document.querySelector("#adminNavButton") &&
       !document.querySelector("#adminNavButton").classList.contains("hidden");
@@ -120,16 +120,12 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
     if (/إكمال التحقق الأمني|التحقق الأمني أولاً|تعذر تحميل التحقق الأمني/i.test(message)) return "turnstile-blocked";
     if (/تعذر تسجيل الدخول|كلمة المرور|البريد الإلكتروني|غير مصرح/i.test(message)) return "authentication-rejected";
     return "pending";
-  }), { timeout: 45000, message: "Login did not reach an authenticated or explicit error state" })
-    .toBeOneOf(["authorized", "turnstile-blocked", "authentication-rejected"])
-    .then(() => page.evaluate(() => {
-      const message = document.querySelector("#message")?.textContent?.trim() || "";
-      const adminVisible = !!document.querySelector("#adminNavButton") &&
-        !document.querySelector("#adminNavButton").classList.contains("hidden");
-      if (adminVisible) return "authorized";
-      if (/إكمال التحقق الأمني|التحقق الأمني أولاً|تعذر تحميل التحقق الأمني/i.test(message)) return "turnstile-blocked";
-      return "authentication-rejected";
-    }));
+  });
+  await expect.poll(readLoginState, {
+    timeout: 45000,
+    message: "Login did not reach an authenticated or explicit error state",
+  }).not.toBe("pending");
+  const loginState = await readLoginState();
 
   if (loginState !== "authorized") {
     await attachDiagnostics("login-blocked");
