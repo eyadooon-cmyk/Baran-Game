@@ -50,6 +50,7 @@ test("staging preview is isolated and its Turnstile test widget mounts", async (
   const pageErrors = [];
   const consoleErrors = [];
   const productionRequests = [];
+  const productionBlockedRequests = [];
   const failedFirstPartyRequests = [];
   const turnstileFailures = [];
   const diagnostics = {
@@ -57,6 +58,7 @@ test("staging preview is isolated and its Turnstile test widget mounts", async (
     pageErrors,
     consoleErrors,
     productionRequests,
+    productionBlockedRequests,
     failedFirstPartyRequests,
     turnstileFailures,
     turnstileFrames: [],
@@ -84,6 +86,12 @@ test("staging preview is isolated and its Turnstile test widget mounts", async (
     if (url.hostname === new URL(target).hostname) failedFirstPartyRequests.push(item);
     if (url.hostname === "challenges.cloudflare.com" ||
         url.hostname.endsWith(".challenges.cloudflare.com")) turnstileFailures.push(item);
+  });
+
+  await page.route("https://yabpmdzsiuyxxkcqakfs.supabase.co/**", async route => {
+    const url = new URL(route.request().url());
+    productionBlockedRequests.push(url.origin + url.pathname);
+    await route.abort();
   });
 
   const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -117,6 +125,7 @@ test("staging preview is isolated and its Turnstile test widget mounts", async (
   });
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   expect(productionRequests, "Staging must never call the production Supabase project").toEqual([]);
+  expect(productionBlockedRequests, "Staging must not even attempt production Supabase requests").toEqual([]);
 
   await page.evaluate(() => {
     if (typeof window.showLogin !== "function") throw new Error("Staging login entry point is unavailable");
@@ -163,6 +172,7 @@ test("staging preview is isolated and its Turnstile test widget mounts", async (
       turnstileFrames: diagnostics.turnstileFrames,
       widgetState,
       productionRequests,
+      productionBlockedRequests,
       turnstileFailures,
       pageErrors,
     }, null, 2)),
