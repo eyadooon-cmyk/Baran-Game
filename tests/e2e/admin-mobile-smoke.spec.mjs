@@ -8,6 +8,9 @@ const diagnosticsByPage = new WeakMap();
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status === testInfo.expectedStatus) return;
+  // Never preserve the test account identifier or password in screenshots/error snapshots.
+  await page.locator("#email").fill("REDACTED").catch(() => {});
+  await page.locator("#password").fill("REDACTED").catch(() => {});
   const diagnostics = diagnosticsByPage.get(page);
   if (diagnostics) {
     console.log("[ADMIN_SMOKE_DIAGNOSTICS] " + JSON.stringify(diagnostics));
@@ -18,7 +21,12 @@ test.afterEach(async ({ page }, testInfo) => {
   }
   try {
     await testInfo.attach("admin-smoke-failure-screenshot", {
-      body: await page.screenshot({ fullPage: true, animations: "disabled" }),
+      body: await page.screenshot({
+        fullPage: true,
+        animations: "disabled",
+        mask: [page.locator("#email"), page.locator("#password")],
+        maskColor: "#000000",
+      }),
       contentType: "image/png",
     });
   } catch (error) {
@@ -135,6 +143,8 @@ test("real admin opens customer and HomsCard workspaces on mobile", async ({ pag
   const loginState = await readLoginState();
 
   if (loginState !== "authorized") {
+    await page.locator("#email").fill("REDACTED").catch(() => {});
+    await page.locator("#password").fill("REDACTED").catch(() => {});
     throw new Error(
       loginState === "turnstile-blocked"
         ? "SECURITY_GATE_BLOCKED: The real Turnstile challenge did not produce a server-accepted token. No admin API request was made; customer/HomsCard checks were correctly not attempted. Use an isolated staging origin with matching Turnstile test configuration for automated authentication."
