@@ -19,15 +19,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      BARAN_SMOKE_URL: \${{ vars.BARAN_ADMIN_SMOKE_URL }}
+      BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
       BARAN_STAGING_SMOKE_URL: https://staging-supabase-isolation-v.baran-game.pages.dev
-      BARAN_ADMIN_SMOKE_EMAIL: \${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
-      BARAN_ADMIN_SMOKE_PASSWORD: \${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
+      BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
+      BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
       - name: Checkout exact revision selected for this workflow run
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Validate isolated staging target
@@ -63,7 +63,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: admin-mobile-staging-evidence-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: admin-mobile-staging-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             test-results/
             playwright-report/
@@ -111,7 +111,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: admin-mobile-admin-evidence-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: admin-mobile-admin-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             test-results/
             playwright-report/
@@ -125,13 +125,13 @@ jobs:
           {
             echo "## Admin mobile browser smoke"
             echo
-            echo "- Staging isolation: \${{ steps.staging_smoke.outcome }}"
-            echo "- Real admin mobile test: \${{ steps.admin_smoke.outcome || 'not run (staging or preflight blocked)' }}"
-            echo "- Revision: \${GITHUB_SHA}"
+            echo "- Staging isolation: ${{ steps.staging_smoke.outcome }}"
+            echo "- Real admin mobile test: ${{ steps.admin_smoke.outcome || 'not run (staging or preflight blocked)' }}"
+            echo "- Revision: ${GITHUB_SHA}"
             echo "- Admin target: withheld from summary; validated as a non-production PR preview."
             echo "- Credentials: values never printed; authenticated trace and video capture disabled."
             echo "- Evidence: separate staging and admin artifacts are uploaded when available."
-          } >> "\${GITHUB_STEP_SUMMARY}"
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Fail workflow when admin browser test fails
         if: steps.admin_smoke.outcome == 'failure'
