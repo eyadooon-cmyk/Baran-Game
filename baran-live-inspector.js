@@ -69,7 +69,10 @@
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((labelForClassification + " " + actionHint).toLowerCase()) ||
         type === "submit" || !!node.getAttribute("formaction");
       const safeAction = node.getAttribute("data-baran-inspector-safe-click") || "";
+      // DOM inspection can prove inline handlers, but cannot enumerate ordinary
+      // addEventListener/delegated handlers. Keep that distinction explicit.
       const directWiringEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick");
+      const wiringStatus = directWiringEvidence ? "inline-handler-observed" : "not-observable-from-dom";
       const disabled = !!node.disabled || node.getAttribute("aria-disabled") === "true";
       const inForm = !!node.closest("form");
       const controlledId = node.getAttribute("aria-controls") || "";
@@ -88,7 +91,10 @@
         disabled,
         accessibleName,
         directWiringEvidence,
-        wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified",
+        wiringStatus,
+        wiringEvidence: directWiringEvidence ? "inline-handler" : "listener-not-enumerable",
+        inForm,
+        role: node.getAttribute("role") || (node.tagName === "BUTTON" ? "button" : "custom"),
         sensitive,
         skipReason: sensitive ? (type === "submit" ? "form-submit-or-sensitive-action" : "sensitive-action") : null,
         safeAction: safeOptIn ? safeAction : null,
@@ -158,27 +164,38 @@
     const candidates = [scope, ...scope.querySelectorAll("*")].filter(visible);
     let overflowContainers = 0;
     let clippedElements = 0;
+    const clippingParents = new Map();
     for (const parent of candidates) {
       const style = getComputedStyle(parent);
-      const rect = parent.getBoundingClientRect();
       const clipsX = /hidden|clip/.test(style.overflowX);
       const clipsY = /hidden|clip/.test(style.overflowY);
-      const hasOverflowX = parent.scrollWidth > parent.clientWidth + 4;
-      const hasOverflowY = parent.scrollHeight > parent.clientHeight + 4;
-      if ((clipsX && hasOverflowX) || (clipsY && hasOverflowY)) {
+      const hasOverflowX = clipsX && parent.scrollWidth > parent.clientWidth + 4;
+      const hasOverflowY = clipsY && parent.scrollHeight > parent.clientHeight + 4;
+      if (hasOverflowX || hasOverflowY) {
         overflowContainers++;
         records.push({ kind: "overflow-container", tag: parent.tagName.toLowerCase(), idPresent: !!parent.id });
       }
-      if (!clipsX && !clipsY) continue;
-      for (const child of parent.children) {
-        if (!visible(child)) continue;
-        const childRect = child.getBoundingClientRect();
-        const clippedX = clipsX && (childRect.left < rect.left - 2 || childRect.right > rect.right + 2);
-        const clippedY = clipsY && (childRect.top < rect.top - 2 || childRect.bottom > rect.bottom + 2);
-        if (clippedX || clippedY) {
-          clippedElements++;
-          records.push({ kind: "clipped-child", tag: child.tagName.toLowerCase(), idPresent: !!child.id });
+      if (clipsX || clipsY) clippingParents.set(parent, { clipsX, clipsY, rect: parent.getBoundingClientRect() });
+    }
+    // Check every rendered descendant against every clipping ancestor, not just
+    // direct children. This catches deeply nested controls cut off by wrappers.
+    for (const node of candidates) {
+      if (node === scope) continue;
+      const rect = node.getBoundingClientRect();
+      let clipped = false;
+      for (let parent = node.parentElement; parent && scope.contains(parent); parent = parent.parentElement) {
+        const clip = clippingParents.get(parent);
+        if (!clip) continue;
+        if ((clip.clipsX && (rect.left < clip.rect.left - 2 || rect.right > clip.rect.right + 2)) ||
+            (clip.clipsY && (rect.top < clip.rect.top - 2 || rect.bottom > clip.rect.bottom + 2))) {
+          clipped = true;
+          break;
         }
+        if (parent === scope) break;
+      }
+      if (clipped) {
+        clippedElements++;
+        records.push({ kind: "clipped-descendant", tag: node.tagName.toLowerCase(), idPresent: !!node.id });
       }
     }
     const interactive = [...scope.querySelectorAll("button,[role=button],a[href],input,select,textarea")].filter(rendered);
@@ -212,6 +229,13 @@
       if (id) ids.set(id, (ids.get(id) || 0) + 1);
     });
     const duplicateIds = [...ids.entries()].filter(([, count]) => count > 1);
+    const brokenAriaReferences = [...document.querySelectorAll("[aria-controls],[aria-labelledby],[aria-describedby]")].reduce((count, node) => {
+      return count + ["aria-controls", "aria-labelledby", "aria-describedby"].reduce((inner, attr) => {
+        const value = String(node.getAttribute(attr) || "").trim();
+        if (!value) return inner;
+        return inner + value.split(/\\s+/).filter(id => !document.getElementById(id)).length;
+      }, 0);
+    }, 0);
     const buttons = [...document.querySelectorAll("button,[role=button]")];
     const buttonAudit = auditAdminButtons();
     const visualAudit = auditVisualLayout();
@@ -273,6 +297,7 @@
       visualAudit,
       controlCount: controls.length,
       duplicateIds,
+      brokenAriaReferences,
       unnamedButtons: unnamedButtons.length,
       unlabeledControls: unlabeledControls.length,
       brokenAnchors: brokenAnchors.length,
@@ -313,6 +338,7 @@
       "",
       "الملاحظات البنيوية:",
       "معرّفات HTML مكررة: " + result.duplicateIds.length,
+      "مراجع ARIA تشير إلى عناصر غير موجودة: " + result.brokenAriaReferences,
       "أزرار بلا اسم واضح لقارئ الشاشة: " + result.unnamedButtons,
       "حقول بلا تسمية وصول: " + result.unlabeledControls,
       "روابط داخلية هدفها مفقود: " + result.brokenAnchors,
@@ -338,7 +364,7 @@
       ...result.buttonAudit.records.map(item => "- زر #" + item.index + " [" + item.panel + "] " + (item.labelPresent ? "له اسم" : "بلا اسم") + "، " + (item.visible ? "ظاهر" : "مخفي") + (item.disabled ? "، معطل" : "") + (item.sensitive ? "، حساس/تجاوز آمن" : "") + (item.wiringStatus === "unverified" ? "، الربط غير مثبت" : "، دليل ربط مباشر") + (item.sensitive ? "، حساس: تخطّي آمن (" + item.skipReason + ")" : "")),
       "",
       "الخصوصية: لم تُقرأ قيم الحقول أو بيانات العملاء أو الأرصدة أو الطلبات، ولم تُرسل أي بيانات إلى خادم خارجي.",
-      "حدود الفحص: الأزرار محسوبة من القسم المفتوح والظاهر فقط. دليل الربط المباشر يلتقط onclick فقط؛ لا يستطيع المتصفح كشف مستمعات addEventListener العادية من خارج العنصر، لذلك الحالة غير المثبتة لا تعني أن الزر غير مربوط. الفحص السريع لا ينفذ نقرات. في الاختبار الحي تُختبر فقط تبويبات العرض الموسومة صراحةً التي تبدّل لوحات داخل القسم نفسه، ثم يُعاد التبويب السابق. تُتخطى الإجراءات الحساسة وإرسال النماذج دائماً."
+      "حدود الفحص: الأزرار محسوبة من القسم المفتوح والظاهر فقط. يُثبت الفاحص معالج onclick الصريح فقط؛ أما addEventListener ومعالجات التفويض فلا يمكن تعدادها بأمان من DOM، لذا تصنّف غير قابلة للرصد ولا تُعد معطلة. الفحص السريع لا ينفذ نقرات. في الاختبار الحي تُختبر فقط تبويبات العرض الموسومة صراحةً التي تبدّل لوحات داخل القسم نفسه، ثم يُعاد التبويب السابق. تُتخطى الإجراءات الحساسة وإرسال النماذج دائماً."
     ];
     return lines.join("\n");
   }
@@ -468,6 +494,7 @@
     function render(result) {
       const values = [
         ["المعرّفات المكررة", result.duplicateIds.length],
+        ["مراجع ARIA مكسورة", result.brokenAriaReferences],
         ["أزرار بلا تسمية", result.unnamedButtons],
         ["حقول بلا تسمية", result.unlabeledControls],
         ["روابط داخلية مكسورة", result.brokenAnchors],
@@ -498,6 +525,7 @@
       findings.replaceChildren();
       const issues = [];
       if (result.duplicateIds.length) issues.push(["warning", "يوجد " + result.duplicateIds.length + " معرّف HTML مكرر."]);
+      if (result.brokenAriaReferences) issues.push(["warning", "يوجد " + result.brokenAriaReferences + " مرجع ARIA يشير إلى عنصر غير موجود."]);
       if (result.unnamedButtons) issues.push(["warning", "يوجد " + result.unnamedButtons + " زر بلا اسم وصول واضح."]);
       if (result.unlabeledControls) issues.push(["warning", "يوجد " + result.unlabeledControls + " حقل إدخال بلا تسمية وصول واضحة."]);
       if (result.brokenAnchors) issues.push(["warning", "يوجد " + result.brokenAnchors + " رابط داخلي يشير إلى هدف غير موجود."]);
@@ -514,7 +542,7 @@
       if (result.visualAudit.brokenImages) issues.push(["warning", "يوجد " + result.visualAudit.brokenImages + " صورة معطوبة ضمن القسم المفتوح."]);
       if (result.runtimeErrors) issues.push(["warning", "تم رصد " + result.runtimeErrors + " خطأ JavaScript منذ فتح الفاحص."]);
       if (result.buttonAudit.unnamed) issues.push(["warning", "يوجد " + result.buttonAudit.unnamed + " زر إدارة بلا اسم واضح."]);
-      if (result.buttonAudit.wiringUnverified) issues.push(["info", "يوجد " + result.buttonAudit.wiringUnverified + " زر لم يمكن إثبات ربطه من خارج العنصر؛ قد يكون مربوطاً عبر addEventListener، ولا يُعد ذلك دليلاً على تعطله."]);
+      if (result.buttonAudit.wiringUnverified) issues.push(["info", "يوجد " + result.buttonAudit.wiringUnverified + " زر لا يمكن رصد مستمعاته من DOM؛ قد يكون مربوطاً عبر addEventListener أو التفويض، ولا يُعد ذلك دليلاً على تعطله."]);
       if (!issues.length) issues.push(["success", "لم يرصد الفحص البنيوي ملاحظات ضمن الاختبارات الحالية. هذا لا يغني عن اختبار الأزرار والعمليات فعلياً."]);
       issues.forEach(([level, message]) => {
         const item = element("div", "baran-inspector-finding", message);
