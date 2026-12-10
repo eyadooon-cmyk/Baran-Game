@@ -84,7 +84,6 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
     "Admin smoke target must be a BARAN Cloudflare Pages preview").toBe(true);
   expect(email, "BARAN_ADMIN_SMOKE_EMAIL must exist in Actions Secrets").toBeTruthy();
   expect(password, "BARAN_ADMIN_SMOKE_PASSWORD must exist in Actions Secrets").toBeTruthy();
-  expect(password, "Admin password secret must not be the email address").not.toBe(email);
 
   const diagnostics = {
     target: origin,
@@ -97,6 +96,7 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
     localAssetFailures: [],
     supabaseRequests: [],
     productionSupabaseRequests: [],
+    productionBlockedRequests: [],
     adminApiResponses: [],
     adminApiFailures: [],
     authResponses: [],
@@ -161,12 +161,24 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
     }
   });
 
+  await page.route("https://yabpmdzsiuyxxkcqakfs.supabase.co/**", async route => {
+    const url = new URL(route.request().url());
+    diagnostics.productionBlockedRequests.push(url.origin + url.pathname);
+    await route.abort();
+  });
+
   checkpoint("navigation-start");
   const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 45000 });
   expect(response, "The PR preview must return an HTTP response").not.toBeNull();
   expect(response.status(), "The PR preview must be healthy").toBeLessThan(400);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+
+  // Blocked production requests are evidence of an unsafe preview; none may reach the live project.
+  expect(diagnostics.productionSupabaseRequests,
+    "Admin preview attempted to contact production Supabase").toEqual([]);
+  expect(diagnostics.productionBlockedRequests,
+    "Production Supabase requests were blocked before they could leave the test browser").toEqual([]);
 
   // Fail closed before entering credentials unless this exact preview is isolated.
   const runtime = await page.evaluate(() => {
@@ -191,6 +203,7 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
     turnstileSiteKey: stagingSiteKey,
   });
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(password, "Admin password secret must not be the email address").not.toBe(email);
   checkpoint("isolated-runtime-verified");
 
   expect(diagnostics.productionSupabaseRequests,
@@ -310,6 +323,8 @@ test("real admin opens customer and HomsCard workspaces on isolated mobile previ
 
   expect(diagnostics.productionSupabaseRequests,
     "Admin preview must never contact production Supabase").toEqual([]);
+  expect(diagnostics.productionBlockedRequests,
+    "No production Supabase request may be attempted").toEqual([]);
   expect(diagnostics.adminApiFailures, "Admin API requests must not fail").toEqual([]);
   expect(diagnostics.localAssetFailures, "First-party JS/CSS assets must load").toEqual([]);
   expect(diagnostics.pageErrors, "No uncaught browser JavaScript errors are allowed").toEqual([]);
