@@ -12,9 +12,9 @@ concurrency:
 
 jobs:
   admin-mobile:
-    name: Real admin mobile workspace test (dispatched PR revision)
+    name: Real admin mobile workspace test
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
       BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
@@ -25,21 +25,60 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+
       - name: Validate protected test configuration
         shell: bash
         run: |
           set -euo pipefail
           if [[ -z "${BARAN_SMOKE_URL}" || -z "${BARAN_ADMIN_SMOKE_EMAIL}" || -z "${BARAN_ADMIN_SMOKE_PASSWORD}" ]]; then
-            echo "::error::Configure BARAN_ADMIN_SMOKE_URL as a repository Actions Variable and BARAN_ADMIN_SMOKE_EMAIL plus BARAN_ADMIN_SMOKE_PASSWORD as repository Actions Secrets."
+            echo "::error::Missing BARAN_ADMIN_SMOKE_URL variable or admin smoke test credentials."
             exit 1
           fi
+          node -e 'const u=new URL(process.env.BARAN_SMOKE_URL); if(u.protocol!=="https:") throw new Error("Smoke target must use HTTPS"); console.log("Smoke target:",u.origin)'
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
       - name: Install Playwright
         run: |
           npm install --no-save @playwright/test@1.56.1
           npx playwright install --with-deps chromium
-      - name: Test customer and HomsCard workspaces on mobile
-        run: npx playwright test tests/e2e/admin-mobile-smoke.spec.mjs --reporter=line
+
+      - name: Run real mobile admin smoke
+        id: smoke
+        continue-on-error: true
+        run: npx playwright test tests/e2e/admin-mobile-smoke.spec.mjs --config=playwright.admin-smoke.config.mjs
+
+      - name: Publish browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: admin-mobile-smoke-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Write concise result to workflow summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Admin mobile browser smoke"
+            echo
+            echo "- Target: ${BARAN_SMOKE_URL}"
+            echo "- Revision: ${GITHUB_SHA}"
+            if [[ "${{ steps.smoke.outcome }}" == "success" ]]; then
+              echo "- Result: PASS"
+            else
+              echo "- Result: FAIL — inspect the attached Playwright evidence."
+            fi
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Fail workflow when browser test fails
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1
