@@ -104,7 +104,7 @@ async function changeAccountPassword(){
     catch(checkError){message.textContent="تعذر فحص التسريبات حالياً؛ لم يتم تغيير كلمة المرور. حاول لاحقاً.";return;}
     if(exposureCount>0){message.textContent="كلمة المرور الجديدة ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مختلفة.";return;}
     message.textContent="جاري التحقق من كلمة المرور الحالية وتحديث الجديدة...";
-    const {error}=await sb.auth.updateUser({currentPassword:current,password:next});
+    const {error}=await sb.auth.updateUser({current_password:current,password:next});
     if(error)throw error;
     ["currentAccountPassword","newAccountPassword","confirmAccountPassword"].forEach(id=>document.getElementById(id).value="");
     message.textContent="تم تغيير كلمة المرور بنجاح.";
