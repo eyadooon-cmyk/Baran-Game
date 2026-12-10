@@ -45,8 +45,6 @@ jobs:
     env:
       BARAN_SMOKE_URL: https://perf-admin-customer-workspac.baran-game.pages.dev
       BARAN_STAGING_SMOKE_URL: https://staging-supabase-isolation-v.baran-game.pages.dev
-      BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
-      BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
       - name: Checkout exact revision selected for this workflow run
         uses: actions/checkout@v4
@@ -104,6 +102,9 @@ jobs:
           exit 1
 
       - name: Validate protected PR admin preview and test credentials
+        env:
+          BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
+          BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
         shell: bash
         run: |
           set -euo pipefail
@@ -129,6 +130,9 @@ jobs:
       - name: Run real mobile admin smoke
         id: admin_smoke
         continue-on-error: true
+        env:
+          BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
+          BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
         run: npx playwright test --config=playwright.admin-smoke.config.mjs tests/e2e/admin-mobile-smoke.spec.mjs
 
       - name: Publish admin browser evidence
