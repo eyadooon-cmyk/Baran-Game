@@ -20,6 +20,7 @@ jobs:
     timeout-minutes: 25
     env:
       BARAN_SMOKE_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+      BARAN_STAGING_SMOKE_URL: https://staging-supabase-isolation-v.baran-game.pages.dev
       BARAN_ADMIN_SMOKE_EMAIL: ${{ secrets.BARAN_ADMIN_SMOKE_EMAIL }}
       BARAN_ADMIN_SMOKE_PASSWORD: ${{ secrets.BARAN_ADMIN_SMOKE_PASSWORD }}
     steps:
@@ -37,7 +38,7 @@ jobs:
             echo "::error::Missing BARAN_ADMIN_SMOKE_URL variable or admin smoke test credentials."
             exit 1
           fi
-          node -e 'const u=new URL(process.env.BARAN_SMOKE_URL); const h=u.hostname.toLowerCase(); if(u.protocol!=="https:") throw new Error("Smoke target must use HTTPS"); if(h!=="baran-game.pages.dev" && !h.endsWith(".baran-game.pages.dev")) throw new Error("Smoke target must be an approved BARAN Pages origin"); if(u.username || u.password) throw new Error("Credentials are forbidden in the smoke target URL"); console.log("Smoke target:",u.origin)'
+          node -e 'for (const name of ["BARAN_SMOKE_URL","BARAN_STAGING_SMOKE_URL"]) { const u=new URL(process.env[name]); const h=u.hostname.toLowerCase(); if(u.protocol!=="https:") throw new Error(name+" must use HTTPS"); if(h!=="baran-game.pages.dev" && !h.endsWith(".baran-game.pages.dev")) throw new Error(name+" must be an approved BARAN Pages origin"); if(u.username || u.password) throw new Error("Credentials are forbidden in smoke target URLs"); console.log(name+":",u.origin); }'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -52,7 +53,7 @@ jobs:
       - name: Run real mobile admin smoke
         id: smoke
         continue-on-error: true
-        run: npx playwright test tests/e2e/admin-mobile-smoke.spec.mjs --config=playwright.admin-smoke.config.mjs
+        run: npx playwright test --config=playwright.admin-smoke.config.mjs
 
       - name: Publish browser evidence
         if: always()
@@ -72,7 +73,8 @@ jobs:
           {
             echo "## Admin mobile browser smoke"
             echo
-            echo "- Target: ${BARAN_SMOKE_URL}"
+            echo "- Admin target: ${BARAN_SMOKE_URL}"
+            echo "- Staging target: ${BARAN_STAGING_SMOKE_URL}"
             echo "- Revision: ${GITHUB_SHA}"
             if [[ "${{ steps.smoke.outcome }}" == "success" ]]; then
               echo "- Result: PASS"
