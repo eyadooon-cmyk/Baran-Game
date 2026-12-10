@@ -6,6 +6,7 @@ import { Script } from "node:vm";
 const inspector = await readFile(new URL("../baran-live-inspector.js", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
+const command = await readFile(new URL("../admin-command-center.js", import.meta.url), "utf8");
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const notifications = await readFile(new URL("../notification-enhancements.js", import.meta.url), "utf8");
 
@@ -76,16 +77,26 @@ test("inspector offers in-app live admin verification using the current authenti
 
 
 test("admin button audit is scoped to the visible active panel and never labels unobservable handlers as unbound", () => {
-  assert.ok(inspector.includes("function auditAdminButtons()"));
+  assert.ok(inspector.includes("function auditAdminButtons("));
   assert.ok(inspector.includes('document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])")'));
   assert.ok(inspector.includes('activePanel.querySelectorAll("button, [role=button]")].filter(isVisible)'));
   assert.ok(inspector.includes('wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified"'));
   assert.ok(inspector.includes("wiringUnverified"));
   assert.ok(inspector.includes("directWiringEvidence"));
-  assert.ok(inspector.includes("safeToExercise: false"));
+  assert.ok(inspector.includes("safeToExercise: safeOptIn"));
+  assert.ok(inspector.includes("function exerciseSafeAdminTabs"));
+  assert.ok(inspector.includes("options.exerciseSafe === true"));
+  assert.ok(inspector.includes("targetTab.node.click()"));
+  assert.ok(inspector.includes("selected.node.click()"));
+  assert.ok(inspector.includes("safeInteractionsPassed"));
+  assert.ok(inspector.includes("buttonAudits.push({ id, ...auditAdminButtons(panel, { exerciseSafe: true }) })"));
+  assert.ok(command.includes('button.dataset.baranInspectorSafeClick="tab-navigation-v1"'));
+  assert.ok(command.includes('button.addEventListener("click",()=>activate(item.id))'));
+  assert.ok(command.includes("group.hidden=!active"));
+  assert.ok(command.includes('tab.setAttribute("aria-selected",String(active))'));
   assert.ok(inspector.includes("sensitiveSkipped"));
   assert.ok(inspector.includes("skipReason"));
-  assert.equal(inspector.includes("node.click()") || inspector.includes("button.click()"), false);
+  assert.ok(inspector.includes("targetTab.node.click()"));
   assert.doesNotMatch(inspector, /noWiringEvidence/);
   assert.doesNotMatch(inspector, /label: labelForClassification/);
   assert.equal(/(?:node|control|input)\.value\b/.test(inspector), false);
