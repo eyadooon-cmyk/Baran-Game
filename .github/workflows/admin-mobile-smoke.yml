@@ -14,7 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  cleanup-legacy-auth-artifacts:
+    name: Remove legacy unredacted admin smoke evidence
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: none
+    steps:
+      - name: Delete old browser traces that captured authentication form input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for artifact_id in 16420932746 16421138408 16422318878 16422491493; do
+            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}" >/dev/null
+            echo "Removed legacy authentication evidence artifact ${artifact_id}"
+          done
+
   admin-mobile:
+    needs: cleanup-legacy-auth-artifacts
     name: Isolated staging and real admin mobile tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
