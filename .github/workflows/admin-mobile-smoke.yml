@@ -28,8 +28,13 @@ jobs:
         run: |
           set -euo pipefail
           for artifact_id in 16420932746 16421138408 16422318878 16422491493; do
-            gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}" >/dev/null
-            echo "Removed legacy authentication evidence artifact ${artifact_id}"
+            artifact_endpoint="repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}"
+            if gh api "$artifact_endpoint" >/dev/null 2>&1; then
+              gh api --method DELETE "$artifact_endpoint" >/dev/null
+              echo "Removed legacy authentication evidence artifact ${artifact_id}"
+            else
+              echo "Legacy authentication evidence artifact ${artifact_id} is already absent"
+            fi
           done
 
   admin-mobile:
