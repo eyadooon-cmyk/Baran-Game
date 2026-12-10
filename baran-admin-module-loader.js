@@ -8,7 +8,8 @@
     "./admin-dashboard-redesign.css?v=20261119-admin-v1",
     "./admin-homscard-only.css?v=20261202-homscard-only-v1",
     "./customer-admin-redesign.css?v=20261119-crm-v1",
-    "./admin-store-support-ui.css?v=20261209-mobile-overflow-v1"
+    "./admin-store-support-ui.css?v=20261209-mobile-overflow-v1",
+    "./admin-visual-audit-remediation.css?v=20261210-homscard-promo-touch-v1"
   ];
   const modules=[
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
