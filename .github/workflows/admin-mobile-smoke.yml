@@ -37,7 +37,7 @@ jobs:
             echo "::error::Missing BARAN_ADMIN_SMOKE_URL variable or admin smoke test credentials."
             exit 1
           fi
-          node -e 'const u=new URL(process.env.BARAN_SMOKE_URL); if(u.protocol!=="https:") throw new Error("Smoke target must use HTTPS"); console.log("Smoke target:",u.origin)'
+          node -e 'const u=new URL(process.env.BARAN_SMOKE_URL); const h=u.hostname.toLowerCase(); if(u.protocol!=="https:") throw new Error("Smoke target must use HTTPS"); if(h!=="baran-game.pages.dev" && !h.endsWith(".baran-game.pages.dev")) throw new Error("Smoke target must be an approved BARAN Pages origin"); if(u.username || u.password) throw new Error("Credentials are forbidden in the smoke target URL"); console.log("Smoke target:",u.origin)'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
