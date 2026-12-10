@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-const ENDPOINT="${CONFIG_URL}+"/functions/v1/baran-guest-support"";
+const ENDPOINT=window.BARAN_RUNTIME_CONFIG.supabaseUrl+"/functions/v1/baran-guest-support";
 const $=id=>document.getElementById(id);
 let installed=false,busy=false,filterStatus="all",searchText="",lastTickets=[];
 async function request(payload){
