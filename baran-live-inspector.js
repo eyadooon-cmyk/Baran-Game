@@ -309,6 +309,7 @@
       "تفاعلات آمنة ناجحة: " + (result.buttonAudit.safeInteractionsPassed || 0),
       "تفاعلات آمنة فاشلة: " + (result.buttonAudit.safeInteractionsFailed || 0),
       "تفاعلات آمنة منفذة: " + result.buttonAudit.exercised,
+      "تفاصيل التفاعلات الآمنة: " + JSON.stringify(result.buttonAudit.perPanel || []),
       "",
       "الملاحظات البنيوية:",
       "معرّفات HTML مكررة: " + result.duplicateIds.length,
@@ -664,12 +665,12 @@
           runtimeErrorsSinceInspectorLoaded: errorLog.length,
           buttonAudit,
           visualAudit,
-          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
+          privacy: "لم تُقرأ قيم حقول أو بيانات زبائن أو أرصدة أو طلبات. تم تدقيق الأزرار والقياسات البصرية فقط؛ لم تُضغط أزرار إجراءات أو شراء أو اعتماد أو تعديل؛ اقتصر التفاعل على تبويبات عرض موسومة صراحةً، مع إعادة العرض السابق. تم التحقق من صلاحية المدير بقراءة سجل الحساب الحالي فقط من admin_users."
         };
         render(inspect());
         setReport(JSON.stringify(result, null, 2));
         copyButton.disabled = false;
-        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
+        status.textContent = "اكتمل الاختبار الحي: " + passed + "/" + checked.length + " لوحة ناجحة؛ تدقيق " + result.buttonAudit.total + " زر؛ اختبار " + result.buttonAudit.exercised + " تفاعل آمن؛ فحص بصري " + result.visualAudit.clippedElements + " قص محتمل و" + result.visualAudit.overflowContainers + " حاويات متجاوزة؛ " + skipped.length + " أقسام محمية متجاوزة؛ " + failures.length + " إخفاق.";
         if (skipped.length) { const note = element("div", "baran-inspector-finding", skipped.length + " أقسام لم تُفحص لأنها مخصصة للمالك فقط. لم يتم تجاوز صلاحيات الوصول."); note.dataset.level = "warning"; findings.prepend(note); }
         if (failures.length) { const warning = element("div", "baran-inspector-finding", "الاختبار الحي رصد إخفاقاً في " + failures.length + " لوحة. راجع التقرير التفصيلي."); warning.dataset.level = "warning"; findings.prepend(warning); }
       } catch (error) {
