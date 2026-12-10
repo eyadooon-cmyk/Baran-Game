@@ -50,10 +50,10 @@
     return node;
   }
 
-  function auditAdminButtons() {
-    const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
+  function auditAdminButtons(panelOverride, options = {}) {
+    const activePanel = panelOverride || document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     if (!activePanel) {
-      return { panel: null, total: 0, visible: 0, disabled: 0, unnamed: 0, directWiringEvidence: 0, wiringUnverified: 0, sensitiveSkipped: 0, safeOptIn: 0, exercised: 0, records: [] };
+      return { panel: null, total: 0, visible: 0, disabled: 0, unnamed: 0, directWiringEvidence: 0, wiringUnverified: 0, sensitiveSkipped: 0, safeOptIn: 0, exercised: 0, safeInteractionsPassed: 0, safeInteractionsFailed: 0, safeInteractions: [], records: [] };
     }
     const isVisible = node => {
       const rect = node.getBoundingClientRect();
@@ -68,10 +68,17 @@
       const actionHint = [node.getAttribute("data-action"), node.getAttribute("name"), node.id, node.getAttribute("formaction")].filter(Boolean).join(" ").toLowerCase();
       const sensitive = /buy|purchase|order|payment|approve|confirm|delete|remove|refund|wallet|balance|credit|debit|finance|shamcash|شراء|طلب|دفع|اعتماد|تأكيد|حذف|إزالة|استرداد|محفظة|رصيد|مالية|شام.?كاش/.test((labelForClassification + " " + actionHint).toLowerCase()) ||
         type === "submit" || !!node.getAttribute("formaction");
-      const safeOptIn = node.getAttribute("data-baran-inspector-safe-click") === "true";
+      const safeAction = node.getAttribute("data-baran-inspector-safe-click") || "";
       const directWiringEvidence = typeof node.onclick === "function" || !!node.getAttribute("onclick");
-      const rect = node.getBoundingClientRect();
       const disabled = !!node.disabled || node.getAttribute("aria-disabled") === "true";
+      const inForm = !!node.closest("form");
+      const controlledId = node.getAttribute("aria-controls") || "";
+      const controlled = controlledId ? document.getElementById(controlledId) : null;
+      const validTab = safeAction === "tab-navigation-v1" && node.tagName === "BUTTON" &&
+        type === "button" && node.getAttribute("role") === "tab" &&
+        !!controlled && activePanel.contains(controlled) && controlled.getAttribute("role") === "tabpanel" &&
+        activePanel.querySelectorAll('button[data-baran-inspector-safe-click="tab-navigation-v1"][role="tab"]').length >= 2;
+      const safeOptIn = !sensitive && !disabled && !inForm && validTab;
       return {
         index: index + 1,
         labelPresent: accessibleName,
@@ -84,10 +91,14 @@
         wiringStatus: directWiringEvidence ? "direct-evidence" : "unverified",
         sensitive,
         skipReason: sensitive ? (type === "submit" ? "form-submit-or-sensitive-action" : "sensitive-action") : null,
+        safeAction: safeOptIn ? safeAction : null,
         safeOptIn,
-        safeToExercise: false
+        safeToExercise: safeOptIn
       };
     });
+    const safeInteractions = options.exerciseSafe === true
+      ? exerciseSafeAdminTabs(activePanel, nodes, records)
+      : [];
     return {
       panel: activePanel.dataset.adminPanel || "admin",
       total: records.length,
@@ -97,10 +108,38 @@
       directWiringEvidence: records.filter(item => item.directWiringEvidence).length,
       wiringUnverified: records.filter(item => item.wiringStatus === "unverified").length,
       sensitiveSkipped: records.filter(item => item.sensitive).length,
-      safeOptIn: records.filter(item => item.safeOptIn && !item.sensitive && !item.disabled).length,
-      exercised: 0,
+      safeOptIn: records.filter(item => item.safeOptIn).length,
+      exercised: safeInteractions.filter(item => item.status === "passed").length,
+      safeInteractionsPassed: safeInteractions.filter(item => item.status === "passed").length,
+      safeInteractionsFailed: safeInteractions.filter(item => item.status === "failed").length,
+      safeInteractions,
       records
     };
+  }
+
+  function exerciseSafeAdminTabs(panel, nodes, records) {
+    const candidates = nodes.map((node, index) => ({ node, record: records[index] }))
+      .filter(item => item.record.safeToExercise && !item.node.disabled);
+    const selected = candidates.find(item => item.node.getAttribute("aria-selected") === "true");
+    const targetTab = candidates.find(item => item !== selected);
+    if (!selected || !targetTab) return [];
+    const previousPanel = document.getElementById(selected.node.getAttribute("aria-controls"));
+    const targetPanel = document.getElementById(targetTab.node.getAttribute("aria-controls"));
+    if (!previousPanel || !targetPanel || !panel.contains(previousPanel) || !panel.contains(targetPanel)) return [];
+    let passed = false;
+    try {
+      targetTab.node.click();
+      passed = targetTab.node.getAttribute("aria-selected") === "true" &&
+        targetPanel.hidden === false && selected.node.getAttribute("aria-selected") === "false" &&
+        previousPanel.hidden === true;
+    } catch (_) {
+      passed = false;
+    } finally {
+      try { selected.node.click(); } catch (_) {}
+    }
+    const restored = selected.node.getAttribute("aria-selected") === "true" &&
+      previousPanel.hidden === false && targetPanel.hidden === true;
+    return [{ action: "tab-navigation", status: passed && restored ? "passed" : "failed", stateRestored: restored }];
   }
 
   function auditVisualLayout() {
