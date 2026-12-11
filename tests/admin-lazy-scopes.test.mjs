@@ -62,7 +62,8 @@ test("support inbox has its own read-only scope", () => {
 });
 
 test("admin entry and scoped actions avoid the full dashboard reload", () => {
-  assert.match(index, /id="adminNavButton"[^>]*onclick="showSection\(\x27admin\x27,this\)"/);\n  assert.match(index, /case "admin":\\s*\\{[\\s\\S]*?await showAdminPanel\\("overview"\\)/);
+  assert.match(index, /id="adminNavButton"[^>]*onclick="showSection\('admin',this\)"/);
+  assert.match(index, /case "admin":\s*\{[\s\S]*?await showAdminPanel\("overview"\)/);
   assert.ok(index.includes('await loadAdminPanel("support")'));
   assert.ok(index.includes('await loadAdminPanel("recovery")'));
   assert.ok(index.includes('await loadAdminPanel("deposits")'));
