@@ -46,3 +46,9 @@ test("customer UI uses remote search and pagination instead of a full local dire
   assert.match(html, /changeBaranCustomerPage\(page\+1\)/);
   assert.match(html, /renderBaranCustomerDirectory\(result\.customers\|\|\[\],result\.pagination\|\|\{\},result\.stats\|\|\{\}\)/);
 });
+
+
+test("customer pagination is exposed as a named navigation landmark", () => {
+  assert.match(html, /<nav id="baranCustomerPagination" class="ops-actions" aria-label="صفحات دليل العملاء"><\/nav>/);
+  assert.doesNotMatch(html, /<div id="baranCustomerPagination"[^>]*aria-label=/);
+});
