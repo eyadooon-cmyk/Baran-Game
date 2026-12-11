@@ -63,7 +63,7 @@ export function analyzeCssSources(sources) {
 
   const sameContextConflicts = [];
   const duplicateDeclarations = [];
-  for (const [key, items] of byContext) {
+  for (const items of byContext.values()) {
     const values = [...new Set(items.map(item => item.value + (item.important ? " !important" : "")))];
     if (values.length > 1) {
       const first = items[0];
