@@ -35,11 +35,6 @@ jobs:
         run: node scripts/check-workflow-yaml.mjs
       - name: Audit workflow references and duplicate code candidates
         run: node scripts/baran-autopilot-audit.mjs
-      - name: Block unreviewed migration changes while production history is unreconciled
-        if: github.event_name == 'pull_request'
-        env:
-          BARAN_MIGRATION_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/check-migration-freeze.mjs
       - name: Prevent growth in inline HTML handlers and styles
         if: github.event_name == 'pull_request'
         env:
@@ -85,6 +80,14 @@ jobs:
             deno check "$file"
             echo "::endgroup::"
           done
+      - name: Block unreviewed migration changes while production history is unreconciled
+        if: github.event_name == 'pull_request'
+        env:
+          BARAN_MIGRATION_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-migration-freeze.mjs
+
+      # Keep the migration freeze mandatory, but run read-only regression checks first.
+      # This ensures PR-specific safety tests execute and report independently of the DDL gate.
       - name: Upload engineering inventory report
         if: always()
         uses: actions/upload-artifact@v7
