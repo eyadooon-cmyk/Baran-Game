@@ -16,7 +16,7 @@ function git(args) {
   return execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-const trackedCss = git(["ls-files", "-z", "--", "*.css"]).split("\\0").filter(Boolean);
+const trackedCss = git(["ls-files", "-z", "--", "*.css"]).split("\0").filter(Boolean);
 const sources = [];
 for (const path of trackedCss) {
   sources.push({ path, content: await readFile(resolve(root, path), "utf8") });
@@ -24,7 +24,7 @@ for (const path of trackedCss) {
 
 const htmlPath = resolve(root, "index.html");
 const html = await readFile(htmlPath, "utf8");
-const inlineStyleBlocks = [...html.matchAll(/<style\\b[^>]*>([\\s\\S]*?)<\\/style\\s*>/gi)];
+const inlineStyleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
 for (let index = 0; index < inlineStyleBlocks.length; index++) {
   sources.push({
     path: "index.html#style-" + String(index + 1).padStart(2, "0"),
@@ -46,7 +46,7 @@ const report = {
 };
 
 await mkdir(dirname(outputPath), { recursive: true });
-await writeFile(outputPath, JSON.stringify(report, null, 2) + "\\n");
+await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
 
 const summary = [
   "## BARAN CSS cascade audit",
@@ -69,8 +69,8 @@ for (const item of report.highRiskConflicts.slice(0, 20)) {
   }
 }
 summary.push("", "Full evidence: `" + outputPath.replace(root + "/", "") + "`. No source files were changed by this audit.");
-console.log(summary.join("\\n"));
-if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\\n") + "\\n");
+console.log(summary.join("\n"));
+if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 if (analysis.parseErrors.length) {
   for (const error of analysis.parseErrors) {
     console.error("::error file=" + error.file + ",line=" + (error.line || 1) + "::CSS parse error: " + error.message);
