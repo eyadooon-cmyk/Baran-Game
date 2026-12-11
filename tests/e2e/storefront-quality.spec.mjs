@@ -234,6 +234,11 @@ for (const viewport of viewports) {
       checkedAt: new Date().toISOString(),
       targetOrigin: new URL(baseURL).origin,
       viewport,
+      pagePath: new URL(page.url()).pathname,
+      deployment: {
+        commit: deploymentIdentity.commit,
+        branch: deploymentIdentity.branch
+      },
       httpStatus: response.status(),
       layout,
       accessibility,
