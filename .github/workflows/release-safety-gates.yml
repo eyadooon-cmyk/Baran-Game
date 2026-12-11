@@ -272,21 +272,19 @@ jobs:
           node --input-type=module - "$report" <<'NODE'
           import { readFileSync } from "node:fs";
           const report = JSON.parse(readFileSync(process.argv[2], "utf8"));
-          const expected = [
-            "overview", "finance", "users", "payment-gateway", "shamcash-control",
-            "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
-            "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
-            "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
-            "recovery", "staff-management", "guest-support", "support"
-          ];
+          const { ADMIN_PANEL_IDS } = await import("./tests/e2e/admin-panel-registry.mjs");
+          const expected = [...ADMIN_PANEL_IDS];
           const actual = report.checkedSections || [];
+          const reportedExpected = report.expectedSections || [];
           const unique = [...new Set(actual)];
           const missing = expected.filter(id => !unique.includes(id));
-          if (report.coverageMode !== "isolated-static-dom-mobile" || actual.length !== 24 || unique.length !== 24 || missing.length) {
-            console.error(JSON.stringify({ mode: report.coverageMode, expected: 24, actual: actual.length, unique: unique.length, missing }));
+          const unexpected = unique.filter(id => !expected.includes(id));
+          const registryMismatch = JSON.stringify(reportedExpected) !== JSON.stringify(expected);
+          if (report.coverageMode !== "isolated-static-dom-mobile" || actual.length !== expected.length || unique.length !== expected.length || missing.length || unexpected.length || registryMismatch) {
+            console.error(JSON.stringify({ mode: report.coverageMode, expected: expected.length, actual: actual.length, unique: unique.length, missing, unexpected, registryMismatch }));
             process.exit(1);
           }
-          console.log("Verified isolated Chromium DOM/mobile coverage: 24/24 admin panels.");
+          console.log(`Verified isolated Chromium DOM/mobile coverage: ${unique.length}/${expected.length} registered admin panels.`);
           NODE
       - name: Verify authenticated live admin inspection when a protected session is available
         if: success() && env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != ''
@@ -319,7 +317,7 @@ jobs:
             structure_report="$(find artifacts -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
             if [[ -n "$structure_report" ]]; then
               checked="$(node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log((r.checkedSections||[]).length)' "$structure_report")"
-              echo "- Free isolated Chromium admin DOM/mobile coverage: ${checked}/24 panels."
+              echo "- Free isolated Chromium admin DOM/mobile coverage: ${checked} registered panels."
               echo "- Coverage limitation: static HTML/inline CSS only; this is not authenticated live-admin acceptance."
             else
               echo "- Free isolated Chromium admin DOM/mobile coverage: NOT COMPLETED."
