@@ -12,6 +12,10 @@ The audit parses every tracked `.css` file and every `<style>` block in tracked 
 - Repeated identical declarations.
 - Exact file and line locations for each finding.
 
+## Initial baseline (2026-12-11)
+
+The first complete tracked-source scan covered 86 CSS sources (external stylesheets plus inline style blocks), parsed 18,491 declarations, and reported zero parse errors. It recorded 826 high-risk same-context conflict candidates. These are not 826 confirmed defects: the count includes intentional component variants and cascade overrides. Use the per-source locations and contexts to review candidates, and compare future reports against this baseline before attempting consolidation.
+
 ## Safety policy
 
 This is a read-only diagnostic. It never rewrites or deletes CSS. Repeated selectors are not automatically dead code: they may intentionally express responsive states, component variants, or cascade overrides.
