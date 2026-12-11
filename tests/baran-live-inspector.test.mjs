@@ -33,6 +33,7 @@ test("inspector is local and read-only; it never reads customer or financial fie
   assert.match(inspector, /window\.showAdminPanel\(id\)/);
   assert.match(inspector, /const panels = \[\.\.\.document\.querySelectorAll\("#admin \.admin-subpanel\[data-admin-panel\]"\)\]/);
   assert.match(inspector, /discoveredPanels: panels\.length/);
+  assert.match(inspector, /discoveredPanelIds: panelIds/);
   assert.match(inspector, /ownerOnlyPanelIds = new Set\(\["shamcash-control", "wallet-finance", "staff-management"\]\)/);
   assert.match(inspector, /window\.baranIsOwnerSession\(\)/);
   assert.match(inspector, /skippedPanels: skipped/);
