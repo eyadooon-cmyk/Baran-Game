@@ -42,7 +42,9 @@ const htmlMetrics = {
 const cssSelectorOwners = new Map();
 
 function addCssSelectors(source, owner) {
-  for (const match of source.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
+  // Keyframe steps ("from", "to", "50%") are not reusable CSS selectors.
+  const withoutKeyframes = source.replace(/@(?:-webkit-)?keyframes[^\{]+\{(?:[^{}]|\{[^{}]*\})*\}/gi, "");
+  for (const match of withoutKeyframes.matchAll(/([^{}]+)\{[^{}]*\}/g)) {
     const raw = match[1].trim();
     if (!raw || raw.startsWith("@")) continue;
     for (const selector of raw.split(",").map(value => value.trim()).filter(Boolean)) {
@@ -95,11 +97,11 @@ if (index) {
 
 const cssFiles = records.filter(file => file.extension === ".css");
 for (const file of cssFiles) addCssSelectors(await readFile(resolve(root, file.path), "utf8"), file.path);
-const repeatedSelectors = [...cssSelectorOwners.entries()]
+const repeatedSelectorEntries = [...cssSelectorOwners.entries()]
   .filter(([, owners]) => owners.size > 1)
   .map(([selector, owners]) => ({ selector, files: [...owners].sort() }))
-  .sort((a, b) => b.files.length - a.files.length)
-  .slice(0, 100);
+  .sort((a, b) => b.files.length - a.files.length);
+const repeatedSelectors = repeatedSelectorEntries.slice(0, 100);
 
 const workflows = records.filter(file => file.path.startsWith(".github/workflows/") && /\.ya?ml$/.test(file.path)).map(file => file.path).sort();
 const testFiles = records.filter(file => /^tests\/.*\.(?:test|spec)\.mjs$/.test(file.path)).map(file => file.path).sort();
@@ -161,8 +163,8 @@ const report = {
     css: {
       fileCount: cssFiles.length,
       totalBytes: cssFiles.reduce((sum, file) => sum + file.bytes, 0),
-      repeatedSelectorCount: repeatedSelectors.length,
-      repeatedSelectors
+      repeatedSelectorCount: repeatedSelectorEntries.length,
+      repeatedSelectorSamples: repeatedSelectors
     },
     largestFiles: bySize.slice(0, 20)
   },
@@ -186,7 +188,7 @@ const lines = [
   "- SQL migrations: **" + migrationFiles.length + "**; duplicate migration versions: **" + duplicateMigrationVersions.length + "**",
   "- Main HTML entrypoint: **" + (index ? index.bytes.toLocaleString("en-US") + " bytes" : "not found") + "**",
   "- Inline scripts/styles: **" + htmlMetrics.inlineScripts + "/" + htmlMetrics.inlineStyles + "**; inline handlers: **" + htmlMetrics.inlineEventHandlers + "**",
-  "- CSS files: **" + cssFiles.length + "**; repeated selectors across files: **" + repeatedSelectors.length + "** (advisory)",
+  "- CSS files: **" + cssFiles.length + "**; repeated selectors across files: **" + repeatedSelectorEntries.length + "** (advisory; top 100 reported)",
   "- Static local asset references: **" + htmlMetrics.localReferences.length + "**; unresolved: **" + htmlMetrics.missingLocalReferences.length + "**",
   "- Committed visual baselines: **" + screenshotBaselines.length + "**", "",
   "### Largest source files", ...bySize.slice(0, 10).map(file => "- " + file.path + " — " + file.bytes.toLocaleString("en-US") + " bytes"), "",
