@@ -29,6 +29,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install temporary YAML validator
+        run: npm install --no-save yaml@2.8.1
+      - name: Validate all GitHub Actions workflow YAML
+        run: node scripts/check-workflow-yaml.mjs
       - name: Audit workflow references and duplicate code candidates
         run: node scripts/baran-autopilot-audit.mjs
       - name: Block unreviewed migration changes while production history is unreconciled
