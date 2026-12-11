@@ -1,0 +1,54 @@
+# Supabase Migration Reconciliation — Required Before Further DDL
+
+**Status: BLOCKED — read-only investigation only**
+
+**Snapshot date:** 2026-12-11
+
+## Evidence collected
+
+The production Supabase project `Baran-Game` (`yabpmdzsiuyxxkcqakfs`) was checked using the read-only migration-history listing. The GitHub `main` branch was checked using its complete recursive file tree.
+
+| Check | Result |
+| --- | ---: |
+| Local SQL files under `supabase/migrations` | 123 |
+| Applied versions returned by production migration history | 278 |
+| Unique local timestamp prefixes | 118 |
+| Local timestamp prefixes duplicated | 5 |
+| Local prefixes exactly matching a production version | 0 |
+| Local filenames with a logical name match to a production migration but a different version | 101 |
+
+The five duplicate local prefixes are:
+
+- `20261117210000`: `baro_player_id_confirmation_and_status_notifications`, `customer_account_controls`
+- `20261127000100`: `homscard_automatic_game_cost_mappings`, `homscard_variable_order_lifecycle`
+- `20261127000200`: `homscard_fixed_order_lifecycle`, `new_syp_currency_and_homscard_prices`
+- `20261202100000`: `allow_telecom_product_category`, `homscard_catalog_purchase_controls`
+- `20261202120000`: `manager_selected_storefront_categories`, `retire_legacy_supplier_adapters`
+
+Several local filenames have names that correspond to applied production migrations but use a different timestamp. Examples include the BARO manual-fulfillment group, HomsCard lifecycle/pricing migrations, telecom category/catalog controls, and selected storefront categories.
+
+## What this means
+
+Supabase migration history is version/timestamp-based. Matching migration names do not prove that local and remote versions are equivalent. The observed mismatch does **not** by itself prove that the live schema is damaged, but it means the repository cannot currently be treated as a trustworthy source of pending production migrations.
+
+A routine `supabase migration up`, `db push`, `migration repair`, mass rename, deletion, or reapplication could cause duplicate DDL, missing changes, or an incorrect migration ledger.
+
+## Safety actions already taken
+
+- No production migration was applied, repaired, deleted, renamed, or rewritten during this investigation.
+- No customer, wallet, order, finance, or supplier data was changed.
+- A PR gate now blocks changes under `supabase/migrations/` until this reconciliation is completed.
+- Edge Function type-checks and read-only database inspection remain available; they do not apply migrations.
+
+## Required reconciliation procedure
+
+1. Preserve a verified database backup and export the complete production migration history.
+2. Recover the exact SQL associated with all 278 applied production versions where possible.
+3. Build a reviewed mapping from each local migration file to its actual applied production version using SQL content and schema effects—not filename similarity alone.
+4. Identify production-only migrations missing from GitHub and local-only migrations that have no applied version.
+5. Compare the resulting migration sequence with the live schema and Supabase migration ledger.
+6. Agree on a canonical repository baseline that preserves applied history. Do not rewrite applied version identifiers just to make filenames look sequential.
+7. Test the reconciliation on an isolated database/branch, then review the exact diff and recovery plan before any production ledger change.
+8. Remove the migration freeze only after the mapping and rehearsal are approved.
+
+**Do not bypass the migration guard by changing the workflow or moving SQL files elsewhere.** Any DDL change must wait for this reconciliation.

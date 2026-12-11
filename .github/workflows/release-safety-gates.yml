@@ -30,6 +30,11 @@ jobs:
           node-version: 22
       - name: Audit workflow references and duplicate code candidates
         run: node scripts/baran-autopilot-audit.mjs
+      - name: Block unreviewed migration changes while production history is unreconciled
+        if: github.event_name == 'pull_request'
+        env:
+          BARAN_MIGRATION_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-migration-freeze.mjs
       - name: Build read-only architecture and asset inventory
         run: node scripts/baran-engineering-control.mjs
       - name: Check every tracked JavaScript file
