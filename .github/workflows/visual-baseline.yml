@@ -42,7 +42,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-1.56.1
       - name: Install Playwright test runner
-        run: npm install --no-save @playwright/test@1.56.1
+        run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.2
       - name: Install Chromium system dependencies
         run: npx playwright install-deps chromium
       - name: Install Chromium browser when not cached
