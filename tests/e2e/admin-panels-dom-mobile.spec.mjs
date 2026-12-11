@@ -204,6 +204,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     checkedSections,
     sectionMetrics,
     screenshotEvidence,
+    accessibilityEvidence,
     uniqueScreenshotCount: uniqueScreenshotHashes.size,
     visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, possible clipping by overflow containers, and axe-core accessibility violations.",
     note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
