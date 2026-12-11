@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Install temporary YAML validator
-        run: npm install --no-save yaml@2.8.1 pixelmatch@6.0.0 pngjs@7.0.0
+        run: npm install --no-save yaml@2.8.1 pixelmatch@6.0.0 pngjs@7.0.0 postcss@8.5.6
       - name: Validate all GitHub Actions workflow YAML
         run: node scripts/check-workflow-yaml.mjs
       - name: Audit workflow references and duplicate code candidates
@@ -47,6 +47,8 @@ jobs:
         run: node scripts/check-inline-markup-growth.mjs
       - name: Build read-only architecture and asset inventory
         run: node scripts/baran-engineering-control.mjs
+      - name: Audit CSS cascade conflicts without rewriting styles
+        run: node scripts/baran-css-cascade-audit.mjs
       - name: Check every tracked JavaScript file
         shell: bash
         run: |
@@ -89,6 +91,14 @@ jobs:
         with:
           name: baran-engineering-inventory-${{ github.run_number }}
           path: artifacts/baran-engineering-inventory.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload CSS cascade audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-css-cascade-audit-${{ github.run_number }}
+          path: artifacts/baran-css-cascade-audit.json
           if-no-files-found: warn
           retention-days: 14
 

@@ -16,6 +16,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 ## Current automated gates
 
 - Repository inventory: file counts, largest files, workflow/test inventory, inline versus linked HTML assets, and local asset references.
+- PostCSS-based CSS cascade audit across tracked stylesheets and inline style blocks; high-risk conflicts include exact source locations and are uploaded as a review artifact. Parse errors block the gate; inherited conflicts remain advisory until safely reconciled.
 - Existing duplicate/workflow audit: broken test references are blockers; repeated code candidates are advisory only.
 - YAML 1.2 validation for every GitHub Actions workflow, including duplicate-key checks.
 - JavaScript and MJS syntax checks across the repository.
@@ -25,7 +26,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - Public mobile browser smoke test against the exact Cloudflare Pages preview.
 - Public storefront layout and accessibility checks on mobile and desktop, including keyboard navigation and focus management for the side drawer.
 - Web Vitals and resource-size telemetry (LCP, CLS, long tasks, navigation timing, JS/CSS/image/font transfer sizes) at mobile and desktop widths; CLS is gated at 0.1, while other budgets remain report-only.
-- Main-branch screenshot baseline capture for all 24 admin panels, exact-production-commit smoke tests after automatic merges, and dimension-aware pixel-diff reports on pull requests; legitimate height/width changes are compared on a transparent common canvas and recorded for review rather than misclassified as corrupt screenshots.
+- Main-branch screenshot baseline capture for all 24 admin panels, exact-production-commit smoke tests after automatic merges, and dimension-aware pixel-diff reports on pull requests; legitimate height/width changes are compared on a common canvas with uncovered space marked visibly and recorded for review rather than misclassified as corrupt screenshots.
 - Migration freeze guard: PRs cannot modify Supabase migration files until production/local migration history is reconciled.
 - Inline-markup debt guard: PRs may keep or reduce existing inline event handlers, style attributes, style blocks, and inline scripts, but may not increase their aggregate count across HTML files.
 - CodeQL security analysis for JavaScript and TypeScript.
