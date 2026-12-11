@@ -106,17 +106,21 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
           return rect.width < 1 || rect.height < 1;
         }).length,
         smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
-          const rect = node.getBoundingClientRect();
+          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
         }).length,
         smallTapTargetDetails: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).map(node => {
-          const rect = node.getBoundingClientRect();
+          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const rect = target.getBoundingClientRect();
           return {
             tag: node.tagName.toLowerCase(),
             id: node.id || null,
             className: typeof node.className === "string" ? node.className.slice(0, 120) : null,
             role: node.getAttribute("role"),
-            label: (node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().slice(0, 60),
+            targetTag: target.tagName.toLowerCase(),
+            targetClassName: typeof target.className === "string" ? target.className.slice(0, 120) : null,
+            label: (node.getAttribute("aria-label") || node.getAttribute("title") || target.textContent || "").trim().slice(0, 60),
             width: Number(rect.width.toFixed(1)),
             height: Number(rect.height.toFixed(1))
           };
