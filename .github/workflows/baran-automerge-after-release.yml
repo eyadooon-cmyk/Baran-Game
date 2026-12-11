@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
-            state="$(gh api "repos/$REPOSITORY/commits/$RELEASE_HEAD_SHA/check-runs" --jq '[.check_runs[] | select(.name == "Analyze JavaScript and TypeScript")] | if length == 0 then "missing" else (.[-1].conclusion // .[-1].status) end')"
+            state="$(gh api "repos/$REPOSITORY/commits/$RELEASE_HEAD_SHA/check-runs" --jq '[.check_runs[] | select(.name == "Analyze JavaScript and TypeScript")] | sort_by(.started_at // "") | if length == 0 then "missing" else (last.conclusion // last.status) end')"
             case "$state" in
               success)
                 echo "CodeQL completed successfully for $RELEASE_HEAD_SHA."
