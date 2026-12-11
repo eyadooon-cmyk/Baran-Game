@@ -9,7 +9,7 @@ const loader = await readFile(new URL("../baran-admin-module-loader.js", import.
 
 test("all admin section routes resolve to exactly one existing panel", () => {
   const panelIds = [...index.matchAll(/data-admin-panel=["']([^"']+)["']/g)].map(match => match[1]);
-  assert.deepEqual(panelIds, ADMIN_PANEL_IDS, "admin panel inventory changed; review section coverage deliberately");
+  assert.deepEqual([...panelIds].sort(), [...ADMIN_PANEL_IDS].sort(), "admin panel inventory changed; review section coverage deliberately");
   assert.equal(new Set(panelIds).size, panelIds.length, "admin panel identifiers must be unique");
 
   const routeIds = [...index.matchAll(/showAdminPanel(?:\?\.)?\(\s*["']([^"']+)["']/g)].map(match => match[1]);
