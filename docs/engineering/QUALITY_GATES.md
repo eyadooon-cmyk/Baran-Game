@@ -17,6 +17,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 
 - Repository inventory: file counts, largest files, workflow/test inventory, inline versus linked HTML assets, and local asset references.
 - Existing duplicate/workflow audit: broken test references are blockers; repeated code candidates are advisory only.
+- YAML 1.2 validation for every GitHub Actions workflow, including duplicate-key checks.
 - JavaScript and MJS syntax checks across the repository.
 - Node regression suite.
 - Supabase Edge Function type checks.
