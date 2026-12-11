@@ -1,0 +1,11 @@
+{
+  "baselineCommit": "9df6c58c9bd5ed8cb88a7511fac4e2e95a3b5a97",
+  "policy": "A CSS change may reduce these metrics. Increasing any gated metric requires deliberate review and an explicit baseline update.",
+  "metrics": {
+    "sameContextConflictCount": 1458,
+    "highRiskConflictCount": 826,
+    "crossContextOverrideCount": 991,
+    "duplicateDeclarationGroupCount": 418,
+    "importantDeclarationCount": 3540
+  }
+}
