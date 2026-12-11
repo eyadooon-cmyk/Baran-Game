@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
 
 const sourcePath = resolve(process.cwd(), "index.html");
 const panels = [
@@ -67,6 +68,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
   const checkedSections = [];
   const sectionMetrics = [];
   const screenshotEvidence = [];
+  const accessibilityEvidence = [];
   const screenshotDir = resolve(process.cwd(), "artifacts", "admin-panels-mobile");
   await mkdir(screenshotDir, { recursive: true });
   for (const id of panels) {
@@ -106,21 +108,25 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
           return rect.width < 1 || rect.height < 1;
         }).length,
         smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
-          const rect = node.getBoundingClientRect();
+          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
         }).length,
         smallTapTargetDetails: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).map(node => {
-          const rect = node.getBoundingClientRect();
+          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const rect = target.getBoundingClientRect();
           return {
             tag: node.tagName.toLowerCase(),
             id: node.id || null,
             className: typeof node.className === "string" ? node.className.slice(0, 120) : null,
             role: node.getAttribute("role"),
-            label: (node.getAttribute("aria-label") || node.getAttribute("title") || node.textContent || "").trim().slice(0, 60),
+            targetTag: target.tagName.toLowerCase(),
+            targetClassName: typeof target.className === "string" ? target.className.slice(0, 120) : null,
+            label: (node.getAttribute("aria-label") || node.getAttribute("title") || target.textContent || "").trim().slice(0, 60),
             width: Number(rect.width.toFixed(1)),
             height: Number(rect.height.toFixed(1))
           };
-        }).filter(item => item.width > 0 && item.height > 0 && (item.width < 44 || item.height < 44)).slice(0, 30),
+        }).filter(item => item.width > 0 && item.height > 0 && (item.width < 44 || item.height < 44)).slice(0, 100),
         brokenImages: [...element.querySelectorAll("img")].filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length,
         clippedElements: (() => {
           let count = 0;
@@ -145,6 +151,19 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
     expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
+    const axe = await new AxeBuilder({ page }).include(`#admin .admin-subpanel[data-admin-panel="${id}"]`).analyze();
+    const severeViolations = axe.violations.filter(item => item.impact === "critical" || item.impact === "serious");
+    accessibilityEvidence.push({
+      id,
+      violations: axe.violations.length,
+      seriousOrCritical: severeViolations.length,
+      rules: axe.violations.map(item => ({
+        id: item.id,
+        impact: item.impact,
+        nodes: item.nodes.length,
+        targets: item.nodes.slice(0, 10).map(node => node.target)
+      }))
+    });
     // Capture the selected panel element itself, never the page viewport.
     await panel.scrollIntoViewIfNeeded();
     const box = await panel.boundingBox();
@@ -170,14 +189,33 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
   const reportDir = resolve(process.cwd(), "artifacts");
   await mkdir(reportDir, { recursive: true });
+  const totalSmallTapTargets = sectionMetrics.reduce((sum, item) => sum + item.smallTapTargets, 0);
+  const totalSevereAccessibilityViolations = accessibilityEvidence.reduce((sum, item) => sum + item.seriousOrCritical, 0);
   await writeFile(resolve(reportDir, "admin-structure-report.json"), JSON.stringify({
     checkedAt: new Date().toISOString(),
+    qualitySummary: {
+      inspectedPanels: checkedSections.length,
+      totalSmallTapTargets,
+      panelsWithSmallTapTargets: sectionMetrics.filter(item => item.smallTapTargets > 0).map(item => ({ id: item.id, count: item.smallTapTargets })),
+      totalAxeViolations: accessibilityEvidence.reduce((sum, item) => sum + item.violations, 0),
+      totalSeriousOrCriticalAccessibilityViolations: totalSevereAccessibilityViolations
+    },
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
     sectionMetrics,
     screenshotEvidence,
+    accessibilityEvidence,
     uniqueScreenshotCount: uniqueScreenshotHashes.size,
-    visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, and possible clipping by overflow containers.",
+    visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, possible clipping by overflow containers, and axe-core accessibility violations.",
     note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
+
+  const touchTargetFailures = sectionMetrics
+    .filter(item => item.smallTapTargets > 0)
+    .map(item => ({ id: item.id, count: item.smallTapTargets, examples: item.smallTapTargetDetails }));
+  expect(touchTargetFailures, "Every visible admin interactive target must be at least 44px; full evidence is saved in admin-structure-report.json").toEqual([]);
+  const accessibilityFailures = accessibilityEvidence
+    .filter(item => item.seriousOrCritical > 0)
+    .map(item => ({ id: item.id, seriousOrCritical: item.seriousOrCritical, rules: item.rules }));
+  expect(accessibilityFailures, "All 24 admin panels must have zero serious or critical axe-core violations; full evidence is saved in admin-structure-report.json").toEqual([]);
 });

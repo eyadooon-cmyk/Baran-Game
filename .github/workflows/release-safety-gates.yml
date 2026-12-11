@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
       - name: Install temporary YAML validator
-        run: npm install --no-save yaml@2.8.1
+        run: npm install --no-save yaml@2.8.1 pixelmatch@6.0.0 pngjs@7.0.0
       - name: Validate all GitHub Actions workflow YAML
         run: node scripts/check-workflow-yaml.mjs
       - name: Audit workflow references and duplicate code candidates

@@ -11,3 +11,41 @@
       url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=58") !important;
   }
 }
+
+
+/* Mobile admin controls use generous, reliable 48px touch targets.
+   The higher-specificity selectors intentionally override legacy panel rules
+   that previously fixed controls at 40–43px. */
+@media (max-width: 768px) {
+  :root #admin .admin-subpanel button:not(.admin-hub-card),
+  :root #admin .admin-subpanel select,
+  :root #admin .admin-subpanel input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  :root #admin .admin-subpanel [role="button"],
+  :root #admin .admin-subpanel [role="tab"] {
+    box-sizing: border-box;
+    height: auto !important;
+    min-height: 48px !important;
+    touch-action: manipulation;
+  }
+
+  :root #admin .admin-subpanel textarea {
+    box-sizing: border-box;
+    min-height: 88px !important;
+  }
+
+  :root #admin .admin-subpanel label:has(input[type="checkbox"]),
+  :root #admin .admin-subpanel label:has(input[type="radio"]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  :root #admin .admin-subpanel input[type="checkbox"],
+  :root #admin .admin-subpanel input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    flex: 0 0 20px;
+  }
+}
