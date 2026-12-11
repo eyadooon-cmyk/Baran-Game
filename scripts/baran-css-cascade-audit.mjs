@@ -22,14 +22,16 @@ for (const path of trackedCss) {
   sources.push({ path, content: await readFile(resolve(root, path), "utf8") });
 }
 
-const htmlPath = resolve(root, "index.html");
-const html = await readFile(htmlPath, "utf8");
-const inlineStyleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
-for (let index = 0; index < inlineStyleBlocks.length; index++) {
-  sources.push({
-    path: "index.html#style-" + String(index + 1).padStart(2, "0"),
-    content: inlineStyleBlocks[index][1]
-  });
+const trackedHtml = git(["ls-files", "-z", "--", "*.html"]).split("\0").filter(Boolean);
+for (const path of trackedHtml) {
+  const html = await readFile(resolve(root, path), "utf8");
+  const inlineStyleBlocks = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)];
+  for (let index = 0; index < inlineStyleBlocks.length; index++) {
+    sources.push({
+      path: path + "#style-" + String(index + 1).padStart(2, "0"),
+      content: inlineStyleBlocks[index][1]
+    });
+  }
 }
 
 const analysis = analyzeCssSources(sources);
