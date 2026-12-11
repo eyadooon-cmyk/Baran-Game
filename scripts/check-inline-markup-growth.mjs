@@ -74,7 +74,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import("node:fs/promises");
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
-if (deltas.length) {
+if (increases.length) {
   for (const item of increases) console.error("::error::" + item.metric + " increased from " + item.before + " to " + item.after + " across tracked HTML files.");
   process.exit(1);
 }
