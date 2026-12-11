@@ -1,0 +1,52 @@
+name: BARAN master engineering control
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-master-control-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  control:
+    name: Master engineering control
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Checkout exact tested commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install workflow validator
+        run: npm install --no-save yaml@2.8.1
+
+      - name: Validate workflow YAML
+        run: node scripts/check-workflow-yaml.mjs
+
+      - name: Run master engineering control
+        run: node scripts/baran-master-control.mjs
+
+      - name: Run existing autopilot architecture audit
+        run: node scripts/baran-autopilot-audit.mjs
+
+      - name: Upload master control report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-master-control-${{ github.run_number }}
+          path: artifacts/baran-master-control.json
+          if-no-files-found: error
+          retention-days: 30
