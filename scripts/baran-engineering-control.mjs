@@ -73,7 +73,7 @@ if (index) {
   }
   htmlMetrics.duplicateIds = [...idCounts.entries()].filter(([, count]) => count > 1).map(([id, count]) => ({ id, count }));
 
-  for (const match of styleTags.entries()) addCssSelectors(match[1], "index.html:inline-style:" + (match[0] + 1));
+  styleTags.forEach((match, index) => addCssSelectors(match[1], "index.html:inline-style:" + (index + 1)));
   const refs = [];
   for (const match of html.matchAll(/<(?:script|link)\b([^>]+)>/gi)) {
     const tag = match[0], attrs = match[1];
