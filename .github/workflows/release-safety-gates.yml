@@ -276,7 +276,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          report="$(find artifacts -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
+          report="artifacts/admin-structure-report.json"; [[ -f "$report" ]] || report=""
           if [[ -z "$report" ]]; then
             echo "::error::The free 24-panel DOM/mobile inspection produced no report."
             exit 1
@@ -326,7 +326,7 @@ jobs:
         run: |
           {
             echo "## BARAN mobile release coverage"
-            structure_report="$(find artifacts -type f -name admin-structure-report.json -print -quit 2>/dev/null || true)"
+            structure_report="artifacts/admin-structure-report.json"; [[ -f "$structure_report" ]] || structure_report=""
             if [[ -n "$structure_report" ]]; then
               checked="$(node -e 'const r=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); console.log((r.checkedSections||[]).length)' "$structure_report")"
               echo "- Free isolated Chromium admin DOM/mobile coverage: ${checked} registered panels."
