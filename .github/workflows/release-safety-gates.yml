@@ -210,6 +210,12 @@ jobs:
       - name: Compare 24 admin screenshots with main baseline
         if: github.event_name == 'pull_request' && env.BARAN_VISUAL_BASELINE_AVAILABLE == 'true'
         run: node scripts/baran-visual-diff.mjs
+      - name: Self-test pixel comparison when no main baseline exists
+        if: github.event_name == 'pull_request' && env.BARAN_VISUAL_BASELINE_AVAILABLE != 'true'
+        env:
+          BARAN_VISUAL_BASELINE_DIR: artifacts/admin-panels-mobile
+          BARAN_VISUAL_EXPECT_IDENTICAL: "true"
+        run: node scripts/baran-visual-diff.mjs
       - name: Run public and protected admin mobile inspection
         if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != ''
         run: npx playwright test tests/e2e/baran-mobile-inspection.spec.mjs --reporter=line,json
