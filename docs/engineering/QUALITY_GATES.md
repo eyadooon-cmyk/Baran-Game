@@ -27,6 +27,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - Web Vitals and resource-size telemetry (LCP, CLS, long tasks, navigation timing, JS/CSS/image/font transfer sizes) at mobile and desktop widths; CLS is gated at 0.1, while other budgets remain report-only.
 - Main-branch screenshot baseline capture for all 24 admin panels, exact-production-commit smoke tests after automatic merges, and pixel-diff reports on pull requests; diffs are review-only until intentional baseline approval is formalized.
 - Migration freeze guard: PRs cannot modify Supabase migration files until production/local migration history is reconciled.
+- Inline-markup debt guard: PRs may keep or reduce existing inline event handlers, style attributes, style blocks, and inline scripts, but may not increase their aggregate count across HTML files.
 - CodeQL security analysis for JavaScript and TypeScript.
 - Privacy-safe CI artifacts for screenshots and machine-readable reports.
 
