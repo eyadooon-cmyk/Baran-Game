@@ -23,6 +23,27 @@ for (const viewport of viewports) {
       } catch {}
     });
 
+    await page.addInitScript(() => {
+      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, longTaskCount: 0, longTaskDuration: 0 };
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) metrics.lcp = Math.max(metrics.lcp, entry.startTime || 0);
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) if (!entry.hadRecentInput) metrics.cls += entry.value || 0;
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            metrics.longTaskCount++;
+            metrics.longTaskDuration += entry.duration || 0;
+          }
+        }).observe({ type: "longtask", buffered: true });
+      } catch {}
+    });
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
     expect(response, "The preview must return an HTTP response").not.toBeNull();
     expect(response.status(), "The preview must be available").toBeLessThan(400);
@@ -98,6 +119,41 @@ for (const viewport of viewports) {
     expect(drawerKeyboard.focusTrapWorks, "Keyboard focus must remain inside the open drawer").toBe(true);
     expect(drawerKeyboard.ariaHiddenFocusViolationsWhenOpen, "The open drawer must not contain focusable aria-hidden content").toBe(0);
 
+    await page.waitForTimeout(800);
+    const performanceMetrics = await page.evaluate(() => {
+      const navigation = performance.getEntriesByType("navigation")[0];
+      const resources = performance.getEntriesByType("resource");
+      const totals = { scripts: 0, stylesheets: 0, images: 0, fonts: 0, other: 0, totalTransferBytes: 0 };
+      const largestResources = resources.map(entry => {
+        const path = (() => { try { return new URL(entry.name).pathname; } catch { return ""; } })();
+        const kind = /\\.(?:m?js)$/i.test(path) ? "scripts" :
+          /\\.css$/i.test(path) ? "stylesheets" :
+          /\\.(?:png|jpe?g|webp|svg|gif|avif)$/i.test(path) ? "images" :
+          /\\.(?:woff2?|ttf|otf)$/i.test(path) ? "fonts" : "other";
+        const bytes = entry.transferSize || 0;
+        totals[kind] += bytes;
+        totals.totalTransferBytes += bytes;
+        return { path, kind, transferBytes: bytes, durationMs: Number((entry.duration || 0).toFixed(1)) };
+      }).sort((a, b) => b.transferBytes - a.transferBytes).slice(0, 10);
+      return {
+        navigation: navigation ? {
+          responseStartMs: Number(navigation.responseStart.toFixed(1)),
+          domContentLoadedMs: Number(navigation.domContentLoadedEventEnd.toFixed(1)),
+          loadEventMs: Number(navigation.loadEventEnd.toFixed(1)),
+          transferBytes: navigation.transferSize || 0
+        } : null,
+        webVitals: {
+          largestContentfulPaintMs: Number((window.__baranPerformance?.lcp || 0).toFixed(1)),
+          cumulativeLayoutShift: Number((window.__baranPerformance?.cls || 0).toFixed(4)),
+          longTaskCount: window.__baranPerformance?.longTaskCount || 0,
+          longTaskDurationMs: Number((window.__baranPerformance?.longTaskDuration || 0).toFixed(1))
+        },
+        resourceTotals: totals,
+        largestResources,
+        budgetMode: "report-only; thresholds require stable production baselines"
+      };
+    });
+
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -132,6 +188,7 @@ for (const viewport of viewports) {
       httpStatus: response.status(),
       layout,
       accessibility,
+      performance: performanceMetrics,
       drawerKeyboard,
       pageErrors,
       failedLocalAssets,
