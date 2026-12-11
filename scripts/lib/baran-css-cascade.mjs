@@ -1,6 +1,6 @@
 import postcss from "postcss";
 
-const HIGH_RISK_SELECTOR = /#admin|admin-subpanel|button|input|select|textarea|\\[role\\s*=\\s*["']?button/i;
+const HIGH_RISK_SELECTOR = /#admin|admin-subpanel|button|input|select|textarea|\[role\s*=\s*["']?button/i;
 const HIGH_RISK_PROPERTY = /^(?:height|min-height|max-height|width|min-width|max-width|padding|padding-[a-z-]+|margin|margin-[a-z-]+|display|position|overflow|overflow-[xy]|transform|font-size|line-height|gap|grid-template-columns|flex|z-index)$/i;
 
 function contextFor(node) {
@@ -55,8 +55,8 @@ export function analyzeCssSources(sources) {
   };
 
   for (const declaration of declarations) {
-    const selectorKey = declaration.selector + "\\u0000" + declaration.property;
-    const contextKey = selectorKey + "\\u0000" + declaration.context;
+    const selectorKey = declaration.selector + "\u0000" + declaration.property;
+    const contextKey = selectorKey + "\u0000" + declaration.context;
     add(bySelectorProperty, selectorKey, declaration);
     add(byContext, contextKey, declaration);
   }
