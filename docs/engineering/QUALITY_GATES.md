@@ -48,6 +48,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - Review screenshots and accessibility findings before accepting visual changes.
 - Add an approved visual baseline before enabling strict pixel-diff blocking for a page.
 - Prefer small, reversible PRs over broad mechanical rewrites.
+- Automatic merge must wait for the release gates and CodeQL to succeed on the exact same commit SHA.
 - If a gate is skipped, publish the exact reason and do not describe it as passed.
 
 ## Next engineering layers
