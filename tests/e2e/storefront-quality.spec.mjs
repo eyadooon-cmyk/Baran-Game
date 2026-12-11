@@ -24,7 +24,7 @@ for (const viewport of viewports) {
     });
 
     await page.addInitScript(() => {
-      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, longTaskCount: 0, longTaskDuration: 0 };
+      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, shifts: [], longTaskCount: 0, longTaskDuration: 0 };
       try {
         new PerformanceObserver(list => {
           for (const entry of list.getEntries()) metrics.lcp = Math.max(metrics.lcp, entry.startTime || 0);
@@ -32,7 +32,34 @@ for (const viewport of viewports) {
       } catch {}
       try {
         new PerformanceObserver(list => {
-          for (const entry of list.getEntries()) if (!entry.hadRecentInput) metrics.cls += entry.value || 0;
+          for (const entry of list.getEntries()) {
+            if (entry.hadRecentInput) continue;
+            metrics.cls += entry.value || 0;
+            metrics.shifts.push({
+              value: Number((entry.value || 0).toFixed(4)),
+              startTimeMs: Number((entry.startTime || 0).toFixed(1)),
+              sources: (entry.sources || []).slice(0, 5).map(source => {
+                const node = source.node;
+                return {
+                  tag: node?.tagName?.toLowerCase() || null,
+                  id: node?.id || null,
+                  className: typeof node?.className === "string" ? node.className.slice(0, 120) : null,
+                  previousRect: source.previousRect ? {
+                    x: Number(source.previousRect.x.toFixed(1)),
+                    y: Number(source.previousRect.y.toFixed(1)),
+                    width: Number(source.previousRect.width.toFixed(1)),
+                    height: Number(source.previousRect.height.toFixed(1))
+                  } : null,
+                  currentRect: source.currentRect ? {
+                    x: Number(source.currentRect.x.toFixed(1)),
+                    y: Number(source.currentRect.y.toFixed(1)),
+                    width: Number(source.currentRect.width.toFixed(1)),
+                    height: Number(source.currentRect.height.toFixed(1))
+                  } : null
+                };
+              })
+            });
+          }
         }).observe({ type: "layout-shift", buffered: true });
       } catch {}
       try {
@@ -161,6 +188,7 @@ for (const viewport of viewports) {
         webVitals: {
           largestContentfulPaintMs: Number((window.__baranPerformance?.lcp || 0).toFixed(1)),
           cumulativeLayoutShift: Number((window.__baranPerformance?.cls || 0).toFixed(4)),
+          layoutShiftSources: (window.__baranPerformance?.shifts || []).slice(0, 20),
           longTaskCount: window.__baranPerformance?.longTaskCount || 0,
           longTaskDurationMs: Number((window.__baranPerformance?.longTaskDuration || 0).toFixed(1))
         },
