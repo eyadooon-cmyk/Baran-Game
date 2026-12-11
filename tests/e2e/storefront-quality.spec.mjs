@@ -126,10 +126,10 @@ for (const viewport of viewports) {
       const totals = { scripts: 0, stylesheets: 0, images: 0, fonts: 0, other: 0, totalTransferBytes: 0 };
       const largestResources = resources.map(entry => {
         const path = (() => { try { return new URL(entry.name).pathname; } catch { return ""; } })();
-        const kind = /\\.(?:m?js)$/i.test(path) ? "scripts" :
-          /\\.css$/i.test(path) ? "stylesheets" :
-          /\\.(?:png|jpe?g|webp|svg|gif|avif)$/i.test(path) ? "images" :
-          /\\.(?:woff2?|ttf|otf)$/i.test(path) ? "fonts" : "other";
+        const kind = /\.(?:m?js)$/i.test(path) ? "scripts" :
+          /\.css$/i.test(path) ? "stylesheets" :
+          /\.(?:png|jpe?g|webp|svg|gif|avif)$/i.test(path) ? "images" :
+          /\.(?:woff2?|ttf|otf)$/i.test(path) ? "fonts" : "other";
         const bytes = entry.transferSize || 0;
         totals[kind] += bytes;
         totals.totalTransferBytes += bytes;
