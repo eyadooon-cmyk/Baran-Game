@@ -47,6 +47,21 @@ async function findNamedFile(dir, targetName) {
 }
 const baselineSourcePath = await findNamedFile(baselineDir, "baseline-source.txt");
 const baselineSourceCommit = baselineSourcePath ? (await readFile(baselineSourcePath, "utf8")).trim() : null;
+
+function createComparisonCanvas(source, width, height) {
+  const canvas = new PNG({ width, height });
+  // An opaque sentinel makes uncovered space visible to pixelmatch, which
+  // intentionally ignores fully transparent pixels in normal image diffs.
+  for (let offset = 0; offset < canvas.data.length; offset += 4) {
+    canvas.data[offset] = 255;
+    canvas.data[offset + 1] = 0;
+    canvas.data[offset + 2] = 255;
+    canvas.data[offset + 3] = 255;
+  }
+  PNG.bitblt(source, canvas, 0, 0, source.width, source.height, 0, 0);
+  return canvas;
+}
+
 await mkdir(outputDir, { recursive: true });
 
 if (!baselineFiles.length) {
@@ -89,10 +104,8 @@ for (const name of [...baselineByName.keys()].sort()) {
   // to skip the visual comparison entirely.
   const compareWidth = Math.max(baseline.width, current.width);
   const compareHeight = Math.max(baseline.height, current.height);
-  const baselineCanvas = new PNG({ width: compareWidth, height: compareHeight });
-  const currentCanvas = new PNG({ width: compareWidth, height: compareHeight });
-  PNG.bitblt(baseline, baselineCanvas, 0, 0, baseline.width, baseline.height, 0, 0);
-  PNG.bitblt(current, currentCanvas, 0, 0, current.width, current.height, 0, 0);
+  const baselineCanvas = createComparisonCanvas(baseline, compareWidth, compareHeight);
+  const currentCanvas = createComparisonCanvas(current, compareWidth, compareHeight);
   const diff = new PNG({ width: compareWidth, height: compareHeight });
   const changedPixels = pixelmatch(baselineCanvas.data, currentCanvas.data, diff.data, compareWidth, compareHeight, {
     threshold: 0.1,
@@ -151,7 +164,7 @@ const report = {
   dimensionChanges,
   errors,
   results,
-  note: "Pixel differences are uploaded for human review. They are not yet a merge blocker; strict thresholds require an approved baseline-update workflow."
+  note: "Pixel differences are uploaded for human review. Uncovered canvas area is filled magenta to make dimension changes visible to pixelmatch. Differences are not yet a merge blocker; strict thresholds require an approved baseline-update workflow."
 };
 await writeFile(join(outputDir, "visual-diff-report.json"), JSON.stringify(report, null, 2) + "\n");
 const summary = [
@@ -167,7 +180,7 @@ const summary = [
   "- Layout dimension changes (compared, not discarded): **" + dimensionChanges.length + "**",
   "- Invalid PNG errors: **" + errors.length + "**",
   "",
-  "All size changes are compared on a transparent common canvas. Inspect the diff PNGs and JSON artifact before approving visual changes."
+  "All size changes are compared on a common canvas; magenta marks uncovered area so additions/removals remain visible to pixelmatch. Inspect the diff PNGs and JSON artifact before approving visual changes."
 ];
 console.log(summary.join("\n"));
 if (process.env.GITHUB_STEP_SUMMARY) {
