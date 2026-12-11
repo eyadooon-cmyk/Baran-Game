@@ -22,7 +22,8 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - Supabase Edge Function type checks.
 - Isolated Chromium inspection of all 24 admin panels using real HTML and local CSS, without scripts or production data.
 - Public mobile browser smoke test against the exact Cloudflare Pages preview.
-- Public storefront layout and accessibility checks on mobile and desktop.
+- Public storefront layout and accessibility checks on mobile and desktop, including keyboard navigation and focus management for the side drawer.
+- Migration freeze guard: PRs cannot modify Supabase migration files until production/local migration history is reconciled.
 - CodeQL security analysis for JavaScript and TypeScript.
 - Privacy-safe CI artifacts for screenshots and machine-readable reports.
 
