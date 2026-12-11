@@ -70,7 +70,7 @@ jobs:
           done
       - name: Upload engineering inventory report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: baran-engineering-inventory-${{ github.run_number }}
           path: artifacts/baran-engineering-inventory.json
@@ -271,7 +271,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload privacy-safe browser evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: baran-release-mobile-${{ github.run_number }}
           path: |
