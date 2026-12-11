@@ -16,7 +16,9 @@ test("drawer admin entry does not issue a second overview request", () => {
 });
 
 test("admin section owns the single normal navigation load", () => {
-  const body = index.match(/case "admin":\s*\{([\s\S]*?)\n\s*\}/)?.[1] || "";
+  const start = index.indexOf('case "admin": {');
+  const end = index.indexOf('case "staffTasks"', start);
+  const body = start >= 0 && end > start ? index.slice(start, end) : "";
   assert.match(body, /await showAdminPanel\(adminPanelId\)/);
   assert.match(body, /await showAdminPanel\("overview"\)/);
 });
