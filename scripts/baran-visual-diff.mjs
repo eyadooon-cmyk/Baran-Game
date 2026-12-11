@@ -32,6 +32,21 @@ async function pngFiles(dir) {
 }
 const currentFiles = await pngFiles(currentDir);
 const baselineFiles = await pngFiles(baselineDir);
+async function findNamedFile(dir, targetName) {
+  let entries;
+  try { entries = await readdir(dir, { withFileTypes: true }); } catch { return null; }
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isFile() && entry.name === targetName) return full;
+    if (entry.isDirectory()) {
+      const nested = await findNamedFile(full, targetName);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
+const baselineSourcePath = await findNamedFile(baselineDir, "baseline-source.txt");
+const baselineSourceCommit = baselineSourcePath ? (await readFile(baselineSourcePath, "utf8")).trim() : null;
 await mkdir(outputDir, { recursive: true });
 
 if (!baselineFiles.length) {
@@ -99,6 +114,7 @@ const report = {
   generatedAt: new Date().toISOString(),
   status: errors.length || missingCurrent.length || missingBaseline.length ? "incomplete" : "compared",
   comparisonMode: "pixelmatch-review-only",
+  baselineSourceCommit,
   threshold: { pixelmatchColorThreshold: 0.1, includeAntiAliasing: false },
   baselineScreenshotCount: baselineFiles.length,
   currentScreenshotCount: currentFiles.length,
