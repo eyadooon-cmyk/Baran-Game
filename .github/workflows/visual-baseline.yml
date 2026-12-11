@@ -48,6 +48,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: baran-visual-baseline
-          path: artifacts/admin-panels-mobile/
+          path: |
+            artifacts/admin-panels-mobile/
+            artifacts/admin-structure-report.json
           if-no-files-found: error
           retention-days: 14
