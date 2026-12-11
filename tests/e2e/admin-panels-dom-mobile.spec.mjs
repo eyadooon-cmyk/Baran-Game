@@ -124,7 +124,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
             width: Number(rect.width.toFixed(1)),
             height: Number(rect.height.toFixed(1))
           };
-        }).filter(item => item.width > 0 && item.height > 0 && (item.width < 44 || item.height < 44)).slice(0, 30),
+        }).filter(item => item.width > 0 && item.height > 0 && (item.width < 44 || item.height < 44)).slice(0, 100),
         brokenImages: [...element.querySelectorAll("img")].filter(img => img.complete && img.naturalWidth === 0 && !!img.currentSrc).length,
         clippedElements: (() => {
           let count = 0;
@@ -149,6 +149,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
     expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
+    expect(metrics.smallTapTargets, `Admin panel ${id} must provide at least 44px for every visible interactive target`).toBe(0);
     // Capture the selected panel element itself, never the page viewport.
     await panel.scrollIntoViewIfNeeded();
     const box = await panel.boundingBox();
