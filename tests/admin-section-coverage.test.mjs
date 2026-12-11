@@ -8,7 +8,11 @@ const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
 
 test("all admin section routes resolve to exactly one existing panel", () => {
-  const panelIds = [...index.matchAll(/data-admin-panel=["']([^"']+)["']/g)].map(match => match[1]);
+  const panelIds = [...index.matchAll(/<[^>]*>/g)]
+    .map(match => match[0])
+    .filter(tag => /\bclass=["'][^"']*\badmin-subpanel\b[^"']*["']/.test(tag))
+    .map(tag => tag.match(/data-admin-panel=["']([^"']+)["']/)?.[1])
+    .filter(Boolean);
   assert.deepEqual([...panelIds].sort(), [...ADMIN_PANEL_IDS].sort(), "admin panel inventory changed; review section coverage deliberately");
   assert.equal(new Set(panelIds).size, panelIds.length, "admin panel identifiers must be unique");
 
