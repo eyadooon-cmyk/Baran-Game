@@ -194,7 +194,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          latest_run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow visual-baseline.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          latest_run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow visual-baseline.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
           if [[ -z "$latest_run" ]]; then
             echo "BARAN_VISUAL_BASELINE_AVAILABLE=false" >> "$GITHUB_ENV"
             echo "No successful main visual baseline exists yet; current screenshots will be kept as review evidence." >> "$GITHUB_STEP_SUMMARY"
