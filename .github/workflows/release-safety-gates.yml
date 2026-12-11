@@ -30,6 +30,8 @@ jobs:
           node-version: 22
       - name: Audit workflow references and duplicate code candidates
         run: node scripts/baran-autopilot-audit.mjs
+      - name: Build read-only architecture and asset inventory
+        run: node scripts/baran-engineering-control.mjs
       - name: Check every tracked JavaScript file
         shell: bash
         run: |
@@ -66,6 +68,14 @@ jobs:
             deno check "$file"
             echo "::endgroup::"
           done
+      - name: Upload engineering inventory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-engineering-inventory-${{ github.run_number }}
+          path: artifacts/baran-engineering-inventory.json
+          if-no-files-found: warn
+          retention-days: 14
 
   browser-smoke:
     name: Real mobile browser smoke test
