@@ -2484,7 +2484,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   </div>
 
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeSideMenu()" aria-hidden="true"></div>
-  <aside id="sideDrawer" class="side-drawer" aria-label="القائمة الرئيسية" aria-hidden="true">
+  <aside id="sideDrawer" class="side-drawer" aria-label="القائمة الرئيسية" aria-hidden="true" inert>
     <div class="drawer-head">
       <div class="drawer-brand-lockup">
         <span class="drawer-brand-mark">B</span>
@@ -4685,32 +4685,60 @@ function toggleSideMenu(){
   if(drawer.classList.contains("open"))closeSideMenu();
   else{
     if(currentUser?.id)refreshBaranAccountVipBadge(currentUser.id);
+    drawer.removeAttribute("inert");
     drawer.classList.add("open");
     document.body.classList.add("baran-drawer-open");
     document.getElementById("drawerBackdrop").classList.add("open");
     drawer.setAttribute("aria-hidden","false");
     document.getElementById("drawerBackdrop").setAttribute("aria-hidden","false");
     document.getElementById("menuToggle").setAttribute("aria-expanded","true");
+    drawer.querySelector(".drawer-close")?.focus();
   }
 }
 function closeSideMenu(){
   const drawer=document.getElementById("sideDrawer");
   const backdrop=document.getElementById("drawerBackdrop");
   if(!drawer||!backdrop)return;
+  const restoreFocus=drawer.contains(document.activeElement);
   drawer.classList.remove("open");
   backdrop.classList.remove("open");
   document.body.classList.remove("baran-drawer-open");
   drawer.setAttribute("aria-hidden","true");
+  drawer.setAttribute("inert","");
   backdrop.setAttribute("aria-hidden","true");
   const toggle=document.getElementById("menuToggle");
   if(toggle)toggle.setAttribute("aria-expanded","false");
+  if(restoreFocus)toggle?.focus();
 }
 function navigateDrawer(id){
   closeSideMenu();
   showSection(id,null);
   if(id==="admin")loadAdminPanel("overview");
 }
-document.addEventListener("keydown",event=>{if(event.key==="Escape")closeSideMenu()});
+document.addEventListener("keydown",event=>{
+  const drawer=document.getElementById("sideDrawer");
+  if(!drawer?.classList.contains("open"))return;
+  if(event.key==="Escape"){
+    closeSideMenu();
+    return;
+  }
+  if(event.key!=="Tab")return;
+  const focusable=[...drawer.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+    .filter(element=>element.getClientRects().length&&getComputedStyle(element).visibility!=="hidden");
+  if(!focusable.length){
+    event.preventDefault();
+    return;
+  }
+  const first=focusable[0];
+  const last=focusable[focusable.length-1];
+  if(event.shiftKey&&document.activeElement===first){
+    event.preventDefault();
+    last.focus();
+  }else if(!event.shiftKey&&document.activeElement===last){
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 async function loadBaranMemberCode(){
   const codeEl=document.getElementById("accountMemberCode");
