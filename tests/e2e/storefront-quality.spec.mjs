@@ -12,6 +12,11 @@ for (const viewport of viewports) {
   test(`public storefront ${viewport.name} layout and accessibility audit`, async ({ page }, testInfo) => {
     const pageErrors = [];
     const failedLocalAssets = [];
+    const identityResponse = await page.request.get(new URL("/__baran_build", baseURL).toString());
+    expect(identityResponse.status(), "The tested deployment must expose its build identity").toBe(200);
+    const deploymentIdentity = await identityResponse.json();
+    expect(deploymentIdentity.commit, "The tested preview must match the exact PR commit").toBe(process.env.BARAN_EXPECTED_SHA);
+    expect(deploymentIdentity.branch, "The tested preview must match the exact PR branch").toBe(process.env.BARAN_EXPECTED_BRANCH);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     page.on("pageerror", error => pageErrors.push(String(error.message || "unknown").slice(0, 220)));
     page.on("response", response => {
@@ -24,7 +29,7 @@ for (const viewport of viewports) {
     });
 
     await page.addInitScript(() => {
-      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, longTaskCount: 0, longTaskDuration: 0 };
+      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, shifts: [], longTaskCount: 0, longTaskDuration: 0 };
       try {
         new PerformanceObserver(list => {
           for (const entry of list.getEntries()) metrics.lcp = Math.max(metrics.lcp, entry.startTime || 0);
@@ -32,7 +37,34 @@ for (const viewport of viewports) {
       } catch {}
       try {
         new PerformanceObserver(list => {
-          for (const entry of list.getEntries()) if (!entry.hadRecentInput) metrics.cls += entry.value || 0;
+          for (const entry of list.getEntries()) {
+            if (entry.hadRecentInput) continue;
+            metrics.cls += entry.value || 0;
+            metrics.shifts.push({
+              value: Number((entry.value || 0).toFixed(4)),
+              startTimeMs: Number((entry.startTime || 0).toFixed(1)),
+              sources: (entry.sources || []).slice(0, 5).map(source => {
+                const node = source.node;
+                return {
+                  tag: node?.tagName?.toLowerCase() || null,
+                  id: node?.id || null,
+                  className: typeof node?.className === "string" ? node.className.slice(0, 120) : null,
+                  previousRect: source.previousRect ? {
+                    x: Number(source.previousRect.x.toFixed(1)),
+                    y: Number(source.previousRect.y.toFixed(1)),
+                    width: Number(source.previousRect.width.toFixed(1)),
+                    height: Number(source.previousRect.height.toFixed(1))
+                  } : null,
+                  currentRect: source.currentRect ? {
+                    x: Number(source.currentRect.x.toFixed(1)),
+                    y: Number(source.currentRect.y.toFixed(1)),
+                    width: Number(source.currentRect.width.toFixed(1)),
+                    height: Number(source.currentRect.height.toFixed(1))
+                  } : null
+                };
+              })
+            });
+          }
         }).observe({ type: "layout-shift", buffered: true });
       } catch {}
       try {
@@ -161,6 +193,7 @@ for (const viewport of viewports) {
         webVitals: {
           largestContentfulPaintMs: Number((window.__baranPerformance?.lcp || 0).toFixed(1)),
           cumulativeLayoutShift: Number((window.__baranPerformance?.cls || 0).toFixed(4)),
+          layoutShiftSources: (window.__baranPerformance?.shifts || []).slice(0, 20),
           longTaskCount: window.__baranPerformance?.longTaskCount || 0,
           longTaskDurationMs: Number((window.__baranPerformance?.longTaskDuration || 0).toFixed(1))
         },
@@ -201,6 +234,11 @@ for (const viewport of viewports) {
       checkedAt: new Date().toISOString(),
       targetOrigin: new URL(baseURL).origin,
       viewport,
+      pagePath: new URL(page.url()).pathname,
+      deployment: {
+        commit: deploymentIdentity.commit,
+        branch: deploymentIdentity.branch
+      },
       httpStatus: response.status(),
       layout,
       accessibility,
@@ -213,9 +251,11 @@ for (const viewport of viewports) {
 
     expect(layout.horizontalOverflow, "The page must not overflow horizontally").toBe(false);
     expect(layout.brokenImages, "The page must not contain broken images").toBe(0);
+    expect(layout.targetsBelow24px, "Visible interactive targets must meet the 24px minimum size").toBe(0);
     expect(pageErrors, "The page must not throw uncaught JavaScript errors").toEqual([]);
     expect(failedLocalAssets, "Same-origin assets must load successfully").toEqual([]);
     expect(accessibility.criticalCount, "Critical WCAG accessibility violations must be fixed").toBe(0);
     expect(accessibility.seriousCount, "Serious WCAG accessibility violations must be fixed").toBe(0);
+    expect(performanceMetrics.webVitals.cumulativeLayoutShift, "Cumulative layout shift must remain within the 0.1 good threshold").toBeLessThanOrEqual(0.1);
   });
 }

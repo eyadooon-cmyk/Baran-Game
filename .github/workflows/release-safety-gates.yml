@@ -104,6 +104,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
           CONFIGURED_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EXPECTED_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           set -euo pipefail
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
@@ -119,7 +121,10 @@ jobs:
             target="https://baran-game.pages.dev/"
           fi
           echo "BARAN_SMOKE_URL=$target" >> "$GITHUB_ENV"
+          echo "BARAN_EXPECTED_SHA=$EXPECTED_SHA" >> "$GITHUB_ENV"
+          echo "BARAN_EXPECTED_BRANCH=$EXPECTED_BRANCH" >> "$GITHUB_ENV"
           echo "Testing deployment: $target" >> "$GITHUB_STEP_SUMMARY"
+          echo "Expected commit: $EXPECTED_SHA ($EXPECTED_BRANCH)" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait for the selected Cloudflare deployment to become ready
         shell: bash
         run: |
@@ -127,7 +132,16 @@ jobs:
           for attempt in $(seq 1 36); do
             status="$(curl -L -sS -o /tmp/baran-preview.html -w '%{http_code}' --max-time 15 "$BARAN_SMOKE_URL" || true)"
             if [[ "$status" == "200" ]]; then
-              echo "Selected deployment is ready (HTTP 200)."
+              identity_url="${BARAN_SMOKE_URL%/}/__baran_build"
+              identity="$(curl -L -sS --max-time 10 "$identity_url" || true)"
+              deployed_sha="$(jq -r '.commit // empty' <<<"$identity" 2>/dev/null || true)"
+              deployed_branch="$(jq -r '.branch // empty' <<<"$identity" 2>/dev/null || true)"
+              if [[ "$deployed_sha" != "$BARAN_EXPECTED_SHA" || "$deployed_branch" != "$BARAN_EXPECTED_BRANCH" ]]; then
+                echo "Preview alias is stale or not yet deployed: got ${deployed_sha:-no-sha} (${deployed_branch:-no-branch}); expected $BARAN_EXPECTED_SHA ($BARAN_EXPECTED_BRANCH). Attempt $attempt/36."
+                sleep 10
+                continue
+              fi
+              echo "Exact deployment verified: $deployed_sha ($deployed_branch)."
               headers="$(curl -L -sS -I --max-time 15 "$BARAN_SMOKE_URL")"
               for expected in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: strict-origin-when-cross-origin" "permissions-policy:"; do
                 if ! grep -Eiq "^$expected" <<<"$headers"; then
@@ -141,7 +155,7 @@ jobs:
             echo "Deployment not ready yet (HTTP ${status:-no-response}); attempt $attempt/36."
             sleep 10
           done
-          echo "::error::The selected Cloudflare deployment did not return HTTP 200 within six minutes."
+          echo "::error::The exact Cloudflare deployment did not become ready with the expected commit and branch within six minutes."
           exit 1
       - name: Determine whether protected admin acceptance is required
         id: impact
