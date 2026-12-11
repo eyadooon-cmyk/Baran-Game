@@ -35,10 +35,41 @@ for (const path of trackedHtml) {
 }
 
 const analysis = analyzeCssSources(sources);
+const baselinePath = resolve(root, "tests/fixtures/css-cascade-baseline.json");
+const baseline = JSON.parse(await readFile(baselinePath, "utf8"));
+const gatedMetrics = [
+  "sameContextConflictCount",
+  "highRiskConflictCount",
+  "crossContextOverrideCount",
+  "duplicateDeclarationGroupCount",
+  "importantDeclarationCount"
+];
+const baselineFailures = [];
+const baselineComparison = {
+  baselineCommit: baseline.baselineCommit,
+  status: "passed",
+  metrics: {}
+};
+for (const metric of gatedMetrics) {
+  const current = analysis.summary[metric];
+  const approved = baseline.metrics?.[metric];
+  if (!Number.isInteger(current) || !Number.isInteger(approved) || approved < 0) {
+    baselineFailures.push("Invalid CSS cascade baseline metric: " + metric);
+    baselineComparison.status = "failed";
+    continue;
+  }
+  const delta = current - approved;
+  baselineComparison.metrics[metric] = { baseline: approved, current, delta };
+  if (delta > 0) {
+    baselineFailures.push(metric + " grew from " + approved + " to " + current + " (+" + delta + ")");
+    baselineComparison.status = "failed";
+  }
+}
 const report = {
   generatedAt: new Date().toISOString(),
-  mode: "read-only-advisory",
-  policy: "Conflicts are evidence for review, not automatic deletion. Different media/supports contexts are reported separately as context overrides.",
+  mode: "read-only-baseline-gate",
+  policy: "Conflicts are evidence for review, never automatic deletion. The regression gate blocks growth beyond the approved baseline; different media/supports contexts are reported separately as context overrides.",
+  baselineComparison,
   summary: analysis.summary,
   parseErrors: analysis.parseErrors,
   highRiskConflicts: analysis.highRiskConflicts,
@@ -60,6 +91,7 @@ const summary = [
   "- Cross-context overrides: **" + report.summary.crossContextOverrideCount + "**",
   "- Duplicate declaration groups: **" + report.summary.duplicateDeclarationGroupCount + "**",
   "- Parse errors: **" + report.summary.parseErrorCount + "**",
+  "- Conflict-growth gate: **" + baselineComparison.status + "** (approved baseline " + baselineComparison.baselineCommit + ")",
   "",
   "### Highest-risk conflicts"
 ];
@@ -73,6 +105,10 @@ for (const item of report.highRiskConflicts.slice(0, 20)) {
 summary.push("", "Full evidence: `" + outputPath.replace(root + "/", "") + "`. No source files were changed by this audit.");
 console.log(summary.join("\n"));
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
+if (baselineFailures.length) {
+  for (const failure of baselineFailures) console.error("::error::CSS cascade regression: " + failure);
+  process.exitCode = 1;
+}
 if (analysis.parseErrors.length) {
   for (const error of analysis.parseErrors) {
     console.error("::error file=" + error.file + ",line=" + (error.line || 1) + "::CSS parse error: " + error.message);
