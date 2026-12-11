@@ -50,6 +50,40 @@ jobs:
         run: npx playwright install chromium
       - name: Capture all 24 admin panels from main HTML and CSS
         run: npx playwright test tests/e2e/admin-panels-dom-mobile.spec.mjs --reporter=line
+      - name: Set expected production build identity
+        shell: bash
+        run: |
+          echo "BARAN_SMOKE_URL=https://baran-game.pages.dev" >> "$GITHUB_ENV"
+          echo "BARAN_EXPECTED_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "BARAN_EXPECTED_BRANCH=main" >> "$GITHUB_ENV"
+      - name: Wait for exact production Cloudflare deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+          identity_url="${BARAN_SMOKE_URL%/}/__baran_build"
+          for attempt in $(seq 1 36); do
+            identity="$(curl -L -sS --max-time 10 "$identity_url" || true)"
+            deployed_sha="$(jq -r '.commit // empty' <<<"$identity" 2>/dev/null || true)"
+            deployed_branch="$(jq -r '.branch // empty' <<<"$identity" 2>/dev/null || true)"
+            if [[ "$deployed_sha" == "$BARAN_EXPECTED_SHA" && "$deployed_branch" == "main" ]]; then
+              echo "Exact production deployment verified: $deployed_sha ($deployed_branch)."
+              exit 0
+            fi
+            echo "Production deployment is not yet current: got ${deployed_sha:-no-sha} (${deployed_branch:-no-branch}); expected $BARAN_EXPECTED_SHA (main). Attempt $attempt/36."
+            sleep 10
+          done
+          echo "::error::Production Cloudflare Pages did not reach the exact main commit within six minutes."
+          exit 1
+      - name: Run public production mobile and desktop quality audit
+        run: npx playwright test tests/e2e/storefront-quality.spec.mjs --reporter=line
+      - name: Upload production smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-production-smoke-${{ github.run_number }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Stamp exact baseline source commit
         run: git rev-parse HEAD "$GITHUB_SHA" > artifacts/admin-panels-mobile/baseline-source.txt
       - name: Upload main-branch visual baseline
