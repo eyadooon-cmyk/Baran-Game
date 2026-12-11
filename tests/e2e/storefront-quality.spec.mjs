@@ -59,6 +59,45 @@ for (const viewport of viewports) {
       };
     });
 
+    const drawerKeyboard = { tested: false, initialInert: false, opensWithoutInert: false, closeButtonReceivesFocus: false, escapeCloses: false, focusReturnsToToggle: false, focusTrapWorks: false, ariaHiddenFocusViolationsWhenOpen: 0 };
+    const menuToggle = page.locator("#menuToggle");
+    const sideDrawer = page.locator("#sideDrawer");
+    if (await menuToggle.isVisible()) {
+      drawerKeyboard.tested = true;
+      drawerKeyboard.initialInert = await sideDrawer.evaluate(element => element.hasAttribute("inert"));
+      await menuToggle.click();
+      await expect(sideDrawer).toHaveAttribute("aria-hidden", "false");
+      drawerKeyboard.opensWithoutInert = !(await sideDrawer.evaluate(element => element.hasAttribute("inert")));
+      const closeButton = sideDrawer.locator(".drawer-close");
+      await expect(closeButton).toBeFocused();
+      drawerKeyboard.closeButtonReceivesFocus = true;
+      const openDrawerAxe = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .analyze();
+      drawerKeyboard.ariaHiddenFocusViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.id === "aria-hidden-focus").length;
+      const focusableInDrawer = sideDrawer.locator('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').filter({ visible: true });
+      const firstFocusable = focusableInDrawer.first();
+      const lastFocusable = focusableInDrawer.last();
+      await lastFocusable.focus();
+      await page.keyboard.press("Tab");
+      const wrappedForward = await closeButton.evaluate((element) => element === document.activeElement);
+      await closeButton.focus();
+      await page.keyboard.press("Shift+Tab");
+      const wrappedBackward = await lastFocusable.evaluate((element) => element === document.activeElement);
+      drawerKeyboard.focusTrapWorks = wrappedForward && wrappedBackward;
+      await page.keyboard.press("Escape");
+      await expect(sideDrawer).toHaveAttribute("aria-hidden", "true");
+      await expect(sideDrawer).toHaveAttribute("inert", "");
+      drawerKeyboard.escapeCloses = true;
+      await expect(menuToggle).toBeFocused();
+      drawerKeyboard.focusReturnsToToggle = true;
+    }
+    expect(drawerKeyboard.tested, "The public menu toggle must be available for keyboard testing").toBe(true);
+    expect(drawerKeyboard.initialInert, "A closed side drawer must be inert").toBe(true);
+    expect(drawerKeyboard.opensWithoutInert, "An open side drawer must be interactive").toBe(true);
+    expect(drawerKeyboard.focusTrapWorks, "Keyboard focus must remain inside the open drawer").toBe(true);
+    expect(drawerKeyboard.ariaHiddenFocusViolationsWhenOpen, "The open drawer must not contain focusable aria-hidden content").toBe(0);
+
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
       .analyze();
@@ -93,6 +132,7 @@ for (const viewport of viewports) {
       httpStatus: response.status(),
       layout,
       accessibility,
+      drawerKeyboard,
       pageErrors,
       failedLocalAssets,
       privacy: "Public storefront only. No account data, customer records, form values, balances, or orders were read."
