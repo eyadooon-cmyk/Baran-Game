@@ -246,5 +246,6 @@ for (const viewport of viewports) {
     expect(failedLocalAssets, "Same-origin assets must load successfully").toEqual([]);
     expect(accessibility.criticalCount, "Critical WCAG accessibility violations must be fixed").toBe(0);
     expect(accessibility.seriousCount, "Serious WCAG accessibility violations must be fixed").toBe(0);
+    expect(performanceMetrics.webVitals.cumulativeLayoutShift, "Cumulative layout shift must remain within the 0.1 good threshold").toBeLessThanOrEqual(0.1);
   });
 }
