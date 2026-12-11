@@ -2445,7 +2445,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button onclick="showSection('wallet',this)">المحفظة</button>
     <button onclick="showSection('account',this)">حسابي</button>
     <button onclick="showSection('support',this)">آراء ودعم</button>
-    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this);loadAdminPanel('overview')">لوحة الإدارة</button>
+    <button id="adminNavButton" class="hidden" onclick="showSection('admin',this)">لوحة الإدارة</button>
     <button id="staffPortalNavButton" class="hidden" onclick="openStaffPortal(this)">بوابة المشرفة</button>
     <button id="staffTasksNavButton" class="hidden" onclick="openStaffTasks(this)">🗂️ مهامي</button>
     <button id="staffAssistantNavButton" class="hidden" onclick="openStaffAssistant(this)">🤖 مساعدتي الذكي</button>
@@ -4716,7 +4716,6 @@ function closeSideMenu(){
 function navigateDrawer(id){
   closeSideMenu();
   showSection(id,null);
-  if(id==="admin")loadAdminPanel("overview");
 }
 document.addEventListener("keydown",event=>{
   const drawer=document.getElementById("sideDrawer");
