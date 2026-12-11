@@ -13,25 +13,36 @@
 }
 
 
-/* Mobile admin controls use a consistent 44px touch target. */
+/* Mobile admin controls use generous, reliable 48px touch targets.
+   The higher-specificity selectors intentionally override legacy panel rules
+   that previously fixed controls at 40–43px. */
 @media (max-width: 768px) {
-  #admin button,
-  #admin select,
-  #admin textarea,
-  #admin input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
-    min-height: 44px;
+  :root #admin .admin-subpanel button:not(.admin-hub-card),
+  :root #admin .admin-subpanel select,
+  :root #admin .admin-subpanel input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  :root #admin .admin-subpanel [role="button"],
+  :root #admin .admin-subpanel [role="tab"] {
+    box-sizing: border-box;
+    height: auto !important;
+    min-height: 48px !important;
+    touch-action: manipulation;
   }
 
-  #admin label:has(> input[type="checkbox"]),
-  #admin label:has(> input[type="radio"]) {
+  :root #admin .admin-subpanel textarea {
+    box-sizing: border-box;
+    min-height: 88px !important;
+  }
+
+  :root #admin .admin-subpanel label:has(input[type="checkbox"]),
+  :root #admin .admin-subpanel label:has(input[type="radio"]) {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
+    min-height: 48px;
   }
 
-  #admin input[type="checkbox"],
-  #admin input[type="radio"] {
+  :root #admin .admin-subpanel input[type="checkbox"],
+  :root #admin .admin-subpanel input[type="radio"] {
     width: 20px;
     height: 20px;
     min-height: 20px;
