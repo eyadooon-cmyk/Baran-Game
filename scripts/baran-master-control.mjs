@@ -57,19 +57,21 @@ for (const p of workflows) {
 }
 
 const html = filesByExt([".html"]);
-const ids = new Map();
 for (const p of html) {
   const text = fs.readFileSync(p, "utf8");
-  for (const m of text.matchAll(/\bid=["']([^"']+)["']/gi)) {
+  const ids = new Map();
+  for (const m of text.matchAll(/\\bid=["']([^"']+)["']/gi)) {
     const id = m[1];
-    if (!ids.has(id)) ids.set(id, []);
-    ids.get(id).push(rel(p));
+    if (!ids.has(id)) ids.set(id, 0);
+    ids.set(id, ids.get(id) + 1);
+  }
+  for (const [id, count] of ids) {
+    if (count > 1) check("duplicate-html-id", false, "Duplicate HTML id inside one document can break selectors and automation.", { id, file: rel(p), count });
   }
 }
-for (const [id, locations] of ids) {
-  if (locations.length > 1) check("duplicate-html-id", false, "Duplicate HTML id can break selectors and automation.", { id, locations });
+if (!failures.some(x => x.id === "duplicate-html-id")) {
+  check("html-ids", true, "No duplicate HTML ids detected inside individual HTML documents.");
 }
-check("html-ids", !failures.some(x => x.id === "duplicate-html-id"), "No duplicate HTML ids detected.");
 
 const tracked = (() => {
   try { return execFileSync("git", ["ls-files"], {encoding:"utf8"}).trim().split("\n").filter(Boolean); }
