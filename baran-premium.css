@@ -1442,3 +1442,12 @@ footer{
     box-shadow:0 2px 6px #0002!important;
   }
 }
+
+
+/* WCAG 2.2 target-size floor for the legal links on the sign-in screen. */
+.baran-legal-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  vertical-align: middle;
+}
