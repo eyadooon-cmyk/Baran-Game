@@ -151,15 +151,18 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     expect(metrics.textLength, `Admin panel ${id} must contain meaningful markup`).toBeGreaterThan(20);
     expect(metrics.scrollWidth, `Admin panel ${id} must not overflow its own mobile width`).toBeLessThanOrEqual(metrics.clientWidth + 4);
     expect(metrics.zeroSizeInteractive, `Admin panel ${id} must not contain zero-size visible controls`).toBe(0);
-    expect(metrics.smallTapTargets, `Admin panel ${id} must provide at least 44px for every visible interactive target`).toBe(0);
     const axe = await new AxeBuilder({ page }).include(`#admin .admin-subpanel[data-admin-panel="${id}"]`).analyze();
     const severeViolations = axe.violations.filter(item => item.impact === "critical" || item.impact === "serious");
-    expect(severeViolations, `Admin panel ${id} must have no critical or serious accessibility violations`).toEqual([]);
     accessibilityEvidence.push({
       id,
       violations: axe.violations.length,
       seriousOrCritical: severeViolations.length,
-      rules: axe.violations.map(item => ({ id: item.id, impact: item.impact, nodes: item.nodes.length }))
+      rules: axe.violations.map(item => ({
+        id: item.id,
+        impact: item.impact,
+        nodes: item.nodes.length,
+        targets: item.nodes.slice(0, 10).map(node => node.target)
+      }))
     });
     // Capture the selected panel element itself, never the page viewport.
     await panel.scrollIntoViewIfNeeded();
@@ -186,8 +189,17 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
 
   const reportDir = resolve(process.cwd(), "artifacts");
   await mkdir(reportDir, { recursive: true });
+  const totalSmallTapTargets = sectionMetrics.reduce((sum, item) => sum + item.smallTapTargets, 0);
+  const totalSevereAccessibilityViolations = accessibilityEvidence.reduce((sum, item) => sum + item.seriousOrCritical, 0);
   await writeFile(resolve(reportDir, "admin-structure-report.json"), JSON.stringify({
     checkedAt: new Date().toISOString(),
+    qualitySummary: {
+      inspectedPanels: checkedSections.length,
+      totalSmallTapTargets,
+      panelsWithSmallTapTargets: sectionMetrics.filter(item => item.smallTapTargets > 0).map(item => ({ id: item.id, count: item.smallTapTargets })),
+      totalAxeViolations: accessibilityEvidence.reduce((sum, item) => sum + item.violations, 0),
+      totalSeriousOrCriticalAccessibilityViolations: totalSevereAccessibilityViolations
+    },
     coverageMode: "isolated-static-dom-mobile",
     checkedSections,
     sectionMetrics,
@@ -196,4 +208,13 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, possible clipping by overflow containers, and axe-core accessibility violations.",
     note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
+
+  const touchTargetFailures = sectionMetrics
+    .filter(item => item.smallTapTargets > 0)
+    .map(item => ({ id: item.id, count: item.smallTapTargets, examples: item.smallTapTargetDetails }));
+  expect(touchTargetFailures, "Every visible admin interactive target must be at least 44px; full evidence is saved in admin-structure-report.json").toEqual([]);
+  const accessibilityFailures = accessibilityEvidence
+    .filter(item => item.seriousOrCritical > 0)
+    .map(item => ({ id: item.id, seriousOrCritical: item.seriousOrCritical, rules: item.rules }));
+  expect(accessibilityFailures, "All 24 admin panels must have zero serious or critical axe-core violations; full evidence is saved in admin-structure-report.json").toEqual([]);
 });
