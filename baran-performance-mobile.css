@@ -11,3 +11,30 @@
       url("https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=900&q=58") !important;
   }
 }
+
+
+/* Mobile admin controls use a consistent 44px touch target. */
+@media (max-width: 768px) {
+  #admin button,
+  #admin select,
+  #admin textarea,
+  #admin input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
+
+  #admin label:has(> input[type="checkbox"]),
+  #admin label:has(> input[type="radio"]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+
+  #admin input[type="checkbox"],
+  #admin input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    flex: 0 0 20px;
+  }
+}
