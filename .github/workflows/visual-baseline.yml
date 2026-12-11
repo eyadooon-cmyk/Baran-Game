@@ -42,7 +42,7 @@ jobs:
       - name: Capture all 24 admin panels from main HTML and CSS
         run: npx playwright test tests/e2e/admin-panels-dom-mobile.spec.mjs --reporter=line
       - name: Stamp exact baseline source commit
-        run: printf '%s\\n' "$GITHUB_SHA" > artifacts/admin-panels-mobile/baseline-source.txt
+        run: printf '%s\n' "$GITHUB_SHA" > artifacts/admin-panels-mobile/baseline-source.txt
       - name: Upload main-branch visual baseline
         if: success()
         uses: actions/upload-artifact@v4
