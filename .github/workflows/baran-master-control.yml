@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install workflow validator
+        run: npm install --no-save yaml@2.8.1
+
       - name: Validate workflow YAML
         run: node scripts/check-workflow-yaml.mjs
 
