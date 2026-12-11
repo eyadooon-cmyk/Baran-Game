@@ -10,7 +10,7 @@
 #admin .admin-subpanel :is(.deposit-card,.overview-panel,.ops-item){min-width:0;max-width:100%}
 #admin .admin-subpanel :is(.ops-actions,.ops-form,.ops-grid){min-width:0;gap:10px}
 #admin .admin-subpanel button{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
-#admin .admin-subpanel :is(input,select,textarea){max-width:100%;min-width:0}
+
 
 /* Command center tabs: consistent sizing, no clipped labels or accidental overlap. */
 .baran-command-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch}
