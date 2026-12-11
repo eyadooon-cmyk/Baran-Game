@@ -1457,6 +1457,9 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
  .baran-telecom-package>img{height:82px}
  .baran-telecom-package .item-content{padding:8px}
 }
+
+/* Avoid a pre-auth footer flash while the app shell is still hidden; prevents layout shift. */
+body:not(:has(#appShell:not(.hidden)))>footer{display:none!important}
 </style>
 <link rel="stylesheet" href="./baran-premium.css?v=20261211-legal-target-v1">
 
