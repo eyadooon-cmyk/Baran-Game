@@ -4,7 +4,7 @@
 
 BARAN has a large stylesheet surface and a substantial inline-style history. A selector can appear in several files, media queries, and inline style blocks. That makes a seemingly small visual fix easy to override later in the cascade.
 
-The audit parses every tracked `.css` file and every `<style>` block in `index.html` with PostCSS. It records:
+The audit parses every tracked `.css` file and every `<style>` block in tracked HTML pages with PostCSS. It records:
 
 - Same-selector, same-property declarations that disagree in the same at-rule context.
 - High-risk conflicts involving admin controls, layout, sizing, spacing, visibility, overflow, transforms, and stacking.
