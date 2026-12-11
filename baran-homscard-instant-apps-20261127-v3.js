@@ -19,7 +19,7 @@
       const scopedData={
         products:Array.isArray(cached.products)?cached.products:[],
         appProducts:Array.isArray(cached.appProducts)?cached.appProducts:[],
-        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[],
+        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0).map(p=>({...p,price_review_required:false})):[],
         categoryName:String(cached.categoryName||"")
       };
       catalogDataByScope.set(scope,scopedData);
@@ -200,7 +200,8 @@
           ?"الكمية: "+Number(p.min_quantity).toLocaleString("en-US")+" – "+Number(p.max_quantity).toLocaleString("en-US")
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
-      appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":p.price_review_required?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",p.price_review_required?"سعر البيع قيد المراجعة":null);
+      const needsPriceReview=p.price_review_required===true&&p.price_verified_live!==true;
+      appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":needsPriceReview?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",needsPriceReview?"سعر البيع قيد المراجعة":null);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -212,7 +213,7 @@
       products:(["jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.products)?data.products:[],
       appProducts:(scope==="apps"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.app_products)?data.app_products:[],
       fixedGameProducts:(["pubg","freefire","jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.fixed_products)
-        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[],
+        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0).map(p=>({...p,price_review_required:false})):[],
       categoryName:String(data.category_name||(scope==="games"?"كتالوج الألعاب الكامل":""))
     };
     catalogDataByScope.set(scope,scopedData);
@@ -244,7 +245,7 @@
     const loadedAt=catalogLoadedAt.get(scope)||0;
     if(hasCache)renderCatalog(host,category,scopedData);
     else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
-    if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
+    if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL&&category!=="Free Fire")return;
     try{const freshData=await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category,freshData);}
     catch(error){if(!hasCache)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
