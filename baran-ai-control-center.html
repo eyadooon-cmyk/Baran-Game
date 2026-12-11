@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100b16">
 <title>Baran AI Control Center</title>
+<script src="./baran-runtime-config.js?v=staging-isolation-v1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0c0911;--panel:#17121e;--line:#51415e;--accent:#9a72bd;--muted:#b9a9c9}
@@ -109,8 +110,8 @@ input{width:100%;min-height:45px;padding:11px;border-radius:10px;border:1px soli
 <script>
 (function(){
 "use strict";
-const URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
-const KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
+const URL=window.BARAN_RUNTIME_CONFIG.supabaseUrl;
+const KEY=window.BARAN_RUNTIME_CONFIG.supabaseKey;
 const sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let session=null,busy=false,history=[];
 const el=id=>document.getElementById(id);

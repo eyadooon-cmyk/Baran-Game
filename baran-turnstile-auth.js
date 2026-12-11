@@ -1,7 +1,7 @@
 /* BARAN GAME — Cloudflare Turnstile for Supabase Auth */
 (function(){
   "use strict";
-  const SITE_KEY="0x4AAAAAAGNY2P5q5hGyUECS";
+  const SITE_KEY=window.BARAN_RUNTIME_CONFIG.turnstileSiteKey;
   const widgets={};
   const tokens={login:"",signup:"",reset:"",device:""};
   let readyResolve;
