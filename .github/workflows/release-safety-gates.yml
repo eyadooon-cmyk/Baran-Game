@@ -113,32 +113,44 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Select the exact deployment to inspect
+      - name: Discover the exact Cloudflare Pages preview URL
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
           CONFIGURED_URL: ${{ vars.BARAN_ADMIN_SMOKE_URL }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           EXPECTED_BRANCH: ${{ github.head_ref || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          target=""
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            branch_slug="${HEAD_REF//\//-}"
-            # Cloudflare Pages truncates branch preview aliases to 28 characters.
-            branch_slug="${branch_slug:0:28}"
-            # Avoid a trailing hyphen: it produces a different, nonexistent Pages alias.
-            branch_slug="${branch_slug%-}"
-            target="https://${branch_slug}.baran-game.pages.dev/"
+            # Never guess Pages branch aliases: Cloudflare normalizes/truncates names
+            # differently for some refs (notably Dependabot refs). Resolve the URL
+            # published by the Cloudflare Pages check for this exact commit.
+            for attempt in $(seq 1 36); do
+              summary="$(gh api "repos/$GITHUB_REPOSITORY/commits/$EXPECTED_SHA/check-runs" --jq '[.check_runs[] | select(.name == "Cloudflare Pages") | .output.summary // empty] | join("\n")' 2>/dev/null || true)"
+              target="$(grep -Eo 'https://[A-Za-z0-9.-]+\.baran-game\.pages\.dev' <<<"$summary" | head -n 1 || true)"
+              if [[ -n "$target" ]]; then
+                target="${target}/"
+                break
+              fi
+              echo "Waiting for Cloudflare Pages to publish the exact commit preview URL; attempt $attempt/36."
+              sleep 10
+            done
           elif [[ -n "${CONFIGURED_URL:-}" ]]; then
             target="$CONFIGURED_URL"
           else
             target="https://baran-game.pages.dev/"
           fi
+          if [[ -z "$target" ]]; then
+            echo "::error::Cloudflare Pages did not publish a preview URL for commit $EXPECTED_SHA."
+            exit 1
+          fi
           echo "BARAN_SMOKE_URL=$target" >> "$GITHUB_ENV"
           echo "BARAN_EXPECTED_SHA=$EXPECTED_SHA" >> "$GITHUB_ENV"
           echo "BARAN_EXPECTED_BRANCH=$EXPECTED_BRANCH" >> "$GITHUB_ENV"
-          echo "Testing deployment: $target" >> "$GITHUB_STEP_SUMMARY"
+          echo "Testing exact deployment URL: $target" >> "$GITHUB_STEP_SUMMARY"
           echo "Expected commit: $EXPECTED_SHA ($EXPECTED_BRANCH)" >> "$GITHUB_STEP_SUMMARY"
       - name: Wait for the selected Cloudflare deployment to become ready
         shell: bash
@@ -152,7 +164,7 @@ jobs:
               deployed_sha="$(jq -r '.commit // empty' <<<"$identity" 2>/dev/null || true)"
               deployed_branch="$(jq -r '.branch // empty' <<<"$identity" 2>/dev/null || true)"
               if [[ "$deployed_sha" != "$BARAN_EXPECTED_SHA" || "$deployed_branch" != "$BARAN_EXPECTED_BRANCH" ]]; then
-                echo "Preview alias is stale or not yet deployed: got ${deployed_sha:-no-sha} (${deployed_branch:-no-branch}); expected $BARAN_EXPECTED_SHA ($BARAN_EXPECTED_BRANCH). Attempt $attempt/36."
+                echo "Deployment identity mismatch: got ${deployed_sha:-no-sha} (${deployed_branch:-no-branch}); expected $BARAN_EXPECTED_SHA ($BARAN_EXPECTED_BRANCH). Attempt $attempt/36."
                 sleep 10
                 continue
               fi
