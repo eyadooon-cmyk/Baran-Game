@@ -47,12 +47,12 @@ jobs:
             echo "Checking $file"
             node --check "$file"
             count=$((count + 1))
-          done < <(find . -type d \( -name .git -o -name node_modules -o -name .wrangler \) -prune -o -type f -name '*.js' -print0)
+          done < <(find . -type d \( -name .git -o -name node_modules -o -name .wrangler \) -prune -o -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
           if [[ "$count" -eq 0 ]]; then
-            echo "::error::No JavaScript files were found to syntax-check."
+            echo "::error::No JavaScript or MJS files were found to syntax-check."
             exit 1
           fi
-          echo "Checked $count JavaScript files across the repository."
+          echo "Checked $count JavaScript/MJS files across the repository."
       - name: Run every top-level Node regression test
         run: node --test tests/*.test.mjs
       - name: Set up Deno
