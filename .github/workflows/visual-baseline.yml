@@ -28,16 +28,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout exact triggering commit or latest main after automatic merge
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Cache Playwright Chromium
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-1.56.1
@@ -78,7 +78,7 @@ jobs:
         run: npx playwright test tests/e2e/storefront-quality.spec.mjs --reporter=line
       - name: Upload production smoke evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: baran-production-smoke-${{ github.run_number }}
           path: test-results/
@@ -88,7 +88,7 @@ jobs:
         run: git rev-parse HEAD "$GITHUB_SHA" > artifacts/admin-panels-mobile/baseline-source.txt
       - name: Upload main-branch visual baseline
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: baran-visual-baseline
           path: |
