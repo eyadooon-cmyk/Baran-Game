@@ -54,6 +54,8 @@ test("the fix preserves idempotency, purchase controls, pricing floors, and supp
     "supplier_order_uuid",
     "wallet_transactions",
   ]) assert.ok(fn.includes(token), "missing preserved checkout safeguard: " + token);
-  assert.match(fn, /REVOKE ALL ON FUNCTION public\.baran_create_homscard_selected_order[\s\S]*FROM PUBLIC, anon, authenticated/i);
-  assert.match(fn, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_selected_order[\s\S]*TO service_role/i);
+  // CREATE OR REPLACE preserves the existing function ACL; this migration must not rewrite grants.
+  assert.match(fn, /SECURITY DEFINER/);
+  assert.match(fn, /SET search_path TO ''/);
+  assert.doesNotMatch(migration, /\b(?:GRANT|REVOKE)\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION\s+public\.baran_create_homscard_selected_order/i);
 });
