@@ -241,6 +241,7 @@ for (const viewport of viewports) {
 
     expect(layout.horizontalOverflow, "The page must not overflow horizontally").toBe(false);
     expect(layout.brokenImages, "The page must not contain broken images").toBe(0);
+    expect(layout.targetsBelow24px, "Visible interactive targets must meet the 24px minimum size").toBe(0);
     expect(pageErrors, "The page must not throw uncaught JavaScript errors").toEqual([]);
     expect(failedLocalAssets, "Same-origin assets must load successfully").toEqual([]);
     expect(accessibility.criticalCount, "Critical WCAG accessibility violations must be fixed").toBe(0);
