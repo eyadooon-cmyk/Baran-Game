@@ -17,12 +17,15 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 
 - Repository inventory: file counts, largest files, workflow/test inventory, inline versus linked HTML assets, and local asset references.
 - Existing duplicate/workflow audit: broken test references are blockers; repeated code candidates are advisory only.
-- JavaScript syntax checks.
+- YAML 1.2 validation for every GitHub Actions workflow, including duplicate-key checks.
+- JavaScript and MJS syntax checks across the repository.
 - Node regression suite.
 - Supabase Edge Function type checks.
 - Isolated Chromium inspection of all 24 admin panels using real HTML and local CSS, without scripts or production data.
 - Public mobile browser smoke test against the exact Cloudflare Pages preview.
 - Public storefront layout and accessibility checks on mobile and desktop, including keyboard navigation and focus management for the side drawer.
+- Report-only Web Vitals and resource-size telemetry (LCP, CLS, long tasks, navigation timing, JS/CSS/image/font transfer sizes) at mobile and desktop widths.
+- Main-branch screenshot baseline capture for all 24 admin panels and pixel-diff reports on pull requests; diffs are review-only until intentional baseline approval is formalized.
 - Migration freeze guard: PRs cannot modify Supabase migration files until production/local migration history is reconciled.
 - CodeQL security analysis for JavaScript and TypeScript.
 - Privacy-safe CI artifacts for screenshots and machine-readable reports.
@@ -36,7 +39,7 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 | Isolated admin DOM inspection | Static markup/CSS structure and panel layout | Login, permissions, live data |
 | Public browser smoke | Preview loads and public flows render | Protected admin correctness |
 | Authenticated admin smoke | Protected panels can be opened in a dedicated read-only session | Write workflows unless explicitly tested in a safe sandbox |
-| Screenshot artifact | What the tested build looked like | Whether it matches an approved prior design |
+| Screenshot artifact and pixel diff | What the tested build looked like and which pixels changed against the latest main baseline | Whether a difference is intentional or should be accepted without review |
 | CodeQL | Detected security/code-quality patterns | All security defects |
 
 ## Required release discipline
@@ -47,11 +50,12 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - Review screenshots and accessibility findings before accepting visual changes.
 - Add an approved visual baseline before enabling strict pixel-diff blocking for a page.
 - Prefer small, reversible PRs over broad mechanical rewrites.
+- Automatic merge must wait for the release gates and CodeQL to succeed on the exact same commit SHA.
 - If a gate is skipped, publish the exact reason and do not describe it as passed.
 
 ## Next engineering layers
 
-1. Approved screenshot baselines with explicit review/update flow.
+1. Explicit visual-change approval and baseline-update flow; current pixel diffs are report-only.
 2. Dedicated authenticated admin read-only browser session.
 3. Accessibility debt reduction to zero serious/critical violations.
 4. Performance budgets based on measured production baselines.

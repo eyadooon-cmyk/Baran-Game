@@ -23,6 +23,27 @@ for (const viewport of viewports) {
       } catch {}
     });
 
+    await page.addInitScript(() => {
+      const metrics = window.__baranPerformance = { lcp: 0, cls: 0, longTaskCount: 0, longTaskDuration: 0 };
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) metrics.lcp = Math.max(metrics.lcp, entry.startTime || 0);
+        }).observe({ type: "largest-contentful-paint", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) if (!entry.hadRecentInput) metrics.cls += entry.value || 0;
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch {}
+      try {
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) {
+            metrics.longTaskCount++;
+            metrics.longTaskDuration += entry.duration || 0;
+          }
+        }).observe({ type: "longtask", buffered: true });
+      } catch {}
+    });
     const response = await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
     expect(response, "The preview must return an HTTP response").not.toBeNull();
     expect(response.status(), "The preview must be available").toBeLessThan(400);
@@ -53,13 +74,25 @@ for (const viewport of viewports) {
         horizontalOverflow: documentWidth > viewportWidth + 4,
         visibleInteractiveCount: interactive.length,
         targetsBelow24px: smallTargets.length,
+        smallTargetDetails: smallTargets.slice(0, 20).map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || null,
+            className: typeof element.className === "string" ? element.className.slice(0, 120) : null,
+            role: element.getAttribute("role"),
+            label: (element.getAttribute("aria-label") || element.getAttribute("title") || element.textContent || "").trim().slice(0, 60),
+            width: Number(rect.width.toFixed(1)),
+            height: Number(rect.height.toFixed(1))
+          };
+        }),
         brokenImages: [...document.images].filter(image => image.complete && image.naturalWidth === 0 && !!image.currentSrc).length,
         visibleImages: [...document.images].filter(visible).length,
         visibleHeadings: [...document.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length
       };
     });
 
-    const drawerKeyboard = { tested: false, initialInert: false, opensWithoutInert: false, closeButtonReceivesFocus: false, escapeCloses: false, focusReturnsToToggle: false, focusTrapWorks: false, ariaHiddenFocusViolationsWhenOpen: 0 };
+    const drawerKeyboard = { tested: false, initialInert: false, opensWithoutInert: false, closeButtonReceivesFocus: false, escapeCloses: false, focusReturnsToToggle: false, focusTrapWorks: false, ariaHiddenFocusViolationsWhenOpen: 0, criticalViolationsWhenOpen: 0, seriousViolationsWhenOpen: 0 };
     const menuToggle = page.locator("#menuToggle");
     const sideDrawer = page.locator("#sideDrawer");
     if (await menuToggle.isVisible()) {
@@ -75,6 +108,8 @@ for (const viewport of viewports) {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       drawerKeyboard.ariaHiddenFocusViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.id === "aria-hidden-focus").length;
+      drawerKeyboard.criticalViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.impact === "critical").length;
+      drawerKeyboard.seriousViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.impact === "serious").length;
       const focusableInDrawer = sideDrawer.locator('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').filter({ visible: true });
       const firstFocusable = focusableInDrawer.first();
       const lastFocusable = focusableInDrawer.last();
@@ -97,6 +132,43 @@ for (const viewport of viewports) {
     expect(drawerKeyboard.opensWithoutInert, "An open side drawer must be interactive").toBe(true);
     expect(drawerKeyboard.focusTrapWorks, "Keyboard focus must remain inside the open drawer").toBe(true);
     expect(drawerKeyboard.ariaHiddenFocusViolationsWhenOpen, "The open drawer must not contain focusable aria-hidden content").toBe(0);
+    expect(drawerKeyboard.criticalViolationsWhenOpen, "The open drawer must not have critical accessibility violations").toBe(0);
+    expect(drawerKeyboard.seriousViolationsWhenOpen, "The open drawer must not have serious accessibility violations").toBe(0);
+
+    await page.waitForTimeout(800);
+    const performanceMetrics = await page.evaluate(() => {
+      const navigation = performance.getEntriesByType("navigation")[0];
+      const resources = performance.getEntriesByType("resource");
+      const totals = { scripts: 0, stylesheets: 0, images: 0, fonts: 0, other: 0, totalTransferBytes: 0 };
+      const largestResources = resources.map(entry => {
+        const path = (() => { try { return new URL(entry.name).pathname; } catch { return ""; } })();
+        const kind = /\.(?:m?js)$/i.test(path) ? "scripts" :
+          /\.css$/i.test(path) ? "stylesheets" :
+          /\.(?:png|jpe?g|webp|svg|gif|avif)$/i.test(path) ? "images" :
+          /\.(?:woff2?|ttf|otf)$/i.test(path) ? "fonts" : "other";
+        const bytes = entry.transferSize || 0;
+        totals[kind] += bytes;
+        totals.totalTransferBytes += bytes;
+        return { path, kind, transferBytes: bytes, durationMs: Number((entry.duration || 0).toFixed(1)) };
+      }).sort((a, b) => b.transferBytes - a.transferBytes).slice(0, 10);
+      return {
+        navigation: navigation ? {
+          responseStartMs: Number(navigation.responseStart.toFixed(1)),
+          domContentLoadedMs: Number(navigation.domContentLoadedEventEnd.toFixed(1)),
+          loadEventMs: Number(navigation.loadEventEnd.toFixed(1)),
+          transferBytes: navigation.transferSize || 0
+        } : null,
+        webVitals: {
+          largestContentfulPaintMs: Number((window.__baranPerformance?.lcp || 0).toFixed(1)),
+          cumulativeLayoutShift: Number((window.__baranPerformance?.cls || 0).toFixed(4)),
+          longTaskCount: window.__baranPerformance?.longTaskCount || 0,
+          longTaskDurationMs: Number((window.__baranPerformance?.longTaskDuration || 0).toFixed(1))
+        },
+        resourceTotals: totals,
+        largestResources,
+        budgetMode: "report-only; thresholds require stable production baselines"
+      };
+    });
 
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -132,6 +204,7 @@ for (const viewport of viewports) {
       httpStatus: response.status(),
       layout,
       accessibility,
+      performance: performanceMetrics,
       drawerKeyboard,
       pageErrors,
       failedLocalAssets,
@@ -143,5 +216,6 @@ for (const viewport of viewports) {
     expect(pageErrors, "The page must not throw uncaught JavaScript errors").toEqual([]);
     expect(failedLocalAssets, "Same-origin assets must load successfully").toEqual([]);
     expect(accessibility.criticalCount, "Critical WCAG accessibility violations must be fixed").toBe(0);
+    expect(accessibility.seriousCount, "Serious WCAG accessibility violations must be fixed").toBe(0);
   });
 }

@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -28,6 +29,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install temporary YAML validator
+        run: npm install --no-save yaml@2.8.1
+      - name: Validate all GitHub Actions workflow YAML
+        run: node scripts/check-workflow-yaml.mjs
       - name: Audit workflow references and duplicate code candidates
         run: node scripts/baran-autopilot-audit.mjs
       - name: Block unreviewed migration changes while production history is unreconciled
@@ -46,12 +51,12 @@ jobs:
             echo "Checking $file"
             node --check "$file"
             count=$((count + 1))
-          done < <(find . -type d \( -name .git -o -name node_modules -o -name .wrangler \) -prune -o -type f -name '*.js' -print0)
+          done < <(find . -type d \( -name .git -o -name node_modules -o -name .wrangler \) -prune -o -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
           if [[ "$count" -eq 0 ]]; then
-            echo "::error::No JavaScript files were found to syntax-check."
+            echo "::error::No JavaScript or MJS files were found to syntax-check."
             exit 1
           fi
-          echo "Checked $count JavaScript files across the repository."
+          echo "Checked $count JavaScript/MJS files across the repository."
       - name: Run every top-level Node regression test
         run: node --test tests/*.test.mjs
       - name: Set up Deno
@@ -178,7 +183,7 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-chromium-1.56.1
       - name: Install Playwright test runner
-        run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.2
+        run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.2 pixelmatch@6.0.0 pngjs@7.0.0
       - name: Install Chromium system dependencies
         run: npx playwright install-deps chromium
       - name: Install Chromium browser when not cached
@@ -186,6 +191,35 @@ jobs:
         run: npx playwright install chromium
       - name: Run free isolated 24-panel admin DOM/mobile inspection
         run: npx playwright test tests/e2e/admin-panels-dom-mobile.spec.mjs --reporter=line
+      - name: Download latest successful main visual baseline
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest_run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow visual-baseline.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+          if [[ -z "$latest_run" ]]; then
+            echo "BARAN_VISUAL_BASELINE_AVAILABLE=false" >> "$GITHUB_ENV"
+            echo "No successful main visual baseline exists yet; current screenshots will be kept as review evidence." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if gh run download "$latest_run" --repo "$GITHUB_REPOSITORY" --name baran-visual-baseline --dir artifacts/visual-baseline; then
+            echo "BARAN_VISUAL_BASELINE_AVAILABLE=true" >> "$GITHUB_ENV"
+            echo "Downloaded main visual baseline from workflow run $latest_run." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "BARAN_VISUAL_BASELINE_AVAILABLE=false" >> "$GITHUB_ENV"
+            echo "::warning::The latest successful main baseline artifact could not be downloaded; no pixel comparison was performed."
+          fi
+      - name: Compare 24 admin screenshots with main baseline
+        if: github.event_name == 'pull_request' && env.BARAN_VISUAL_BASELINE_AVAILABLE == 'true'
+        run: node scripts/baran-visual-diff.mjs
+      - name: Self-test pixel comparison when no main baseline exists
+        if: github.event_name == 'pull_request' && env.BARAN_VISUAL_BASELINE_AVAILABLE != 'true'
+        env:
+          BARAN_VISUAL_BASELINE_DIR: artifacts/admin-panels-mobile
+          BARAN_VISUAL_EXPECT_IDENTICAL: "true"
+        run: node scripts/baran-visual-diff.mjs
       - name: Run public and protected admin mobile inspection
         if: env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 != ''
         run: npx playwright test tests/e2e/baran-mobile-inspection.spec.mjs --reporter=line,json
