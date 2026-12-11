@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { ADMIN_PANEL_IDS } from "./admin-panel-registry.mjs";
 
 const baseURL = process.env.BARAN_SMOKE_URL || "https://baran-game.pages.dev/";
 const adminStorageStateB64 = process.env.BARAN_ADMIN_SMOKE_STORAGE_STATE_B64 || "";
@@ -153,13 +154,7 @@ test("admin mobile live read-only runtime, navigation and API inspection", async
 
     const checkedSections = [];
     const sectionMetrics = [];
-    const adminPanels = [
-      "overview", "finance", "users", "payment-gateway", "shamcash-control",
-      "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
-      "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
-      "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
-      "recovery", "staff-management", "guest-support", "support"
-    ];
+    const adminPanels = ADMIN_PANEL_IDS;
     for (const id of adminPanels) {
       await page.evaluate(async panelId => {
         if (typeof window.showAdminPanel !== "function") throw new Error("Admin navigation unavailable");
@@ -195,7 +190,8 @@ test("admin mobile live read-only runtime, navigation and API inspection", async
       targetOrigin: new URL(baseURL).origin,
       viewport: { width: 390, height: 844 },
       coverageMode: "authenticated-live-read-only",
-      expectedPanelCount: 24,
+      expectedPanelCount: adminPanels.length,
+      expectedSections: [...adminPanels],
       checkedSections,
       sectionMetrics,
       runtime: {
@@ -209,8 +205,8 @@ test("admin mobile live read-only runtime, navigation and API inspection", async
     await mkdir(testInfo.outputDir, { recursive: true });
     await writeFile(testInfo.outputPath("admin-readonly-report.json"), JSON.stringify(report, null, 2));
 
-    expect(checkedSections.length, "All 24 admin panels must be opened").toBe(24);
-    expect(new Set(checkedSections).size, "Each admin panel must be checked exactly once").toBe(24);
+    expect(checkedSections.length, `All ${adminPanels.length} registered admin panels must be opened`).toBe(adminPanels.length);
+    expect(new Set(checkedSections).size, "Each registered admin panel must be checked exactly once").toBe(adminPanels.length);
     expect(failedAdminRequests, "Same-origin and Supabase API requests must not fail").toEqual([]);
     expect(pageErrors, "Admin pages must not throw uncaught JavaScript errors").toEqual([]);
     expect(consoleErrors, "Admin pages must not emit browser console errors").toEqual([]);

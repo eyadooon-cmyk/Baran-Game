@@ -686,6 +686,7 @@
           mode: "in-app-authenticated-read-only",
           adminVerified: true,
           discoveredPanels: panels.length,
+          discoveredPanelIds: panelIds,
           checkedPanels: checked.length,
           passedPanels: passed,
           skippedPanels: skipped,

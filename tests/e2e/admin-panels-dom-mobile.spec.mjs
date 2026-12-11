@@ -3,15 +3,10 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
+import { ADMIN_PANEL_IDS } from "./admin-panel-registry.mjs";
 
 const sourcePath = resolve(process.cwd(), "index.html");
-const panels = [
-  "overview", "finance", "users", "payment-gateway", "shamcash-control",
-  "visitor-analytics", "ai-inspector", "notifications-center", "financial-support",
-  "wallet-finance", "customer-experience", "orders", "baro", "baro-orders",
-  "baro-finance", "homscard", "suppliers", "promotions", "loyalty", "security",
-  "recovery", "staff-management", "guest-support", "support"
-];
+const panels = ADMIN_PANEL_IDS;
 
 test.use({
   browserName: "chromium",
@@ -201,6 +196,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
       totalSeriousOrCriticalAccessibilityViolations: totalSevereAccessibilityViolations
     },
     coverageMode: "isolated-static-dom-mobile",
+    expectedSections: [...panels],
     checkedSections,
     sectionMetrics,
     screenshotEvidence,
