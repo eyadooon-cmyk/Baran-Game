@@ -40,6 +40,11 @@ jobs:
         env:
           BARAN_MIGRATION_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-migration-freeze.mjs
+      - name: Prevent growth in inline HTML handlers and styles
+        if: github.event_name == 'pull_request'
+        env:
+          BARAN_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-inline-markup-growth.mjs
       - name: Build read-only architecture and asset inventory
         run: node scripts/baran-engineering-control.mjs
       - name: Check every tracked JavaScript file
