@@ -10,9 +10,6 @@
   padding-bottom:calc(30px + env(safe-area-inset-bottom));
 }
 #appShell>main>section{
-  box-sizing:border-box;
-  width:100%;
-  max-width:none;
   min-width:0;
 }
 #appShell>main>section:not(#home){
@@ -47,18 +44,15 @@
     padding:7px 5px calc(24px + env(safe-area-inset-bottom));
   }
   #appShell>main>section:not(#home){
-    width:100%;
     margin:8px 0 13px;
     padding:10px 9px;
     border-radius:14px;
   }
   #appShell>main>#home{
-    width:100%;
     margin:8px 0 13px;
     padding:10px 9px;
     border-radius:15px;
   }
-  #appShell>main .baran-service-product-grid{grid-template-columns:minmax(0,1fr)}
   #appShell>main .baran-service-product{padding:13px}
 }
 @media(max-width:360px){
