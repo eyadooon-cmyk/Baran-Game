@@ -74,13 +74,25 @@ for (const viewport of viewports) {
         horizontalOverflow: documentWidth > viewportWidth + 4,
         visibleInteractiveCount: interactive.length,
         targetsBelow24px: smallTargets.length,
+        smallTargetDetails: smallTargets.slice(0, 20).map(element => {
+          const rect = element.getBoundingClientRect();
+          return {
+            tag: element.tagName.toLowerCase(),
+            id: element.id || null,
+            className: typeof element.className === "string" ? element.className.slice(0, 120) : null,
+            role: element.getAttribute("role"),
+            label: (element.getAttribute("aria-label") || element.getAttribute("title") || element.textContent || "").trim().slice(0, 60),
+            width: Number(rect.width.toFixed(1)),
+            height: Number(rect.height.toFixed(1))
+          };
+        }),
         brokenImages: [...document.images].filter(image => image.complete && image.naturalWidth === 0 && !!image.currentSrc).length,
         visibleImages: [...document.images].filter(visible).length,
         visibleHeadings: [...document.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length
       };
     });
 
-    const drawerKeyboard = { tested: false, initialInert: false, opensWithoutInert: false, closeButtonReceivesFocus: false, escapeCloses: false, focusReturnsToToggle: false, focusTrapWorks: false, ariaHiddenFocusViolationsWhenOpen: 0 };
+    const drawerKeyboard = { tested: false, initialInert: false, opensWithoutInert: false, closeButtonReceivesFocus: false, escapeCloses: false, focusReturnsToToggle: false, focusTrapWorks: false, ariaHiddenFocusViolationsWhenOpen: 0, criticalViolationsWhenOpen: 0, seriousViolationsWhenOpen: 0 };
     const menuToggle = page.locator("#menuToggle");
     const sideDrawer = page.locator("#sideDrawer");
     if (await menuToggle.isVisible()) {
@@ -96,6 +108,8 @@ for (const viewport of viewports) {
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
       drawerKeyboard.ariaHiddenFocusViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.id === "aria-hidden-focus").length;
+      drawerKeyboard.criticalViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.impact === "critical").length;
+      drawerKeyboard.seriousViolationsWhenOpen = openDrawerAxe.violations.filter(item => item.impact === "serious").length;
       const focusableInDrawer = sideDrawer.locator('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])').filter({ visible: true });
       const firstFocusable = focusableInDrawer.first();
       const lastFocusable = focusableInDrawer.last();
@@ -118,6 +132,8 @@ for (const viewport of viewports) {
     expect(drawerKeyboard.opensWithoutInert, "An open side drawer must be interactive").toBe(true);
     expect(drawerKeyboard.focusTrapWorks, "Keyboard focus must remain inside the open drawer").toBe(true);
     expect(drawerKeyboard.ariaHiddenFocusViolationsWhenOpen, "The open drawer must not contain focusable aria-hidden content").toBe(0);
+    expect(drawerKeyboard.criticalViolationsWhenOpen, "The open drawer must not have critical accessibility violations").toBe(0);
+    expect(drawerKeyboard.seriousViolationsWhenOpen, "The open drawer must not have serious accessibility violations").toBe(0);
 
     await page.waitForTimeout(800);
     const performanceMetrics = await page.evaluate(() => {
@@ -200,5 +216,6 @@ for (const viewport of viewports) {
     expect(pageErrors, "The page must not throw uncaught JavaScript errors").toEqual([]);
     expect(failedLocalAssets, "Same-origin assets must load successfully").toEqual([]);
     expect(accessibility.criticalCount, "Critical WCAG accessibility violations must be fixed").toBe(0);
+    expect(accessibility.seriousCount, "Serious WCAG accessibility violations must be fixed").toBe(0);
   });
 }
