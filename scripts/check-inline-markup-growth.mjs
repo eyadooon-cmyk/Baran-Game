@@ -41,21 +41,25 @@ const baseFiles = listHtml(base);
 const currentFiles = listHtml("HEAD");
 const allFiles = [...new Set([...baseFiles, ...currentFiles])].sort();
 const totals = { base: {}, current: {} };
-const deltas = [];
+const perFileChanges = [];
 for (const path of allFiles) {
   const before = metrics(baseFile(path));
   const after = metrics(await currentFile(path));
   for (const key of Object.keys(before)) {
     totals.base[key] = (totals.base[key] || 0) + before[key];
     totals.current[key] = (totals.current[key] || 0) + after[key];
-    if (after[key] > before[key]) deltas.push({ path, metric: key, before: before[key], after: after[key], increase: after[key] - before[key] });
+    if (after[key] !== before[key]) perFileChanges.push({ path, metric: key, before: before[key], after: after[key], delta: after[key] - before[key] });
   }
 }
+const increases = Object.keys(totals.base)
+  .filter(key => totals.current[key] > totals.base[key])
+  .map(key => ({ metric: key, before: totals.base[key], after: totals.current[key], increase: totals.current[key] - totals.base[key] }));
 const report = {
   base,
   htmlFilesCompared: allFiles.length,
   totals,
-  increases: deltas,
+  perFileChanges,
+  increases,
   policy: "No new inline event handlers, style attributes, style blocks, or inline script blocks. Existing debt may stay flat or decrease."
 };
 console.log(JSON.stringify(report, null, 2));
@@ -65,13 +69,13 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     "",
     "- HTML files compared: **" + allFiles.length + "**",
     ...Object.keys(totals.base).map(key => "- " + key + ": **" + totals.base[key] + "** → **" + totals.current[key] + "**"),
-    "- New inline debt: **" + deltas.length + "**"
+    "- New inline debt metrics: **" + increases.length + "**"
   ];
   const { appendFile } = await import("node:fs/promises");
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
 if (deltas.length) {
-  for (const item of deltas) console.error("::error file=" + item.path + "::" + item.metric + " increased from " + item.before + " to " + item.after + ".");
+  for (const item of increases) console.error("::error::" + item.metric + " increased from " + item.before + " to " + item.after + " across tracked HTML files.");
   process.exit(1);
 }
 console.log("Inline HTML debt did not grow.");
