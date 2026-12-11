@@ -148,3 +148,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
 if (errors.length || missingCurrent.length || missingBaseline.length) process.exitCode = 1;
+if (process.env.BARAN_VISUAL_EXPECT_IDENTICAL === "true" && report.totalChangedPixels > 0) {
+  console.error("::error::Visual diff self-test expected identical screenshots but detected changed pixels.");
+  process.exitCode = 1;
+}
