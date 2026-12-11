@@ -25,7 +25,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Audit workflow references and duplicate code candidates
@@ -163,7 +163,7 @@ jobs:
             echo "admin_required=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Cache Playwright Chromium
