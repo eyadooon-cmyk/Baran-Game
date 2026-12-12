@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const register = readFileSync(new URL("../supabase/functions/baran-push-register/index.ts", import.meta.url), "utf8");
+
+test("notification inbox loads every audience belonging to the authenticated recipient", () => {
+  const start = html.indexOf("async function loadCustomerNotifications()");
+  const end = html.indexOf("async function markCustomerNotificationRead(", start);
+  assert.ok(start >= 0 && end > start);
+  const loader = html.slice(start, end);
+  assert.match(loader, /select\("id,audience,kind,title,body,entity_type,entity_id,read_at,created_at"\)/);
+  assert.match(loader, /\.eq\("recipient_id",expectedUserId\)/);
+  assert.doesNotMatch(loader, /\.eq\("audience",audience\)/);
+  assert.match(loader, /buildBaranNotificationCard\(item,item\.audience\|\|"customer"\)/);
+});
+
+test("push registration transfers a shared endpoint to the authenticated account before upsert", () => {
+  const transfer = register.indexOf('.delete().eq("endpoint", sub.endpoint).neq("user_id", authData.user.id)');
+  const upsert = register.indexOf('.upsert({', transfer);
+  assert.ok(transfer >= 0 && upsert > transfer, "old account ownership must be removed before the new account is saved");
+  assert.match(register, /previousOwnerError/);
+});
+
+test("logout unregisters this account's push subscription before ending its session", () => {
+  const start = html.indexOf("async function signOut()");
+  const end = html.indexOf("\nasync function copyShamCashReceiver", start);
+  assert.ok(start >= 0 && end > start);
+  const logout = html.slice(start, end);
+  assert.match(logout, /await unregisterBaranPushNotifications\(\);[\s\S]*?await sb\.auth\.signOut/);
+  assert.doesNotMatch(logout, /Keep this device subscription available/);
+});
