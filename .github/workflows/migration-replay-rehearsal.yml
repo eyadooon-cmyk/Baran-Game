@@ -1,4 +1,4 @@
-name: Isolated Supabase migration replay rehearsal
+name: Isolated Supabase migration replay rehearsal (safe cron-off)
 
 on:
   pull_request:
