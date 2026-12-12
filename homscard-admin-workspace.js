@@ -889,7 +889,7 @@ async function opsTestHomsCard(action){
   const message=document.getElementById('opsApiMessage');
   const output=document.getElementById('opsHomsCardResult');
   ["opsHomsProfileButton","opsHomsProductsButton"].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true;});
-  if(message)message.textContent=action==='profile'?'جاري فحص اتصال حمص كارد وقراءة الحساب...':'جاري جلب كتالوج حمص كارد للمعاينة فقط...';
+  if(message)message.textContent=action==='profile'?'جاري قراءة الرصيد وتحديث سجل المورد...':'جاري جلب كتالوج حمص كارد للمعاينة فقط...';
   if(output)output.replaceChildren(opsNode('div','ops-muted','جارٍ الاتصال بالمورد…'));
   try{
     const {data,error}=await sb.functions.invoke('baran-homscard-connector',{body:action==="products"?{action,available_only:false}:{action}});
@@ -900,7 +900,7 @@ async function opsTestHomsCard(action){
       const p=data.data||{};
       if(output)output.append(opsNode('strong','','اتصال حمص كارد ناجح'),opsNode('div','ops-muted','الرصيد: '+opsText(p.balance)+' '+opsText(p.currency)),opsNode('div','ops-muted','خصم الحساب: '+opsText(p.discount)+'%'),opsNode('div','ops-muted','الحساب: '+opsText(p.name)));
       homscardSupplierSnapshotWrite({connectionStatus:"connected",balance:p.balance,currency:p.currency,discount:p.discount,profileCheckedAt:new Date().toISOString()});
-      if(message)message.textContent='تم فحص الملف الشخصي بنجاح. لم يتم إنشاء أي طلب.';
+      if(message)message.textContent='تم تحديث لقطة الرصيد وحالة الاتصال في قاعدة البيانات. لم يتم إنشاء أي طلب.';
     }else{
       homscardCatalogCache=Array.isArray(data.data)?data.data:[];
       homscardLastAuditRows=[];

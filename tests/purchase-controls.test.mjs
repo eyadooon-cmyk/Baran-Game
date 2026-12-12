@@ -126,8 +126,8 @@ test("HomsCard workspace presents accurate monitoring copy and one approved-prod
   assert.match(html, /لا تنشئ طلبات ولا تخصم رصيداً/);
   assert.match(html, /مفاتيح الشراء لكل فئة ومنتج تُدار بشكل مستقل/);
   assert.doesNotMatch(html, /opsHomsAgreedPageAuditTopButton|opsHomsAgreedPageAuditTopStatus/);
-  assert.match(adminLoader, /admin-operations\.js\?v=20261212-homscard-control-isolation-v1/);
-  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-audit-single-v1/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261212-homscard-balance-status-v1/);
+  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-db-snapshot-v1/);
   assert.match(adminOps, /function renderOpsHomsAdminActions\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsAdminActions\(configs,suppliers\)/);
   assert.match(adminOps, /فتح مفاتيح الشراء المستقلة/);
@@ -190,4 +190,14 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
   assert.match(launchMigration, /variable_checkout_enabled',false/);
   assert.match(launchMigration, /baran_purchase_control_events/);
   assert.match(launchMigration, /admin_audit_log/);
+});
+
+test("HomsCard admin status is sourced from the database and warns when the balance snapshot is stale", () => {
+  assert.match(adminOps, /lastBalanceAt=Date\.parse\(config\.last_balance_check_at/);
+  assert.match(adminOps, /Date\.now\(\)-lastBalanceAt<=10\*60\*1000/);
+  assert.match(adminOps, /الرصيد قديم؛ الشحن الآلي موقوف حتى فحص جديد/);
+  assert.match(adminOps, /balanceLow/);
+  assert.match(adminOps, /الرصيد تحت حد التنبيه، لكن الطلب لا يُمنع إذا كان الرصيد كافياً لتكلفته/);
+  assert.match(adminOps, /homscardBalanceValue/);
+  assert.match(adminOps, /homscardProfileCheckedAt/);
 });

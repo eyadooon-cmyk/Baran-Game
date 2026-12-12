@@ -730,28 +730,44 @@ Deno.serve(async (req: Request) => {
     if (action === "profile") {
       const profile = data.data ?? {};
       const balance = Number(profile.balance);
-      if (Number.isFinite(balance) && balance >= 0) {
-        const { data: supplier } = await admin.from("suppliers").select("id")
-          .eq("name", "HomsCard").maybeSingle();
-        if (supplier?.id) {
-          const [{ error: healthError }, { error: balanceError }] = await Promise.all([
-            admin.rpc("baran_supplier_record_health_check", {
-              p_supplier_id: supplier.id, p_is_healthy: true, p_http_status: response.status,
-              p_error_message: null,
-            }),
-            admin.rpc("baran_supplier_record_balance", {
-              p_supplier_id: supplier.id, p_balance: balance, p_currency: "USD",
-              p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
-            }),
-          ]);
-          if (healthError) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthError.message);
-          if (balanceError) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceError.message);
-        }
+      const currency = String(profile.currency ?? "USD").toUpperCase();
+      if (!Number.isFinite(balance) || balance < 0 || !["USD", "SYP"].includes(currency)) {
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تمت قراءة رد المورد لكن قيمة الرصيد أو العملة غير صالحة؛ لم يتم تسجيلها." }, 502, origin);
       }
+
+      const { data: supplier, error: supplierLookupError } = await admin.from("suppliers").select("id")
+        .eq("name", "HomsCard").maybeSingle();
+      if (supplierLookupError || !supplier?.id) {
+        console.error("HOMSCARD_SUPPLIER_LOOKUP_FAILED", supplierLookupError?.message ?? "supplier missing");
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تعذر العثور على إعداد المورد لحفظ لقطة الرصيد وحالة الاتصال." }, 503, origin);
+      }
+
+      const [healthResult, balanceResult] = await Promise.all([
+        admin.rpc("baran_supplier_record_health_check", {
+          p_supplier_id: supplier.id, p_is_healthy: true, p_http_status: response.status,
+          p_error_message: null,
+        }),
+        admin.rpc("baran_supplier_record_balance", {
+          p_supplier_id: supplier.id, p_balance: balance, p_currency: currency,
+          p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
+        }),
+      ]);
+      const healthData = healthResult.data as { success?: boolean } | null;
+      const balanceData = balanceResult.data as { success?: boolean } | null;
+      if (healthResult.error || balanceResult.error ||
+          healthData?.success !== true || balanceData?.success !== true) {
+        if (healthResult.error) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthResult.error.message);
+        if (balanceResult.error) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceResult.error.message);
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تمت قراءة الحساب، لكن تعذر حفظ لقطة الرصيد أو حالة الاتصال؛ لم نعتبر الفحص ناجحاً." }, 502, origin);
+      }
+
       return json({ success: true, provider: "HomsCard", action, data: {
-        name: profile.name ?? null, email: profile.email ?? null, balance: profile.balance ?? null,
-        currency: profile.currency ?? "USD", discount: profile.discount ?? null,
-      }, fetched_at: new Date().toISOString() }, 200, origin);
+        name: profile.name ?? null, email: profile.email ?? null, balance,
+        currency, discount: profile.discount ?? null,
+      }, fetched_at: new Date().toISOString(), persisted: true }, 200, origin);
     }
     let products;
     try {
