@@ -64,7 +64,7 @@ test("balance migration limits privileged RPCs to service_role and signs the exa
 });
 
 test("scheduler polls every five minutes and uses the existing Vault secret without weakening JWT auth elsewhere", () => {
-  assert.match(migration, /baran_homscard_balance_poll_every_five_minutes/);
+  assert.match(migration, /baran-homscard-balance-poll-every-five-minutes/);
   assert.match(migration, /'\*\/5 \* \* \* \*'/);
   assert.match(migration, /vault\.decrypted_secrets/);
   assert.match(migration, /baran_homscard_reconcile_hmac/);
