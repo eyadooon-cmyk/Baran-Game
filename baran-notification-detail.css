@@ -32,3 +32,57 @@
 .notification-message[open] .notification-message-summary{border-bottom:1px solid rgba(151,117,176,.24);background:rgba(82,54,108,.2)}
 .notification-message .notification-item-body{margin:0;padding:11px 12px;color:#eee5f5;font-size:13px;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
 .notification-message-summary:focus-visible{outline:2px solid #d5aaff;outline-offset:-3px}
+
+
+/* Compact inbox rows: keep long histories inside the tray, not the page flow. */
+#customerNotificationsModal .notification-item{
+  gap:6px!important;
+  padding:10px 11px!important;
+  border-radius:12px!important;
+  cursor:pointer;
+}
+#customerNotificationsModal .notification-item:focus-visible{
+  outline:2px solid #d5aaff;
+  outline-offset:2px;
+}
+#customerNotificationsModal .notification-item-title strong{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:1;
+  overflow:hidden;
+}
+#customerNotificationsModal .notification-message{
+  margin:2px 0 0!important;
+  border-radius:9px!important;
+}
+#customerNotificationsModal .notification-message-summary{
+  gap:6px!important;
+  padding:7px 9px!important;
+}
+#customerNotificationsModal .notification-message-preview{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
+}
+#customerNotificationsModal .notification-item-footer{
+  align-items:center!important;
+  padding-top:6px!important;
+}
+#customerNotificationsModal .notification-item-footer time{
+  flex:1 1 auto!important;
+  width:auto!important;
+}
+#customerNotificationsModal .notification-item-footer button{
+  flex:0 0 auto!important;
+  min-height:30px!important;
+  padding:5px 8px!important;
+}
+#customerNotificationsModal .notification-item-footer button.notification-open-action{
+  display:none!important;
+}
+#customerNotificationsModal .notification-list{
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+}
