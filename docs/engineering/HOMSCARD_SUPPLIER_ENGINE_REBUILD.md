@@ -102,9 +102,12 @@ The admin panel should show the exact blocking stage, not a generic supplier err
 - Add tests that pin the no-regression boundaries before implementation.
 - No production schema, cron, price, wallet, checkout, or supplier setting changes.
 
-### Phase 2 — Evidence and validation consolidation
-- Build pure normalization/validation helpers for catalog, product type, quantity bounds, and customer input.
-- Compare normalized output with the current live contract in tests.
+### Phase 2 — Evidence and validation consolidation (initial implementation on PR #669)
+- Added `supabase/functions/_shared/homscard-catalog-contract.mjs` as the single normalization contract for HomsCard catalog rows and full snapshots.
+- Wired both the scheduled catalog sync and admin read-only catalog connector to the same contract.
+- Added `tests/homscard-catalog-contract.test.mjs` for unknown availability/type preservation, valid normalization, bounded descriptions, invalid IDs/names/prices, malformed snapshots, duplicate SKUs, and shared adoption.
+- This is a parity foundation only. It does not yet change checkout authorization, supplier mappings, product prices, or customer-input validation. The tests and Edge Function type-check must pass before this phase is accepted.
+- Next: compare normalized catalog fields against all active supplier mappings and checkout-required fields, then move checkout to the canonical evidence only after explicit parity proof.
 - Remove historical page-audit data from purchase authorization only after parity tests prove every currently approved SKU retains the same required input semantics.
 - Keep the existing checkout implementation as the production path until a separately reviewed cutover.
 
