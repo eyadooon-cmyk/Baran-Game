@@ -338,3 +338,10 @@ To reduce manual per-table inspection, a single read-only catalog query was run 
 The shortest safe route is now to build a table/object provenance matrix from the live catalog and the archived 279 SQL statements in one automated pass, then validate the remaining non-ledger objects and dependencies in an isolated PostgreSQL replay. This avoids manual dashboard-by-dashboard inspection. It does not remove the need for a disposable replay, and it does not authorize production DDL, migration repair, or a restore.
 
 **Safety:** all catalog extraction described here was read-only. No production or test-project schema/data changes were made.
+
+
+### Follow-up on the two unresolved schema deltas
+
+- `profiles.member_code` currently has default expression `'BG-' || lpad(nextval('baran_member_number_seq'), 6, '0')`. The sequence exists in `public`, but PostgreSQL's dependency catalog does not show it as an OWNED BY dependency of the `profiles.member_code` column. The default expression references it. Therefore sequence ownership/lifecycle must be represented explicitly if reconstructing this current state.
+- `deposit_requests.reviewer_type` is currently `text NOT NULL DEFAULT 'admin'`. No statement in the 279 archived production migration bodies contains its exact name, per the prior exhaustive text scan. This is a confirmed current-vs-ledger delta, but its creation mechanism/time remains unknown (e.g. external/manual change, omitted historical SQL, or dynamic SQL).
+- These findings narrow the reconstruction checklist; neither resolves the historical origin of either object.
