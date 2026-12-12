@@ -7061,10 +7061,10 @@ function buildBaranNotificationCard(item,audience){
   const card=document.createElement("article");
   card.dataset.notificationId=String(item.id||"");
   card.dataset.notificationKind=String(item.kind||"");
-  card.className="notification-item notification-tone-"+meta.tone+(item.read_at?"":" unread")+(audience==="customer"?" notification-clickable":"");
+  card.className="notification-item notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
-    const open=()=>showBaranNotificationDetails(item,audience);
+    const open=()=>openBaranNotificationTarget(item,audience);
     card.onclick=open;
     card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
   }
@@ -7092,9 +7092,6 @@ function buildBaranNotificationCard(item,audience){
   const footer=document.createElement("div");footer.className="notification-item-footer";
   const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=notificationDate(item.created_at);
   footer.appendChild(date);
-  const openButton=document.createElement("button");openButton.type="button";openButton.className="notification-open-action";openButton.textContent="عرض التفاصيل";
-  openButton.onclick=event=>{event.stopPropagation();showBaranNotificationDetails(item,audience);};
-  footer.appendChild(openButton);
   if(!item.read_at){
     const button=document.createElement("button");button.type="button";button.className="notification-read-action";button.textContent="تحديد كمقروء";
     button.onclick=event=>{event.stopPropagation();markBaranNotificationCardRead(item,button,audience,card,state);};
