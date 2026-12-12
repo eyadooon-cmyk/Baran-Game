@@ -270,3 +270,35 @@ A metadata-only search was performed for likely backup/schema/dump artifacts in 
 The remaining high-value source is a dated platform backup/restore point or an external schema-only export from before the first tracked migration. The current Free plan dashboard previously showed no scheduled backup entitlement; do not upgrade or enable paid services for this investigation. If the owner completes the previously prepared signed-in Supabase browser profile, inspect the dashboard's available backup/restore metadata read-only. Do not initiate restore, branch creation, paid upgrade, or project changes.
 
 No data or schema was modified during this search.
+
+
+## Candidate pre-ledger column baseline matrix (hypothesis only, 2026-12-13)
+
+This matrix subtracts only columns whose addition is explicitly present in the 279-statement ledger from the current catalog. It is intended to define the next isolated reconstruction experiment, **not** to assert the original schema. A column's presence in a candidate set does not establish its original type, nullability, default, order, key, or constraints.
+
+| Table | Candidate minimum pre-ledger columns | Confidence and unresolved items |
+| --- | --- | --- |
+| `orders` | `id, user_id, product_code, player_id, quantity, status, created_at` | Medium for names only: five snapshot/payment/idempotency fields are explicitly added later. Original types, defaults, keys/FKs, checks, RLS, and any untracked columns remain unproven. |
+| `profiles` | `id, full_name, created_at`, plus unresolved `member_code` | Medium for first three names; `phone` is explicitly added later. `member_code` is live and used by referral features, but no ledger addition was found; its sequence `baran_member_number_seq`, ownership, default, and creation provenance remain unresolved. |
+| `wallets` | `user_id, balance_usd, balance_syp, created_at` | Medium for names: later tracked changes add nonnegative checks and widen USD precision, not these columns. Original numeric precision, defaults, key/FK and policies are not proven by this subtraction. |
+| `wallet_transactions` | `id, user_id, amount, currency, transaction_type, description, created_at` | Medium for names: `order_id`, `deposit_request_id`, and `baro_manual_order_id` are explicitly added later. Original amount precision/defaults, keys/FKs, and transaction constraints remain unknown. |
+| `deposit_requests` | Candidate core fields: `id, user_id, payment_method, amount, currency, transfer_reference, status, created_at, reviewed_at, reviewer_id, receipt_path` | Low-to-medium. `request_source` is explicitly added later; `recipient_id` and `owner_exchange_rate` are later added then dropped. Current `reviewer_type` is at ordinal position 15, but no occurrence of that name exists in the 279 ledger statements. Current ordinal positions 13–14 are absent after the drops. This is a strong unresolved catalog/ledger delta; do not assume reviewer_type was in the baseline. |
+| `suppliers` | No safe baseline column set | No direct CREATE or ALTER provenance found. All nine current columns and their definitions remain unproven by the ledger evidence gathered. |
+| `supplier_products` | Candidate current-minus-later field set: all current columns except `input_schema` | Low-to-medium: `input_schema` is explicitly added in `20261111131359`; the other current columns are not thereby proven to be baseline. |
+| `order_fulfillment` | Candidate early fields: `order_id, supplier_id, supplier_reference, supplier_status, internal_notes, updated_by, updated_at` | Low-to-medium: later supplier-cost, dispatch/retry/refund/idempotency, delivery, and supplier-order UUID fields are explicitly added. The candidate early fields are current survivors, not verified original definition. |
+| `order_status_events` | No safe baseline column set | No direct CREATE or ALTER provenance found. Current seven columns and all constraints/indexes/policies remain unproven. |
+
+### Candidate reconstruction gates
+
+Before any disposable PostgreSQL replay, obtain or independently verify for every candidate table:
+
+1. Exact column order, type, typmod/precision, nullability, defaults, identity/generated attributes, and collation.
+2. Primary/unique/check constraints and all FK targets plus ON DELETE/UPDATE actions.
+3. Index definitions, including predicates and included columns.
+4. RLS enabled/forced state, exact policies, table/column grants, and ownership.
+5. Triggers, functions, event triggers, sequences, sequence ownership, and function privileges.
+6. Cross-table dependencies and required Supabase-managed schemas/extensions.
+
+The candidate matrix alone is not sufficient to produce a runnable bootstrap SQL. In particular, do not invent `reviewer_type` provenance, `member_code` sequence details, or the unknown `suppliers` / `order_status_events` definitions.
+
+No DDL/DML, schema writes, migration changes, or production business operations were performed.
