@@ -81,8 +81,18 @@ jobs:
           test -n "${DB_URL:-}"
           # Install pg_cron before replay so its launch switch can be disabled globally.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET cron.launch_active_jobs = 'off';"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_reload_conf();"
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db_baran-migration-rehearsal' --format '{{.Names}}' | head -n1)"
+          test -n "$DB_CONTAINER"
+          CONFIG_FILE="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "SHOW config_file")"
+          test -n "$CONFIG_FILE"
+          docker exec -u root "$DB_CONTAINER" sh -lc "printf '\\ncron.launch_active_jobs = off\\n' >> '$CONFIG_FILE'"
+          docker restart "$DB_CONTAINER"
+          for attempt in $(seq 1 30); do
+            if [ "$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "SHOW cron.launch_active_jobs" 2>/dev/null || true)" = "off" ]; then
+              break
+            fi
+            sleep 2
+          done
           test "$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "SHOW cron.launch_active_jobs")" = "off"
           # Only now place the recovered SQL files in the temporary local workspace.
           cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
