@@ -109,3 +109,30 @@ $function$;
 
 revoke all on function public.baran_supplier_record_balance_error(uuid,text,integer) from public, anon, authenticated;
 grant execute on function public.baran_supplier_record_balance_error(uuid,text,integer) to service_role;
+
+
+create or replace function public.baran_supplier_balance_poll_config(p_supplier_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_role text := coalesce(auth.jwt()->>'role','');
+  v_result jsonb;
+begin
+  if v_role <> 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  select jsonb_build_object(
+    'integration_enabled',c.integration_enabled,
+    'balance_currency',c.balance_currency
+  ) into v_result
+  from private.baran_supplier_api_configs c
+  where c.supplier_id=p_supplier_id and c.adapter_key='homscard';
+  return v_result;
+end;
+$function$;
+
+revoke all on function public.baran_supplier_balance_poll_config(uuid) from public, anon, authenticated;
+grant execute on function public.baran_supplier_balance_poll_config(uuid) to service_role;
