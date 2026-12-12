@@ -407,8 +407,8 @@ async function homscardInspect8BallPoolPages(){
   }
 }
 async function homscardInspectAgreedProductPages(){
-  const status=document.getElementById("opsHomsAgreedPageAuditTopStatus")||document.getElementById("opsHomsAutoAuditStatus");
-  const button=document.getElementById("opsHomsAgreedPageAuditTopButton")||document.getElementById("opsHomsAgreedPageAuditButton");
+  const status=document.getElementById("opsHomsAutoAuditStatus");
+  const button=document.getElementById("opsHomsAgreedPageAuditButton");
   if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){if(status)status.textContent="ما تم تحميل الكتالوج بعد. اضغط أولاً «📦 جلب المنتجات من HomsCard» داخل مركز حمص كارد، وانتظر ظهور عدد المنتجات، ثم اضغط زر الفحص مرة ثانية. لم يبدأ فحص الصفحات ولم يتم تنفيذ أي طلب.";return;}
   const byId=new Map(homscardCatalogCache.filter(p=>p&&/^\d{1,10}$/.test(String(p.id??""))).map(p=>[String(p.id),p]));
   const missing=HOMSCARD_AGREED_PRODUCT_IDS.filter(id=>!byId.has(id));

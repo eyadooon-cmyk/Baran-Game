@@ -56,23 +56,7 @@ Deno.serve(async (req: Request) => {
         p_actor_id: auth.user.id,
       });
       if (error) return json({ success: false, error: error.message }, 400);
-      return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي مباشرة من لوحة HomsCard، ثم نفّذ اعتماد Free Fire." });
-    }
-
-    if (body?.action === "launch_freefire") {
-      const enabled = body.enabled;
-      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
-      if (typeof enabled !== "boolean" || reason.length < 5 || reason.length > 500) {
-        return json({ success: false, error: "حدد حالة التشغيل واكتب سبباً من 5 إلى 500 حرف." }, 400);
-      }
-      if (enabled && !Deno.env.get("HOMSCARD_API_TOKEN")) {
-        return json({ success: false, error: "مفتاح HomsCard API غير موجود في أسرار الخادم." }, 503);
-      }
-      const { data, error } = await admin.rpc("baran_admin_set_freefire_launch", {
-        p_enabled: enabled, p_actor_id: auth.user.id, p_reason: reason,
-      });
-      if (error) return json({ success: false, error: error.message }, 400);
-      return json(data ?? { success: false });
+      return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي من لوحة HomsCard، ثم أدر مفاتيح كل فئة ومنتج بشكل مستقل من مركز التحكم." });
     }
 
     if (body?.action === "set") {

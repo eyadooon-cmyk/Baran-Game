@@ -99,37 +99,39 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
   assert.match(launchMigration, /admin_audit_log/);
 });
 
-test("admin launch actions are authenticated and never expose the service role key", () => {
+test("admin controls API keeps authenticated preparation and independent toggles, but removes the global Free Fire action", () => {
   assert.match(launchFunction, /auth\.getUser\(token\)/);
   assert.match(launchFunction, /admin_users/);
   assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
-  assert.match(launchFunction, /baran_admin_set_freefire_launch/);
-  assert.match(launchFunction, /Deno\.env\.get\("HOMSCARD_API_TOKEN"\)/);
+  assert.match(launchFunction, /action === "snapshot"/);
+  assert.match(launchFunction, /action === "set"/);
+  assert.doesNotMatch(launchFunction, /launch_freefire|baran_admin_set_freefire_launch/);
   assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
 });
 
-test("admin HomsCard panel offers preparation, live-check guidance, launch, and stop controls", () => {
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /فحص الملف الشخصي المباشر/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
-  assert.match(adminOps, /baran-purchase-controls/);
+test("HomsCard monitor links to independent purchase controls and never claims a Free Fire-only global switch", () => {
+  assert.match(adminOps, /تجهيز اتصال القراءة فقط/);
+  assert.match(adminOps, /فتح مفاتيح الشراء المستقلة/);
+  assert.match(adminOps, /purchase-controls/);
+  assert.doesNotMatch(adminOps, /launch_freefire|إيقاف شراء Free Fire|اعتماد تشغيل Free Fire/);
 });
 
-
-test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
+test("HomsCard workspace presents accurate monitoring copy and one approved-products audit button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+  const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
   const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(adminLoader, /admin-operations\.js\?v=20261208-core-split-v1/);
-  assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
+  assert.match(html, /لا تنشئ طلبات ولا تخصم رصيداً/);
+  assert.match(html, /مفاتيح الشراء لكل فئة ومنتج تُدار بشكل مستقل/);
+  assert.doesNotMatch(html, /opsHomsAgreedPageAuditTopButton|opsHomsAgreedPageAuditTopStatus/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261212-homscard-control-isolation-v1/);
+  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-audit-single-v1/);
+  assert.match(adminOps, /function renderOpsHomsAdminActions\(configs,suppliers\)/);
+  assert.match(adminOps, /renderOpsHomsAdminActions\(configs,suppliers\)/);
+  assert.match(adminOps, /فتح مفاتيح الشراء المستقلة/);
+  assert.match(adminOps, /purchase-controls/);
 });
 
 test("Free Fire product skeletons stay inactive, hidden, and have no customer price before approval", () => {
@@ -188,37 +190,4 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
   assert.match(launchMigration, /variable_checkout_enabled',false/);
   assert.match(launchMigration, /baran_purchase_control_events/);
   assert.match(launchMigration, /admin_audit_log/);
-});
-
-test("admin launch actions are authenticated and never expose the service role key", () => {
-  assert.match(launchFunction, /auth\.getUser\(token\)/);
-  assert.match(launchFunction, /admin_users/);
-  assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
-  assert.match(launchFunction, /baran_admin_set_freefire_launch/);
-  assert.match(launchFunction, /Deno\.env\.get\("HOMSCARD_API_TOKEN"\)/);
-  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
-});
-
-test("admin HomsCard panel offers preparation, live-check guidance, launch, and stop controls", () => {
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /فحص الملف الشخصي المباشر/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
-  assert.match(adminOps, /baran-purchase-controls/);
-});
-
-
-test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
-  const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
-  assert.match(html, /id="opsHomsLaunchControls"/);
-  assert.match(html, /id="opsHomsLaunchActions"/);
-  assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(adminLoader, /admin-operations\.js\?v=20261208-core-split-v1/);
-  assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
 });
