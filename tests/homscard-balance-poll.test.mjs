@@ -10,13 +10,19 @@ test("balance polling reuses the existing signed HomsCard reconciliation schedul
   assert.match(worker, /await pollBalanceIfDue\(admin, supplier\.id, token, hmacSecret\)/);
 });
 
+test("balance polling reads private state only through the service-role monitor RPC", () => {
+  assert.match(worker, /baran_homscard_admin_monitor_snapshot/);
+  assert.match(worker, /snapshot\?\.success !== true/);
+  assert.doesNotMatch(worker, /schema\(["']private["']\)/);
+});
+
 test("balance polling reads only the HomsCard profile endpoint and runs no more than every five minutes", () => {
   assert.match(worker, /signedGet\("\/reseller\/profile\.php", token, hmacSecret, 8000\)/);
   assert.match(worker, /deferred_queue_busy/);
   assert.match(worker, /5 \* 60 \* 1000/);
-  assert.match(worker, /\.eq\("last_balance_check_at", config\.last_balance_check_at\)/);
-  assert.match(worker, /\.is\("last_balance_check_at", null\)/);
-  assert.match(worker, /Atomic compare-and-set claim/);
+  assert.match(worker, /last_balance_check_at/);
+  assert.match(worker, /last_health_check_at/);
+  assert.match(worker, /Math\.max\(/);
   assert.doesNotMatch(worker, /\/order\.php/);
   assert.doesNotMatch(worker, /baran_supplier_prepare_order/);
 });
@@ -28,14 +34,10 @@ test("successful balance polling records a snapshot and healthy connection throu
   assert.match(worker, /status: "updated"/);
 });
 
-test("failed balance polling persists an error and forces supplier offline", () => {
-  assert.match(worker, /connection_status: "offline"/);
-  assert.match(worker, /last_balance_check_at: checkedAt/);
-  assert.match(worker, /last_error: message/);
-  assert.match(worker, /let httpStatus: number \| null = null/);
-  assert.match(worker, /p_http_status: httpStatus/);
+test("failed balance polling persists a durable health event and forces supplier offline", () => {
   assert.match(worker, /baran_supplier_record_health_check/);
   assert.match(worker, /p_is_healthy: false/);
+  assert.match(worker, /p_http_status: httpStatus/);
   assert.match(worker, /status: "failed"/);
 });
 
