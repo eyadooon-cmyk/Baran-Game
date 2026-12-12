@@ -11,7 +11,7 @@ const back = await readFile(new URL("../android-back-navigation.js", import.meta
 test("final storefront stylesheet is registered in the document head", () => {
   assert.match(html, /storefront-final-polish\.css\?v=20261204-final-2/);
   assert.ok(html.indexOf("storefront-final-polish.css") < html.indexOf("</head>"));
-  assert.match(html, /community\.js\?v=20261204-final-nav-v1/);
+  assert.match(html, /community\.js\?v=20261212-unified-inbox-v1/);
   assert.match(html, /android-back-navigation\.js\?v=20261204-final-nav-v1/);
 });
 
