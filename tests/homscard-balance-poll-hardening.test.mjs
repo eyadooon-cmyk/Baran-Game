@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildProfileRequest, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
+import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 const worker = await readFile(new URL("../supabase/functions/baran-homscard-balance-poll/index.ts", import.meta.url), "utf8");
 
 test("profile parser accepts only successful non-negative configured-currency balances", () => {
@@ -58,4 +58,12 @@ test("thrown balance persistence errors are contained and never mark transport u
   assert.equal(result.success,false);
   assert.equal(result.stage,"balance_record");
   assert.equal(result.failureRecorded,false);
+});
+
+test("HomsCard HMAC timestamps are unique-offset candidates within the documented five-minute window",()=>{
+  const now=1797119400;
+  assert.equal(createHomsCardHmacTimestamp(now,0),String(now));
+  assert.equal(createHomsCardHmacTimestamp(now,239),String(now-239));
+  assert.equal(createHomsCardHmacTimestamp(now,240),String(now));
+  assert.throws(()=>createHomsCardHmacTimestamp(now,-1),TypeError);
 });
