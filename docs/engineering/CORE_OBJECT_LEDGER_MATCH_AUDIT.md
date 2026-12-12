@@ -319,3 +319,22 @@ Observed differences from production:
 The two projects have different migration histories and the test project's ledger contains later staging-only entries. Its catalog can help cross-check intermediate column lifecycles, but cannot supply original constraints, defaults, policies, or missing bootstrap definitions. Do not copy its schema or use it for production migration repair.
 
 No test-project schema or data was modified; this was catalog-only inspection.
+
+
+## Fast-path catalog extraction (2026-12-13)
+
+To reduce manual per-table inspection, a single read-only catalog query was run against production. It collected current ordered column names, data types, defaults, nullability, identity/generated flags, constraints, indexes, RLS state, policies, and non-internal triggers from PostgreSQL catalogs. A compact follow-up query covered the 34 tables previously identified as having no direct literal `CREATE TABLE` evidence in the 279 migration bodies.
+
+### What this adds
+
+- The 34-table set is present in the live catalog and has been enumerated with current column counts/names plus constraint, policy, and trigger counts. This makes the live side of the comparison reproducible without opening each table separately.
+- The four critical financial/order tables remain structurally small at the current column level: `orders` 14 columns, `profiles` 5, `wallets` 4, and `wallet_transactions` 10. Their detailed current catalog definitions were also captured in the same read-only extraction.
+- Current public sequences include `baran_member_number_seq`, `baran_auto_support_queue_id_seq`, `baran_homscard_catalog_change_events_id_seq`, `baran_visitor_events_id_seq`, and `fx_rate_snapshots_id_seq`. The member-number sequence exists now, but this alone does not establish its original creation point, ownership/dependency, or historical definition.
+- Live function source inspection confirms that `handle_new_user()` and other current routines depend on baseline tables, but function dependencies are runtime evidence, not proof of when a table was created.
+- The catalog extraction is an acceleration for reverse-delta analysis; it is **not** a historical snapshot and must not be used directly as a bootstrap migration.
+
+### Faster safe route
+
+The shortest safe route is now to build a table/object provenance matrix from the live catalog and the archived 279 SQL statements in one automated pass, then validate the remaining non-ledger objects and dependencies in an isolated PostgreSQL replay. This avoids manual dashboard-by-dashboard inspection. It does not remove the need for a disposable replay, and it does not authorize production DDL, migration repair, or a restore.
+
+**Safety:** all catalog extraction described here was read-only. No production or test-project schema/data changes were made.
