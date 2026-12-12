@@ -448,10 +448,21 @@ function renderOpsHomsAdminActions(configs,suppliers){
     return;
   }
   const connectionLabels={ready:"جاهز",offline:"متوقف",degraded:"يعمل مع تحذير",disabled:"معطّل",pending_credentials:"بانتظار بيانات الاتصال",not_configured:"غير مهيأ"};
+  const lastBalanceAt=Date.parse(config.last_balance_check_at||"");
+  const balanceFresh=Number.isFinite(lastBalanceAt)&&Date.now()>=lastBalanceAt&&Date.now()-lastBalanceAt<=10*60*1000;
+  const freshnessLabel=balanceFresh?"الرصيد حديث":"⚠️ الرصيد قديم؛ الشحن الآلي موقوف حتى فحص جديد";
   status.textContent="التكامل: "+(config.integration_enabled?"مفعّل":"غير مفعّل")
     +" · تنفيذ المورد: "+(config.execution_enabled?"مفعّل":"متوقف")
     +" · الاتصال: "+(connectionLabels[config.connection_status]||config.connection_status||"غير معروف")
-    +" · آخر فحص رصيد: "+opsDate(config.last_balance_check_at);
+    +" · "+freshnessLabel
+    +" · آخر تحديث رصيد محفوظ: "+opsDate(config.last_balance_check_at);
+
+  const setSnapshot=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  const connected=config.connection_status==="ready";
+  setSnapshot("homscardConnectionStatus",connected?(balanceFresh?"متصل · الرصيد حديث":"الاتصال جاهز · الرصيد قديم"):"الاتصال: "+(connectionLabels[config.connection_status]||"غير معروف"));
+  setSnapshot("homscardBalanceValue",config.last_balance!==null&&config.last_balance!==undefined?opsText(config.last_balance)+" "+opsText(config.balance_currency||"USD"):"لم تسجل لقطة رصيد");
+  setSnapshot("homscardProfileCheckedAt",opsDate(config.last_balance_check_at));
+  setSnapshot("homscardConnectionDetail",config.last_error?"آخر خطأ مسجل: "+opsText(config.last_error):balanceFresh?"لقطة الرصيد ضمن مهلة العشر دقائق المطلوبة للشحن.":"لقطة الرصيد تجاوزت مهلة العشر دقائق؛ بوابة الطلبات تمنع استخدام الرصيد القديم.");
   if(!config.integration_enabled){
     const prepare=opsNode("button","secondary full","⚙️ تجهيز اتصال القراءة فقط");
     prepare.type="button";prepare.dataset.homscardAdminAction="prepare";
