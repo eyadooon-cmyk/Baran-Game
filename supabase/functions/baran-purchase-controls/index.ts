@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
         p_actor_id: auth.user.id,
       });
       if (error) return json({ success: false, error: error.message }, 400);
-      return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي مباشرة من لوحة HomsCard، ثم نفّذ اعتماد Free Fire." });
+      return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي من لوحة HomsCard، ثم أدر مفاتيح كل فئة ومنتج بشكل مستقل من مركز التحكم." });
     }
 
     if (body?.action === "set") {
