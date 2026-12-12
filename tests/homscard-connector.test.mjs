@@ -680,7 +680,8 @@ test("HomsCard profile failures create a durable health audit without writing a 
   assert.match(source, /baran_supplier_record_health_check/);
   assert.match(source, /p_is_healthy: rateLimited/);
   assert.match(source, /parseHomsCardRetryAfterSeconds\(response\.headers\.get\("Retry-After"\)\)/);
-  assert.match(source, /retry_after_seconds: retryAfterSeconds/);\n  assert.match(source, /response\.status === 429 \? 429 : 502/);\n  assert.match(source, /!profileResponseProcessed/);
+  assert.match(source, /retry_after_seconds: retryAfterSeconds/);
+  assert.match(source, /response\.status === 429 \? 429 : 502/);\n  assert.match(source, /!profileResponseProcessed/);
   assert.match(source, /requestedAction === "profile"/);
   assert.doesNotMatch(source.slice(source.indexOf('if (!response.ok || data?.status !== "OK")'), source.indexOf('if (action === "profile")')),
     /baran_supplier_record_balance/);
