@@ -656,8 +656,14 @@ test("HomsCard admin catalog uses a responsive image gallery with bounded pagina
 test("HomsCard profile action reports success only after balance and health snapshots persist", () => {
   assert.match(source, /const currency = String\(profile\.currency \?\? "USD"\)\.toUpperCase\(\)/);
   assert.match(source, /supplierLookupError \|\| !supplier\?\.id/);
-  assert.match(source, /healthResult\.error \|\| balanceResult\.error/);
-  assert.match(source, /healthData\?\.success !== true \|\| balanceData\?\.success !== true/);
+  assert.match(source, /const healthResult = await admin\.rpc\("baran_supplier_record_health_check"/);
+  assert.match(source, /const balanceResult = await admin\.rpc\("baran_supplier_record_balance"/);
+  const healthWrite = source.indexOf('const healthResult = await admin.rpc("baran_supplier_record_health_check"');
+  const balanceWrite = source.indexOf('const balanceResult = await admin.rpc("baran_supplier_record_balance"', healthWrite);
+  assert.ok(healthWrite >= 0 && balanceWrite > healthWrite, "health must persist before balance so low-balance warnings are not cleared");
+  assert.doesNotMatch(source.slice(healthWrite, source.indexOf('return json({ success: true, provider: "HomsCard", action, data:', balanceWrite)), /Promise\.all/);
+  assert.match(source, /healthData\?\.success !== true/);
+  assert.match(source, /balanceData\?\.success !== true/);
   assert.match(source, /p_currency: currency/);
   assert.match(source, /persisted: true/);
   assert.match(source, /success: false/);

@@ -796,24 +796,29 @@ Deno.serve(async (req: Request) => {
           error: "تعذر العثور على إعداد المورد لحفظ لقطة الرصيد وحالة الاتصال." }, 503, origin);
       }
 
-      const [healthResult, balanceResult] = await Promise.all([
-        admin.rpc("baran_supplier_record_health_check", {
-          p_supplier_id: supplier.id, p_is_healthy: true, p_http_status: response.status,
-          p_error_message: null,
-        }),
-        admin.rpc("baran_supplier_record_balance", {
-          p_supplier_id: supplier.id, p_balance: balance, p_currency: currency,
-          p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
-        }),
-      ]);
+      // Persist transport health first. The balance RPC owns low-balance warnings in
+      // last_error; running health success afterwards could erase that warning.
+      const healthResult = await admin.rpc("baran_supplier_record_health_check", {
+        p_supplier_id: supplier.id, p_is_healthy: true, p_http_status: response.status,
+        p_error_message: null,
+      });
       const healthData = healthResult.data as { success?: boolean } | null;
-      const balanceData = balanceResult.data as { success?: boolean } | null;
-      if (healthResult.error || balanceResult.error ||
-          healthData?.success !== true || balanceData?.success !== true) {
+      if (healthResult.error || healthData?.success !== true) {
         if (healthResult.error) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthResult.error.message);
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تمت قراءة الحساب، لكن تعذر حفظ حالة الاتصال؛ لم نعتبر الفحص ناجحاً." }, 502, origin);
+      }
+
+      // Save balance second so a low-balance warning remains authoritative.
+      const balanceResult = await admin.rpc("baran_supplier_record_balance", {
+        p_supplier_id: supplier.id, p_balance: balance, p_currency: currency,
+        p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
+      });
+      const balanceData = balanceResult.data as { success?: boolean } | null;
+      if (balanceResult.error || balanceData?.success !== true) {
         if (balanceResult.error) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceResult.error.message);
         return json({ success: false, provider: "HomsCard", action,
-          error: "تمت قراءة الحساب، لكن تعذر حفظ لقطة الرصيد أو حالة الاتصال؛ لم نعتبر الفحص ناجحاً." }, 502, origin);
+          error: "تمت قراءة الحساب وحالة الاتصال، لكن تعذر حفظ لقطة الرصيد؛ لم نعتبر الفحص ناجحاً." }, 502, origin);
       }
 
       return json({ success: true, provider: "HomsCard", action, data: {
