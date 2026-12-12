@@ -148,7 +148,9 @@
 
   function refreshInbox() {
     if (!currentUser) return;
+    // Refresh both the legacy bell list and the unified communication-center inbox.
     if (typeof window.loadCustomerNotifications === "function") window.loadCustomerNotifications();
+    if (typeof window.loadMyNotifications === "function") window.loadMyNotifications();
   }
 
   function startRealtime() {
