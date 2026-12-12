@@ -93,7 +93,10 @@ function extractProductPage(html: string) {
     html_length: html.length
   };
 }
-Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requestedAction = "";\n  let profileResponseProcessed = false;
+Deno.serve(async (req: Request) => {
+  let adminClient: any = null;
+  let requestedAction = "";
+  let profileResponseProcessed = false;
   const originHeader = req.headers.get("Origin") ?? "";
   const origin = ALLOWED_ORIGINS.has(originHeader) ? originHeader : "https://baran-game.pages.dev";
   if (req.method === "OPTIONS") {
@@ -767,7 +770,7 @@ Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requ
       console.error("HOMSCARD_API_READ_FAILED", { action, status: response.status, code: data?.error?.code ?? null });
       return json({ success: false, provider: "HomsCard", action, upstream_status: response.status,
         ...(retryAfterSeconds > 0 ? { retry_after_seconds: retryAfterSeconds } : {}),
-        error: data?.error?.message ?? "HomsCard API request failed", code: data?.error?.code ?? null }, 502, origin);
+        error: data?.error?.message ?? "HomsCard API request failed", code: data?.error?.code ?? null }, response.status === 429 ? 429 : 502, origin);
     }
     if (action === "profile") {
       const profile = data.data ?? {};
