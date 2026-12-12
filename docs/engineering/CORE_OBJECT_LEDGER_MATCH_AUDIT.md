@@ -125,3 +125,8 @@ The live PostgreSQL catalog was queried for the trigger definitions and their ta
 - Next evidence source should be historical dashboard exports, deployment/audit logs, or a separately retained schema dump. If none exists, preserve these as explicitly unresolved live objects in the candidate-baseline inventory.
 
 This follow-up used catalog reads and migration-ledger text searches only. No DDL/DML, migration repair, trigger changes, order writes, or production configuration changes were performed.
+
+
+### Additional check: timeline table
+
+A targeted search for `order_status_events` across all migration statements found references in later operational SQL (including the 2026-11-30 historical-record cleanup), but no statement creating the table, no `CREATE TRIGGER` for `baran_order_initial_timeline`, and no definition of `baran_record_order_created_event()`. The cleanup migration's `DELETE FROM public.order_status_events` proves only that the table was expected to exist by then; it does not identify who created it or when. Its original schema, keys, indexes, policies, and trigger/function provenance remain unresolved.
