@@ -71,6 +71,8 @@ test("balance migration limits privileged RPCs to service_role and signs the exa
   assert.match(migration, /for update of c/i);
   assert.match(migration, /interval '4 minutes'/);
   assert.match(migration, /baran_supplier_record_balance_failure/);
+  assert.match(migration, /balance_check_failed/);
+  assert.match(migration, /baran_supplier_events_event_type_check/);
 });
 
 test("scheduler requires the HMAC secret and remains paused until the Edge Function is deployed", () => {
