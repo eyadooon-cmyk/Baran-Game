@@ -71,13 +71,10 @@ Deno.serve(async (req: Request) => {
     return json({ success: false, error: "Supplier configuration unavailable" }, 503);
   }
 
-  const { data: config, error: configError } = await admin
-    .schema("private")
-    .from("baran_supplier_api_configs")
-    .select("integration_enabled,balance_currency")
-    .eq("supplier_id", supplier.id)
-    .eq("adapter_key", "homscard")
-    .maybeSingle();
+  const { data: config, error: configError } = await admin.rpc(
+    "baran_supplier_balance_poll_config",
+    { p_supplier_id: supplier.id },
+  );
   if (configError || !config) {
     console.error("HOMSCARD_BALANCE_CONFIG_LOOKUP_FAILED", configError?.message ?? "missing config");
     return json({ success: false, error: "Supplier configuration unavailable" }, 503);
