@@ -132,27 +132,37 @@ This follow-up used catalog reads and migration-ledger text searches only. No DD
 A targeted search for `order_status_events` across all migration statements found references in later operational SQL (including the 2026-11-30 historical-record cleanup), but no statement creating the table, no `CREATE TRIGGER` for `baran_order_initial_timeline`, and no definition of `baran_record_order_created_event()`. The cleanup migration's `DELETE FROM public.order_status_events` proves only that the table was expected to exist by then; it does not identify who created it or when. Its original schema, keys, indexes, policies, and trigger/function provenance remain unresolved.
 
 
-## Public-table creation evidence inventory (read-only, 2026-12-13)
+## Full live-table provenance scan (read-only, 2026-12-13)
 
-A normalized statement-level scan extracted the relation immediately following each `CREATE TABLE` / `CREATE TABLE IF NOT EXISTS` from all 279 production-ledger SQL bodies, then compared those relation names with the live `pg_tables` inventory.
+A single read-only catalog query captured the exact 73 current public table names from production. The archived 279 migration SQL files were then scanned with a SQL-aware lexical pass: comments, single-quoted strings, and dollar-quoted function bodies are masked before matching literal DDL. Text mentions are indexed separately, so a CREATE TABLE string inside a function body is not misclassified as a top-level table creation.
 
-- Live public tables: **73**
-- Tables with a direct `CREATE TABLE` statement-name match in the ledger: **38**
-- Tables with no direct `CREATE TABLE` statement-name match: **35**
+- Current production public tables in the catalog snapshot: **73**
+- Current live tables covered by the index: **73/73**
+- Archived production migration files scanned: **279**
+- Current live tables with a literal static CREATE TABLE match: **55**
+- Current live tables with ALTER TABLE evidence but no literal CREATE TABLE match: **9**
+- Current live tables with textual mentions only and no literal CREATE/ALTER match: **9**
+- Additional historical/non-current table names found in the ledger: **8**
 
-The 35 no-direct-match names are:
+The 18 current tables without a literal static CREATE TABLE match are:
 
-`admin_audit_log`, `admin_users`, `admin_wallet_advances`, `baran_admin_memory`, `baran_auto_support_queue`, `baran_direct_messages`, `baran_guest_support_messages`, `baran_homscard_audit_items`, `baran_homscard_catalog_cache`, `baran_staff_roles`, `baro_manual_backup_snapshots`, `baro_manual_finance_entries`, `baro_manual_supplier_events`, `baro_manual_supplier_products`, `baro_staff_permissions`, `coupon_redemptions`, `customer_loyalty`, `customer_security_events`, `deposit_requests`, `fx_rate_state`, `leo_manual_order_events`, `leo_manual_orders`, `loyalty_tiers`, `loyalty_transactions`, `order_fulfillment`, `order_status_events`, `orders`, `product_storefront_placements`, `profiles`, `store_announcements`, `store_campaigns`, `supplier_products`, `suppliers`, `wallet_transactions`, `wallets`.
+**ALTER-only evidence (9):** admin_users, deposit_requests, loyalty_transactions, order_fulfillment, orders, profiles, supplier_products, wallet_transactions, wallets.
 
-### Interpretation and limitations
+**Mention-only evidence (9):** admin_audit_log, admin_wallet_advances, baran_admin_memory, baran_staff_roles, customer_loyalty, loyalty_tiers, order_status_events, store_announcements, suppliers.
 
-- This is a **direct CREATE TABLE text-evidence inventory**, not a claim that all 35 tables predate the ledger. A table may have been created by dynamic SQL, a differently named migration helper, a restore/manual dashboard action, or another external process not represented by a literal `CREATE TABLE <relation>` statement.
-- Conversely, the 38 direct matches show that the ledger contains a creation statement for those relation names; they do not prove the live table has exactly the same columns, constraints, indexes, policies, grants, or triggers today.
-- Core purchase/finance tables `orders`, `profiles`, `wallets`, `wallet_transactions`, `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events` remain in the no-direct-match group. This reinforces the bootstrap gap and the need for external baseline evidence before clean-room replay.
-- Do not synthesize or apply CREATE TABLE statements from the live schema as a substitute for the missing historical baseline. Preserve this inventory as a recovery lead only.
+The eight other ledger names are historical/non-current in the captured catalog: syrimarket_catalog_audit_product_ids, syrimarket_catalog_audit_runs, syrimarket_catalog_cache, syrimarket_catalog_page_audit, syrimarket_catalog_sync_stage, syrimarket_catalog_sync_state, wallet_exchange_settings, and wallet_exchange_transactions.
 
-The scan was read-only against the production catalog and migration ledger. No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
+### Correction to the earlier first-pass inventory
 
+This SQL-aware pass supersedes the earlier 38-direct-match / 35-no-match count. The first-pass relation-name extractor undercounted literal creation evidence. The revised scan explicitly distinguishes SQL code from comments, quoted strings, and dollar-quoted function bodies; its output is stored as the CI artifact baran-production-migration-provenance-492.
+
+### Critical recovery implication
+
+All nine core purchase/finance tables remain without a literal static CREATE TABLE match in the archived production ledger: orders, profiles, wallets, wallet_transactions, deposit_requests, suppliers, supplier_products, order_fulfillment, and order_status_events. This is strong evidence that the current 279-file archive alone does not provide their original table-creation statements. It does **not** prove they predate the ledger: possible origins still include dynamic SQL, manual/dashboard creation, restore, or an external process.
+
+The scanner is a provenance index, not a complete PostgreSQL parser and not a bootstrap generator. It does not resolve dynamic SQL or establish exact original columns, types, defaults, constraints, indexes, policies, grants, ownership, triggers, or function bodies. Do not synthesize or apply bootstrap DDL from the current catalog. Production migration freeze remains in force.
+
+The scan and catalog query were read-only. No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
 
 ## Live core-table structure inventory (read-only, 2026-12-13)
 
