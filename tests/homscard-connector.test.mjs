@@ -647,7 +647,7 @@ test("HomsCard profile action reports success only after balance and health snap
   assert.match(source, /supplierLookupError \|\| !supplier\?\.id/);
   assert.match(source, /if \(healthError \|\| balanceError\)/);
   assert.match(source, /p_currency: currency/);
-  assert.match(source, /persisted: true/);
+  assert.match(source, /healthResult\\.data\\?\\.success !== true \\|\\| balanceResult\\.data\\?\\.success !== true/);\n  assert.match(source, /persisted: true/);
   assert.match(source, /success: false/);
 });
 
