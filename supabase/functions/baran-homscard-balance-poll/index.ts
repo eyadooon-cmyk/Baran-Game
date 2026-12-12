@@ -50,8 +50,8 @@ Deno.serve(async (req: Request) => {
     console.error("BARAN_HOMSCARD_BALANCE_CONFIG_FAILED", configError?.message ?? "missing config");
     return json({ success: false, error: "Supplier balance monitor configuration is unavailable" }, 503);
   }
-  if (config.integration_enabled !== true) {
-    return json({ success: true, skipped: true, reason: "supplier_integration_disabled" });
+  if (config.integration_enabled !== true || config.supplier_active !== true) {
+    return json({ success: true, skipped: true, reason: config.integration_enabled !== true ? "supplier_integration_disabled" : "supplier_inactive" });
   }
   if (config.balance_poll_retry_after_until) {
     const retryAt = Date.parse(config.balance_poll_retry_after_until);
