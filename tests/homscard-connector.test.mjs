@@ -681,7 +681,8 @@ test("HomsCard profile failures create a durable health audit without writing a 
   assert.match(source, /p_is_healthy: rateLimited/);
   assert.match(source, /parseHomsCardRetryAfterSeconds\(response\.headers\.get\("Retry-After"\)\)/);
   assert.match(source, /retry_after_seconds: retryAfterSeconds/);
-  assert.match(source, /response\.status === 429 \? 429 : 502/);\n  assert.match(source, /!profileResponseProcessed/);
+  assert.match(source, /response\.status === 429 \? 429 : 502/);
+  assert.match(source, /!profileResponseProcessed/);
   assert.match(source, /requestedAction === "profile"/);
   assert.doesNotMatch(source.slice(source.indexOf('if (!response.ok || data?.status !== "OK")'), source.indexOf('if (action === "profile")')),
     /baran_supplier_record_balance/);
@@ -701,10 +702,13 @@ test("HomsCard admin monitor snapshot reads the existing service-only DB snapsho
 test("HomsCard admin workspace displays database-authoritative balance freshness and durable health events", () => {
   assert.match(adminUi, /body:\{action:"monitor_snapshot"\}/);
   assert.match(adminUi, /source:"database"/);
-  assert.match(adminUi, /ageMs<=10\*60\*1000/);\n  assert.match(adminUi, /Date\.parse\(snapshot\.fetched_at\)/);
+  assert.match(adminUi, /ageMs<=10\*60\*1000/);
+  assert.match(adminUi, /Date\.parse\(snapshot\.fetched_at\)/);
   assert.match(adminUi, /شرط الشراء يتطلب قراءة أحدث من 10 دقائق/);
   assert.match(adminUi, /homscardRenderSupplierEvents\(snapshot\.events\|\|\[\]\)/);
-  assert.match(adminUi, /details\.error/);\n  assert.match(adminUi, /latest\.status==="low"/);\n  assert.match(adminUi, /databaseSnapshot=action==="profile"\?await homscardLoadDatabaseSnapshot\(\):null/);
+  assert.match(adminUi, /details\.error/);
+  assert.match(adminUi, /latest\.status==="low"/);
+  assert.match(adminUi, /databaseSnapshot=action==="profile"\?await homscardLoadDatabaseSnapshot\(\):null/);
   assert.match(adminUi, /لا تعتمد على لقطة محلية قديمة/);
   assert.match(indexHtml, /id="homscardBalanceFreshness"/);
   assert.match(indexHtml, /id="homscardSupplierEvents"/);
