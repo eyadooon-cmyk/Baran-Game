@@ -1,0 +1,1545 @@
+{
+  "generated_from": "read-only PostgreSQL catalogs",
+  "project_ref": "yabpmdzsiuyxxkcqakfs",
+  "scope": "nine core purchase/finance tables only",
+  "captured_at": "2026-12-13",
+  "warning": "This is the CURRENT live catalog, not proof of the original bootstrap schema. Do not apply as a migration or treat as pre-ledger baseline.",
+  "tables": [
+    {
+      "table": "deposit_requests",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "payment_method",
+          "type": "text",
+          "default": "'sham_cash'::text",
+          "ordinal": 3,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "default": null,
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "transfer_reference",
+          "type": "text",
+          "default": null,
+          "ordinal": 6,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 8,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "ordinal": 9,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "reviewer_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 10,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "receipt_path",
+          "type": "text",
+          "default": null,
+          "ordinal": 11,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "request_source",
+          "type": "text",
+          "default": "'customer'::text",
+          "ordinal": 12,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "reviewer_type",
+          "type": "text",
+          "default": "'admin'::text",
+          "ordinal": 15,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX deposit_requests_pkey ON public.deposit_requests USING btree (id)",
+        "CREATE INDEX deposit_requests_reviewer_id_idx ON public.deposit_requests USING btree (reviewer_id)",
+        "CREATE UNIQUE INDEX deposit_requests_transfer_reference_unique ON public.deposit_requests USING btree (payment_method, lower(btrim(transfer_reference)))",
+        "CREATE INDEX deposit_requests_user_created_idx ON public.deposit_requests USING btree (user_id, created_at DESC)"
+      ],
+      "policies": [
+        {
+          "name": "Users can view own deposit requests",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = user_id)",
+          "command": "SELECT"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER baran_link_shamcash_event_after_deposit_insert AFTER INSERT ON deposit_requests FOR EACH ROW EXECUTE FUNCTION baran_link_shamcash_event_to_deposit_request()",
+        "CREATE TRIGGER baran_notify_deposit_insert AFTER INSERT ON deposit_requests FOR EACH ROW EXECUTE FUNCTION baran_emit_notifications()",
+        "CREATE TRIGGER baran_notify_deposit_update AFTER UPDATE OF status ON deposit_requests FOR EACH ROW EXECUTE FUNCTION baran_emit_notifications()",
+        "CREATE TRIGGER baran_treasury_post_verified_customer_deposit AFTER UPDATE OF status ON deposit_requests FOR EACH ROW WHEN (old.status IS DISTINCT FROM new.status) EXECUTE FUNCTION baran_post_verified_customer_deposit_to_treasury()",
+        "CREATE TRIGGER block_banned_customer_deposits BEFORE INSERT OR DELETE OR UPDATE ON deposit_requests FOR EACH ROW EXECUTE FUNCTION block_banned_customer_writes()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "deposit_requests_amount_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (amount > 0::numeric)"
+        },
+        {
+          "name": "deposit_requests_currency_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]))"
+        },
+        {
+          "name": "deposit_requests_payment_method_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (payment_method = 'sham_cash'::text)"
+        },
+        {
+          "name": "deposit_requests_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "deposit_requests_receipt_path_owner_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (receipt_path IS NULL OR receipt_path ~ (('^'::text || user_id::text) || '/[A-Za-z0-9_-]+[.](jpg|jpeg|png|webp)$'::text))"
+        },
+        {
+          "name": "deposit_requests_request_source_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (request_source = ANY (ARRAY['customer'::text, 'owner_wallet'::text]))"
+        },
+        {
+          "name": "deposit_requests_reviewer_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (reviewer_id) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "deposit_requests_status_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text]))"
+        },
+        {
+          "name": "deposit_requests_transfer_reference_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (length(btrim(transfer_reference)) >= 3 AND length(btrim(transfer_reference)) <= 120)"
+        },
+        {
+          "name": "deposit_requests_user_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "order_fulfillment",
+      "columns": [
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_reference",
+          "type": "text",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_status",
+          "type": "text",
+          "default": "'not_sent'::text",
+          "ordinal": 4,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "internal_notes",
+          "type": "text",
+          "default": "''::text",
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 6,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "supplier_unit_cost",
+          "type": "numeric(20,8)",
+          "default": null,
+          "ordinal": 8,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_total_cost",
+          "type": "numeric(20,8)",
+          "default": null,
+          "ordinal": 9,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_cost_currency",
+          "type": "text",
+          "default": null,
+          "ordinal": 10,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_cost_exchange_rate",
+          "type": "numeric(18,6)",
+          "default": null,
+          "ordinal": 11,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "dispatch_state",
+          "type": "text",
+          "default": "'not_queued'::text",
+          "ordinal": 12,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "dispatch_attempt_count",
+          "type": "integer",
+          "default": "0",
+          "ordinal": 13,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "last_dispatch_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "ordinal": 14,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "next_retry_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "ordinal": 15,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "refund_status",
+          "type": "text",
+          "default": "'not_required'::text",
+          "ordinal": 16,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "refund_transaction_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 17,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "failure_reason",
+          "type": "text",
+          "default": null,
+          "ordinal": 18,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "default": null,
+          "ordinal": 19,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_delivery",
+          "type": "text",
+          "default": null,
+          "ordinal": 20,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "supplier_order_uuid",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 21,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX order_fulfillment_dispatch_queue_idx ON public.order_fulfillment USING btree (dispatch_state, next_retry_at, updated_at) WHERE (dispatch_state = ANY (ARRAY['queued'::text, 'awaiting_result'::text, 'manual_review'::text]))",
+        "CREATE UNIQUE INDEX order_fulfillment_pkey ON public.order_fulfillment USING btree (order_id)",
+        "CREATE INDEX order_fulfillment_supplier_idx ON public.order_fulfillment USING btree (supplier_id)",
+        "CREATE INDEX order_fulfillment_updated_by_idx ON public.order_fulfillment USING btree (updated_by)"
+      ],
+      "policies": [
+        {
+          "name": "order_fulfillment_deny_client_access",
+          "check": "false",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "false",
+          "command": "ALL"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER baran_require_paid_order_before_fulfillment BEFORE INSERT OR UPDATE OF dispatch_state ON order_fulfillment FOR EACH ROW EXECUTE FUNCTION private.baran_require_paid_order_before_fulfillment()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "order_fulfillment_dispatch_attempt_count_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (dispatch_attempt_count >= 0)"
+        },
+        {
+          "name": "order_fulfillment_dispatch_state_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (dispatch_state = ANY (ARRAY['not_queued'::text, 'queued'::text, 'sending'::text, 'awaiting_result'::text, 'succeeded'::text, 'failed'::text, 'refunded'::text, 'manual_review'::text]))"
+        },
+        {
+          "name": "order_fulfillment_internal_notes_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (char_length(internal_notes) <= 2000)"
+        },
+        {
+          "name": "order_fulfillment_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "order_fulfillment_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (order_id)"
+        },
+        {
+          "name": "order_fulfillment_refund_status_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (refund_status = ANY (ARRAY['not_required'::text, 'pending'::text, 'completed'::text, 'blocked'::text]))"
+        },
+        {
+          "name": "order_fulfillment_supplier_cost_currency_valid",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (supplier_cost_currency IS NULL OR (supplier_cost_currency = ANY (ARRAY['USD'::text, 'SYP'::text])))"
+        },
+        {
+          "name": "order_fulfillment_supplier_cost_exchange_rate_positive",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (supplier_cost_exchange_rate IS NULL OR supplier_cost_exchange_rate > 0::numeric)"
+        },
+        {
+          "name": "order_fulfillment_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "order_fulfillment_supplier_status_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (supplier_status = ANY (ARRAY['not_sent'::text, 'sent'::text, 'accepted'::text, 'processing'::text, 'completed'::text, 'failed'::text]))"
+        },
+        {
+          "name": "order_fulfillment_supplier_total_cost_nonnegative",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (supplier_total_cost IS NULL OR supplier_total_cost >= 0::numeric)"
+        },
+        {
+          "name": "order_fulfillment_supplier_unit_cost_nonnegative",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (supplier_unit_cost IS NULL OR supplier_unit_cost >= 0::numeric)"
+        },
+        {
+          "name": "order_fulfillment_updated_by_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "order_status_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "old_status",
+          "type": "text",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "new_status",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "customer_message",
+          "type": "text",
+          "default": "''::text",
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "changed_by",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 6,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX order_status_events_changed_by_idx ON public.order_status_events USING btree (changed_by)",
+        "CREATE INDEX order_status_events_order_idx ON public.order_status_events USING btree (order_id, created_at DESC)",
+        "CREATE UNIQUE INDEX order_status_events_pkey ON public.order_status_events USING btree (id)"
+      ],
+      "policies": [
+        {
+          "name": "order_status_events_deny_delete",
+          "check": null,
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "false",
+          "command": "DELETE"
+        },
+        {
+          "name": "order_status_events_deny_insert",
+          "check": "false",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": null,
+          "command": "INSERT"
+        },
+        {
+          "name": "order_status_events_deny_update",
+          "check": "false",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "false",
+          "command": "UPDATE"
+        },
+        {
+          "name": "order_status_events_select_own",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(EXISTS ( SELECT 1\n   FROM orders o\n  WHERE ((o.id = order_status_events.order_id) AND (o.user_id = ( SELECT auth.uid() AS uid)))))",
+          "command": "SELECT"
+        }
+      ],
+      "triggers": [],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "order_status_events_changed_by_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (changed_by) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "order_status_events_customer_message_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (char_length(customer_message) <= 500)"
+        },
+        {
+          "name": "order_status_events_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "order_status_events_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "orders",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "product_code",
+          "type": "text",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "player_id",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "default": "1",
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "ordinal": 6,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "exchange_rate",
+          "type": "numeric(18,4)",
+          "default": null,
+          "ordinal": 8,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "unit_price_usd",
+          "type": "numeric(18,8)",
+          "default": null,
+          "ordinal": 9,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "unit_price_syp",
+          "type": "numeric(18,6)",
+          "default": null,
+          "ordinal": 10,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "total_price_usd",
+          "type": "numeric(20,8)",
+          "default": null,
+          "ordinal": 11,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "total_price_syp",
+          "type": "numeric(18,2)",
+          "default": null,
+          "ordinal": 12,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "payment_currency",
+          "type": "text",
+          "default": null,
+          "ordinal": 13,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "client_request_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 14,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE INDEX orders_created_at_idx ON public.orders USING btree (created_at DESC)",
+        "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+        "CREATE INDEX orders_status_idx ON public.orders USING btree (status)",
+        "CREATE UNIQUE INDEX orders_user_client_request_unique ON public.orders USING btree (user_id, client_request_id) WHERE (client_request_id IS NOT NULL)",
+        "CREATE INDEX orders_user_id_idx ON public.orders USING btree (user_id)"
+      ],
+      "policies": [
+        {
+          "name": "Read own orders",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = user_id)",
+          "command": "SELECT"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER baran_award_order_loyalty_points AFTER UPDATE OF status ON orders FOR EACH ROW WHEN (new.status = 'completed'::text AND old.status IS DISTINCT FROM new.status) EXECUTE FUNCTION baran_award_order_loyalty_points()",
+        "CREATE TRIGGER baran_notify_order_insert AFTER INSERT ON orders FOR EACH ROW EXECUTE FUNCTION baran_emit_notifications()",
+        "CREATE TRIGGER baran_notify_order_update AFTER UPDATE OF status ON orders FOR EACH ROW EXECUTE FUNCTION baran_emit_notifications()",
+        "CREATE TRIGGER baran_order_initial_timeline AFTER INSERT ON orders FOR EACH ROW EXECUTE FUNCTION baran_record_order_created_event()",
+        "CREATE TRIGGER baran_sync_completed_order_finance BEFORE UPDATE OF status ON orders FOR EACH ROW EXECUTE FUNCTION baran_sync_completed_order_finance()",
+        "CREATE TRIGGER block_banned_customer_orders BEFORE INSERT OR DELETE OR UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION block_banned_customer_writes()",
+        "CREATE TRIGGER orders_set_price_snapshot BEFORE INSERT ON orders FOR EACH ROW EXECUTE FUNCTION set_order_price_snapshot()",
+        "CREATE TRIGGER trg_notify_admin_order_failed AFTER UPDATE OF status ON orders FOR EACH ROW EXECUTE FUNCTION notify_admin_order_failed()",
+        "CREATE TRIGGER trg_qualify_customer_referral AFTER UPDATE OF status ON orders FOR EACH ROW EXECUTE FUNCTION qualify_customer_referral_on_first_completed_order()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "orders_exchange_rate_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (exchange_rate IS NULL OR exchange_rate > 0::numeric)"
+        },
+        {
+          "name": "orders_payment_currency_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (payment_currency IS NULL OR (payment_currency = ANY (ARRAY['USD'::text, 'SYP'::text])))"
+        },
+        {
+          "name": "orders_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "orders_quantity_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (quantity > 0)"
+        },
+        {
+          "name": "orders_total_price_syp_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (total_price_syp IS NULL OR total_price_syp >= 0::numeric)"
+        },
+        {
+          "name": "orders_total_price_usd_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (total_price_usd IS NULL OR total_price_usd >= 0::numeric)"
+        },
+        {
+          "name": "orders_unit_price_syp_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (unit_price_syp IS NULL OR unit_price_syp >= 0::numeric)"
+        },
+        {
+          "name": "orders_unit_price_usd_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (unit_price_usd IS NULL OR unit_price_usd >= 0::numeric)"
+        },
+        {
+          "name": "orders_user_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "full_name",
+          "type": "text",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 3,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "member_code",
+          "type": "text",
+          "default": "('BG-'::text || lpad((nextval('baran_member_number_seq'::regclass))::text, 6, '0'::text))",
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX profiles_member_code_key ON public.profiles USING btree (member_code)",
+        "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+      ],
+      "policies": [
+        {
+          "name": "Read own profile",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = id)",
+          "command": "SELECT"
+        },
+        {
+          "name": "Update own profile",
+          "check": "(( SELECT auth.uid() AS uid) = id)",
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = id)",
+          "command": "UPDATE"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER trg_notify_admin_customer_registered AFTER INSERT ON profiles FOR EACH ROW EXECUTE FUNCTION notify_admin_customer_registered()",
+        "CREATE TRIGGER trg_register_customer_referral AFTER INSERT ON profiles FOR EACH ROW EXECUTE FUNCTION register_customer_referral()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "profiles_full_name_length",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (full_name IS NULL OR char_length(btrim(full_name)) >= 2 AND char_length(btrim(full_name)) <= 80)"
+        },
+        {
+          "name": "profiles_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "profiles_phone_length",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (phone IS NULL OR char_length(btrim(phone)) >= 6 AND char_length(btrim(phone)) <= 30)"
+        },
+        {
+          "name": "profiles_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "supplier_products",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "product_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "supplier_sku",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "unit_cost",
+          "type": "numeric(20,8)",
+          "default": null,
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "default": null,
+          "ordinal": 6,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "is_preferred",
+          "type": "boolean",
+          "default": "false",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "lead_time_hours",
+          "type": "integer",
+          "default": null,
+          "ordinal": 8,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "default": "''::text",
+          "ordinal": 9,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 10,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 11,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "input_schema",
+          "type": "jsonb",
+          "default": "'[]'::jsonb",
+          "ordinal": 12,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX supplier_products_pkey ON public.supplier_products USING btree (id)",
+        "CREATE INDEX supplier_products_preferred_idx ON public.supplier_products USING btree (product_id, is_preferred)",
+        "CREATE INDEX supplier_products_product_idx ON public.supplier_products USING btree (product_id)",
+        "CREATE UNIQUE INDEX supplier_products_supplier_id_product_id_key ON public.supplier_products USING btree (supplier_id, product_id)",
+        "CREATE UNIQUE INDEX supplier_products_supplier_sku_key ON public.supplier_products USING btree (supplier_id, supplier_sku) WHERE ((supplier_sku IS NOT NULL) AND (btrim(supplier_sku) <> ''::text))"
+      ],
+      "policies": [
+        {
+          "name": "supplier_products_deny_client_access",
+          "check": "false",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "false",
+          "command": "ALL"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER supplier_products_sync_homscard_usd_price AFTER INSERT OR UPDATE OF unit_cost, currency, is_preferred, supplier_id, product_id ON supplier_products FOR EACH ROW EXECUTE FUNCTION sync_homscard_product_usd_price()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "supplier_products_currency_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]))"
+        },
+        {
+          "name": "supplier_products_input_schema_array_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (jsonb_typeof(input_schema) = 'array'::text AND jsonb_array_length(input_schema) <= 12)"
+        },
+        {
+          "name": "supplier_products_lead_time_hours_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (lead_time_hours IS NULL OR lead_time_hours >= 0)"
+        },
+        {
+          "name": "supplier_products_notes_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (char_length(notes) <= 1000)"
+        },
+        {
+          "name": "supplier_products_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "supplier_products_product_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "supplier_products_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "supplier_products_supplier_id_product_id_key",
+          "type": "u",
+          "validated": true,
+          "definition": "UNIQUE (supplier_id, product_id)"
+        },
+        {
+          "name": "supplier_products_unit_cost_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (unit_cost >= 0::numeric)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "suppliers",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "contact_name",
+          "type": "text",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "contact_phone",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "contact_email",
+          "type": "text",
+          "default": null,
+          "ordinal": 5,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "default": "''::text",
+          "ordinal": 6,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 8,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 9,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX suppliers_pkey ON public.suppliers USING btree (id)"
+      ],
+      "policies": [
+        {
+          "name": "suppliers_deny_client_access",
+          "check": "false",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "using": "false",
+          "command": "ALL"
+        }
+      ],
+      "triggers": [],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "suppliers_name_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (char_length(btrim(name)) >= 2 AND char_length(btrim(name)) <= 120)"
+        },
+        {
+          "name": "suppliers_notes_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (char_length(notes) <= 2000)"
+        },
+        {
+          "name": "suppliers_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wallet_transactions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(20,8)",
+          "default": null,
+          "ordinal": 3,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "default": null,
+          "ordinal": 4,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "transaction_type",
+          "type": "text",
+          "default": null,
+          "ordinal": 5,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "ordinal": 6,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 7,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 8,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "deposit_request_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 9,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        },
+        {
+          "name": "baro_manual_order_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 10,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wallet_transactions_baro_manual_order_charge_uidx ON public.wallet_transactions USING btree (baro_manual_order_id) WHERE ((baro_manual_order_id IS NOT NULL) AND (transaction_type = 'baro_manual_wallet_charge'::text))",
+        "CREATE UNIQUE INDEX wallet_transactions_one_deposit_request_per_type ON public.wallet_transactions USING btree (deposit_request_id, transaction_type) WHERE (deposit_request_id IS NOT NULL)",
+        "CREATE UNIQUE INDEX wallet_transactions_one_order_payment ON public.wallet_transactions USING btree (order_id) WHERE ((order_id IS NOT NULL) AND (transaction_type = 'order_payment'::text))",
+        "CREATE UNIQUE INDEX wallet_transactions_one_order_refund ON public.wallet_transactions USING btree (order_id) WHERE ((order_id IS NOT NULL) AND (transaction_type = 'order_refund'::text))",
+        "CREATE UNIQUE INDEX wallet_transactions_pkey ON public.wallet_transactions USING btree (id)",
+        "CREATE INDEX wallet_transactions_user_id_idx ON public.wallet_transactions USING btree (user_id)"
+      ],
+      "policies": [
+        {
+          "name": "Read own transactions",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = user_id)",
+          "command": "SELECT"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER baran_treasury_allocate_baro_wallet_charge AFTER INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION baran_allocate_baro_wallet_charge_to_treasury()",
+        "CREATE TRIGGER baran_wallet_order_payment_record AFTER INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION private.baran_record_wallet_order_payment()",
+        "CREATE TRIGGER wallet_transactions_link_deposit_request BEFORE INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION link_wallet_transaction_to_deposit_request()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "wallet_transactions_baro_manual_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (baro_manual_order_id) REFERENCES leo_manual_orders(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "wallet_transactions_currency_check",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]))"
+        },
+        {
+          "name": "wallet_transactions_deposit_request_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (deposit_request_id) REFERENCES deposit_requests(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "wallet_transactions_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "wallet_transactions_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "wallet_transactions_user_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wallets",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "ordinal": 1,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "balance_usd",
+          "type": "numeric(20,8)",
+          "default": "0",
+          "ordinal": 2,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "balance_syp",
+          "type": "numeric(14,2)",
+          "default": "0",
+          "ordinal": 3,
+          "identity": "",
+          "not_null": true,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "ordinal": 4,
+          "identity": "",
+          "not_null": false,
+          "generated": ""
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wallets_pkey ON public.wallets USING btree (user_id)"
+      ],
+      "policies": [
+        {
+          "name": "Read own wallet",
+          "check": null,
+          "roles": [
+            "authenticated"
+          ],
+          "using": "(( SELECT auth.uid() AS uid) = user_id)",
+          "command": "SELECT"
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER block_banned_customer_wallets BEFORE INSERT OR DELETE OR UPDATE ON wallets FOR EACH ROW EXECUTE FUNCTION block_banned_customer_writes()"
+      ],
+      "rls_forced": false,
+      "constraints": [
+        {
+          "name": "wallets_balance_syp_nonnegative",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (balance_syp >= 0::numeric)"
+        },
+        {
+          "name": "wallets_balance_usd_nonnegative",
+          "type": "c",
+          "validated": true,
+          "definition": "CHECK (balance_usd >= 0::numeric)"
+        },
+        {
+          "name": "wallets_pkey",
+          "type": "p",
+          "validated": true,
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "wallets_user_id_fkey",
+          "type": "f",
+          "validated": true,
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    }
+  ]
+}
