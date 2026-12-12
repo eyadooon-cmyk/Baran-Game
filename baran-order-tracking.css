@@ -1,0 +1,68 @@
+/* BARAN GAME — compact, expandable admin order tracking cards. */
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-card{
+  display:block;
+  overflow:hidden;
+  padding:0;
+  border:1px solid rgba(177,139,207,.28);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(42,29,55,.96),rgba(22,16,30,.98));
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-summary{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:7px 12px;
+  padding:14px;
+  cursor:pointer;
+  list-style:none;
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-summary::-webkit-details-marker{display:none}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-summary::after{
+  content:"تفاصيل الطلب  ﹀";
+  grid-column:1/-1;
+  color:#c8a9e3;
+  font-size:11px;
+  font-weight:700;
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-number{color:#f3e7ff;font-size:14px}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-status{
+  justify-self:end;
+  padding:5px 10px;
+  border:1px solid rgba(184,145,215,.3);
+  border-radius:999px;
+  background:rgba(157,111,190,.16);
+  color:#e7d4f7;
+  font-size:11px;
+  font-weight:700;
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-status[data-status="completed"]{border-color:rgba(74,190,133,.35);background:rgba(45,155,105,.13);color:#9de4bf}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-status[data-status="failed"],
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-status[data-status="rejected"],
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-status[data-status="cancelled"]{border-color:rgba(230,110,110,.35);background:rgba(185,65,65,.13);color:#ffb1b1}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-customer,
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-product{
+  min-width:0;
+  overflow:hidden;
+  color:#c9bdD4;
+  font-size:12px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-product{grid-column:1/-1;color:#bfa5d4}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-details{
+  padding:14px;
+  border-top:1px solid rgba(177,139,207,.2);
+  background:rgba(8,6,12,.2);
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-detail-heading{
+  margin:0 0 12px;
+  color:#d9bceF;
+  font-size:12px;
+  font-weight:800;
+}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-card[open] .ops-order-summary::after{content:"إخفاء التفاصيل  ︿"}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-card[open]{border-color:rgba(190,145,224,.58);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-summary:focus-visible{outline:2px solid #c69be8;outline-offset:-3px;border-radius:14px}
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-details .ops-actions,
+#admin .admin-subpanel[data-admin-panel="orders"] .ops-order-details .ops-form{margin-top:12px}
