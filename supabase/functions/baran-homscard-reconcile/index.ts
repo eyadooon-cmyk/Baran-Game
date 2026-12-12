@@ -32,41 +32,30 @@ async function pollBalanceIfDue(
   token: string,
   hmacSecret: string,
 ): Promise<{ status: "disabled" | "not_due" | "updated" | "failed"; balance?: number; currency?: string }> {
-  // The generated public Database type intentionally omits the private schema and
-  // some service-only RPC signatures. This helper is called only with the service-role client.
-  const db = admin as any;
-  const { data: config, error: configError } = await db.schema("private")
-    .from("baran_supplier_api_configs")
-    .select("integration_enabled,last_balance_check_at,low_balance_threshold,balance_currency")
-    .eq("supplier_id", supplierId)
-    .maybeSingle();
-  if (configError || !config) {
-    console.error("BARAN_HOMSCARD_BALANCE_CONFIG_READ_FAILED", configError?.message ?? "missing config");
+  // Read private supplier state only through the existing service-role-only RPC.
+  const service = admin as any;
+  const { data: snapshot, error: snapshotError } = await service.rpc(
+    "baran_homscard_admin_monitor_snapshot",
+  );
+  if (snapshotError || snapshot?.success !== true || !snapshot?.config) {
+    console.error("BARAN_HOMSCARD_BALANCE_CONFIG_READ_FAILED", snapshotError?.message ?? "invalid monitor snapshot");
     return { status: "failed" };
   }
+
+  const config = snapshot.config;
   if (config.integration_enabled !== true) return { status: "disabled" };
 
-  const lastChecked = config.last_balance_check_at ? Date.parse(config.last_balance_check_at) : 0;
-  if (Number.isFinite(lastChecked) && lastChecked > 0 && Date.now() - lastChecked < 5 * 60 * 1000) {
+  // Both successful balance reads and health checks update one of these timestamps.
+  // This throttles failed polls without writing directly to the private schema.
+  const lastBalanceCheck = Date.parse(config.last_balance_check_at ?? "");
+  const lastHealthCheck = Date.parse(config.last_health_check_at ?? "");
+  const lastAttemptAt = Math.max(
+    Number.isFinite(lastBalanceCheck) ? lastBalanceCheck : 0,
+    Number.isFinite(lastHealthCheck) ? lastHealthCheck : 0,
+  );
+  if (lastAttemptAt > 0 && Date.now() - lastAttemptAt < 5 * 60 * 1000) {
     return { status: "not_due" };
   }
-
-  // Atomic compare-and-set claim prevents overlapping minute scheduler runs from
-  // sending duplicate profile requests. A crashed poll is retried after five minutes.
-  const claimAt = new Date().toISOString();
-  let claimQuery = db.schema("private").from("baran_supplier_api_configs")
-    .update({ last_balance_check_at: claimAt, updated_at: claimAt })
-    .eq("supplier_id", supplierId)
-    .eq("integration_enabled", true);
-  claimQuery = config.last_balance_check_at
-    ? claimQuery.eq("last_balance_check_at", config.last_balance_check_at)
-    : claimQuery.is("last_balance_check_at", null);
-  const { data: claim, error: claimError } = await claimQuery.select("supplier_id").maybeSingle();
-  if (claimError) {
-    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", claimError.message);
-    return { status: "failed" };
-  }
-  if (!claim?.supplier_id) return { status: "not_due" };
 
   let httpStatus: number | null = null;
   try {
@@ -89,7 +78,7 @@ async function pollBalanceIfDue(
       throw new Error("HomsCard returned an invalid balance or currency");
     }
 
-    const { error: balanceError } = await db.rpc("baran_supplier_record_balance", {
+    const { error: balanceError } = await service.rpc("baran_supplier_record_balance", {
       p_supplier_id: supplierId,
       p_balance: balance,
       p_currency: currency,
@@ -97,7 +86,7 @@ async function pollBalanceIfDue(
     });
     if (balanceError) throw new Error("Unable to persist HomsCard balance snapshot");
 
-    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
+    const { error: healthError } = await service.rpc("baran_supplier_record_health_check", {
       p_supplier_id: supplierId,
       p_is_healthy: true,
       p_http_status: response.status,
@@ -108,25 +97,13 @@ async function pollBalanceIfDue(
     return { status: "updated", balance, currency };
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "HomsCard balance polling failed";
-    const checkedAt = new Date().toISOString();
-    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
+    const { error: healthError } = await service.rpc("baran_supplier_record_health_check", {
       p_supplier_id: supplierId,
       p_is_healthy: false,
       p_http_status: httpStatus,
       p_error_message: message,
     });
-    const { error: stateError } = await db.schema("private")
-      .from("baran_supplier_api_configs")
-      .update({
-        connection_status: "offline",
-        last_balance_check_at: checkedAt,
-        last_health_check_at: checkedAt,
-        last_error: message,
-        updated_at: checkedAt,
-      })
-      .eq("supplier_id", supplierId);
     if (healthError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_EVENT_FAILED", healthError.message);
-    if (stateError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_STATE_FAILED", stateError.message);
     console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", message);
     return { status: "failed" };
   }
