@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     if (payload.data.length > 10000) throw new Error("Supplier catalog exceeded the safety limit");
 
     const products = normalizeHomsCardCatalog(payload);
-    const ids = products.map((product) => Number(product.id));
+    const ids = products.map((product) => product.id);
 
     const { data: existing, error: existingError } = await admin.from("baran_homscard_catalog_cache")
       .select("product_id,product_name,product_data,content_hash,is_present,first_seen_at,last_changed_at").limit(10000);
