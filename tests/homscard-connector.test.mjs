@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
+import { parseHomsCardRetryAfterSeconds, classifyHomsCardProfileFailure } from "../supabase/functions/_shared/homscard-profile-health.mjs";
 const catalogContract = await readFile(new URL("../supabase/functions/_shared/homscard-catalog-contract.mjs", import.meta.url), "utf8");
 
 const source = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
@@ -655,4 +656,32 @@ test("HomsCard profile action reports success only after balance and health snap
 test("HomsCard profile refresh is clearly labeled as a database balance update", () => {
   assert.match(indexHtml, /تحديث رصيد المورد وفحص الاتصال/);
   assert.match(adminUi, /تم تحديث لقطة الرصيد وحالة الاتصال في قاعدة البيانات/);
+});
+
+
+test("HomsCard Retry-After accepts seconds and HTTP dates with a one-hour ceiling", () => {
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  assert.equal(parseHomsCardRetryAfterSeconds("120", now), 120);
+  assert.equal(parseHomsCardRetryAfterSeconds("9000", now), 3600);
+  assert.equal(parseHomsCardRetryAfterSeconds("bad", now), 0);
+  assert.equal(parseHomsCardRetryAfterSeconds("Sat, 12 Dec 2026 12:02:00 GMT", now), 120);
+  assert.equal(parseHomsCardRetryAfterSeconds("Sat, 12 Dec 2026 11:59:00 GMT", now), 0);
+});
+
+test("HomsCard profile failure classification never treats 429 as an offline transport failure", () => {
+  assert.deepEqual(classifyHomsCardProfileFailure(429, false), { reachable: true, code: "rate_limited" });
+  assert.deepEqual(classifyHomsCardProfileFailure(503, false), { reachable: false, code: "http_503" });
+  assert.deepEqual(classifyHomsCardProfileFailure(null, false), { reachable: false, code: "network_or_timeout" });
+  assert.deepEqual(classifyHomsCardProfileFailure(200, false), { reachable: false, code: "invalid_profile_response" });
+});
+
+test("HomsCard profile failures create a durable health audit without writing a balance snapshot", () => {
+  assert.match(source, /recordProfileFailure\(response\.status/);
+  assert.match(source, /baran_supplier_record_health_check/);
+  assert.match(source, /p_is_healthy: rateLimited/);
+  assert.match(source, /parseHomsCardRetryAfterSeconds\(response\.headers\.get\("Retry-After"\)\)/);
+  assert.match(source, /retry_after_seconds: retryAfterSeconds/);
+  assert.match(source, /requestedAction === "profile"/);
+  assert.doesNotMatch(source.slice(source.indexOf('if (!response.ok || data?.status !== "OK")'), source.indexOf('if (action === "profile")')),
+    /baran_supplier_record_balance/);
 });
