@@ -345,3 +345,27 @@ The shortest safe route is now to build a table/object provenance matrix from th
 - `profiles.member_code` currently has default expression `'BG-' || lpad(nextval('baran_member_number_seq'), 6, '0')`. The sequence exists in `public`, but PostgreSQL's dependency catalog does not show it as an OWNED BY dependency of the `profiles.member_code` column. The default expression references it. Therefore sequence ownership/lifecycle must be represented explicitly if reconstructing this current state.
 - `deposit_requests.reviewer_type` is currently `text NOT NULL DEFAULT 'admin'`. No statement in the 279 archived production migration bodies contains its exact name, per the prior exhaustive text scan. This is a confirmed current-vs-ledger delta, but its creation mechanism/time remains unknown (e.g. external/manual change, omitted historical SQL, or dynamic SQL).
 - These findings narrow the reconstruction checklist; neither resolves the historical origin of either object.
+
+
+## Automated provenance indexer added
+
+Added `scripts/engineering/build-migration-provenance.mjs` plus a focused Node test at `tests/engineering/migration-provenance-index.test.mjs`.
+
+The script scans the 279 archived production SQL files (or the current archive contents) without executing them, and indexes:
+- explicit `CREATE TABLE`;
+- `ALTER TABLE` and `DROP TABLE`;
+- `CREATE INDEX ... ON`;
+- `CREATE TRIGGER ... ON`;
+- `CREATE POLICY ... ON`;
+- row-level-security ALTER statements;
+- all textual mentions for the 34 known current tables with no direct literal CREATE evidence in the initial scan.
+
+It classifies each seeded table as explicit-create, alter-only, mention-only, or no textual ledger evidence. This is intentionally a text-pattern index, not a SQL parser and not a bootstrap generator. Dynamic SQL, object renames, and externally-created objects remain manual validation cases.
+
+Run locally/CI with:
+```sh
+node scripts/engineering/build-migration-provenance.mjs
+node --test tests/engineering/migration-provenance-index.test.mjs
+```
+
+The generated JSON is a review artifact and must never be fed to `db push`, migration repair, or production DDL.
