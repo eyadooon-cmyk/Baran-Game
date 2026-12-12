@@ -369,3 +369,8 @@ node --test tests/engineering/migration-provenance-index.test.mjs
 ```
 
 The generated JSON is a review artifact and must never be fed to `db push`, migration repair, or production DDL.
+
+
+### Local test result
+
+The focused Node test was executed against a disposable fixture archive with Node.js 22. It passed all four classification assertions: explicit CREATE, ALTER-only, mention-only, and no textual mention. This validates the indexer's basic classification behavior, not completeness against every SQL dialect pattern in the production archive. The GitHub PR checks have not yet produced workflow runs for the current draft head.
