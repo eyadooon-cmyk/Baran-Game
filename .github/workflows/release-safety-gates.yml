@@ -77,11 +77,15 @@ jobs:
             console.error(`Expected 279 archived production migrations; scanned ${report.migration_files_scanned}.`);
             process.exit(1);
           }
-          if (!Array.isArray(report.tables) || report.tables.length < 34) {
+          if (report.current_live_public_tables_expected !== 73 || report.current_live_public_tables_indexed !== 73) {
+            console.error(`Expected complete 73/73 live-table coverage; got ${report.current_live_public_tables_indexed}/${report.current_live_public_tables_expected}.`);
+            process.exit(1);
+          }
+          if (!Array.isArray(report.tables) || report.tables.length < 73) {
             console.error("The provenance report is incomplete.");
             process.exit(1);
           }
-          console.log(`Verified ${report.migration_files_scanned} archived migrations and ${report.tables.length} table records.`);
+          console.log(`Verified ${report.migration_files_scanned} archived migrations and all ${report.current_live_public_tables_indexed} current live tables (${report.all_indexed_table_names_including_historical} names including historical references).`);
           NODE
       - name: Set up Deno
         uses: denoland/setup-deno@v2
