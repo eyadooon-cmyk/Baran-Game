@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-test('provenance indexer finds CREATE TABLE and ALTER TABLE evidence', () => {
+test('provenance indexer separates literal DDL from quoted/dynamic SQL and covers current tables', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'baran-ledger-'));
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const script = path.join(root, 'scripts/engineering/build-migration-provenance.mjs');
@@ -17,6 +17,13 @@ test('provenance indexer finds CREATE TABLE and ALTER TABLE evidence', () => {
     ALTER TABLE public.altered_table ADD COLUMN note text;
     CREATE INDEX idx_altered ON public.altered_table (note);
     SELECT * FROM public.orders;
+    -- CREATE TABLE public.comment_false_positive (id int);
+    SELECT 'CREATE TABLE public.string_false_positive (id int)';
+    CREATE FUNCTION public.dynamic_fixture() RETURNS void AS $body$
+    BEGIN
+      EXECUTE 'CREATE TABLE public.dynamic_false_positive (id int)';
+    END;
+    $body$ LANGUAGE plpgsql;
   `);
   const output = path.join(temp, 'provenance.json');
   const run = spawnSync(process.execPath, [script, '--out', output], {
@@ -30,5 +37,9 @@ test('provenance indexer finds CREATE TABLE and ALTER TABLE evidence', () => {
   assert.equal(altered.classification, 'altered_but_create_not_found');
   assert.equal(report.tables.find(row => row.table === 'orders').classification, 'mentioned_only_no_create_or_alter');
   assert.equal(report.tables.find(row => row.table === 'profiles').classification, 'no_ledger_mention');
+  assert.equal(report.tables.some(row => /false_positive/.test(row.table)), false);
   assert.equal(report.migration_files_scanned, 1);
+  assert.equal(report.current_live_public_tables_expected, 73);
+  assert.equal(report.current_live_public_tables_indexed, 73);
+  assert.equal(report.tables.find(row => row.table === 'orders').is_current_live_table, true);
 });
