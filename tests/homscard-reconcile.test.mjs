@@ -70,8 +70,7 @@ test("check path is read-only and validates UUID", () => {
 test("worker authenticates cron with a Vault-backed signature and reads attempts through a service-only RPC", () => {
   assert.match(worker, /baran_verify_homscard_reconcile_signature/);
   assert.match(worker, /baran_get_homscard_reconcile_attempt/);
-  assert.match(worker, /schema\(["']private["']\)/);
-  assert.match(worker, /select\("integration_enabled,last_balance_check_at,low_balance_threshold,balance_currency"\)/);
+  assert.doesNotMatch(worker, /schema\(["']private["']\)/);
   assert.doesNotMatch(worker, /\/order\.php/);
   assert.match(worker, /\.limit\(3\)/);
 });
