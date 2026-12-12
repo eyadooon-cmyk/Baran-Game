@@ -28,6 +28,8 @@ test("failed balance polling persists an error and forces supplier offline", () 
   assert.match(worker, /connection_status: "offline"/);
   assert.match(worker, /last_balance_check_at: checkedAt/);
   assert.match(worker, /last_error: message/);
+  assert.match(worker, /let httpStatus: number \| null = null/);
+  assert.match(worker, /p_http_status: httpStatus/);
   assert.match(worker, /baran_supplier_record_health_check/);
   assert.match(worker, /p_is_healthy: false/);
   assert.match(worker, /status: "failed"/);
