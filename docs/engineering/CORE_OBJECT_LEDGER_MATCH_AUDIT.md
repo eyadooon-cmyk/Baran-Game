@@ -130,3 +130,25 @@ This follow-up used catalog reads and migration-ledger text searches only. No DD
 ### Additional check: timeline table
 
 A targeted search for `order_status_events` across all migration statements found references in later operational SQL (including the 2026-11-30 historical-record cleanup), but no statement creating the table, no `CREATE TRIGGER` for `baran_order_initial_timeline`, and no definition of `baran_record_order_created_event()`. The cleanup migration's `DELETE FROM public.order_status_events` proves only that the table was expected to exist by then; it does not identify who created it or when. Its original schema, keys, indexes, policies, and trigger/function provenance remain unresolved.
+
+
+## Public-table creation evidence inventory (read-only, 2026-12-13)
+
+A normalized statement-level scan extracted the relation immediately following each `CREATE TABLE` / `CREATE TABLE IF NOT EXISTS` from all 279 production-ledger SQL bodies, then compared those relation names with the live `pg_tables` inventory.
+
+- Live public tables: **73**
+- Tables with a direct `CREATE TABLE` statement-name match in the ledger: **38**
+- Tables with no direct `CREATE TABLE` statement-name match: **35**
+
+The 35 no-direct-match names are:
+
+`admin_audit_log`, `admin_users`, `admin_wallet_advances`, `baran_admin_memory`, `baran_auto_support_queue`, `baran_direct_messages`, `baran_guest_support_messages`, `baran_homscard_audit_items`, `baran_homscard_catalog_cache`, `baran_staff_roles`, `baro_manual_backup_snapshots`, `baro_manual_finance_entries`, `baro_manual_supplier_events`, `baro_manual_supplier_products`, `baro_staff_permissions`, `coupon_redemptions`, `customer_loyalty`, `customer_security_events`, `deposit_requests`, `fx_rate_state`, `leo_manual_order_events`, `leo_manual_orders`, `loyalty_tiers`, `loyalty_transactions`, `order_fulfillment`, `order_status_events`, `orders`, `product_storefront_placements`, `profiles`, `store_announcements`, `store_campaigns`, `supplier_products`, `suppliers`, `wallet_transactions`, `wallets`.
+
+### Interpretation and limitations
+
+- This is a **direct CREATE TABLE text-evidence inventory**, not a claim that all 35 tables predate the ledger. A table may have been created by dynamic SQL, a differently named migration helper, a restore/manual dashboard action, or another external process not represented by a literal `CREATE TABLE <relation>` statement.
+- Conversely, the 38 direct matches show that the ledger contains a creation statement for those relation names; they do not prove the live table has exactly the same columns, constraints, indexes, policies, grants, or triggers today.
+- Core purchase/finance tables `orders`, `profiles`, `wallets`, `wallet_transactions`, `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events` remain in the no-direct-match group. This reinforces the bootstrap gap and the need for external baseline evidence before clean-room replay.
+- Do not synthesize or apply CREATE TABLE statements from the live schema as a substitute for the missing historical baseline. Preserve this inventory as a recovery lead only.
+
+The scan was read-only against the production catalog and migration ledger. No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
