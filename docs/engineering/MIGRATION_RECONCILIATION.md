@@ -52,3 +52,30 @@ A routine `supabase migration up`, `db push`, `migration repair`, mass rename, d
 8. Remove the migration freeze only after the mapping and rehearsal are approved.
 
 **Do not bypass the migration guard by changing the workflow or moving SQL files elsewhere.** Any DDL change must wait for this reconciliation.
+
+
+---
+
+## Read-only refresh — 2026-12-12
+
+The production migration ledger and the complete GitHub `main` tree were re-read on 2026-12-12. These are counts of identifiers and filenames only; they do **not** establish SQL-content equivalence.
+
+| Check | 2026-12-11 snapshot | 2026-12-12 read-only refresh |
+| --- | ---: | ---: |
+| Production applied migration versions | 278 | 279 |
+| Local SQL files | 123 | 123 |
+| Unique local timestamp prefixes | 118 | 118 |
+| Duplicate local timestamp prefixes | 5 | 5 |
+| Local prefixes also present in production | 0 | 21 |
+| Production versions without a local prefix | 278 | 258 |
+| Local unique prefixes without a production version | 118 | 97 |
+| Local filenames whose logical name matches a production migration name | 101 | 74 |
+| Of those logical-name matches, with a different version | 101 | 53 |
+
+The 21 shared version prefixes and 74 logical-name matches are not proof that local SQL content equals the SQL originally applied in production. In particular, 53 local files have a logical-name match under a different production version. Five local timestamp prefixes remain duplicated. The production ledger also contains 258 versions with no corresponding local timestamp prefix.
+
+The newest production version returned is `20261212000312` (`fix_homscard_checkout_fresh_catalog_cost`); the newest local SQL filename remains `20261209180000_admin_users_self_rls_for_inspector.sql`.
+
+### Reconciliation consequence
+
+The migration freeze remains in force. Do not treat the 21 shared prefixes as permission to run migrations, and do not resolve the 53 version drifts by renaming files or editing the workflow guard. The next valid step is still to recover/compare the exact SQL and schema effects for the production versions, then rehearse the canonical baseline on an isolated database before any production ledger change.
