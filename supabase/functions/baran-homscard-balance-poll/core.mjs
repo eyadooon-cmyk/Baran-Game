@@ -78,3 +78,12 @@ export async function persistBalanceSnapshot(rpc, supplierId, profile, httpStatu
   }
   return { success: true, balanceResult: balance?.data ?? null };
 }
+
+export function createHomsCardHmacTimestamp(nowSeconds, randomValue) {
+  const now = Math.floor(Number(nowSeconds));
+  const random = Math.floor(Number(randomValue));
+  if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(random) || random < 0) {
+    throw new TypeError("Invalid HomsCard HMAC timestamp inputs");
+  }
+  return String(now - (random % 240));
+}
