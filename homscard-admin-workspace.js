@@ -933,7 +933,7 @@ async function homscardLoadDatabaseSnapshot(){
     const balance=Number(state.balance);
     const threshold=Number(state.lowBalanceThreshold);
     const checkedMs=checkedAt?Date.parse(checkedAt):NaN;
-    const ageMs=Date.now()-checkedMs;
+    const serverNowMs=Date.parse(snapshot.fetched_at);\n    const ageMs=(Number.isFinite(serverNowMs)?serverNowMs:Date.now())-checkedMs;
     const fresh=Number.isFinite(checkedMs)&&ageMs>=0&&ageMs<=10*60*1000;
     if(freshness){
       if(!Number.isFinite(checkedMs)){
