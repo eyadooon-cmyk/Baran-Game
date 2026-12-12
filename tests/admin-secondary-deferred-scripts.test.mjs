@@ -21,7 +21,7 @@ test("section-only admin modules are registered in deferred groups and load afte
   const paths = [
     "./homscard-analysis.js?v=20261127-api-package-v2",
     "./homscard-intelligence.js?v=20261202-smart-controls-v3",
-    "./homscard-admin-workspace.js?v=20261208-homscard-admin-lazy-v1",
+    "./homscard-admin-workspace.js?v=20261212-homscard-audit-single-v1",
     "./admin-assistant.js?v=20261130-admin-routing-v1",
     "./baran-visitor-analytics-admin.js?v=20261124-session-dedupe-1",
     "./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3",
