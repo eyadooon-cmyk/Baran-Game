@@ -18,15 +18,23 @@ jobs:
         id: baseline
         shell: bash
         run: |
-          if [ -s "$GITHUB_WORKSPACE/supabase/migration-recovery/pre-ledger-schema.sql" ]; then
+          baseline="$GITHUB_WORKSPACE/supabase/migration-recovery/pre-ledger-schema.sql"
+          archive="$GITHUB_WORKSPACE/supabase/migration-recovery/production-ledger"
+          manifest="$GITHUB_WORKSPACE/supabase/migration-recovery/manifest.json"
+          sql_count="$(find "$archive" -maxdepth 1 -type f -name '*.sql' 2>/dev/null | wc -l | tr -d ' ')"
+          manifest_count="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["migration_count"])' "$manifest")"
+          if [ -s "$baseline" ] && [ "$sql_count" = "279" ] && [ "$manifest_count" = "279" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "Pre-ledger schema export found."
+            echo "Verified candidate baseline file and 279 archived production migrations."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Replay skipped: the pre-ledger schema export is not present. No database was started and no migrations were applied."
+            echo "::warning::Replay skipped: verified pre-ledger schema export and/or exact 279-file archive is missing. No database was started and no migrations were applied."
             {
               echo "## Migration replay skipped"
-              echo "The 279 production migrations require the missing pre-ledger bootstrap schema. Add a verified schema-only export at `supabase/migration-recovery/pre-ledger-schema.sql` before dispatching this workflow again."
+              echo "- Pre-ledger schema export present: $([ -s "$baseline" ] && echo yes || echo no)"
+              echo "- Archived SQL files: $sql_count (expected 279)"
+              echo "- Manifest migrations: $manifest_count (expected 279)"
+              echo "Add a verified schema-only export at `supabase/migration-recovery/pre-ledger-schema.sql` before dispatching this workflow again."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -124,7 +132,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/baran-migration-rehearsal"
-          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
+          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production-ledger/*.sql supabase/migrations/
           test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 279
           supabase migration up --local
           supabase status -o env > "$RUNNER_TEMP/baran-supabase.env"
