@@ -1,0 +1,25 @@
+/* BARAN GAME — Premium notification detail sheet. Presentation-only layer. */
+#baranNotificationDetailOverlay{position:fixed;inset:0;z-index:10080;display:grid;place-items:center;padding:18px;background:rgba(5,3,9,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:baranNoticeFade .18s ease}
+#baranNotificationDetailPanel{width:min(100%,480px);max-height:min(86vh,760px);overflow:auto;direction:rtl;border:1px solid rgba(195,153,225,.48);border-radius:24px;background:radial-gradient(circle at 100% 0,rgba(142,91,178,.24),transparent 38%),linear-gradient(155deg,#21172c,#100c16 78%);box-shadow:0 28px 90px #000b,inset 0 1px #ffffff12;color:#f5edf9;padding:20px}
+#baranNotificationDetailPanel .bnd-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+#baranNotificationDetailPanel .bnd-brand{font-size:10px;font-weight:900;letter-spacing:1.7px;color:#c9a9e3}
+#baranNotificationDetailPanel .bnd-close{width:38px;height:38px;flex:0 0 38px;padding:0;border:1px solid #59436d;border-radius:12px;background:#21182b;color:#eadcf4;font-size:23px;line-height:1}
+#baranNotificationDetailPanel .bnd-hero{display:flex;align-items:center;gap:13px;margin-bottom:17px}
+#baranNotificationDetailPanel .bnd-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:1px solid #9a72b566;border-radius:18px;background:linear-gradient(145deg,#4b3260,#241a30);color:#f0dcff;font-size:27px;box-shadow:0 8px 24px #0005}
+#baranNotificationDetailPanel .bnd-category{display:block;color:#c5a5df;font-size:11px;font-weight:800;margin-bottom:5px}
+#baranNotificationDetailPanel h2{margin:0;color:#fff;font-size:20px;line-height:1.55;overflow-wrap:anywhere}
+#baranNotificationDetailPanel .bnd-message{margin:0;padding:15px;border:1px solid #4a385b;border-radius:16px;background:rgba(10,7,15,.55);color:#e2d6eb;font-size:14px;line-height:1.95;overflow-wrap:anywhere}
+#baranNotificationDetailPanel .bnd-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+#baranNotificationDetailPanel .bnd-meta>div{min-width:0;padding:11px;border:1px solid #493755;border-radius:13px;background:rgba(36,26,47,.72)}
+#baranNotificationDetailPanel .bnd-meta span{display:block;color:#ad9aba;font-size:10px;margin-bottom:4px}
+#baranNotificationDetailPanel .bnd-meta strong{display:block;color:#f0e5f7;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+#baranNotificationDetailPanel .bnd-target{grid-column:1/-1}
+#baranNotificationDetailPanel .bnd-state{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #80619a;border-radius:30px;background:#2c2038;color:#e5cff5;font-size:11px;font-weight:800}
+#baranNotificationDetailPanel .bnd-state.is-new{border-color:#a979cf;background:#39244b;color:#f0dcff}
+#baranNotificationDetailPanel .bnd-actions{display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:18px}
+#baranNotificationDetailPanel .bnd-open{min-height:48px;margin:0;border:1px solid #c29be0;border-radius:13px;background:linear-gradient(135deg,#8755a8,#52346c);color:#fff;font-size:14px;font-weight:900;box-shadow:0 8px 22px #0005}
+#baranNotificationDetailPanel .bnd-back{min-height:48px;margin:0;padding-inline:15px;border:1px solid #59436d;border-radius:13px;background:#21182b;color:#e6d8f0;font-size:12px}
+#baranNotificationDetailPanel button:focus-visible{outline:3px solid #e3c6f7;outline-offset:3px}
+@keyframes baranNoticeFade{from{opacity:0}to{opacity:1}}
+@media(max-width:390px){#baranNotificationDetailOverlay{padding:10px}#baranNotificationDetailPanel{padding:16px;border-radius:20px}#baranNotificationDetailPanel h2{font-size:18px}#baranNotificationDetailPanel .bnd-actions{grid-template-columns:1fr}#baranNotificationDetailPanel .bnd-back{width:100%}}
+@media(prefers-reduced-motion:reduce){#baranNotificationDetailOverlay{animation:none}}
