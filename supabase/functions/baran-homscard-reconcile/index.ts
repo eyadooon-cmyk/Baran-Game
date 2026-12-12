@@ -32,7 +32,10 @@ async function pollBalanceIfDue(
   token: string,
   hmacSecret: string,
 ): Promise<{ status: "disabled" | "not_due" | "updated" | "failed"; balance?: number; currency?: string }> {
-  const { data: config, error: configError } = await admin.schema("private")
+  // The generated public Database type intentionally omits the private schema and
+  // some service-only RPC signatures. This helper is called only with the service-role client.
+  const db = admin as any;
+  const { data: config, error: configError } = await db.schema("private")
     .from("baran_supplier_api_configs")
     .select("integration_enabled,last_balance_check_at,low_balance_threshold,balance_currency")
     .eq("supplier_id", supplierId)
@@ -51,7 +54,7 @@ async function pollBalanceIfDue(
   // Atomic compare-and-set claim prevents overlapping minute scheduler runs from
   // sending duplicate profile requests. A crashed poll is retried after five minutes.
   const claimAt = new Date().toISOString();
-  let claimQuery = admin.schema("private").from("baran_supplier_api_configs")
+  let claimQuery = db.schema("private").from("baran_supplier_api_configs")
     .update({ last_balance_check_at: claimAt, updated_at: claimAt })
     .eq("supplier_id", supplierId)
     .eq("integration_enabled", true);
@@ -86,7 +89,7 @@ async function pollBalanceIfDue(
       throw new Error("HomsCard returned an invalid balance or currency");
     }
 
-    const { error: balanceError } = await admin.rpc("baran_supplier_record_balance", {
+    const { error: balanceError } = await db.rpc("baran_supplier_record_balance", {
       p_supplier_id: supplierId,
       p_balance: balance,
       p_currency: currency,
@@ -94,7 +97,7 @@ async function pollBalanceIfDue(
     });
     if (balanceError) throw new Error("Unable to persist HomsCard balance snapshot");
 
-    const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
+    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
       p_supplier_id: supplierId,
       p_is_healthy: true,
       p_http_status: response.status,
@@ -106,13 +109,13 @@ async function pollBalanceIfDue(
   } catch (error) {
     const message = error instanceof Error ? error.message.slice(0, 300) : "HomsCard balance polling failed";
     const checkedAt = new Date().toISOString();
-    const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
+    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
       p_supplier_id: supplierId,
       p_is_healthy: false,
       p_http_status: httpStatus,
       p_error_message: message,
     });
-    const { error: stateError } = await admin.schema("private")
+    const { error: stateError } = await db.schema("private")
       .from("baran_supplier_api_configs")
       .update({
         connection_status: "offline",
