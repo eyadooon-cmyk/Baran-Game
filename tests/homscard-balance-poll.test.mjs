@@ -54,6 +54,10 @@ test("scheduled worker authenticates its dedicated signed cron route and records
   assert.match(worker, /Retry-After/);
   assert.doesNotMatch(worker, /\/order\.php|baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
   assert.doesNotMatch(worker, /wallet|orders\.insert|supplier_products/);
+  const successHealthCall = worker.lastIndexOf('const { error: healthError } = await admin.rpc("baran_supplier_record_health_check"');
+  const successBalanceCall = worker.indexOf('const { data: balanceResult, error: balanceError } = await admin.rpc("baran_supplier_record_balance"');
+  assert.ok(successHealthCall >= 0 && successBalanceCall > successHealthCall);
+  assert.doesNotMatch(worker, /Promise\.all/);
 });
 
 test("balance migration limits privileged RPCs to service_role and signs the exact dedicated path", () => {
