@@ -22,6 +22,12 @@ const json = (body: unknown, status = 200, origin = "https://baran-game.pages.de
     },
   });
 
+function homscardHmacTimestamp(): string {
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
+}
+
 function toHex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -743,7 +749,7 @@ Deno.serve(async (req: Request) => {
     }
     if (query.size) path += "?" + query.toString();
 
-    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const timestamp = homscardHmacTimestamp();
     const headers: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
     if (hmacSecret) {
       const signature = await signHmac(hmacSecret, timestamp + "\nGET\n" + "/reseller" + path + "\n");
