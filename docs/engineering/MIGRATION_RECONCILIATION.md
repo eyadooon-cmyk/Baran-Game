@@ -357,3 +357,20 @@ A current schema dump is not a substitute for that historical baseline: it alrea
 - Do not run `db push`, `migration repair`, or production DDL as a workaround.
 - The HomsCard balance-poller migration remains staged only; it cannot be deployed until the migration baseline is reconciled.
 
+
+
+## Production ledger SQL recovery — 2026-12-12
+
+A read-only export from production `supabase_migrations.schema_migrations` confirmed that all 279 applied rows contain exactly one non-empty SQL statement (979,551 total SQL characters). The exact statement bodies have been archived outside the active migration directory at `supabase/migration-recovery/production-ledger/`.
+
+Verification performed against the Git object database:
+
+- 279 production ledger rows exported.
+- 279 archived SQL files present.
+- Each archived file's Git blob SHA-1 was independently calculated from the production statement body and matched the archived Git blob SHA-1: **279/279 exact matches**.
+- The active `supabase/migrations/` directory was not changed; it still contains 123 files.
+- No SQL was executed, no migration ledger row was modified, and no schema or application data was changed.
+
+The companion inventory is `docs/engineering/production-migration-ledger-manifest.json`. It records each production version/name, statement count, character count, and MD5 inventory fingerprint.
+
+**Important limitation:** this archive recovers the SQL bodies for the 279 recorded migrations. It does not recover the pre-migration bootstrap schema that existed before the first recorded migration, and it does not prove a clean-room replay can start from an empty database. The migration freeze remains active. Do not move these archive files into `supabase/migrations/`, run them, use `migration repair`, or change the production ledger as part of this recovery step.
