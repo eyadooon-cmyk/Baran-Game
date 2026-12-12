@@ -34,7 +34,7 @@ jobs:
           supabase init --help
           supabase start --help
           supabase status --help
-          supabase db reset --help
+          supabase migration up --help
           supabase stop --help
 
       - name: Initialize isolated temporary Supabase workspace
@@ -93,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/baran-migration-rehearsal"
-          supabase db reset --local
+          supabase migration up --local
           supabase status --env --output-format text > "$RUNNER_TEMP/baran-supabase.env"
           set -a
           source "$RUNNER_TEMP/baran-supabase.env"
