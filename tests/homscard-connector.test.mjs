@@ -724,3 +724,19 @@ test("HomsCard admin workspace displays database-authoritative balance freshness
   assert.match(indexHtml, /id="homscardSupplierEvents"/);
   assert.match(indexHtml, /رصيد المورد · آخر لقطة محفوظة/);
 });
+
+
+test("HomsCard admin exact SKU lookup performs one read-only supplier product query", () => {
+  assert.match(adminUi, /function homscardEnsureExactSkuLookupUi\(\)/);
+  assert.match(adminUi, /body:\{action:"products",products_id:\[sku\],available_only:false\}/);
+  assert.match(adminUi, /!\^\\\\d\{1,10\}\$/);
+  assert.match(adminUi, /homscardExactSkuLookup/);
+  assert.match(adminUi, /homscardEnsureExactSkuLookupUi\(\)/);
+  assert.match(adminUi, /لم يتم إجراء أي تعديل/);
+  assert.match(adminUi, /لا تغيير محلي ولا طلب/);
+  const start = adminUi.indexOf("async function searchExactSku()");
+  const end = adminUi.indexOf("function homscardInitSupplierSnapshot()", start);
+  const lookup = adminUi.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(lookup, /baran_supplier_record_balance|baran_set_purchase_control|\.insert\(|\.update\(|order\.php/);
+});
