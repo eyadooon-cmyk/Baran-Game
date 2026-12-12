@@ -21,5 +21,3 @@
 #baranNotificationDetailPanel .bnd-back{min-height:48px;margin:0;padding-inline:15px;border:1px solid #59436d;border-radius:13px;background:#21182b;color:#e6d8f0;font-size:12px}
 #baranNotificationDetailPanel button:focus-visible{outline:3px solid #e3c6f7;outline-offset:3px}
 @keyframes baranNoticeFade{from{opacity:0}to{opacity:1}}
-@media(max-width:390px){#baranNotificationDetailOverlay{padding:10px}#baranNotificationDetailPanel{padding:16px;border-radius:20px}#baranNotificationDetailPanel h2{font-size:18px}#baranNotificationDetailPanel .bnd-actions{grid-template-columns:1fr}#baranNotificationDetailPanel .bnd-back{width:100%}}
-@media(prefers-reduced-motion:reduce){#baranNotificationDetailOverlay{animation:none}}
