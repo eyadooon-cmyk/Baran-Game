@@ -13,6 +13,9 @@ test("balance polling reuses the existing signed HomsCard reconciliation schedul
 test("balance polling reads only the HomsCard profile endpoint and runs no more than every five minutes", () => {
   assert.match(worker, /signedGet\("\/reseller\/profile\.php", token, hmacSecret\)/);
   assert.match(worker, /5 \* 60 \* 1000/);
+  assert.match(worker, /\.eq\("last_balance_check_at", config\.last_balance_check_at\)/);
+  assert.match(worker, /\.is\("last_balance_check_at", null\)/);
+  assert.match(worker, /Atomic compare-and-set claim/);
   assert.doesNotMatch(worker, /\/order\.php/);
   assert.doesNotMatch(worker, /baran_supplier_prepare_order/);
 });
