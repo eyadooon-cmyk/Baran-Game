@@ -5,8 +5,14 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
+function homscardHmacTimestamp(): string {
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
+}
+
 async function signedGet(path: string, token: string, secret: string): Promise<{ response: Response; payload: unknown }> {
-  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const timestamp = homscardHmacTimestamp();
   const headers: Record<string, string> = { "api-token": token, "Accept": "application/json" };
   if (secret) {
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),

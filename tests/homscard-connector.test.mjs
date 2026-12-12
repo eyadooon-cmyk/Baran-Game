@@ -16,6 +16,7 @@ const auditMigration = await readFile(new URL("../supabase/migrations/2026112610
 const supplierMonitorMigration = await readFile(new URL("../supabase/migrations/20261129145837_homscard_admin_monitor_snapshot_20261129.sql", import.meta.url), "utf8");
 const variableOrderMigration = await readFile(new URL("../supabase/migrations/20261127000100_homscard_variable_order_lifecycle.sql", import.meta.url), "utf8");
 const orderGateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const reconcileWorker = await readFile(new URL("../supabase/functions/baran-homscard-reconcile/index.ts", import.meta.url), "utf8");
 const instantAppsUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 const instantAppsCss = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
 
@@ -42,6 +43,15 @@ test("HomsCard account history RPC is restricted to service_role and returns bou
   assert.match(supplierMonitorMigration, /limit 30/i);
   assert.match(supplierMonitorMigration, /revoke all on function .* from public, anon, authenticated/i);
   assert.match(supplierMonitorMigration, /grant execute on function .* to service_role/i);
+});
+
+test("HomsCard signed requests avoid deterministic same-second replay signatures", () => {
+  for (const candidate of [source, catalogSyncWorker, orderGateway, reconcileWorker]) {
+    assert.match(candidate, /function homscardHmacTimestamp\(\): string/);
+    assert.match(candidate, /crypto\.getRandomValues\(random\)/);
+    assert.match(candidate, /Math\.floor\(Date\.now\(\) \/ 1000\) - \(random\[0\] % 240\)/);
+    assert.match(candidate, /homscardHmacTimestamp\(\)/);
+  }
 });
 
 test("HomsCard connector supports the documented optional HMAC request signature", () => {

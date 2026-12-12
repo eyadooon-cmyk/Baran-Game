@@ -101,11 +101,17 @@ function readKeyObject(name: string): string | undefined {
   try { return JSON.parse(raw).default; } catch { return undefined; }
 }
 
+function homscardHmacTimestamp(): string {
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
+}
+
 async function homscardRequest(path: string, method: "GET" | "POST", data?: Record<string, unknown>) {
   const token = Deno.env.get("HOMSCARD_API_TOKEN");
   if (!token) throw new Error("HOMSCARD_API_TOKEN_MISSING");
   const body = data ? JSON.stringify(data) : "";
-  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const timestamp = homscardHmacTimestamp();
   const headers: Record<string,string> = { "api-token": token, "Accept": "application/json" };
   const secret = Deno.env.get("HOMSCARD_HMAC_SECRET") ?? "";
   if (secret) {
