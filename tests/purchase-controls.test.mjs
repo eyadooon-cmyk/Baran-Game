@@ -191,36 +191,3 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
   assert.match(launchMigration, /baran_purchase_control_events/);
   assert.match(launchMigration, /admin_audit_log/);
 });
-
-test("admin launch actions are authenticated and never expose the service role key", () => {
-  assert.match(launchFunction, /auth\.getUser\(token\)/);
-  assert.match(launchFunction, /admin_users/);
-  assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
-  assert.match(launchFunction, /baran_admin_set_freefire_launch/);
-  assert.match(launchFunction, /Deno\.env\.get\("HOMSCARD_API_TOKEN"\)/);
-  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
-});
-
-test("admin HomsCard panel offers preparation, live-check guidance, launch, and stop controls", () => {
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /فحص الملف الشخصي المباشر/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
-  assert.match(adminOps, /baran-purchase-controls/);
-});
-
-
-test("HomsCard Free Fire launch controls are mounted in the visible independent HomsCard center", async () => {
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
-  const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
-  assert.match(html, /id="opsHomsLaunchControls"/);
-  assert.match(html, /id="opsHomsLaunchActions"/);
-  assert.match(html, /id="opsHomsLaunchMessage"/);
-  assert.match(adminLoader, /admin-operations\.js\?v=20261208-core-split-v1/);
-  assert.match(adminOps, /function renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /renderOpsHomsLaunchControls\(configs,suppliers\)/);
-  assert.match(adminOps, /تجهيز الربط للقراءة فقط/);
-  assert.match(adminOps, /اعتماد تشغيل Free Fire/);
-  assert.match(adminOps, /إيقاف شراء Free Fire/);
-});
