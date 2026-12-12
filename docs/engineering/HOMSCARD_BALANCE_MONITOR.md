@@ -12,7 +12,7 @@ It performs only `GET /reseller/profile.php`. It never creates or checks supplie
 - Reuses its existing Vault-backed, path-bound HMAC authentication for `/functions/v1/baran-homscard-reconcile`.
 - Reuses the existing `HOMSCARD_API_TOKEN` and optional `HOMSCARD_HMAC_SECRET` Edge Function secrets.
 - No new migration, cron job, Vault secret, or signature verifier is required.
-- The five-minute interval is enforced using `last_balance_check_at` from the existing supplier configuration.
+- The five-minute interval is enforced using `last_balance_check_at` from the existing supplier configuration. The profile request is deferred whenever all three existing order-reconciliation slots are occupied, so order status checks keep priority.
 
 ## Poll behavior
 
@@ -26,7 +26,7 @@ It performs only `GET /reseller/profile.php`. It never creates or checks supplie
 
 ## Safety invariants
 
-- Poll interval: at least five minutes.
+- Poll interval: no more frequently than every five minutes; a poll may be deferred while the order-reconciliation queue is saturated.
 - Existing checkout freshness requirement remains ten minutes and is not weakened.
 - Monitoring depends on `integration_enabled`, not `execution_enabled`; disabling automated ordering does not disable balance visibility.
 - The balance helper is isolated from the existing order-status reconciliation loop. It does not call `order.php`, create supplier orders, or settle/refund customer orders.
