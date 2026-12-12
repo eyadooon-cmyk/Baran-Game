@@ -79,7 +79,7 @@ test("notification inbox uses compact rows and an internally scrollable list", (
   assert.match(index, /\.notification-list\{[^}]*overflow-y:auto/s);
   const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
   assert.match(styles, /\.notification-item\{[^}]*gap:6px/s);
-  assert.match(styles, /\.notification-item-footer button\.notification-open-action/);
+  assert.match(styles, /\.notification-item-footer button\{/);
 });
 
 test("order notification opens the exact order card in the native tracking list", () => {
