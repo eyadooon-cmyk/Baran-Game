@@ -1541,5 +1541,280 @@
       ],
       "rls_enabled": true
     }
-  ]
+  ],
+  "routines_and_dependencies": {
+    "types": [],
+    "sequences": [
+      {
+        "name": "baran_auto_support_queue_id_seq",
+        "schema": "public",
+        "definition": "public.baran_auto_support_queue_id_seq",
+        "owner_table": "baran_auto_support_queue",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "baran_homscard_catalog_change_events_id_seq",
+        "schema": "public",
+        "definition": "public.baran_homscard_catalog_change_events_id_seq",
+        "owner_table": "baran_homscard_catalog_change_events",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "baran_member_number_seq",
+        "schema": "public",
+        "definition": null,
+        "owner_table": null,
+        "owner_column": null,
+        "dependency_type": null
+      },
+      {
+        "name": "baran_monitor_alerts_id_seq",
+        "schema": "private",
+        "definition": "private.baran_monitor_alerts_id_seq",
+        "owner_table": "private.baran_monitor_alerts",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "baran_monitor_runs_id_seq",
+        "schema": "private",
+        "definition": "private.baran_monitor_runs_id_seq",
+        "owner_table": "private.baran_monitor_runs",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "baran_purchase_control_events_id_seq",
+        "schema": "private",
+        "definition": "private.baran_purchase_control_events_id_seq",
+        "owner_table": "private.baran_purchase_control_events",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "baran_visitor_events_id_seq",
+        "schema": "public",
+        "definition": "public.baran_visitor_events_id_seq",
+        "owner_table": "baran_visitor_events",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "name": "fx_rate_snapshots_id_seq",
+        "schema": "public",
+        "definition": "public.fx_rate_snapshots_id_seq",
+        "owner_table": "fx_rate_snapshots",
+        "owner_column": "id",
+        "dependency_type": "i"
+      }
+    ],
+    "trigger_functions": [
+      {
+        "name": "baran_record_wallet_order_payment",
+        "schema": "private",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION private.baran_record_wallet_order_payment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if new.transaction_type = 'order_payment' and new.order_id is not null then\n    insert into private.baran_payment_intents(\n      order_id, provider_key, amount, currency, status, idempotency_key,\n      provider_transaction_id, paid_at, metadata\n    )\n    values (\n      new.order_id, 'wallet', abs(new.amount), new.currency, 'paid',\n      'wallet-order:' || new.order_id::text,\n      new.id::text, coalesce(new.created_at, now()),\n      jsonb_build_object('source','wallet_transaction','wallet_transaction_id',new.id)\n    )\n    on conflict (idempotency_key) do nothing;\n  end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_require_paid_order_before_fulfillment",
+        "schema": "private",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION private.baran_require_paid_order_before_fulfillment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_payment_status text;\nbegin\n  if new.dispatch_state in ('queued','sending','awaiting_result','succeeded','failed','refunded') then\n    select pi.status into v_payment_status\n    from private.baran_payment_intents pi\n    where pi.order_id = new.order_id\n      and pi.provider_key in ('wallet','sham_cash','manual')\n    order by case when pi.status='paid' then 0 when pi.status='refunded' then 1 else 2 end,\n             pi.created_at desc\n    limit 1;\n\n    if v_payment_status is null or v_payment_status not in ('paid','refunded') then\n      raise exception 'لا يمكن إرسال الطلب أو تحديث تنفيذ المورد قبل وجود إثبات دفع موثوق.'\n        using errcode='55000';\n    end if;\n  end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_allocate_baro_wallet_charge_to_treasury",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_allocate_baro_wallet_charge_to_treasury()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_admin_id uuid;\nbegin\n  if new.transaction_type <> 'baro_manual_wallet_charge'\n     or new.baro_manual_order_id is null\n     or new.amount >= 0\n     or new.currency not in ('USD','SYP') then\n    return new;\n  end if;\n\n  select au.user_id\n    into v_admin_id\n  from public.admin_users au\n  order by au.created_at asc\n  limit 1;\n\n  if v_admin_id is null then\n    raise exception 'تعذر تحديد حساب الإدارة لتسجيل تخصيص محفظة BARO.';\n  end if;\n\n  insert into public.admin_treasury_entries\n    (entry_type,title,amount,currency,reference,notes,created_by)\n  values\n    ('transfer_out',\n     'تخصيص رصيد محفظة إلى BARO اليدوي',\n     round(abs(new.amount),2),\n     new.currency,\n     'baro-wallet-allocation:' || new.id::text,\n     'تحويل تخصيص داخلي من مالية BARAN العامة إلى دفتر BARO مقابل طلب BARO مدفوع من محفظة الزبون. ليس مصروفاً خارجياً ولا مبيعاً جديداً في BARAN. طلب BARO: ' || new.baro_manual_order_id::text,\n     v_admin_id)\n  on conflict (reference)\n    where reference like 'baro-wallet-allocation:%'\n  do nothing;\n\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_award_order_loyalty_points",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_award_order_loyalty_points()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n v_category text; v_f public.order_fulfillment%rowtype; v_sale_usd numeric(18,4);\n v_cost_usd numeric(18,4); v_profit_usd numeric(18,4); v_lifetime bigint:=0;\n v_multiplier numeric(6,3):=1.000; v_points bigint; v_tx_id uuid;\nbegin\n if new.status<>'completed' or old.status='completed' then return new; end if;\n select p.category into v_category from public.products p where p.product_code=new.product_code;\n if v_category is null or v_category not in ('game','ai','vpn','app') then return new; end if;\n select * into v_f from public.order_fulfillment f where f.order_id=new.id for update;\n if not found or v_f.supplier_status<>'completed' or v_f.dispatch_state<>'succeeded'\n   or v_f.supplier_total_cost is null or v_f.supplier_cost_currency not in ('USD','SYP') then return new; end if;\n if v_f.supplier_cost_currency='USD' then v_cost_usd:=round(v_f.supplier_total_cost,4);\n else\n   if coalesce(v_f.supplier_cost_exchange_rate,0)<=0 then return new; end if;\n   v_cost_usd:=round(v_f.supplier_total_cost/v_f.supplier_cost_exchange_rate,4);\n end if;\n v_sale_usd:=round(coalesce(new.total_price_usd,0),4);\n v_profit_usd:=round(v_sale_usd-v_cost_usd,4);\n if v_sale_usd<=0 or v_profit_usd<=0 then return new; end if;\n select coalesce(cl.lifetime_earned,0) into v_lifetime from public.customer_loyalty cl where cl.user_id=new.user_id;\n v_multiplier:=case when coalesce(v_lifetime,0)>=15000 then 2.000\n   when coalesce(v_lifetime,0)>=5000 then 1.500 when coalesce(v_lifetime,0)>=1000 then 1.250 else 1.000 end;\n -- 1,000 points = $1; base 10 points per eligible USD; Bronze cap 5% of realized gross profit; VIP multipliers raise the cap up to 10% for Platinum.\n v_points:=floor(least(floor(v_sale_usd*10),floor(v_profit_usd*50))*v_multiplier)::bigint;\n if v_points<1 then return new; end if;\n insert into public.loyalty_transactions(user_id,points,transaction_type,description,order_id)\n values(new.user_id,v_points,'earn','مكافأة BARAN CLUB عن الطلب المكتمل #'||left(new.id::text,8),new.id)\n on conflict(order_id) where order_id is not null and transaction_type='earn' do nothing returning id into v_tx_id;\n if v_tx_id is not null then\n  insert into public.customer_loyalty(user_id,points_balance,lifetime_earned,updated_at)\n  values(new.user_id,v_points,v_points,now())\n  on conflict(user_id) do update set points_balance=public.customer_loyalty.points_balance+excluded.points_balance,\n   lifetime_earned=public.customer_loyalty.lifetime_earned+excluded.lifetime_earned,updated_at=now();\n end if;\n return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_emit_notifications",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_emit_notifications()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  admin_row record;\n  status_label text;\n  target_body text;\nbegin\n  if tg_table_name = 'deposit_requests' then\n    if tg_op = 'INSERT' then\n      for admin_row in select user_id from public.admin_users loop\n        insert into public.baran_notifications\n          (recipient_id,audience,kind,title,body,entity_type,entity_id)\n        values\n          (admin_row.user_id,'admin','deposit_new','طلب إيداع جديد',\n           'وصل طلب إيداع جديد بقيمة ' || new.amount::text || ' ' || new.currency || '، بانتظار مراجعتك.',\n           'deposit',new.id);\n      end loop;\n    elsif tg_op = 'UPDATE' and old.status is distinct from new.status then\n      status_label := case new.status when 'approved' then 'تمت الموافقة' when 'rejected' then 'تم الرفض' else 'قيد المراجعة' end;\n      insert into public.baran_notifications\n        (recipient_id,audience,kind,title,body,entity_type,entity_id)\n      values\n        (new.user_id,'customer','deposit_status','تحديث طلب الإيداع',\n         'حالة طلب الإيداع ' || status_label || '.', 'deposit',new.id);\n    end if;\n    return new;\n  end if;\n\n  if tg_table_name = 'customer_feedback' then\n    if tg_op = 'INSERT' and new.feedback_type = 'support' then\n      for admin_row in select user_id from public.admin_users loop\n        insert into public.baran_notifications\n          (recipient_id,audience,kind,title,body,entity_type,entity_id)\n        values\n          (admin_row.user_id,'admin','support_new','تذكرة دعم جديدة',\n           'وصلت تذكرة ' || coalesce(new.ticket_code,'دعم جديد') || ': ' || coalesce(new.subject,'طلب دعم جديد'),\n           'ticket',new.id);\n      end loop;\n    elsif tg_op = 'UPDATE' and new.feedback_type = 'support'\n      and (old.status is distinct from new.status or old.admin_reply is distinct from new.admin_reply) then\n      status_label := case new.status when 'in_progress' then 'قيد المعالجة' when 'completed' then 'تم الحل / الإغلاق' when 'rejected' then 'مرفوضة' else 'جديدة' end;\n      target_body := 'تم تحديث تذكرتك ' || coalesce(new.ticket_code,'') || '، الحالة: ' || status_label || '.';\n      if new.admin_reply is not null and new.admin_reply is distinct from old.admin_reply then\n        target_body := target_body || ' يوجد رد جديد من الإدارة.';\n      end if;\n      insert into public.baran_notifications\n        (recipient_id,audience,kind,title,body,entity_type,entity_id)\n      values\n        (new.user_id,'customer','support_update','تحديث تذكرة الدعم',target_body,'ticket',new.id);\n    end if;\n    return new;\n  end if;\n\n  if tg_table_name = 'orders' then\n    if tg_op = 'INSERT' then\n      for admin_row in select user_id from public.admin_users loop\n        insert into public.baran_notifications\n          (recipient_id,audience,kind,title,body,entity_type,entity_id)\n        values\n          (admin_row.user_id,'admin','order_new','طلب جديد في المتجر',\n           'وصل طلب جديد للمنتج ' || new.product_code || '، الكمية: ' || new.quantity::text || '.',\n           'order',new.id);\n      end loop;\n    elsif tg_op = 'UPDATE' and old.status is distinct from new.status then\n      status_label := case new.status\n        when 'completed' then 'مكتمل' when 'fulfilled' then 'تم التنفيذ'\n        when 'delivered' then 'تم التسليم' when 'cancelled' then 'ملغي'\n        when 'failed' then 'تعذر التنفيذ' else new.status end;\n      insert into public.baran_notifications\n        (recipient_id,audience,kind,title,body,entity_type,entity_id)\n      values\n        (new.user_id,'customer','order_status','تحديث حالة الطلب',\n         'تم تحديث حالة طلبك ' || new.product_code || ' إلى: ' || status_label || '.',\n         'order',new.id);\n    end if;\n  end if;\n\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_link_shamcash_event_to_deposit_request",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_link_shamcash_event_to_deposit_request()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if new.payment_method <> 'sham_cash'\n     or new.transfer_reference is null\n     or new.transfer_reference !~ '^[0-9]{1,30}$'\n     or new.currency not in ('SYP','USD')\n     or new.amount is null then\n    return new;\n  end if;\n\n  update private.baran_payment_events e\n     set deposit_request_id = new.id\n   where e.provider_key = 'sham_cash'\n     and e.deposit_request_id is null\n     and e.safe_details->>'transaction_id' = new.transfer_reference\n     and upper(coalesce(e.safe_details->>'currency','')) = new.currency\n     and coalesce(e.safe_details->>'direction','') = 'incoming'\n     and coalesce(e.safe_details->>'amount','') ~ '^[0-9]+([.][0-9]+)?$'\n     and (e.safe_details->>'amount')::numeric = new.amount;\n\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_post_verified_customer_deposit_to_treasury",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_post_verified_customer_deposit_to_treasury()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_admin_id uuid;\nbegin\n  if new.status <> 'approved'\n     or old.status is not distinct from new.status\n     or new.request_source <> 'customer'\n     or new.payment_method <> 'sham_cash'\n     or new.amount is null or new.amount <= 0\n     or new.currency not in ('USD','SYP') then\n    return new;\n  end if;\n\n  select coalesce(new.reviewer_id, (\n    select au.user_id from public.admin_users au\n    order by au.created_at asc\n    limit 1\n  )) into v_admin_id;\n\n  if v_admin_id is null then\n    raise exception 'تعذر تحديد حساب الإدارة لتسجيل حوالة الخزنة.';\n  end if;\n\n  insert into public.admin_treasury_entries (\n    entry_type, title, amount, currency, reference, notes, created_by\n  ) values (\n    'cash_in',\n    'قبض شام كاش مؤكد — إيداع محفظة زبون',\n    round(new.amount, 2),\n    new.currency,\n    'shamcash-deposit:' || new.id::text,\n    'تسجيل تلقائي لحركة نقدية واردة بعد اعتماد طلب الإيداع. هذا قبض نقدي مقابل التزام رصيد للزبون، وليس مبيعاً أو ربحاً.',\n    v_admin_id\n  )\n  on conflict (reference)\n  where reference like 'shamcash-deposit:%'\n  do nothing;\n\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_record_order_created_event",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_record_order_created_event()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  insert into public.order_status_events\n    (order_id,old_status,new_status,customer_message,changed_by,created_at)\n  values\n    (new.id,null,new.status,'تم استلام طلبك بنجاح، وسيتم مراجعته من فريق Baran Game.',null,coalesce(new.created_at,now()));\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "baran_sync_completed_order_finance",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.baran_sync_completed_order_finance()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n  v_f public.order_fulfillment%rowtype;\n  v_admin_id uuid;\n  v_product_name text;\n  v_product_category text;\n  v_rate numeric;\n  v_cost_usd numeric;\n  v_cost_syp numeric;\n  v_sale_usd numeric;\n  v_sale_syp numeric;\n  v_usd_scale integer;\nBEGIN\n  IF tg_op = 'UPDATE' AND old.status = 'completed' AND new.status <> 'completed' THEN\n    RAISE EXCEPTION 'لا يمكن تغيير طلب مكتمل بعد ترحيله للحسابات المالية. يلزم إجراء تسوية مالية منفصلة.';\n  END IF;\n\n  IF new.status <> 'completed' THEN\n    RETURN new;\n  END IF;\n\n  SELECT * INTO v_f FROM public.order_fulfillment\n  WHERE order_id = new.id FOR UPDATE;\n\n  IF NOT FOUND OR v_f.supplier_total_cost IS NULL\n     OR v_f.supplier_cost_currency NOT IN ('USD','SYP')\n     OR coalesce(v_f.supplier_cost_exchange_rate,0) <= 0 THEN\n    RAISE EXCEPTION 'سجّل تكلفة المورد وعملة التكلفة وسعر الصرف قبل إكمال الطلب.';\n  END IF;\n\n  SELECT user_id INTO v_admin_id FROM public.admin_users\n  ORDER BY created_at ASC NULLS LAST LIMIT 1;\n  IF v_admin_id IS NULL THEN\n    RAISE EXCEPTION 'تعذر تحديد حساب المدير لترحيل الحركة المالية.';\n  END IF;\n\n  SELECT p.name,p.category INTO v_product_name,v_product_category\n  FROM public.products p WHERE p.product_code = new.product_code LIMIT 1;\n  v_product_name := coalesce(v_product_name, new.product_code);\n  v_usd_scale := CASE WHEN v_product_category='telecom' THEN 8 ELSE 2 END;\n\n  v_rate := v_f.supplier_cost_exchange_rate;\n  IF v_f.supplier_cost_currency = 'USD' THEN\n    v_cost_usd := round(v_f.supplier_total_cost,v_usd_scale);\n    v_cost_syp := round(v_f.supplier_total_cost * v_rate,2);\n  ELSE\n    v_cost_syp := round(v_f.supplier_total_cost,2);\n    v_cost_usd := round(v_f.supplier_total_cost / v_rate,v_usd_scale);\n  END IF;\n\n  v_sale_usd := round(coalesce(new.total_price_usd,0),v_usd_scale);\n  v_sale_syp := round(coalesce(new.total_price_syp,0),2);\n  IF v_sale_usd <= 0 OR v_sale_syp <= 0 THEN\n    RAISE EXCEPTION 'أسعار الطلب بالدولار والليرة غير مكتملة؛ لم يتم ترحيل الربح.';\n  END IF;\n\n  INSERT INTO public.admin_finance_entries(\n    entry_type,title,product_name,quantity,unit_sale_price,unit_cost_price,\n    amount,cost_amount,currency,created_by,order_id\n  )\n  VALUES\n    ('sale','بيع طلب مكتمل #' || left(new.id::text,8),v_product_name,new.quantity,\n     round(v_sale_usd / new.quantity,8),round(v_cost_usd / new.quantity,8),\n     v_sale_usd,v_cost_usd,'USD',v_admin_id,new.id),\n    ('sale','بيع طلب مكتمل #' || left(new.id::text,8),v_product_name,new.quantity,\n     round(v_sale_syp / new.quantity,8),round(v_cost_syp / new.quantity,8),\n     v_sale_syp,v_cost_syp,'SYP',v_admin_id,new.id)\n  ON CONFLICT (order_id,currency) WHERE order_id IS NOT NULL DO NOTHING;\n\n  INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)\n  VALUES(v_admin_id,'order_finance_auto_post','order',new.id::text,\n    jsonb_build_object('usd_sale',v_sale_usd,'usd_cost',v_cost_usd,\n      'syp_sale',v_sale_syp,'syp_cost',v_cost_syp));\n\n  RETURN new;\nEND;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "block_banned_customer_writes",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.block_banned_customer_writes()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_actor uuid := auth.uid();\nbegin\n  if v_actor is not null and public.customer_account_is_banned(v_actor) then\n    raise exception 'هذا الحساب موقوف حالياً. لا يمكن تنفيذ عمليات على الحساب أثناء الحظر.'\n      using errcode = '42501';\n  end if;\n  if tg_op = 'DELETE' then return old; end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "link_wallet_transaction_to_deposit_request",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.link_wallet_transaction_to_deposit_request()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\ndeclare\n  v_request_text text;\nbegin\n  if new.deposit_request_id is null and new.description is not null then\n    v_request_text := coalesce(\n      (regexp_match(new.description, 'deposit request ([0-9a-f-]{36})', 'i'))[1],\n      (regexp_match(new.description, 'الطلب ([0-9a-f-]{36})', 'i'))[1]\n    );\n    if v_request_text is not null then\n      new.deposit_request_id := v_request_text::uuid;\n    end if;\n  end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": false
+      },
+      {
+        "name": "notify_admin_customer_registered",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=public"
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.notify_admin_customer_registered()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if exists (select 1 from public.admin_users where user_id = new.id) then\n    return new;\n  end if;\n  insert into public.baran_notifications\n    (recipient_id, audience, kind, title, body, entity_type, entity_id)\n  select user_id, 'admin', 'customer_registered', 'عميل جديد',\n         'تم تسجيل حساب عميل جديد في BARAN GAME.',\n         'customer', new.id\n  from public.admin_users;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "notify_admin_order_failed",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=public"
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.notify_admin_order_failed()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if new.status in ('rejected', 'failed') and old.status is distinct from new.status then\n    insert into public.baran_notifications\n      (recipient_id, audience, kind, title, body, entity_type, entity_id)\n    select user_id, 'admin', 'order_failed', 'طلب يحتاج متابعة',\n           'تغيّرت حالة أحد الطلبات إلى ' || new.status || '. راجع تفاصيل الطلب.',\n           'order', new.id\n    from public.admin_users;\n  end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "qualify_customer_referral_on_first_completed_order",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=public"
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.qualify_customer_referral_on_first_completed_order()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nbegin\n  if new.status = 'completed' and old.status is distinct from new.status\n     and (select count(*) from public.orders where user_id = new.user_id and status = 'completed') = 1 then\n    update public.customer_referrals\n      set status = 'qualified', qualified_order_id = new.id, qualified_at = now()\n      where referred_user_id = new.user_id and status = 'pending';\n  end if;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "register_customer_referral",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=public, auth"
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.register_customer_referral()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'auth'\nAS $function$\ndeclare\n  entered_code text;\n  referrer_id uuid;\nbegin\n  select upper(btrim(coalesce(raw_user_meta_data->>'referral_code','')))\n    into entered_code from auth.users where id = new.id;\n  if entered_code is null or entered_code = '' then return new; end if;\n  select id into referrer_id\n    from public.profiles\n    where upper(member_code) = entered_code and id <> new.id\n    limit 1;\n  if referrer_id is null then return new; end if;\n  insert into public.customer_referrals(referrer_user_id,referred_user_id,referral_code)\n  values(referrer_id,new.id,entered_code)\n  on conflict (referred_user_id) do nothing;\n  return new;\nend;\n$function$\n",
+        "security_definer": true
+      },
+      {
+        "name": "set_order_price_snapshot",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.set_order_price_snapshot()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nDECLARE\n  current_rate numeric;\n  current_price numeric;\n  current_price_syp numeric;\n  product_group text;\n  market_rate numeric;\n  fx_buffer numeric;\nBEGIN\n  SELECT p.price_usd, p.price_syp, p.catalog_group\n    INTO current_price, current_price_syp, product_group\n    FROM public.products p\n   WHERE p.product_code = new.product_code\n     AND p.is_active = true;\n\n  IF current_price IS NULL OR current_price <= 0 THEN\n    RAISE EXCEPTION 'Product is unavailable or has no valid USD price';\n  END IF;\n\n  IF product_group IN ('homscard_variable','homscard_fixed') THEN\n    SELECT s.market_exchange_rate, s.fx_buffer_percent\n      INTO market_rate, fx_buffer\n      FROM public.store_settings s WHERE s.id = 'main';\n\n    IF market_rate IS NULL OR market_rate <= 0 OR fx_buffer IS NULL OR fx_buffer < 0 THEN\n      RAISE EXCEPTION 'Store commercial exchange rate is unavailable';\n    END IF;\n\n    current_rate := market_rate * (1 + fx_buffer / 100) / 100;\n  ELSE\n    SELECT s.exchange_rate INTO current_rate\n      FROM public.store_settings s WHERE s.id = 'main';\n  END IF;\n\n  IF current_rate IS NULL OR current_rate <= 0 THEN\n    RAISE EXCEPTION 'Store exchange rate is unavailable';\n  END IF;\n\n  new.exchange_rate := current_rate;\n  new.unit_price_usd := current_price;\n\n  IF product_group IN ('homscard_variable','homscard_fixed') THEN\n    new.unit_price_syp := greatest(\n      round(current_price * current_rate),\n      coalesce(current_price_syp, 0)\n    );\n  ELSE\n    new.unit_price_syp := round(current_price * current_rate);\n  END IF;\n\n  new.total_price_usd := CASE\n    WHEN product_group IN ('homscard_variable','homscard_fixed')\n      THEN round(current_price * new.quantity, 8)\n    ELSE round(current_price * new.quantity, 4)\n  END;\n\n  IF product_group IN ('homscard_variable','homscard_fixed') THEN\n    new.total_price_syp := round(new.unit_price_syp * new.quantity, 2);\n  ELSE\n    new.total_price_syp := round(current_price * current_rate * new.quantity, 2);\n  END IF;\n\n  RETURN new;\nEND;\n$function$\n",
+        "security_definer": false
+      },
+      {
+        "name": "sync_homscard_product_usd_price",
+        "schema": "public",
+        "returns": "trigger",
+        "language": "plpgsql",
+        "settings": [
+          "search_path=\"\""
+        ],
+        "arguments": "",
+        "definition": "CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nDECLARE\n  supplier_name text;\nBEGIN\n  IF NEW.is_preferred IS DISTINCT FROM true\n     OR NEW.currency <> 'USD'\n     OR NEW.unit_cost IS NULL\n     OR NEW.unit_cost <= 0 THEN\n    RETURN NEW;\n  END IF;\n\n  SELECT s.name INTO supplier_name\n  FROM public.suppliers s\n  WHERE s.id = NEW.supplier_id;\n\n  IF supplier_name <> 'HomsCard' THEN\n    RETURN NEW;\n  END IF;\n\n  UPDATE public.products p\n  SET markup_percent = CASE WHEN p.category = 'telecom' THEN 2 ELSE p.markup_percent END,\n      price_usd = CASE\n        WHEN p.category = 'telecom' THEN greatest(\n          coalesce(p.price_usd, 0),\n          round(NEW.unit_cost * 1.02, 8)\n        )\n        ELSE greatest(\n          coalesce(p.price_usd, 0),\n          round(NEW.unit_cost * (1 + p.markup_percent / 100), 2)\n        )\n      END,\n      price_syp = CASE\n        WHEN p.category = 'telecom' THEN greatest(\n          coalesce(p.price_syp, 0),\n          round(\n            greatest(\n              coalesce(p.price_usd, 0),\n              round(NEW.unit_cost * 1.02, 8)\n            )\n            * ss.market_exchange_rate\n            * (1 + ss.fx_buffer_percent / 100) / 100,\n            2\n          )\n        )\n        ELSE p.price_syp\n      END,\n      updated_at = now()\n  FROM public.store_settings ss\n  WHERE ss.id = 'main'\n    AND p.id = NEW.product_id\n    AND p.category IN ('game','app','telecom');\n\n  RETURN NEW;\nEND;\n$function$\n",
+        "security_definer": false
+      }
+    ]
+  }
 }
