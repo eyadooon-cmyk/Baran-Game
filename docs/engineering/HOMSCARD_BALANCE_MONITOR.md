@@ -2,29 +2,33 @@
 
 ## Scope
 
-This worker performs one read-only request to the HomsCard reseller profile endpoint every five minutes. It records balance snapshots and health status through the existing supplier audit RPCs. It never creates or checks supplier orders and never changes customer wallets, product mappings, prices, or margins.
+The existing signed `baran-homscard-reconcile` Edge Function already runs every minute. This implementation adds a separate read-only balance-poll helper inside that worker. It checks the existing supplier configuration timestamp and calls HomsCard no more than once every five minutes.
 
-## Authentication
+It performs only `GET /reseller/profile.php`. It never creates or checks supplier orders as part of the balance poll, and never changes customer wallets, product mappings, prices, or margins.
 
-- The worker accepts only the `source: "cron"` payload.
-- The scheduler signs the exact request body with the existing Vault secret `baran_homscard_reconcile_hmac`.
-- A separate database verifier binds the signature to `/functions/v1/baran-homscard-balance-poll`, requires the service role, validates a 64-character HMAC-SHA256 signature, and rejects timestamps older than five minutes.
-- The HomsCard API token remains in Supabase Edge Function secrets. The supplier-side HMAC header is added only when `HOMSCARD_HMAC_SECRET` is configured.
+## Authentication and scheduling
+
+- Reuses the existing cron job `baran-homscard-reconcile-every-minute`.
+- Reuses its existing Vault-backed, path-bound HMAC authentication for `/functions/v1/baran-homscard-reconcile`.
+- Reuses the existing `HOMSCARD_API_TOKEN` and optional `HOMSCARD_HMAC_SECRET` Edge Function secrets.
+- No new migration, cron job, Vault secret, or signature verifier is required.
+- The five-minute interval is enforced using `last_balance_check_at` from the existing supplier configuration.
 
 ## Poll behavior
 
-1. Read the active HomsCard supplier and its integration-enabled flag through a service-only RPC.
-2. Request only `GET /reseller/profile.php` with a 15-second timeout.
-3. Validate HTTP success, provider status, non-negative finite balance, and supported currency.
-4. Record healthy connection state and a balance snapshot using `baran_supplier_record_balance`.
-5. On failure, record a snapshot with status `error`, update the last check timestamp and error summary, and add a supplier event. The latest error snapshot causes the existing checkout freshness gate to reject the stale balance.
-6. Do not retry immediately; the next five-minute scheduled run is the retry boundary. HTTP 429 is recorded as a rate-limit failure.
+1. Read only the HomsCard integration flag, last balance check timestamp, threshold, and currency from the private supplier configuration using the existing service-role worker.
+2. Skip if integration is disabled or a successful/failed poll was recorded within the previous five minutes.
+3. Request only `GET /reseller/profile.php` with the existing supplier HMAC signing helper.
+4. Validate HTTP success, provider status, non-negative finite balance, and supported currency.
+5. On success, record the balance using `baran_supplier_record_balance` and mark health healthy using `baran_supplier_record_health_check`.
+6. On failure, mark the supplier offline using the existing health RPC and persist the failed poll timestamp/error in the private supplier configuration. The health RPC also writes a durable supplier event. The existing checkout preparation checks `connection_status='ready'` before it checks the balance snapshot, so offline status blocks dispatch even if an older snapshot remains in the table.
+7. Do not retry immediately; the next five-minute due check is the retry boundary. HTTP 429 is treated as a failed poll and logged.
 
 ## Safety invariants
 
-- Poll interval: five minutes, not more frequently.
+- Poll interval: at least five minutes.
 - Existing checkout freshness requirement remains ten minutes and is not weakened.
-- Monitoring does not depend on `execution_enabled`; disabling automated ordering must not disable balance visibility. The integration itself must remain enabled.
-- No supplier order endpoint, reconciliation endpoint, wallet, order, customer balance, pricing, or mapping operation is called.
-- The scheduled job is activated only after the Edge Function and verifier migration have both been deployed/applied.
-- This PR does not deploy the Edge Function or create the production cron job. Those are separate ordered release steps.
+- Monitoring depends on `integration_enabled`, not `execution_enabled`; disabling automated ordering does not disable balance visibility.
+- The balance helper is isolated from the existing order-status reconciliation loop. It does not call `order.php`, create supplier orders, or settle/refund customer orders.
+- On balance failure, supplier connection status becomes offline, which blocks new automatic supplier dispatch through the existing prepare-order guard.
+- No production cron changes or SQL migrations are included.
