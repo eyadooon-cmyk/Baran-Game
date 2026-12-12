@@ -3,6 +3,7 @@
  * Unknown provider semantics remain unknown; never infer type, availability,
  * quantity rules, or customer-input requirements.
  */
+/** @param {any} input @returns {{id: string, name: string, data: Record<string, any>}} */
 export function normalizeHomsCardCatalogProduct(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("HOMSCARD_CATALOG_INVALID_ROW");
   const id = String(input.id ?? "");
@@ -24,6 +25,7 @@ export function normalizeHomsCardCatalogProduct(input) {
   return { id, name: data.name, data };
 }
 
+/** @param {any} payload @returns {Array<{id: string, name: string, data: Record<string, any>}>} */
 export function normalizeHomsCardCatalog(payload) {
   if (!payload || payload.status !== "OK" || !Array.isArray(payload.data) || payload.data.length < 1 || payload.data.length > 10000) {
     throw new Error("HOMSCARD_CATALOG_INVALID_RESPONSE");
