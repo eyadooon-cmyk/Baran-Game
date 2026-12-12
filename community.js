@@ -252,8 +252,9 @@ async function openBaranNotificationTarget(item,audience){
 
   if(isAdmin&&kind.includes("monitor")){
     if(typeof showSection==="function")showSection("admin",null);
-    if(typeof showAdminPanel==="function")await showAdminPanel("notifications-center");
-    const center=document.querySelector('.admin-subpanel[data-admin-panel="notifications-center"]');
+    if(typeof showAdminPanel==="function")await showAdminPanel("security");
+    if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("security");
+    const center=document.getElementById("adminNotifications")||document.getElementById("securityAuditView");
     const exact=entityId&&center
       ?center.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]')
       :null;
@@ -375,7 +376,8 @@ async function openBaranNotificationTarget(item,audience){
   }
   if(isAdmin){
     // Unknown admin notifications stay in the notification workspace; overview contains the AI assistant.
-    if(typeof showAdminPanel==="function")await showAdminPanel("notifications-center");
+    if(typeof showAdminPanel==="function")await showAdminPanel("security");
+    if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("security");
     else if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
   }else if(section==="support"&&typeof loadMyFeedback==="function")await loadMyFeedback();
   else if(section==="orders"&&typeof loadMyOrders==="function")await loadMyOrders();
