@@ -7028,7 +7028,7 @@ function showBaranNotificationDetails(item,audience){
   const brand=document.createElement("span");brand.className="bnd-brand";brand.textContent="BARAN  /  مركز الإشعارات";
   const close=document.createElement("button");close.type="button";close.className="bnd-close";close.setAttribute("aria-label","إغلاق التفاصيل");close.textContent="×";
   const dismiss=()=>{overlay.remove();document.removeEventListener("keydown",onKeyDown);};
-  close.onclick=dismiss;top.append(brand,close);
+  close.addEventListener("click",dismiss);top.append(brand,close);
   const hero=document.createElement("div");hero.className="bnd-hero";
   const icon=document.createElement("span");icon.className="bnd-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
   const heading=document.createElement("div");
@@ -7047,7 +7047,7 @@ function showBaranNotificationDetails(item,audience){
   const actions=document.createElement("div");actions.className="bnd-actions";
   const open=document.createElement("button");open.type="button";open.className="bnd-open";open.textContent="فتح "+baranNotificationDestinationLabel(item,audience);
   const back=document.createElement("button");back.type="button";back.className="bnd-back";back.textContent="رجوع للإشعارات";
-  open.onclick=()=>{dismiss();openBaranNotificationTarget(item,audience);};back.onclick=dismiss;
+  open.addEventListener("click",()=>{dismiss();openBaranNotificationTarget(item,audience);});back.addEventListener("click",dismiss);
   actions.append(open,back);panel.append(top,hero,message,details,actions);overlay.appendChild(panel);
   overlay.addEventListener("click",event=>{if(event.target===overlay)dismiss();});
   const onKeyDown=event=>{if(event.key==="Escape")dismiss();};
