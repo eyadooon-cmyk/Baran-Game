@@ -274,10 +274,12 @@ revoke all on function public.baran_supplier_record_balance(uuid,numeric,text,js
 grant execute on function public.baran_supplier_record_balance(uuid,numeric,text,jsonb)
   to service_role;
 
--- Recreate by name so this migration is safe to re-run from a partially applied branch.
+-- Create the poll schedule only when the dedicated HMAC secret exists.
+-- Keep it paused until the Edge Function is deployed and verified.
 do $schedule$
 declare
   v_job_id bigint;
+  v_secret text;
 begin
   for v_job_id in
     select jobid from cron.job where jobname='baran-homscard-balance-poll-every-five-minutes'
@@ -285,7 +287,17 @@ begin
     perform cron.unschedule(v_job_id);
   end loop;
 
-  perform cron.schedule(
+  select decrypted_secret into v_secret
+  from vault.decrypted_secrets
+  where name='baran_homscard_reconcile_hmac'
+  limit 1;
+
+  if v_secret is null or length(v_secret)<32 then
+    raise warning 'HomsCard balance poll HMAC secret is missing; schedule was not created';
+    return;
+  end if;
+
+  v_job_id := cron.schedule(
     'baran-homscard-balance-poll-every-five-minutes',
     '*/5 * * * *',
     $job$
@@ -333,5 +345,7 @@ begin
     $run$;
     $job$
   );
+
+  update cron.job set active=false where jobid=v_job_id;
 end;
 $schedule$;
