@@ -45,19 +45,18 @@ Deno.serve(async (req: Request) => {
   );
   if (signatureError || signatureValid !== true) return json({ success: false, error: "Unauthorized" }, 401);
 
-  const { data: config, error: configError } = await admin.rpc("baran_homscard_balance_poll_config");
-  if (configError || !config?.success || !config.supplier_id) {
-    console.error("BARAN_HOMSCARD_BALANCE_CONFIG_FAILED", configError?.message ?? "missing config");
-    return json({ success: false, error: "Supplier balance monitor configuration is unavailable" }, 503);
+  const { data: config, error: configError } = await admin.rpc("baran_homscard_balance_poll_claim");
+  if (configError || !config?.success) {
+    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", configError?.message ?? "missing claim data");
+    return json({ success: false, error: "Supplier balance monitor claim is unavailable" }, 503);
   }
-  if (config.integration_enabled !== true || config.supplier_active !== true) {
-    return json({ success: true, skipped: true, reason: config.integration_enabled !== true ? "supplier_integration_disabled" : "supplier_inactive" });
-  }
-  if (config.balance_poll_retry_after_until) {
-    const retryAt = Date.parse(config.balance_poll_retry_after_until);
-    if (Number.isFinite(retryAt) && retryAt > Date.now()) {
-      return json({ success: true, skipped: true, reason: "supplier_retry_after", retry_at: config.balance_poll_retry_after_until });
-    }
+  if (config.claimed !== true) {
+    return json({
+      success: true,
+      skipped: true,
+      reason: config.reason ?? "poll_not_claimed",
+      retry_at: config.retry_at ?? null,
+    });
   }
 
   const recordFailure = async (errorCode: string, httpStatus: number | null, retryAfterSeconds = 0) => {
