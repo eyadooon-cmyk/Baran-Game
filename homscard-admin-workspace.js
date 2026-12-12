@@ -943,7 +943,7 @@ async function homscardLoadDatabaseSnapshot(){
       }else{
         freshness.textContent="لقطة الرصيد قديمة · آخر قراءة "+opsDate(checkedAt)+" · شرط الشراء يتطلب قراءة أحدث من 10 دقائق.";
       }
-      if(Number.isFinite(balance)&&Number.isFinite(threshold)&&threshold>0&&balance<=threshold){
+      if(latest.status==="low"||(Number.isFinite(balance)&&Number.isFinite(threshold)&&threshold>0&&balance<=threshold)){
         freshness.textContent+=" تنبيه: الرصيد تحت حد التنبيه؛ هذا تنبيه مراقبة وليس تغييراً لسياسة الشراء.";
       }
     }
@@ -1001,7 +1001,7 @@ async function opsTestHomsCard(action){
   }catch(error){
     if(action==="profile")await homscardLoadDatabaseSnapshot();
     const errorText='تعذر فحص حمص كارد: '+(error?.message||'خطأ غير معروف');
-    homscardSupplierSnapshotWrite({connectionStatus:"error",lastErrorAt:new Date().toISOString(),lastError:error?.message||"خطأ غير معروف"});
+    if(action!=="profile"||!databaseSnapshot)homscardSupplierSnapshotWrite({connectionStatus:"error",lastErrorAt:new Date().toISOString(),lastError:error?.message||"خطأ غير معروف"});
     if(message)message.textContent=errorText;
     if(output)output.appendChild(opsNode('div','ops-item',errorText));
   }finally{
