@@ -3464,12 +3464,14 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
                     <span id="homscardConnectionStatus" class="ops-pill">جارٍ تحميل حالة المزامنة</span>
                   </div>
                   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">
-                    <div class="ops-item"><small class="ops-muted">رصيد المورد · مباشر</small><strong id="homscardBalanceValue">بانتظار فحص الحساب المباشر</strong></div>
+                    <div class="ops-item"><small class="ops-muted">رصيد المورد · آخر لقطة محفوظة</small><strong id="homscardBalanceValue">بانتظار فحص الحساب المباشر</strong></div>
                     <div class="ops-item"><small class="ops-muted">خصم حسابنا</small><strong id="homscardDiscountValue">بانتظار فحص الحساب المباشر</strong></div>
                     <div class="ops-item"><small class="ops-muted">آخر تحديث رصيد محفوظ</small><strong id="homscardProfileCheckedAt">—</strong></div>
                     <div class="ops-item"><small class="ops-muted">آخر مزامنة للكتالوج</small><strong id="homscardCatalogSyncedAt">جارٍ تحميل آخر مزامنة</strong></div>
                   </div>
+                  <div id="homscardBalanceFreshness" class="ops-muted" style="margin-top:10px" role="status" aria-live="polite">جارٍ التحقق من حداثة آخر لقطة رصيد محفوظة...</div>
                   <div id="homscardCatalogHealthSummary" class="ops-muted" style="margin-top:10px">جارٍ تحميل ملخص الكتالوج الحي من سجل المزامنة الخادمية.</div><div id="homscardConnectionDetail" class="ops-muted" style="margin-top:6px" aria-live="polite"></div>
+                  <section id="homscardSupplierEvents" class="ops-list" aria-label="سجل صحة المورد" style="margin-top:12px"><div class="ops-muted">جارٍ تحميل سجل فحوصات المورد...</div></section>
                   <p class="small" style="margin:8px 0 0">وقت المزامنة وعدد المنتجات يأتيان من سجل الخادم. الرصيد والخصم يُجلبان عند تنفيذ فحص الحساب المباشر فقط.</p>
                 </section>
                 <section class="deposit-card" id="baranCatalogReadinessReport" style="border:1px solid #7652a8;background:linear-gradient(145deg,rgba(65,38,91,.38),rgba(16,13,24,.96));">
