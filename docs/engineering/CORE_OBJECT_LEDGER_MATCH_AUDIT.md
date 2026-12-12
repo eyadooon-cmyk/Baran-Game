@@ -384,3 +384,27 @@ The generated JSON is a review artifact and must never be fed to `db push`, migr
 ### Local test result
 
 The focused Node test was executed against a disposable fixture archive with Node.js 22. It passed all four classification assertions: explicit CREATE, ALTER-only, mention-only, and no textual mention. This validates the indexer's basic classification behavior, not completeness against every SQL dialect pattern in the production archive. The GitHub PR checks have not yet produced workflow runs for the current draft head.
+
+
+## Independent database-side CREATE TABLE cross-check (read-only, 2026-12-13)
+
+To avoid relying only on the repository-side scanner, a second query was run directly against the production migration ledger table `supabase_migrations.schema_migrations`. It unnested every statement and counted exact-name CREATE TABLE patterns for each core table, with a known-positive control table.
+
+| Table | Exact CREATE TABLE matches in the 279-row production ledger | Evidence |
+| --- | ---: | --- |
+| `orders` | 0 | No exact table-creation statement found |
+| `profiles` | 0 | No exact table-creation statement found |
+| `wallets` | 0 | No exact table-creation statement found |
+| `wallet_transactions` | 0 | No exact table-creation statement found |
+| `deposit_requests` | 0 | No exact table-creation statement found |
+| `suppliers` | 0 | No exact table-creation statement found |
+| `supplier_products` | 0 | No exact table-creation statement found |
+| `order_fulfillment` | 0 | No exact table-creation statement found |
+| `order_status_events` | 0 | No exact table-creation statement found |
+| `baran_auto_support_queue` (positive control) | 1 | Migration `20261106163600`, `baran_auto_support_queue_and_scheduler` |
+
+The positive control confirms the query pattern recognizes a known literal creation statement in the same production ledger. The zero-match results independently corroborate the repository-side SQL-aware scan for all nine core tables.
+
+This still does not prove that the nine tables predate the ledger. It only confirms that no exact CREATE TABLE statement naming those tables appears in the stored migration statements under the tested pattern. Alternative origins remain possible: creation through a helper or differently named object, dashboard/manual DDL, restore, or external automation. Do not synthesize a bootstrap migration from this result.
+
+The query was read-only. No schema, migration history, data, order, wallet, supplier, or price state was changed.
