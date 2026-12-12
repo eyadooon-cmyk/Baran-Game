@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
+import { parseHomsCardRetryAfterSeconds, classifyHomsCardProfileFailure } from "../supabase/functions/_shared/homscard-profile-health.mjs";
 const catalogContract = await readFile(new URL("../supabase/functions/_shared/homscard-catalog-contract.mjs", import.meta.url), "utf8");
 
 const source = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
@@ -655,4 +656,61 @@ test("HomsCard profile action reports success only after balance and health snap
 test("HomsCard profile refresh is clearly labeled as a database balance update", () => {
   assert.match(indexHtml, /تحديث رصيد المورد وفحص الاتصال/);
   assert.match(adminUi, /تم تحديث لقطة الرصيد وحالة الاتصال في قاعدة البيانات/);
+});
+
+
+test("HomsCard Retry-After accepts seconds and HTTP dates with a one-hour ceiling", () => {
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  assert.equal(parseHomsCardRetryAfterSeconds("120", now), 120);
+  assert.equal(parseHomsCardRetryAfterSeconds("9000", now), 3600);
+  assert.equal(parseHomsCardRetryAfterSeconds("bad", now), 0);
+  assert.equal(parseHomsCardRetryAfterSeconds("Sat, 12 Dec 2026 12:02:00 GMT", now), 120);
+  assert.equal(parseHomsCardRetryAfterSeconds("Sat, 12 Dec 2026 11:59:00 GMT", now), 0);
+});
+
+test("HomsCard profile failure classification never treats 429 as an offline transport failure", () => {
+  assert.deepEqual(classifyHomsCardProfileFailure(429, false), { reachable: true, code: "rate_limited" });
+  assert.deepEqual(classifyHomsCardProfileFailure(503, false), { reachable: false, code: "http_503" });
+  assert.deepEqual(classifyHomsCardProfileFailure(null, false), { reachable: false, code: "network_or_timeout" });
+  assert.deepEqual(classifyHomsCardProfileFailure(200, false), { reachable: false, code: "invalid_profile_response" });
+});
+
+test("HomsCard profile failures create a durable health audit without writing a balance snapshot", () => {
+  assert.match(source, /recordProfileFailure\(response\.status/);
+  assert.match(source, /baran_supplier_record_health_check/);
+  assert.match(source, /p_is_healthy: rateLimited/);
+  assert.match(source, /parseHomsCardRetryAfterSeconds\(response\.headers\.get\("Retry-After"\)\)/);
+  assert.match(source, /retry_after_seconds: retryAfterSeconds/);
+  assert.match(source, /response\.status === 429 \? 429 : 502/);
+  assert.match(source, /!profileResponseProcessed/);
+  assert.match(source, /requestedAction === "profile"/);
+  assert.doesNotMatch(source.slice(source.indexOf('if (!response.ok || data?.status !== "OK")'), source.indexOf('if (action === "profile")')),
+    /baran_supplier_record_balance/);
+});
+
+
+test("HomsCard admin monitor snapshot reads the existing service-only DB snapshot without calling the supplier API", () => {
+  const actionStart = source.indexOf('if (action === "monitor_snapshot")');
+  const actionEnd = source.indexOf('if (action === "save_audit_batch")', actionStart);
+  const monitorAction = source.slice(actionStart, actionEnd);
+  assert.ok(actionStart >= 0 && actionEnd > actionStart);
+  assert.match(monitorAction, /baran_homscard_admin_monitor_snapshot/);
+  assert.match(monitorAction, /snapshot\.success !== true/);
+  assert.doesNotMatch(monitorAction, /fetch\(|HOMSCARD_API_TOKEN|order\.php|baran_supplier_record_balance/);
+});
+
+test("HomsCard admin workspace displays database-authoritative balance freshness and durable health events", () => {
+  assert.match(adminUi, /body:\{action:"monitor_snapshot"\}/);
+  assert.match(adminUi, /source:"database"/);
+  assert.match(adminUi, /ageMs<=10\*60\*1000/);
+  assert.match(adminUi, /Date\.parse\(snapshot\.fetched_at\)/);
+  assert.match(adminUi, /شرط الشراء يتطلب قراءة أحدث من 10 دقائق/);
+  assert.match(adminUi, /homscardRenderSupplierEvents\(snapshot\.events\|\|\[\]\)/);
+  assert.match(adminUi, /details\.error/);
+  assert.match(adminUi, /latest\.status==="low"/);
+  assert.match(adminUi, /databaseSnapshot=action==="profile"\?await homscardLoadDatabaseSnapshot\(\):null/);
+  assert.match(adminUi, /لا تعتمد على لقطة محلية قديمة/);
+  assert.match(indexHtml, /id="homscardBalanceFreshness"/);
+  assert.match(indexHtml, /id="homscardSupplierEvents"/);
+  assert.match(indexHtml, /رصيد المورد · آخر لقطة محفوظة/);
 });

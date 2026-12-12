@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { parseHomsCardRetryAfterSeconds } from "../_shared/homscard-profile-health.mjs";
 
 const ALLOWED_ORIGINS = new Set([
   "https://baran-game.pages.dev",
@@ -93,6 +94,9 @@ function extractProductPage(html: string) {
   };
 }
 Deno.serve(async (req: Request) => {
+  let adminClient: any = null;
+  let requestedAction = "";
+  let profileResponseProcessed = false;
   const originHeader = req.headers.get("Origin") ?? "";
   const origin = ALLOWED_ORIGINS.has(originHeader) ? originHeader : "https://baran-game.pages.dev";
   if (req.method === "OPTIONS") {
@@ -123,11 +127,43 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return json({ error: "Invalid session" }, 401, origin);
 
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    adminClient = admin;
+    const recordProfileFailure = async (httpStatus: number | null, errorCode: string, retryAfterSeconds = 0) => {
+      const { data: supplier, error: supplierError } = await admin.from("suppliers").select("id")
+        .eq("name", "HomsCard").maybeSingle();
+      if (supplierError || !supplier?.id) {
+        console.error("HOMSCARD_PROFILE_FAILURE_LOOKUP_FAILED", supplierError?.message ?? "supplier missing");
+        return false;
+      }
+      const rateLimited = httpStatus === 429;
+      const { data, error } = await admin.rpc("baran_supplier_record_health_check", {
+        p_supplier_id: supplier.id,
+        p_is_healthy: rateLimited,
+        p_http_status: httpStatus,
+        p_error_message: "HomsCard profile balance read: " + errorCode +
+          (retryAfterSeconds > 0 ? "; retry_after_seconds=" + retryAfterSeconds : ""),
+      });
+      if (error || (data as { success?: boolean } | null)?.success !== true) {
+        console.error("HOMSCARD_PROFILE_FAILURE_AUDIT_FAILED", error?.message ?? "health event not persisted");
+        return false;
+      }
+      return true;
+    };
     const { data: isAdmin, error: adminError } = await admin.rpc("admin_is_user", { p_user_id: authData.user.id });
     if (adminError || isAdmin !== true) return json({ error: "Administrator access required" }, 403, origin);
     let body: any;
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, origin); }
     const action = body?.action;
+    requestedAction = String(action ?? "");
+    if (action === "monitor_snapshot") {
+      const { data: snapshot, error: snapshotError } = await admin.rpc("baran_homscard_admin_monitor_snapshot");
+      if (snapshotError || !snapshot || snapshot.success !== true) {
+        console.error("HOMSCARD_ADMIN_MONITOR_SNAPSHOT_FAILED", snapshotError?.message ?? snapshot?.error ?? "invalid snapshot");
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تعذر قراءة حالة المورد المحفوظة من قاعدة البيانات." }, 503, origin);
+      }
+      return json({ success: true, provider: "HomsCard", action, data: snapshot }, 200, origin);
+    }
     if (action === "save_audit_batch") {
       const runId = String(body.run_id ?? "");
       const rows = Array.isArray(body.rows) ? body.rows : [];
@@ -722,16 +758,26 @@ Deno.serve(async (req: Request) => {
     const raw = await response.text();
     let data: any;
     try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: "Invalid JSON response" }; }
+    if (action === "profile") profileResponseProcessed = true;
     if (!response.ok || data?.status !== "OK") {
+      const retryAfterSeconds = action === "profile" && response.status === 429
+        ? parseHomsCardRetryAfterSeconds(response.headers.get("Retry-After"))
+        : 0;
+      if (action === "profile") {
+        await recordProfileFailure(response.status, response.status === 429 ? "rate_limited" :
+          String(data?.error?.code ?? "upstream_error").slice(0, 80), retryAfterSeconds);
+      }
       console.error("HOMSCARD_API_READ_FAILED", { action, status: response.status, code: data?.error?.code ?? null });
       return json({ success: false, provider: "HomsCard", action, upstream_status: response.status,
-        error: data?.error?.message ?? "HomsCard API request failed", code: data?.error?.code ?? null }, 502, origin);
+        ...(retryAfterSeconds > 0 ? { retry_after_seconds: retryAfterSeconds } : {}),
+        error: data?.error?.message ?? "HomsCard API request failed", code: data?.error?.code ?? null }, response.status === 429 ? 429 : 502, origin);
     }
     if (action === "profile") {
       const profile = data.data ?? {};
       const balance = Number(profile.balance);
       const currency = String(profile.currency ?? "USD").toUpperCase();
       if (!Number.isFinite(balance) || balance < 0 || !["USD", "SYP"].includes(currency)) {
+        await recordProfileFailure(response.status, "invalid_profile_data");
         return json({ success: false, provider: "HomsCard", action,
           error: "تمت قراءة رد المورد لكن قيمة الرصيد أو العملة غير صالحة؛ لم يتم تسجيلها." }, 502, origin);
       }
@@ -780,6 +826,25 @@ Deno.serve(async (req: Request) => {
       data: products.map((product: any) => product.data), fetched_at: new Date().toISOString(),
       note: "Read-only catalog request. No order was created and no balance was charged." }, 200, origin);
   } catch (error) {
+    if (requestedAction === "profile" && adminClient && !profileResponseProcessed) {
+      try {
+        const { data: supplier, error: supplierError } = await adminClient.from("suppliers").select("id")
+          .eq("name", "HomsCard").maybeSingle();
+        if (!supplierError && supplier?.id) {
+          const { error: auditError } = await adminClient.rpc("baran_supplier_record_health_check", {
+            p_supplier_id: supplier.id,
+            p_is_healthy: false,
+            p_http_status: null,
+            p_error_message: "HomsCard profile balance read: network_or_timeout",
+          });
+          if (auditError) console.error("HOMSCARD_PROFILE_FAILURE_AUDIT_FAILED", auditError.message);
+        } else {
+          console.error("HOMSCARD_PROFILE_FAILURE_LOOKUP_FAILED", supplierError?.message ?? "supplier missing");
+        }
+      } catch (auditError) {
+        console.error("HOMSCARD_PROFILE_FAILURE_AUDIT_FAILED", auditError instanceof Error ? auditError.message : "unknown");
+      }
+    }
     console.error("baran-homscard-connector failed", error instanceof Error ? error.message : "unknown");
     return json({ error: "تعذر الاتصال بحمص كارد حالياً." }, 500);
   }
