@@ -55,9 +55,6 @@
   min-height:30px!important;
   padding:5px 8px!important;
 }
-#customerNotificationsModal .notification-item-footer button.notification-open-action{
-  display:none!important;
-}
 #customerNotificationsModal .notification-list{
   min-height:0!important;
   overflow-y:auto!important;
