@@ -100,13 +100,13 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
 });
 
 test("admin controls API keeps authenticated preparation and independent toggles, but removes the global Free Fire action", () => {
-  assert.match(launchFunction, /auth\\.getUser\\(token\\)/);
+  assert.match(launchFunction, /auth\.getUser\(token\)/);
   assert.match(launchFunction, /admin_users/);
   assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
   assert.match(launchFunction, /action === "snapshot"/);
   assert.match(launchFunction, /action === "set"/);
   assert.doesNotMatch(launchFunction, /launch_freefire|baran_admin_set_freefire_launch/);
-  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\\(/i);
+  assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
 });
 
 test("HomsCard monitor links to independent purchase controls and never claims a Free Fire-only global switch", () => {
@@ -126,10 +126,10 @@ test("HomsCard workspace presents accurate monitoring copy and one approved-prod
   assert.match(html, /لا تنشئ طلبات ولا تخصم رصيداً/);
   assert.match(html, /مفاتيح الشراء لكل فئة ومنتج تُدار بشكل مستقل/);
   assert.doesNotMatch(html, /opsHomsAgreedPageAuditTopButton|opsHomsAgreedPageAuditTopStatus/);
-  assert.match(adminLoader, /admin-operations\\.js\\?v=20261212-homscard-control-isolation-v1/);
-  assert.match(adminLoader, /homscard-admin-workspace\\.js\\?v=20261212-homscard-audit-single-v1/);
-  assert.match(adminOps, /function renderOpsHomsAdminActions\\(configs,suppliers\\)/);
-  assert.match(adminOps, /renderOpsHomsAdminActions\\(configs,suppliers\\)/);
+  assert.match(adminLoader, /admin-operations\.js\?v=20261212-homscard-control-isolation-v1/);
+  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-audit-single-v1/);
+  assert.match(adminOps, /function renderOpsHomsAdminActions\(configs,suppliers\)/);
+  assert.match(adminOps, /renderOpsHomsAdminActions\(configs,suppliers\)/);
   assert.match(adminOps, /فتح مفاتيح الشراء المستقلة/);
   assert.match(adminOps, /purchase-controls/);
 });
