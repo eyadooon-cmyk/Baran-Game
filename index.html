@@ -7075,7 +7075,19 @@ function buildBaranNotificationCard(item,audience){
   titleWrap.append(category,title);
   const state=document.createElement("span");state.className="notification-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
   head.append(icon,titleWrap,state);
-  const body=document.createElement("p");body.className="notification-item-body";body.textContent=item.body||"لديك تحديث جديد من باران.";
+  const messageText=String(item.body||"لديك تحديث جديد من باران.");
+  const message=document.createElement("details");message.className="notification-message";
+  const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
+  const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";
+  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview";
+  messagePreview.textContent=messageText.length>105?messageText.slice(0,105).trimEnd()+"…":messageText;
+  const messageHint=document.createElement("span");messageHint.className="notification-message-hint";messageHint.textContent="قراءة كاملة";
+  messageSummary.append(messageLabel,messagePreview,messageHint);
+  const body=document.createElement("p");body.className="notification-item-body";body.textContent=messageText;
+  message.append(messageSummary,body);
+  message.addEventListener("click",event=>event.stopPropagation());
+  message.addEventListener("keydown",event=>event.stopPropagation());
+  message.addEventListener("toggle",()=>{messageHint.textContent=message.open?"طي الرسالة":"قراءة كاملة";});
   const footer=document.createElement("div");footer.className="notification-item-footer";
   const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=notificationDate(item.created_at);
   footer.appendChild(date);
@@ -7087,7 +7099,7 @@ function buildBaranNotificationCard(item,audience){
     button.onclick=event=>{event.stopPropagation();markBaranNotificationCardRead(item,button,audience,card,state);};
     footer.appendChild(button);
   }
-  card.append(head,body,footer);
+  card.append(head,message,footer);
   return card;
 }
 async function loadCustomerNotifications(){
