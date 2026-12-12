@@ -754,8 +754,10 @@ Deno.serve(async (req: Request) => {
           p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
         }),
       ]);
+      const healthData = healthResult.data as { success?: boolean } | null;
+      const balanceData = balanceResult.data as { success?: boolean } | null;
       if (healthResult.error || balanceResult.error ||
-          healthResult.data?.success !== true || balanceResult.data?.success !== true) {
+          healthData?.success !== true || balanceData?.success !== true) {
         if (healthResult.error) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthResult.error.message);
         if (balanceResult.error) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceResult.error.message);
         return json({ success: false, provider: "HomsCard", action,
