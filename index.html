@@ -6527,7 +6527,8 @@ function renderBaranAdminOrders(orders){
     const player=baranOrderEscape(order.player_id||"غير مطلوب");
     const raw=String(order.status||"").toLowerCase();
     const group=["pending","queued","new","awaiting_payment","manual_review"].includes(raw)?"pending":["processing","awaiting_supplier","in_progress","sent","dispatching"].includes(raw)?"processing":["completed","complete","success","succeeded"].includes(raw)?"completed":["failed","cancelled","canceled","rejected","refunded"].includes(raw)?"failed":"other";
-    const status=baranOrderEscape(baranOrderStatus(order.status));
+    const adminStatusLabels={pending:"قيد المراجعة",queued:"بانتظار المعالجة",new:"طلب جديد",awaiting_payment:"بانتظار الدفع",manual_review:"تحتاج تدخّل إداري",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",in_progress:"قيد التنفيذ",sent:"تم الإرسال",dispatching:"جارٍ الإرسال",completed:"مكتمل",complete:"مكتمل",success:"مكتمل",succeeded:"مكتمل",failed:"فشل",cancelled:"ملغي",canceled:"ملغي",rejected:"مرفوض",refunded:"مسترد"};
+    const status=baranOrderEscape(adminStatusLabels[raw]||baranOrderStatus(order.status));
     const created=baranOrderEscape(baranOrderDate(order.created_at));
     const quantity=Math.max(1,Number(order.quantity)||1);
     const usd=order.total_price_usd==null?"—":Number(order.total_price_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" $";
