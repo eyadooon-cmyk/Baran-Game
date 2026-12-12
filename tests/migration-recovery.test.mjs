@@ -24,3 +24,23 @@ test("every recovered SQL body exactly matches its recorded production SHA-256",
     assert.equal(createHash("sha256").update(sql, "utf8").digest("hex"), entry.sha256, entry.file + " SHA-256");
   }
 });
+
+test("existing deployable local migrations are preserved and exactly mapped where possible", async () => {
+  const localRoot = new URL("../supabase/migrations/", import.meta.url);
+  const localFiles = (await readdir(localRoot)).filter((name) => name.endsWith(".sql")).sort();
+  const productionByHash = new Map();
+  for (const entry of manifest.entries) {
+    const list = productionByHash.get(entry.sha256) ?? [];
+    list.push(entry);
+    productionByHash.set(entry.sha256, list);
+  }
+  let exactMatches = 0;
+  for (const file of localFiles) {
+    const sql = await readFile(new URL(file, localRoot), "utf8");
+    const digest = createHash("sha256").update(sql, "utf8").digest("hex");
+    if (productionByHash.has(digest)) exactMatches++;
+  }
+  assert.equal(localFiles.length, 123);
+  assert.equal(exactMatches, 72);
+  assert.equal(localFiles.length - exactMatches, 51);
+});
