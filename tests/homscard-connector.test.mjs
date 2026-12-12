@@ -703,7 +703,7 @@ test("HomsCard admin workspace displays database-authoritative balance freshness
   assert.match(adminUi, /ageMs<=10\*60\*1000/);
   assert.match(adminUi, /شرط الشراء يتطلب قراءة أحدث من 10 دقائق/);
   assert.match(adminUi, /homscardRenderSupplierEvents\(snapshot\.events\|\|\[\]\)/);
-  assert.match(adminUi, /details\.error/);
+  assert.match(adminUi, /details\.error/);\n  assert.match(adminUi, /latest\.status==="low"/);\n  assert.match(adminUi, /databaseSnapshot=action==="profile"\?await homscardLoadDatabaseSnapshot\(\):null/);
   assert.match(adminUi, /لا تعتمد على لقطة محلية قديمة/);
   assert.match(indexHtml, /id="homscardBalanceFreshness"/);
   assert.match(indexHtml, /id="homscardSupplierEvents"/);
