@@ -314,3 +314,46 @@ The GitHub migration-path history contains explicit remove/add pairs. For seven 
 These seven are verified historical renames, not SQL changes. Their current replacement filenames match the production migration versions. They are part of the 21 same-version candidates and should not be counted as unexplained version drift.
 
 This proves that at least seven historical migration sources are recoverable exactly from GitHub history. It does **not** resolve the remaining 84 different-version name matches or the 174 production-only names. Those still require their own source recovery or schema-effect comparison. No migration ledger or database state was changed during this recovery.
+
+
+---
+
+## Isolated clean-room replay finding — 2026-12-12
+
+The 279 recovered production SQL bodies were tested in a fresh local Supabase/PostgreSQL 17 environment. The local stack was started with an empty migration directory; `pg_cron` was disabled before the recovered files were copied or applied. No production credentials were used, and no production request or database write was made.
+
+The replay stopped at the first production migration:
+
+`20261105004511_tighten_barangame_security_and_indexes_20261105.sql`
+
+That migration begins by revoking privileges on these existing tables:
+
+- `public.orders`
+- `public.profiles`
+- `public.wallet_transactions`
+- `public.wallets`
+
+It also references existing functions `public.handle_new_user()` and `public.rls_auto_enable()`. On a completely fresh Supabase database, the first failure is:
+
+`ERROR: relation "public.orders" does not exist (SQLSTATE 42P01)`
+
+### Finding
+
+The 279-row production migration ledger is **not a complete clean-install history by itself**. At least the core BARAN schema existed before the first tracked production migration or was installed through an untracked bootstrap process. The repository currently has no source file that creates `public.orders`; the tracked local migration history begins later, and `supabase/sql` contains only later operational SQL.
+
+This explains why replaying the recovered 279 migrations from an empty database fails even though every recovered SQL body matches the production ledger exactly. It does not indicate that the live production tables are missing.
+
+### Required missing artifact
+
+Before any canonical baseline rebuild or production DDL, recover the **pre-ledger bootstrap schema** that existed immediately before the first tracked production migration on 2026-11-05. Suitable evidence would be a schema-only backup/export from that point, an original bootstrap SQL file, or a verified database backup from before the first tracked migration.
+
+A current schema dump is not a substitute for that historical baseline: it already includes the effects of the 279 later migrations, so replaying those migrations over it would create conflicts and would not reproduce the original sequence.
+
+### Decision
+
+- Keep the migration freeze active.
+- Do not synthesize `public.orders`, profiles, wallets, or other base tables from guesses.
+- Do not replay the 279 files from an empty database again until the pre-ledger bootstrap is recovered.
+- Do not run `db push`, `migration repair`, or production DDL as a workaround.
+- The HomsCard balance-poller migration remains staged only; it cannot be deployed until the migration baseline is reconciled.
+
