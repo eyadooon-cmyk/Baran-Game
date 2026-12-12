@@ -53,8 +53,8 @@ async function loadMyNotifications(){
     }
     // Prevent a stalled network request from leaving the customer-facing loader forever.
     const query=sb.from("baran_notifications")
-      .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
-      .eq("recipient_id",currentUser.id).eq("audience","customer")
+      .select("id,audience,kind,title,body,entity_type,entity_id,read_at,created_at")
+      .eq("recipient_id",expectedUserId)
       .order("created_at",{ascending:false}).limit(30)
       .abortSignal(notificationAbortController.signal);
     const timeout=new Promise((_,reject)=>{
@@ -77,8 +77,16 @@ async function loadMyNotifications(){
     markAll.onclick=async()=>{
       markAll.disabled=true;
       try{
-        const {error:readError}=await sb.rpc("mark_baran_notifications_read",{p_ids:unread.map(item=>item.id)});
-        if(readError)throw readError;
+        const adminIds=unread.filter(item=>item.audience==="admin").map(item=>item.id);
+        const customerIds=unread.filter(item=>item.audience!=="admin").map(item=>item.id);
+        for(const id of adminIds){
+          const result=await callAdminApi("POST",{action:"notification_read",notification_id:id});
+          if(!result?.success)throw new Error("تعذر تحديث أحد التنبيهات الإدارية.");
+        }
+        if(customerIds.length){
+          const {error:readError}=await sb.rpc("mark_baran_notifications_read",{p_ids:customerIds});
+          if(readError)throw readError;
+        }
         await loadMyNotifications();
       }catch(readError){
         markAll.disabled=false;
@@ -95,11 +103,11 @@ async function loadMyNotifications(){
     }
     items.forEach(item=>{
       if(typeof buildBaranNotificationCard==="function"){
-        box.appendChild(buildBaranNotificationCard(item,"customer"));
+        box.appendChild(buildBaranNotificationCard(item,item.audience||"customer"));
         return;
       }
       const card=document.createElement("article");card.className="notification-item notification-clickable"+(item.read_at?"":" unread");
-      card.tabIndex=0;card.setAttribute("role","button");card.onclick=()=>openBaranNotificationTarget(item,"customer");
+      card.tabIndex=0;card.setAttribute("role","button");card.onclick=()=>openBaranNotificationTarget(item,item.audience||"customer");
       const name=document.createElement("strong");name.textContent=item.title||"إشعار من Baran Game";
       const body=document.createElement("p");body.textContent=item.body||"";
       const date=document.createElement("time");date.textContent=new Date(item.created_at).toLocaleString("ar");
