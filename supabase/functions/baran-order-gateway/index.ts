@@ -700,7 +700,7 @@ Deno.serve(async (req: Request) => {
         }
       }
       const { data: variableMappings, error: variableMappingsError } = await admin.from("supplier_products")
-        .select("supplier_sku,currency,unit_cost,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
+        .select("supplier_sku,currency,unit_cost,input_schema,products(markup_percent,price_usd,price_syp,product_code,category,is_active,catalog_visible,catalog_group)")
         .eq("supplier_id", variableSupplier.id).eq("is_preferred", true);
       if (variableMappingsError) return json({ success: false, error: "تعذر تحميل إعدادات تسعير المنتجات." }, 503);
       // Read audit rows only for locally selected variable game products. This
@@ -732,6 +732,7 @@ Deno.serve(async (req: Request) => {
           catalogGroup: String(m.products?.catalog_group ?? ""),
           supplierCurrency: String(m.currency ?? ""),
           supplierUnitCost: Number(m.unit_cost ?? 0),
+          supplierInputSchema: Array.isArray(m.input_schema) ? m.input_schema : [],
         }]));
       const latestAudit = new Map<string, any>();
       for (const row of auditRows ?? []) if (!latestAudit.has(String(row.product_id))) latestAudit.set(String(row.product_id), row);
@@ -801,8 +802,12 @@ Deno.serve(async (req: Request) => {
           const max = productType === "quantity" ? Number(limits.max) : 1;
           const typeMatches = (productType === "package" && localGroup === "homscard_fixed") ||
             (productType === "quantity" && localGroup === "homscard_variable" && Number.isSafeInteger(min) && Number.isSafeInteger(max) && min >= 1 && max >= min);
+          const supplierInputSchema = Array.isArray(selected?.supplierInputSchema) ? selected.supplierInputSchema : [];
+          const inputSchemaReady = supplierInputSchema.length === 1 &&
+            supplierInputSchema[0]?.required === true &&
+            /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(supplierInputSchema[0]?.label ?? "") + " " + String(supplierInputSchema[0]?.name ?? ""));
           const selectedReady = !!selected?.productCode && selected.productActive === true && selected.catalogVisible === true &&
-            ["homscard_fixed","homscard_variable"].includes(localGroup) && selected.supplierCurrency === "USD" &&
+            inputSchemaReady && ["homscard_fixed","homscard_variable"].includes(localGroup) && selected.supplierCurrency === "USD" &&
             Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 && Math.abs(cost - supplierCost) <= 0.000001 &&
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
