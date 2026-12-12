@@ -1,0 +1,1 @@
+insert into public.customer_loyalty (user_id) select u.id from auth.users u left join public.customer_loyalty l on l.user_id = u.id where l.user_id is null on conflict (user_id) do nothing;

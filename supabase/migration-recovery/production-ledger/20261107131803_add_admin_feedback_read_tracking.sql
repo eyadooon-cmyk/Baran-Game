@@ -1,0 +1,1 @@
+alter table public.customer_feedback add column if not exists admin_read_at timestamptz; create index if not exists customer_feedback_unread_support_idx on public.customer_feedback (created_at desc) where feedback_type = 'support' and status in ('pending','in_progress') and admin_read_at is null;

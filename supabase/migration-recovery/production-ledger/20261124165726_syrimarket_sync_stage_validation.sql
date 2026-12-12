@@ -1,0 +1,1 @@
+alter table public.syrimarket_catalog_sync_state add column if not exists missing_id_total integer not null default 0;

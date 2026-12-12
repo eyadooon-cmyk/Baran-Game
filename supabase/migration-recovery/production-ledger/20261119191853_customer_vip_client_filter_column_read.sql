@@ -1,0 +1,1 @@
+grant select (user_id) on table public.customer_vip_tags to authenticated;

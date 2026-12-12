@@ -1,0 +1,1 @@
+GRANT INSERT ON TABLE public.baran_notifications TO service_role;

@@ -1,0 +1,117 @@
+
+create or replace function public.baran_process_verified_shamcash_deposit(
+  p_user_id uuid,
+  p_amount numeric,
+  p_currency text,
+  p_transfer_reference text,
+  p_dry_run boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_control record;
+  v_request public.deposit_requests%rowtype;
+  v_existing public.deposit_requests%rowtype;
+  v_auto boolean;
+  v_review_result jsonb;
+  v_owner constant uuid := '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Service role only' using errcode='42501';
+  end if;
+  if p_user_id is null or not exists (
+    select 1 from auth.users u where u.id=p_user_id and u.deleted_at is null
+  ) then
+    raise exception 'Customer account not found' using errcode='22023';
+  end if;
+  if p_transfer_reference is null or p_transfer_reference !~ '^[0-9]{1,30}$' then
+    raise exception 'Invalid transfer reference' using errcode='22023';
+  end if;
+  if p_currency not in ('USD','SYP') or p_amount is null or p_amount<=0
+     or (p_currency='SYP' and p_amount<>trunc(p_amount))
+     or (p_currency='USD' and p_amount<>round(p_amount,2)) then
+    raise exception 'Invalid amount or currency' using errcode='22023';
+  end if;
+
+  select integration_enabled, auto_credit_enabled, environment
+    into v_control
+  from private.baran_payment_provider_controls
+  where provider_key='sham_cash'
+  for share;
+  if not found or not coalesce(v_control.integration_enabled,false) then
+    raise exception 'ShamCash integration disabled' using errcode='55000';
+  end if;
+
+  select * into v_existing
+  from public.deposit_requests
+  where payment_method='sham_cash'
+    and lower(btrim(transfer_reference))=lower(btrim(p_transfer_reference))
+  limit 1;
+
+  if found then
+    return jsonb_build_object(
+      'success',false,'duplicate',true,'request_id',v_existing.id,
+      'status',v_existing.status,'wallet_credited',false,
+      'message','Transfer reference already used'
+    );
+  end if;
+
+  v_auto := coalesce(v_control.auto_credit_enabled,false)
+            and coalesce(v_control.environment,'unconfigured')='production';
+
+  if p_dry_run then
+    return jsonb_build_object(
+      'success',true,'dry_run',true,'duplicate',false,
+      'would_create_status',case when v_auto then 'approved' else 'pending' end,
+      'would_auto_credit',v_auto,
+      'environment',coalesce(v_control.environment,'unconfigured')
+    );
+  end if;
+
+  insert into public.deposit_requests(
+    user_id,payment_method,amount,currency,transfer_reference,
+    receipt_path,status,request_source
+  ) values (
+    p_user_id,'sham_cash',p_amount,p_currency,p_transfer_reference,
+    null,'pending','customer'
+  )
+  on conflict (payment_method, (lower(btrim(transfer_reference)))) do nothing
+  returning * into v_request;
+
+  if v_request.id is null then
+    select * into v_existing
+    from public.deposit_requests
+    where payment_method='sham_cash'
+      and lower(btrim(transfer_reference))=lower(btrim(p_transfer_reference))
+    limit 1;
+    return jsonb_build_object(
+      'success',false,'duplicate',true,'request_id',v_existing.id,
+      'status',v_existing.status,'wallet_credited',false,
+      'message','Transfer reference already used'
+    );
+  end if;
+
+  if v_auto then
+    v_review_result := public.admin_review_deposit(v_request.id,'approved',v_owner);
+    return jsonb_build_object(
+      'success',true,'duplicate',false,'request_id',v_request.id,
+      'status','approved','wallet_credited',true,
+      'amount',p_amount,'currency',p_currency,
+      'review',v_review_result
+    );
+  end if;
+
+  return jsonb_build_object(
+    'success',true,'duplicate',false,'request_id',v_request.id,
+    'status','pending','wallet_credited',false,
+    'amount',p_amount,'currency',p_currency,
+    'mode','manual_fallback'
+  );
+end;
+$function$;
+
+revoke all on function public.baran_process_verified_shamcash_deposit(uuid,numeric,text,text,boolean) from public, anon, authenticated;
+grant execute on function public.baran_process_verified_shamcash_deposit(uuid,numeric,text,text,boolean) to service_role;

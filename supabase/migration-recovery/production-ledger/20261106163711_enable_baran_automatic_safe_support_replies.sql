@@ -1,0 +1,1 @@
+update private.baran_auto_support_settings set enabled = true, process_backlog = true, updated_at = now() where id = true;

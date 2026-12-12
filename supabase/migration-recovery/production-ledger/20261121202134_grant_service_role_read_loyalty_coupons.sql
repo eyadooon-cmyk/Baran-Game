@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.loyalty_coupons TO service_role;

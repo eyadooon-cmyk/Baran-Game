@@ -1,0 +1,1 @@
+grant select, insert, update, delete on table public.baran_push_subscriptions to service_role;
