@@ -269,6 +269,26 @@ async function openBaranNotificationTarget(item,audience){
     return;
   }
 
+  // Dedicated admin order route: new-order alerts must open the orders workspace,
+  // never the generic overview (which contains the section assistant).
+  if(isAdmin&&isOrderTarget){
+    if(typeof showSection==="function")showSection("admin",null);
+    const adminRoot=document.getElementById("admin");
+    if(adminRoot)adminRoot.classList.remove("hidden");
+    if(typeof showAdminPanel==="function")await showAdminPanel("orders");
+    else if(typeof loadAdminPanel==="function")await loadAdminPanel("orders");
+    const ordersPanel=adminRoot?.querySelector('.admin-subpanel[data-admin-panel="orders"]');
+    const exact=entityId&&ordersPanel
+      ?ordersPanel.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"],[data-order-id="'+CSS.escape(String(entityId))+'"]')
+      :null;
+    const destination=exact||ordersPanel;
+    if(destination){
+      destination.scrollIntoView({behavior:"smooth",block:exact?"center":"start"});
+      destination.classList.add("notification-target-highlight");
+    }
+    return;
+  }
+
   // Dedicated admin support route: never let a support alert fall through to the generic admin dashboard.
   if(isAdmin&&isSupportTarget){
     if(typeof showSection==="function")showSection("admin",null);
