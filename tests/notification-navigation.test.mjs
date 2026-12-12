@@ -21,6 +21,18 @@ test("direct-chat notifications are routed before generic support keyword matchi
   assert.ok(target.includes('sb.rpc("baran_mark_notification_read",{p_notification_id:item.id})'));
 });
 
+test("admin order notifications open the orders workspace instead of overview assistant", () => {
+  const orderRoute = target.indexOf('if(isAdmin&&isOrderTarget)');
+  const supportRoute = target.indexOf('// Dedicated admin support route');
+  assert.ok(orderRoute >= 0 && supportRoute > orderRoute, "admin order route must run before generic admin navigation");
+  const route = target.slice(orderRoute, supportRoute);
+  assert.ok(route.includes('showAdminPanel("orders")'));
+  assert.ok(route.includes('loadAdminPanel("orders")'));
+  assert.ok(route.includes('data-notification-entity-id'));
+  assert.ok(route.includes("return;"));
+  assert.ok(!route.includes('showAdminPanel("overview")'));
+});
+
 test("admin direct-chat notification opens the exact conversation without generic navigation", () => {
   assert.ok(chat.includes("window.openBaranDirectChatNotification=async function(item,audience)"));
   assert.ok(chat.includes("return await launchAdmin(String(item.entity_id))"));
