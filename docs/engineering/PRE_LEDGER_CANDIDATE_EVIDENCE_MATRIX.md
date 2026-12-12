@@ -1,0 +1,89 @@
+# Pre-ledger Candidate Evidence Matrix
+
+**Status:** EXPERIMENTAL EVIDENCE INVENTORY — NOT A BOOTSTRAP MIGRATION  
+**Snapshot:** 2026-12-13  
+**Production safety:** Read-only investigation only. This file authorizes no DDL, DML, migration repair, restore, or production replay.
+
+## Purpose
+
+Make the next reconstruction step safer and faster by separating:
+
+1. Facts directly proven by the first tracked migration.
+2. Current-catalog facts that describe today's database only.
+3. Historical details that remain unknown and must not be guessed.
+
+This matrix is a gate for candidate reconstruction, not a schema definition.
+
+## Directly proven preconditions at the first tracked migration
+
+Migration `20261105004511` proves that these relations existed and resolved at migration time:
+
+| Object | Directly proven fact | Not proven |
+|---|---|---|
+| `public.orders` | Relation exists; `user_id` supports a B-tree index | Other columns, type, nullability, defaults, keys, policies, grants |
+| `public.wallet_transactions` | Relation exists; `user_id` supports a B-tree index | Other columns, type, nullability, defaults, keys, policies, grants |
+| `public.profiles` | Relation exists and resolves in a table-level REVOKE | Any column or constraint definition |
+| `public.wallets` | Relation exists and resolves in a table-level REVOKE | Any column or constraint definition |
+| `public.handle_new_user()` | Zero-argument function signature resolves for privilege revocation | Function body, owner, security mode, trigger binding |
+| `public.rls_auto_enable()` | Zero-argument function signature resolves for privilege revocation | Function body, owner, security mode, event-trigger binding |
+
+The same migration drops wallet policy `Users can view their own wallet` with `IF EXISTS`; its prior existence and definition are **not** proven. It creates two indexes if absent; their pre-migration existence is also not proven.
+
+## Core-table evidence status
+
+All nine current core purchase/finance tables lack a literal static `CREATE TABLE` match in the 279 archived production migrations. This is not proof that they predate the ledger; dynamic SQL, manual/dashboard DDL, restore, or external automation remain possible.
+
+| Table | Current live catalog snapshot | Historical baseline status | Reconstruction rule |
+|---|---|---|---|
+| `orders` | 14 columns, 9 constraints, 5 indexes, RLS, 9 non-internal triggers | Unresolved; first migration proves relation and indexed `user_id` only | Never copy current definition as baseline; preserve all order/checkout behavior |
+| `profiles` | 5 columns, 4 constraints, 2 indexes, RLS, 2 triggers | Unresolved; first migration proves relation only | Treat member-code sequence/default and trigger history as unresolved until dated evidence |
+| `wallets` | 4 columns, 4 constraints, 1 index, RLS, 1 trigger | Unresolved; first migration proves relation only | Do not infer original balances, constraints, or wallet policy |
+| `wallet_transactions` | 10 columns, 6 constraints, 6 indexes, RLS, 3 triggers | Unresolved; first migration proves relation and indexed `user_id` only | Preserve finance links and idempotency behavior; no synthetic baseline |
+| `deposit_requests` | 13 columns, 10 constraints, 4 indexes, RLS, 5 triggers | Unresolved; only later references/ALTER evidence | `reviewer_type` has no exact match in the 279 migration bodies; investigate separately |
+| `suppliers` | 9 columns, 3 constraints, 1 index, RLS | Unresolved; mention-only ledger evidence | Do not infer supplier baseline or touch supplier execution |
+| `supplier_products` | 12 columns, 9 constraints, 5 indexes, RLS, 1 trigger | Unresolved; ALTER-only ledger evidence | Current `input_schema` is live-state evidence, not proof of original shape |
+| `order_fulfillment` | 21 columns, 13 constraints, 4 indexes, RLS, 1 trigger | Unresolved; ALTER-only ledger evidence | Dispatch, retry, idempotency, supplier-cost fields are safety-critical; do not alter |
+| `order_status_events` | 7 columns, 4 constraints, 3 indexes, RLS, 4 policies | Unresolved; mention-only ledger evidence | Initial timeline trigger/function provenance is unresolved; preserve history |
+
+The counts above describe the captured **current** catalog only. They are not historical column/constraint counts.
+
+## Additional unresolved live-object provenance
+
+- `profiles.member_code` currently defaults through `baran_member_number_seq`; sequence ownership/dependency history is unresolved.
+- `deposit_requests.reviewer_type` currently exists as `text NOT NULL DEFAULT 'admin'`, but no exact-name statement was found in the 279 archived migrations.
+- Current trigger `baran_notify_order_insert` and the INSERT branch of `baran_emit_notifications()` are not fully explained by the archived migration body.
+- Current `baran_order_initial_timeline` / `baran_record_order_created_event()` provenance remains unresolved.
+- Do not drop, recreate, or edit these triggers/functions during reconstruction; they affect notifications and order timeline history.
+
+## Candidate-reconstruction gate
+
+A candidate may proceed to a disposable PostgreSQL replay only when its input is clearly labelled experimental and each inferred object/attribute has:
+
+- Source reference and exact migration/catalog evidence.
+- Evidence class: `direct`, `current-only`, `inferred`, or `unknown`.
+- Confidence and unresolved questions.
+- A statement that current-state details are not historical proof.
+
+The first replay is allowed to fail. Its purpose is to expose missing dependencies and incorrect assumptions, not to certify the candidate. Any Supabase compatibility stubs must exist only in the disposable harness and must not alter archived migration SQL.
+
+## Hard safety gates
+
+- No production DDL/DML, `db push`, migration repair, or production restore.
+- No applying a candidate bootstrap to production or the Baran-Restore-Test project.
+- No changing orders, checkout, fulfillment, wallets, deposits, supplier state, prices, or balances.
+- Do not claim historical recovery until corroborated by a dated pre-ledger backup/export or original bootstrap artifact.
+- A successful replay from a guessed baseline is not proof that the guessed baseline is historically correct.
+
+## Next evidence-first actions
+
+1. Inspect actual backup inventory and dates in the Supabase Dashboard; do not assume availability from plan or documentation.
+2. Search private deployment artifacts / operator exports for a pre-ledger schema dump or original bootstrap.
+3. If no historical artifact is found, build a disposable replay harness from a separately reviewed candidate, retaining a machine-readable list of all assumptions and first failure.
+4. Keep production migration freeze until a dated baseline and independent full replay are verified.
+
+## Related records
+
+- `docs/engineering/PRE_LEDGER_BASELINE_REQUIREMENTS.md`
+- `docs/engineering/PRE_LEDGER_BOOTSTRAP_EVIDENCE.md`
+- `docs/engineering/CORE_OBJECT_LEDGER_MATCH_AUDIT.md`
+- `docs/engineering/MIGRATION_RECONCILIATION.md`
