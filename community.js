@@ -313,6 +313,8 @@ async function openBaranNotificationTarget(item,audience){
     const exact=entityId&&ordersPanel
       ?ordersPanel.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"],[data-order-id="'+CSS.escape(String(entityId))+'"]')
       :null;
+    // Open the exact order's native detail card before bringing it into view.
+    if(exact?.tagName==="DETAILS")exact.open=true;
     const destination=exact||ordersPanel;
     if(destination){
       destination.scrollIntoView({behavior:"smooth",block:exact?"center":"start"});
