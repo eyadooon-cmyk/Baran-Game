@@ -216,3 +216,49 @@ The first function is a read interface, not an atomic polling-slot claim. The ot
 At the latest read-only check, the stable reconciler was deployed as Edge Function version 4. The balance poller is inactive. The HomsCard API configuration remained `ready`, with no stored error, while its last balance/health timestamps were `2026-12-12 00:33 UTC`, older than the ten-minute checkout freshness window.
 
 The migration freeze remains active. The next valid database change is a narrowly scoped, reviewed service-only poll-claim migration, but only after the production migration baseline and the HomsCard migration semantics above have been reconciled. Do not weaken the guard, reinterpret low balance as a hard block, or bypass the migration gate.
+
+
+## Exact SQL-body recovery evidence — 2026-12-12
+
+A read-only inspection of `supabase_migrations.schema_migrations` found that production retains the original SQL text in the `statements` array.
+
+| Production ledger check | Result |
+| --- | ---: |
+| Applied migration rows | 279 |
+| Unique version identifiers | 279 |
+| Rows with exactly one stored statement | 279 |
+| Distinct SQL bodies | 278 |
+| Duplicate SQL bodies | 1 |
+| Total stored SQL text | 979,551 characters |
+
+The one duplicate SQL body belongs to two separate historical versions:
+- `20261112195850:index_payment_provider_control_audit_user`
+- `20261112195858:index_payment_provider_controls_updated_by`
+
+### Exact local-to-production comparison
+
+Each local file was compared against the actual stored production statement text, using exact text equality after joining the stored statement array with a newline. This is stronger than filename, timestamp, byte-size, or MD5-only comparison.
+
+| Local file comparison | Count |
+| --- | ---: |
+| Local SQL files | 123 |
+| Exact SQL-body matches to production | 72 |
+| Of those: normalized logical-name matches | 61 |
+| Of those: exact-body matches under a different logical name | 11 |
+| Local files with no exact production SQL-body match | 51 |
+| Same normalized logical name but different SQL body | 32 |
+| No normalized logical-name match and no exact body match | 19 |
+
+One verified example: local file `20261116123452_baro_customer_manual_orders_and_admin_quotes.sql` exactly matches production version `20261116181942` byte-for-byte at the SQL text level, even though its local timestamp prefix differs. The comparison used the complete SQL body, not the filename.
+
+### Recovery path
+
+The production ledger now provides the authoritative source needed to reconstruct the applied migration history without changing production:
+
+1. Read all 279 `version`, `name`, and `statements` rows through the existing read-only database connection.
+2. Generate canonical local migration files using each exact production version/name/body.
+3. Move the current 123 local files to an archive outside `supabase/migrations` before rebuilding the canonical folder. Preserve all 51 unmatched bodies for review; do not silently discard or apply them.
+4. Verify that every canonical file's SQL text exactly equals its production statement, and that the local applied-version set equals the production ledger set.
+5. Keep any genuine pending local changes separate until reviewed and converted into new, uniquely versioned migrations.
+
+This is a repository-history recovery only. It must not run `db push`, `migration repair`, DDL, or any production write. The migration freeze remains active until the recovered branch passes exact-content verification and normal PR checks.
