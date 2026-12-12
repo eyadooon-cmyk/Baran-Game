@@ -22,6 +22,7 @@ test("custom category catalog is filtered by the manager's product placement",()
  assert.match(gateway,/supplier_sku,currency,unit_cost,input_schema,products/);
  assert.match(gateway,/supplierInputSchema/);
  assert.match(gateway,/inputSchemaReady/);
+ assert.match(gateway,/targetPattern\.test\(String\(supplierInputSchema\[0\]\?\.label/);
  assert.match(gateway,/inputSchemaReady && \["homscard_fixed","homscard_variable"\]/);
 });
 
