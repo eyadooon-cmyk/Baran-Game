@@ -1462,6 +1462,7 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 body:not(:has(#appShell:not(.hidden)))>footer{display:none!important}
 </style>
 <link rel="stylesheet" href="./baran-premium.css?v=20261211-legal-target-v1">
+<link rel="stylesheet" href="./baran-notification-detail.css?v=20261212-notification-detail-v1">
 
 <style>
 .customer-directory-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
@@ -7003,6 +7004,57 @@ function setBaranNotificationFilter(filter){
     card.hidden=!match;
   });
 }
+
+function baranNotificationDestinationLabel(item,audience){
+  const entity=String(item?.entity_type||"").toLowerCase();
+  const kind=String(item?.kind||"").toLowerCase();
+  const text=[entity,kind,item?.title,item?.body].filter(Boolean).join(" ").toLowerCase();
+  if(entity==="direct_chat")return "المحادثة المباشرة";
+  if(audience==="admin"&&entity==="supplier")return "سجل المورد";
+  if(/order|top.?up|purchase|طلب|شحن|شراء/.test(text))return audience==="admin"?"تفاصيل الطلب في لوحة العمليات":"متابعة الطلب";
+  if(/deposit|wallet|payment|transfer|إيداع|محفظة|حوالة|دفع|رصيد/.test(text))return audience==="admin"?"مراجعة طلب الإيداع":"تفاصيل المحفظة";
+  if(/support|ticket|reply|رسالة|دعم|تذكرة|شكوى|استفسار/.test(text))return "محادثة الدعم";
+  if(audience==="admin"&&kind.includes("monitor"))return "مركز الأمان والمراقبة";
+  return audience==="admin"?"القسم الإداري المرتبط":"القسم المرتبط";
+}
+function showBaranNotificationDetails(item,audience){
+  if(!item)return;
+  document.getElementById("baranNotificationDetailOverlay")?.remove();
+  const meta=baranNotificationMeta(item);
+  const overlay=document.createElement("div");overlay.id="baranNotificationDetailOverlay";
+  const panel=document.createElement("section");panel.id="baranNotificationDetailPanel";panel.tabIndex=-1;
+  panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-labelledby","baranNotificationDetailTitle");
+  const top=document.createElement("div");top.className="bnd-top";
+  const brand=document.createElement("span");brand.className="bnd-brand";brand.textContent="BARAN  /  مركز الإشعارات";
+  const close=document.createElement("button");close.type="button";close.className="bnd-close";close.setAttribute("aria-label","إغلاق التفاصيل");close.textContent="×";
+  const dismiss=()=>{overlay.remove();document.removeEventListener("keydown",handleEscapeKey);};
+  close.addEventListener("click",dismiss);top.append(brand,close);
+  const hero=document.createElement("div");hero.className="bnd-hero";
+  const icon=document.createElement("span");icon.className="bnd-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
+  const heading=document.createElement("div");
+  const category=document.createElement("span");category.className="bnd-category";category.textContent=meta.label;
+  const title=document.createElement("h2");title.id="baranNotificationDetailTitle";title.textContent=item.title||"إشعار من BARAN GAME";
+  heading.append(category,title);hero.append(icon,heading);
+  const message=document.createElement("p");message.className="bnd-message";message.textContent=item.body||"لديك تحديث جديد من باران.";
+  const details=document.createElement("div");details.className="bnd-meta";
+  const stateWrap=document.createElement("div");const stateLabel=document.createElement("span");stateLabel.textContent="حالة الإشعار";
+  const state=document.createElement("strong");state.className="bnd-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";stateWrap.append(stateLabel,state);
+  const dateWrap=document.createElement("div");const dateLabel=document.createElement("span");dateLabel.textContent="وقت الوصول";
+  const date=document.createElement("strong");date.textContent=notificationDate(item.created_at);dateWrap.append(dateLabel,date);
+  const targetWrap=document.createElement("div");targetWrap.className="bnd-target";const targetLabel=document.createElement("span");targetLabel.textContent="مكان التفاصيل";
+  const target=document.createElement("strong");target.textContent=baranNotificationDestinationLabel(item,audience);targetWrap.append(targetLabel,target);
+  details.append(stateWrap,dateWrap,targetWrap);
+  const actions=document.createElement("div");actions.className="bnd-actions";
+  const open=document.createElement("button");open.type="button";open.className="bnd-open";open.textContent="فتح "+baranNotificationDestinationLabel(item,audience);
+  const back=document.createElement("button");back.type="button";back.className="bnd-back";back.textContent="رجوع للإشعارات";
+  open.addEventListener("click",()=>{dismiss();openBaranNotificationTarget(item,audience);});back.addEventListener("click",dismiss);
+  actions.append(open,back);panel.append(top,hero,message,details,actions);overlay.appendChild(panel);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)dismiss();});
+  const handleEscapeKey=event=>{if(event.key==="Escape")dismiss();};
+  document.addEventListener("keydown",handleEscapeKey);
+  document.body.appendChild(overlay);close.focus();
+}
+
 function buildBaranNotificationCard(item,audience){
   const meta=baranNotificationMeta(item);
   const card=document.createElement("article");
@@ -7011,7 +7063,7 @@ function buildBaranNotificationCard(item,audience){
   card.className="notification-item notification-tone-"+meta.tone+(item.read_at?"":" unread")+(audience==="customer"?" notification-clickable":"");
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
-    const open=()=>openBaranNotificationTarget(item,audience);
+    const open=()=>showBaranNotificationDetails(item,audience);
     card.onclick=open;
     card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
   }
@@ -7028,7 +7080,7 @@ function buildBaranNotificationCard(item,audience){
   const date=document.createElement("time");date.dateTime=item.created_at||"";date.textContent=notificationDate(item.created_at);
   footer.appendChild(date);
   const openButton=document.createElement("button");openButton.type="button";openButton.className="notification-open-action";openButton.textContent="عرض التفاصيل";
-  openButton.onclick=event=>{event.stopPropagation();openBaranNotificationTarget(item,audience);};
+  openButton.onclick=event=>{event.stopPropagation();showBaranNotificationDetails(item,audience);};
   footer.appendChild(openButton);
   if(!item.read_at){
     const button=document.createElement("button");button.type="button";button.className="notification-read-action";button.textContent="تحديد كمقروء";

@@ -41,3 +41,32 @@ test("supplier cards expose stable IDs so supplier notifications focus the exact
   assert.match(adminOperations, /card\.dataset\.supplierId=String\(s\.id\|\|""\)/);
   assert.match(adminOperations, /card\.dataset\.notificationEntityId=String\(s\.id\|\|""\)/);
 });
+
+
+test("notification details open a premium accessible detail sheet before navigating", () => {
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const start = index.indexOf("function showBaranNotificationDetails(");
+  const end = index.indexOf("function buildBaranNotificationCard(", start);
+  assert.ok(start >= 0 && end > start, "premium notification detail sheet must exist before card rendering");
+  const details = index.slice(start, end);
+  assert.match(details, /role","dialog"/);
+  assert.match(details, /aria-modal","true"/);
+  assert.match(details, /baranNotificationDetailPanel/);
+  assert.match(details, /openBaranNotificationTarget\(item,audience\)/);
+  assert.match(details, /event\.key==="Escape"/);
+  assert.doesNotMatch(details, /\.style\./);
+  assert.match(index, /baran-notification-detail\.css/);
+  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
+  assert.match(styles, /width:min\(100%,480px\)/);
+  assert.match(styles, /max-height:min\(86vh,760px\)/);
+});
+
+test("notification cards and their detail action use the modern detail sheet", () => {
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const start = index.indexOf("function buildBaranNotificationCard(");
+  const end = index.indexOf("async function loadCustomerNotifications(", start);
+  assert.ok(start >= 0 && end > start, "notification card builder must exist");
+  const builder = index.slice(start, end);
+  assert.match(builder, /const open=\(\)=>showBaranNotificationDetails\(item,audience\)/);
+  assert.match(builder, /openButton\.onclick=event=>\{event\.stopPropagation\(\);showBaranNotificationDetails\(item,audience\);\}/);
+});
