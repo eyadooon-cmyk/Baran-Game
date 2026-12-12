@@ -44,12 +44,12 @@ test("Retry-After supports seconds and HTTP dates and is bounded", () => {
 
 test("scheduled worker authenticates its dedicated signed cron route and records only balance/health telemetry", () => {
   assert.match(worker, /baran_verify_homscard_balance_signature/);
-  assert.match(worker, /baran_homscard_balance_poll_config/);
+  assert.match(worker, /baran_homscard_balance_poll_claim/);
   assert.match(worker, /baran_supplier_record_balance_failure/);
   assert.match(worker, /baran_supplier_record_balance/);
   assert.match(worker, /baran_supplier_record_health_check/);
-  assert.match(worker, /config.integration_enabled !== true \|\| config.supplier_active !== true/);
-  assert.doesNotMatch(worker, /execution_enabled/);
+  assert.match(worker, /config.claimed !== true/);
+  assert.doesNotMatch(worker, /execution_enabled|integration_enabled|supplier_active/);
   assert.match(worker, /AbortSignal\.timeout\(15000\)/);
   assert.match(worker, /Retry-After/);
   assert.doesNotMatch(worker, /\/order\.php|baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
@@ -62,7 +62,10 @@ test("balance migration limits privileged RPCs to service_role and signs the exa
   assert.match(migration, /auth\.jwt\(\)->>'role'/);
   assert.match(migration, /revoke all[\s\S]*from public, anon, authenticated/i);
   assert.match(migration, /grant execute[\s\S]*to service_role/i);
-  assert.match(migration, /baran_homscard_balance_poll_config/);
+  assert.match(migration, /baran_homscard_balance_poll_claim/);
+  assert.match(migration, /balance_poll_last_attempt_at/);
+  assert.match(migration, /for update of c/i);
+  assert.match(migration, /interval '4 minutes'/);
   assert.match(migration, /baran_supplier_record_balance_failure/);
 });
 
