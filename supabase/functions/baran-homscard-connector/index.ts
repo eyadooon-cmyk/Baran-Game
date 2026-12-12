@@ -150,7 +150,17 @@ Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requ
     if (adminError || isAdmin !== true) return json({ error: "Administrator access required" }, 403, origin);
     let body: any;
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, origin); }
-    const action = body?.action;\n    requestedAction = String(action ?? "");
+    const action = body?.action;
+    requestedAction = String(action ?? "");
+    if (action === "monitor_snapshot") {
+      const { data: snapshot, error: snapshotError } = await admin.rpc("baran_homscard_admin_monitor_snapshot");
+      if (snapshotError || !snapshot || snapshot.success !== true) {
+        console.error("HOMSCARD_ADMIN_MONITOR_SNAPSHOT_FAILED", snapshotError?.message ?? snapshot?.error ?? "invalid snapshot");
+        return json({ success: false, provider: "HomsCard", action,
+          error: "تعذر قراءة حالة المورد المحفوظة من قاعدة البيانات." }, 503, origin);
+      }
+      return json({ success: true, provider: "HomsCard", action, data: snapshot }, 200, origin);
+    }
     if (action === "save_audit_batch") {
       const runId = String(body.run_id ?? "");
       const rows = Array.isArray(body.rows) ? body.rows : [];
