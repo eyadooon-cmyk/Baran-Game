@@ -254,3 +254,19 @@ A further scan extracted every ledger statement containing literal `ALTER TABLE 
 - `suppliers` and `order_status_events` still have no direct ALTER TABLE history in this scan; their table definitions remain wholly unsupported by the migration ledger evidence gathered so far.
 
 No schema writes, migration execution, data updates, price changes, order operations, or wallet operations were performed.
+
+
+## In-database backup-artifact search (read-only, 2026-12-13)
+
+A metadata-only search was performed for likely backup/schema/dump artifacts in non-system schemas and Supabase Storage.
+
+- No user-storage object name matched `backup`, `schema`, `dump`, `migration`, `postgres`, `.sql`, or `.dump` in the searched metadata.
+- The only tables found in `baran_private_backup` are `admin_review_deposit_before_idem_20261109`, `finance_repair_backup_20261109`, and `wallet_transactions_before_deposit_idem_20261109`. These are dated operational/data-repair backup tables, not a schema-only dump or pre-ledger bootstrap.
+- Other similarly named tables (e.g. BARO manual snapshots and supplier balance snapshots) are operational/business snapshots, not evidence of the original public schema.
+- This search is limited to current database metadata and matching Storage object names. It does **not** inspect Supabase platform physical backups, external object stores, local exports, a user's device, or other cloud accounts. It cannot establish that no external artifact exists.
+
+### Next evidence source
+
+The remaining high-value source is a dated platform backup/restore point or an external schema-only export from before the first tracked migration. The current Free plan dashboard previously showed no scheduled backup entitlement; do not upgrade or enable paid services for this investigation. If the owner completes the previously prepared signed-in Supabase browser profile, inspect the dashboard's available backup/restore metadata read-only. Do not initiate restore, branch creation, paid upgrade, or project changes.
+
+No data or schema was modified during this search.
