@@ -2,7 +2,8 @@
 -- This migration does not alter checkout, supplier dispatch, order settlement, prices, margins or wallets.
 
 alter table private.baran_supplier_api_configs
-  add column if not exists balance_poll_retry_after_until timestamptz;
+  add column if not exists balance_poll_retry_after_until timestamptz,
+  add column if not exists balance_poll_last_attempt_at timestamptz;
 
 create or replace function public.baran_verify_homscard_balance_signature(
   p_timestamp text,
@@ -63,7 +64,7 @@ revoke all on function public.baran_verify_homscard_balance_signature(text,text,
 grant execute on function public.baran_verify_homscard_balance_signature(text,text,text)
   to service_role;
 
-create or replace function public.baran_homscard_balance_poll_config()
+create or replace function public.baran_homscard_balance_poll_claim()
 returns jsonb
 language plpgsql
 security definer
@@ -71,6 +72,7 @@ set search_path = ''
 as $function$
 declare
   v_config record;
+  v_attempted_at timestamptz;
 begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Service role required' using errcode='42501';
@@ -78,19 +80,47 @@ begin
 
   select c.supplier_id,c.api_base_url,c.balance_path,c.auth_secret_name,
          c.auth_header_name,c.auth_prefix,c.balance_currency,
-         c.integration_enabled,s.is_active as supplier_active,c.balance_poll_retry_after_until
+         c.integration_enabled,c.balance_poll_retry_after_until,
+         c.balance_poll_last_attempt_at,s.is_active as supplier_active
     into v_config
   from private.baran_supplier_api_configs c
   join public.suppliers s on s.id=c.supplier_id
   where lower(s.name)='homscard'
-  limit 1;
+  limit 1
+  for update of c;
 
   if not found then
     return jsonb_build_object('success',false,'error','supplier_config_missing');
   end if;
 
+  if v_config.integration_enabled is not true or v_config.supplier_active is not true then
+    return jsonb_build_object('success',true,'claimed',false,
+      'reason',case when v_config.integration_enabled is not true
+        then 'supplier_integration_disabled' else 'supplier_inactive' end);
+  end if;
+
+  if v_config.balance_poll_retry_after_until is not null
+     and v_config.balance_poll_retry_after_until>clock_timestamp() then
+    return jsonb_build_object('success',true,'claimed',false,
+      'reason','supplier_retry_after',
+      'retry_at',v_config.balance_poll_retry_after_until);
+  end if;
+
+  if v_config.balance_poll_last_attempt_at is not null
+     and v_config.balance_poll_last_attempt_at>clock_timestamp()-interval '4 minutes' then
+    return jsonb_build_object('success',true,'claimed',false,
+      'reason','poll_already_claimed',
+      'last_attempt_at',v_config.balance_poll_last_attempt_at);
+  end if;
+
+  update private.baran_supplier_api_configs
+     set balance_poll_last_attempt_at=clock_timestamp(),updated_at=now()
+   where supplier_id=v_config.supplier_id
+   returning balance_poll_last_attempt_at into v_attempted_at;
+
   return jsonb_build_object(
     'success',true,
+    'claimed',true,
     'supplier_id',v_config.supplier_id,
     'api_base_url',v_config.api_base_url,
     'balance_path',v_config.balance_path,
@@ -98,16 +128,14 @@ begin
     'auth_header_name',v_config.auth_header_name,
     'auth_prefix',v_config.auth_prefix,
     'balance_currency',v_config.balance_currency,
-    'integration_enabled',v_config.integration_enabled,
-    'supplier_active',v_config.supplier_active,
-    'balance_poll_retry_after_until',v_config.balance_poll_retry_after_until
+    'poll_attempted_at',v_attempted_at
   );
 end;
 $function$;
 
-revoke all on function public.baran_homscard_balance_poll_config()
+revoke all on function public.baran_homscard_balance_poll_claim()
   from public, anon, authenticated;
-grant execute on function public.baran_homscard_balance_poll_config()
+grant execute on function public.baran_homscard_balance_poll_claim()
   to service_role;
 
 create or replace function public.baran_supplier_record_balance_failure(
