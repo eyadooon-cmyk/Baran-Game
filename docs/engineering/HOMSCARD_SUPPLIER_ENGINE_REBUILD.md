@@ -103,8 +103,10 @@ The admin panel should show the exact blocking stage, not a generic supplier err
 - No production schema, cron, price, wallet, checkout, or supplier setting changes.
 
 ### Phase 2 — Evidence and validation consolidation
-- Build pure normalization/validation helpers for catalog, product type, quantity bounds, and customer input.
-- Compare normalized output with the current live contract in tests.
+- [Initial implementation in review] Add one pure shared catalog normalizer used by scheduled sync and the read-only admin connector.
+- Preserve unknown availability and product type; reject malformed identities, invalid prices, empty catalogs, and duplicate SKUs.
+- Regression tests cover the canonical contract and both consumers. This is catalog normalization only; product-type, quantity-bound, and customer-input validation remain separate follow-up work.
+- The current implementation is not accepted until the full regression and all Edge Function type-checks pass.
 - Remove historical page-audit data from purchase authorization only after parity tests prove every currently approved SKU retains the same required input semantics.
 - Keep the existing checkout implementation as the production path until a separately reviewed cutover.
 
