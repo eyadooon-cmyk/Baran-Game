@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import pg from "pg";
+import { createRequire } from "node:module";
 
-const { Client } = pg;
+const require = createRequire(import.meta.url);
+const { Client } = require(process.env.PG_MODULE_PATH || "pg");
 const databaseUrl = process.env.DB_URL;
 if (!databaseUrl) throw new Error("DB_URL is required for the isolated replay verifier");
 
