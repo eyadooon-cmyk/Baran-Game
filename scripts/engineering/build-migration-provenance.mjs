@@ -47,7 +47,7 @@ const patterns = [
 // Mask comments, string literals, and dollar-quoted bodies while preserving
 // offsets and newlines. Quoted identifiers remain visible to the DDL patterns.
 function maskNonCode(sql) {
-  const chars = [...sql];
+  const chars = sql.split('');
   const blank = (from, to) => {
     for (let n = from; n < to; n++) if (chars[n] !== '\n' && chars[n] !== '\r') chars[n] = ' ';
   };
