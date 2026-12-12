@@ -302,3 +302,20 @@ Before any disposable PostgreSQL replay, obtain or independently verify for ever
 The candidate matrix alone is not sufficient to produce a runnable bootstrap SQL. In particular, do not invent `reviewer_type` provenance, `member_code` sequence details, or the unknown `suppliers` / `order_status_events` definitions.
 
 No DDL/DML, schema writes, migration changes, or production business operations were performed.
+
+
+## Comparison with Baran-Restore-Test project (read-only, 2026-12-13)
+
+Although Baran-Restore-Test is not a historical clone and must not be used as the production bootstrap source, its current catalog provides a useful *intermediate-state comparison* for a few columns.
+
+Observed differences from production:
+
+| Table | Baran-Restore-Test | Production | What this can establish |
+| --- | --- | --- | --- |
+| `deposit_requests` | Has `recipient_id` and `owner_exchange_rate` at positions 13–14; no current `reviewer_type` at position 15 | The two former fields are dropped; `reviewer_type` exists at position 15 | Test schema resembles an intermediate state before the production 2026-12-08 retirement, but does not establish exact migration provenance or baseline. |
+| `order_fulfillment` | 19 columns; no `supplier_delivery` or `supplier_order_uuid` | 21 columns, including both fields | Consistent with a schema before the production 2026-11-27 additions; not a clean historical snapshot. |
+| `wallet_transactions` | 9 columns; no `baro_manual_order_id` | 10 columns, including `baro_manual_order_id` | Consistent with a schema before the production 2026-11-20 addition; not proof of original table shape. |
+
+The two projects have different migration histories and the test project's ledger contains later staging-only entries. Its catalog can help cross-check intermediate column lifecycles, but cannot supply original constraints, defaults, policies, or missing bootstrap definitions. Do not copy its schema or use it for production migration repair.
+
+No test-project schema or data was modified; this was catalog-only inspection.
