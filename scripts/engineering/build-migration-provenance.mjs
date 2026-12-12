@@ -43,6 +43,22 @@ const patterns = [
 ];
 
 const index = new Map();
+
+// Seed with the 34 live public tables that had no direct literal CREATE TABLE
+// evidence in the initial ledger scan. This lets the report distinguish
+// mention-only tables from tables with no textual ledger evidence at all.
+const knownCurrentTables = [
+  'admin_audit_log','admin_users','admin_wallet_advances','baran_admin_memory',
+  'baran_auto_support_queue','baran_direct_messages','baran_guest_support_messages',
+  'baran_homscard_audit_items','baran_homscard_catalog_cache','baran_staff_roles',
+  'baro_manual_backup_snapshots','baro_manual_finance_entries','baro_manual_supplier_events',
+  'baro_manual_supplier_products','baro_staff_permissions','coupon_redemptions',
+  'customer_loyalty','customer_security_events','deposit_requests','fx_rate_state',
+  'leo_manual_order_events','leo_manual_orders','loyalty_tiers','loyalty_transactions',
+  'order_fulfillment','order_status_events','orders','profiles','store_announcements',
+  'store_campaigns','supplier_products','suppliers','wallet_transactions','wallets'
+];
+
 function entry(table) {
   if (!index.has(table)) index.set(table, {
     table, create_table: [], alter_table: [], drop_table: [],
@@ -51,6 +67,8 @@ function entry(table) {
   });
   return index.get(table);
 }
+
+for (const table of knownCurrentTables) entry(table);
 
 for (const migration of statements) {
   const normalized = migration.sql.replace(/--[^\n]*/g, ' ');
