@@ -5,6 +5,23 @@ alter table private.baran_supplier_api_configs
   add column if not exists balance_poll_retry_after_until timestamptz,
   add column if not exists balance_poll_last_attempt_at timestamptz;
 
+alter table private.baran_supplier_events
+  drop constraint if exists baran_supplier_events_event_type_check;
+
+alter table private.baran_supplier_events
+  add constraint baran_supplier_events_event_type_check
+  check (event_type = any (array[
+    'configuration'::text,
+    'health_check'::text,
+    'balance_check'::text,
+    'balance_check_failed'::text,
+    'order_submit'::text,
+    'order_status'::text,
+    'refund'::text,
+    'error'::text,
+    'simulation'::text
+  ]));
+
 create or replace function public.baran_verify_homscard_balance_signature(
   p_timestamp text,
   p_body text,
