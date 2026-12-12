@@ -201,3 +201,30 @@ The live PostgreSQL catalog was queried for `public.rls_auto_enable()`, `public.
 Do not mistake `ensure_rls` for a schema bootstrap or use it to infer the original table definitions. Preserve the event trigger and both functions unchanged during this investigation: they participate in global table-security behavior and new-user provisioning. Historical provenance still requires a dated pre-ledger export or original bootstrap artifact.
 
 No function, trigger, event trigger, privilege, schema, table, or user record was modified.
+
+
+## First tracked ledger touchpoints for the nine core tables (read-only, 2026-12-13)
+
+A second pass scanned all 279 production ledger statements for the earliest literal reference to each table, then separated first references from actual ALTER statements. **An earliest reference is only evidence that the migration expected the relation to exist by that point; it is not evidence that the migration created it.**
+
+| Table | Earliest tracked reference | First tracked structural change found in the ledger | Interpretation |
+| --- | --- | --- | --- |
+| `orders` | `20261105004511` — table-level REVOKE and user index creation | `20261105201020` — adds exchange-rate and price-snapshot columns; `20261108125936` adds payment/idempotency fields; later precision widening | Relation is assumed to exist at first migration; no CREATE TABLE evidence |
+| `profiles` | `20261105004511` — table-level REVOKE | `20261105204716` — adds `phone`, length checks, own-row policies/grants | Relation is assumed to exist at first migration; no CREATE TABLE evidence |
+| `wallets` | `20261105004511` — table-level REVOKE and wallet policy drop | `20261105004548` — nonnegative balance checks; `20261202065218` widens USD precision | Relation is assumed to exist at first migration; the dropped policy's former existence/definition is not proven |
+| `wallet_transactions` | `20261105004511` — table-level REVOKE and user index creation | `20261108125936` adds `order_id`; `20261108212245` adds deposit linkage; `20261120013903` adds BARO order linkage; later precision widening | Relation is assumed to exist at first migration; no CREATE TABLE evidence |
+| `deposit_requests` | `20261106125717` — notification triggers on insert/update | `20261107141959` adds `request_source`; `20261107143757` adds `recipient_id`; `20261107143940` adds `owner_exchange_rate`; `20261208111810` removes the latter two | Relation is already expected by the notification migration; no CREATE TABLE evidence |
+| `suppliers` | `20261109165244` — referenced by private supplier API configuration FK | No direct ALTER TABLE statement for `public.suppliers` found in this pass | Its definition/provenance remains unknown; the FK reference proves it was expected by that migration |
+| `supplier_products` | `20261109165725` — referenced by supplier dispatch lookup | `20261111131359` adds `input_schema jsonb` and an array/length check | Existing relation expected before the input-schema migration; no CREATE TABLE evidence |
+| `order_fulfillment` | `20261106135924` — first ALTER adds supplier cost snapshot fields | `20261109165244` adds dispatch/retry/refund/idempotency fields; `20261127161445` adds supplier delivery/order UUID; later precision widening | Relation is assumed to exist by first tracked ALTER; no CREATE TABLE evidence |
+| `order_status_events` | `20261109165244` — insert into the relation during supplier refund handling | No direct ALTER TABLE statement found in this pass | Relation is expected by that migration; no CREATE TABLE evidence |
+
+### What this narrows down
+
+- The four oldest customer/finance relations (`orders`, `profiles`, `wallets`, `wallet_transactions`) are directly assumed by the very first tracked migration at `20261105004511`.
+- `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events` are evidenced as existing/expected by later migrations, but the ledger search still found no direct CREATE TABLE statement for any of the nine relations.
+- The migration ledger therefore provides useful *latest-by* constraints for existence, not their original creation dates or definitions.
+- The first ALTER statements are additive/change history only. They cannot reconstruct missing baseline columns, primary keys, original foreign keys, defaults, or policies.
+- This remains a read-only text scan over the recovered SQL bodies. The scan does not rule out dynamic SQL, external/dashboard creation, restore, or other out-of-band provisioning.
+
+No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
