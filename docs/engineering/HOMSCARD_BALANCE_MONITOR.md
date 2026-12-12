@@ -1,39 +1,57 @@
 # HomsCard scheduled balance monitor
 
-## Status: blocked before activation
+## Current status: inactive; stable reconciler restored
 
-The proposed five-minute balance poll was tested against production after deployment and exposed a platform boundary: Supabase PostgREST rejects direct access to the `private` schema (`Invalid schema: private`), even when the Edge Function uses the service-role key and the database grants the role table privileges.
+The production balance poller is **not active**. The stable `baran-homscard-reconcile` Edge Function is deployed as version 4, and the existing one-minute order-status reconciliation schedule remains unchanged.
 
-The attempted poller was rolled back from the live `baran-homscard-reconcile` Edge Function. The stable order-status reconciler is active again. No balance snapshot, supplier config, order, wallet, price, or mapping was changed by the failed poll attempt.
+The first poller experiment attempted direct PostgREST access to the `private` schema. Supabase rejected that request with `Invalid schema: private`. The failed poll did not create a balance snapshot or alter supplier configuration, orders, customer wallets, prices, margins, or mappings. The corrective rollback restored the stable reconciler and removed the unshippable direct-private-schema implementation.
 
-## Verified existing infrastructure
+At the latest read-only check, HomsCard remained `ready` with no stored error, but its last balance and health timestamps were `2026-12-12 00:33 UTC`, older than the ten-minute checkout freshness window. The existing checkout preparation therefore fails closed until a fresh balance snapshot is recorded by an authorized health/profile check.
 
-- The existing `baran-homscard-reconcile-every-minute` cron job remains active.
-- It uses the existing Vault-backed, path-bound HMAC authentication for `/functions/v1/baran-homscard-reconcile`.
-- The worker already has the `HOMSCARD_API_TOKEN` and optional `HOMSCARD_HMAC_SECRET` environment secrets.
-- The existing public RPCs can record balance snapshots and health status:
-  - `baran_supplier_record_balance`
-  - `baran_supplier_record_health_check`
-- The existing checkout preparation still requires a recent balance snapshot and a supplier connection status of `ready`.
+## Verified existing service-only RPCs
 
-## Why the implementation is paused
+The live database already provides the following functions, all executable by `service_role` and not by `anon` or `authenticated`:
 
-The monitor needs to read `integration_enabled` and `last_balance_check_at`, atomically claim a five-minute polling slot, and record a durable failure without relying on direct REST access to the private schema. No suitable public service-only read/claim RPC exists today.
+- `baran_homscard_admin_monitor_snapshot()`: reads the HomsCard configuration, recent balance snapshots, and health/balance events. It is a read-only snapshot, not an atomic claim.
+- `baran_supplier_record_balance(p_supplier_id, p_balance, p_currency, p_details)`: stores a balance snapshot, calculates `ok` / `low`, updates the successful balance timestamp, and creates low-balance/recovery notifications.
+- `baran_supplier_record_health_check(p_supplier_id, p_is_healthy, p_http_status, p_error_message)`: updates the health timestamp and `ready` / `offline` status, stores a durable health event, and notifies admins on state transitions.
 
-Adding that safe interface requires a reviewed SQL migration. The production migration ledger is still under reconciliation, so the migration guard correctly blocks this change. Do not expose the private schema through PostgREST, weaken the checkout freshness gate, or bypass the migration guard.
+The private schema must not be exposed through PostgREST to make the Edge Function work.
 
-## Safe next steps after migration reconciliation
+## Exact missing interface
 
-1. Add a narrowly scoped service-role-only RPC for reading and atomically claiming the HomsCard balance poll slot.
-2. Add a corresponding service-only failure-recording RPC that writes the error event and leaves checkout fail-closed.
-3. Reuse the existing signed one-minute scheduler, polling no more than once every five minutes.
-4. Keep order-status reconciliation first; defer balance polling while its three-item queue is full.
-5. Verify the poll against a controlled read-only HomsCard profile response, then confirm the next scheduled cycle and checkout guard behavior.
-6. Only then mark the monitor active.
+A safe scheduled poll still needs one narrowly scoped service-role-only atomic claim RPC. It should:
+
+1. Lock the HomsCard configuration row in a transaction.
+2. Enforce a five-minute minimum interval using a dedicated `last_balance_poll_attempt_at` field or equivalent claim record.
+3. Return only the integration-enabled flag and required non-secret polling settings.
+4. Avoid changing `last_balance_check_at` or the recorded balance when merely claiming a slot.
+5. Reject concurrent claims and expire/release a claim safely after a bounded lease.
+
+A failed profile request can then use the existing `baran_supplier_record_health_check(..., false, ...)` RPC to mark the connection offline and write the durable event. A successful response uses the existing balance and health RPCs. No new failure-recording RPC is required unless the reviewed implementation demonstrates a missing audit field.
+
+## Checkout semantics that must be preserved
+
+Production `baran_supplier_prepare_order` accepts a recent balance snapshot with status `ok` **or** `low`, then checks whether the balance is sufficient for the particular order. Production migration history includes `treat_homscard_low_balance_as_alert_not_block`.
+
+The local, unapplied `20261208190000_homscard_selected_checkout_safety_gates.sql` requires status `ok` and balance above the threshold. Applying it unchanged would turn the low-balance warning into a hard checkout block, even if a particular order is affordable. It must not be applied unchanged.
+
+The current checkout path also has a ten-minute balance-snapshot freshness check and requires `connection_status='ready'`. Those protections must remain unchanged or become stricter only after a reviewed, tested replacement is approved.
+
+## Safe implementation sequence
+
+1. Finish production/local migration reconciliation and preserve the applied migration ledger.
+2. Design and review the atomic claim RPC and its dedicated attempt timestamp.
+3. Add regression tests for concurrent claims, five-minute throttling, failure logging, low-balance-but-sufficient orders, and stale snapshots.
+4. Rehearse the migration on an isolated database that matches the production schema.
+5. Apply the migration only after the migration guard is legitimately cleared.
+6. Deploy the signed read-only profile poll using the existing scheduler, keeping order-status reconciliation first.
+7. Verify a fresh successful snapshot, a simulated failed health check, and that checkout remains blocked on stale data.
 
 ## Non-negotiable safety
 
-- No changes to order creation, supplier dispatch, order settlement/refunds, customer wallets, product mappings, sale prices, or margins.
-- Do not change the existing ten-minute checkout balance freshness requirement.
-- Do not enable a new cron job or modify the existing schedule for this feature.
-- Do not activate monitoring until the service-only database interface is deployed and verified.
+- No changes to supplier order creation, dispatch, reconciliation settlement/refunds, customer wallets, product mappings, sale prices, or margins as part of the balance monitor.
+- Do not change the existing ten-minute checkout freshness requirement.
+- Do not change the low-balance alert-not-block policy.
+- Do not expose the `private` schema through PostgREST.
+- Do not add/activate a cron job or bypass the migration guard.
