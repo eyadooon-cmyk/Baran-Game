@@ -59,3 +59,12 @@ test("changed notification scripts use cache-busted asset versions", () => {
   assert.match(html, /notification-enhancements\.js\?v=20261212-inbox-refresh-v1/);
   assert.match(html, /community\.js\?v=20261212-unified-inbox-v1/);
 });
+
+test("unsubscribing removes all stale account bindings for the exact browser endpoint", () => {
+  const removeStart = register.indexOf('if (body.action === "remove")');
+  const removeEnd = register.indexOf("const sub = body.subscription", removeStart);
+  assert.ok(removeStart >= 0 && removeEnd > removeStart);
+  const removeBlock = register.slice(removeStart, removeEnd);
+  assert.match(removeBlock, /\.delete\(\)\.eq\("endpoint", endpoint\)/);
+  assert.doesNotMatch(removeBlock, /\.eq\("user_id", authData\.user\.id\)/);
+});
