@@ -7420,7 +7420,7 @@ async function disableBaranPushNotifications(){
     const result=await response.json().catch(()=>({}));
     if(!response.ok||result.success!==true)throw new Error(result.error||"تعذر إزالة اشتراك الإشعارات من الخادم.");
     // Keep the browser subscription active for any other account linked to this device.
-    if(message)message.textContent="تم إيقاف إشعارات هذا الحساب على الجهاز. تبقى حساباتك الأخرى فعالة.";
+    if(message)message.textContent="تم إيقاف إشعارات هذا الجهاز. سجّل الدخول إلى الحساب المطلوب لإعادة ربطه.";
   }catch(error){
     if(message)message.textContent=error.message||"تعذر إيقاف الإشعارات.";
   }finally{
