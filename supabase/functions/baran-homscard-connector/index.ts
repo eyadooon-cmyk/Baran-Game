@@ -744,7 +744,7 @@ Deno.serve(async (req: Request) => {
           error: "تعذر العثور على إعداد المورد لحفظ لقطة الرصيد وحالة الاتصال." }, 503, origin);
       }
 
-      const [{ error: healthError }, { error: balanceError }] = await Promise.all([
+      const [healthResult, balanceResult] = await Promise.all([
         admin.rpc("baran_supplier_record_health_check", {
           p_supplier_id: supplier.id, p_is_healthy: true, p_http_status: response.status,
           p_error_message: null,
@@ -754,9 +754,10 @@ Deno.serve(async (req: Request) => {
           p_details: { source: "homscard_api_profile", discount: profile.discount ?? null },
         }),
       ]);
-      if (healthError || balanceError) {
-        if (healthError) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthError.message);
-        if (balanceError) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceError.message);
+      if (healthResult.error || balanceResult.error ||
+          healthResult.data?.success !== true || balanceResult.data?.success !== true) {
+        if (healthResult.error) console.error("HOMSCARD_HEALTH_RECORD_FAILED", healthResult.error.message);
+        if (balanceResult.error) console.error("HOMSCARD_BALANCE_RECORD_FAILED", balanceResult.error.message);
         return json({ success: false, provider: "HomsCard", action,
           error: "تمت قراءة الحساب، لكن تعذر حفظ لقطة الرصيد أو حالة الاتصال؛ لم نعتبر الفحص ناجحاً." }, 502, origin);
       }
