@@ -45,7 +45,6 @@ jobs:
           cd "$RUNNER_TEMP/baran-migration-rehearsal"
           supabase init
           mkdir -p supabase/migrations
-          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
           python3 - <<'PY'
           from pathlib import Path
           path = Path("supabase/config.toml")
@@ -65,7 +64,6 @@ jobs:
               section = section.rstrip() + "\nmajor_version = 17\n"
           path.write_text(text[:start] + section + text[end:])
           PY
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 279
           grep -A8 '^\[db\]' supabase/config.toml
 
       - name: Start isolated local Supabase and disable all scheduled job execution
@@ -86,6 +84,9 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET cron.launch_active_jobs = 'off';"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "SELECT pg_reload_conf();"
           test "$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "SHOW cron.launch_active_jobs")" = "off"
+          # Only now place the recovered SQL files in the temporary local workspace.
+          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 279
 
       - name: Replay all 279 exact production SQL bodies locally
         shell: bash
