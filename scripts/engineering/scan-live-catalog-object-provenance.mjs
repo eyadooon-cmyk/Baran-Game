@@ -38,8 +38,8 @@ for(const t of snapshot.tables??[]){
  for(const p of t.policies??[])add('policy',t.table,p.name,p.command);
  for(const tr of t.triggers??[]){const m=tr.match(/CREATE\s+TRIGGER\s+("?[^"\s]+"?)/i);if(m)add('trigger',t.table,m[1].replaceAll('"',''),tr);}
 }
-for(const fn of snapshot.routines_and_dependencies?.trigger_functions??[])add('trigger_function',fn.schema,fn.name,fn.arguments+' RETURNS '+fn.returns);
-for(const seq of snapshot.routines_and_dependencies?.sequences??[])add('sequence',seq.schema,seq.name,seq.owner_table??'ownership unresolved');
+for(const fn of snapshot.functions??snapshot.routines_and_dependencies?.trigger_functions??[])add('function',fn.schema??'public',fn.name??fn.proname,(fn.arguments??fn.args??'')+' RETURNS '+(fn.returns??''));
+for(const seq of snapshot.sequences??snapshot.routines_and_dependencies?.sequences??[])add('sequence',seq.schema??'public',seq.name,seq.owner_table??'ownership unresolved');
 const summary={generated_at:new Date().toISOString(),snapshot_captured_at:snapshot.captured_at,migration_files_scanned:files.length,objects_scanned:objects.length,objects_with_name_matches:objects.filter(x=>x.match_count>0).length,objects_without_name_matches:objects.filter(x=>x.match_count===0).length,by_category:{},objects,interpretation:'Exact-name matches are search leads only. A match can be a create, alter, drop, reference, comment, or function-body mention. No match does not prove pre-ledger origin. Read the full SQL statement and dependencies before assigning provenance.',safety:'Local read-only file scan. No database connection, SQL execution, migration repair, restore, DDL, or DML. Never use this report as a bootstrap schema.'};
 for(const category of [...new Set(objects.map(x=>x.category))]){const rows=objects.filter(x=>x.category===category);summary.by_category[category]={total:rows.length,matched:rows.filter(x=>x.match_count>0).length,unmatched:rows.filter(x=>x.match_count===0).length};}
 fs.mkdirSync(path.dirname(outputPath),{recursive:true});fs.writeFileSync(outputPath,JSON.stringify(summary,null,2)+'\n');
