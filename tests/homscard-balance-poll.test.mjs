@@ -73,12 +73,14 @@ test("balance migration limits privileged RPCs to service_role and signs the exa
   assert.match(migration, /baran_supplier_record_balance_failure/);
 });
 
-test("scheduler polls every five minutes and uses the existing Vault secret without weakening JWT auth elsewhere", () => {
+test("scheduler requires the HMAC secret and remains paused until the Edge Function is deployed", () => {
   assert.match(migration, /baran-homscard-balance-poll-every-five-minutes/);
   assert.match(migration, /'\*\/5 \* \* \* \*'/);
   assert.match(migration, /vault\.decrypted_secrets/);
   assert.match(migration, /baran_homscard_reconcile_hmac/);
   assert.match(migration, /cron\.schedule/);
+  assert.match(migration, /schedule was not created/);
+  assert.match(migration, /update cron\.job set active=false where jobid=v_job_id/);
   assert.match(migration, /timeout_milliseconds := 25000/);
 });
 
