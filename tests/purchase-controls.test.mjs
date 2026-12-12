@@ -119,7 +119,7 @@ test("HomsCard monitor links to independent purchase controls and never claims a
 test("HomsCard workspace presents accurate monitoring copy and one approved-products audit button", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
-  const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
+  const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
   assert.match(html, /id="opsHomsLaunchControls"/);
   assert.match(html, /id="opsHomsLaunchActions"/);
   assert.match(html, /id="opsHomsLaunchMessage"/);
