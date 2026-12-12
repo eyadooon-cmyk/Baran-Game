@@ -152,3 +152,35 @@ The 35 no-direct-match names are:
 - Do not synthesize or apply CREATE TABLE statements from the live schema as a substitute for the missing historical baseline. Preserve this inventory as a recovery lead only.
 
 The scan was read-only against the production catalog and migration ledger. No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
+
+
+## Live core-table structure inventory (read-only, 2026-12-13)
+
+The production PostgreSQL catalog was queried for the nine core purchase/finance tables. The inventory includes ordered columns, data/UDT types, nullability, defaults, precision/scale, constraints, indexes, RLS policies, foreign keys, and non-internal triggers.
+
+| Table | Columns | Constraints | Indexes | RLS policies | Non-internal triggers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `orders` | 14 | 9 | 5 | 1 | 9 |
+| `profiles` | 5 | 4 | 2 | 2 | 2 |
+| `wallets` | 4 | 4 | 1 | 1 | 1 |
+| `wallet_transactions` | 10 | 6 | 6 | 1 | 3 |
+| `deposit_requests` | 13 | 10 | 4 | 1 | 5 |
+| `suppliers` | 9 | 3 | 1 | 1 | 0 |
+| `supplier_products` | 12 | 9 | 5 | 1 | 1 |
+| `order_fulfillment` | 21 | 13 | 4 | 1 | 1 |
+| `order_status_events` | 7 | 4 | 3 | 4 | 0 |
+
+### RLS and relationship facts
+
+- RLS is enabled on all nine tables; `relforcerowsecurity` is false on all nine. This is a catalog fact, not by itself a vulnerability finding; privileged roles/table owners can have bypass behavior and must be assessed separately.
+- Customer-facing own-row policies are present on `orders`, `profiles`, `wallets`, `wallet_transactions`, and `deposit_requests`.
+- Client-deny policies are present on `suppliers`, `supplier_products`, and `order_fulfillment`.
+- `order_status_events` has four policies: deny delete/insert/update and select-own.
+- The current FK graph confirms important coupling: `order_fulfillment.order_id` cascades from `orders`; its supplier FK uses SET NULL; `supplier_products` references `products` and `suppliers` with RESTRICT; wallet transaction links include orders, deposit requests, and BARO manual orders. This is another reason not to synthesize or alter these tables casually.
+- The catalog confirms that the current `order_fulfillment` structure contains dispatch/retry/idempotency and supplier-cost fields, while `supplier_products` includes the `input_schema` JSONB field. This describes the current live schema only; it does not prove original baseline provenance.
+
+### What this does and does not establish
+
+This is a reproducible snapshot of the live schema's current shape. It does **not** establish original column order/types/defaults/keys/policies/indexes/triggers at the pre-ledger baseline, nor identify whether an unmatched object came from dynamic SQL, a manual dashboard action, restore, or external automation. In particular, the current shape of `orders`, `profiles`, `wallets`, `wallet_transactions`, `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events` must not be used as a substitute bootstrap migration.
+
+No DDL/DML, schema changes, migration execution/repair, RLS changes, trigger changes, order writes, wallet writes, supplier actions, or price changes were performed for this inventory.
