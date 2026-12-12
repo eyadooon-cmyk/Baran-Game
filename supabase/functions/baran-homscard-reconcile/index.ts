@@ -5,7 +5,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
-async function signedGet(path: string, token: string, secret: string, timeoutMs = 15000): Promise<{ response: Response; payload: unknown }> {
+async function signedGet(path: string, token: string, secret: string): Promise<{ response: Response; payload: unknown }> {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const headers: Record<string, string> = { "api-token": token, "Accept": "application/json" };
   if (secret) {
@@ -18,118 +18,12 @@ async function signedGet(path: string, token: string, secret: string, timeoutMs 
     headers["X-Signature"] = signature;
   }
   const response = await fetch("https://homscard.com" + path, {
-    method: "GET", headers, signal: AbortSignal.timeout(timeoutMs),
+    method: "GET", headers, signal: AbortSignal.timeout(15000),
   });
   const raw = await response.text();
   let payload = null;
   try { payload = raw ? JSON.parse(raw) : null; } catch { /* malformed response stays unknown */ }
   return { response, payload };
-}
-
-async function pollBalanceIfDue(
-  admin: any,
-  supplierId: string,
-  token: string,
-  hmacSecret: string,
-): Promise<{ status: "disabled" | "not_due" | "updated" | "failed"; balance?: number; currency?: string }> {
-  // The generated public Database type intentionally omits the private schema and
-  // some service-only RPC signatures. This helper is called only with the service-role client.
-  const db = admin as any;
-  const { data: config, error: configError } = await db.schema("private")
-    .from("baran_supplier_api_configs")
-    .select("integration_enabled,last_balance_check_at,low_balance_threshold,balance_currency")
-    .eq("supplier_id", supplierId)
-    .maybeSingle();
-  if (configError || !config) {
-    console.error("BARAN_HOMSCARD_BALANCE_CONFIG_READ_FAILED", configError?.message ?? "missing config");
-    return { status: "failed" };
-  }
-  if (config.integration_enabled !== true) return { status: "disabled" };
-
-  const lastChecked = config.last_balance_check_at ? Date.parse(config.last_balance_check_at) : 0;
-  if (Number.isFinite(lastChecked) && lastChecked > 0 && Date.now() - lastChecked < 5 * 60 * 1000) {
-    return { status: "not_due" };
-  }
-
-  // Atomic compare-and-set claim prevents overlapping minute scheduler runs from
-  // sending duplicate profile requests. A crashed poll is retried after five minutes.
-  const claimAt = new Date().toISOString();
-  let claimQuery = db.schema("private").from("baran_supplier_api_configs")
-    .update({ last_balance_check_at: claimAt, updated_at: claimAt })
-    .eq("supplier_id", supplierId)
-    .eq("integration_enabled", true);
-  claimQuery = config.last_balance_check_at
-    ? claimQuery.eq("last_balance_check_at", config.last_balance_check_at)
-    : claimQuery.is("last_balance_check_at", null);
-  const { data: claim, error: claimError } = await claimQuery.select("supplier_id").maybeSingle();
-  if (claimError) {
-    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", claimError.message);
-    return { status: "failed" };
-  }
-  if (!claim?.supplier_id) return { status: "not_due" };
-
-  let httpStatus: number | null = null;
-  try {
-    const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret, 8000);
-    httpStatus = response.status;
-    if (!response.ok || response.status === 429 ||
-        !payload || typeof payload !== "object" ||
-        (payload as Record<string, unknown>).status !== "OK" ||
-        !(payload as Record<string, unknown>).data ||
-        typeof (payload as Record<string, unknown>).data !== "object") {
-      throw new Error(response.status === 429
-        ? "HomsCard profile rate limit; next poll remains scheduled after five minutes"
-        : "HomsCard profile request returned an invalid response");
-    }
-
-    const profile = (payload as { data: Record<string, unknown> }).data;
-    const balance = Number(profile.balance);
-    const currency = String(profile.currency ?? config.balance_currency ?? "USD").toUpperCase();
-    if (!Number.isFinite(balance) || balance < 0 || !["USD", "SYP"].includes(currency)) {
-      throw new Error("HomsCard returned an invalid balance or currency");
-    }
-
-    const { error: balanceError } = await db.rpc("baran_supplier_record_balance", {
-      p_supplier_id: supplierId,
-      p_balance: balance,
-      p_currency: currency,
-      p_details: { source: "homscard_scheduled_profile", discount: profile.discount ?? null },
-    });
-    if (balanceError) throw new Error("Unable to persist HomsCard balance snapshot");
-
-    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
-      p_supplier_id: supplierId,
-      p_is_healthy: true,
-      p_http_status: response.status,
-      p_error_message: null,
-    });
-    if (healthError) throw new Error("Unable to persist HomsCard health status");
-
-    return { status: "updated", balance, currency };
-  } catch (error) {
-    const message = error instanceof Error ? error.message.slice(0, 300) : "HomsCard balance polling failed";
-    const checkedAt = new Date().toISOString();
-    const { error: healthError } = await db.rpc("baran_supplier_record_health_check", {
-      p_supplier_id: supplierId,
-      p_is_healthy: false,
-      p_http_status: httpStatus,
-      p_error_message: message,
-    });
-    const { error: stateError } = await db.schema("private")
-      .from("baran_supplier_api_configs")
-      .update({
-        connection_status: "offline",
-        last_balance_check_at: checkedAt,
-        last_health_check_at: checkedAt,
-        last_error: message,
-        updated_at: checkedAt,
-      })
-      .eq("supplier_id", supplierId);
-    if (healthError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_EVENT_FAILED", healthError.message);
-    if (stateError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_STATE_FAILED", stateError.message);
-    console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", message);
-    return { status: "failed" };
-  }
 }
 
 Deno.serve(async (req) => {
@@ -277,11 +171,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Keep the existing order-status queue first. Defer the optional profile poll
-  // whenever all three reconciliation slots are occupied.
-  const balancePoll = (rows?.length ?? 0) < 3
-    ? await pollBalanceIfDue(admin, supplier.id, token, hmacSecret)
-    : { status: "deferred_queue_busy" as const };
-
-  return json({ success: true, mode: "read_only_supplier_status_reconciliation", summary, balance_poll: balancePoll, checked_at: new Date().toISOString() });
+  return json({ success: true, mode: "read_only_supplier_status_reconciliation", summary, checked_at: new Date().toISOString() });
 });
