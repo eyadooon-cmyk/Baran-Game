@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+const adminOperations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
 const start = community.indexOf("async function openBaranNotificationTarget(");
 const end = community.indexOf("\nfunction renderAdminNotifications(", start);
 assert.ok(start >= 0 && end > start, "notification target handler must exist");
@@ -34,4 +35,9 @@ test("unknown admin notifications stay in security inbox instead of opening the 
   const fallback = route.slice(route.lastIndexOf('if(isAdmin){'));
   assert.match(fallback, /showAdminPanel\("security"\)/);
   assert.doesNotMatch(fallback, /showAdminPanel\("overview"\)/);
+});
+
+test("supplier cards expose stable IDs so supplier notifications focus the exact supplier", () => {
+  assert.match(adminOperations, /card\.dataset\.supplierId=String\(s\.id\|\|""\)/);
+  assert.match(adminOperations, /card\.dataset\.notificationEntityId=String\(s\.id\|\|""\)/);
 });
