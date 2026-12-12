@@ -11,7 +11,7 @@ export function buildProfileRequest(baseUrl: string, balancePath: string): { url
   const base = new URL(baseUrl);
   if (base.protocol !== "https:" || base.hostname !== "homscard.com" ||
       base.username || base.password || base.search || base.hash ||
-      base.pathname.replace(/\\/$/, "") !== "/reseller") {
+      base.pathname.replace(/\/$/, "") !== "/reseller") {
     throw new TypeError("Unsupported HomsCard API base URL");
   }
   if (balancePath !== "/profile.php") throw new TypeError("Unsupported HomsCard balance endpoint");
@@ -40,6 +40,6 @@ export function normalizeHomsCardProfile(payload: unknown, configuredCurrency: s
   if (upstreamCurrency && upstreamCurrency !== currency) {
     throw new TypeError("HomsCard profile currency does not match supplier configuration");
   }
-  const discountValue = Number(profile.discount);
+  const discountValue = profile.discount === null || profile.discount === undefined || String(profile.discount).trim() === "" ? Number.NaN : Number(profile.discount);
   return { balance, currency, discount: Number.isFinite(discountValue) ? discountValue : null };
 }
