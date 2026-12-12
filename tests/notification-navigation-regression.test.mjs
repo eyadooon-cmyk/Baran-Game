@@ -27,11 +27,11 @@ test("admin monitoring notifications do not fall through to the generic overview
   const monitor = route.indexOf('if(isAdmin&&kind.includes("monitor"))');
   const deposit = route.indexOf("if(isAdmin&&isDepositTarget)");
   assert.ok(monitor >= 0 && deposit > monitor);
-  assert.match(route.slice(monitor, deposit), /showAdminPanel\("notifications-center"\)/);
+  assert.match(route.slice(monitor, deposit), /showAdminPanel\("security"\)/);
 });
 
-test("unknown admin notifications stay in notifications center instead of opening the assistant overview", () => {
+test("unknown admin notifications stay in security inbox instead of opening the assistant overview", () => {
   const fallback = route.slice(route.lastIndexOf('if(isAdmin){'));
-  assert.match(fallback, /showAdminPanel\("notifications-center"\)/);
+  assert.match(fallback, /showAdminPanel\("security"\)/);
   assert.doesNotMatch(fallback, /showAdminPanel\("overview"\)/);
 });
