@@ -26,6 +26,92 @@ async function signedGet(path: string, token: string, secret: string): Promise<{
   return { response, payload };
 }
 
+async function pollBalanceIfDue(
+  admin: ReturnType<typeof createClient>,
+  supplierId: string,
+  token: string,
+  hmacSecret: string,
+): Promise<{ status: "disabled" | "not_due" | "updated" | "failed"; balance?: number; currency?: string }> {
+  const { data: config, error: configError } = await admin.schema("private")
+    .from("baran_supplier_api_configs")
+    .select("integration_enabled,last_balance_check_at,low_balance_threshold,balance_currency")
+    .eq("supplier_id", supplierId)
+    .maybeSingle();
+  if (configError || !config) {
+    console.error("BARAN_HOMSCARD_BALANCE_CONFIG_READ_FAILED", configError?.message ?? "missing config");
+    return { status: "failed" };
+  }
+  if (config.integration_enabled !== true) return { status: "disabled" };
+
+  const lastChecked = config.last_balance_check_at ? Date.parse(config.last_balance_check_at) : 0;
+  if (Number.isFinite(lastChecked) && lastChecked > 0 && Date.now() - lastChecked < 5 * 60 * 1000) {
+    return { status: "not_due" };
+  }
+
+  let httpStatus: number | null = null;
+  try {
+    const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret);
+    httpStatus = response.status;
+    if (!response.ok || response.status === 429 ||
+        !payload || typeof payload !== "object" ||
+        (payload as Record<string, unknown>).status !== "OK" ||
+        !(payload as Record<string, unknown>).data ||
+        typeof (payload as Record<string, unknown>).data !== "object") {
+      throw new Error(response.status === 429
+        ? "HomsCard profile rate limit; next poll remains scheduled after five minutes"
+        : "HomsCard profile request returned an invalid response");
+    }
+
+    const profile = (payload as { data: Record<string, unknown> }).data;
+    const balance = Number(profile.balance);
+    const currency = String(profile.currency ?? config.balance_currency ?? "USD").toUpperCase();
+    if (!Number.isFinite(balance) || balance < 0 || !["USD", "SYP"].includes(currency)) {
+      throw new Error("HomsCard returned an invalid balance or currency");
+    }
+
+    const { error: balanceError } = await admin.rpc("baran_supplier_record_balance", {
+      p_supplier_id: supplierId,
+      p_balance: balance,
+      p_currency: currency,
+      p_details: { source: "homscard_scheduled_profile", discount: profile.discount ?? null },
+    });
+    if (balanceError) throw new Error("Unable to persist HomsCard balance snapshot");
+
+    const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
+      p_supplier_id: supplierId,
+      p_is_healthy: true,
+      p_http_status: response.status,
+      p_error_message: null,
+    });
+    if (healthError) throw new Error("Unable to persist HomsCard health status");
+
+    return { status: "updated", balance, currency };
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 300) : "HomsCard balance polling failed";
+    const checkedAt = new Date().toISOString();
+    const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
+      p_supplier_id: supplierId,
+      p_is_healthy: false,
+      p_http_status: httpStatus,
+      p_error_message: message,
+    });
+    const { error: stateError } = await admin.schema("private")
+      .from("baran_supplier_api_configs")
+      .update({
+        connection_status: "offline",
+        last_balance_check_at: checkedAt,
+        last_health_check_at: checkedAt,
+        last_error: message,
+        updated_at: checkedAt,
+      })
+      .eq("supplier_id", supplierId);
+    if (healthError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_EVENT_FAILED", healthError.message);
+    if (stateError) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_STATE_FAILED", stateError.message);
+    console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", message);
+    return { status: "failed" };
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const url = Deno.env.get("SUPABASE_URL");
@@ -52,6 +138,9 @@ Deno.serve(async (req) => {
   const { data: supplier, error: supplierError } = await admin.from("suppliers")
     .select("id").eq("name", "HomsCard").maybeSingle();
   if (supplierError || !supplier?.id) return json({ error: "HomsCard supplier record is unavailable" }, 503);
+
+  // Independent read-only balance poll. It never dispatches, reconciles, or settles an order.
+  const balancePoll = await pollBalanceIfDue(admin, supplier.id, token, hmacSecret);
 
   const now = new Date().toISOString();
   const { data: rows, error: rowsError } = await admin.from("order_fulfillment")
@@ -171,5 +260,5 @@ Deno.serve(async (req) => {
     }
   }
 
-  return json({ success: true, mode: "read_only_supplier_status_reconciliation", summary, checked_at: new Date().toISOString() });
+  return json({ success: true, mode: "read_only_supplier_status_reconciliation", summary, balance_poll: balancePoll, checked_at: new Date().toISOString() });
 });
