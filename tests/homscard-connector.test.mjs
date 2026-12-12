@@ -738,5 +738,7 @@ test("HomsCard admin exact SKU lookup performs one read-only supplier product qu
   const end = adminUi.indexOf("function homscardInitSupplierSnapshot()", start);
   const lookup = adminUi.slice(start, end);
   assert.ok(start >= 0 && end > start);
+  assert.match(lookup, /data\.data\.find\(item=>String\(item\?\.id\?\?item\?\.product_id\?\?""\)===sku\)\|\|null/);
+  assert.doesNotMatch(lookup, /data\.data\[0\]/);
   assert.doesNotMatch(lookup, /baran_supplier_record_balance|baran_set_purchase_control|\.insert\(|\.update\(|order\.php/);
 });
