@@ -1,0 +1,1 @@
+insert into public.customer_feedback (user_id, feedback_type, subject, message, status, ticket_code) values ('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid, 'support', 'اختبار داخلي للرد الآلي', 'هذه تذكرة اختبار داخلية: التطبيق لا يفتح عندي، ما الخطوات العامة الآمنة التي يمكنني تجربتها؟ لا يوجد أي موضوع مالي أو طلب شحن.', 'pending', 'BG-20261106-AUTOTEST01');

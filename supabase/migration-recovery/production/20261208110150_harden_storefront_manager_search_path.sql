@@ -1,0 +1,1 @@
+alter function public.baran_admin_storefront_manager(text, jsonb) set search_path = '';

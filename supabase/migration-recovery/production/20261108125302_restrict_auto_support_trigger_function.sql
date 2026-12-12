@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.baran_auto_support_requeue_on_message_update() FROM PUBLIC, anon, authenticated;

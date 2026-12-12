@@ -1,0 +1,1 @@
+insert into public.customer_feedback (user_id, feedback_type, subject, message, status, ticket_code) values ('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid, 'support', 'مشكلة تقنية بالتطبيق', 'عند فتح الصفحة الرئيسية في التطبيق تظهر شاشة بيضاء ولا تظهر الأقسام. جربت إغلاق التطبيق وفتحه من جديد وما زالت المشكلة. ما الخطوات التي تنصحون بها؟', 'pending', 'BG-20261106-AUTOTEST02');

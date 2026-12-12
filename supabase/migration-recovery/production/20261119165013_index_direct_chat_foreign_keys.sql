@@ -1,0 +1,2 @@
+create index if not exists baran_direct_conversations_started_by_idx on public.baran_direct_conversations(started_by);
+create index if not exists baran_direct_messages_sender_id_idx on public.baran_direct_messages(sender_id);

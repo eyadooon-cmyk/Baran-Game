@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Create own pending orders" ON public.orders;

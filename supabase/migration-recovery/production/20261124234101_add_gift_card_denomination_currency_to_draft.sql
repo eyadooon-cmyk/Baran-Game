@@ -1,0 +1,2 @@
+alter table private.syrimarket_catalog_classification_draft add column if not exists denomination_currency text;
+comment on column private.syrimarket_catalog_classification_draft.denomination_currency is 'Face-value denomination currency inferred from supplier product name/region; distinct from supplier pricing currency in source_product.pricing.currency.';
