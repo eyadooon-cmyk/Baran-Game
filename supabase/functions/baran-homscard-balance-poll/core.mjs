@@ -43,30 +43,38 @@ export function normalizeHomsCardProfile(payload, configuredCurrency) {
 }
 
 export async function persistBalanceSnapshot(rpc, supplierId, profile, httpStatus) {
-  const health = await rpc("baran_supplier_record_health_check", {
+  const invoke = async (name, args) => {
+    try {
+      return await rpc(name, args);
+    } catch (error) {
+      return { error: { message: error instanceof Error ? error.message : String(error) } };
+    }
+  };
+  const recordFailure = async (code) => {
+    const failure = await invoke("baran_supplier_record_balance_failure", {
+      p_supplier_id: supplierId, p_http_status: httpStatus,
+      p_error_code: code, p_retry_after_seconds: 0,
+    });
+    return !failure?.error;
+  };
+
+  const health = await invoke("baran_supplier_record_health_check", {
     p_supplier_id: supplierId, p_is_healthy: true,
     p_http_status: httpStatus, p_error_message: null,
   });
   if (health?.error) {
-    const failure = await rpc("baran_supplier_record_balance_failure", {
-      p_supplier_id: supplierId, p_http_status: httpStatus,
-      p_error_code: "health_record_failed", p_retry_after_seconds: 0,
-    });
     return { success: false, stage: "health_record", error: health.error.message ?? "health_record_failed",
-      failureRecorded: !failure?.error };
+      failureRecorded: await recordFailure("health_record_failed") };
   }
-  const balance = await rpc("baran_supplier_record_balance", {
+
+  const balance = await invoke("baran_supplier_record_balance", {
     p_supplier_id: supplierId, p_balance: profile.balance,
     p_currency: profile.currency,
     p_details: { source: "homscard_scheduled_profile_poll", discount: profile.discount, http_status: httpStatus },
   });
   if (balance?.error) {
-    const failure = await rpc("baran_supplier_record_balance_failure", {
-      p_supplier_id: supplierId, p_http_status: httpStatus,
-      p_error_code: "balance_record_failed", p_retry_after_seconds: 0,
-    });
     return { success: false, stage: "balance_record", error: balance.error.message ?? "balance_record_failed",
-      failureRecorded: !failure?.error };
+      failureRecorded: await recordFailure("balance_record_failed") };
   }
   return { success: true, balanceResult: balance?.data ?? null };
 }
