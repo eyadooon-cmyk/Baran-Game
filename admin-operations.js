@@ -203,27 +203,39 @@ function renderOpsOrders(orders){
   if(!orders.length){box.textContent="لا توجد طلبات مسجلة حالياً.";return;}
   const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"مكتمل",rejected:"مرفوض",cancelled:"ملغي"};
   orders.forEach(order=>{
-    const card=opsNode("div","ops-item");
+    const card=document.createElement("details");
+    card.className="ops-item ops-order-card";
     card.dataset.notificationEntityId=order.id;
-    card.append(opsNode("strong","","طلب رقم "+order.id.slice(0,8)));
-    card.append(opsNode("div","","الزبون: "+opsText(order.customer_name||"زبون الطلب")));
-    if(order.customer_phone)card.append(opsNode("div","ops-muted","الهاتف: "+opsText(order.customer_phone)));
-    card.append(opsNode("div","","المنتج: "+opsText(order.product_code)+" | اللاعب/المعرّف: "+opsText(order.player_id)));
-    card.append(opsNode("div","","الكمية: "+order.quantity+" | التاريخ: "+opsDate(order.created_at)));
+    card.dataset.orderId=order.id;
+    const summary=document.createElement("summary");
+    summary.className="ops-order-summary";
+    summary.append(
+      opsNode("strong","ops-order-number","طلب #"+order.id.slice(0,8)),
+      opsNode("span","ops-order-status",""),
+      opsNode("span","ops-order-customer",opsText(order.customer_name||"زبون الطلب")),
+      opsNode("span","ops-order-product",opsText(order.product_code||"منتج غير محدد"))
+    );
+    summary.querySelector(".ops-order-status").textContent=labels[order.status]||order.status||"غير محدد";
+    summary.querySelector(".ops-order-status").dataset.status=order.status||"unknown";
+    const content=opsNode("div","ops-order-details");
+    content.append(opsNode("div","ops-order-detail-heading","تفاصيل الطلب والتنفيذ"));
+    if(order.customer_phone)content.append(opsNode("div","ops-muted","الهاتف: "+opsText(order.customer_phone)));
+    content.append(opsNode("div","","المنتج: "+opsText(order.product_code)+" | اللاعب/المعرّف: "+opsText(order.player_id)));
+    content.append(opsNode("div","","الكمية: "+order.quantity+" | التاريخ: "+opsDate(order.created_at)));
     const orderSyp=Number(order.total_price_syp||0)/(Number(order.exchange_rate)>1000?100:1);
-    card.append(opsNode("div","","السعر: "+(order.total_price_usd!==null?opsMoney(order.total_price_usd,"USD"):"—")+" | "+(order.total_price_syp!==null?opsMoney(orderSyp,"SYP")+" جديدة":"—")));
+    content.append(opsNode("div","","السعر: "+(order.total_price_usd!==null?opsMoney(order.total_price_usd,"USD"):"—")+" | "+(order.total_price_syp!==null?opsMoney(orderSyp,"SYP")+" جديدة":"—")));
     const fulfillment=order.fulfillment;
     if(fulfillment){
-      card.append(opsNode("div","ops-muted","المورد: "+opsText((latestBaranOperations.suppliers||[]).find(s=>s.id===fulfillment.supplier_id)?.name)+" | حالة المورد: "+opsText(fulfillment.supplier_status)));
+      content.append(opsNode("div","ops-muted","المورد: "+opsText((latestBaranOperations.suppliers||[]).find(s=>s.id===fulfillment.supplier_id)?.name)+" | حالة المورد: "+opsText(fulfillment.supplier_status)));
       if(fulfillment.supplier_total_cost!==null&&fulfillment.supplier_total_cost!==undefined){
         const costCurrency=fulfillment.supplier_cost_currency||"USD";
-        card.append(opsNode("div","ops-muted","تكلفة المورد الفعلية: "+opsMoney(fulfillment.supplier_total_cost,costCurrency)));
+        content.append(opsNode("div","ops-muted","تكلفة المورد الفعلية: "+opsMoney(fulfillment.supplier_total_cost,costCurrency)));
         const costUsd=costCurrency==="USD"?Number(fulfillment.supplier_total_cost):Number(fulfillment.supplier_total_cost)/Number(fulfillment.supplier_cost_exchange_rate||0);
         if(Number.isFinite(costUsd)&&Number(fulfillment.supplier_cost_exchange_rate)>0&&order.total_price_usd!==null){
-          card.append(opsNode("div","ops-muted","الربح الإجمالي التقديري: "+opsMoney(Number(order.total_price_usd)-costUsd,"USD")+" (قبل المصاريف الأخرى)"));
+          content.append(opsNode("div","ops-muted","الربح الإجمالي التقديري: "+opsMoney(Number(order.total_price_usd)-costUsd,"USD")+" (قبل المصاريف الأخرى)"));
         }
       }
-      if(fulfillment.internal_notes)card.append(opsNode("div","ops-muted","ملاحظة داخلية: "+fulfillment.internal_notes));
+      if(fulfillment.internal_notes)content.append(opsNode("div","ops-muted","ملاحظة داخلية: "+fulfillment.internal_notes));
     }
     const row=opsNode("div","ops-actions");
     const select=document.createElement("select");
@@ -236,7 +248,7 @@ function renderOpsOrders(orders){
     const save=opsNode("button","","تحديث الحالة");
     save.type="button";save.onclick=()=>opsUpdateOrder(order.id);
     row.append(select,save);
-    card.append(row,note);
+    content.append(row,note);
     const supplierPanel=opsNode("div","ops-form");
     supplierPanel.append(opsNode("strong","","متابعة تنفيذ المورد (داخلية)"));
     const supplierSelect=document.createElement("select");
@@ -271,7 +283,7 @@ function renderOpsOrders(orders){
     const fulfillmentSave=opsNode("button","","حفظ متابعة المورد");
     fulfillmentSave.type="button";fulfillmentSave.onclick=()=>opsSaveFulfillment(order.id);
     supplierPanel.append(supplierSelect,supplierReference,supplierStatus,supplierUnitCost,supplierCostCurrency,internalNotes,fulfillmentSave);
-    card.appendChild(supplierPanel);
+    content.appendChild(supplierPanel);
     if(fulfillment?.supplier_status==="failed" && fulfillment?.refund_status!=="completed"){
       const refundButton=opsNode("button","secondary","إعادة رصيد الزبون بعد تأكيد الفشل");
       refundButton.type="button";
@@ -286,9 +298,10 @@ function renderOpsOrders(orders){
           await loadAdminPanel("orders");
         }catch(error){alert("تعذر الاسترداد: "+error.message);refundButton.disabled=false;}
       };
-      card.appendChild(refundButton);
+      content.appendChild(refundButton);
     }
-    if(fulfillment?.refund_status==="completed")card.appendChild(opsNode("div","ops-pill","تمت إعادة المبلغ للزبون"));
+    if(fulfillment?.refund_status==="completed")content.appendChild(opsNode("div","ops-pill","تمت إعادة المبلغ للزبون"));
+    card.append(summary,content);
     box.appendChild(card);
   });
 }
