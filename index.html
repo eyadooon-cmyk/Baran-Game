@@ -5136,7 +5136,8 @@ async function unregisterBaranPushNotifications(){
 }
 async function signOut(){
   stopBaranNotificationPolling();
-  // Keep this device subscription available for other accounts on the same phone.
+  // A push endpoint belongs to the currently signed-in account only.
+  await unregisterBaranPushNotifications();
   await sb.auth.signOut({scope:"local"});
   currentUser=null;
   showGuestStore();
@@ -7048,7 +7049,6 @@ async function loadCustomerNotifications(){
   }
   list.textContent="جاري تحميل الإشعارات...";
   const expectedUserId=currentUser.id;
-  const audience=currentUser.id===BARAN_OWNER_ID?"admin":"customer";
   let timeoutId=null;
   try{
     // Do not query a private notification table with an anonymous/stale session.
@@ -7060,12 +7060,12 @@ async function loadCustomerNotifications(){
     }
     const loadPromise=Promise.all([
       sb.from("baran_notifications")
-        .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
-        .eq("recipient_id",currentUser.id).eq("audience",audience)
+        .select("id,audience,kind,title,body,entity_type,entity_id,read_at,created_at")
+        .eq("recipient_id",expectedUserId)
         .order("created_at",{ascending:false}).limit(50),
       sb.from("baran_notifications")
         .select("id",{count:"exact",head:true})
-        .eq("recipient_id",currentUser.id).eq("audience",audience).is("read_at",null)
+        .eq("recipient_id",expectedUserId).is("read_at",null)
     ]);
     const timeoutPromise=new Promise((_,reject)=>{
       timeoutId=window.setTimeout(()=>reject(new Error("انتهت مهلة تحميل الإشعارات")),12000);
@@ -7083,11 +7083,11 @@ async function loadCustomerNotifications(){
       const empty=document.createElement("div");empty.className="notification-empty-state";
       const icon=document.createElement("span");icon.textContent="✦";
       const title=document.createElement("strong");title.textContent="أنت على اطلاع";
-      const copy=document.createElement("p");copy.textContent=audience==="admin"?"ما في تنبيهات إدارية جديدة حالياً.":"لا توجد إشعارات في حسابك حالياً. ستظهر هنا التحديثات المهمة فور وصولها.";
+      const copy=document.createElement("p");copy.textContent="لا توجد إشعارات في حسابك حالياً. ستظهر هنا تحديثات الطلبات والتنبيهات الإدارية المهمة فور وصولها.";
       empty.append(icon,title,copy);list.appendChild(empty);return;
     }
     const previewItems=all.slice(0,5);
-    previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+    previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
     setBaranNotificationFilter(activeBaranNotificationFilter);
     if(all.length>previewItems.length){
       const more=document.createElement("button");
@@ -7096,7 +7096,7 @@ async function loadCustomerNotifications(){
       more.textContent="عرض كل الإشعارات ("+all.length+")";
       more.onclick=()=>{
         more.remove();
-        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
         setBaranNotificationFilter(activeBaranNotificationFilter);
         list.classList.add("notification-list-expanded");
       };
