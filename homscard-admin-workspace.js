@@ -1000,7 +1000,7 @@ async function opsTestHomsCard(action){
       }
     }
   }catch(error){
-    if(action==="profile")await homscardLoadDatabaseSnapshot();
+    const databaseSnapshot=action==="profile"?await homscardLoadDatabaseSnapshot():null;
     const errorText='تعذر فحص حمص كارد: '+(error?.message||'خطأ غير معروف');
     if(action!=="profile"||!databaseSnapshot)homscardSupplierSnapshotWrite({connectionStatus:"error",lastErrorAt:new Date().toISOString(),lastError:error?.message||"خطأ غير معروف"});
     if(message)message.textContent=errorText;
