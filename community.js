@@ -234,6 +234,38 @@ async function openBaranNotificationTarget(item,audience){
     return;
   }
 
+  // Supplier and monitoring alerts must open their operational destination, never the overview assistant.
+  if(isAdmin&&entityType==="supplier"){
+    if(typeof showSection==="function")showSection("admin",null);
+    if(typeof showAdminPanel==="function")await showAdminPanel("suppliers");
+    const suppliers=document.getElementById("opsSuppliers");
+    const exact=entityId&&suppliers
+      ?suppliers.querySelector('[data-supplier-id="'+CSS.escape(String(entityId))+'"],[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]')
+      :null;
+    const destination=exact||suppliers;
+    if(destination){
+      destination.scrollIntoView({behavior:"smooth",block:exact?"center":"start"});
+      destination.classList.add("notification-target-highlight");
+    }
+    return;
+  }
+
+  if(isAdmin&&kind.includes("monitor")){
+    if(typeof showSection==="function")showSection("admin",null);
+    if(typeof showAdminPanel==="function")await showAdminPanel("security");
+    if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("security");
+    const center=document.getElementById("adminNotifications")||document.getElementById("securityAuditView");
+    const exact=entityId&&center
+      ?center.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]')
+      :null;
+    const destination=exact||center;
+    if(destination){
+      destination.scrollIntoView({behavior:"smooth",block:"center"});
+      destination.classList.add("notification-target-highlight");
+    }
+    return;
+  }
+
   // Dedicated admin deposit route: open the deposits review screen, not the generic admin hub.
   if(isAdmin&&isDepositTarget){
     if(typeof showSection==="function")showSection("admin",null);
@@ -343,8 +375,10 @@ async function openBaranNotificationTarget(item,audience){
     window.BaranCustomerCommunicationCenter?.openTab("tickets");
   }
   if(isAdmin){
-    if(typeof showAdminPanel==="function")await showAdminPanel("overview");
-    else if(typeof loadAdminPanel==="function")await loadAdminPanel("overview");
+    // Unknown admin notifications stay in the notification workspace; overview contains the AI assistant.
+    if(typeof showAdminPanel==="function")await showAdminPanel("security");
+    if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("security");
+    else if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
   }else if(section==="support"&&typeof loadMyFeedback==="function")await loadMyFeedback();
   else if(section==="orders"&&typeof loadMyOrders==="function")await loadMyOrders();
   else if(section==="wallet"){
