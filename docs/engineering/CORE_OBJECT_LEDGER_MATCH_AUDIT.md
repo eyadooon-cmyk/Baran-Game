@@ -184,3 +184,20 @@ The production PostgreSQL catalog was queried for the nine core purchase/finance
 This is a reproducible snapshot of the live schema's current shape. It does **not** establish original column order/types/defaults/keys/policies/indexes/triggers at the pre-ledger baseline, nor identify whether an unmatched object came from dynamic SQL, a manual dashboard action, restore, or external automation. In particular, the current shape of `orders`, `profiles`, `wallets`, `wallet_transactions`, `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events` must not be used as a substitute bootstrap migration.
 
 No DDL/DML, schema changes, migration execution/repair, RLS changes, trigger changes, order writes, wallet writes, supplier actions, or price changes were performed for this inventory.
+
+
+## Baseline-related event trigger and user-registration function (read-only, 2026-12-13)
+
+The live PostgreSQL catalog was queried for `public.rls_auto_enable()`, `public.handle_new_user()`, and event trigger `ensure_rls`.
+
+- `ensure_rls` is enabled (`O`) for `ddl_command_end`, with tags `CREATE TABLE`, `CREATE TABLE AS`, and `SELECT INTO`; its owner is `postgres` and it invokes `public.rls_auto_enable()`.
+- The current `rls_auto_enable()` is a `SECURITY DEFINER` event-trigger function with `search_path = pg_catalog`. It reads `pg_event_trigger_ddl_commands()`, filters to table creation command tags and table/partitioned-table object types in schema `public`, then runs `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for the newly created relation. It logs and catches errors.
+- This function **enables RLS; it does not create tables, columns, policies, indexes, or constraints**. Therefore the event trigger does not explain the missing core-table CREATE statements and is not evidence of a bootstrap schema source.
+- The current `public.handle_new_user()` is a `SECURITY DEFINER` trigger function with an empty search_path. It inserts the new auth user ID into `public.profiles` and `public.wallets`, and also `public.customer_loyalty`, using conflict-safe inserts. This confirms runtime dependency on those relations, but its current body has evolved and does not prove the original baseline definition.
+- The migration-ledger search already found no `CREATE FUNCTION public.rls_auto_enable()` statement. The first tracked migration references the function and `handle_new_user()` as pre-existing objects. The live catalog confirms their current definitions, not their historical origin.
+
+### Recovery implication
+
+Do not mistake `ensure_rls` for a schema bootstrap or use it to infer the original table definitions. Preserve the event trigger and both functions unchanged during this investigation: they participate in global table-security behavior and new-user provisioning. Historical provenance still requires a dated pre-ledger export or original bootstrap artifact.
+
+No function, trigger, event trigger, privilege, schema, table, or user record was modified.
