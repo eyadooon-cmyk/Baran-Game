@@ -1,22 +1,38 @@
 name: Isolated Supabase migration replay rehearsal
 
 on:
-  pull_request:
-    paths:
-      - "supabase/migration-recovery/**"
-      - "scripts/verify-migration-replay.mjs"
-      - ".github/workflows/migration-replay-rehearsal.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: migration-replay-rehearsal-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
+  check-pre-ledger-baseline:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.baseline.outputs.ready }}
+    steps:
+      - name: Checkout recovery snapshot
+        uses: actions/checkout@v4
+      - name: Require the missing pre-ledger schema export
+        id: baseline
+        shell: bash
+        run: |
+          if [ -s "$GITHUB_WORKSPACE/supabase/migration-recovery/pre-ledger-schema.sql" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Pre-ledger schema export found."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Replay skipped: the pre-ledger schema export is not present. No database was started and no migrations were applied."
+            {
+              echo "## Migration replay skipped"
+              echo "The 279 production migrations require the missing pre-ledger bootstrap schema. Add a verified schema-only export at `supabase/migration-recovery/pre-ledger-schema.sql` before dispatching this workflow again."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   replay-production-history-locally:
+    needs: check-pre-ledger-baseline
+    if: needs.check-pre-ledger-baseline.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -55,18 +71,16 @@ jobs:
               end = len(text)
           section = text[start:end]
           if "major_version" in section:
-              lines = section.splitlines()
               section = "\n".join(
                   "major_version = 17" if line.strip().startswith("major_version =") else line
-                  for line in lines
+                  for line in section.splitlines()
               )
           else:
               section = section.rstrip() + "\nmajor_version = 17\n"
           path.write_text(text[:start] + section + text[end:])
           PY
-          grep -A8 '^\[db\]' supabase/config.toml
 
-      - name: Start isolated local Supabase and disable all scheduled job execution
+      - name: Start local Supabase with no migrations and disable pg_cron
         shell: bash
         run: |
           set -euo pipefail
@@ -79,7 +93,6 @@ jobs:
           source "$RUNNER_TEMP/baran-supabase.env"
           set +a
           test -n "${DB_URL:-}"
-          # Install pg_cron before replay so its launch switch can be disabled globally.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;"
           DB_CONTAINER="$(docker ps --filter 'name=supabase_db_baran-migration-rehearsal' --format '{{.Names}}' | head -n1)"
           test -n "$DB_CONTAINER"
@@ -94,15 +107,25 @@ jobs:
             sleep 2
           done
           test "$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "SHOW cron.launch_active_jobs")" = "off"
-          # Only now place the recovered SQL files in the temporary local workspace.
-          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 279
 
-      - name: Replay all 279 exact production SQL bodies locally
+      - name: Apply the verified pre-ledger bootstrap schema
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/baran-migration-rehearsal"
+          supabase status -o env > "$RUNNER_TEMP/baran-supabase.env"
+          set -a
+          source "$RUNNER_TEMP/baran-supabase.env"
+          set +a
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migration-recovery/pre-ledger-schema.sql"
+
+      - name: Replay all 279 exact production SQL bodies
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/baran-migration-rehearsal"
+          cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 279
           supabase migration up --local
           supabase status -o env > "$RUNNER_TEMP/baran-supabase.env"
           set -a
