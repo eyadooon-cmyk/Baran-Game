@@ -685,3 +685,27 @@ test("HomsCard profile failures create a durable health audit without writing a 
   assert.doesNotMatch(source.slice(source.indexOf('if (!response.ok || data?.status !== "OK")'), source.indexOf('if (action === "profile")')),
     /baran_supplier_record_balance/);
 });
+
+
+test("HomsCard admin monitor snapshot reads the existing service-only DB snapshot without calling the supplier API", () => {
+  const actionStart = source.indexOf('if (action === "monitor_snapshot")');
+  const actionEnd = source.indexOf('if (action === "save_audit_batch")', actionStart);
+  const monitorAction = source.slice(actionStart, actionEnd);
+  assert.ok(actionStart >= 0 && actionEnd > actionStart);
+  assert.match(monitorAction, /baran_homscard_admin_monitor_snapshot/);
+  assert.match(monitorAction, /snapshot\.success !== true/);
+  assert.doesNotMatch(monitorAction, /fetch\(|HOMSCARD_API_TOKEN|order\.php|baran_supplier_record_balance/);
+});
+
+test("HomsCard admin workspace displays database-authoritative balance freshness and durable health events", () => {
+  assert.match(adminUi, /body:\{action:"monitor_snapshot"\}/);
+  assert.match(adminUi, /source:"database"/);
+  assert.match(adminUi, /ageMs<=10\*60\*1000/);
+  assert.match(adminUi, /شرط الشراء يتطلب قراءة أحدث من 10 دقائق/);
+  assert.match(adminUi, /homscardRenderSupplierEvents\(snapshot\.events\|\|\[\]\)/);
+  assert.match(adminUi, /details\.error/);
+  assert.match(adminUi, /لا تعتمد على لقطة محلية قديمة/);
+  assert.match(indexHtml, /id="homscardBalanceFreshness"/);
+  assert.match(indexHtml, /id="homscardSupplierEvents"/);
+  assert.match(indexHtml, /رصيد المورد · آخر لقطة محفوظة/);
+});
