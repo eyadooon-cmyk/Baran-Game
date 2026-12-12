@@ -78,7 +78,7 @@ begin
 
   select c.supplier_id,c.api_base_url,c.balance_path,c.auth_secret_name,
          c.auth_header_name,c.auth_prefix,c.balance_currency,
-         c.integration_enabled,c.balance_poll_retry_after_until
+         c.integration_enabled,s.is_active as supplier_active,c.balance_poll_retry_after_until
     into v_config
   from private.baran_supplier_api_configs c
   join public.suppliers s on s.id=c.supplier_id
@@ -99,6 +99,7 @@ begin
     'auth_prefix',v_config.auth_prefix,
     'balance_currency',v_config.balance_currency,
     'integration_enabled',v_config.integration_enabled,
+    'supplier_active',v_config.supplier_active,
     'balance_poll_retry_after_until',v_config.balance_poll_retry_after_until
   );
 end;
