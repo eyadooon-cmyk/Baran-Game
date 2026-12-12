@@ -35,3 +35,9 @@ test("unknown admin notifications stay in security inbox instead of opening the 
   assert.match(fallback, /showAdminPanel\("security"\)/);
   assert.doesNotMatch(fallback, /showAdminPanel\("overview"\)/);
 });
+
+test("supplier cards expose stable IDs so supplier notifications focus the exact supplier", async () => {
+  const adminOperations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  assert.match(adminOperations, /card\.dataset\.supplierId=String\(s\.id\|\|""\)/);
+  assert.match(adminOperations, /card\.dataset\.notificationEntityId=String\(s\.id\|\|""\)/);
+});
