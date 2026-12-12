@@ -31,7 +31,7 @@ const files = fs.readdirSync(archive).filter(name => /^\d+_.*\.sql$/.test(name))
 const evidence = new Map(targets.map(table => [table, []]));
 const patterns = [
   ['literal_create_or_like', /\bcreate\s+(?:unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?(?:only\s+)?(?:public\s*\.\s*)?["']?TARGET["']?(?=\s|\(|;|$)|\bcreate\s+(?:unlogged\s+)?table\b[^;]{0,300}\blike\s+(?:public\s*\.\s*)?["']?TARGET["']?/ig],
-  ['create_inherits_from', /\\bcreate\\s+(?:unlogged\\s+)?table\\b[^;]{0,500}\\binherits\\s*\\(\\s*(?:public\\s*\\.\\s*)?[\"']?TARGET[\"']?/ig],
+  ['create_inherits_from', /\bcreate\s+(?:unlogged\s+)?table\b[^;]{0,500}\binherits\s*\(\s*(?:public\s*\.\s*)?["']?TARGET["']?/ig],
   ['rename_source', /\balter\s+table\s+(?:only\s+)?(?:public\s*\.\s*)?["']?TARGET["']?[^;]{0,300}\brename\s+to\b/ig],
   ['rename_destination', /\balter\s+table\b[^;]{0,300}\brename\s+to\s+(?:public\s*\.\s*)?["']?TARGET["']?/ig],
   ['dynamic_sql_context', /\b(?:execute|format)\b[^;]{0,500}TARGET/ig],
