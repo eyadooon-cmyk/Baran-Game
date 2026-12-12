@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const persistence = await persistBalanceSnapshot(
-      (name, args) => admin.rpc(name, args),
+      (name: string, args: Record<string, unknown>) => admin.rpc(name as never, args as never),
       config.supplier_id,
       profile,
       response.status,
