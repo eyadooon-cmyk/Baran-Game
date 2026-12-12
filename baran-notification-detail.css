@@ -21,3 +21,14 @@
 #baranNotificationDetailPanel .bnd-back{min-height:48px;margin:0;padding-inline:15px;border:1px solid #59436d;border-radius:13px;background:#21182b;color:#e6d8f0;font-size:12px}
 #baranNotificationDetailPanel button:focus-visible{outline:3px solid #e3c6f7;outline-offset:3px}
 @keyframes baranNoticeFade{from{opacity:0}to{opacity:1}}
+
+/* Inline expandable message text inside notification cards. */
+.notification-message{min-width:0;margin:9px 0 2px;padding:0;border:1px solid rgba(151,117,176,.28);border-radius:12px;background:rgba(12,9,17,.42);overflow:hidden}
+.notification-message-summary{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 11px;cursor:pointer;list-style:none;color:#eadcf4}
+.notification-message-summary::-webkit-details-marker{display:none}
+.notification-message-summary>strong{flex:0 0 auto;color:#c9a9e3;font-size:11px}
+.notification-message-preview{flex:1;min-width:0;color:#d9cddd;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.notification-message-hint{flex:0 0 auto;color:#c39bdf;font-size:10px;font-weight:800;white-space:nowrap}
+.notification-message[open] .notification-message-summary{border-bottom:1px solid rgba(151,117,176,.24);background:rgba(82,54,108,.2)}
+.notification-message .notification-item-body{margin:0;padding:11px 12px;color:#eee5f5;font-size:13px;line-height:1.9;overflow-wrap:anywhere;white-space:pre-wrap}
+.notification-message-summary:focus-visible{outline:2px solid #d5aaff;outline-offset:-3px}
