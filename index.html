@@ -6507,7 +6507,7 @@ function renderBaranAdminOrders(orders){
   rows.forEach(order=>{
     const raw=String(order.status||"").toLowerCase();
     if(["pending","queued","new","awaiting_payment","manual_review"].includes(raw))counts.pending++;
-    else if(["processing","in_progress","sent","dispatching"].includes(raw))counts.processing++;
+    else if(["processing","awaiting_supplier","in_progress","sent","dispatching"].includes(raw))counts.processing++;
     else if(["completed","complete","success","succeeded"].includes(raw))counts.completed++;
     else if(["failed","cancelled","canceled","rejected","refunded"].includes(raw))counts.failed++;
   });
@@ -6526,7 +6526,7 @@ function renderBaranAdminOrders(orders){
     const product=baranOrderEscape(order.product_code||"غير محدد");
     const player=baranOrderEscape(order.player_id||"غير مطلوب");
     const raw=String(order.status||"").toLowerCase();
-    const group=["pending","queued","new","awaiting_payment","manual_review"].includes(raw)?"pending":["processing","in_progress","sent","dispatching"].includes(raw)?"processing":["completed","complete","success","succeeded"].includes(raw)?"completed":["failed","cancelled","canceled","rejected","refunded"].includes(raw)?"failed":"other";
+    const group=["pending","queued","new","awaiting_payment","manual_review"].includes(raw)?"pending":["processing","awaiting_supplier","in_progress","sent","dispatching"].includes(raw)?"processing":["completed","complete","success","succeeded"].includes(raw)?"completed":["failed","cancelled","canceled","rejected","refunded"].includes(raw)?"failed":"other";
     const status=baranOrderEscape(baranOrderStatus(order.status));
     const created=baranOrderEscape(baranOrderDate(order.created_at));
     const quantity=Math.max(1,Number(order.quantity)||1);
