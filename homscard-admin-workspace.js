@@ -1002,13 +1002,19 @@ function homscardEnsureExactSkuLookupUi(){
         return;
       }
       const available=product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد";
+      const formatExactSkuValue=value=>{
+        if(value===null||value===undefined||value==="")return "غير متوفر في بيانات المورد";
+        let formatted;
+        try{formatted=typeof value==="string"?value:JSON.stringify(value);}catch(_){formatted=String(value);}
+        return String(formatted??value).slice(0,1200);
+      };
       output.append(
         opsNode("strong","",opsText(product.name||"منتج دون اسم")),
         opsNode("div","ops-muted","SKU: "+opsText(product.id??sku)+" · الفئة: "+opsText(product.category||"غير محددة")),
         opsNode("div","ops-muted","التوفر لدى المورد: "+available+" · نوع المنتج: "+opsText(product.product_type||"غير محدد")),
         opsNode("div","ops-muted","سعر المورد كما أعاده API: "+opsText(product.price??"غير متاح")+" USD"),
-        opsNode("div","ops-muted","حقول الطلب: "+(Array.isArray(product.params)&&product.params.length?product.params.map(p=>opsText(p?.name||p?.label||p?.key||"حقل")).join("، "):"غير ظاهرة")),
-        opsNode("div","ops-muted","خيارات الكمية: "+(Array.isArray(product.qty_values)&&product.qty_values.length?product.qty_values.map(opsText).join("، "):"غير ظاهرة"))
+        opsNode("div","ops-muted","حقول الطلب كما أعادها API: "+opsText(formatExactSkuValue(product.params))),
+        opsNode("div","ops-muted","خيارات الكمية كما أعادها API: "+opsText(formatExactSkuValue(product.qty_values)))
       );
       status.textContent="اكتمل البحث المباشر · "+opsDate(data.fetched_at)+" · نتيجة مورد مباشرة، لا تغيير محلي ولا طلب.";
     }catch(error){
