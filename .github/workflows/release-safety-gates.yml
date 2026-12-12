@@ -66,6 +66,8 @@ jobs:
           echo "Checked $count JavaScript/MJS files across the repository."
       - name: Run every top-level Node regression test
         run: node --test tests/*.test.mjs
+      - name: Test migration provenance and deep evidence scanners
+        run: node --test tests/engineering/migration-provenance-index.test.mjs tests/engineering/pre-ledger-deep-evidence.test.mjs
       - name: Build read-only production migration provenance index
         run: |
           set -euo pipefail
@@ -86,6 +88,19 @@ jobs:
             process.exit(1);
           }
           console.log(`Verified ${report.migration_files_scanned} archived migrations and all ${report.current_live_public_tables_indexed} current live tables (${report.all_indexed_table_names_including_historical} names including historical references).`);
+          NODE
+      - name: Build read-only deep pre-ledger evidence scan
+        run: |
+          set -euo pipefail
+          node scripts/engineering/scan-pre-ledger-deep-evidence.mjs --out artifacts/pre-ledger-deep-evidence.json
+          node --input-type=module - <<'NODE'
+          import { readFileSync } from "node:fs";
+          const report = JSON.parse(readFileSync("artifacts/pre-ledger-deep-evidence.json", "utf8"));
+          if (report.migration_files_scanned !== 279 || report.targets_scanned !== 9 || report.tables.length !== 9) {
+            console.error(JSON.stringify({ migrations: report.migration_files_scanned, targets: report.targets_scanned, rows: report.tables.length }));
+            process.exit(1);
+          }
+          console.log(`Deep evidence scan verified: ${report.migration_files_scanned} migrations / ${report.targets_scanned} core tables / ${report.total_evidence_hits} leads.`);
           NODE
       - name: Set up Deno
         uses: denoland/setup-deno@v2
@@ -112,6 +127,14 @@ jobs:
         with:
           name: baran-production-migration-provenance-${{ github.run_number }}
           path: artifacts/production-migration-provenance-index.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload deep pre-ledger evidence report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: baran-pre-ledger-deep-evidence-${{ github.run_number }}
+          path: artifacts/pre-ledger-deep-evidence.json
           if-no-files-found: warn
           retention-days: 14
       - name: Upload engineering inventory report
