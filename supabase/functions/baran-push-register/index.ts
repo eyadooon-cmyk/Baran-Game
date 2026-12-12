@@ -67,7 +67,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "Invalid endpoint" }, 400, origin);
       }
       const { error: deleteError } = await admin.from("baran_push_subscriptions")
-        .delete().eq("user_id", authData.user.id).eq("endpoint", endpoint);
+        .delete().eq("endpoint", endpoint);
       if (deleteError) return json({ error: "Could not remove subscription" }, 500, origin);
       return json({ success: true, removed: true }, 200, origin);
     }
