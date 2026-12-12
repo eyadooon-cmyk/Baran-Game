@@ -93,7 +93,7 @@ function extractProductPage(html: string) {
     html_length: html.length
   };
 }
-Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requestedAction = "";
+Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requestedAction = "";\n  let profileResponseProcessed = false;
   const originHeader = req.headers.get("Origin") ?? "";
   const origin = ALLOWED_ORIGINS.has(originHeader) ? originHeader : "https://baran-game.pages.dev";
   if (req.method === "OPTIONS") {
@@ -745,6 +745,7 @@ Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requ
     const raw = await response.text();
     let data: any;
     try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: "Invalid JSON response" }; }
+    if (action === "profile") profileResponseProcessed = true;
     if (!response.ok || data?.status !== "OK") {
       const retryAfterSeconds = action === "profile" && response.status === 429
         ? parseHomsCardRetryAfterSeconds(response.headers.get("Retry-After"))
@@ -812,7 +813,7 @@ Deno.serve(async (req: Request) => {\n  let adminClient: any = null;\n  let requ
       data: products.map((product: any) => product.data), fetched_at: new Date().toISOString(),
       note: "Read-only catalog request. No order was created and no balance was charged." }, 200, origin);
   } catch (error) {
-    if (requestedAction === "profile" && adminClient) {
+    if (requestedAction === "profile" && adminClient && !profileResponseProcessed) {
       try {
         const { data: supplier, error: supplierError } = await adminClient.from("suppliers").select("id")
           .eq("name", "HomsCard").maybeSingle();
