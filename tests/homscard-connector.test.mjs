@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
+const catalogContract = await readFile(new URL("../supabase/functions/_shared/homscard-catalog-contract.mjs", import.meta.url), "utf8");
 
 const source = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261125110000_add_homscard_supplier_api.sql", import.meta.url), "utf8");
@@ -48,9 +50,11 @@ test("HomsCard connector supports the documented optional HMAC request signature
   assert.match(source, /HMAC/);
 });
 
-test("HomsCard connector preserves missing product_type as unknown instead of assuming package", () => {
-  assert.ok(source.includes("product_type: p.product_type ?? null"));
-  assert.ok(!source.includes('product_type: p.product_type ?? "package"'));
+test("HomsCard canonical contract preserves missing product_type as unknown instead of assuming package", () => {
+  assert.match(source, /normalizeHomsCardCatalog\(data\)/);
+  assert.match(catalogContract, /productType = typeof input\.product_type === "string"/);
+  assert.equal(normalizeHomsCardCatalogProduct({ id: 1, name: "Unknown type", price: 1 }).data.product_type, null);
+  assert.equal(normalizeHomsCardCatalogProduct({ id: 2, name: "Known type", price: 1, product_type: "package" }).data.product_type, "package");
 });
 
 test("HomsCard product page audit is admin-gated, bounded, and read-only", () => {
@@ -130,7 +134,13 @@ test("HomsCard HMAC signs the exact full upstream path including the reseller pr
 
 test("HomsCard catalog includes unavailable products unless available_only is explicitly true", () => {
   assert.match(source, /if \(body\.available_only === true\) query\.set\("available", "1"\)/);
-  assert.match(source, /availability: typeof p\.available === "boolean"/);
+  const unavailable = normalizeHomsCardCatalogProduct({ id: 3, name: "Unavailable", price: 0, available: false });
+  const unknown = normalizeHomsCardCatalogProduct({ id: 4, name: "Unknown availability", price: 1 });
+  assert.equal(unavailable.data.available, false);
+  assert.equal(unavailable.data.availability, "unavailable");
+  assert.equal(unknown.data.available, null);
+  assert.equal(unknown.data.availability, "unknown");
+  assert.match(catalogContract, /availability: available === true \? "available" : available === false \? "unavailable" : "unknown"/);
 });
 test("HomsCard page extraction captures images and distinguishes upstream error pages", () => {
   assert.match(source, /data-lazy-src/);
