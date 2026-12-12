@@ -2369,6 +2369,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js" crossorigin>
 <link rel="stylesheet" href="./baran-performance-mobile.css?v=20261211-admin-touch-targets-v2">
+<style id="baran-admin-orders-layout">
+.baran-orders-toolbar{display:grid;gap:12px;margin:14px 0 18px}.baran-order-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.baran-order-metric{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:right;padding:11px 12px;border:1px solid #493657;border-radius:12px;background:#17111f;color:inherit;min-width:0}.baran-order-metric span{font-size:12px;color:#c7b7d3}.baran-order-metric strong{font-size:21px;color:#fff}.baran-orders-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.45fr) auto;gap:8px}.baran-orders-controls input,.baran-orders-controls select{width:100%;min-width:0;box-sizing:border-box}.baran-order-card{margin:9px 0;padding:13px;border:1px solid #493657;border-radius:14px;background:#17111f;overflow-wrap:anywhere}.baran-order-card-head,.baran-order-glance,.baran-order-meta-line{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.baran-order-primary{display:flex;flex-direction:column;gap:4px;min-width:0}.baran-order-primary strong{font-size:15px}.baran-order-primary span,.baran-order-meta-line{font-size:12px;color:#c7b7d3}.baran-order-glance{margin-top:11px;padding-top:10px;border-top:1px solid #35283f}.baran-order-glance strong{color:#fff;font-size:16px}.baran-order-meta-line{margin-top:8px}.baran-order-details{margin-top:10px;border-top:1px solid #35283f;padding-top:9px}.baran-order-details summary{cursor:pointer;color:#d9b8ff;font-size:13px;font-weight:600;list-style-position:inside}.baran-order-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.baran-order-detail-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0}.baran-order-detail-grid small,.baran-order-full-id small{color:#ad9bb9;font-size:11px}.baran-order-detail-grid b,.baran-order-full-id b{font-size:12px;overflow-wrap:anywhere}.baran-order-full-id{display:flex;flex-direction:column;gap:5px;margin-top:12px;padding-top:10px;border-top:1px solid #35283f}.baran-orders-list [hidden]{display:none!important}
+@media(max-width:620px){.baran-order-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.baran-order-metric:first-child{grid-column:span 2}.baran-orders-controls{grid-template-columns:1fr 1fr}.baran-orders-controls input{grid-column:1/-1}.baran-orders-controls button{grid-column:1/-1}.baran-order-detail-grid{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
 
@@ -3423,11 +3427,9 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
       <div class="admin-subpanel hidden" data-admin-panel="orders">
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>متابعة الطلبات</h2></div>
-        <hr style="border-color:#40334b;margin:24px 0">
-      <h2>متابعة الطلبات 📦</h2>
-      <p class="small">عرض إداري لطلبات الزبائن وبياناتها وحالتها. تحديث الحالات سيبقى عبر إجراء إداري موثّق.</p>
-      <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadAdminPanel('orders')">↻ تحديث الطلبات</button><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
-      <div id="opsOrders" class="ops-list">جاري تحميل الطلبات...</div>
+        <p class="small">متابعة موثّقة للطلبات. هذه الشاشة للقراءة فقط ولا تغيّر حالة الطلب أو تنفّذ الشحن.</p>
+      <div class="baran-orders-toolbar"><div id="opsOrdersMetrics" class="baran-order-metrics"></div><div class="baran-orders-controls"><input id="opsOrdersSearch" type="search" placeholder="ابحث برقم الطلب أو الزبون أو المنتج..." oninput="filterBaranAdminOrders()" aria-label="البحث في الطلبات"><select id="opsOrdersStatus" onchange="filterBaranAdminOrders()" aria-label="تصفية الطلبات"><option value="all">كل الحالات</option><option value="pending">تحتاج متابعة</option><option value="processing">قيد التنفيذ</option><option value="completed">مكتملة</option><option value="failed">فاشلة أو ملغاة</option></select><button class="secondary" type="button" onclick="loadAdminPanel('orders')">↻ تحديث</button></div><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
+      <div id="opsOrders" class="ops-list baran-orders-list">جاري تحميل الطلبات...</div>
       
       </div>
 
@@ -6481,13 +6483,38 @@ async function testShamCashConnection(){
   }
 }
 
+function filterBaranAdminOrders(){
+  const container=document.getElementById("opsOrders");
+  if(!container)return;
+  const query=(document.getElementById("opsOrdersSearch")?.value||"").trim().toLocaleLowerCase();
+  const statusFilter=document.getElementById("opsOrdersStatus")?.value||"all";
+  const cards=[...container.querySelectorAll("[data-baran-order-card]")];
+  let visible=0;
+  cards.forEach(card=>{
+    const matchesQuery=!query||(card.dataset.search||"").includes(query);
+    const matchesStatus=statusFilter==="all"||card.dataset.orderStatus===statusFilter;
+    card.hidden=!(matchesQuery&&matchesStatus);
+    if(!card.hidden)visible++;
+  });
+  const summary=document.getElementById("opsOrdersSummary");
+  if(summary)summary.textContent="المعروض "+visible+" من "+cards.length+" طلب";
+}
 function renderBaranAdminOrders(orders){
   const container=document.getElementById("opsOrders");
-  const summary=document.getElementById("opsOrdersSummary");
   if(!container)return;
-  const rows=Array.isArray(orders)?orders:[];
-  if(summary)summary.textContent="إجمالي الطلبات المعروضة: "+rows.length;
+  const rows=(Array.isArray(orders)?orders:[]).slice().sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
+  const counts={pending:0,processing:0,completed:0,failed:0};
+  rows.forEach(order=>{
+    const raw=String(order.status||"").toLowerCase();
+    if(["pending","queued","new","awaiting_payment","manual_review"].includes(raw))counts.pending++;
+    else if(["processing","in_progress","sent","dispatching"].includes(raw))counts.processing++;
+    else if(["completed","complete","success","succeeded"].includes(raw))counts.completed++;
+    else if(["failed","cancelled","canceled","rejected","refunded"].includes(raw))counts.failed++;
+  });
+  const metrics=document.getElementById("opsOrdersMetrics");
+  if(metrics)metrics.innerHTML=[["كل الطلبات",rows.length,"all"],["تحتاج متابعة",counts.pending,"pending"],["قيد التنفيذ",counts.processing,"processing"],["مكتملة",counts.completed,"completed"],["فاشلة/ملغاة",counts.failed,"failed"]].map(([label,count,key])=>'<button type="button" class="baran-order-metric" onclick="document.getElementById(\'opsOrdersStatus\').value=\''+key+'\';filterBaranAdminOrders()"><span>'+label+'</span><strong>'+count+'</strong></button>').join("");
   if(!rows.length){
+    const summary=document.getElementById("opsOrdersSummary");if(summary)summary.textContent="لا توجد طلبات";
     container.innerHTML='<div class="ops-item"><strong>لا توجد طلبات حتى الآن</strong><p class="small">ستظهر طلبات الزبائن هنا بعد إنشاء أول طلب حقيقي من النظام. لم ننشئ بيانات تجريبية.</p></div>';
     return;
   }
@@ -6498,29 +6525,21 @@ function renderBaranAdminOrders(orders){
     const phone=baranOrderEscape(order.customer_phone||"غير مسجل");
     const product=baranOrderEscape(order.product_code||"غير محدد");
     const player=baranOrderEscape(order.player_id||"غير مطلوب");
+    const raw=String(order.status||"").toLowerCase();
+    const group=["pending","queued","new","awaiting_payment","manual_review"].includes(raw)?"pending":["processing","in_progress","sent","dispatching"].includes(raw)?"processing":["completed","complete","success","succeeded"].includes(raw)?"completed":["failed","cancelled","canceled","rejected","refunded"].includes(raw)?"failed":"other";
     const status=baranOrderEscape(baranOrderStatus(order.status));
     const created=baranOrderEscape(baranOrderDate(order.created_at));
     const quantity=Math.max(1,Number(order.quantity)||1);
-    const totalUsd=order.total_price_usd==null?"—":Number(order.total_price_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" $";
-    const totalSyp=order.total_price_syp==null?"—":(Number(order.total_price_syp)/(Number(order.exchange_rate)>1000?100:1)).toLocaleString("en-US",{maximumFractionDigits:0})+" ل.س";
+    const usd=order.total_price_usd==null?"—":Number(order.total_price_usd).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" $";
+    const syp=order.total_price_syp==null?"—":(Number(order.total_price_syp)/(Number(order.exchange_rate)>1000?100:1)).toLocaleString("en-US",{maximumFractionDigits:0})+" ل.س";
     const fulfillment=order.fulfillment||{};
     const supplier=baranOrderEscape(fulfillment.supplier_reference||"لم يُسجّل مرجع مورد");
     const supplierStatus=baranOrderEscape(fulfillment.supplier_status||"غير متوفر");
-    return '<article class="ops-item" style="margin:10px 0;padding:14px;border:1px solid #59446b;border-radius:14px;background:#191321;overflow-wrap:anywhere">'+
-      '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>طلب #'+id.slice(0,8)+'</strong><span class="status-chip">'+status+'</span></div>'+
-      '<div class="small" style="margin-top:8px">الزبون: '+customer+'</div>'+
-      (email?'<div class="small" dir="ltr" style="text-align:right">'+email+'</div>':"")+
-      '<div class="small">الهاتف: '+phone+'</div>'+
-      '<div class="small">المنتج: '+product+' · الكمية: '+quantity+'</div>'+
-      '<div class="small">معرّف اللاعب: '+player+'</div>'+
-      '<div class="small">الإجمالي: '+totalUsd+' / '+totalSyp+'</div>'+
-      '<div class="small">تاريخ الطلب: '+created+'</div>'+
-      '<div class="small">مرجع المورد: '+supplier+' · حالة المورد: '+supplierStatus+'</div>'+
-      '<div class="small" style="margin-top:8px;color:#cdb8df">رقم الطلب الكامل: <span dir="ltr">'+id+'</span></div>'+
-      '</article>';
+    const search=baranOrderEscape([id,customer,email,phone,product,player,raw,fulfillment.supplier_reference||""].join(" ").toLocaleLowerCase());
+    return '<article class="baran-order-card" data-baran-order-card data-order-status="'+group+'" data-search="'+search+'"><div class="baran-order-card-head"><div class="baran-order-primary"><strong>طلب #'+id.slice(0,8)+'</strong><span>'+customer+'</span></div><span class="status-chip">'+status+'</span></div><div class="baran-order-glance"><span>'+product+'</span><strong>'+syp+'</strong></div><div class="baran-order-meta-line"><span>'+created+'</span><span>الكمية: '+quantity+'</span></div><details class="baran-order-details"><summary>تفاصيل الطلب والزبون</summary><div class="baran-order-detail-grid"><div><small>البريد الإلكتروني</small><b dir="ltr">'+(email||"غير مسجل")+'</b></div><div><small>الهاتف</small><b>'+phone+'</b></div><div><small>معرّف اللاعب</small><b dir="ltr">'+player+'</b></div><div><small>الإجمالي بالدولار</small><b>'+usd+'</b></div><div><small>مرجع المورد</small><b dir="ltr">'+supplier+'</b></div><div><small>حالة المورد</small><b>'+supplierStatus+'</b></div></div><div class="baran-order-full-id"><small>رقم الطلب الكامل</small><b dir="ltr">'+id+'</b></div></details></article>';
   }).join("");
+  filterBaranAdminOrders();
 }
-
 async function loadAdminPanel(scope="all",customerOptions={}){
   const container=document.getElementById("adminRequests");
   const message=document.getElementById("adminMessage");
