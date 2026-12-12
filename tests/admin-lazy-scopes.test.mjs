@@ -180,7 +180,8 @@ test("admin notification routes refresh only the destination workspace", () => {
   assert.match(community, /showAdminPanel\("security"\)/);
   assert.match(community, /loadAdminPanel\("support"\)/);
   assert.match(community, /loadAdminPanel\("security-audit"\)/);
-  assert.match(community, /showAdminPanel\("overview"\)/);
+  assert.match(community, /switchSecurityDepositTab\("security"\)/);
+  assert.doesNotMatch(community, /showAdminPanel\("overview"\)/);
   assert.match(communicationCenter, /loadAdminPanel\("security-audit"\)/);
   assert.doesNotMatch(communicationCenter, /await loadAdminPanel\(\)/);
 });
