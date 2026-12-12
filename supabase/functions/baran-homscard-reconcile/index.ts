@@ -48,6 +48,23 @@ async function pollBalanceIfDue(
     return { status: "not_due" };
   }
 
+  // Atomic compare-and-set claim prevents overlapping minute scheduler runs from
+  // sending duplicate profile requests. A crashed poll is retried after five minutes.
+  const claimAt = new Date().toISOString();
+  let claimQuery = admin.schema("private").from("baran_supplier_api_configs")
+    .update({ last_balance_check_at: claimAt, updated_at: claimAt })
+    .eq("supplier_id", supplierId)
+    .eq("integration_enabled", true);
+  claimQuery = config.last_balance_check_at
+    ? claimQuery.eq("last_balance_check_at", config.last_balance_check_at)
+    : claimQuery.is("last_balance_check_at", null);
+  const { data: claim, error: claimError } = await claimQuery.select("supplier_id").maybeSingle();
+  if (claimError) {
+    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", claimError.message);
+    return { status: "failed" };
+  }
+  if (!claim?.supplier_id) return { status: "not_due" };
+
   let httpStatus: number | null = null;
   try {
     const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret);
