@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -129,24 +130,7 @@ Deno.serve(async (req: Request) => {
     }
     if (payload.data.length > 10000) throw new Error("Supplier catalog exceeded the safety limit");
 
-    const products = payload.data.map((p: any) => {
-      const id = String(p?.id ?? "");
-      if (!/^\d{1,10}$/.test(id) || typeof p?.name !== "string" || !p.name.trim()) {
-        throw new Error("Supplier catalog contains an invalid product row");
-      }
-      const price = Number(p.price);
-      if (!Number.isFinite(price) || price < 0) throw new Error("Supplier catalog contains an invalid price");
-      const data = {
-        id: Number(id), name: p.name, price, category: p.category ?? null,
-        available: typeof p.available === "boolean" ? p.available : null,
-        availability: typeof p.available === "boolean" ? (p.available ? "available" : "unavailable") : "unknown",
-        product_type: p.product_type ?? null, qty_values: p.qty_values ?? null,
-        params: Array.isArray(p.params) ? p.params : [],
-        image: typeof p.image === "string" && /^https:\/\//i.test(p.image) ? p.image : null,
-        description: typeof p.description === "string" ? p.description.slice(0, 4000) : null,
-      };
-      return { id, name: data.name, data };
-    });
+    const products = normalizeHomsCardCatalog(payload);
     const ids = products.map((p: any) => p.id);
     if (new Set(ids).size !== ids.length) throw new Error("Supplier catalog contains duplicate product IDs");
 
