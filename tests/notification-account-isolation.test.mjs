@@ -54,3 +54,8 @@ test("unified inbox includes admin and customer rows for the same authenticated 
   assert.match(loader, /item\.audience==="admin"/);
   assert.match(loader, /buildBaranNotificationCard\(item,item\.audience\|\|"customer"\)/);
 });
+
+test("changed notification scripts use cache-busted asset versions", () => {
+  assert.match(html, /notification-enhancements\.js\?v=20261212-inbox-refresh-v1/);
+  assert.match(html, /community\.js\?v=20261212-unified-inbox-v1/);
+});
