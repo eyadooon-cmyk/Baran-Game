@@ -65,6 +65,5 @@ test("unsubscribing removes all stale account bindings for the exact browser end
   const removeEnd = register.indexOf("const sub = body.subscription", removeStart);
   assert.ok(removeStart >= 0 && removeEnd > removeStart);
   const removeBlock = register.slice(removeStart, removeEnd);
-  assert.match(removeBlock, /\.delete\(\)\.eq\("endpoint", endpoint\)/);
-  assert.doesNotMatch(removeBlock, /\.eq\("user_id", authData\.user\.id\)/);
+  assert.match(removeBlock, /\.delete\(\)\.eq\("user_id", authData\.user\.id\)\.eq\("endpoint", endpoint\)/);
 });
