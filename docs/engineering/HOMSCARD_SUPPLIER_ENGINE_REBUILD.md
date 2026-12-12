@@ -111,6 +111,19 @@ The admin panel should show the exact blocking stage, not a generic supplier err
 - Keep the existing checkout implementation as the production path until a separately reviewed cutover.
 
 ### Phase 3 — Balance health service
+
+**Implementation in this PR (pending protected checks and production migration/deployment):**
+
+- HomsCard's official reseller API documentation specifies `GET /reseller/profile.php`, returns balance and currency, documents a limit of 120 requests/minute/key, and provides `Retry-After` on HTTP 429. A five-minute poll is one request per five minutes, far below that limit.
+- The worker is server-only and accepts only a Vault-HMAC-signed cron payload. It uses a dedicated verifier bound to the exact `/functions/v1/baran-homscard-balance-poll` path; the existing catalog/reconciliation signature verifiers are not reused.
+- Supplier credentials remain in Supabase secrets. The worker reads only the HomsCard profile endpoint over HTTPS; the endpoint builder rejects any host/path other than the configured HomsCard reseller profile route.
+- Successful responses are normalized and stored through the existing balance/health RPCs. Failed responses create a durable `balance_check_failed` event without advancing `last_balance_check_at`; 429 pauses future polling until the bounded `Retry-After` deadline.
+- The scheduler runs every five minutes. It continues to monitor when execution is disabled, but skips when the supplier integration itself is disabled.
+- The checkout ten-minute balance freshness and sufficiency gates are unchanged. If polling fails long enough for the snapshot to become stale, checkout remains fail-closed.
+- No supplier order, order status settlement, wallet, price, margin, mapping, or purchase-control mutation is part of this worker.
+
+The code and migration are not production-active until the PR's protected checks pass and the separate production migration/function deployment is verified.
+
 - Implement a server-only read-only balance poll using the existing secret store and provider API.
 - Verify provider rate limits and error semantics.
 - Add a schedule with bounded retries, stale/failed alerts, and a manual fallback.
