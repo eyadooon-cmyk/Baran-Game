@@ -417,35 +417,17 @@ async function opsRegisterShamCashWebhook(button,output){
     button.disabled=false;
   }
 }
-async function opsHomsCardLaunchAction(action,enabled=true){
+async function opsHomsCardPrepareIntegration(){
   const message=document.getElementById("opsHomsLaunchMessage")||document.getElementById("opsApiMessage");
-  const reason=action==="launch_freefire"?(window.prompt(enabled
-    ?"سبب اعتماد تشغيل الشراء لباقات Free Fire الخمس فقط:"
-    :"سبب إيقاف شراء Free Fire:")||"").trim():"";
-  if(action==="launch_freefire"&&reason.length<5){
-    if(message)message.textContent="اكتب سبباً واضحاً من 5 أحرف على الأقل.";
-    return;
-  }
-  if(action==="launch_freefire"&&!window.confirm(enabled
-    ?"سيتم فتح الشراء للباقات الخمس الثابتة لفري فاير فقط، مع إبقاء PUBG وجواكر والشراء المتغير مغلقاً. هل تؤكد؟"
-    :"سيتم إيقاف شراء فري فاير وإخفاء باقاته الخمس. هل تؤكد؟"))return;
-  if(action==="prepare_homscard"&&!window.confirm("سيتم تجهيز تكامل HomsCard للقراءة والفحص فقط. لن يتم فتح الشراء أو تنفيذ أي طلب. متابعة؟"))return;
-  const buttons=[...document.querySelectorAll("[data-homscard-launch-action]")];
+  if(!window.confirm("سيتم تجهيز اتصال HomsCard للقراءة والفحص فقط. لن يتم فتح مفاتيح شراء أو تغيير حالة أي لعبة أو منتج. متابعة؟"))return;
+  const buttons=[...document.querySelectorAll("[data-homscard-admin-action]")];
   buttons.forEach(button=>button.disabled=true);
-  if(message)message.textContent=action==="prepare_homscard"
-    ?"جاري تجهيز اتصال HomsCard للقراءة فقط..."
-    :(enabled?"جاري التحقق واعتماد تشغيل فري فاير...":"جاري إيقاف شراء فري فاير...");
+  if(message)message.textContent="جاري تجهيز اتصال HomsCard للقراءة فقط...";
   try{
-    const {data,error}=await sb.functions.invoke("baran-purchase-controls",{
-      body:action==="prepare_homscard"?{action}:{action,enabled,reason}
-    });
-    if(error)throw new Error(error.message||"تعذر تنفيذ الإجراء.");
-    if(!data?.success)throw new Error(data?.error||"لم يكتمل الإجراء.");
-    if(message)message.textContent=action==="prepare_homscard"
-      ?"تم تجهيز الربط للقراءة فقط. اضغط الآن «فحص اتصال حمص كارد» لتحديث الرصيد والفحص الحي؛ بعدها اعتمد تشغيل فري فاير."
-      :(enabled
-        ?"تم اعتماد تشغيل باقات Free Fire الخمس فقط. PUBG وجواكر والشراء المتغير ما زالت مغلقة."
-        :"تم إيقاف شراء فري فاير وإخفاء الباقات الخمس.");
+    const {data,error}=await sb.functions.invoke("baran-purchase-controls",{body:{action:"prepare_homscard"}});
+    if(error)throw new Error(error.message||"تعذر تجهيز اتصال HomsCard.");
+    if(!data?.success)throw new Error(data?.error||"لم يكتمل تجهيز الاتصال.");
+    if(message)message.textContent="تم تجهيز الاتصال للقراءة فقط. مفاتيح الشراء لم تتغير؛ تُدار بشكل مستقل من مركز التحكم.";
     await loadAdminPanel("suppliers");
   }catch(error){
     if(message)message.textContent="لم يتم التغيير: "+(error?.message||"خطأ غير معروف");
@@ -453,7 +435,7 @@ async function opsHomsCardLaunchAction(action,enabled=true){
   }
 }
 
-function renderOpsHomsLaunchControls(configs,suppliers){
+function renderOpsHomsAdminActions(configs,suppliers){
   const panel=document.getElementById("opsHomsLaunchControls");
   const status=document.getElementById("opsHomsLaunchStatus");
   const actions=document.getElementById("opsHomsLaunchActions");
@@ -465,25 +447,23 @@ function renderOpsHomsLaunchControls(configs,suppliers){
     status.textContent="لم تصل إعدادات HomsCard من سجل الإدارة بعد. حدّث لوحة الإدارة أو افحص اتصال المورد.";
     return;
   }
-  status.textContent="حالة الربط: "+(config.integration_enabled?"مجهّز":"غير مجهّز")
-    +" · التنفيذ: "+(config.execution_enabled?"مفعّل":"متوقف للحماية")
-    +" · آخر فحص رصيد: "+opsDate(config.last_balance_check_at)
-    +" · الرصيد المحفوظ: "+(config.last_balance===null?"غير معروف":opsMoney(config.last_balance,config.balance_currency));
+  const connectionLabels={ready:"جاهز",offline:"متوقف",degraded:"يعمل مع تحذير",disabled:"معطّل",pending_credentials:"بانتظار بيانات الاتصال",not_configured:"غير مهيأ"};
+  status.textContent="التكامل: "+(config.integration_enabled?"مفعّل":"غير مفعّل")
+    +" · تنفيذ المورد: "+(config.execution_enabled?"مفعّل":"متوقف")
+    +" · الاتصال: "+(connectionLabels[config.connection_status]||config.connection_status||"غير معروف")
+    +" · آخر فحص رصيد: "+opsDate(config.last_balance_check_at);
   if(!config.integration_enabled){
-    const prepare=opsNode("button","secondary full","⚙️ تجهيز الربط للقراءة فقط");
-    prepare.type="button";prepare.dataset.homscardLaunchAction="prepare";
-    prepare.onclick=()=>opsHomsCardLaunchAction("prepare_homscard");
+    const prepare=opsNode("button","secondary full","⚙️ تجهيز اتصال القراءة فقط");
+    prepare.type="button";prepare.dataset.homscardAdminAction="prepare";
+    prepare.onclick=()=>opsHomsCardPrepareIntegration();
     actions.appendChild(prepare);
-    actions.appendChild(opsNode("div","ops-muted","بعد التجهيز نفّذ فحص الحساب المباشر من الزر الموجود أعلاه. لن يتم فتح الشراء بهذه الخطوة."));
-  }else{
-    const launch=opsNode("button",config.execution_enabled?"secondary full":"full",
-      config.execution_enabled?"⛔ إيقاف شراء Free Fire":"🚀 اعتماد تشغيل Free Fire");
-    launch.type="button";launch.dataset.homscardLaunchAction="launch";
-    launch.onclick=()=>opsHomsCardLaunchAction("launch_freefire",!config.execution_enabled);
-    actions.appendChild(launch);
-    if(!config.execution_enabled)actions.appendChild(opsNode("div","ops-muted",
-      "يلزم فحص الملف الشخصي المباشر ورصيد ناجح خلال آخر 10 دقائق قبل الاعتماد. سيبقى PUBG وجواكر والشراء المتغير مغلقاً."));
   }
+  const controls=opsNode("button","secondary full","🎛️ فتح مفاتيح الشراء المستقلة");
+  controls.type="button";
+  controls.onclick=()=>window.showAdminPanel?.("purchase-controls");
+  actions.appendChild(controls);
+  actions.appendChild(opsNode("div","ops-muted",
+    "تغيير الشراء يتم من مركز المفاتيح المستقل: المتجر، HomsCard، اللعبة، وSKU. هذه البطاقة لا تغيّر أي مفتاح ولا تنشئ طلب شحن."));
 }
 
 function renderOpsSupplierIntegration(integration,suppliers){
@@ -492,7 +472,7 @@ function renderOpsSupplierIntegration(integration,suppliers){
   const eventsBox=document.getElementById("opsApiEvents");
   const attemptsBox=document.getElementById("opsApiAttempts");
   const configs=Array.isArray(integration.configs)?integration.configs:[];
-  renderOpsHomsLaunchControls(configs,suppliers);
+  renderOpsHomsAdminActions(configs,suppliers);
   if(select){
     const old=select.value;select.replaceChildren();opsOption(select,"","اختر المورد");
     suppliers.forEach(s=>opsOption(select,s.id,s.name));
