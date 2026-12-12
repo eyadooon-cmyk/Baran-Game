@@ -11,7 +11,8 @@ test("balance polling reuses the existing signed HomsCard reconciliation schedul
 });
 
 test("balance polling reads only the HomsCard profile endpoint and runs no more than every five minutes", () => {
-  assert.match(worker, /signedGet\("\/reseller\/profile\.php", token, hmacSecret\)/);
+  assert.match(worker, /signedGet\("\/reseller\/profile\.php", token, hmacSecret, 8000\)/);
+  assert.match(worker, /deferred_queue_busy/);
   assert.match(worker, /5 \* 60 \* 1000/);
   assert.match(worker, /\.eq\("last_balance_check_at", config\.last_balance_check_at\)/);
   assert.match(worker, /\.is\("last_balance_check_at", null\)/);
@@ -45,7 +46,8 @@ test("polling is independent from order execution toggle and reports separately"
   assert.match(worker, /read_only_supplier_status_reconciliation/);
 });
 
-test("existing supplier order reconciliation loop remains read-only and unchanged in its core path", () => {
+test("existing order reconciliation runs before balance polling and remains read-only", () => {
+  assert.ok(worker.indexOf("for (const row of rows ?? [])") < worker.indexOf("const balancePoll ="));
   assert.match(worker, /buildCheckPath\(uuid\)/);
   assert.match(worker, /parseHomsCardCheck\(payload, uuid\)/);
   assert.match(worker, /baran_supplier_finalize_order/);
