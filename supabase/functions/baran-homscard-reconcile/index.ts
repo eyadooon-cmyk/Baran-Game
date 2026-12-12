@@ -5,7 +5,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
-async function signedGet(path: string, token: string, secret: string): Promise<{ response: Response; payload: unknown }> {
+async function signedGet(path: string, token: string, secret: string, timeoutMs = 15000): Promise<{ response: Response; payload: unknown }> {
   const timestamp = Math.floor(Date.now() / 1000).toString();
   const headers: Record<string, string> = { "api-token": token, "Accept": "application/json" };
   if (secret) {
@@ -18,7 +18,7 @@ async function signedGet(path: string, token: string, secret: string): Promise<{
     headers["X-Signature"] = signature;
   }
   const response = await fetch("https://homscard.com" + path, {
-    method: "GET", headers, signal: AbortSignal.timeout(15000),
+    method: "GET", headers, signal: AbortSignal.timeout(timeoutMs),
   });
   const raw = await response.text();
   let payload = null;
@@ -67,7 +67,7 @@ async function pollBalanceIfDue(
 
   let httpStatus: number | null = null;
   try {
-    const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret);
+    const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret, 8000);
     httpStatus = response.status;
     if (!response.ok || response.status === 429 ||
         !payload || typeof payload !== "object" ||
@@ -155,9 +155,6 @@ Deno.serve(async (req) => {
   const { data: supplier, error: supplierError } = await admin.from("suppliers")
     .select("id").eq("name", "HomsCard").maybeSingle();
   if (supplierError || !supplier?.id) return json({ error: "HomsCard supplier record is unavailable" }, 503);
-
-  // Independent read-only balance poll. It never dispatches, reconciles, or settles an order.
-  const balancePoll = await pollBalanceIfDue(admin, supplier.id, token, hmacSecret);
 
   const now = new Date().toISOString();
   const { data: rows, error: rowsError } = await admin.from("order_fulfillment")
@@ -276,6 +273,12 @@ Deno.serve(async (req) => {
       }).eq("order_id", row.order_id);
     }
   }
+
+  // Keep the existing order-status queue first. Defer the optional profile poll
+  // whenever all three reconciliation slots are occupied.
+  const balancePoll = (rows?.length ?? 0) < 3
+    ? await pollBalanceIfDue(admin, supplier.id, token, hmacSecret)
+    : { status: "deferred_queue_busy" as const };
 
   return json({ success: true, mode: "read_only_supplier_status_reconciliation", summary, balance_poll: balancePoll, checked_at: new Date().toISOString() });
 });
