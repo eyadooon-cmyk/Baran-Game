@@ -60,7 +60,7 @@ test("thrown balance persistence errors are contained and never mark transport u
   assert.equal(result.failureRecorded,false);
 });
 
-test("HomsCard HMAC timestamps are unique-offset candidates within the documented five-minute window",()=>{
+test("HomsCard HMAC timestamps remain within the documented five-minute window",()=>{
   const now=1797119400;
   assert.equal(createHomsCardHmacTimestamp(now,0),String(now));
   assert.equal(createHomsCardHmacTimestamp(now,239),String(now-239));
