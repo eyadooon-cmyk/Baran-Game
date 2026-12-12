@@ -110,11 +110,11 @@ jobs:
           import { readFileSync } from "node:fs";
           const snapshot = JSON.parse(readFileSync("docs/engineering/evidence/core-schema-live-catalog-snapshot.json", "utf8"));
           const report = JSON.parse(readFileSync("artifacts/core-schema-object-name-provenance.json", "utf8"));
-          if (snapshot.tables.length !== 9 || report.migration_files_scanned !== 279 || report.objects_scanned < 100) {
+          if (snapshot.tables.length !== 73 || report.migration_files_scanned !== 279 || report.objects_scanned < 100) {
             console.error(JSON.stringify({ tables: snapshot.tables.length, migrations: report.migration_files_scanned, objects: report.objects_scanned }));
             process.exit(1);
           }
-          console.log(`Live catalog provenance report verified: 9 core tables / 279 migrations / ${report.objects_scanned} object names.`);
+          console.log(`Live catalog provenance report verified: 73 public tables / 279 migrations / ${report.objects_scanned} object names.`);
           NODE
       - name: Set up Deno
         uses: denoland/setup-deno@v2
