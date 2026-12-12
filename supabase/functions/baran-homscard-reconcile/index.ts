@@ -27,7 +27,7 @@ async function signedGet(path: string, token: string, secret: string, timeoutMs 
 }
 
 async function pollBalanceIfDue(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   supplierId: string,
   token: string,
   hmacSecret: string,
