@@ -41,3 +41,16 @@ test("realtime notification updates refresh the unified communication-center inb
   assert.match(refresh, /window\.loadCustomerNotifications\(\)/);
   assert.match(refresh, /window\.loadMyNotifications\(\)/);
 });
+
+test("unified inbox includes admin and customer rows for the same authenticated recipient", () => {
+  const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+  const start = community.indexOf("async function loadMyNotifications()");
+  const end = community.indexOf("async function openBaranNotificationTarget", start);
+  assert.ok(start >= 0 && end > start);
+  const loader = community.slice(start, end);
+  assert.match(loader, /select\("id,audience,kind,title,body,entity_type,entity_id,read_at,created_at"\)/);
+  assert.match(loader, /\.eq\("recipient_id",expectedUserId\)/);
+  assert.doesNotMatch(loader, /\.eq\("audience","customer"\)/);
+  assert.match(loader, /item\.audience==="admin"/);
+  assert.match(loader, /buildBaranNotificationCard\(item,item\.audience\|\|"customer"\)/);
+});
