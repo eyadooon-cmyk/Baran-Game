@@ -23,7 +23,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const apiToken = Deno.env.get("HOMSCARD_API_TOKEN");
-  if (!url || !serviceKey || !apiToken) {
+  if (!url || !serviceKey) {
     return json({ success: false, error: "Worker server configuration is incomplete" }, 503);
   }
 
@@ -78,6 +78,12 @@ Deno.serve(async (req: Request) => {
     });
     if (error) console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED", error.message);
   };
+
+  if (!apiToken) {
+    await recordFailure("supplier_api_token_missing", null);
+    await recordHealthFailure(null, "supplier_api_token_missing");
+    return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
+  }
 
   try {
     if (config.auth_secret_name !== "HOMSCARD_API_TOKEN" ||
