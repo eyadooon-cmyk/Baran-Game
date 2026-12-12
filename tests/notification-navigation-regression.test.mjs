@@ -54,6 +54,11 @@ test("notification details open a premium accessible detail sheet before navigat
   assert.match(details, /baranNotificationDetailPanel/);
   assert.match(details, /openBaranNotificationTarget\(item,audience\)/);
   assert.match(details, /event\.key==="Escape"/);
+  assert.doesNotMatch(details, /\.style\./);
+  assert.match(index, /baran-notification-detail\.css/);
+  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
+  assert.match(styles, /@media\(max-width:390px\)/);
+  assert.match(styles, /prefers-reduced-motion/);
 });
 
 test("notification cards and their detail action use the modern detail sheet", () => {
