@@ -20,6 +20,7 @@ test("profile parser accepts only successful non-negative configured-currency ba
   assert.throws(() => normalizeHomsCardProfile({ status: "OK", data: { balance: "-1" } }, "USD"), TypeError);
   assert.throws(() => normalizeHomsCardProfile({ status: "OK", data: { balance: "NaN" } }, "USD"), TypeError);
   assert.throws(() => normalizeHomsCardProfile({ status: "OK", data: { balance: "5", currency: "SYP" } }, "USD"), TypeError);
+  assert.deepEqual(normalizeHomsCardProfile({ status: "OK", data: { balance: "1" } }, "USD"), { balance: 1, currency: "USD", discount: null });
 });
 
 test("profile request is pinned to the HomsCard reseller profile endpoint over HTTPS", () => {
@@ -47,6 +48,8 @@ test("scheduled worker authenticates its dedicated signed cron route and records
   assert.match(worker, /baran_supplier_record_balance_failure/);
   assert.match(worker, /baran_supplier_record_balance/);
   assert.match(worker, /baran_supplier_record_health_check/);
+  assert.match(worker, /config.integration_enabled !== true \|\| config.supplier_active !== true/);
+  assert.doesNotMatch(worker, /execution_enabled/);
   assert.match(worker, /AbortSignal\.timeout\(15000\)/);
   assert.match(worker, /Retry-After/);
   assert.doesNotMatch(worker, /\/order\.php|baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
