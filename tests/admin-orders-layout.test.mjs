@@ -37,5 +37,7 @@ test("admin orders panel keeps refresh read-only and exposes compact controls", 
   assert.match(panel, /opsOrdersMetrics/);
   assert.match(panel, /opsOrdersSearch/);
   assert.match(panel, /opsOrdersStatus/);
-  assert.match(panel, /loadAdminPanel\('orders'\)/);
+  assert.match(panel, /data-baran-orders-refresh/);
+  assert.match(index, /data-baran-order-filter/);
+  assert.match(index, /document\\.addEventListener\\(\"click\"/);
 });
