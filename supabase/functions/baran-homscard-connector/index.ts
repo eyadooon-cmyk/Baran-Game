@@ -1,5 +1,6 @@
 // CI trigger: run the HomsCard intake regression suite for this PR.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 
 const ALLOWED_ORIGINS = new Set([
   "https://baran-game.pages.dev",
@@ -753,17 +754,15 @@ Deno.serve(async (req: Request) => {
         currency: profile.currency ?? "USD", discount: profile.discount ?? null,
       }, fetched_at: new Date().toISOString() }, 200, origin);
     }
-    const products = Array.isArray(data.data) ? data.data : null;
-    if (!products) return json({ error: "Unexpected HomsCard products response shape" }, 502, origin);
+    let products;
+    try {
+      products = normalizeHomsCardCatalog(data);
+    } catch (error) {
+      console.error("HOMSCARD_CATALOG_CONTRACT_REJECTED", error instanceof Error ? error.message : "unknown");
+      return json({ error: "بيانات كتالوج المورد غير مكتملة أو غير صالحة." }, 502, origin);
+    }
     return json({ success: true, provider: "HomsCard", action, count: products.length,
-      data: products.map((p: any) => ({
-        id: p.id, name: p.name, price: p.price, category: p.category,
-        available: typeof p.available === "boolean" ? p.available : null, availability: typeof p.available === "boolean" ? (p.available ? "available" : "unavailable") : "unknown",
-        product_type: p.product_type ?? null,
-        qty_values: p.qty_values ?? null, params: p.params ?? [],
-        image: typeof p.image === "string" && /^https:\/\//i.test(p.image) ? p.image : null,
-        description: p.description ?? null,
-      })), fetched_at: new Date().toISOString(),
+      data: products.map((product: any) => product.data), fetched_at: new Date().toISOString(),
       note: "Read-only catalog request. No order was created and no balance was charged." }, 200, origin);
   } catch (error) {
     console.error("baran-homscard-connector failed", error instanceof Error ? error.message : "unknown");
