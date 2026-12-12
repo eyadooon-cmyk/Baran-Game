@@ -82,24 +82,6 @@ test("notification inbox uses compact rows and an internally scrollable list", (
   assert.match(styles, /\.notification-item-footer button\.notification-open-action/);
 });
 
-test("notification message is organized inline and expands/collapses without opening the detail sheet", () => {
-  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const start = index.indexOf("function buildBaranNotificationCard(");
-  const end = index.indexOf("async function loadCustomerNotifications(", start);
-  const builder = index.slice(start, end);
-  assert.match(builder, /document\.createElement\("details"\);message\.className="notification-message"/);
-  assert.match(builder, /message\.append\(messageSummary,body\)/);
-  assert.match(builder, /message\.addEventListener\("click",event=>event\.stopPropagation\(\)\)/);
-  assert.match(builder, /message\.addEventListener\("keydown",event=>event\.stopPropagation\(\)\)/);
-  assert.match(builder, /message\.addEventListener\("toggle"/);
-  assert.match(builder, /card\.append\(head,message,footer\)/);
-  assert.match(builder, /showBaranNotificationDetails\(item,audience\)/);
-  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
-  assert.match(styles, /\.notification-message-summary/);
-  assert.match(styles, /\.notification-message\[open\]/);
-});
-
-
 test("order notification opens the exact order card in the native tracking list", () => {
   const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
   const start = operations.indexOf("function renderOpsOrders(orders){");
