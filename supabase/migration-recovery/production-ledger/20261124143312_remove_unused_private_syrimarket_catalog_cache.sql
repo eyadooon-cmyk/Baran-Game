@@ -1,0 +1,1 @@
+drop table if exists private.syrimarket_catalog_cache;

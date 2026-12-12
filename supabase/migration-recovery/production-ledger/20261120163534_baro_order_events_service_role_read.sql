@@ -1,0 +1,1 @@
+grant select on table public.leo_manual_order_events to service_role;

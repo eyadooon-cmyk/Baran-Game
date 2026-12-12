@@ -1,0 +1,1963 @@
+{
+  "generated_from": "production Supabase supabase_migrations.schema_migrations",
+  "project_id": "yabpmdzsiuyxxkcqakfs",
+  "snapshot_date": "2026-12-12",
+  "purpose": "Read-only inventory for migration-history reconciliation. Not a migration replay bundle and not authorization to apply SQL.",
+  "count": 279,
+  "checksum_method": "MD5 of statements joined with newline + '-- statement boundary --' + newline; inventory fingerprint only, not a security signature.",
+  "entries": [
+    {
+      "version": "20261105004511",
+      "name": "tighten_barangame_security_and_indexes_20261105",
+      "statement_count": 1,
+      "sql_chars": 922,
+      "sql_md5": "0ee67243415aeaef5e022e5af9a844b8"
+    },
+    {
+      "version": "20261105004527",
+      "name": "require_pending_status_on_customer_orders_20261105",
+      "statement_count": 1,
+      "sql_chars": 221,
+      "sql_md5": "3cb7a268f1293fa848a8d403b3d16aca"
+    },
+    {
+      "version": "20261105004548",
+      "name": "prevent_negative_wallet_balances_20261105",
+      "statement_count": 1,
+      "sql_chars": 178,
+      "sql_md5": "478350e7c228680846866ac6fecfa4a1"
+    },
+    {
+      "version": "20261105020446",
+      "name": "add_admin_finance_ledger",
+      "statement_count": 1,
+      "sql_chars": 7190,
+      "sql_md5": "a198cefd47c85dad719d62ec403ca752"
+    },
+    {
+      "version": "20261105020529",
+      "name": "lock_finance_ledger_to_admin_server",
+      "statement_count": 1,
+      "sql_chars": 151,
+      "sql_md5": "713b44e74f129709fad1661e02d710e1"
+    },
+    {
+      "version": "20261105160227",
+      "name": "create_barangame_products_catalog",
+      "statement_count": 1,
+      "sql_chars": 1567,
+      "sql_md5": "b94d82058eb3c4507661254afebd2c16"
+    },
+    {
+      "version": "20261105201020",
+      "name": "add_store_exchange_rate_and_order_price_snapshots",
+      "statement_count": 1,
+      "sql_chars": 1864,
+      "sql_md5": "993ea86b9f6c96e073265797d92fed97"
+    },
+    {
+      "version": "20261105201145",
+      "name": "snapshot_order_prices_at_current_exchange_rate",
+      "statement_count": 1,
+      "sql_chars": 1231,
+      "sql_md5": "6bbb5c5312fffce5a305062d0372efef"
+    },
+    {
+      "version": "20261105203828",
+      "name": "add_customer_feedback",
+      "statement_count": 1,
+      "sql_chars": 3288,
+      "sql_md5": "a88a8286ac9addbc22ef897433a6a871"
+    },
+    {
+      "version": "20261105204036",
+      "name": "require_valid_customer_review_rating",
+      "statement_count": 1,
+      "sql_chars": 519,
+      "sql_md5": "e701f8218b982679d44c4731a68d4e4c"
+    },
+    {
+      "version": "20261105204045",
+      "name": "publish_approved_customer_reviews",
+      "statement_count": 1,
+      "sql_chars": 248,
+      "sql_md5": "52f22e75da25469302faed6bb4e131ee"
+    },
+    {
+      "version": "20261105204212",
+      "name": "consolidate_feedback_access_and_index_reviewers",
+      "statement_count": 1,
+      "sql_chars": 688,
+      "sql_md5": "845e363376b3a69c53bd89939ec686e3"
+    },
+    {
+      "version": "20261105204716",
+      "name": "add_profile_editing_fields_and_own_policy",
+      "statement_count": 1,
+      "sql_chars": 1042,
+      "sql_md5": "aebfba0698469a79bba1b1603cb882c2"
+    },
+    {
+      "version": "20261106010559",
+      "name": "add_account_recovery_audit",
+      "statement_count": 1,
+      "sql_chars": 925,
+      "sql_md5": "4886dc69b2bdc51bd15fd4e2ec47dfb9"
+    },
+    {
+      "version": "20261106125717",
+      "name": "baran_notifications_ticket_tracking",
+      "statement_count": 1,
+      "sql_chars": 7826,
+      "sql_md5": "72cb8c3a2dc7f683d42eb51c64e6d862"
+    },
+    {
+      "version": "20261106125853",
+      "name": "secure_baran_notification_permissions",
+      "statement_count": 1,
+      "sql_chars": 1214,
+      "sql_md5": "954d491a306406663f413295aee87082"
+    },
+    {
+      "version": "20261106130125",
+      "name": "grant_admin_notification_access",
+      "statement_count": 1,
+      "sql_chars": 129,
+      "sql_md5": "c76aa3d14688d7f95081fa968268f44a"
+    },
+    {
+      "version": "20261106130200",
+      "name": "lock_customer_ticket_numbers",
+      "statement_count": 1,
+      "sql_chars": 375,
+      "sql_md5": "2c2690a513de2a318c83dad029f81ad9"
+    },
+    {
+      "version": "20261106135924",
+      "name": "add_supplier_cost_snapshot_to_order_fulfillment",
+      "statement_count": 1,
+      "sql_chars": 1218,
+      "sql_md5": "3085599250437b57af6a895b50f81d42"
+    },
+    {
+      "version": "20261106144229",
+      "name": "enable_baran_monitoring_extensions",
+      "statement_count": 1,
+      "sql_chars": 101,
+      "sql_md5": "26014b9d8148b119082a8641d65f9c8a"
+    },
+    {
+      "version": "20261106144257",
+      "name": "create_baran_24x7_monitor",
+      "statement_count": 1,
+      "sql_chars": 4905,
+      "sql_md5": "9fa826f72196acacdd438135ad376eee"
+    },
+    {
+      "version": "20261106144549",
+      "name": "expand_baran_monitor_alerts",
+      "statement_count": 1,
+      "sql_chars": 7023,
+      "sql_md5": "7d599491b86cf9d87bbb2db7ea6e5d6c"
+    },
+    {
+      "version": "20261106144600",
+      "name": "admin_monitor_dashboard_read_rpc",
+      "statement_count": 1,
+      "sql_chars": 2188,
+      "sql_md5": "43731596764372bc738591af77cabb74"
+    },
+    {
+      "version": "20261106163600",
+      "name": "baran_auto_support_queue_and_scheduler",
+      "statement_count": 1,
+      "sql_chars": 4480,
+      "sql_md5": "0625e03d76402c67b42428e2d712eeb3"
+    },
+    {
+      "version": "20261106163711",
+      "name": "enable_baran_automatic_safe_support_replies",
+      "statement_count": 1,
+      "sql_chars": 122,
+      "sql_md5": "5b04ab6c6dd0566fa174a54e3153914d"
+    },
+    {
+      "version": "20261106163944",
+      "name": "baran_auto_support_internal_pipeline_test_ticket",
+      "statement_count": 1,
+      "sql_chars": 360,
+      "sql_md5": "68786148cf41e70acfea32860a1f38f9"
+    },
+    {
+      "version": "20261106164021",
+      "name": "baran_auto_support_internal_safe_reply_test",
+      "statement_count": 1,
+      "sql_chars": 378,
+      "sql_md5": "f47f42888d38a9b28b5c14ac38c2f949"
+    },
+    {
+      "version": "20261106164146",
+      "name": "remove_baran_auto_support_internal_test_tickets",
+      "statement_count": 1,
+      "sql_chars": 270,
+      "sql_md5": "e165b680e136a3e2ded90c5f2e4c6944"
+    },
+    {
+      "version": "20261106164212",
+      "name": "clean_baran_auto_support_test_notifications",
+      "statement_count": 1,
+      "sql_chars": 79,
+      "sql_md5": "01c2b41c7504dfdfdd7cc3d613d75ab4"
+    },
+    {
+      "version": "20261106164805",
+      "name": "secure_private_baran_monitor_tables",
+      "statement_count": 1,
+      "sql_chars": 133,
+      "sql_md5": "44c0114a535b74825e21ed3a63cb4273"
+    },
+    {
+      "version": "20261106202142",
+      "name": "add_baran_push_subscriptions",
+      "statement_count": 1,
+      "sql_chars": 1293,
+      "sql_md5": "db2ed12e9f2ca5bb988b4b9451924907"
+    },
+    {
+      "version": "20261106202255",
+      "name": "dispatch_push_for_baran_notifications",
+      "statement_count": 1,
+      "sql_chars": 1091,
+      "sql_md5": "d8b224b22fccf5b75df7b8e43601e7cc"
+    },
+    {
+      "version": "20261106210713",
+      "name": "grant_push_subscription_access_to_service_role",
+      "statement_count": 1,
+      "sql_chars": 94,
+      "sql_md5": "807bbafc040dc8562e6768a9513ce487"
+    },
+    {
+      "version": "20261107022515",
+      "name": "allow_push_subscription_per_account",
+      "statement_count": 1,
+      "sql_chars": 238,
+      "sql_md5": "ebc0dee41d3a629981d4f3a06c15cf87"
+    },
+    {
+      "version": "20261107131803",
+      "name": "add_admin_feedback_read_tracking",
+      "statement_count": 1,
+      "sql_chars": 297,
+      "sql_md5": "292a01d103411392b9124836822e35e8"
+    },
+    {
+      "version": "20261107135905",
+      "name": "add_internal_wallet_transfers",
+      "statement_count": 1,
+      "sql_chars": 7658,
+      "sql_md5": "a3d039d11e51239b19130965598c7447"
+    },
+    {
+      "version": "20261107135941",
+      "name": "harden_wallet_transfer_idempotency",
+      "statement_count": 1,
+      "sql_chars": 4746,
+      "sql_md5": "62cebefa48fb5ce5ca1f166b877440ab"
+    },
+    {
+      "version": "20261107140014",
+      "name": "index_wallet_transfer_history_and_lock_order",
+      "statement_count": 1,
+      "sql_chars": 5055,
+      "sql_md5": "7ead23c1c022c38708bf79d1fc79a102"
+    },
+    {
+      "version": "20261107140054",
+      "name": "validate_wallet_transfer_currency_input",
+      "statement_count": 1,
+      "sql_chars": 4569,
+      "sql_md5": "24006dd777508b5a8faf297f0f05320f"
+    },
+    {
+      "version": "20261107140323",
+      "name": "restrict_wallet_transfers_to_admin_only",
+      "statement_count": 1,
+      "sql_chars": 5929,
+      "sql_md5": "d1bec63942c2a53e8d6372058a8dbfea"
+    },
+    {
+      "version": "20261107140410",
+      "name": "limit_wallet_transfers_to_store_owner_only",
+      "statement_count": 1,
+      "sql_chars": 6385,
+      "sql_md5": "4775948da700f8924fd5ea6518fdb605"
+    },
+    {
+      "version": "20261107141959",
+      "name": "owner_wallet_funding_requests",
+      "statement_count": 1,
+      "sql_chars": 2947,
+      "sql_md5": "4db3627521ff0c16f229d122ef1738d6"
+    },
+    {
+      "version": "20261107143757",
+      "name": "owner_usd_sale_to_customer_wallet",
+      "statement_count": 1,
+      "sql_chars": 9233,
+      "sql_md5": "4d14c6fbd134026a37250dfe2b26187d"
+    },
+    {
+      "version": "20261107143906",
+      "name": "allow_owner_usd_sale_notification_kind",
+      "statement_count": 1,
+      "sql_chars": 348,
+      "sql_md5": "619e096023bdcd6b0ddf52a43f1ffdc8"
+    },
+    {
+      "version": "20261107143940",
+      "name": "lock_owner_sale_exchange_rate_at_submission",
+      "statement_count": 1,
+      "sql_chars": 9148,
+      "sql_md5": "4481b03383338d28bf3b99f25660979d"
+    },
+    {
+      "version": "20261108125240",
+      "name": "secure_admin_review_deposit_identity",
+      "statement_count": 1,
+      "sql_chars": 6093,
+      "sql_md5": "f3a2d3c70606ae3285a064f9ae0c0567"
+    },
+    {
+      "version": "20261108125302",
+      "name": "restrict_auto_support_trigger_function",
+      "statement_count": 1,
+      "sql_chars": 110,
+      "sql_md5": "45b66ba39fa0f02ca5362a30ee76c1a0"
+    },
+    {
+      "version": "20261108125319",
+      "name": "block_unvalidated_client_order_inserts",
+      "statement_count": 1,
+      "sql_chars": 67,
+      "sql_md5": "a061bf226315cafe27705e64e2ecb514"
+    },
+    {
+      "version": "20261108125643",
+      "name": "fix_receipt_path_extension_validation",
+      "statement_count": 1,
+      "sql_chars": 3278,
+      "sql_md5": "12d50d5efc75783b9e02ccefcc88c491"
+    },
+    {
+      "version": "20261108125936",
+      "name": "create_secure_idempotent_wallet_order_flow",
+      "statement_count": 1,
+      "sql_chars": 5356,
+      "sql_md5": "35ccffa1996592e426d7d976e15702f2"
+    },
+    {
+      "version": "20261108143833",
+      "name": "harden_feedback_insert_and_notification_trigger",
+      "statement_count": 1,
+      "sql_chars": 284,
+      "sql_md5": "040d59106f461d579886e5c011d21d6b"
+    },
+    {
+      "version": "20261108143859",
+      "name": "allow_customer_feedback_pending_status",
+      "statement_count": 1,
+      "sql_chars": 75,
+      "sql_md5": "bcdbda39231e3bb08d58a140d0663001"
+    },
+    {
+      "version": "20261108144105",
+      "name": "fix_customer_feedback_ticket_insert_rls",
+      "statement_count": 1,
+      "sql_chars": 332,
+      "sql_md5": "24cf95dc383f0b8517c458f58cf5a441"
+    },
+    {
+      "version": "20261108154132",
+      "name": "lock_unready_order_and_admin_rpcs",
+      "statement_count": 1,
+      "sql_chars": 489,
+      "sql_md5": "244584d3289974cf0661ab8cc7b4bf9a"
+    },
+    {
+      "version": "20261108154156",
+      "name": "tighten_deposit_policy_and_add_fk_indexes",
+      "statement_count": 1,
+      "sql_chars": 894,
+      "sql_md5": "cf07b4cf180f675431477b10bb6121d3"
+    },
+    {
+      "version": "20261108155424",
+      "name": "allow_admin_jwt_to_review_deposits",
+      "statement_count": 1,
+      "sql_chars": 89,
+      "sql_md5": "a448a49f1811024fc797de4d988fbe6c"
+    },
+    {
+      "version": "20261108201256",
+      "name": "disable_customer_wallet_transfers",
+      "statement_count": 1,
+      "sql_chars": 226,
+      "sql_md5": "5787da8b16f9036590f8708de29015d7"
+    },
+    {
+      "version": "20261108201319",
+      "name": "restore_owner_recipient_lookup_access",
+      "statement_count": 1,
+      "sql_chars": 86,
+      "sql_md5": "247b7314e09df30c6650d08af62a6194"
+    },
+    {
+      "version": "20261108212245",
+      "name": "add_deposit_wallet_transaction_idempotency",
+      "statement_count": 1,
+      "sql_chars": 2248,
+      "sql_md5": "65374177b78e95059b435b459ca5d7d8"
+    },
+    {
+      "version": "20261108212833",
+      "name": "auto_record_customer_deposits_in_finance_ledger",
+      "statement_count": 1,
+      "sql_chars": 8363,
+      "sql_md5": "045d6bcbd5f75c867d405a7f0ea6fcd2"
+    },
+    {
+      "version": "20261109165244",
+      "name": "prepare_supplier_api_automation_framework_20261109",
+      "statement_count": 1,
+      "sql_chars": 18858,
+      "sql_md5": "5f9738f6b6cb594378d66470394c4462"
+    },
+    {
+      "version": "20261109165354",
+      "name": "add_supplier_integration_simulation_and_private_policies_20261109",
+      "statement_count": 1,
+      "sql_chars": 3641,
+      "sql_md5": "9ffda529cc44b20df7db94b71c0e516f"
+    },
+    {
+      "version": "20261109165651",
+      "name": "add_supplier_health_and_balance_alert_pipeline_20261109",
+      "statement_count": 1,
+      "sql_chars": 5899,
+      "sql_md5": "c4f9e9b7c34a36af80a9cf4c3a3771ec"
+    },
+    {
+      "version": "20261109165725",
+      "name": "add_idempotent_supplier_order_dispatch_and_finalize_20261109",
+      "statement_count": 1,
+      "sql_chars": 12083,
+      "sql_md5": "37b4c4d3ab3b4b535c998b746937302a"
+    },
+    {
+      "version": "20261109165743",
+      "name": "harden_supplier_dispatch_idempotency_20261109",
+      "statement_count": 1,
+      "sql_chars": 6150,
+      "sql_md5": "ab0d15c5f11f26b9fe6d30b471e7856a"
+    },
+    {
+      "version": "20261109165823",
+      "name": "index_supplier_integration_foreign_keys_20261109",
+      "statement_count": 1,
+      "sql_chars": 349,
+      "sql_md5": "2bcfd92a18be24554222ce9d526657ea"
+    },
+    {
+      "version": "20261109220701",
+      "name": "create_admin_work_plan",
+      "statement_count": 1,
+      "sql_chars": 1181,
+      "sql_md5": "3d9bfcd7f04e645262c62d566dd5156f"
+    },
+    {
+      "version": "20261109220718",
+      "name": "add_admin_work_plan_status_rpc",
+      "statement_count": 1,
+      "sql_chars": 1867,
+      "sql_md5": "4192fa430f0a915d3eae51b448ed3cd4"
+    },
+    {
+      "version": "20261109220815",
+      "name": "lock_down_work_plan_and_add_security_review_task",
+      "statement_count": 1,
+      "sql_chars": 253,
+      "sql_md5": "879ab8aca3b157863a8dc6c15ed10c9c"
+    },
+    {
+      "version": "20261110003722",
+      "name": "tighten_admin_deposit_rpc_execute_grants",
+      "statement_count": 1,
+      "sql_chars": 259,
+      "sql_md5": "e5e1c31c7c91255f4eaae4f0b1735e04"
+    },
+    {
+      "version": "20261110004510",
+      "name": "revoke_unsafe_client_table_maintenance_privileges",
+      "statement_count": 1,
+      "sql_chars": 103,
+      "sql_md5": "813b37d735e7076f669fef5521ef4086"
+    },
+    {
+      "version": "20261110125158",
+      "name": "add_explicit_deny_policies_for_private_tables",
+      "statement_count": 1,
+      "sql_chars": 945,
+      "sql_md5": "c064a58fa718b05692dc87527175e572"
+    },
+    {
+      "version": "20261110125206",
+      "name": "tighten_wallet_and_admin_rpc_privileges",
+      "statement_count": 1,
+      "sql_chars": 746,
+      "sql_md5": "b6b7c99563f86c7e09537ad523bef859"
+    },
+    {
+      "version": "20261110125426",
+      "name": "move_four_admin_rpcs_behind_service_gateway",
+      "statement_count": 1,
+      "sql_chars": 11129,
+      "sql_md5": "05e7764dcae3797558d7c89fc17fa94a"
+    },
+    {
+      "version": "20261110150557",
+      "name": "index_uncovered_admin_foreign_keys",
+      "statement_count": 1,
+      "sql_chars": 541,
+      "sql_md5": "1f4672b63cfdb11010b1167be298d515"
+    },
+    {
+      "version": "20261110150636",
+      "name": "secure_supplier_refund_authorization",
+      "statement_count": 1,
+      "sql_chars": 963,
+      "sql_md5": "74f9d5621d328fa4e4697aa6ff7629d4"
+    },
+    {
+      "version": "20261110152447",
+      "name": "add_moderator_task_assignments",
+      "statement_count": 1,
+      "sql_chars": 725,
+      "sql_md5": "ad0b7f883719a53121dd615e48f9d435"
+    },
+    {
+      "version": "20261111131359",
+      "name": "supplier_product_input_schema",
+      "statement_count": 1,
+      "sql_chars": 313,
+      "sql_md5": "cd7c759711cb3b91e66c39aef56e0078"
+    },
+    {
+      "version": "20261111132149",
+      "name": "require_ready_supplier_before_wallet_charge",
+      "statement_count": 1,
+      "sql_chars": 1549,
+      "sql_md5": "8763ee1344a259704ede2abe8ed6c480"
+    },
+    {
+      "version": "20261111132212",
+      "name": "validate_game_player_ids_server_side",
+      "statement_count": 1,
+      "sql_chars": 1125,
+      "sql_md5": "f0d85ad477b739b8529674f3c9acd0c7"
+    },
+    {
+      "version": "20261111132247",
+      "name": "fix_game_product_prefix_validation",
+      "statement_count": 1,
+      "sql_chars": 780,
+      "sql_md5": "5ef707635454932ab3d4b7e330a4b366"
+    },
+    {
+      "version": "20261111135959",
+      "name": "create_baran_coupon_campaign_foundation",
+      "statement_count": 1,
+      "sql_chars": 5454,
+      "sql_md5": "1cb708dea82a23b9b27d20081559aec9"
+    },
+    {
+      "version": "20261111142849",
+      "name": "baran_automatic_loyalty_points_on_completed_orders",
+      "statement_count": 1,
+      "sql_chars": 3199,
+      "sql_md5": "53770a3ce1a737d54785733475eca029"
+    },
+    {
+      "version": "20261111143743",
+      "name": "baran_admin_promotions_manager",
+      "statement_count": 1,
+      "sql_chars": 5532,
+      "sql_md5": "1aaf78fececb3f12c85d864b131f7d0a"
+    },
+    {
+      "version": "20261111143903",
+      "name": "baran_promotions_rpc_invoker_security",
+      "statement_count": 1,
+      "sql_chars": 5781,
+      "sql_md5": "61bf3608760311c5f8f36d92cd49b07f"
+    },
+    {
+      "version": "20261111143927",
+      "name": "baran_promotions_table_grants",
+      "statement_count": 1,
+      "sql_chars": 193,
+      "sql_md5": "de5680bb951627f8433c58731b78af01"
+    },
+    {
+      "version": "20261111150430",
+      "name": "optimize_promotion_rls_and_fk_indexes_20261111",
+      "statement_count": 1,
+      "sql_chars": 2192,
+      "sql_md5": "5001e0ed9caa0b42bdc6df1ab2e773ef"
+    },
+    {
+      "version": "20261111150452",
+      "name": "remove_redundant_false_admin_users_policy_20261111",
+      "statement_count": 1,
+      "sql_chars": 75,
+      "sql_md5": "10b744bb8d47630a979b503a617721ef"
+    },
+    {
+      "version": "20261112161737",
+      "name": "prepare_payment_integration_foundation",
+      "statement_count": 1,
+      "sql_chars": 2971,
+      "sql_md5": "220981d1eaa093f10337fdf4546bb890"
+    },
+    {
+      "version": "20261112161748",
+      "name": "lock_payment_tables_to_service_role",
+      "statement_count": 1,
+      "sql_chars": 467,
+      "sql_md5": "233ba593c162e009065002fe7c7a68ca"
+    },
+    {
+      "version": "20261112162049",
+      "name": "link_wallet_payments_and_gate_supplier_fulfillment",
+      "statement_count": 1,
+      "sql_chars": 2602,
+      "sql_md5": "6b272fa0fe75167a812b9b3b326d1771"
+    },
+    {
+      "version": "20261112195836",
+      "name": "add_shamcash_provider_safety_controls",
+      "statement_count": 1,
+      "sql_chars": 2281,
+      "sql_md5": "3d433534ba8844c3c0bbaa4aad63f700"
+    },
+    {
+      "version": "20261112195850",
+      "name": "index_payment_provider_control_audit_user",
+      "statement_count": 1,
+      "sql_chars": 159,
+      "sql_md5": "22cd266fbdb61f7f62f7fff09461ebae"
+    },
+    {
+      "version": "20261112195858",
+      "name": "index_payment_provider_controls_updated_by",
+      "statement_count": 1,
+      "sql_chars": 159,
+      "sql_md5": "22cd266fbdb61f7f62f7fff09461ebae"
+    },
+    {
+      "version": "20261112232528",
+      "name": "prepare_shamcash_auto_credit_pipeline",
+      "statement_count": 1,
+      "sql_chars": 4180,
+      "sql_md5": "fa25e620b26d4d6df50a17a7d08b171e"
+    },
+    {
+      "version": "20261112233506",
+      "name": "add_separate_shamcash_daily_currency_limits",
+      "statement_count": 1,
+      "sql_chars": 5833,
+      "sql_md5": "00516e2a7a247fc0005ccafec19282c4"
+    },
+    {
+      "version": "20261113001759",
+      "name": "restrict_shamcash_auto_credit_to_test_account",
+      "statement_count": 1,
+      "sql_chars": 5320,
+      "sql_md5": "c1e6b0d025798e7efa069cf76f4bb0c8"
+    },
+    {
+      "version": "20261113143956",
+      "name": "secure_shamcash_webhook_private_schema_bridge",
+      "statement_count": 1,
+      "sql_chars": 2477,
+      "sql_md5": "ebdb08e6676c2826725a3df03fa56af7"
+    },
+    {
+      "version": "20261113145233",
+      "name": "link_shamcash_webhook_events_to_deposit_requests",
+      "statement_count": 1,
+      "sql_chars": 1647,
+      "sql_md5": "247b94f887f869334303d7c831d4dc71"
+    },
+    {
+      "version": "20261113145246",
+      "name": "fix_shamcash_amount_match_regex",
+      "statement_count": 1,
+      "sql_chars": 1033,
+      "sql_md5": "a61fb1784895154f919c8978d06efdad"
+    },
+    {
+      "version": "20261113151941",
+      "name": "enable_verified_shamcash_auto_credit_for_customers",
+      "statement_count": 1,
+      "sql_chars": 5026,
+      "sql_md5": "55932d7a85d7ffe08ade4b3d3d0584cd"
+    },
+    {
+      "version": "20261113171943",
+      "name": "baran_admin_catalog_readiness_report",
+      "statement_count": 1,
+      "sql_chars": 6340,
+      "sql_md5": "039a31698f4d8c929634feea3cf5e808"
+    },
+    {
+      "version": "20261115210905",
+      "name": "guard_manual_order_completion",
+      "statement_count": 1,
+      "sql_chars": 2723,
+      "sql_md5": "39d30f9bf74fa599a063bf703614a717"
+    },
+    {
+      "version": "20261115211100",
+      "name": "atomic_manual_fulfillment_recording",
+      "statement_count": 1,
+      "sql_chars": 5376,
+      "sql_md5": "e1ec1a2f5179bafd72927f13b1b62cbf"
+    },
+    {
+      "version": "20261116181939",
+      "name": "leo_manual_fulfillment_schema",
+      "statement_count": 1,
+      "sql_chars": 7027,
+      "sql_md5": "2e239a9bde779d2bf5e0318b69dba3c8"
+    },
+    {
+      "version": "20261116181942",
+      "name": "baro_customer_manual_orders_and_admin_quotes",
+      "statement_count": 1,
+      "sql_chars": 10391,
+      "sql_md5": "9eb1a97e984ce5494b228e62bc181e1f"
+    },
+    {
+      "version": "20261116181947",
+      "name": "baro_require_verified_payment_before_manual_fulfilment",
+      "statement_count": 1,
+      "sql_chars": 4617,
+      "sql_md5": "f33cddd6b218a82b939ee1fb03c19544"
+    },
+    {
+      "version": "20261116181951",
+      "name": "allow_controlled_baro_product_visibility_and_requests",
+      "statement_count": 1,
+      "sql_chars": 2329,
+      "sql_md5": "4c0b3c6f10c75ffa2499881ef0b11c2d"
+    },
+    {
+      "version": "20261116181954",
+      "name": "allow_baro_quote_and_payment_order_states",
+      "statement_count": 1,
+      "sql_chars": 2998,
+      "sql_md5": "d4fa191a51a2e7f983cb70f396c7b715"
+    },
+    {
+      "version": "20261116181957",
+      "name": "baro_manual_global_switch_and_order_gate",
+      "statement_count": 1,
+      "sql_chars": 1821,
+      "sql_md5": "e528198b0207b2c7091ff6ff9bece2f1"
+    },
+    {
+      "version": "20261116182000",
+      "name": "baro_manual_atomic_global_toggle",
+      "statement_count": 1,
+      "sql_chars": 1422,
+      "sql_md5": "b524e918cf731e56e03fba71d6cebd47"
+    },
+    {
+      "version": "20261116182003",
+      "name": "harden_baro_manual_workflow",
+      "statement_count": 1,
+      "sql_chars": 11502,
+      "sql_md5": "6dd579223e77bdada2cfc9cc0ab9b12f"
+    },
+    {
+      "version": "20261116182007",
+      "name": "baro_manual_idempotent_customer_orders",
+      "statement_count": 1,
+      "sql_chars": 4586,
+      "sql_md5": "a97316ca473c0b79b03b2fe962e5a0e9"
+    },
+    {
+      "version": "20261116182011",
+      "name": "index_baro_manual_settings_updated_by",
+      "statement_count": 1,
+      "sql_chars": 235,
+      "sql_md5": "e0b5a4fef820418ef5b4ee27d5be09d9"
+    },
+    {
+      "version": "20261116182023",
+      "name": "remove_legacy_baro_order_update_rpc",
+      "statement_count": 1,
+      "sql_chars": 263,
+      "sql_md5": "08ded9b68d2a028b682867754bec9da8"
+    },
+    {
+      "version": "20261116221040",
+      "name": "grant_baro_private_table_select_to_service_role",
+      "statement_count": 1,
+      "sql_chars": 120,
+      "sql_md5": "0130ce670a336b14cfcfe2e213c52899"
+    },
+    {
+      "version": "20261117070151",
+      "name": "20261117062752_baro_displayed_price_snapshots",
+      "statement_count": 1,
+      "sql_chars": 334,
+      "sql_md5": "f8bf8d1736fc276c0b06d9e0ad3504c7"
+    },
+    {
+      "version": "20261117070154",
+      "name": "20261117090000_baro_complete_management",
+      "statement_count": 1,
+      "sql_chars": 31406,
+      "sql_md5": "86db3ab76e49472152ebfb7cb157cb9a"
+    },
+    {
+      "version": "20261117070157",
+      "name": "20261117093000_baro_complete_permissions",
+      "statement_count": 1,
+      "sql_chars": 8981,
+      "sql_md5": "effc52f9fdfe6a6fd4e55650f5a7f186"
+    },
+    {
+      "version": "20261117070159",
+      "name": "20261117100000_baro_reporting_and_alert_hardening",
+      "statement_count": 1,
+      "sql_chars": 6840,
+      "sql_md5": "7d99c3ac386dd95ba8e8fe391d1a1ac4"
+    },
+    {
+      "version": "20261117070202",
+      "name": "20261117110000_baro_supplier_isolation_and_backups",
+      "statement_count": 1,
+      "sql_chars": 5539,
+      "sql_md5": "1a41ada9eaf603b7cdd8b1b910e60abd"
+    },
+    {
+      "version": "20261117070205",
+      "name": "20261117120000_baro_payment_fx_snapshots",
+      "statement_count": 1,
+      "sql_chars": 8132,
+      "sql_md5": "5cf463e354f1f4d60f2131482489a085"
+    },
+    {
+      "version": "20261117133601",
+      "name": "create_baran_support_conversations",
+      "statement_count": 1,
+      "sql_chars": 1558,
+      "sql_md5": "88a5e9b5ee2e52a0c21341499139f2a7"
+    },
+    {
+      "version": "20261117143912",
+      "name": "enhance_baran_support_attachments_receipts",
+      "statement_count": 1,
+      "sql_chars": 3397,
+      "sql_md5": "aba3eb0199854ad8555a66735a4f479f"
+    },
+    {
+      "version": "20261117143915",
+      "name": "add_baran_notification_preferences",
+      "statement_count": 1,
+      "sql_chars": 1839,
+      "sql_md5": "a0a454e573db4b4b0d7800277902dcdf"
+    },
+    {
+      "version": "20261117143918",
+      "name": "gate_baran_support_attachments_per_ticket",
+      "statement_count": 1,
+      "sql_chars": 884,
+      "sql_md5": "7c868fa18e1d5cfe8f3a918c86946cb2"
+    },
+    {
+      "version": "20261117144016",
+      "name": "limit_baran_support_attachment_uploads",
+      "statement_count": 1,
+      "sql_chars": 1597,
+      "sql_md5": "b0bddf12e3b96a6413aa694dd41f81ac"
+    },
+    {
+      "version": "20261117190116",
+      "name": "baro_player_id_confirmation_and_status_notifications",
+      "statement_count": 1,
+      "sql_chars": 9102,
+      "sql_md5": "229016cc6f12ecb16fad06e1f3f9f64d"
+    },
+    {
+      "version": "20261117192420",
+      "name": "customer_presence_tracking",
+      "statement_count": 1,
+      "sql_chars": 701,
+      "sql_md5": "2bdb5117bc8cac08fd4d8a289ac2f51f"
+    },
+    {
+      "version": "20261117192619",
+      "name": "customer_center_admin_alerts",
+      "statement_count": 1,
+      "sql_chars": 1810,
+      "sql_md5": "367f54bade11595c606ff30a1b7bc4bc"
+    },
+    {
+      "version": "20261117192925",
+      "name": "customer_referral_tracking",
+      "statement_count": 1,
+      "sql_chars": 3192,
+      "sql_md5": "4296d31e6a37b75a7b7519ba328c3e2d"
+    },
+    {
+      "version": "20261117200400",
+      "name": "customer_account_controls_20261117210000",
+      "statement_count": 1,
+      "sql_chars": 1676,
+      "sql_md5": "a3818b1b5454f6c2a4cc8d336f3f0af4"
+    },
+    {
+      "version": "20261117200409",
+      "name": "customer_security_enforcement_20261117223000",
+      "statement_count": 1,
+      "sql_chars": 7298,
+      "sql_md5": "7d617a4fd7a026932fbd5d11d3202770"
+    },
+    {
+      "version": "20261118135033",
+      "name": "prepare_freefire_prices_keep_baro_closed",
+      "statement_count": 1,
+      "sql_chars": 4920,
+      "sql_md5": "11e79bfa75812de01ee7e9c522fe7f2c"
+    },
+    {
+      "version": "20261118140113",
+      "name": "show_freefire_diamonds_prices_keep_orders_closed",
+      "statement_count": 1,
+      "sql_chars": 2661,
+      "sql_md5": "662ee13798d9b18dcafb74ba9ff4f066"
+    },
+    {
+      "version": "20261118163001",
+      "name": "baro_order_finance_integrity_20261118152000",
+      "statement_count": 1,
+      "sql_chars": 8965,
+      "sql_md5": "8dbf38300cd26d2ce3a459f2fe3a0f26"
+    },
+    {
+      "version": "20261119063946",
+      "name": "baro_external_manual_sales_schema_20261119",
+      "statement_count": 1,
+      "sql_chars": 2581,
+      "sql_md5": "fbb96f3f97ea543b0a5ab720aa203292"
+    },
+    {
+      "version": "20261119064026",
+      "name": "baro_external_manual_sale_atomic_rpc_20261119",
+      "statement_count": 1,
+      "sql_chars": 7190,
+      "sql_md5": "ca8fa64744879124f015b9450a3a0e09"
+    },
+    {
+      "version": "20261119064113",
+      "name": "baro_external_sales_service_read_grants_20261119",
+      "statement_count": 1,
+      "sql_chars": 96,
+      "sql_md5": "af47d8617489d3a22332675c2e05a68a"
+    },
+    {
+      "version": "20261119070659",
+      "name": "baro_wallet_checkout_and_refunds_20261119190000",
+      "statement_count": 1,
+      "sql_chars": 13494,
+      "sql_md5": "9e6741706907db83ccbc25e11ce48abb"
+    },
+    {
+      "version": "20261119152048",
+      "name": "20261119200000_baro_freefire_duplicate_order_guard",
+      "statement_count": 1,
+      "sql_chars": 8573,
+      "sql_md5": "40e8b7a324e2d62b9c2bcf6b4aff06b0"
+    },
+    {
+      "version": "20261119154517",
+      "name": "notification_delivery_reliability_20261119",
+      "statement_count": 1,
+      "sql_chars": 3046,
+      "sql_md5": "f864344e7193102f02c12a222acbaeeb"
+    },
+    {
+      "version": "20261119164633",
+      "name": "baran_direct_customer_conversations",
+      "statement_count": 1,
+      "sql_chars": 1801,
+      "sql_md5": "4979da4848e2ac7d776a04085e5a6f03"
+    },
+    {
+      "version": "20261119164820",
+      "name": "grant_direct_chat_service_access",
+      "statement_count": 1,
+      "sql_chars": 222,
+      "sql_md5": "60258e266ccbb450580573aa0ae08ab5"
+    },
+    {
+      "version": "20261119165013",
+      "name": "index_direct_chat_foreign_keys",
+      "statement_count": 1,
+      "sql_chars": 225,
+      "sql_md5": "e252dba3063c41067b52771b36153709"
+    },
+    {
+      "version": "20261119172716",
+      "name": "customer_admin_notes_20261119",
+      "statement_count": 1,
+      "sql_chars": 597,
+      "sql_md5": "3c1056d80699d05edf89cab4a06cb639"
+    },
+    {
+      "version": "20261119172804",
+      "name": "customer_admin_notes_updated_by_idx_20261119",
+      "statement_count": 1,
+      "sql_chars": 106,
+      "sql_md5": "0edaf03fa3b068f6a01ef96c2e1c954a"
+    },
+    {
+      "version": "20261119180548",
+      "name": "customer_vip_tags",
+      "statement_count": 1,
+      "sql_chars": 629,
+      "sql_md5": "032a5c9ec0ae47ffb43ad2587be0501d"
+    },
+    {
+      "version": "20261119190738",
+      "name": "customer_vip_self_read",
+      "statement_count": 1,
+      "sql_chars": 230,
+      "sql_md5": "5c630ea64039edd54086e65b26c3a4b8"
+    },
+    {
+      "version": "20261119191853",
+      "name": "customer_vip_client_filter_column_read",
+      "statement_count": 1,
+      "sql_chars": 74,
+      "sql_md5": "1fde9fd0ec06978277b74b4474ca7741"
+    },
+    {
+      "version": "20261120002021",
+      "name": "enable_baro_manual_payment_intake",
+      "statement_count": 1,
+      "sql_chars": 5377,
+      "sql_md5": "db81fbf784e5a269df899558962026d8"
+    },
+    {
+      "version": "20261120013903",
+      "name": "baro_wallet_charge_on_completion",
+      "statement_count": 1,
+      "sql_chars": 16910,
+      "sql_md5": "a9d7b47c67d5b11876f48f8dee7c6e8c"
+    },
+    {
+      "version": "20261120163534",
+      "name": "baro_order_events_service_role_read",
+      "statement_count": 1,
+      "sql_chars": 69,
+      "sql_md5": "075c7ec9a3aa41745bea3d5abdb43b22"
+    },
+    {
+      "version": "20261120170926",
+      "name": "baro_direct_completion",
+      "statement_count": 1,
+      "sql_chars": 9337,
+      "sql_md5": "dbaa29df5c393980bae4416e4baa0061"
+    },
+    {
+      "version": "20261120171058",
+      "name": "baro_wallet_completion_marks_verified",
+      "statement_count": 1,
+      "sql_chars": 9400,
+      "sql_md5": "58c2b81eaebf568a73b7dce3671226d5"
+    },
+    {
+      "version": "20261120173630",
+      "name": "fix_push_delivery_service_role_claim",
+      "statement_count": 1,
+      "sql_chars": 1705,
+      "sql_md5": "0aafad5949151f53f69bc378ca0c8d4c"
+    },
+    {
+      "version": "20261120220045",
+      "name": "grant_baran_notifications_insert_service_role",
+      "statement_count": 1,
+      "sql_chars": 65,
+      "sql_md5": "5eb27e5af2144d6dcfd1713ac19af405"
+    },
+    {
+      "version": "20261121001906",
+      "name": "baro_require_wallet_balance_and_reserve_on_order",
+      "statement_count": 1,
+      "sql_chars": 7743,
+      "sql_md5": "c1bf9cd29ed114b6b0ece3f9764f8149"
+    },
+    {
+      "version": "20261121012726",
+      "name": "create_ai_usage_events",
+      "statement_count": 1,
+      "sql_chars": 1247,
+      "sql_md5": "15f5c19b94c86e853008fa8230bcbb80"
+    },
+    {
+      "version": "20261121071548",
+      "name": "upgrade_service_health_monitoring",
+      "statement_count": 1,
+      "sql_chars": 10186,
+      "sql_md5": "d331c74ed0b87cb5e75ec0abc750de1e"
+    },
+    {
+      "version": "20261121071717",
+      "name": "expand_service_monitor_order_signals",
+      "statement_count": 1,
+      "sql_chars": 9229,
+      "sql_md5": "2cbf38a9fcc3053194ce589252bb888e"
+    },
+    {
+      "version": "20261121072705",
+      "name": "enable_baro_manual_loyalty_points",
+      "statement_count": 1,
+      "sql_chars": 4384,
+      "sql_md5": "8579f27cc633e3837e69fa1ed8c45076"
+    },
+    {
+      "version": "20261121072728",
+      "name": "secure_baro_loyalty_trigger",
+      "statement_count": 1,
+      "sql_chars": 223,
+      "sql_md5": "949e3c1ed5d129717bf7bdb28a3ce5e1"
+    },
+    {
+      "version": "20261121073446",
+      "name": "cap_loyalty_rewards_to_profit",
+      "statement_count": 1,
+      "sql_chars": 4702,
+      "sql_md5": "4b36223935b5544624def14b991646a5"
+    },
+    {
+      "version": "20261121073920",
+      "name": "loyalty_discount_coupon_redemption",
+      "statement_count": 1,
+      "sql_chars": 3467,
+      "sql_md5": "e6cf2568578dd7dbaabb5c35fa453fcd"
+    },
+    {
+      "version": "20261121081832",
+      "name": "baro_loyalty_coupon_atomic_checkout",
+      "statement_count": 1,
+      "sql_chars": 13606,
+      "sql_md5": "5c572a07fe03541600f0ca45d4acff01"
+    },
+    {
+      "version": "20261121081956",
+      "name": "baro_coupon_reservation_and_settlement",
+      "statement_count": 1,
+      "sql_chars": 13222,
+      "sql_md5": "17797b234f78b631f6dbccc74f82028d"
+    },
+    {
+      "version": "20261121082136",
+      "name": "baro_coupon_idempotency_reserved_status",
+      "statement_count": 1,
+      "sql_chars": 11196,
+      "sql_md5": "e158881bbfc49fece8137aa6d08e606f"
+    },
+    {
+      "version": "20261121082235",
+      "name": "baro_coupon_usd_checkout_rounding",
+      "statement_count": 1,
+      "sql_chars": 11284,
+      "sql_md5": "247016b4e633a8c1c0f3c6801ec01909"
+    },
+    {
+      "version": "20261121082416",
+      "name": "baro_coupon_actual_cost_completion_guard",
+      "statement_count": 1,
+      "sql_chars": 2002,
+      "sql_md5": "ba6bb4827c93c9a5b328b1bfee592349"
+    },
+    {
+      "version": "20261121091135",
+      "name": "set_loyalty_coupon_value_10_cents",
+      "statement_count": 1,
+      "sql_chars": 2388,
+      "sql_md5": "569dddd171b949b1dc7c0077844ae648"
+    },
+    {
+      "version": "20261121091155",
+      "name": "align_loyalty_profit_cap_comment",
+      "statement_count": 1,
+      "sql_chars": 586,
+      "sql_md5": "9ab5ab46f37bb6cb34535ef32662ae81"
+    },
+    {
+      "version": "20261121153953",
+      "name": "pause_legacy_low_value_loyalty_redemption_20261121",
+      "statement_count": 1,
+      "sql_chars": 405,
+      "sql_md5": "2d6826d7d53065688f62e5700c76c12a"
+    },
+    {
+      "version": "20261121153958",
+      "name": "barangame_loyalty_rewards_v2_one_dollar_only_20261121",
+      "statement_count": 1,
+      "sql_chars": 23085,
+      "sql_md5": "8be5905ac02ba8b67f6147d664e1a385"
+    },
+    {
+      "version": "20261121154653",
+      "name": "create_loyalty_account_for_new_auth_users",
+      "statement_count": 1,
+      "sql_chars": 446,
+      "sql_md5": "ad046af266aae983a6e6f6cba3340bf3"
+    },
+    {
+      "version": "20261121154806",
+      "name": "backfill_missing_customer_loyalty_accounts_20261121",
+      "statement_count": 1,
+      "sql_chars": 189,
+      "sql_md5": "f5a3ff9ab1ae7ea53cc66ebea2ae6f3d"
+    },
+    {
+      "version": "20261121202134",
+      "name": "grant_service_role_read_loyalty_coupons",
+      "statement_count": 1,
+      "sql_chars": 61,
+      "sql_md5": "d598ca22364d414543ca35d33010c0c8"
+    },
+    {
+      "version": "20261121202330",
+      "name": "grant_service_role_read_loyalty_coupon_support_tables",
+      "statement_count": 1,
+      "sql_chars": 108,
+      "sql_md5": "df52e7aeaa5c3d603c0d8d542a659097"
+    },
+    {
+      "version": "20261122150632",
+      "name": "admin_treasury_ledger",
+      "statement_count": 1,
+      "sql_chars": 5632,
+      "sql_md5": "0cb9b4b5daed8f3a2d5846a14e7eae49"
+    },
+    {
+      "version": "20261122151459",
+      "name": "baro_opening_balance_support_20261122",
+      "statement_count": 1,
+      "sql_chars": 4544,
+      "sql_md5": "00ec3542f9c656fb5d522d3d0e9b0673"
+    },
+    {
+      "version": "20261122151806",
+      "name": "baro_opening_balance_idempotency_retry_20261122",
+      "statement_count": 1,
+      "sql_chars": 956,
+      "sql_md5": "b22613a0e7e2092c21d5d16a1d635db1"
+    },
+    {
+      "version": "20261122153414",
+      "name": "auto_post_verified_shamcash_deposits_to_baran_treasury",
+      "statement_count": 1,
+      "sql_chars": 2056,
+      "sql_md5": "61c099253682e51c47f0d41e0b5b2ec6"
+    },
+    {
+      "version": "20261122153957",
+      "name": "baran_allocate_baro_wallet_charges_to_treasury",
+      "statement_count": 1,
+      "sql_chars": 1673,
+      "sql_md5": "cec729b4e0f9a0b3c75f0dcad4b52611"
+    },
+    {
+      "version": "20261122155707",
+      "name": "admin_finance_weekly_summary_20261122",
+      "statement_count": 1,
+      "sql_chars": 4824,
+      "sql_md5": "3e7c70446f23c3375ed357fdfd322e08"
+    },
+    {
+      "version": "20261122155709",
+      "name": "baran_treasury_automation_triggers_20261122",
+      "statement_count": 1,
+      "sql_chars": 6163,
+      "sql_md5": "80e02dcbf33c8220e4dd1ce4cf780e0a"
+    },
+    {
+      "version": "20261122180911",
+      "name": "baran_guest_support_tickets_20261122",
+      "statement_count": 1,
+      "sql_chars": 3815,
+      "sql_md5": "4661114c28df6ebf5226fb6fb225815b"
+    },
+    {
+      "version": "20261123012726",
+      "name": "baran_visitor_analytics",
+      "statement_count": 1,
+      "sql_chars": 824,
+      "sql_md5": "cef37c7a27bf50188653e60086621020"
+    },
+    {
+      "version": "20261124081943",
+      "name": "products_public_read_active_catalog",
+      "statement_count": 1,
+      "sql_chars": 160,
+      "sql_md5": "4c377af36943a1faf6118d903fcde235"
+    },
+    {
+      "version": "20261124143120",
+      "name": "prepare_syrimarket_catalog_cache",
+      "statement_count": 1,
+      "sql_chars": 850,
+      "sql_md5": "a44b3d26d7b42e70080ff6e88077ef32"
+    },
+    {
+      "version": "20261124143241",
+      "name": "expose_syrimarket_catalog_cache_securely",
+      "statement_count": 1,
+      "sql_chars": 1027,
+      "sql_md5": "24309af928e7ee16588cd393f64a2f34"
+    },
+    {
+      "version": "20261124143312",
+      "name": "remove_unused_private_syrimarket_catalog_cache",
+      "statement_count": 1,
+      "sql_chars": 54,
+      "sql_md5": "ee0963d2e72e208600441d263050f3e7"
+    },
+    {
+      "version": "20261124151718",
+      "name": "baran_syrimarket_catalog_auto_sync",
+      "statement_count": 1,
+      "sql_chars": 1782,
+      "sql_md5": "71e1f81b8afc2f0169825eebb86472df"
+    },
+    {
+      "version": "20261124153555",
+      "name": "syrimarket_catalog_audit_and_backup",
+      "statement_count": 1,
+      "sql_chars": 1268,
+      "sql_md5": "1c6db1ab9dc24f0ea646e6aefdb537c7"
+    },
+    {
+      "version": "20261124153658",
+      "name": "syrimarket_catalog_audit_runs_and_ids",
+      "statement_count": 1,
+      "sql_chars": 1459,
+      "sql_md5": "6f4b48cc3122084c1a42e6a3c8d6f652"
+    },
+    {
+      "version": "20261124153814",
+      "name": "syrimarket_audit_api_service_role_access",
+      "statement_count": 1,
+      "sql_chars": 991,
+      "sql_md5": "3f50405345329fdf2237d53d27c9a05c"
+    },
+    {
+      "version": "20261124165712",
+      "name": "syrimarket_staged_catalog_sync",
+      "statement_count": 1,
+      "sql_chars": 1216,
+      "sql_md5": "db5d281c7c703e129de5cd8560f5abff"
+    },
+    {
+      "version": "20261124165726",
+      "name": "syrimarket_sync_stage_validation",
+      "statement_count": 1,
+      "sql_chars": 118,
+      "sql_md5": "eb45aec58d80eed5dc7584d6910b9472"
+    },
+    {
+      "version": "20261124233908",
+      "name": "create_private_syrimarket_classification_draft",
+      "statement_count": 1,
+      "sql_chars": 1043,
+      "sql_md5": "7174d19fac2dfda08805898d2daae7bb"
+    },
+    {
+      "version": "20261124234101",
+      "name": "add_gift_card_denomination_currency_to_draft",
+      "statement_count": 1,
+      "sql_chars": 359,
+      "sql_md5": "b39afd0fcb9fca661b8ea951aed049dc"
+    },
+    {
+      "version": "20261125015746",
+      "name": "add_subscription_market_category",
+      "statement_count": 1,
+      "sql_chars": 237,
+      "sql_md5": "b4bcac98990f4a98ccdc8df84d348e34"
+    },
+    {
+      "version": "20261125015842",
+      "name": "add_product_catalog_groups",
+      "statement_count": 1,
+      "sql_chars": 217,
+      "sql_md5": "ed7acf2a4578aadc982e7a1d8c19beeb"
+    },
+    {
+      "version": "20261125150451",
+      "name": "add_homscard_supplier_api",
+      "statement_count": 1,
+      "sql_chars": 7138,
+      "sql_md5": "81fa4321f9a42069b1efd731b6f10ca0"
+    },
+    {
+      "version": "20261126000253",
+      "name": "add_homscard_audit_storage",
+      "statement_count": 1,
+      "sql_chars": 1694,
+      "sql_md5": "22bdfe68fb0372adeed920b64dadb2e9"
+    },
+    {
+      "version": "20261127143911",
+      "name": "baran_general_pricing_policy_20261127171000",
+      "statement_count": 1,
+      "sql_chars": 3730,
+      "sql_md5": "c4ed58d37d721d1b44191a133e68271f"
+    },
+    {
+      "version": "20261127143920",
+      "name": "baran_fx_rate_monitor_20261127173000",
+      "statement_count": 1,
+      "sql_chars": 3323,
+      "sql_md5": "a464a34f9809d2a573dceb0adbdbd364"
+    },
+    {
+      "version": "20261127161445",
+      "name": "homscard_variable_order_lifecycle",
+      "statement_count": 1,
+      "sql_chars": 11398,
+      "sql_md5": "8935de3a0e188b33e77efdf8ddfaf9cd"
+    },
+    {
+      "version": "20261127163553",
+      "name": "homscard_reconcile_attempt_rpc",
+      "statement_count": 1,
+      "sql_chars": 1154,
+      "sql_md5": "2625447d5bc4f9f5b087456a77bd3eaf"
+    },
+    {
+      "version": "20261127163747",
+      "name": "homscard_settlement_after_disable",
+      "statement_count": 1,
+      "sql_chars": 6334,
+      "sql_md5": "0ce40211ccf1a8b14c14664da1d98e88"
+    },
+    {
+      "version": "20261127163818",
+      "name": "homscard_reconcile_scheduler",
+      "statement_count": 1,
+      "sql_chars": 3461,
+      "sql_md5": "8f3684ec017d1d048691cdb5c3bc26c1"
+    },
+    {
+      "version": "20261127163957",
+      "name": "fix_homscard_reconcile_hmac",
+      "statement_count": 1,
+      "sql_chars": 3035,
+      "sql_md5": "1098eb6dc5737e6469b6d5ca92de8aba"
+    },
+    {
+      "version": "20261127164418",
+      "name": "pause_legacy_syrimarket_jobs",
+      "statement_count": 1,
+      "sql_chars": 453,
+      "sql_md5": "f4a22cad965cc5ad9c359fce6b0b879f"
+    },
+    {
+      "version": "20261127164645",
+      "name": "lock_down_legacy_syrimarket_backups",
+      "statement_count": 1,
+      "sql_chars": 405,
+      "sql_md5": "570bc2240f7afbc4729c9a5ee6c2d21a"
+    },
+    {
+      "version": "20261127165909",
+      "name": "validate_homscard_fulfillment_checks",
+      "statement_count": 1,
+      "sql_chars": 399,
+      "sql_md5": "4bb06fec49ac709b6afc27ee6d321d62"
+    },
+    {
+      "version": "20261127171353",
+      "name": "homscard_supplier_cost_precision_20261128010000",
+      "statement_count": 1,
+      "sql_chars": 6375,
+      "sql_md5": "be26ff39f8cc6164c90020a5e34f1d24"
+    },
+    {
+      "version": "20261127190500",
+      "name": "new_syp_currency_and_homscard_prices",
+      "statement_count": 1,
+      "sql_chars": 3489,
+      "sql_md5": "bc87017506267fcb2223b418901f79aa"
+    },
+    {
+      "version": "20261127204206",
+      "name": "homscard_fixed_order_lifecycle_20261127",
+      "statement_count": 1,
+      "sql_chars": 12904,
+      "sql_md5": "f69191eef21e5b3e93f73b6a2e9c9263"
+    },
+    {
+      "version": "20261128080930",
+      "name": "prepare_private_wallet_receipt_bucket",
+      "statement_count": 1,
+      "sql_chars": 355,
+      "sql_md5": "6cc984b8985760247cdf39c54e063c43"
+    },
+    {
+      "version": "20261128145932",
+      "name": "per_product_margin_and_homscard_auto_repricing",
+      "statement_count": 1,
+      "sql_chars": 2933,
+      "sql_md5": "59a1be2f76ed478d81b8f8ba82964a6c"
+    },
+    {
+      "version": "20261128145956",
+      "name": "reprice_homscard_product_when_margin_changes",
+      "statement_count": 1,
+      "sql_chars": 1201,
+      "sql_md5": "fdea4818528c2bf88cd4aa1b8d3d8dbe"
+    },
+    {
+      "version": "20261128150243",
+      "name": "use_product_specific_margin_for_homscard_variable_orders",
+      "statement_count": 1,
+      "sql_chars": 2773,
+      "sql_md5": "52f454f52d2cfb87b405ef4b6f71ae7b"
+    },
+    {
+      "version": "20261128150309",
+      "name": "preserve_manual_price_floor_when_product_margin_changes",
+      "statement_count": 1,
+      "sql_chars": 948,
+      "sql_md5": "0a7d97d9e349ab5699da759e87c95961"
+    },
+    {
+      "version": "20261129070117",
+      "name": "ensure_new_homscard_products_are_auto_priced",
+      "statement_count": 1,
+      "sql_chars": 1223,
+      "sql_md5": "f9d467c1876fe6b09c58fc09dd14c297"
+    },
+    {
+      "version": "20261129122608",
+      "name": "baran_homscard_catalog_sync_foundation",
+      "statement_count": 1,
+      "sql_chars": 3475,
+      "sql_md5": "04df12a5690d98091f43a79b947973cf"
+    },
+    {
+      "version": "20261129122634",
+      "name": "schedule_baran_homscard_catalog_sync_30m",
+      "statement_count": 1,
+      "sql_chars": 1377,
+      "sql_md5": "4f02ee54186517c4fc30a5a5f6cb6724"
+    },
+    {
+      "version": "20261129122654",
+      "name": "fix_baran_homscard_catalog_sync_signature_body",
+      "statement_count": 1,
+      "sql_chars": 1399,
+      "sql_md5": "5579846527e1bf14bf635ef353e8b0bd"
+    },
+    {
+      "version": "20261129123610",
+      "name": "baran_homscard_catalog_change_events",
+      "statement_count": 1,
+      "sql_chars": 1230,
+      "sql_md5": "a431da1c37fa389a42c0364038f9da75"
+    },
+    {
+      "version": "20261129145837",
+      "name": "homscard_admin_monitor_snapshot_20261129",
+      "statement_count": 1,
+      "sql_chars": 2243,
+      "sql_md5": "53fae2becc96d32f0b832d2923f64f7a"
+    },
+    {
+      "version": "20261129200840",
+      "name": "notification_push_retry_scheduler",
+      "statement_count": 1,
+      "sql_chars": 1699,
+      "sql_md5": "4984b60f3118e4072f469d1e575b8d7b"
+    },
+    {
+      "version": "20261129220446",
+      "name": "allow_mapped_supplier_cost_update_events",
+      "statement_count": 1,
+      "sql_chars": 509,
+      "sql_md5": "634928cdc29dde69cf9935d0fbfc1099"
+    },
+    {
+      "version": "20261129222720",
+      "name": "restore_homscard_wallet_catalog",
+      "statement_count": 1,
+      "sql_chars": 4762,
+      "sql_md5": "1d272a779719e516cad4d9f2915da7f6"
+    },
+    {
+      "version": "20261130072424",
+      "name": "retire_legacy_wallet_exchange_and_usd_sale",
+      "statement_count": 1,
+      "sql_chars": 1970,
+      "sql_md5": "4932aa4e381b8854e7bae06f45e0d4de"
+    },
+    {
+      "version": "20261130073115",
+      "name": "reset_legacy_financial_records_20261130",
+      "statement_count": 1,
+      "sql_chars": 1646,
+      "sql_md5": "bb4af5a5618f411c62b7c85dcc0ae66a"
+    },
+    {
+      "version": "20261130233627",
+      "name": "independent_purchase_controls_20261201000100",
+      "statement_count": 1,
+      "sql_chars": 6128,
+      "sql_md5": "c9b91a17e6b316c894d6696097ec95a5"
+    },
+    {
+      "version": "20261130233630",
+      "name": "prepare_freefire_fixed_products_20261201000200",
+      "statement_count": 1,
+      "sql_chars": 3328,
+      "sql_md5": "04d0cc86e9ddb9e6bf9febcfd6de8c8b"
+    },
+    {
+      "version": "20261130233634",
+      "name": "approve_freefire_sale_prices_20261201000300",
+      "statement_count": 1,
+      "sql_chars": 2688,
+      "sql_md5": "1510afaf0a03127de742b91d6ceb13c0"
+    },
+    {
+      "version": "20261130234934",
+      "name": "homscard_safe_freefire_launch",
+      "statement_count": 1,
+      "sql_chars": 11754,
+      "sql_md5": "39f608de970872106b91650aef4f8b42"
+    },
+    {
+      "version": "20261201000638",
+      "name": "fix_homscard_health_notification_uuid_cast",
+      "statement_count": 1,
+      "sql_chars": 2372,
+      "sql_md5": "d53ddbac23fae24e5e8b4890447dd7bb"
+    },
+    {
+      "version": "20261201001348",
+      "name": "avoid_cron_run_history_timeout_in_admin_monitor",
+      "statement_count": 1,
+      "sql_chars": 2189,
+      "sql_md5": "e4f9b3102fc3681e497a7d152f2c1070"
+    },
+    {
+      "version": "20261201143201",
+      "name": "admin_customer_directory_totals",
+      "statement_count": 1,
+      "sql_chars": 1409,
+      "sql_md5": "b78308ca534d0f875e463a6a35e286c3"
+    },
+    {
+      "version": "20261201193933",
+      "name": "prepare_pubg_jawaker_fixed_checkout",
+      "statement_count": 1,
+      "sql_chars": 26385,
+      "sql_md5": "bd2f2ebc54e117526f6262503c015073"
+    },
+    {
+      "version": "20261202062253",
+      "name": "allow_telecom_product_category",
+      "statement_count": 1,
+      "sql_chars": 260,
+      "sql_md5": "ca551b40667e3d262d69b55d0530bb73"
+    },
+    {
+      "version": "20261202065019",
+      "name": "20261202090000_homscard_telecom_auto_pricing",
+      "statement_count": 1,
+      "sql_chars": 2243,
+      "sql_md5": "760e54327841c4920b8e644a73a61533"
+    },
+    {
+      "version": "20261202065022",
+      "name": "20261202100000_homscard_selected_product_checkout",
+      "statement_count": 1,
+      "sql_chars": 15866,
+      "sql_md5": "d54dd4e60c1841aaf151464adb6d8cc3"
+    },
+    {
+      "version": "20261202065218",
+      "name": "homscard_usd_precision_and_finance",
+      "statement_count": 1,
+      "sql_chars": 6888,
+      "sql_md5": "5c6f58f6bb5a37a1198ff25e72a030b9"
+    },
+    {
+      "version": "20261202132120",
+      "name": "freefire_membership_launch_20261202",
+      "statement_count": 1,
+      "sql_chars": 10057,
+      "sql_md5": "807b764211c0fb1e8185bb48eac3541f"
+    },
+    {
+      "version": "20261202140330",
+      "name": "homscard_selected_game_purchase_controls",
+      "statement_count": 1,
+      "sql_chars": 3513,
+      "sql_md5": "b5c6e5b19a24c35cd306b9d00ffae22c"
+    },
+    {
+      "version": "20261202143427",
+      "name": "remove_legacy_homscard_checkout_rpcs",
+      "statement_count": 1,
+      "sql_chars": 696,
+      "sql_md5": "5a28fff5d93bc2028538ba811c54c519"
+    },
+    {
+      "version": "20261202143432",
+      "name": "remove_homscard_game_sku_exceptions",
+      "statement_count": 1,
+      "sql_chars": 3066,
+      "sql_md5": "1b7b6766ccf3a3fc7ec73abbbd5a548f"
+    },
+    {
+      "version": "20261202144331",
+      "name": "drop_retired_syrimarket_catalog",
+      "statement_count": 1,
+      "sql_chars": 1008,
+      "sql_md5": "cfc8c978084b35b7fb755c6f8ebd307e"
+    },
+    {
+      "version": "20261202150333",
+      "name": "enforce_supplier_sku_uniqueness",
+      "statement_count": 1,
+      "sql_chars": 418,
+      "sql_md5": "a0193dde9721dd6138e27340acc166b4"
+    },
+    {
+      "version": "20261202153151",
+      "name": "retire_legacy_supplier_adapters",
+      "statement_count": 1,
+      "sql_chars": 6117,
+      "sql_md5": "4d6772cdf3be4efc94d49a6e8555cd23"
+    },
+    {
+      "version": "20261202155911",
+      "name": "homscard_catalog_purchase_controls",
+      "statement_count": 1,
+      "sql_chars": 1525,
+      "sql_md5": "a6635bdbd6a8843cbadfeb55dc91bf92"
+    },
+    {
+      "version": "20261202173309",
+      "name": "allow_homscard_telecom_phone_checkout",
+      "statement_count": 1,
+      "sql_chars": 16301,
+      "sql_md5": "be8949dd719aa40c64e3b4bb489e9f1d"
+    },
+    {
+      "version": "20261202184347",
+      "name": "manager_selected_storefront_categories",
+      "statement_count": 1,
+      "sql_chars": 12198,
+      "sql_md5": "710cd9eb1dc6d556d08774fdf8d552de"
+    },
+    {
+      "version": "20261202214732",
+      "name": "homscard_selected_checkout_audit_nonexpiring",
+      "statement_count": 1,
+      "sql_chars": 11848,
+      "sql_md5": "6f2b3e1726190e0592b95a6c1e6a1918"
+    },
+    {
+      "version": "20261202230508",
+      "name": "clarify_homscard_prepare_block_reason",
+      "statement_count": 1,
+      "sql_chars": 6400,
+      "sql_md5": "56215f192634bad53fff17824967f721"
+    },
+    {
+      "version": "20261202231259",
+      "name": "fix_homscard_balance_snapshot_notification_uuid",
+      "statement_count": 1,
+      "sql_chars": 593,
+      "sql_md5": "91c2127442229708a06dc452f81486c7"
+    },
+    {
+      "version": "20261202231317",
+      "name": "treat_homscard_low_balance_as_alert_not_block",
+      "statement_count": 1,
+      "sql_chars": 986,
+      "sql_md5": "edb2462317f52e662ebde3ee0223261a"
+    },
+    {
+      "version": "20261202232918",
+      "name": "shorten_homscard_first_reconciliation_delay",
+      "statement_count": 1,
+      "sql_chars": 640,
+      "sql_md5": "fdd08df00277365b59e649cf4c1e2506"
+    },
+    {
+      "version": "20261203064107",
+      "name": "allow_rate_decrease_pending_fx_state",
+      "statement_count": 1,
+      "sql_chars": 398,
+      "sql_md5": "8f68f32afd99ec95184768a11581be4f"
+    },
+    {
+      "version": "20261203172951",
+      "name": "preserve_homscard_product_syp_price_floor",
+      "statement_count": 1,
+      "sql_chars": 2884,
+      "sql_md5": "e1c9ee26cd7bbe9336d4267318d6116b"
+    },
+    {
+      "version": "20261203173014",
+      "name": "backfill_homscard_product_syp_price_floor",
+      "statement_count": 1,
+      "sql_chars": 877,
+      "sql_md5": "31b8234e6edf969c378544538d89c316"
+    },
+    {
+      "version": "20261203173203",
+      "name": "preserve_homscard_order_syp_price_floor",
+      "statement_count": 1,
+      "sql_chars": 2315,
+      "sql_md5": "b787ed84530c5bebb39a34785cb73e65"
+    },
+    {
+      "version": "20261204182923",
+      "name": "allow_precise_usd_order_finance_entries",
+      "statement_count": 1,
+      "sql_chars": 1099,
+      "sql_md5": "15dcc92845843492875fc2fcece46079"
+    },
+    {
+      "version": "20261205182100",
+      "name": "homscard_telecom_cost_sync_20261205183000",
+      "statement_count": 1,
+      "sql_chars": 1713,
+      "sql_md5": "8ac4fddabd5172ca9ef900f723ebc87e"
+    },
+    {
+      "version": "20261205192944",
+      "name": "homscard_telecom_margin_two_percent_20261205230000",
+      "statement_count": 1,
+      "sql_chars": 2785,
+      "sql_md5": "f4b9afc2b5fb19e0ebf9d39cba6ad3fb"
+    },
+    {
+      "version": "20261206141031",
+      "name": "anon_notification_select_rls_safe_20261206",
+      "statement_count": 1,
+      "sql_chars": 722,
+      "sql_md5": "8099726871b9c7bde764acd4e0b1c2a9"
+    },
+    {
+      "version": "20261206141310",
+      "name": "split_storefront_admin_policies_20261206",
+      "statement_count": 1,
+      "sql_chars": 2781,
+      "sql_md5": "1be35f3c88504789d155a0627179e6be"
+    },
+    {
+      "version": "20261206143443",
+      "name": "fix_storefront_public_read_policies_20261206",
+      "statement_count": 1,
+      "sql_chars": 1755,
+      "sql_md5": "38a0c348429286eacfad0e4bd97d6e10"
+    },
+    {
+      "version": "20261206203003",
+      "name": "fix_homscard_telecom_checkout_markup_2_percent",
+      "statement_count": 1,
+      "sql_chars": 11915,
+      "sql_md5": "3a68caaa8c7fdb0ab8b4906f0dbf1139"
+    },
+    {
+      "version": "20261206203125",
+      "name": "fix_homscard_telecom_markup_fallback_2_percent",
+      "statement_count": 1,
+      "sql_chars": 11917,
+      "sql_md5": "05b3141863a1ed413716bc7a4a7e15d6"
+    },
+    {
+      "version": "20261206215822",
+      "name": "rahaf_private_chat_push_suppression_20261207",
+      "statement_count": 1,
+      "sql_chars": 859,
+      "sql_md5": "1d32ee273c2f9372a40260d51f869647"
+    },
+    {
+      "version": "20261206220407",
+      "name": "rahaf_customer_private_chat_presence_20261207",
+      "statement_count": 1,
+      "sql_chars": 890,
+      "sql_md5": "efe67d070c3ce71904936fc131474d20"
+    },
+    {
+      "version": "20261208110150",
+      "name": "harden_storefront_manager_search_path",
+      "statement_count": 1,
+      "sql_chars": 87,
+      "sql_md5": "639bfeab1a03ca874c695f7ab670c235"
+    },
+    {
+      "version": "20261208111603",
+      "name": "drop_retired_empty_wallet_exchange_transactions",
+      "statement_count": 1,
+      "sql_chars": 57,
+      "sql_md5": "6def4029d6930a11d03331077df154d9"
+    },
+    {
+      "version": "20261208111810",
+      "name": "retire_owner_usd_sale_deposit_path",
+      "statement_count": 1,
+      "sql_chars": 3193,
+      "sql_md5": "459a241620027a97d421a0d2ab3e6a98"
+    },
+    {
+      "version": "20261208173338",
+      "name": "repair_admin_notification_permissions_20261208",
+      "statement_count": 1,
+      "sql_chars": 617,
+      "sql_md5": "ce694a331c9d423dfa58572872484efa"
+    },
+    {
+      "version": "20261209203236",
+      "name": "20261209180000_admin_users_self_rls_for_inspector",
+      "statement_count": 1,
+      "sql_chars": 57,
+      "sql_md5": "a14af226a7df8da2e9bcb8dd287cd3a6"
+    },
+    {
+      "version": "20261212000312",
+      "name": "fix_homscard_checkout_fresh_catalog_cost",
+      "statement_count": 1,
+      "sql_chars": 1487,
+      "sql_md5": "74609d900824f465a04f7c24dfd3d53e"
+    }
+  ]
+}

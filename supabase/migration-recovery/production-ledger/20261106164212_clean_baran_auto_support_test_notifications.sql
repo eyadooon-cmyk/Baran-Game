@@ -1,0 +1,1 @@
+delete from public.baran_notifications where body like 'BG-20261106-AUTOTEST%';

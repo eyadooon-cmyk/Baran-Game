@@ -1,0 +1,1 @@
+GRANT SELECT ON TABLE public.leo_manual_products, public.leo_manual_orders, public.baro_manual_settings TO service_role;

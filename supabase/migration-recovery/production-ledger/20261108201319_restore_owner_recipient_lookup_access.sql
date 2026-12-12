@@ -1,0 +1,1 @@
+grant execute on function public.baran_find_transfer_recipient(text) to authenticated;
