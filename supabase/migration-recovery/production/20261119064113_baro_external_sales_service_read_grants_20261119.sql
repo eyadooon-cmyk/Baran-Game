@@ -1,0 +1,1 @@
+grant select on public.baro_manual_external_sales, public.baro_manual_suppliers to service_role;

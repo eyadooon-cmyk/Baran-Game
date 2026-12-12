@@ -1,0 +1,2 @@
+alter table public.products add column if not exists catalog_group text;
+create index if not exists products_active_category_group_sort_idx on public.products(category,catalog_group,sort_order) where is_active = true;

@@ -1,0 +1,2 @@
+revoke execute on function public.baran_transfer_wallet(uuid, uuid, numeric, text, text) from public, anon, authenticated;
+revoke execute on function public.baran_find_transfer_recipient(text) from public, anon, authenticated;

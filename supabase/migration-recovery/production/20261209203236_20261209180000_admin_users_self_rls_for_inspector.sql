@@ -1,0 +1,1 @@
+alter table public.admin_users enable row level security;

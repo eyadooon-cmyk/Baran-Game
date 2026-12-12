@@ -1,0 +1,1 @@
+drop policy if exists admin_users_deny_client_access on public.admin_users;

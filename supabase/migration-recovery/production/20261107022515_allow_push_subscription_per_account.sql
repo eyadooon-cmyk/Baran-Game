@@ -1,0 +1,1 @@
+alter table public.baran_push_subscriptions drop constraint if exists baran_push_subscriptions_endpoint_key; alter table public.baran_push_subscriptions add constraint baran_push_subscriptions_user_endpoint_key unique (user_id, endpoint);

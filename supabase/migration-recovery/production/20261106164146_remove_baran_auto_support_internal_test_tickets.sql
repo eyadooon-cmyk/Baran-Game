@@ -1,0 +1,1 @@
+delete from public.baran_notifications where entity_type = 'customer_feedback' and entity_id in (select id from public.customer_feedback where ticket_code like 'BG-20261106-AUTOTEST%'); delete from public.customer_feedback where ticket_code like 'BG-20261106-AUTOTEST%';
