@@ -839,12 +839,12 @@ function homscardSupplierSnapshotWrite(patch){
 function homscardRenderSupplierSnapshot(state=homscardSupplierSnapshotRead()){
   const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
   const date=value=>value?opsDate(value):"—";
-  set("homscardConnectionStatus",state.connectionStatus==="connected"?"متصل · آخر فحص ناجح":state.connectionStatus==="error"?"فشل آخر فحص":"لم يتم التحقق بعد");
+  set("homscardConnectionStatus",state.connectionStatus==="connected"||state.connectionStatus==="ready"?"متصل · آخر فحص ناجح":state.connectionStatus==="error"||state.connectionStatus==="offline"?"فشل آخر فحص":state.connectionStatus==="disabled"?"التكامل متوقف":"لم يتم التحقق بعد");
   set("homscardBalanceValue",state.balance!==undefined&&state.balance!==null?opsText(state.balance)+" "+opsText(state.currency||"USD"):"لم يتم الفحص");
   set("homscardDiscountValue",state.discount!==undefined&&state.discount!==null?opsText(state.discount)+"%":"لم يتم الفحص");
   set("homscardProfileCheckedAt",date(state.profileCheckedAt));
   set("homscardCatalogSyncedAt",date(state.catalogSyncedAt));
-  set("homscardConnectionDetail",state.connectionStatus==="error"?"سبب آخر فشل: "+opsText(state.lastError||"غير محدد"):state.connectionStatus==="connected"?"آخر اتصال ناجح مؤكد من واجهة المورد.":"بانتظار أول فحص للحساب أو الكتالوج.");
+  set("homscardConnectionDetail",state.connectionStatus==="error"||state.connectionStatus==="offline"?"سبب آخر فشل: "+opsText(state.lastError||"راجع سجل صحة المورد"):state.connectionStatus==="connected"||state.connectionStatus==="ready"?"حالة الاتصال من سجل الخادم.":"بانتظار قراءة سجل المورد.");
   const summary=document.getElementById("homscardCatalogHealthSummary");
   if(summary){
     if(!Array.isArray(homscardCatalogCache)||!homscardCatalogCache.length){
@@ -876,9 +876,90 @@ function homscardEnsureTelecomPageAuditUi(){
   let output=document.getElementById("opsHomsTelecomPageAuditResults");
   if(!output){output=opsNode("div","ops-list");output.id="opsHomsTelecomPageAuditResults";panel.appendChild(output);}
 }
+function homscardRenderSupplierEvents(events=[]){
+  const box=document.getElementById("homscardSupplierEvents");
+  if(!box)return;
+  box.replaceChildren();
+  box.appendChild(opsNode("strong","","آخر أحداث صحة المورد"));
+  if(!Array.isArray(events)||!events.length){
+    box.appendChild(opsNode("div","ops-muted","لا توجد أحداث مسجلة ضمن آخر السجل."));
+    return;
+  }
+  events.slice(0,8).forEach(event=>{
+    const item=opsNode("article","ops-item");
+    const severity=String(event.severity||"info").toLowerCase();
+    const label=severity==="error"?"خطأ":severity==="warning"?"تنبيه":"معلومة";
+    item.append(
+      opsNode("div","ops-pill",label+" · "+opsText(event.event_type||"event")),
+      opsNode("strong",""," "+opsText(event.message||"حدث مورد")),
+      opsNode("div","ops-muted",event.created_at?opsDate(event.created_at):"وقت غير متاح")
+    );
+    const details=event.details&&typeof event.details==="object"?event.details:{};
+    const detailParts=[];
+    if(details.http_status!==undefined&&details.http_status!==null)detailParts.push("HTTP "+opsText(details.http_status));
+    if(details.error)detailParts.push("التفصيل: "+opsText(details.error));
+    if(details.connection_status)detailParts.push("حالة الاتصال: "+opsText(details.connection_status));
+    if(detailParts.length)item.appendChild(opsNode("div","ops-muted",detailParts.join(" · ")));
+    box.appendChild(item);
+  });
+}
+async function homscardLoadDatabaseSnapshot(){
+  const freshness=document.getElementById("homscardBalanceFreshness");
+  if(freshness)freshness.textContent="جارٍ قراءة حالة الرصيد المحفوظة من قاعدة البيانات...";
+  try{
+    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"monitor_snapshot"}});
+    if(error)throw new Error(error.message||"تعذر قراءة حالة المورد.");
+    if(!data?.success||!data?.data?.success)throw new Error(data?.error||"تعذر قراءة سجل المورد.");
+    const snapshot=data.data;
+    const config=snapshot.config||{};
+    const latest=Array.isArray(snapshot.snapshots)?snapshot.snapshots[0]||{}:{};
+    const checkedAt=config.last_balance_check_at||latest.checked_at||null;
+    const state={
+      ...homscardSupplierSnapshotRead(),
+      source:"database",
+      connectionStatus:config.connection_status||"unknown",
+      balance:config.last_balance??latest.balance??null,
+      currency:config.balance_currency||latest.currency||"USD",
+      discount:null,
+      profileCheckedAt:checkedAt,
+      healthCheckedAt:config.last_health_check_at||null,
+      lastError:config.last_error||null,
+      integrationEnabled:config.integration_enabled===true,
+      executionEnabled:config.execution_enabled===true,
+      lowBalanceThreshold:config.low_balance_threshold??latest.threshold??null,
+      latestBalanceStatus:latest.status||null
+    };
+    homscardSupplierSnapshotWrite(state);
+    const balance=Number(state.balance);
+    const threshold=Number(state.lowBalanceThreshold);
+    const checkedMs=checkedAt?Date.parse(checkedAt):NaN;
+    const ageMs=Date.now()-checkedMs;
+    const fresh=Number.isFinite(checkedMs)&&ageMs>=0&&ageMs<=10*60*1000;
+    if(freshness){
+      if(!Number.isFinite(checkedMs)){
+        freshness.textContent="لا توجد لقطة رصيد محفوظة؛ يلزم فحص الحساب قبل اعتبار الرصيد حديثاً.";
+      }else if(fresh){
+        freshness.textContent="لقطة الرصيد حديثة · منذ "+Math.max(0,Math.floor(ageMs/60000))+" دقيقة · ضمن مهلة الشراء البالغة 10 دقائق.";
+      }else{
+        freshness.textContent="لقطة الرصيد قديمة · آخر قراءة "+opsDate(checkedAt)+" · شرط الشراء يتطلب قراءة أحدث من 10 دقائق.";
+      }
+      if(Number.isFinite(balance)&&Number.isFinite(threshold)&&threshold>0&&balance<=threshold){
+        freshness.textContent+=" تنبيه: الرصيد تحت حد التنبيه؛ هذا تنبيه مراقبة وليس تغييراً لسياسة الشراء.";
+      }
+    }
+    homscardRenderSupplierEvents(snapshot.events||[]);
+    return snapshot;
+  }catch(error){
+    if(freshness)freshness.textContent="تعذر قراءة حالة الرصيد وسجل الخادم: "+opsText(error?.message||"خطأ غير معروف")+". لا تعتمد على لقطة محلية قديمة.";
+    const events=document.getElementById("homscardSupplierEvents");
+    if(events)events.replaceChildren(opsNode("div","ops-muted","تعذر تحميل سجل صحة المورد من قاعدة البيانات."));
+    return null;
+  }
+}
 function homscardInitSupplierSnapshot(){
   homscardRenderSupplierSnapshot();
   homscardEnsureTelecomPageAuditUi();
+  void homscardLoadDatabaseSnapshot();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",homscardInitSupplierSnapshot,{once:true});
 else homscardInitSupplierSnapshot();
@@ -899,7 +980,7 @@ async function opsTestHomsCard(action){
     if(action==='profile'){
       const p=data.data||{};
       if(output)output.append(opsNode('strong','','اتصال حمص كارد ناجح'),opsNode('div','ops-muted','الرصيد: '+opsText(p.balance)+' '+opsText(p.currency)),opsNode('div','ops-muted','خصم الحساب: '+opsText(p.discount)+'%'),opsNode('div','ops-muted','الحساب: '+opsText(p.name)));
-      homscardSupplierSnapshotWrite({connectionStatus:"connected",balance:p.balance,currency:p.currency,discount:p.discount,profileCheckedAt:new Date().toISOString()});
+      await homscardLoadDatabaseSnapshot();
       if(message)message.textContent='تم تحديث لقطة الرصيد وحالة الاتصال في قاعدة البيانات. لم يتم إنشاء أي طلب.';
     }else{
       homscardCatalogCache=Array.isArray(data.data)?data.data:[];
@@ -918,6 +999,7 @@ async function opsTestHomsCard(action){
       }
     }
   }catch(error){
+    if(action==="profile")await homscardLoadDatabaseSnapshot();
     const errorText='تعذر فحص حمص كارد: '+(error?.message||'خطأ غير معروف');
     homscardSupplierSnapshotWrite({connectionStatus:"error",lastErrorAt:new Date().toISOString(),lastError:error?.message||"خطأ غير معروف"});
     if(message)message.textContent=errorText;
