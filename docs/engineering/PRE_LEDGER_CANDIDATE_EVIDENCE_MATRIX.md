@@ -108,3 +108,16 @@ node --test tests/engineering/pre-ledger-deep-evidence.test.mjs
 ```
 
 The test uses a disposable SQL fixture to confirm that a CREATE TABLE inside dynamic SQL, a rename destination, and a relation reference are all surfaced. The scanner never connects to a database and never executes SQL. A hit is only a lead requiring full migration/dependency review; a zero-hit result cannot rule out out-of-band creation, restore, or missing artifacts. The output JSON is a review artifact and must never be used as a bootstrap or passed to migration tools.
+
+
+## Live catalog object-name cross-reference
+
+A second complementary scanner, `scripts/engineering/scan-live-catalog-object-provenance.mjs`, consumes the machine-readable current catalog snapshot and cross-references every captured column, constraint, index, policy, trigger, trigger function, and sequence name against the archived production migrations.
+
+Run:
+```sh
+node scripts/engineering/scan-live-catalog-object-provenance.mjs
+node --test tests/engineering/live-catalog-object-provenance.test.mjs
+```
+
+The report lists matching migration versions and short context snippets, and identifies object names with no matches. It intentionally does **not** label any match as creation proof: matches can be references, replacements, drops, comments, or function-body mentions. Review the complete SQL before assigning provenance. This scanner is a local file-only tool and never connects to or writes to a database.
