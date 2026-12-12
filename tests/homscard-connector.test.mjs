@@ -641,3 +641,17 @@ test("HomsCard admin catalog uses a responsive image gallery with bounded pagina
   assert.match(adminLoader, /admin-operations\.js\?v=20261212-homscard-balance-status-v1/);
   assert.doesNotMatch(adminUi.slice(adminUi.indexOf("function renderHomsCardCatalog"), adminUi.indexOf("function homscardAutoAuditParse")), /functions\\.invoke|create_order|wallet_balance|fulfillment/);
 });
+
+test("HomsCard profile action reports success only after balance and health snapshots persist", () => {
+  assert.match(source, /const currency = String\(profile\.currency \?\? "USD"\)\.toUpperCase\(\)/);
+  assert.match(source, /supplierLookupError \|\| !supplier\?\.id/);
+  assert.match(source, /if \(healthError \|\| balanceError\)/);
+  assert.match(source, /p_currency: currency/);
+  assert.match(source, /persisted: true/);
+  assert.match(source, /success: false/);
+});
+
+test("HomsCard profile refresh is clearly labeled as a database balance update", () => {
+  assert.match(indexHtml, /تحديث رصيد المورد وفحص الاتصال/);
+  assert.match(adminUi, /تم تحديث لقطة الرصيد وحالة الاتصال في قاعدة البيانات/);
+});
