@@ -48,8 +48,10 @@ async function pollBalanceIfDue(
     return { status: "not_due" };
   }
 
+  let httpStatus: number | null = null;
   try {
     const { response, payload } = await signedGet("/reseller/profile.php", token, hmacSecret);
+    httpStatus = response.status;
     if (!response.ok || response.status === 429 ||
         !payload || typeof payload !== "object" ||
         (payload as Record<string, unknown>).status !== "OK" ||
@@ -90,7 +92,7 @@ async function pollBalanceIfDue(
     const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
       p_supplier_id: supplierId,
       p_is_healthy: false,
-      p_http_status: null,
+      p_http_status: httpStatus,
       p_error_message: message,
     });
     const { error: stateError } = await admin.schema("private")
