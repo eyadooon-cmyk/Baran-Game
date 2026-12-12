@@ -87,3 +87,24 @@ The first replay is allowed to fail. Its purpose is to expose missing dependenci
 - `docs/engineering/PRE_LEDGER_BOOTSTRAP_EVIDENCE.md`
 - `docs/engineering/CORE_OBJECT_LEDGER_MATCH_AUDIT.md`
 - `docs/engineering/MIGRATION_RECONCILIATION.md`
+
+
+## Second-pass deep evidence scanner
+
+Added `scripts/engineering/scan-pre-ledger-deep-evidence.mjs` as a complementary search tool. The original provenance indexer deliberately masks quoted strings and dollar-quoted function bodies to avoid false literal-DDL matches; this second pass intentionally searches those regions for leads that the first pass excludes.
+
+It searches all archived production migration files for the nine core tables and records migration filename, version, line number, evidence category, and a short surrounding snippet. Categories include:
+- Literal CREATE TABLE / LIKE and INHERITS clues.
+- ALTER TABLE rename source and destination clues.
+- Dynamic SQL / EXECUTE / format contexts.
+- Function and trigger body contexts.
+- FK and data-operation references.
+- General name mentions, kept as weak evidence.
+
+Run:
+```sh
+node scripts/engineering/scan-pre-ledger-deep-evidence.mjs
+node --test tests/engineering/pre-ledger-deep-evidence.test.mjs
+```
+
+The test uses a disposable SQL fixture to confirm that a CREATE TABLE inside dynamic SQL, a rename destination, and a relation reference are all surfaced. The scanner never connects to a database and never executes SQL. A hit is only a lead requiring full migration/dependency review; a zero-hit result cannot rule out out-of-band creation, restore, or missing artifacts. The output JSON is a review artifact and must never be used as a bootstrap or passed to migration tools.
