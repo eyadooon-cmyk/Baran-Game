@@ -996,7 +996,7 @@ function homscardEnsureExactSkuLookupUi(){
       });
       if(error)throw new Error(error.message||"تعذر الاتصال بموصل HomsCard.");
       if(!data?.success||!Array.isArray(data.data))throw new Error(data?.error||"لم يرجع المورد نتيجة صالحة.");
-      const product=data.data.find(item=>String(item?.id??item?.product_id??"")===sku)||data.data[0]||null;
+      const product=data.data.find(item=>String(item?.id??item?.product_id??"")===sku)||null;
       if(!product){
         status.textContent="لم يظهر SKU "+sku+" في نتيجة المورد الحالية. لم يتم إجراء أي تعديل.";
         return;
