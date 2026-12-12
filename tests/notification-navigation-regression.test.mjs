@@ -87,3 +87,20 @@ test("notification message is organized inline and expands/collapses without ope
   assert.match(styles, /\.notification-message-summary/);
   assert.match(styles, /\.notification-message\[open\]/);
 });
+
+
+test("order notification opens the exact order card in the native tracking list", () => {
+  const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  const start = operations.indexOf("function renderOpsOrders(orders){");
+  const end = operations.indexOf("\nfunction ", start + 10);
+  assert.ok(start >= 0 && end > start, "admin order renderer must exist");
+  const renderer = operations.slice(start, end);
+  assert.match(renderer, /document\.createElement\("details"\)/);
+  assert.match(renderer, /card\.dataset\.notificationEntityId=order\.id/);
+  assert.match(renderer, /card\.append\(summary,content\)/);
+  const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+  assert.match(community, /if\(exact\?\.tagName==="DETAILS"\)exact\.open=true/);
+  const styles = readFileSync(new URL("../baran-order-tracking.css", import.meta.url), "utf8");
+  assert.match(styles, /\.ops-order-summary/);
+  assert.match(styles, /\.ops-order-card\[open\]/);
+});
