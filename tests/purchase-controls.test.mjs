@@ -191,3 +191,11 @@ test("launch RPC enables all seven audited Free Fire products and explicitly lea
   assert.match(launchMigration, /baran_purchase_control_events/);
   assert.match(launchMigration, /admin_audit_log/);
 });
+
+test("HomsCard admin status is sourced from the database and warns when the balance snapshot is stale", () => {
+  assert.match(adminOps, /lastBalanceAt=Date\.parse\(config\.last_balance_check_at/);
+  assert.match(adminOps, /Date\.now\(\)-lastBalanceAt<=10\*60\*1000/);
+  assert.match(adminOps, /الرصيد قديم؛ الشحن الآلي موقوف حتى فحص جديد/);
+  assert.match(adminOps, /homscardBalanceValue/);
+  assert.match(adminOps, /homscardProfileCheckedAt/);
+});
