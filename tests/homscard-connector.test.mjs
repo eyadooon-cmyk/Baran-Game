@@ -700,7 +700,7 @@ test("HomsCard admin monitor snapshot reads the existing service-only DB snapsho
 test("HomsCard admin workspace displays database-authoritative balance freshness and durable health events", () => {
   assert.match(adminUi, /body:\{action:"monitor_snapshot"\}/);
   assert.match(adminUi, /source:"database"/);
-  assert.match(adminUi, /ageMs<=10\*60\*1000/);
+  assert.match(adminUi, /ageMs<=10\*60\*1000/);\n  assert.match(adminUi, /Date\.parse\(snapshot\.fetched_at\)/);
   assert.match(adminUi, /شرط الشراء يتطلب قراءة أحدث من 10 دقائق/);
   assert.match(adminUi, /homscardRenderSupplierEvents\(snapshot\.events\|\|\[\]\)/);
   assert.match(adminUi, /details\.error/);\n  assert.match(adminUi, /latest\.status==="low"/);\n  assert.match(adminUi, /databaseSnapshot=action==="profile"\?await homscardLoadDatabaseSnapshot\(\):null/);
