@@ -43,32 +43,43 @@ test("supplier cards expose stable IDs so supplier notifications focus the exact
 });
 
 
-test("notification details open a premium accessible detail sheet before navigating", () => {
-  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const start = index.indexOf("function showBaranNotificationDetails(");
-  const end = index.indexOf("function buildBaranNotificationCard(", start);
-  assert.ok(start >= 0 && end > start, "premium notification detail sheet must exist before card rendering");
-  const details = index.slice(start, end);
-  assert.match(details, /role","dialog"/);
-  assert.match(details, /aria-modal","true"/);
-  assert.match(details, /baranNotificationDetailPanel/);
-  assert.match(details, /openBaranNotificationTarget\(item,audience\)/);
-  assert.match(details, /event\.key==="Escape"/);
-  assert.doesNotMatch(details, /\.style\./);
-  assert.match(index, /baran-notification-detail\.css/);
-  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
-  assert.match(styles, /width:min\(100%,480px\)/);
-  assert.match(styles, /max-height:min\(86vh,760px\)/);
-});
-
-test("notification cards and their detail action use the modern detail sheet", () => {
+test("tapping a notification opens its linked destination directly without an intermediate detail sheet", () => {
   const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const start = index.indexOf("function buildBaranNotificationCard(");
   const end = index.indexOf("async function loadCustomerNotifications(", start);
   assert.ok(start >= 0 && end > start, "notification card builder must exist");
   const builder = index.slice(start, end);
-  assert.match(builder, /const open=\(\)=>showBaranNotificationDetails\(item,audience\)/);
-  assert.match(builder, /openButton\.onclick=event=>\{event\.stopPropagation\(\);showBaranNotificationDetails\(item,audience\);\}/);
+  assert.match(builder, /const open=\(\)=>openBaranNotificationTarget\(item,audience\)/);
+  assert.match(builder, /card\.onclick=open/);
+  assert.match(builder, /card\.onkeydown=/);
+  assert.doesNotMatch(builder, /showBaranNotificationDetails\(item,audience\)/);
+  assert.doesNotMatch(builder, /openButton/);
+});
+
+test("notification message stays collapsed by default and can expand without triggering navigation", () => {
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const start = index.indexOf("function buildBaranNotificationCard(");
+  const end = index.indexOf("async function loadCustomerNotifications(", start);
+  const builder = index.slice(start, end);
+  assert.match(builder, /document\.createElement\("details"\);message\.className="notification-message"/);
+  assert.match(builder, /message\.append\(messageSummary,body\)/);
+  assert.match(builder, /message\.addEventListener\("click",event=>event\.stopPropagation\(\)\)/);
+  assert.match(builder, /message\.addEventListener\("keydown",event=>event\.stopPropagation\(\)\)/);
+  assert.match(builder, /message\.addEventListener\("toggle"/);
+  assert.match(builder, /card\.append\(head,message,footer\)/);
+  assert.doesNotMatch(builder, /message\.open=true/);
+  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
+  assert.match(styles, /\.notification-message-summary/);
+  assert.match(styles, /\.notification-message\[open\]/);
+  assert.match(styles, /-webkit-line-clamp:2/);
+});
+
+test("notification inbox uses compact rows and an internally scrollable list", () => {
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(index, /\.notification-list\{[^}]*overflow-y:auto/s);
+  const styles = readFileSync(new URL("../baran-notification-detail.css", import.meta.url), "utf8");
+  assert.match(styles, /\.notification-item\{[^}]*gap:6px/s);
+  assert.match(styles, /\.notification-item-footer button\.notification-open-action/);
 });
 
 test("notification message is organized inline and expands/collapses without opening the detail sheet", () => {
