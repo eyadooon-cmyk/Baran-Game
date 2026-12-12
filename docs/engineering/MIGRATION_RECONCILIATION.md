@@ -295,3 +295,22 @@ A Node regression test verifies that:
 2. Build the one-to-one mapping from the existing 123 local files to these 279 production bodies, preserving unmatched local files for investigation.
 3. Rehearse the canonical migration baseline on an isolated database without touching production.
 4. Only after the mapping and rehearsal are reviewed, prepare a separate PR that restores the canonical deployable migration directory and replaces the temporary freeze with a manifest-enforced guard.
+
+
+### Historical rename recovery — exact SQL source verified
+
+The GitHub migration-path history contains explicit remove/add pairs. For seven pairs, the deleted source file was fetched from the parent commit and compared with the current replacement file. The Git blob SHA is identical, proving byte-for-byte SQL identity rather than just a matching filename.
+
+| Previous filename prefix | Current filename prefix | Migration | Identical blob SHA |
+| --- | --- | --- | --- |
+| `20261202110000` | `20261202065218` | `homscard_usd_precision_and_finance` | `6f5246e6355ecad177b5fc89b542d98d0a08380f` |
+| `20261202100000` | `20261202065022` | `homscard_selected_product_checkout` | `d6c0c08b4d5d746e1ff8c05fd47b8550ff086b52` |
+| `20261202090000` | `20261202065019` | `homscard_telecom_auto_pricing` | `58b17651db1a980dd565e24815228dcc60b42fab` |
+| `20261203173400` | `20261203173014` | `backfill_homscard_product_syp_price_floor` | `b4b88f8be97b0ad7ab268f04bb9bc6c9477fd8da` |
+| `20261203180000` | `20261203172951` | `preserve_homscard_product_syp_price_floor` | `ce21d05f3c821e2d477b21a9d280b6ea0912bb1b` |
+| `20261203173200` | `20261203173203` | `preserve_homscard_order_syp_price_floor` | `8109d732fec6fb2c77f051cacebede624fdbf9f2` |
+| `20261118152000` | `20261118163001` | `baro_order_finance_integrity` | `da47bbb1232637eadc4c2b08f9948225f83c37cc` |
+
+These seven are verified historical renames, not SQL changes. Their current replacement filenames match the production migration versions. They are part of the 21 same-version candidates and should not be counted as unexplained version drift.
+
+This proves that at least seven historical migration sources are recoverable exactly from GitHub history. It does **not** resolve the remaining 84 different-version name matches or the 174 production-only names. Those still require their own source recovery or schema-effect comparison. No migration ledger or database state was changed during this recovery.
