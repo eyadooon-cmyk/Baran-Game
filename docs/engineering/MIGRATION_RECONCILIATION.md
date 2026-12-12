@@ -110,3 +110,109 @@ The 93 normalized matches are one-to-one by logical name in this snapshot. This 
 ### Current decision
 
 The migration freeze remains active. This expanded mapping is an investigation aid, not authorization for `migration repair`, `db push`, timestamp renaming, or production DDL.
+
+
+---
+
+## HomsCard-focused semantic audit — 2026-12-12
+
+This pass compares the live function definitions with selected local migration files. It is stronger than filename matching, but it still does not recover the exact SQL body originally applied for every production version.
+
+### Expanded filename normalization
+
+The prior pass removed a 14-digit prefix and a 14-digit suffix. A further pass also removes an 8-digit trailing date suffix used by some production migration names.
+
+| Measure | Result |
+| --- | ---: |
+| Production migrations | 279 |
+| Local SQL files | 123 |
+| Normalized logical-name candidate matches | 105 |
+| Candidate matches with the same version | 21 |
+| Candidate matches with different versions | 84 |
+| Local files without a normalized-name match | 18 |
+| Production migrations without a normalized-name match | 174 |
+
+This is only a candidate map. It does not prove SQL equivalence, deployment order, or that a local-only file was never applied under a different production name.
+
+### HomsCard / supplier / checkout / catalog / Free Fire subset
+
+Using those terms as a broad filter:
+
+| Measure | Result |
+| --- | ---: |
+| Relevant local files | 55 |
+| Relevant production migrations | 83 |
+| Normalized-name candidate matches | 49 |
+| Same-version candidate matches | 14 |
+| Different-version candidate matches | 35 |
+| Local-only names | 6 |
+| Production-only names | 34 |
+
+Local-only names in this subset:
+
+- `hide_excluded_freefire_memberships`
+- `homscard_automatic_game_cost_mappings`
+- `catalog_visibility_without_purchase`
+- `secure_freefire_fixed_checkout`
+- `homscard_selected_checkout_safety_gates`
+- `isolate_freefire_launch_controls`
+
+Production-only supplier/HomsCard-related names include:
+
+- `prepare_supplier_api_automation_framework_20261109`
+- `add_supplier_integration_simulation_and_private_policies_20261109`
+- `add_supplier_health_and_balance_alert_pipeline_20261109`
+- `add_idempotent_supplier_order_dispatch_and_finalize_20261109`
+- `harden_supplier_dispatch_idempotency_20261109`
+- `secure_supplier_refund_authorization`
+- `supplier_product_input_schema`
+- `require_ready_supplier_before_wallet_charge`
+- `link_wallet_payments_and_gate_supplier_fulfillment`
+- `ensure_new_homscard_products_are_auto_priced`
+- `baran_homscard_catalog_sync_foundation`
+- `schedule_baran_homscard_catalog_sync_30m`
+- `fix_baran_homscard_catalog_sync_signature_body`
+- `baran_homscard_catalog_change_events`
+- `fix_homscard_health_notification_uuid_cast`
+- `clarify_homscard_prepare_block_reason`
+- `fix_homscard_balance_snapshot_notification_uuid`
+- `treat_homscard_low_balance_as_alert_not_block`
+- `shorten_homscard_first_reconciliation_delay`
+- `fix_homscard_checkout_fresh_catalog_cost`
+
+The remaining production-only names in the filtered set relate to the earlier product catalog, supplier-cost snapshots, supplier input schemas, wallet/fulfillment gates, and retired SyriaMarket catalog pipeline. Their exact SQL sources still need recovery.
+
+### Confirmed semantic conflict — do not apply the local safety-gate file as-is
+
+The local file `20261208190000_homscard_selected_checkout_safety_gates.sql` is not present in the production migration ledger by normalized name. Its proposed `baran_homscard_selected_purchase_allows` definition requires the latest balance snapshot status to be exactly `ok` and the balance to exceed the configured threshold.
+
+The live production function `baran_supplier_prepare_order` currently accepts a fresh balance snapshot with status `ok` **or** `low`, then separately checks whether the balance is sufficient for the estimated order cost. Production history also contains `20261202231317_treat_homscard_low_balance_as_alert_not_block`.
+
+Therefore, applying the local safety-gate file unchanged could turn the low-balance threshold from an alert into a hard checkout block, even where the supplier has enough balance for the specific order. This would contradict the live production behavior. Do not apply that local file unchanged.
+
+### Live checkout guard inventory
+
+Read-only inspection of the live definitions established:
+
+- `baran_create_homscard_selected_order` calls `baran_homscard_selected_purchase_allows` before audit, catalog-cost, pricing, wallet, and supplier-preparation checks.
+- The live `baran_homscard_selected_purchase_allows` currently checks the store, supplier, and product control rows plus integration/execution/connection/path readiness. It does not include a game-scope control or an explicit freshness comparison.
+- `baran_supplier_prepare_order` independently requires `connection_status='ready'`, a balance snapshot no older than ten minutes, status `ok` or `low`, and enough balance to cover the estimated cost. It does not explicitly compare `last_health_check_at` to a freshness window.
+- The current purchase-control rows for store checkout, HomsCard, Free Fire, PUBG, and Jawaker were all enabled at the read-only inspection. No control values were changed.
+
+This identifies a candidate guard-consistency gap, not authorization to edit the live checkout path. Any correction must preserve the production low-balance alert-not-block policy and be tested against Free Fire, PUBG, telecom, and variable-quantity checkout paths before deployment.
+
+### Existing service-only balance RPCs
+
+The live database already has these service-role-only functions:
+
+- `baran_homscard_admin_monitor_snapshot()`: read-only access to the supplier configuration, recent balance snapshots, and health/balance events.
+- `baran_supplier_record_balance(...)`: records a balance snapshot, sets `ok` / `low`, updates the balance timestamp, and emits low-balance notifications.
+- `baran_supplier_record_health_check(...)`: updates health timestamp and connection status, records a durable health event, and emits state-change notifications.
+
+The first function is a read interface, not an atomic polling-slot claim. The other two record outcomes, not a pre-request claim. A safe five-minute poll still needs a narrow service-role-only atomic claim interface with a separate attempt timestamp; it must not write a fake successful balance merely to claim a slot.
+
+### Current production state and decision
+
+At the latest read-only check, the stable reconciler was deployed as Edge Function version 4. The balance poller is inactive. The HomsCard API configuration remained `ready`, with no stored error, while its last balance/health timestamps were `2026-12-12 00:33 UTC`, older than the ten-minute checkout freshness window.
+
+The migration freeze remains active. The next valid database change is a narrowly scoped, reviewed service-only poll-claim migration, but only after the production migration baseline and the HomsCard migration semantics above have been reconciled. Do not weaken the guard, reinterpret low balance as a hard block, or bypass the migration gate.
