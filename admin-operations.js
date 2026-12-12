@@ -311,6 +311,8 @@ function renderOpsSuppliers(suppliers,links,products,searchOnly=false){
     filteredSuppliers.forEach(s=>{
       const supplierLinks=links.filter(link=>link.supplier_id===s.id);
       const card=opsNode("div","ops-item");
+      card.dataset.supplierId=String(s.id||"");
+      card.dataset.notificationEntityId=String(s.id||"");
       card.append(opsNode("strong","",s.name),opsNode("div","ops-muted","التواصل: "+opsText(s.contact_name)+" | "+opsText(s.contact_phone)),
         opsNode("div","ops-muted",opsText(s.contact_email)),opsNode("div","ops-muted",s.is_active?"مورد فعّال":"مورد متوقف"),
         opsNode("div","ops-muted","المنتجات المرتبطة: "+supplierLinks.length));
