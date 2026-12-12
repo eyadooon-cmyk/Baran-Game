@@ -78,6 +78,12 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Invalid push subscription" }, 400, origin);
     }
 
+    // A browser push endpoint must belong to one authenticated account only.
+    // Remove stale ownership left by older versions before assigning it to this session.
+    const { error: previousOwnerError } = await admin.from("baran_push_subscriptions")
+      .delete().eq("endpoint", sub.endpoint).neq("user_id", authData.user.id);
+    if (previousOwnerError) return json({ error: "Could not transfer notification device ownership" }, 500, origin);
+
     const { error } = await admin.from("baran_push_subscriptions").upsert({
       user_id: authData.user.id,
       endpoint: sub.endpoint,

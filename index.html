@@ -4187,7 +4187,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script defer src="./baran-homscard-instant-apps-20261127-v3.js?v=20261206-telecom-checkout-ready-state-v1"></script>
 <script defer src="./account-security.js"></script>
 <script defer src="./profile-settings.js?v=20261107-1"></script>
-<script defer src="./community.js?v=20261204-final-nav-v1"></script>
+<script defer src="./community.js?v=20261212-unified-inbox-v1"></script>
 <script defer src="./communication-center.js?v=20261204-messaging-workspace-v3"></script>
 <script defer src="./baran-assistant.js?v=20261206-second-tap-toggle-v1"></script>
 
@@ -5136,7 +5136,8 @@ async function unregisterBaranPushNotifications(){
 }
 async function signOut(){
   stopBaranNotificationPolling();
-  // Keep this device subscription available for other accounts on the same phone.
+  // A push endpoint belongs to the currently signed-in account only.
+  await unregisterBaranPushNotifications();
   await sb.auth.signOut({scope:"local"});
   currentUser=null;
   showGuestStore();
@@ -7048,7 +7049,6 @@ async function loadCustomerNotifications(){
   }
   list.textContent="جاري تحميل الإشعارات...";
   const expectedUserId=currentUser.id;
-  const audience=currentUser.id===BARAN_OWNER_ID?"admin":"customer";
   let timeoutId=null;
   try{
     // Do not query a private notification table with an anonymous/stale session.
@@ -7060,12 +7060,12 @@ async function loadCustomerNotifications(){
     }
     const loadPromise=Promise.all([
       sb.from("baran_notifications")
-        .select("id,kind,title,body,entity_type,entity_id,read_at,created_at")
-        .eq("recipient_id",currentUser.id).eq("audience",audience)
+        .select("id,audience,kind,title,body,entity_type,entity_id,read_at,created_at")
+        .eq("recipient_id",expectedUserId)
         .order("created_at",{ascending:false}).limit(50),
       sb.from("baran_notifications")
         .select("id",{count:"exact",head:true})
-        .eq("recipient_id",currentUser.id).eq("audience",audience).is("read_at",null)
+        .eq("recipient_id",expectedUserId).is("read_at",null)
     ]);
     const timeoutPromise=new Promise((_,reject)=>{
       timeoutId=window.setTimeout(()=>reject(new Error("انتهت مهلة تحميل الإشعارات")),12000);
@@ -7083,11 +7083,11 @@ async function loadCustomerNotifications(){
       const empty=document.createElement("div");empty.className="notification-empty-state";
       const icon=document.createElement("span");icon.textContent="✦";
       const title=document.createElement("strong");title.textContent="أنت على اطلاع";
-      const copy=document.createElement("p");copy.textContent=audience==="admin"?"ما في تنبيهات إدارية جديدة حالياً.":"لا توجد إشعارات في حسابك حالياً. ستظهر هنا التحديثات المهمة فور وصولها.";
+      const copy=document.createElement("p");copy.textContent="لا توجد إشعارات في حسابك حالياً. ستظهر هنا تحديثات الطلبات والتنبيهات الإدارية المهمة فور وصولها.";
       empty.append(icon,title,copy);list.appendChild(empty);return;
     }
     const previewItems=all.slice(0,5);
-    previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+    previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
     setBaranNotificationFilter(activeBaranNotificationFilter);
     if(all.length>previewItems.length){
       const more=document.createElement("button");
@@ -7096,7 +7096,7 @@ async function loadCustomerNotifications(){
       more.textContent="عرض كل الإشعارات ("+all.length+")";
       more.onclick=()=>{
         more.remove();
-        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,audience)));
+        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
         setBaranNotificationFilter(activeBaranNotificationFilter);
         list.classList.add("notification-list-expanded");
       };
@@ -7420,7 +7420,7 @@ async function disableBaranPushNotifications(){
     const result=await response.json().catch(()=>({}));
     if(!response.ok||result.success!==true)throw new Error(result.error||"تعذر إزالة اشتراك الإشعارات من الخادم.");
     // Keep the browser subscription active for any other account linked to this device.
-    if(message)message.textContent="تم إيقاف إشعارات هذا الحساب على الجهاز. تبقى حساباتك الأخرى فعالة.";
+    if(message)message.textContent="تم إيقاف إشعارات هذا الجهاز. سجّل الدخول إلى الحساب المطلوب لإعادة ربطه.";
   }catch(error){
     if(message)message.textContent=error.message||"تعذر إيقاف الإشعارات.";
   }finally{
@@ -9000,7 +9000,7 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 #baranPushInvite .baran-welcome-content{max-height:min(88dvh,760px);overflow-y:auto}
 @media(max-width:420px){#baranPushInvite{padding:12px}#baranPushInvite .baran-welcome-art{height:105px}#baranPushInvite .baran-welcome-content{padding:17px 15px}#baranPushInvite .baran-welcome-content h2{font-size:21px}#baranPushInvite .baran-push-guide{font-size:12px;padding:10px}}
 </style>
-<script defer src="./notification-enhancements.js?v=20261129-push-monitor-v5"></script>
+<script defer src="./notification-enhancements.js?v=20261212-inbox-refresh-v1"></script>
 <script defer src="./android-back-navigation.js?v=20261204-final-nav-v1"></script>
 <script defer src="./loyalty-coupons.js?v=20261121-club-v4"></script>
 
