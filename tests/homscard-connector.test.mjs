@@ -645,9 +645,10 @@ test("HomsCard admin catalog uses a responsive image gallery with bounded pagina
 test("HomsCard profile action reports success only after balance and health snapshots persist", () => {
   assert.match(source, /const currency = String\(profile\.currency \?\? "USD"\)\.toUpperCase\(\)/);
   assert.match(source, /supplierLookupError \|\| !supplier\?\.id/);
-  assert.match(source, /if \(healthError \|\| balanceError\)/);
+  assert.match(source, /healthResult\.error \|\| balanceResult\.error/);
+  assert.match(source, /healthResult\.data\?\.success !== true \|\| balanceResult\.data\?\.success !== true/);
   assert.match(source, /p_currency: currency/);
-  assert.match(source, /healthResult\\.data\\?\\.success !== true \\|\\| balanceResult\\.data\\?\\.success !== true/);\n  assert.match(source, /persisted: true/);
+  assert.match(source, /persisted: true/);
   assert.match(source, /success: false/);
 });
 
