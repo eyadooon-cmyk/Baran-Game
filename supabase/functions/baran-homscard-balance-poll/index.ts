@@ -142,19 +142,22 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "Supplier profile balance could not be validated" }, 502);
     }
 
-    const [{ error: healthError }, { data: balanceResult, error: balanceError }] = await Promise.all([
-      admin.rpc("baran_supplier_record_health_check", {
-        p_supplier_id: config.supplier_id, p_is_healthy: true, p_http_status: response.status, p_error_message: null,
-      }),
-      admin.rpc("baran_supplier_record_balance", {
-        p_supplier_id: config.supplier_id,
-        p_balance: profile.balance,
-        p_currency: profile.currency,
-        p_details: { source: "homscard_scheduled_profile_poll", discount: profile.discount, http_status: response.status },
-      }),
-    ]);
-    if (healthError || balanceError) {
-      console.error("BARAN_HOMSCARD_BALANCE_RECORD_FAILED", healthError?.message ?? balanceError?.message ?? "unknown");
+    const { error: healthError } = await admin.rpc("baran_supplier_record_health_check", {
+      p_supplier_id: config.supplier_id, p_is_healthy: true, p_http_status: response.status, p_error_message: null,
+    });
+    if (healthError) {
+      console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED", healthError.message);
+      return json({ success: false, error: "Supplier health result could not be saved" }, 500);
+    }
+
+    const { data: balanceResult, error: balanceError } = await admin.rpc("baran_supplier_record_balance", {
+      p_supplier_id: config.supplier_id,
+      p_balance: profile.balance,
+      p_currency: profile.currency,
+      p_details: { source: "homscard_scheduled_profile_poll", discount: profile.discount, http_status: response.status },
+    });
+    if (balanceError) {
+      console.error("BARAN_HOMSCARD_BALANCE_RECORD_FAILED", balanceError?.message ?? "unknown");
       return json({ success: false, error: "Supplier balance snapshot could not be saved" }, 500);
     }
 
