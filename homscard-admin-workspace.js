@@ -981,7 +981,7 @@ function homscardEnsureExactSkuLookupUi(){
   const output=opsNode("div","ops-list");
   async function searchExactSku(){
     const sku=String(input.value||"").trim();
-    if(!/^\\d{1,10}$/.test(sku)){
+    if(!/^\d{1,10}$/.test(sku)){
       status.textContent="رقم SKU غير صالح؛ استخدم أرقاماً فقط من 1 إلى 10 خانات.";
       input.focus();
       return;
