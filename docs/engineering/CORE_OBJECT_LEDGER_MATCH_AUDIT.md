@@ -228,3 +228,29 @@ A second pass scanned all 279 production ledger statements for the earliest lite
 - This remains a read-only text scan over the recovered SQL bodies. The scan does not rule out dynamic SQL, external/dashboard creation, restore, or other out-of-band provisioning.
 
 No DDL/DML, schema changes, migration execution/repair, order, wallet, supplier, or price operations were performed.
+
+
+## Table-specific ALTER history and reversible/irreversible deltas (read-only, 2026-12-13)
+
+A further scan extracted every ledger statement containing literal `ALTER TABLE public.<target>` for the nine core tables. This is a more precise change-history map than the first-reference scan.
+
+| Table | Ledger-proven additions / changes | Ledger-proven removals / limits |
+| --- | --- | --- |
+| `orders` | `20261105201020`: exchange_rate, unit_price_usd, unit_price_syp, total_price_usd, total_price_syp. `20261108125936`: payment_currency, client_request_id. `20261201193933`: unit-price precision changes. `20261202065218`: total_price_usd widened to numeric(20,8). | No baseline column removal found in this scan. |
+| `profiles` | `20261105204716`: phone plus full-name/phone length checks and own-row policies. | No baseline column removal found. |
+| `wallets` | `20261105004548`: nonnegative USD/SYP checks. `20261202065218`: balance_usd widened to numeric(20,8). | No baseline column removal found. |
+| `wallet_transactions` | `20261108125936`: order_id FK; `20261108212245`: deposit_request_id FK; `20261120013903`: baro_manual_order_id FK; `20261202065218`: amount widened to numeric(20,8). | No baseline column removal found. |
+| `deposit_requests` | `20261107141959`: request_source; `20261107143757`: recipient_id; `20261107143940`: owner_exchange_rate. | `20261208111810` explicitly drops recipient_id and owner_exchange_rate and narrows request_source allowed values back to customer/owner_wallet. Current 13-column state is post-retirement, not the intermediate 15-column state. |
+| `suppliers` | No direct ALTER TABLE statement found. Its first tracked appearance is as a referenced relation in supplier configuration FK SQL. | Unknown. |
+| `supplier_products` | `20261111131359`: input_schema JSONB NOT NULL DEFAULT [] plus array/length check. | No baseline column removal found. |
+| `order_fulfillment` | `20261106135924`: four supplier cost snapshot fields. `20261109165244`: dispatch/retry/refund/idempotency fields. `20261127161445`: supplier_delivery and supplier_order_uuid. | Precision widened in `20261127171353`; no baseline column removal found in this scan. |
+| `order_status_events` | No direct ALTER TABLE statement found. | Unknown. |
+
+### Important interpretation
+
+- This map identifies only ALTER statements whose SQL text explicitly names the target relation. It does not reconstruct the original table definitions.
+- The `deposit_requests` example proves why a simple “first added columns” list is insufficient: two fields were later removed and one check was narrowed. Any candidate reconstruction must model the ledger chronologically, including drops and constraint replacements.
+- The four oldest tables' baseline columns still cannot be inferred safely from the current catalog plus additive migrations alone. Even where all later additions are known, primary keys, original types/defaults, identity behavior, FKs, and original RLS policies remain unproven.
+- `suppliers` and `order_status_events` still have no direct ALTER TABLE history in this scan; their table definitions remain wholly unsupported by the migration ledger evidence gathered so far.
+
+No schema writes, migration execution, data updates, price changes, order operations, or wallet operations were performed.
