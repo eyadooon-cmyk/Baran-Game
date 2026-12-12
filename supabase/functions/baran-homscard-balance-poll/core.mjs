@@ -1,4 +1,4 @@
-export function parseRetryAfterSeconds(value: string | null, nowMs = Date.now()): number {
+export function parseRetryAfterSeconds(value, nowMs = Date.now()) {
   if (!value) return 0;
   const seconds = Number(value.trim());
   if (Number.isFinite(seconds) && seconds >= 0) return Math.min(3600, Math.ceil(seconds));
@@ -7,7 +7,7 @@ export function parseRetryAfterSeconds(value: string | null, nowMs = Date.now())
   return Math.min(3600, Math.max(0, Math.ceil((date - nowMs) / 1000)));
 }
 
-export function buildProfileRequest(baseUrl: string, balancePath: string): { url: string; signingPath: string } {
+export function buildProfileRequest(baseUrl, balancePath) {
   const base = new URL(baseUrl);
   if (base.protocol !== "https:" || base.hostname !== "homscard.com" ||
       base.username || base.password || base.search || base.hash ||
@@ -19,9 +19,7 @@ export function buildProfileRequest(baseUrl: string, balancePath: string): { url
   return { url: base.origin + signingPath, signingPath };
 }
 
-export function normalizeHomsCardProfile(payload: unknown, configuredCurrency: string): {
-  balance: number; currency: string; discount: number | null;
-} {
+export function normalizeHomsCardProfile(payload, configuredCurrency) {
   if (!payload || typeof payload !== "object" || (payload as any).status !== "OK") {
     throw new TypeError("HomsCard profile response is not successful");
   }
