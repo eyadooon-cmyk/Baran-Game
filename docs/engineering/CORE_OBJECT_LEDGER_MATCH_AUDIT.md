@@ -106,3 +106,22 @@ These examples are based on reading the corresponding SQL statements, not solely
 4. If no historical artifact can be found, any clean-room baseline must be labeled a candidate reconstruction and tested only in an isolated disposable PostgreSQL environment. It must not be applied to production or used to repair the production migration ledger.
 
 No production data, schema, migration history, balances, orders, supplier state, or prices were changed while producing this report.
+
+
+## Follow-up: resolve the two unmatched order triggers (read-only, 2026-12-13)
+
+The live PostgreSQL catalog was queried for the trigger definitions and their target function bodies.
+
+| Current trigger | Target function | Exact evidence in the 279-row ledger | Finding |
+| --- | --- | --- | --- |
+| `baran_notify_order_insert` | `public.baran_emit_notifications()` | Function name appears in `20261106125717`, with later references in `20261106125853` and `20261108143833`; trigger name itself is absent. | The original migration creates the notification function and an `orders` status-update trigger, but does not create this insert trigger. The function body in that migration handles order status updates, not order inserts. The current live function body additionally handles order INSERT and UPDATE. No matching function-replacement statement for this additional order-insert branch was found in the ledger search. |
+| `baran_order_initial_timeline` | `public.baran_record_order_created_event()` | No occurrence of the function or trigger name was found in the migration ledger search. | Current trigger and function are confirmed in the live catalog, but their creation provenance is unresolved. The function inserts an initial row into `public.order_status_events`. |
+
+### What this narrows down
+
+- `baran_emit_notifications()` is not wholly unexplained: its baseline migration provenance is identifiable. However, the current live implementation contains behavior not present in the function body found in that migration, and the extra INSERT trigger has no matching creation statement in the ledger. This is a **live-catalog vs migration-ledger delta**, not proof of when or by whom it was introduced.
+- `baran_record_order_created_event()` and `baran_order_initial_timeline` remain unproven pre-ledger or post-ledger objects. The current live function body alone cannot establish their age.
+- Do not drop, recreate, or edit either trigger/function during recovery. Both affect customer/admin notifications or order timeline history, and the order path must remain untouched.
+- Next evidence source should be historical dashboard exports, deployment/audit logs, or a separately retained schema dump. If none exists, preserve these as explicitly unresolved live objects in the candidate-baseline inventory.
+
+This follow-up used catalog reads and migration-ledger text searches only. No DDL/DML, migration repair, trigger changes, order writes, or production configuration changes were performed.
