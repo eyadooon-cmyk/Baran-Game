@@ -729,7 +729,7 @@ test("HomsCard admin workspace displays database-authoritative balance freshness
 test("HomsCard admin exact SKU lookup performs one read-only supplier product query", () => {
   assert.match(adminUi, /function homscardEnsureExactSkuLookupUi\(\)/);
   assert.match(adminUi, /body:\{action:"products",products_id:\[sku\],available_only:false\}/);
-  assert.match(adminUi, /!\^\\\\d\{1,10\}\$/);
+  assert.ok(adminUi.includes('if(!/^\\d{1,10}$/.test(sku)){'));
   assert.match(adminUi, /homscardExactSkuLookup/);
   assert.match(adminUi, /homscardEnsureExactSkuLookupUi\(\)/);
   assert.match(adminUi, /لم يتم إجراء أي تعديل/);
