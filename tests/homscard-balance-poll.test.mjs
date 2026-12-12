@@ -7,7 +7,7 @@ const worker = await readFile(new URL("../supabase/functions/baran-homscard-reco
 test("balance polling reuses the existing signed HomsCard reconciliation scheduler", () => {
   assert.match(worker, /baran_verify_homscard_reconcile_signature/);
   assert.match(worker, /pollBalanceIfDue\(admin, supplier\.id, token, hmacSecret\)/);
-  assert.match(worker, /const balancePoll = await pollBalanceIfDue/);
+  assert.match(worker, /await pollBalanceIfDue\(admin, supplier\.id, token, hmacSecret\)/);
 });
 
 test("balance polling reads only the HomsCard profile endpoint and runs no more than every five minutes", () => {
