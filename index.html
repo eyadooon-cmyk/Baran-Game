@@ -7023,7 +7023,7 @@ function buildBaranNotificationCard(item,audience){
   const card=document.createElement("article");
   card.dataset.notificationId=String(item.id||"");
   card.dataset.notificationKind=String(item.kind||"");
-  card.className="notification-item notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
+  card.className="notification-item baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
     const open=()=>openBaranNotificationTarget(item,audience);
@@ -7042,7 +7042,7 @@ function buildBaranNotificationCard(item,audience){
   const message=document.createElement("details");message.className="notification-message";
   const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
   const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";
-  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview";
+  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview";
   messagePreview.textContent=messageText.length>105?messageText.slice(0,105).trimEnd()+"…":messageText;
   const messageHint=document.createElement("span");messageHint.className="notification-message-hint";messageHint.textContent="قراءة كاملة";
   messageSummary.append(messageLabel,messagePreview,messageHint);
