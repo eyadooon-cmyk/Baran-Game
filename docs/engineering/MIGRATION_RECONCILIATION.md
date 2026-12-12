@@ -79,3 +79,34 @@ The newest production version returned is `20261212000312` (`fix_homscard_checko
 ### Reconciliation consequence
 
 The migration freeze remains in force. Do not treat the 21 shared prefixes as permission to run migrations, and do not resolve the 53 version drifts by renaming files or editing the workflow guard. The next valid step is still to recover/compare the exact SQL and schema effects for the production versions, then rehearse the canonical baseline on an isolated database before any production ledger change.
+
+
+## Expanded name reconciliation — 2026-12-12
+
+A second read-only pass normalized both sides' logical migration names by removing a leading or trailing 14-digit timestamp. This catches production names that embed the local filename timestamp in the logical name. It is still a filename/name comparison only; it does not compare SQL bodies.
+
+| Normalized-name comparison | Count |
+| --- | ---: |
+| Production migrations | 279 |
+| Local SQL files | 123 |
+| Unique local timestamp prefixes | 118 |
+| Local files matched to one production logical name | 93 |
+| Matched pairs with the same version identifier | 21 |
+| Matched pairs with different version identifiers | 72 |
+| Local files with no normalized-name match | 30 |
+| Production migrations with no normalized-name match | 186 |
+| Duplicate local timestamp-prefix groups | 5 |
+
+The 93 normalized matches are one-to-one by logical name in this snapshot. This is stronger filename evidence than the earlier exact-name-only comparison, but still does not establish that the SQL contents are identical or that each production migration was applied from the corresponding local file.
+
+### Reconciliation worklist
+
+- **21 same-version/name pairs:** candidate exact-history matches; still require SQL-body verification.
+- **72 same-name/different-version pairs:** high-priority version-drift review. Compare the local SQL body to the deployed SQL source or recover the original applied migration body before proposing any ledger mapping.
+- **30 local-only files:** determine whether each is unapplied, folded into another production migration, superseded, or intentionally retired. Do not apply automatically.
+- **186 production-only migrations:** recover their SQL source from repository history, deployment artifacts, backups, or reviewed schema change records. Some production names may refer to historical files whose current local name has changed; search the complete Git history before classifying them as missing code.
+- **5 duplicate local timestamp groups:** retain both files during investigation. Resolve only after the actual applied migration mapping is established; do not rename based on ordering assumptions.
+
+### Current decision
+
+The migration freeze remains active. This expanded mapping is an investigation aid, not authorization for `migration repair`, `db push`, timestamp renaming, or production DDL.
