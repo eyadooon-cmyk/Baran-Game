@@ -73,7 +73,7 @@ const tables = targets.map(table => {
   const hits = evidence.get(table).sort((a,b) =>
     a.version.localeCompare(b.version) || a.line - b.line || a.kind.localeCompare(b.kind));
   const strong = hits.filter(hit =>
-    ['literal_create_or_like', 'rename_destination', 'rename_source'].includes(hit.kind));
+    ['literal_create_or_like', 'create_inherits_from', 'rename_destination', 'rename_source'].includes(hit.kind));
   const dynamic = hits.filter(hit =>
     ['dynamic_sql_context', 'function_or_trigger_context'].includes(hit.kind));
   return {
