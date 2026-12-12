@@ -805,7 +805,7 @@ Deno.serve(async (req: Request) => {
           const supplierInputSchema = Array.isArray(selected?.supplierInputSchema) ? selected.supplierInputSchema : [];
           const inputSchemaReady = supplierInputSchema.length === 1 &&
             supplierInputSchema[0]?.required === true &&
-            /player\\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(supplierInputSchema[0]?.label ?? "") + " " + String(supplierInputSchema[0]?.name ?? ""));
+            /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(supplierInputSchema[0]?.label ?? "") + " " + String(supplierInputSchema[0]?.name ?? ""));
           const selectedReady = !!selected?.productCode && selected.productActive === true && selected.catalogVisible === true &&
             inputSchemaReady && ["homscard_fixed","homscard_variable"].includes(localGroup) && selected.supplierCurrency === "USD" &&
             Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 && Math.abs(cost - supplierCost) <= 0.000001 &&
