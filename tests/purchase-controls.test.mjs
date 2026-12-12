@@ -196,6 +196,8 @@ test("HomsCard admin status is sourced from the database and warns when the bala
   assert.match(adminOps, /lastBalanceAt=Date\.parse\(config\.last_balance_check_at/);
   assert.match(adminOps, /Date\.now\(\)-lastBalanceAt<=10\*60\*1000/);
   assert.match(adminOps, /الرصيد قديم؛ الشحن الآلي موقوف حتى فحص جديد/);
+  assert.match(adminOps, /balanceLow/);
+  assert.match(adminOps, /الرصيد تحت حد التنبيه، لكن الطلب لا يُمنع إذا كان الرصيد كافياً لتكلفته/);
   assert.match(adminOps, /homscardBalanceValue/);
   assert.match(adminOps, /homscardProfileCheckedAt/);
 });
