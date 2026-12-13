@@ -191,3 +191,22 @@ A targeted production catalog query checked all non-internal triggers for disabl
 ### Operational interpretation
 
 The disabled loyalty trigger is not evidence that loyalty is broken or should be switched back on. It means completed-order loyalty awarding is currently not invoked by this trigger. Before any change, inspect the feature's current product intent, customer-visible loyalty UI, finance cap rules, duplicate/idempotency guarantees, and historical disable reason. Keep the current disabled state unchanged until that separate decision is explicitly reviewed and regression-tested.
+
+
+## Follow-up: confirmed provenance for three production-only core columns
+
+A targeted repository-wide code search was cross-checked against the archived production migration files and the current live column definitions.
+
+- `order_fulfillment.supplier_delivery` and `order_fulfillment.supplier_order_uuid` are not unexplained drift. Both are explicitly added by migration `20261127000100_homscard_variable_order_lifecycle.sql` (the archived production copy is `20261127161445_homscard_variable_order_lifecycle.sql`). Their live types are `text` and `uuid`, respectively. They are used by the HomsCard create/reconcile lifecycle to persist delivery and tie reconciliation to the exact supplier attempt. Preserve them; do not infer them to be bootstrap columns.
+- `wallet_transactions.baro_manual_order_id` is explicitly added by the BARO wallet-charge migration `20261120013903_baro_wallet_charge_on_completion.sql` (also represented in the production migration archive). It is a nullable UUID FK to `leo_manual_orders(id)` with `ON DELETE RESTRICT`, and has a partial unique index for BARO wallet-charge transactions. This is a later additive column, not bootstrap evidence. Preserve the accounting link and uniqueness protection.
+- `deposit_requests.reviewer_type` remains unresolved: live definition is `text NOT NULL DEFAULT 'admin'`, but no exact-name statement was found in the 279 archived migration bodies or repository code search beyond audit documentation. Do not remove it or synthesize an ALTER statement.
+- The migration history for `profiles.member_code` and `baran_member_number_seq` also remains unresolved. Current live default and sequence dependency were recorded above; repository search found references in documentation but no reliable creation migration. Do not change the default, sequence ownership, or generated member codes.
+
+### Updated classification
+
+The three previously flagged production-only columns are now split:
+1. `supplier_delivery`: migration-proven.
+2. `supplier_order_uuid`: migration-proven.
+3. `baro_manual_order_id`: migration-proven.
+
+The remaining unexplained column-level issue in this core set is `deposit_requests.reviewer_type`; the member-code sequence is a separate unresolved object/default provenance issue. This narrows the delta but does not establish a pre-first-migration bootstrap schema or clear the global migration freeze.
