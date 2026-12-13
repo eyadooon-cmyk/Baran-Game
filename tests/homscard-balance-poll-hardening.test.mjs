@@ -42,7 +42,7 @@ test("success writes health then balance and no concurrent RPCs",async()=>{
   const result=await persistBalanceSnapshot(async(name)=>{calls.push(name);return name==="baran_supplier_record_balance"?{data:{status:"ok"}}:{data:true};},"supplier-1",{balance:10,currency:"USD",discount:null},200);
   assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance"]);
   assert.equal(result.success,true);assert.equal(result.balanceResult.status,"ok");
-  assert.doesNotMatch(worker,/Promise\\.all/);
+  assert.doesNotMatch(worker,/Promise\.all/);
   assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
 });
 test("thrown balance persistence errors are contained and never mark transport unhealthy",async()=>{
