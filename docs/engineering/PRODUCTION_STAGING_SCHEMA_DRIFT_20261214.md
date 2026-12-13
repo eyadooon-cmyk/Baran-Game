@@ -261,3 +261,21 @@ A later message on 2026-11-04 16:30 UTC generated the first `index.html` Supabas
 **Evidence classification:** this is a strong historical lead and confirms a literal bootstrap SQL artifact existed in the 2026-11-04 conversation. The indexed start/end markers and object names are evidence, but the actual SQL body has not yet been returned into this audit context. Therefore no original column definitions, data types, defaults, keys, constraints, policy expressions, function body, or trigger body are asserted from this evidence. Do not synthesize these definitions from the current production catalog.
 
 **Recovery action:** preserve this dated conversation as a candidate bootstrap source. If the full 2026-11-04 conversation can be surfaced/exported with its original SQL message, compare the exact text against the current production catalog and the 279-migration archive, then validate the candidate in a disposable database. Until then, the global migration freeze remains in place. This evidence does not justify applying SQL to production or changing the HomsCard/order path.
+
+
+### Additional recovered bootstrap execution and RLS evidence
+
+Further retrieval from the same 2026-11-04 conversation established:
+
+- At **15:46:08 UTC**, the user reported that the Supabase SQL Editor warned about destructive operations; the user executed the bootstrap SQL and received **`Success. No rows returned`** at **15:46:45 UTC**.
+- At **15:49:55 UTC**, the user confirmed that all four tables were visible in the database: `profiles`, `wallets`, `orders`, and `wallet_transactions`.
+- The original RLS policy names and predicates are recoverable from the conversation index:
+  - `Read own profile`: `USING ((select auth.uid()) = id)`
+  - `Update own profile`: both `USING` and `WITH CHECK` use `((select auth.uid()) = id)`
+  - `Read own wallet`: `USING ((select auth.uid()) = user_id)`
+  - `Read own orders`: `USING ((select auth.uid()) = user_id)`
+  - `Create own orders`: `WITH CHECK ((select auth.uid()) = user_id)`
+  - `Read own transactions`: `USING ((select auth.uid()) = user_id)`
+- At **16:52:09 UTC**, the user encountered `permission denied for table wallets` while loading the wallet. The assistant's follow-up at 16:52:10 UTC instructed granting SELECT on `wallets` to `authenticated` while retaining RLS, and replacing a policy named `Users can view their own wallet` with a predicate `auth.uid() = user_id`. The retrieved snippet is truncated before the full SQL; treat the grant/policy change as a later adjustment to the initial bootstrap, not part of the 15:44 original definition.
+
+This establishes that the 2026-11-04 bootstrap was not merely proposed: the user executed it successfully and verified the four relations existed. It is now the strongest candidate evidence for the original core bootstrap. Exact table DDL, `handle_new_user()` body, trigger body, and full wallet permission-fix SQL still need the literal original message surfaced before a faithful replay can be authored.
