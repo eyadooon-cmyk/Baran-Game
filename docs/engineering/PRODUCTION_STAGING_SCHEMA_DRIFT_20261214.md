@@ -70,7 +70,7 @@ A second metadata-only pass queried PostgreSQL catalogs in production. No applic
 - Functions in `public` and `private`: 140.
 - `SECURITY DEFINER` functions in those schemas: 123.
 - All 123 observed `SECURITY DEFINER` functions have an explicit `search_path` setting in `pg_proc.proconfig`; none were missing a pinned search path in this catalog check.
-- Public sequences: 1 (`baran_member_number_seq`).
+- Public sequences: 5 (`baran_auto_support_queue_id_seq`, `baran_homscard_catalog_change_events_id_seq`, `baran_member_number_seq`, `baran_visitor_events_id_seq`, `fx_rate_snapshots_id_seq`). The earlier one-sequence count was incomplete and is superseded by the deeper `pg_class` inventory below.
 - Installed extensions: 7 (`pg_cron`, `pg_net`, `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`).
 - Every listed public/private table had RLS enabled in the inventory.
 - 31 RLS-enabled tables had no policy rows. This is not automatically a vulnerability: absent policies mean ordinary roles subject to RLS are denied by default; confirm intended service-role-only/internal use and grants before changing anything.
@@ -176,3 +176,18 @@ The live definitions were retrieved read-only from `pg_get_functiondef`:
 - `public.set_order_price_snapshot()` is not SECURITY DEFINER; it validates active product price and exchange rate, snapshots price/rate onto a new order, and preserves the HomsCard SYP price floor. It is an essential checkout invariant.
 
 This review strengthens the safety classification but does not prove the timeline function's origin. The exact current source is not a substitute for its missing migration history. Any future baseline candidate must include the current definitions only after independent verification and replay tests, and must never overwrite production directly.
+
+
+## Follow-up: disabled loyalty trigger and sequence dependency verification
+
+A targeted production catalog query checked all non-internal triggers for disabled state, the member-code sequence dependency, and selected SECURITY DEFINER function ACLs.
+
+- Exactly one non-internal trigger was found disabled in the inspected database: `public.orders.baran_award_order_loyalty_points` (`tgenabled='D'`). No other disabled non-internal triggers were returned by the catalog query.
+- The trigger itself has direct migration provenance: `20261111142849` creates it after dropping any prior same-name trigger; later loyalty migrations `20261121073446`, `20261121091155`, and `20261121153958` refine the reward function. The archived creation migration contains a normal `CREATE TRIGGER`, not a disable statement. A targeted repository search did not identify a matching `DISABLE TRIGGER` statement. Therefore the current disabled state is a live catalog fact whose cause/time is unresolved; it may reflect an operational/manual change or another unlocated mechanism. Do not enable it as part of this audit.
+- The current loyalty trigger function is SECURITY DEFINER, owned by `postgres`, with pinned empty `search_path`; its function ACL is owner-only (`{postgres=X/postgres}`). This does not explain why the trigger is disabled.
+- `profiles.member_code` default calls `nextval('baran_member_number_seq')`, but `pg_get_serial_sequence('public.profiles','member_code')` returns NULL and no sequence-to-column ownership dependency was found. The sequence is owned by `postgres`. Do not add ownership, reset/advance it, or alter member codes without independent provenance and a separate migration.
+- The selected trigger functions `baran_award_order_loyalty_points()`, `baran_record_order_created_event()`, `baran_emit_notifications()`, `notify_admin_order_failed()`, and `qualify_customer_referral_on_first_completed_order()` all showed owner-only EXECUTE ACLs for `postgres` in the inspected catalog result; all were SECURITY DEFINER. The first three use an empty pinned search_path; the latter two pin `search_path=public`. No client EXECUTE grants were shown for these selected routines.
+
+### Operational interpretation
+
+The disabled loyalty trigger is not evidence that loyalty is broken or should be switched back on. It means completed-order loyalty awarding is currently not invoked by this trigger. Before any change, inspect the feature's current product intent, customer-visible loyalty UI, finance cap rules, duplicate/idempotency guarantees, and historical disable reason. Keep the current disabled state unchanged until that separate decision is explicitly reviewed and regression-tested.
