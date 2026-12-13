@@ -105,7 +105,15 @@ export async function readBoundedResponseText(response, maxBytes = 100000) {
   let total = 0;
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      let chunk;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        const failure = new Error(error instanceof Error ? error.message : "Supplier response stream failed");
+        failure.name = "SupplierResponseStreamError";
+        throw failure;
+      }
+      const { done, value } = chunk;
       if (done) break;
       total += value.byteLength;
       if (total > maxBytes) {
