@@ -1460,6 +1460,13 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 
 /* Avoid a pre-auth footer flash while the app shell is still hidden; prevents layout shift. */
 body:not(:has(#appShell:not(.hidden)))>footer{display:none!important}
+
+/* Admin mobile scroll clearance above fixed customer navigation. */
+@media(max-width:600px){
+  #appShell>main:has(#admin .admin-subpanel:not(.hidden):not([hidden])){
+    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
+  }
+}
 </style>
 <link rel="stylesheet" href="./baran-premium.css?v=20261211-legal-target-v1">
 <link rel="stylesheet" href="./baran-notification-detail.css?v=20261212-notification-detail-v1">
@@ -10214,12 +10221,3 @@ body.baran-notifications-open{overflow:hidden!important;overscroll-behavior:none
 <script defer src="./baran-storefront-catalog.js?v=20261205-approved-games-isolated-checkout-v1"></script>
 
 <script defer src="./device-unlock.js?v=20261130-native-lock-v1"></script>
-
-<style>
-/* Keep the active admin workspace scrollable above the fixed customer bottom navigation. */
-@media(max-width:600px){
-  #appShell>main:has(#admin .admin-subpanel:not(.hidden):not([hidden])){
-    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
-  }
-}
-</style>
