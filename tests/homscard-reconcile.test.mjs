@@ -47,6 +47,13 @@ test("cancelled is a confirmed failure; no other terminal labels are guessed", (
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"failed"}]},uuid).kind,"unknown");
 });
 
+test("duplicate exact UUID records remain unknown instead of trusting the first supplier row", () => {
+  const completed = { order_uuid: uuid, status: "completed", order_id: "HC-1", price: "1.25", quantity: 1, delivery: "CODE" };
+  const pending = { order_uuid: uuid, status: "pending", order_id: "HC-2" };
+  assert.equal(parseHomsCardCheck({ status: "OK", data: [completed, pending] }, uuid).kind, "unknown");
+  assert.equal(parseHomsCardCheck({ status: "OK", data: [pending, completed] }, uuid).kind, "unknown");
+});
+
 test("pending remains pending and is never settled; oversized references are discarded", () => {
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"pending"}]},uuid).kind,"pending");
   const oversized = "X".repeat(161);
