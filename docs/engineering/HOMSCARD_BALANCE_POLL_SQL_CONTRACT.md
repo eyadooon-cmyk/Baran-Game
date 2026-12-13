@@ -184,3 +184,21 @@ Until these conditions are implemented, the new worker endpoint is not schedulab
 A read-only inspection of production confirmed that `public.baran_verify_homscard_catalog_signature(text,text,text)` is a separate verifier for the catalog-sync route. It reads the existing `baran_homscard_reconcile_hmac` Vault secret, validates a five-minute timestamp window, and signs the catalog-sync path. It does not consume a one-time replay key, and its comparison is ordinary text equality. Its observed routine privileges are limited to `postgres` and `service_role`.
 
 Do not call it from the balance poll worker or change it as part of this work. The balance monitor requires its own dedicated Vault secret, route-bound signature, constant-time comparison, and atomic replay consumption. Existing catalog-sync and reconciliation jobs must remain unchanged.
+
+
+## Production inventory recheck (read-only; 2026-12-13)
+
+The following facts were rechecked directly against the production catalog after the worker contract was drafted. They are current-state observations only, not a reconstructed bootstrap schema and not permission to change production:
+
+- `private.baran_supplier_api_configs` has 22 columns. The HomsCard row currently has `integration_enabled=true`, `execution_enabled=true`, `auth_header_name='api-token'`, `auth_secret_name='HOMSCARD_API_TOKEN'`, `balance_path='/profile.php'`, and `balance_currency='USD'`.
+- The table has no poll-enable, poll-attempt, lease-expiry, claim-token, or Retry-After column. It also has no existing Retry-After state to reuse. The previously observed balance timestamp remains `last_balance_check_at`; do not repurpose it as a poll-attempt timestamp.
+- The only Vault secret name matching HomsCard is `baran_homscard_reconcile_hmac`. No dedicated `baran_homscard_balance_poll_hmac` secret is present. Secret values were not selected or exposed.
+- The only active HomsCard cron jobs are `baran-homscard-catalog-sync-30m` and `baran-homscard-reconcile-every-minute`. Their schedules and commands were inspected read-only and must remain unchanged. No balance-poll cron job exists.
+- The production HomsCard row's recorded `last_balance_check_at` is `2026-12-13 01:20:59.591259+00`. This is a stored snapshot timestamp, not a live supplier API result; no profile request was made during this inventory check.
+
+Consequences:
+
+1. Do not invent or silently reuse a Retry-After column; the additive state design must include its own explicitly named, bounded backoff state if required by the final SQL contract.
+2. Do not reuse `baran_homscard_reconcile_hmac` for the balance worker. Provision and verify a dedicated Vault secret only in a separately approved activation step.
+3. Do not edit either active cron job. The future balance caller must be a separate inactive-by-default job.
+4. The bootstrap-schema recovery gate remains open. This inventory does not establish original table definitions, dependencies, ownership, or grants and therefore does not authorize migration generation or application.
