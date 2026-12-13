@@ -80,10 +80,47 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     }, id);
 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
-    const reservedBottomSpace = await page.locator("#appShell > main").evaluate(node =>
-      Number.parseFloat(getComputedStyle(node).paddingBottom) || 0
-    );
-    expect(reservedBottomSpace, "The active admin workspace must reserve space above the fixed customer bottom nav").toBeGreaterThanOrEqual(112);
+    const bottomClearance = await page.locator("#appShell > main").evaluate(node => {
+      const matched = [];
+      const visit = rules => {
+        for (const rule of rules) {
+          if (rule.cssRules) {
+            try {
+              if (!rule.conditionText || matchMedia(rule.conditionText).matches) visit(rule.cssRules);
+            } catch {}
+            continue;
+          }
+          if (!rule.selectorText || !rule.style) continue;
+          let applies = false;
+          try { applies = node.matches(rule.selectorText); } catch {}
+          if (!applies) continue;
+          for (const property of ["padding", "padding-bottom"]) {
+            const value = rule.style.getPropertyValue(property);
+            if (value) matched.push({
+              selector: rule.selectorText,
+              property,
+              value,
+              important: rule.style.getPropertyPriority(property)
+            });
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { visit(sheet.cssRules); } catch {}
+      }
+      const style = getComputedStyle(node);
+      return {
+        value: Number.parseFloat(style.paddingBottom) || 0,
+        inline: node.getAttribute("style") || "",
+        adminPanelVisible: !!document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])"),
+        matched
+      };
+    });
+    expect(
+      bottomClearance.value,
+      "The active admin workspace must reserve at least 112px above the fixed customer bottom nav. Cascade: " +
+        JSON.stringify(bottomClearance)
+    ).toBeGreaterThanOrEqual(112);
     const metrics = await panel.evaluate(element => {
       const rendered = node => {
         // Ignore controls hidden by any ancestor or inside a collapsed <details>.
