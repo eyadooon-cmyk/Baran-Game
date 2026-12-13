@@ -38,7 +38,7 @@ export function parseHomsCardCheck(payload, expectedUuid) {
   if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId ?? "") ||
       !Number.isFinite(totalCost) || totalCost <= 0 ||
       !Number.isSafeInteger(quantity) || quantity < 1 ||
-      !delivery || delivery.length > 4000) {
+      !delivery || delivery.length > 2000) {
     return { kind: "unknown", reason: "Completed response is missing a valid HomsCard reference, positive cost, quantity, or delivery confirmation" };
   }
 
@@ -85,7 +85,7 @@ export function normalizeHomsCardCreate(payload, expectedUuid, expectedQuantity)
   const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
   if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
       !Number.isSafeInteger(quantity) || quantity !== expectedQuantity ||
-      !Number.isFinite(price) || price <= 0 || !delivery || delivery.length > 4000) return null;
+      !Number.isFinite(price) || price <= 0 || !delivery || delivery.length > 2000) return null;
   return {
     status: "OK",
     data: [{
