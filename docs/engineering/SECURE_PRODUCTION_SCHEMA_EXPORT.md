@@ -6,7 +6,7 @@ This workflow creates an encrypted, schema-only snapshot to recover the exact pr
 
 In the repository, open **Settings → Secrets and variables → Actions → New repository secret** and add:
 
-1. `SUPABASE_PRODUCTION_DB_URL`: the PostgreSQL connection URI for production project `yabpmdzsiuyxxkcqakfs`. Copy it from Supabase **Project Settings → Database → Connection string**. Use a connection option supported by your network; the project reference must remain present in the URI. Never paste this URI into an issue, PR, chat, or workflow file.
+1. Database connection URI: the workflow first uses `SUPABASE_PRODUCTION_DB_URL`; if that secret is absent, it falls back to the existing `SUPABASE_DB_URL`. Either value must be the PostgreSQL connection URI for production project `yabpmdzsiuyxxkcqakfs`. If neither secret exists, add `SUPABASE_PRODUCTION_DB_URL` from Supabase **Project Settings → Database → Connection string**. Use a connection option supported by your network; the project reference must remain present in the URI. Never paste this URI into an issue, PR, chat, or workflow file.
 2. `BARAN_SCHEMA_DUMP_PASSPHRASE`: a unique, randomly generated passphrase of at least 24 characters. Save it somewhere secure because it is needed to decrypt the artifact. Do not reuse the database password.
 
 Do not put either value in repository files or logs.
