@@ -15,7 +15,7 @@ Do not put either value in repository files or logs.
 
 Open **Actions → BARAN secure production schema export → Run workflow** and run it against the default branch. The workflow checks that the database URI identifies the expected production project before connecting.
 
-The workflow uses the Supabase CLI schema dump for only `public` and `private`, requests no data or custom roles, encrypts the SQL with symmetric AES-256 OpenPGP (integrity-protected), deletes the plaintext file before upload, and retains the encrypted artifact for one day. The repository is public, so uploading plaintext SQL is prohibited; only the encrypted artifact may be uploaded.
+The workflow uses the Supabase CLI schema dump for only `public` and `private`, requests no data or custom roles, and generates a sanitized inventory containing table and column identifiers plus DDL object counts. The inventory excludes defaults, function bodies, data, secrets, and full DDL. It then encrypts the SQL with symmetric AES-256 OpenPGP (integrity-protected), deletes the plaintext file before upload, and retains the artifacts for one day. The repository is public, so uploading plaintext SQL is prohibited; only the encrypted SQL and sanitized inventory may be uploaded.
 
 ## Decrypt after downloading the artifact
 
