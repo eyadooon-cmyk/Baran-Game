@@ -10,7 +10,7 @@ export function parseRetryAfterSeconds(value, nowMs = Date.now()) {
 export function buildProfileRequest(baseUrl, balancePath) {
   const base = new URL(baseUrl);
   if (base.protocol !== "https:" || base.hostname !== "homscard.com" ||
-      base.username || base.password || base.search || base.hash ||
+      base.username || base.password || base.search || base.hash || base.port ||
       base.pathname.replace(/\/$/, "") !== "/reseller") {
     throw new TypeError("Unsupported HomsCard API base URL");
   }
