@@ -242,11 +242,12 @@ Deno.serve(async (req: Request) => {
     const isPublicWalletCatalog = body?.action === "baran_wallet_catalog";
     const isPublicVariableCatalog = body?.action === "homscard_variable_catalog" || body?.action === "homscard_app_catalog";
     const isPublicStorefrontCategories = body?.action === "baran_storefront_categories";
+    const isPublicStoreSearchCatalog = body?.action === "baran_store_search_catalog";
     let user: any = null;
 
     // Public visitors may read limited storefront catalogs only. Every order, quote, and account action
     // still requires a valid authenticated session.
-    if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories) {
+    if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories && !isPublicStoreSearchCatalog) {
       const authHeader = req.headers.get("Authorization") ?? "";
       const accessToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
       if (!accessToken) return json({ error: "سجّل الدخول أولاً." }, 401);
@@ -261,7 +262,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories) {
+    if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories && !isPublicStoreSearchCatalog) {
       const { data: control, error: controlError } = await admin.from("customer_account_controls")
         .select("status,banned_until").eq("user_id", user.id).maybeSingle();
       if (controlError) return json({ error: "تعذر التحقق من حالة حماية الحساب." }, 500);
@@ -312,6 +313,71 @@ Deno.serve(async (req: Request) => {
         direct_product_count: counts.get(String(c.id)) ?? 0
       }));
       return json({ success: true, categories: withCounts, fetched_at: new Date().toISOString(),
+        can_purchase: false, can_create_order: false, charged: false, order_created: false });
+    }
+
+    if (body?.action === "baran_store_search_catalog") {
+      // Public, read-only search catalog. Local visibility is the manager's allowlist;
+      // HomsCard-linked products additionally require a fresh, present, available SKU
+      // whose current supplier cost still matches the approved mapping.
+      const { data: products, error: productsError } = await admin.from("products")
+        .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
+        .eq("is_active", true).eq("catalog_visible", true).order("sort_order", { ascending: true });
+      if (productsError) return json({ success: false, error: "تعذر تحميل المنتجات المعتمدة للبحث." }, 503);
+
+      const { data: supplier, error: supplierError } = await admin.from("suppliers")
+        .select("id,is_active").ilike("name", "HomsCard").maybeSingle();
+      if (supplierError) return json({ success: false, error: "تعذر التحقق من جاهزية كتالوج المنتجات." }, 503);
+
+      const productIds = (products ?? []).map((product: any) => product.id).filter(Boolean);
+      let mappings: any[] = [];
+      if (productIds.length) {
+        const { data, error } = await admin.from("supplier_products")
+          .select("product_id,supplier_id,supplier_sku,is_preferred,unit_cost,currency")
+          .in("product_id", productIds);
+        if (error) return json({ success: false, error: "تعذر التحقق من ربط المنتجات المعتمدة." }, 503);
+        mappings = data ?? [];
+      }
+
+      const mappingsByProduct = new Map<string, any[]>();
+      for (const mapping of mappings) {
+        const key = String(mapping.product_id);
+        if (!mappingsByProduct.has(key)) mappingsByProduct.set(key, []);
+        mappingsByProduct.get(key)!.push(mapping);
+      }
+      const skus = [...new Set(mappings.map((mapping: any) => String(mapping.supplier_sku ?? "").trim())
+        .filter((sku: string) => /^\d{1,10}$/.test(sku)))];
+      let cacheRows: any[] = [];
+      if (skus.length) {
+        const { data, error } = await admin.from("baran_homscard_catalog_cache")
+          .select("product_id,product_data,last_seen_at,is_present")
+          .in("product_id", skus).eq("is_present", true);
+        if (error) return json({ success: false, error: "تعذر التحقق من توفر منتجات المورد." }, 503);
+        cacheRows = data ?? [];
+      }
+      const cacheBySku = new Map(cacheRows.map((row: any) => [String(row.product_id), row]));
+      const now = Date.now();
+      const approvedProducts = (products ?? []).filter((product: any) => {
+        const linked = mappingsByProduct.get(String(product.id)) ?? [];
+        // Products without a HomsCard mapping remain eligible as explicitly approved local/manual items.
+        if (!linked.length) return true;
+        // Fail closed for every supplier mapping except the currently verified HomsCard adapter.
+        // Unknown suppliers stay hidden until they implement the same freshness/availability/cost contract.
+        if (linked.length !== 1 || !supplier?.id || String(linked[0].supplier_id) !== String(supplier.id) ||
+            supplier.is_active !== true) return false;
+        const mapping = linked[0];
+        const sku = String(mapping.supplier_sku ?? "").trim();
+        const cached: any = cacheBySku.get(sku);
+        const seenAt = Date.parse(String(cached?.last_seen_at ?? ""));
+        const age = now - seenAt;
+        const cost = Number(cached?.product_data?.price);
+        return mapping.is_preferred === true && String(mapping.currency ?? "").toUpperCase() === "USD" &&
+          /^\d{1,10}$/.test(sku) && cached?.is_present === true && cached?.product_data?.available === true &&
+          Number.isFinite(seenAt) && age >= 0 && age <= 60 * 60 * 1000 &&
+          Number.isFinite(cost) && cost > 0 && Number.isFinite(Number(mapping.unit_cost)) &&
+          Math.abs(cost - Number(mapping.unit_cost)) <= 0.000001;
+      });
+      return json({ success: true, products: approvedProducts, fetched_at: new Date().toISOString(),
         can_purchase: false, can_create_order: false, charged: false, order_created: false });
     }
 

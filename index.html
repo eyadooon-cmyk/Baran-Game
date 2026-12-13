@@ -4296,11 +4296,9 @@ async function loadBaranStoreSearchProducts(){
   if(Array.isArray(baranStoreSearchProducts))return baranStoreSearchProducts;
   if(baranStoreSearchLoad)return baranStoreSearchLoad;
   baranStoreSearchLoad=(async()=>{
-    const {data,error}=await sb.from("products")
-      .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
-      .eq("is_active",true).order("sort_order",{ascending:true});
-    if(error)throw error;
-    baranStoreSearchProducts=Array.isArray(data)?data:[];
+    const {data,error}=await sb.functions.invoke("baran-order-gateway",{body:{action:"baran_store_search_catalog"}});
+    if(error||data?.success!==true||!Array.isArray(data.products))throw error||new Error(data?.error||"تعذر تحميل كتالوج البحث المعتمد.");
+    baranStoreSearchProducts=data.products;
     return baranStoreSearchProducts;
   })();
   try{return await baranStoreSearchLoad;}
@@ -8058,7 +8056,7 @@ async function loadBaranJawakerCatalog(){
     // A bounded wait prevents the page from remaining forever on the loading message.
     const request=sb.from("products")
       .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
-      .eq("is_active",true).eq("category","game").like("product_code","JAWAKER_%")
+      .eq("is_active",true).eq("catalog_visible",true).eq("category","game").like("product_code","JAWAKER_%")
       .order("sort_order",{ascending:true});
     let timeoutId;
     const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error("انتهت مهلة الاتصال بكتالوج جواكر. تحقق من الاتصال ثم أعد المحاولة.")),12000);});
@@ -8251,7 +8249,7 @@ async function loadBaranServiceCatalog(category,containerId,title,icon){
  try{
   const {data,error}=await sb.from("products")
    .select("id,product_code,name,description,catalog_group,price_usd,price_syp,sort_order")
-   .eq("category",category).eq("is_active",true).order("sort_order",{ascending:true});
+   .eq("category",category).eq("is_active",true).eq("catalog_visible",true).order("sort_order",{ascending:true});
   if(error)throw error;
   container.replaceChildren(heading);
   let products=Array.isArray(data)?data:[];
