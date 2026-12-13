@@ -192,6 +192,8 @@ test("shared HomsCard parser rejects invalid references, zero costs and processi
 test("gateway and background worker both import the same HomsCard result validator", async () => {
   const gatewaySource = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
   const coreSource = await readFile(new URL("../supabase/functions/baran-homscard-reconcile/core.mjs", import.meta.url), "utf8");
-  assert.match(gatewaySource, /from "\.\.\/_shared\/homscard-validation\.mjs"/);
-  assert.match(coreSource, /from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.match(gatewaySource, /import \{ parseHomsCardCheck, normalizeHomsCardCreate \} from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.match(coreSource, /import \{ parseHomsCardCheck, normalizeHomsCardCreate \} from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.doesNotMatch(gatewaySource, /function normalizeHomsCardCreate/);
+  assert.doesNotMatch(coreSource, /function normalizeHomsCardCreate/);
 });
