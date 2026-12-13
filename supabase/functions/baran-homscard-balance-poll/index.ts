@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot } from "./core.mjs";
+import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedResponseText } from "./core.mjs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -147,10 +147,18 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, status: "supplier_http_error", http_status: response.status }, 502);
     }
 
-    supplierTransportInFlight = true;
-    const raw = await response.text();
-    supplierTransportInFlight = false;
-    if (!raw || raw.length > 100000) {
+    let raw: string;
+    try {
+      supplierTransportInFlight = true;
+      raw = await readBoundedResponseText(response, 100000);
+      supplierTransportInFlight = false;
+    } catch (error) {
+      supplierTransportInFlight = false;
+      const oversized = error instanceof RangeError;
+      await recordFailure(oversized ? "invalid_profile_response_size" : "invalid_profile_response_body", response.status);
+      return json({ success: false, error: "Supplier profile response is invalid" }, 502);
+    }
+    if (!raw) {
       await recordFailure("invalid_profile_response_size", response.status);
       return json({ success: false, error: "Supplier profile response is invalid" }, 502);
     }
