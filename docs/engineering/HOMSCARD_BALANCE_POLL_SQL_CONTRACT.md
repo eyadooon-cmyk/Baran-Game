@@ -177,3 +177,10 @@ Until these conditions are implemented, the new worker endpoint is not schedulab
 - If Vault access genuinely requires a privileged helper, isolate that helper in the non-exposed `private` schema, require `auth.jwt()->>'role' = 'service_role'`, use `SET search_path = ''`, fully qualify every object, and revoke execution from all untrusted roles. The public RPC wrapper must not disclose secrets or replay-ledger contents.
 - Pin every function's argument names/types, return type, owner, security mode, search path, and ACL in the migration review. Test that anon/authenticated calls are denied and service_role can execute the intended operations.
 - Keep replay-ledger rows private and inaccessible through the Data API. Enable RLS as defense in depth if the table resides in an exposed schema; prefer the private schema with no anon/authenticated grants.
+
+
+## Existing catalog signature verifier is not reusable
+
+A read-only inspection of production confirmed that `public.baran_verify_homscard_catalog_signature(text,text,text)` is a separate verifier for the catalog-sync route. It reads the existing `baran_homscard_reconcile_hmac` Vault secret, validates a five-minute timestamp window, and signs the catalog-sync path. It does not consume a one-time replay key, and its comparison is ordinary text equality. Its observed routine privileges are limited to `postgres` and `service_role`.
+
+Do not call it from the balance poll worker or change it as part of this work. The balance monitor requires its own dedicated Vault secret, route-bound signature, constant-time comparison, and atomic replay consumption. Existing catalog-sync and reconciliation jobs must remain unchanged.
