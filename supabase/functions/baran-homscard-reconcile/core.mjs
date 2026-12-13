@@ -18,8 +18,9 @@ export function normalizeHomsCardCreate(payload, expectedUuid, expectedQuantity)
   const quantity = Number(row.quantity);
   const price = Number(row.price);
   const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
-  if (!supplierOrderId || !Number.isSafeInteger(quantity) || quantity !== expectedQuantity ||
-      !Number.isFinite(price) || price < 0 || !delivery || delivery.length > 4000) return null;
+  if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId ?? "") ||
+      !Number.isSafeInteger(quantity) || quantity !== expectedQuantity ||
+      !Number.isFinite(price) || price <= 0 || !delivery || delivery.length > 4000) return null;
   return { status: "OK", data: [{ order_uuid: expectedUuid, order_id: supplierOrderId,
     status: "completed", price, quantity, delivery }] };
 }
