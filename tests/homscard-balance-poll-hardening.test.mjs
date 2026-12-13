@@ -20,6 +20,7 @@ test("profile request is pinned to HomsCard reseller profile over HTTPS",()=>{
   assert.deepEqual(buildProfileRequest("https://homscard.com/reseller","/profile.php"), {url:"https://homscard.com/reseller/profile.php",signingPath:"/reseller/profile.php"});
   assert.throws(()=>buildProfileRequest("http://homscard.com/reseller","/profile.php"),TypeError);
   assert.throws(()=>buildProfileRequest("https://evil.example/reseller","/profile.php"),TypeError);
+  assert.throws(()=>buildProfileRequest("https://homscard.com:8443/reseller","/profile.php"),TypeError);
   assert.throws(()=>buildProfileRequest("https://homscard.com/reseller","/order.php"),TypeError);
 });
 test("Retry-After accepts seconds/date and is bounded",()=>{
