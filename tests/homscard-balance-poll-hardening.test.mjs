@@ -14,6 +14,11 @@ test("profile parser accepts only successful non-negative configured-currency ba
   assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{}},"USD"),TypeError);
   assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:"-1"}},"USD"),TypeError);
   assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:"NaN"}},"USD"),TypeError);
+  assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:true}},"USD"),TypeError);
+  assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:false}},"USD"),TypeError);
+  assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:[1]}},"USD"),TypeError);
+  assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:"0x10"}},"USD"),TypeError);
+  assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:"1e3"}},"USD"),TypeError);
   assert.throws(()=>normalizeHomsCardProfile({status:"OK",data:{balance:"5",currency:"SYP"}},"USD"),TypeError);
 });
 test("profile request is pinned to HomsCard reseller profile over HTTPS",()=>{
