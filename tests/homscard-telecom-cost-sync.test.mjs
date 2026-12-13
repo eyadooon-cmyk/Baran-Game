@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const sync = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
+const costPolicy = await readFile(new URL("../supabase/functions/_shared/homscard-cost-sync-policy.mjs", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261205230000_homscard_telecom_margin_two_percent.sql", import.meta.url), "utf8");
 
 test("scheduled cost reconciliation includes only verified game and telecom mappings", () => {
-  assert.match(sync, /\["game", "telecom"\]\.includes\(local\.category\)/);
+  assert.match(sync, /isEligibleHomsCardAutoCostMapping\(local\)/);
+  assert.match(costPolicy, /\["game", "telecom"\]\.includes\(localProduct\.category\)/);
+  assert.match(costPolicy, /JAWAKER_PREMIUM_SILVER/);
+  assert.match(costPolicy, /JAWAKER_PREMIUM_PLUS/);
   assert.match(sync, /live\.available !== true/);
   assert.match(sync, /Number\.isFinite\(supplierCost\).*supplierCost <= 0/s);
   assert.match(sync, /\.eq\("is_preferred", true\)/);
