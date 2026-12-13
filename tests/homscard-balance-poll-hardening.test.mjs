@@ -88,7 +88,7 @@ test("poll worker cannot dispatch or settle orders or modify wallets",()=>{
   assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway|wallet|orders\.insert/);
 });
 test("supplier profile requests do not forward credentials through redirects",()=>{
-  const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([^]*?)\n    \}\);/)?.[1] ?? "";
+  const fetchBlock=worker.match(/response = await fetch\(request\.url, \{([^]*?)\n      \}\);/)?.[1] ?? "";
   assert.match(fetchBlock,/redirect: "manual"/);
 });
 
