@@ -168,3 +168,12 @@ When the bootstrap gate is cleared, implement the caller as a separate, inactive
 - Add an end-to-end test that captures the actual HTTP body bytes, verifies signature agreement, confirms first delivery accepted, same-request replay rejected, concurrent duplicate has one winner, and disabled polling sends no request.
 
 Until these conditions are implemented, the new worker endpoint is not schedulable. Existing order-reconciliation cron and HMAC verifier are separate and must remain unchanged.
+
+
+## Supabase RPC privilege and function-hardening requirements
+
+- All worker RPCs must be callable by `service_role` only. Explicitly revoke EXECUTE from `PUBLIC`, `anon`, and `authenticated`, then grant only to `service_role`; do not rely on default function privileges.
+- Prefer `SECURITY INVOKER` with narrowly scoped grants on the required private objects. Do not add `SECURITY DEFINER` merely to bypass an ACL or RLS error.
+- If Vault access genuinely requires a privileged helper, isolate that helper in the non-exposed `private` schema, require `auth.jwt()->>'role' = 'service_role'`, use `SET search_path = ''`, fully qualify every object, and revoke execution from all untrusted roles. The public RPC wrapper must not disclose secrets or replay-ledger contents.
+- Pin every function's argument names/types, return type, owner, security mode, search path, and ACL in the migration review. Test that anon/authenticated calls are denied and service_role can execute the intended operations.
+- Keep replay-ledger rows private and inaccessible through the Data API. Enable RLS as defense in depth if the table resides in an exposed schema; prefer the private schema with no anon/authenticated grants.
