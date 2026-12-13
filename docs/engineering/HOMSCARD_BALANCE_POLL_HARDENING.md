@@ -148,3 +148,15 @@ A direct production SQL recheck queried only metadata: information_schema.column
 - The only active HomsCard schedules remain baran-homscard-catalog-sync-30m and baran-homscard-reconcile-every-minute. No balance-poll schedule exists.
 
 This supersedes any earlier wording in this document implying that the dedicated balance-poll HMAC secret or some polling state/RPC objects already exist. The production activation gate remains closed; no secret, schema, function, or cron object was changed by this recheck.
+
+
+## Confirmed production purchase-preparation gate (read-only function-definition inspection, 2026-12-13)
+
+The live definition of `public.baran_supplier_prepare_order(uuid)` was inspected directly with `pg_get_functiondef`; no function was executed and no data was changed.
+
+- It selects the latest `private.baran_supplier_balance_snapshots` row only when `checked_at >= now() - interval '10 minutes'`.
+- If no qualifying snapshot exists, or its status is not `ok`/`low`, it sets `order_fulfillment.dispatch_state='manual_review'` with the reason that a recent safe supplier balance check is missing, and returns before queueing.
+- It also compares the snapshot balance against estimated order cost and sends insufficient balance to `manual_review`.
+- If checks pass, this database function queues/prepares an attempt and records an event explicitly stating that the order was prepared but not sent from the database. It does not itself call HomsCard.
+
+Therefore, the stale-snapshot rule is a confirmed direct blocker in the order-preparation function, but removing it alone is unsafe. The actual external dispatch worker, its idempotency behavior, supplier rejection handling, and refund/uncertain-result paths must be traced and tested before changing the guard. Do not claim that the supplier's live response already decides acceptance until that dispatch path is independently verified. Preserve the insufficient-balance safety control unless a separately proven safe alternative exists.
