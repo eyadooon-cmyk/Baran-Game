@@ -89,15 +89,14 @@ test("local endpoint configuration and invalid profile data never mark transport
 
 test("local signing/runtime failures do not mark supplier transport offline",()=>{
   assert.match(worker,/let supplierTransportInFlight = false/);
-  assert.match(worker,/supplierTransportInFlight = true;\\s*const response = await fetch/);
-  assert.match(worker,/supplierTransportInFlight = false;\\s*if \\(!response\\.ok\\)/);
-  assert.match(worker,/if \\(supplierTransportInFlight\\) await recordHealthFailure/);
-  assert.match(worker,/supplierTransportInFlight \\? "supplier_network_error" : "local_worker_error"/);
+  assert.match(worker,/supplierTransportInFlight = true;\s*const response = await fetch/);
+  assert.match(worker,/supplierTransportInFlight = false;\s*if \(!response\.ok\)/);
+  assert.match(worker,/if \(supplierTransportInFlight\) await recordHealthFailure/);
+  assert.match(worker,/supplierTransportInFlight \? "supplier_network_error" : "local_worker_error"/);
 });
-
 test("supplier auth and client HTTP errors do not mark transport offline",()=>{
   const block=worker.match(/if \(!response\.ok\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
   assert.match(block,/recordFailure\("supplier_http_" \+ response\.status/);
   assert.match(block,/response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500/);
-  assert.doesNotMatch(block,/recordHealthFailure\(response\.status/);
+  assert.match(block,/if \(response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500\) \{\s*await recordHealthFailure\(response\.status/);
 });
