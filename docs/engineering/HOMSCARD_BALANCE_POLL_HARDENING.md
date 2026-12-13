@@ -3,7 +3,7 @@
 This patch hardens the scheduled, read-only balance worker before any production activation.
 
 - Uses a pure JavaScript .mjs parser with no TypeScript-only syntax.
-- Uses the atomic `baran_homscard_balance_poll_claim` RPC expected by the staged migration.
+- Uses a dedicated poll-claim RPC in the worker contract; the previously staged SQL candidate does not yet implement that contract (see blockers below).
 - Persists successful transport health before the balance snapshot.
 - If either persistence RPC fails, attempts a separate durable `balance_check_failed` event.
 - A balance database-write failure does not mark a healthy supplier API connection offline.
@@ -30,6 +30,18 @@ The live production catalog was queried without changing data or schema.
 
 **Migration behavior requiring explicit review**
 The staged migration also replaces the existing `baran_supplier_record_balance` function. Compared with the live definition, the proposed version clears `last_error` on a successful non-low snapshot and clears the Retry-After column. That change is relevant to successful poll recovery, but it changes a live shared RPC; all callers and the intended error-clearing semantics must be checked before applying it. Do not apply the migration as-is merely because the worker checks pass.
+
+
+## Newly confirmed SQL/worker contract blockers (read-only PR review, 2026-12-13)
+
+A line-by-line comparison of the closed PR #694 migration candidate with this worker found that the candidate is **not deployable as written**. These are source-level findings; no SQL was applied.
+
+1. **Claim RPC mismatch:** the worker calls `baran_homscard_balance_poll_claim`, but the candidate migration creates `baran_homscard_balance_poll_config()` and does not create the claim RPC. It also adds only `balance_poll_retry_after_until`; it does not add the documented `balance_poll_last_attempt_at` field or a lease/claim mechanism. Deploying this worker with that migration would stop at the claim step with an unavailable RPC.
+2. **Failure-event constraint mismatch:** `baran_supplier_record_balance_failure` inserts event type `balance_check_failed`, but the live `private.baran_supplier_events` constraint currently excludes that value, and the candidate migration does not update the constraint. The supposedly durable failure write would therefore fail.
+3. **Cron activation mismatch:** the candidate migration calls `cron.schedule` directly for the five-minute job. It does not create the job paused or wait for a successful worker deployment/read-only verification. Applying it would activate polling immediately, contrary to the stated safety gate.
+4. **Shared RPC replacement:** the candidate replaces `baran_supplier_record_balance` even though the recovered live behavior must remain unchanged. Keep this function body and grants intact; design narrow additive polling RPCs instead.
+
+These blockers explain why PR #718 remains unmerged and why no migration, worker deployment, or cron activation is authorized. The next SQL design must add a real atomic claim/lease contract, reconcile the event constraint safely, keep the schedule disabled until explicit activation, and leave the established balance RPC unchanged. All of that remains subject to the unrecovered bootstrap-schema gate.
 
 ## Activation gate
 
