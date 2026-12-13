@@ -115,3 +115,14 @@ The next implementation must be designed as one matching contract. Do not copy t
 - Static and database tests prove no order, checkout, dispatch, settlement, wallet, price, margin, mapping, or visibility mutations.
 
 This section is an engineering contract only. It adds no SQL migration, does not alter production schema, does not deploy the worker, and does not activate a cron job. The unrecovered bootstrap baseline remains a hard stop for all production DDL.
+
+
+## Second exact production catalog confirmation (read-only, 2026-12-13)
+
+- `private.baran_supplier_api_configs` currently has 22 columns. The exact existing fields relevant to this worker are `supplier_id uuid`, `integration_enabled boolean NOT NULL DEFAULT false`, `execution_enabled boolean NOT NULL DEFAULT false`, `last_balance_check_at timestamptz`, `last_error text`, and `updated_at timestamptz NOT NULL DEFAULT now()`. No `balance_poll_*` columns exist yet.
+- The exact live event constraint is `baran_supplier_events_event_type_check`; it permits `configuration`, `health_check`, `balance_check`, `order_submit`, `order_status`, `refund`, `error`, and `simulation`. The candidate failure RPC should use `event_type='error'` and must not invent `balance_check_failed`.
+- Existing live functions are `baran_supplier_record_health_check(uuid,boolean,integer,text)` and `baran_supplier_record_balance(uuid,numeric,text,jsonb)`. The proposed fenced functions are not present in production.
+- Current HomsCard cron jobs remain exactly `baran-homscard-catalog-sync-30m` (active, every 30 minutes) and `baran-homscard-reconcile-every-minute` (active, every minute). No balance-poll job exists. Both existing jobs must remain untouched.
+- The new monitor must remain independent of `execution_enabled`; it is governed by integration enablement, supplier active state, and a separate explicit `poll_enabled=false` default.
+
+This query was read-only. No production table, function, constraint, secret, or cron job was changed.
