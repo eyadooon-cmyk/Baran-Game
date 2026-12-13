@@ -4,8 +4,8 @@ This patch hardens the scheduled, read-only balance worker before any production
 
 - Uses a pure JavaScript .mjs parser with no TypeScript-only syntax.
 - Uses a dedicated poll-claim RPC in the worker contract; the previously staged SQL candidate does not yet implement that contract (see blockers below).
-- Persists successful transport health before the balance snapshot.
-- If either persistence RPC fails, attempts a separate durable `balance_check_failed` event.
+- Persists transport health then the balance snapshot inside one fenced atomic success RPC.
+- If the atomic success RPC fails, attempts the fenced failure RPC using the same claim token and records only the already-allowed `error` event type.
 - A balance database-write failure does not mark a healthy supplier API connection offline.
 - Uses a randomized HomsCard request timestamp kept inside the documented five-minute acceptance window.
 - Adds executable tests for call ordering, thrown persistence failures, failure recording, and timestamp bounds.
@@ -87,7 +87,7 @@ The next implementation must be designed as one matching contract. Do not copy t
 - Add only additive polling state to `private.baran_supplier_api_configs`: a last-attempt timestamp, a lease expiry, and an opaque claim token (plus the existing Retry-After timestamp). Exact names/types/defaults must be checked against the recovered bootstrap schema before any migration is authored.
 - `baran_homscard_balance_poll_claim()` must lock the single active HomsCard config row, atomically check supplier active + integration enabled + poll enabled + Retry-After + current lease, and either return a skip reason or issue a fresh claim token and lease. It must not depend on `execution_enabled`; monitoring should remain independent of purchase execution.
 - A claim token is a fencing token, not just a mutex. The worker must pass it to every poll-specific success/failure write. A stale worker whose lease has expired must not be able to persist a result after a newer claim has been issued.
-- The current worker's separate health and balance RPC calls do not carry a claim token. Before a deployable migration exists, revise that worker contract: use a narrow `baran_supplier_commit_balance_poll_success(..., p_claim_token, ...)` RPC that validates the live token under row lock, then calls the existing `baran_supplier_record_health_check` followed by the existing `baran_supplier_record_balance` in that order, in one transaction. Do not replace either shared RPC body or grants. If the second call fails, the transaction rolls back and the worker can record a failure with the same claim token.
+- The worker has already been revised to call only the narrow `baran_supplier_commit_balance_poll_success(..., p_claim_token, ...)` RPC. The production implementation of that RPC must validate the live token under row lock, then call the existing `baran_supplier_record_health_check` followed by the existing `baran_supplier_record_balance` in that order, in one transaction. Do not replace either shared RPC body or grants. If the second call fails, the transaction rolls back and the worker can record a failure with the same claim token.
 - The failure RPC must also require and validate the claim token, record the failure, set bounded Retry-After state where applicable, and release/expire the claim. It must never advance `last_balance_check_at`.
 
 ### 2. Failure event compatibility
