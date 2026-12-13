@@ -51,8 +51,7 @@
 }
 
 /* Admin workspace: reserve a real scroll tail above the fixed customer nav.
-   index.html applies a later mobile main padding override (18px !important),
-   so the normal storefront clearance is otherwise lost while an admin panel is open. */
+   The storefront's mobile bottom-padding rule is scoped out while an admin panel is active. */
 @media(max-width:600px){
   body:has(#admin .admin-subpanel:not(.hidden)) #appShell>main{
     padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
