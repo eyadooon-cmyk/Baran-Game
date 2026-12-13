@@ -9,6 +9,7 @@ const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.
 const command = await readFile(new URL("../admin-command-center.js", import.meta.url), "utf8");
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const notifications = await readFile(new URL("../notification-enhancements.js", import.meta.url), "utf8");
+const mobileDom = await readFile(new URL("./e2e/admin-panels-dom-mobile.spec.mjs", import.meta.url), "utf8");
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
@@ -166,4 +167,12 @@ test("clipping findings identify the ancestor responsible instead of reporting o
   assert.match(inspector, /clippingParent = parent/);
   assert.match(inspector, /clippingParentTag: clippingParent\?\.tagName\.toLowerCase\(\) \|\| null/);
   assert.match(inspector, /clippingParentIdPresent: !!clippingParent\?\.id/);
+});
+
+
+test("mobile DOM smoke test measures checkbox labels and ignores collapsed details", () => {
+  assert.match(mobileDom, /current\.tagName === "DETAILS" && !current\.open/);
+  assert.match(mobileDom, /const tapTargetFor = node =>/);
+  assert.match(mobileDom, /rect\.width >= 44 && rect\.height >= 44/);
+  assert.match(mobileDom, /const target = tapTargetFor\(node\)/);
 });
