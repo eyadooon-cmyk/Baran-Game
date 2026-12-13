@@ -512,3 +512,16 @@ Current `rls_auto_enable()` is SECURITY DEFINER, owned by postgres, with `search
 The recovered 2026-11-04 policy summary gives policy names and owner predicates for the original profile, wallet, order, and transaction policies, but does not recover every role/command clause byte-for-byte. The current policy snapshot includes later hardened deny policies and order-event ownership logic. Therefore the current policy set must not be substituted wholesale for the initial bootstrap policy set.
 
 No production data or application rows were read. No trigger, function, policy, privilege, or schema object was changed.
+
+
+### Provenance refinement: the loyalty insert is a tracked later change
+
+The current third insert in `handle_new_user()` is now positively traced to migration `20261121154653_create_loyalty_account_for_new_auth_users.sql`. That migration replaces the function with the current three-insert body (profiles, wallets, customer_loyalty). Separately, the first production migration `20261105004511` revokes browser-role EXECUTE on the pre-existing zero-argument `handle_new_user()` and `rls_auto_enable()`, confirming both function signatures existed before that migration.
+
+This narrows the timeline:
+- Before `20261105004511`: both zero-argument functions already existed.
+- The 2026-11-04 conversation summary describes initial signup provisioning of profiles and wallets.
+- On `20261121154653`: the signup function was replaced to also provision `customer_loyalty`.
+- Current live definition matches that later migration.
+
+The original full body of `handle_new_user()`, and exact creation provenance/body for `rls_auto_enable()`, remain unverified. The current `on_auth_user_created` trigger is live and enabled, but the original trigger creation statement has not been recovered byte-for-byte.
