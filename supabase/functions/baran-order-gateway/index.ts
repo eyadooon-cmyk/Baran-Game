@@ -333,8 +333,8 @@ Deno.serve(async (req: Request) => {
       let mappings: any[] = [];
       if (supplier?.id && productIds.length) {
         const { data, error } = await admin.from("supplier_products")
-          .select("product_id,supplier_sku,is_preferred,unit_cost,currency")
-          .eq("supplier_id", supplier.id).in("product_id", productIds);
+          .select("product_id,supplier_id,supplier_sku,is_preferred,unit_cost,currency")
+          .in("product_id", productIds);
         if (error) return json({ success: false, error: "تعذر التحقق من ربط المنتجات المعتمدة." }, 503);
         mappings = data ?? [];
       }
@@ -361,7 +361,10 @@ Deno.serve(async (req: Request) => {
         const linked = mappingsByProduct.get(String(product.id)) ?? [];
         // Products without a HomsCard mapping remain eligible as explicitly approved local/manual items.
         if (!linked.length) return true;
-        if (linked.length !== 1 || supplier?.is_active !== true) return false;
+        // Fail closed for every supplier mapping except the currently verified HomsCard adapter.
+        // Unknown suppliers stay hidden until they implement the same freshness/availability/cost contract.
+        if (linked.length !== 1 || !supplier?.id || String(linked[0].supplier_id) !== String(supplier.id) ||
+            supplier.is_active !== true) return false;
         const mapping = linked[0];
         const sku = String(mapping.supplier_sku ?? "").trim();
         const cached: any = cacheBySku.get(sku);
