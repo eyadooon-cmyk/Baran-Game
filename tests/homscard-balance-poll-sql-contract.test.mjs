@@ -65,8 +65,8 @@ test("scheduler caller uses the dedicated secret and stays inactive", () => {
   assert.doesNotMatch(schedulerMigration, /baran_homscard_reconcile_hmac/);
   assert.match(schedulerMigration, /v_body_text := v_body::text/);
   assert.match(schedulerMigration, /body := v_body/);
-  assert.match(schedulerMigration, /update cron\.job set active=false/);
-  assert.doesNotMatch(schedulerMigration, /update cron\.job set active=true/i);
+  assert.match(schedulerMigration, /cron\.alter_job\(v_job_id, active := false\)/);
+  assert.doesNotMatch(schedulerMigration, /cron\.alter_job\(v_job_id, active := true\)/i);
   assert.match(schedulerMigration, /net\.http_post/);
 });
 
