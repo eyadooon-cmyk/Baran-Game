@@ -13,7 +13,8 @@ export function parseHomsCardCheck(payload, expectedUuid) {
   if (!row) return { kind: "unknown", reason: "Supplier response did not contain the exact order UUID" };
 
   const status = String(row.status ?? "").toLowerCase();
-  const supplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
+  const rawSupplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
+  const supplierOrderId = rawSupplierOrderId && rawSupplierOrderId.length <= 160 ? rawSupplierOrderId : null;
   if (status === "pending") {
     return { kind: "pending", supplierOrderId: supplierOrderId || null };
   }
@@ -25,7 +26,7 @@ export function parseHomsCardCheck(payload, expectedUuid) {
   const totalCost = Number(row.price);
   const quantity = Number(row.quantity);
   const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
-  if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
+  if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId ?? "") ||
       !Number.isFinite(totalCost) || totalCost <= 0 ||
       !Number.isSafeInteger(quantity) || quantity < 1 ||
       !delivery || delivery.length > 4000) {
