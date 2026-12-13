@@ -4296,11 +4296,9 @@ async function loadBaranStoreSearchProducts(){
   if(Array.isArray(baranStoreSearchProducts))return baranStoreSearchProducts;
   if(baranStoreSearchLoad)return baranStoreSearchLoad;
   baranStoreSearchLoad=(async()=>{
-    const {data,error}=await sb.from("products")
-      .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
-      .eq("is_active",true).eq("catalog_visible",true).order("sort_order",{ascending:true});
-    if(error)throw error;
-    baranStoreSearchProducts=Array.isArray(data)?data:[];
+    const {data,error}=await sb.functions.invoke("baran-order-gateway",{body:{action:"baran_store_search_catalog"}});
+    if(error||data?.success!==true||!Array.isArray(data.products))throw error||new Error(data?.error||"تعذر تحميل كتالوج البحث المعتمد.");
+    baranStoreSearchProducts=data.products;
     return baranStoreSearchProducts;
   })();
   try{return await baranStoreSearchLoad;}
