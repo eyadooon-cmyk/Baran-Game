@@ -281,7 +281,7 @@
     [["SYP","ليرة سورية جديدة"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;currency.append(o);});
     currency.addEventListener("change",()=>{paymentCurrency=currency.value;quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
     player.addEventListener("input",()=>{quote=null;$("baranIaPurchase").disabled=true;scheduleQuote();});
-    const note=el("p","baran-ia-note","كتالوج مباشر ومعاينة أسعار فقط. الشراء والشحن متوقفان.");note.id="baranIaNote";
+    const note=el("p","baran-ia-note","كتالوج مباشر. مراجعة السعر تتحقق من توفر الشراء؛ يظهر تأكيد الشراء فقط للمنتجات المعتمدة وبعد اجتياز الفحوصات.");note.id="baranIaNote";
 
     const status=el("p","baran-ia-status");status.id="baranIaStatus";status.setAttribute("role","status");
     const actions=el("div","baran-ia-actions");

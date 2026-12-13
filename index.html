@@ -7732,7 +7732,7 @@ function baranRenderUnifiedSelection(target,product,priceText,detailText,showPri
  const price=document.createElement("p");price.textContent="السعر المعروض: "+priceText;
  const detail=document.createElement("p");detail.className="small";detail.textContent=detailText||"راجع البيانات قبل المتابعة.";
  const note=document.createElement("p");note.className="small";note.textContent="معاينة فقط: لم يتم إنشاء طلب أو حجز المنتج أو خصم أي رصيد.";
- const status=document.createElement("span");status.className="baran-service-product-status";status.textContent="الشراء والشحن غير مفعّلين حالياً حتى التحقق من المورد ومسار التنفيذ.";
+ const status=document.createElement("span");status.className="baran-service-product-status";status.textContent="توفر الشراء يتحدد بعد مراجعة السعر والتحقق من المنتج ومفاتيح التشغيل؛ هذه المعاينة لا تنشئ طلباً ولا تخصم رصيداً.";
  target.append(heading,name);if(showPrice)target.append(price);target.append(detail,note,status);
 }
 const baranGameSelections={PUBG:null,FREEFIRE:null};
