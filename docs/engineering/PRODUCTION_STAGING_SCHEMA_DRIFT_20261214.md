@@ -279,3 +279,35 @@ Further retrieval from the same 2026-11-04 conversation established:
 - At **16:52:09 UTC**, the user encountered `permission denied for table wallets` while loading the wallet. The assistant's follow-up at 16:52:10 UTC instructed granting SELECT on `wallets` to `authenticated` while retaining RLS, and replacing a policy named `Users can view their own wallet` with a predicate `auth.uid() = user_id`. The retrieved snippet is truncated before the full SQL; treat the grant/policy change as a later adjustment to the initial bootstrap, not part of the 15:44 original definition.
 
 This establishes that the 2026-11-04 bootstrap was not merely proposed: the user executed it successfully and verified the four relations existed. It is now the strongest candidate evidence for the original core bootstrap. Exact table DDL, `handle_new_user()` body, trigger body, and full wallet permission-fix SQL still need the literal original message surfaced before a faithful replay can be authored.
+
+
+### Recovered table-definition details from the original 2026-11-04 conversation index
+
+A narrower conversation retrieval recovered the original assistant SQL message's table definitions at **2026-11-04 15:44:42 UTC**. The conversation index provides structured definition details (not a byte-for-byte export of the SQL). Record these as **historical conversation evidence**, to be checked against the literal original message before treating them as replay-ready DDL:
+
+| Table | Recovered original fields and constraints |
+| --- | --- |
+| `public.profiles` | `id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE`; `full_name text`; `created_at timestamptz DEFAULT now()`. |
+| `public.wallets` | `user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE`; `balance_usd numeric(12,2) DEFAULT 0`; `balance_syp numeric(14,2) DEFAULT 0`; `created_at timestamptz DEFAULT now()`. |
+| `public.orders` | `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`; `user_id uuid NOT NULL REFERENCES auth.users(id)`; `product_code text NOT NULL`; `player_id text`; `quantity integer DEFAULT 1 CHECK (quantity > 0)`; `status text DEFAULT 'pending'`; `created_at timestamptz DEFAULT now()`. |
+| `public.wallet_transactions` | `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`; `user_id uuid NOT NULL REFERENCES auth.users(id)`; `amount numeric(12,2) NOT NULL`; `currency text CHECK (currency IN ('USD','SYP'))`; `transaction_type text NOT NULL`; `description text`; `created_at timestamptz DEFAULT now()`. |
+
+The same retrieval confirms the initial `handle_new_user()` inserted a profile row and a wallet row when a new auth user was created. It also confirms an `AFTER INSERT` trigger named `on_auth_user_created` on `auth.users`, invoking `handle_new_user()`. The initial version therefore predates the later 2026-11-21 replacement that additionally inserts `customer_loyalty`.
+
+The original setup enabled RLS on all four tables and created the six owner-scoped policies listed in the previous section. The indexed predicates were:
+- `Read own profile`: `USING ((select auth.uid()) = id)`
+- `Update own profile`: `USING ((select auth.uid()) = id)` and `WITH CHECK ((select auth.uid()) = id)`
+- `Read own wallet`: `USING ((select auth.uid()) = user_id)`
+- `Read own orders`: `USING ((select auth.uid()) = user_id)`
+- `Create own orders`: `WITH CHECK ((select auth.uid()) = user_id)`
+- `Read own transactions`: `USING ((select auth.uid()) = user_id)`
+
+**Important limits:** the retrieval is a structured summary of the original SQL, not the complete literal SQL text. It does not expose whether RLS was FORCEd, exact policy role lists/command clauses beyond the names and predicates recorded, explicit table grants, full function attributes/body, or exact trigger syntax. Do not invent these details. The first tracked migration's privilege revokes and later wallet permission fix must be modelled as separate chronological changes.
+
+The later 2026-11-04 wallet fix is separately recorded: the user saw `permission denied for table wallets`; a follow-up instructed granting `SELECT` on `wallets` to `authenticated` while keeping RLS, and replacing a policy named `Users can view their own wallet` with predicate `auth.uid() = user_id`. The full fix SQL is not recovered, so do not treat it as exact replay DDL.
+
+### Historical bootstrap confidence update
+
+This conversation evidence now provides a credible candidate for the original four-table bootstrap and owner-scoped RLS shape. It is materially stronger than subtracting later columns from today's catalog, but remains less authoritative than the literal SQL export or a dated pre-ledger schema dump. It narrows the reconstruction gap for the four tables; it does not resolve `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, `order_status_events`, the member-code sequence, or unexplained live triggers/columns.
+
+No SQL was executed in production or staging while recording this evidence.
