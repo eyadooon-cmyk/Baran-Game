@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -222,7 +223,7 @@ Deno.serve(async (req: Request) => {
       if (mappingsError) throw new Error("Unable to load approved supplier product mappings");
       const productIds = [...new Set((mappings ?? []).map((m: any) => m.product_id).filter(Boolean))];
       const { data: localProducts, error: localProductsError } = productIds.length
-        ? await admin.from("products").select("id,name,category,price_usd").in("id", productIds)
+        ? await admin.from("products").select("id,product_code,name,category,price_usd").in("id", productIds)
         : { data: [], error: null };
       if (localProductsError) throw new Error("Unable to validate local game and telecom products");
       const localById = new Map((localProducts ?? []).map((p: any) => [p.id, p]));
@@ -236,7 +237,7 @@ Deno.serve(async (req: Request) => {
         // products, or ambiguous mappings are allowed to alter financial data.
         if (!/^\d{1,10}$/.test(sku) || !live || live.available !== true ||
             !Number.isFinite(supplierCost) || supplierCost <= 0 ||
-            !local || !["game", "telecom"].includes(local.category) || Number(local.price_usd) <= 0) {
+            !local || !isEligibleHomsCardAutoCostMapping(local) || Number(local.price_usd) <= 0) {
           mappedCostsSkipped++;
           continue;
         }
