@@ -61,6 +61,13 @@ jobs:
           printf 'DDL statements found: '
           grep -Ec '^(CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION|ALTER TABLE|CREATE INDEX|CREATE POLICY|CREATE TRIGGER)' baran-production-schema.sql || true
 
+      - name: Build sanitized schema inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/engineering/build-schema-inventory.mjs baran-production-schema.sql baran-production-schema-inventory.json
+          test -s baran-production-schema-inventory.json
+
       - name: Encrypt schema with authenticated OpenPGP before artifact upload
         shell: bash
         env:
@@ -77,13 +84,14 @@ jobs:
           rm -f baran-production-schema.sql
           test ! -e baran-production-schema.sql
 
-      - name: Upload encrypted artifact only
+      - name: Upload encrypted schema and sanitized inventory only
         uses: actions/upload-artifact@v4
         with:
           name: baran-production-schema-encrypted-${{ github.run_id }}
           path: |
             baran-production-schema.sql.gpg
             baran-production-schema.sql.gpg.sha256
+            baran-production-schema-inventory.json
           if-no-files-found: error
           retention-days: 1
 
@@ -95,6 +103,6 @@ jobs:
             echo "- Read-only schema export completed."
             echo "- Included schemas: public, private."
             echo "- No table data or custom roles were requested."
-            echo "- Only the encrypted SQL artifact was uploaded."
+            echo "- Only the encrypted SQL artifact and sanitized names-only inventory were uploaded."
             echo "- Artifact retention: 1 day."
           } >> "$GITHUB_STEP_SUMMARY"
