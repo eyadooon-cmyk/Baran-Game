@@ -339,3 +339,30 @@ The recovered 2026-11-04 conversation and the exact first migrations now form a 
 - subsequent migrations add balance checks, order snapshots, profile phone/validation, and secure idempotent wallet checkout.
 
 This is strong cross-evidence for chronology. It is still not a byte-for-byte export of the original bootstrap or the full later wallet fix, so no runnable bootstrap SQL is generated from this summary. All work remains documentation-only and read-only against databases.
+
+
+## Follow-up: live auth bootstrap and automatic-RLS hooks (read-only, 2026-12-14)
+
+The production catalog was queried directly for the current function definitions and trigger bindings. This is live-state evidence only; it does not establish when the functions or triggers were first created.
+
+### Auth user creation
+
+- `auth.users` has an enabled row trigger `on_auth_user_created` defined as `AFTER INSERT ... EXECUTE FUNCTION handle_new_user()`.
+- Current `public.handle_new_user()` is `SECURITY DEFINER` with pinned empty `search_path`.
+- Its current body inserts the new auth user ID into `public.profiles`, `public.wallets`, and `public.customer_loyalty`, each using conflict-safe insertion.
+- The current three-table body matches the archived replacement migration `20261121154653` for the loyalty addition. It must not be mistaken for the original 2026-11-04 two-table behavior recovered from the conversation index.
+- The first tracked migration `20261105004511` directly proves that zero-argument `handle_new_user()` already existed at that point and revokes direct EXECUTE from `PUBLIC`, `anon`, and `authenticated`. Existing auth-trigger invocation is explicitly expected to continue.
+
+### Automatic RLS event hook
+
+- Production has event trigger `ensure_rls`, enabled (`evtenabled='O'`) for `ddl_command_end`, tagged for `CREATE TABLE`, `CREATE TABLE AS`, and `SELECT INTO`.
+- It invokes `public.rls_auto_enable()`.
+- Current `rls_auto_enable()` is `SECURITY DEFINER` with `search_path=pg_catalog`. It inspects `pg_event_trigger_ddl_commands()` and enables RLS only for newly created table/partitioned-table objects in schema `public`; errors are caught and logged.
+- The first tracked migration `20261105004511` proves the zero-argument function existed before that migration and revokes direct EXECUTE from `PUBLIC`, `anon`, and `authenticated`. No `CREATE FUNCTION public.rls_auto_enable()` statement was found in the 279 archived production migrations.
+- The event trigger itself is not a row trigger and therefore does not appear in the ordinary `pg_trigger` inventory; it must be inspected through `pg_event_trigger`.
+
+### What this proves — and does not prove
+
+This confirms the current auth signup and automatic-RLS mechanisms are present and active. It also confirms both functions predate the first tracked migration. It does **not** recover their original function bodies, original security attributes, original creation timestamps, or the exact SQL that created the event trigger. The original `handle_new_user()` body remains supported only by the dated conversation summary (profile + wallet inserts); the exact original SQL is still unavailable.
+
+**Safety:** no function, trigger, event trigger, grant, policy, or table was modified. Do not recreate, replace, disable, or enable any of these objects during migration recovery. Preserve the current live definitions in a future candidate baseline only after independent source capture and disposable replay.
