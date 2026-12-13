@@ -155,7 +155,12 @@ Deno.serve(async (req: Request) => {
     } catch (error) {
       supplierTransportInFlight = false;
       const oversized = error instanceof RangeError;
-      await recordFailure(oversized ? "invalid_profile_response_size" : "invalid_profile_response_body", response.status);
+      const streamFailed = error instanceof Error && error.name === "SupplierResponseStreamError";
+      await recordFailure(
+        streamFailed ? "supplier_response_stream_failed" :
+          oversized ? "invalid_profile_response_size" : "invalid_profile_response_body",
+        response.status, 0, streamFailed,
+      );
       return json({ success: false, error: "Supplier profile response is invalid" }, 502);
     }
     if (!raw) {
