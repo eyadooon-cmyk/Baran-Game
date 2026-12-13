@@ -37,7 +37,6 @@ Production activation remains blocked until the dedicated SQL migration is recon
 
 No purchase, supplier order, wallet, price, margin, mapping, customer visibility, or settlement path is changed by this PR.
 
-
 ## Shared balance RPC compatibility decision
 
 The archived production definition of `baran_supplier_record_health_check` clears `last_error` on a successful transport check. The archived production definition of `baran_supplier_record_balance` then writes the low-balance warning when the newly recorded snapshot is low, while preserving the existing error text for a non-low snapshot. The current connector also calls health first and balance second (covered by its existing regression test).
@@ -45,3 +44,16 @@ The archived production definition of `baran_supplier_record_health_check` clear
 Therefore the scheduled worker's health-then-balance order is required, and the proposed migration must **not replace** `baran_supplier_record_balance` merely to clear stale errors or retry state. Keep the existing shared RPC body and grants unchanged. Retry-after and attempt tracking belong in the new narrow polling RPCs/columns; durable poll failure audit belongs in its separate failure RPC. This avoids changing the established connector and low-balance notification semantics.
 
 This decision is based on the recovered production migration definition and current connector source. It does not authorize applying any migration: the bootstrap-schema reconciliation gate remains in force.
+
+## Additional live catalog evidence (read-only, 2026-12-13)
+
+A second catalog-only inspection captured the exact current shape of the four objects this worker depends on. This is evidence of the **current production objects**, not proof of their original bootstrap definitions.
+
+- `private.baran_supplier_api_configs`: 22 columns, primary key `supplier_id`; FK to `public.suppliers(id)` with `ON DELETE CASCADE`, and optional `updated_by` FK to `auth.users(id)` with `ON DELETE SET NULL`. Existing checks constrain adapter to `homscard`, currency to USD/SYP, connection status to the six current states, threshold non-negative, HTTPS base URL, safe header/secret names, and relative bounded endpoint paths.
+- `private.baran_supplier_balance_snapshots`: 8 columns, UUID primary key, FK to suppliers with `ON DELETE CASCADE`; checks currency USD/SYP, status in ok/low/unknown/error, and non-negative threshold.
+- `private.baran_supplier_events`: 8 columns, UUID primary key; supplier FK uses `ON DELETE SET NULL`, order FK uses `ON DELETE SET NULL`; event-type check currently permits configuration, health_check, balance_check, order_submit, order_status, refund, error, and simulation; message length must be 2–500; severity is info/warning/error/critical.
+- `public.suppliers`: 9 columns, UUID primary key; name and notes checks remain in place.
+- RLS is enabled on all three private tables. Their table ACLs grant table access to `postgres` and `service_role`; no direct anon/authenticated table grants appeared in the catalog ACL.
+- The live function definitions confirm that successful `baran_supplier_record_health_check` clears `last_error`, while `baran_supplier_record_balance` sets the low-balance warning for a low snapshot and otherwise preserves the current error text.
+
+This additional inspection narrows the additive migration design, but does not recover the complete pre-ledger bootstrap schema or all historical dependencies. Therefore it does **not** lift the production activation gate and no SQL was applied.
