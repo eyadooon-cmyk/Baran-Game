@@ -224,3 +224,21 @@ A read-only `pg_indexes` inspection of the core production tables confirmed thes
 - `order_fulfillment_dispatch_queue_idx`: dispatch/retry queue index covering queued, awaiting-result, and manual-review states.
 
 These are current catalog facts, not permission to rebuild or alter the indexes. They should be included in the future disposable replay parity checklist because they protect checkout idempotency, ledger deduplication, deposit duplicate prevention, and supplier reconciliation performance.
+
+
+## Follow-up: exact reviewer column and member-sequence metadata
+
+A focused read-only production catalog query confirmed:
+
+- `deposit_requests.reviewer_type` is the 15th live column, type `text`, `NOT NULL`, default `'admin'::text`; it is not an identity or generated column. This is consistent with the earlier observed ordinal gap at positions 13–14 after the tracked removal of `recipient_id` and `owner_exchange_rate`. It does not reveal whether `reviewer_type` was added manually, dynamically, or by omitted historical SQL. Its origin remains unresolved.
+- `public.baran_member_number_seq` is a bigint sequence with start 1, minimum 1, increment 1, cache 1, no cycling, and owner `postgres`. Its sequence metadata can be documented, but its original creation point and historical counter state are not available from the current catalog metadata query.
+- The dependency catalog does show a normal dependency from the `profiles.member_code` default expression (`pg_attrdef`) to this sequence (`deptype='n'`), but not an ownership/automatic dependency from the column. This refines the earlier shorthand: the sequence is referenced by the default, while not `OWNED BY` the column. Do not change sequence value, ownership, or the default.
+
+### Current unresolved-object disposition
+
+The focused code and 279-migration searches did not locate:
+1. an exact migration or source-code creation statement for `deposit_requests.reviewer_type`;
+2. a `CREATE SEQUENCE` migration for `baran_member_number_seq` or the original `profiles.member_code` default;
+3. a migration creating `baran_order_initial_timeline` / `baran_record_order_created_event()`.
+
+These are still unresolved provenance gaps, not defects that justify corrective production SQL. The current live definitions and behavior must be preserved in any future baseline candidate, but their pre-ledger vs out-of-band origin cannot be asserted.
