@@ -23,9 +23,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const apiToken = Deno.env.get("HOMSCARD_API_TOKEN");
-  if (!url || !serviceKey) {
-    return json({ success: false, error: "Worker server configuration is incomplete" }, 503);
-  }
+  if (!url || !serviceKey) return json({ success: false, error: "Worker server configuration is incomplete" }, 503);
 
   const rawBody = await req.text();
   if (rawBody.length > 2000) return json({ success: false, error: "Payload too large" }, 413);
@@ -39,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const timestamp = req.headers.get("x-baran-timestamp") ?? "";
   const signature = req.headers.get("x-baran-signature") ?? "";
-  let signatureValid: boolean | null = false;
+  let signatureValid = false;
   try {
     const result = await admin.rpc("baran_verify_homscard_balance_signature", {
       p_timestamp: timestamp, p_body: rawBody, p_signature: signature,
@@ -54,7 +52,7 @@ Deno.serve(async (req: Request) => {
       error instanceof Error ? error.message : "unknown error");
     return json({ success: false, error: "Signature verification unavailable" }, 503);
   }
-  if (signatureValid !== true) return json({ success: false, error: "Unauthorized" }, 401);
+  if (!signatureValid) return json({ success: false, error: "Unauthorized" }, 401);
 
   let config: any;
   try {
@@ -70,45 +68,34 @@ Deno.serve(async (req: Request) => {
     return json({ success: false, error: "Supplier balance monitor claim is unavailable" }, 503);
   }
   if (config.claimed !== true) {
-    return json({
-      success: true,
-      skipped: true,
-      reason: config.reason ?? "poll_not_claimed",
-      retry_at: config.retry_at ?? null,
-    });
+    return json({ success: true, skipped: true, reason: config.reason ?? "poll_not_claimed", retry_at: config.retry_at ?? null });
+  }
+  if (typeof config.supplier_id !== "string" || typeof config.claim_token !== "string" ||
+      config.claim_token.length < 20 || config.claim_token.length > 200) {
+    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_INVALID", "claim token or supplier id missing");
+    return json({ success: false, error: "Supplier balance monitor claim is invalid" }, 503);
   }
 
-  const recordFailure = async (errorCode: string, httpStatus: number | null, retryAfterSeconds = 0) => {
+  const recordFailure = async (errorCode: string, httpStatus: number | null, retryAfterSeconds = 0, transportFailed = false) => {
     try {
-      const { error } = await admin.rpc("baran_supplier_record_balance_failure", {
+      const { data, error } = await admin.rpc("baran_supplier_record_balance_failure", {
         p_supplier_id: config.supplier_id,
+        p_claim_token: config.claim_token,
         p_http_status: httpStatus,
         p_error_code: errorCode.slice(0, 80),
         p_retry_after_seconds: retryAfterSeconds,
+        p_transport_failed: transportFailed,
       });
-      if (error) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED", error.message);
+      if (error || data?.recorded !== true) {
+        console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED", error?.message ?? data?.error ?? "claim rejected");
+      }
     } catch (error) {
       console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED",
         error instanceof Error ? error.message : "unknown error");
     }
   };
-  const recordHealthFailure = async (httpStatus: number | null, errorCode: string) => {
-    try {
-      const { error } = await admin.rpc("baran_supplier_record_health_check", {
-        p_supplier_id: config.supplier_id,
-        p_is_healthy: false,
-        p_http_status: httpStatus,
-        p_error_message: "HomsCard profile balance poll failed: " + errorCode,
-      });
-      if (error) console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED", error.message);
-    } catch (error) {
-      console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED",
-        error instanceof Error ? error.message : "unknown error");
-    }
-  };
 
   if (!apiToken) {
-    // Local secret configuration is not evidence that the supplier API is offline.
     await recordFailure("supplier_api_token_missing", null);
     return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
   }
@@ -151,16 +138,12 @@ Deno.serve(async (req: Request) => {
     supplierTransportInFlight = false;
     if (response.status === 429) {
       const retryAfter = parseRetryAfterSeconds(response.headers.get("Retry-After"));
-      await recordFailure("rate_limited", response.status, retryAfter);
+      await recordFailure("rate_limited", response.status, retryAfter, false);
       return json({ success: false, status: "rate_limited", retry_after_seconds: retryAfter }, 429);
     }
     if (!response.ok) {
-      await recordFailure("supplier_http_" + response.status, response.status);
-      // Auth, permission, missing-route, and rate-limit responses prove the host replied;
-      // only upstream/server or request-timeout failures degrade transport health.
-      if (response.status === 408 || response.status === 425 || response.status >= 500) {
-        await recordHealthFailure(response.status, "supplier_http_" + response.status);
-      }
+      const transportFailed = response.status === 408 || response.status === 425 || response.status >= 500;
+      await recordFailure("supplier_http_" + response.status, response.status, 0, transportFailed);
       return json({ success: false, status: "supplier_http_error", http_status: response.status }, 502);
     }
 
@@ -168,7 +151,6 @@ Deno.serve(async (req: Request) => {
     const raw = await response.text();
     supplierTransportInFlight = false;
     if (!raw || raw.length > 100000) {
-      // Malformed profile data does not prove the supplier transport is offline.
       await recordFailure("invalid_profile_response_size", response.status);
       return json({ success: false, error: "Supplier profile response is invalid" }, 502);
     }
@@ -183,7 +165,6 @@ Deno.serve(async (req: Request) => {
     try { profile = normalizeHomsCardProfile(payload, String(config.balance_currency ?? "")); }
     catch {
       const errorCode = String((payload as any)?.error?.code ?? "invalid_profile_data").slice(0, 80);
-      // Keep transport health separate from profile schema/validation errors.
       await recordFailure(errorCode, response.status);
       return json({ success: false, error: "Supplier profile balance could not be validated" }, 502);
     }
@@ -191,6 +172,7 @@ Deno.serve(async (req: Request) => {
     const persistence = await persistBalanceSnapshot(
       (name: string, args: Record<string, unknown>) => admin.rpc(name as never, args as never),
       config.supplier_id,
+      config.claim_token,
       profile,
       response.status,
     );
@@ -200,12 +182,10 @@ Deno.serve(async (req: Request) => {
       }));
       return json({ success: false, error: "Supplier balance snapshot could not be saved" }, 500);
     }
-    const balanceResult = persistence.balanceResult;
 
     return json({
       success: true,
-      status: balanceResult?.status ?? "recorded",
-      balance: profile.balance,
+      status: persistence.balanceResult?.status ?? "recorded",
       currency: profile.currency,
       checked_at: new Date().toISOString(),
       source: "scheduled_profile_poll",
@@ -213,10 +193,7 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const code = error instanceof Error && error.name === "TimeoutError" ? "supplier_timeout" :
       supplierTransportInFlight ? "supplier_network_error" : "local_worker_error";
-    await recordFailure(code, null);
-    // Only failures while fetching/reading the supplier response affect transport health.
-    // Local HMAC/configuration/runtime errors must not falsely mark HomsCard offline.
-    if (supplierTransportInFlight) await recordHealthFailure(null, code);
+    await recordFailure(code, null, 0, supplierTransportInFlight);
     console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", code);
     return json({ success: false, error: "Supplier balance check failed" }, 502);
   }
