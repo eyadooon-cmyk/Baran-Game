@@ -76,3 +76,13 @@ test("poll audit RPC failures are caught and do not escape the worker handler",(
   assert.match(worker,/BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED/);
   assert.match(worker,/BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED/);
 });
+
+test("local endpoint configuration and invalid profile data never mark transport offline",()=>{
+  assert.match(worker,/invalid_supplier_profile_endpoint/);
+  const sizeBlock=worker.match(/if \(!raw \|\| raw\.length > 100000\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
+  const jsonBlock=worker.match(/catch \{\n      await recordFailure\("invalid_profile_json"[\s\S]*?\n    \}/)?.[0] ?? "";
+  const profileBlock=worker.match(/catch \{\n      const errorCode = String\([\s\S]*?\n    \}/)?.[0] ?? "";
+  assert.doesNotMatch(sizeBlock,/recordHealthFailure/);
+  assert.doesNotMatch(jsonBlock,/recordHealthFailure/);
+  assert.doesNotMatch(profileBlock,/recordHealthFailure/);
+});
