@@ -283,3 +283,9 @@ The two new migrations were applied only to `Baran-Restore-Test`, never to produ
 Post-rehearsal state check: `balance_poll_enabled=false`, `integration_enabled=false`, no claim token, and zero poll cron jobs remaining in the test project. Production tables, functions, secrets, and cron jobs remain unchanged.
 
 This is a successful isolated rehearsal of the additive contract and worker-facing RPC signatures, not production activation. The dedicated Vault secret is still absent, the Edge Function is not deployed, and the production cron remains absent.
+
+
+Additional rehearsal checks:
+- A temporary test-only Vault secret was created inside a transaction, used to sign the exact cron request, accepted once by the verifier, and rejected on the duplicate call. The transaction was rolled back; a follow-up check confirmed zero temporary secrets, zero replay rows, and zero poll cron jobs remained.
+- A transport-failure rehearsal used the exact production health RPC body inside a rolled-back transaction. It confirmed the health state moved to offline, the fenced failure event was recorded, the lease was released, and the successful balance timestamp did not advance.
+- The staging health RPC's original definition and all temporary supplier/config changes were restored by transaction rollback.
