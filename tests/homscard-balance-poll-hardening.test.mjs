@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
+import {
+  buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile,
+  parseRetryAfterSeconds, persistBalanceSnapshot,
+} from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
+
 const worker = await readFile(new URL("../supabase/functions/baran-homscard-balance-poll/index.ts", import.meta.url), "utf8");
 
 test("profile parser accepts only successful non-negative configured-currency balances", () => {
@@ -25,82 +29,58 @@ test("Retry-After accepts seconds/date and is bounded",()=>{
   assert.equal(parseRetryAfterSeconds("bad",now),0);
   assert.equal(parseRetryAfterSeconds("Sat, 12 Dec 2026 12:02:00 GMT",now),120);
 });
-test("persistence is sequential and records a durable event if health persistence fails",async()=>{
+test("atomic success RPC receives the claim token and cannot write in two unfenced steps",async()=>{
   const calls=[];
-  const result=await persistBalanceSnapshot(async(name)=>{calls.push(name);return name==="baran_supplier_record_health_check"?{error:{message:"db unavailable"}}:{data:{success:true}};},"supplier-1",{balance:10,currency:"USD",discount:null},200);
-  assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance_failure"]);
-  assert.equal(result.success,false);assert.equal(result.failureRecorded,true);
+  const result=await persistBalanceSnapshot(async(name,args)=>{calls.push({name,args});return {data:{success:true,status:"ok"}};},
+    "supplier-1","claim-token-123456789012345",{balance:10,currency:"USD",discount:null},200);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].name,"baran_supplier_commit_balance_poll_success");
+  assert.equal(calls[0].args.p_claim_token,"claim-token-123456789012345");
+  assert.equal(result.success,true);
+  assert.doesNotMatch(worker,/baran_supplier_record_health_check|baran_supplier_record_balance\(/);
 });
-test("persistence records failure after balance write failure without marking healthy transport offline",async()=>{
+test("failed atomic success records failure with same claim token",async()=>{
   const calls=[];
-  const result=await persistBalanceSnapshot(async(name)=>{calls.push(name);if(name==="baran_supplier_record_balance")return {error:{message:"write failed"}};return {data:{success:true}};},"supplier-1",{balance:10,currency:"USD",discount:null},200);
-  assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance","baran_supplier_record_balance_failure"]);
-  assert.equal(result.success,false);assert.equal(result.stage,"balance_record");assert.equal(result.failureRecorded,true);
+  const result=await persistBalanceSnapshot(async(name,args)=>{calls.push({name,args});return name==="baran_supplier_commit_balance_poll_success"
+    ? {error:{message:"lease expired"}} : {data:{recorded:true}};},
+    "supplier-1","claim-token-123456789012345",{balance:10,currency:"USD",discount:null},200);
+  assert.deepEqual(calls.map(x=>x.name),["baran_supplier_commit_balance_poll_success","baran_supplier_record_balance_failure"]);
+  assert.equal(calls[1].args.p_claim_token,"claim-token-123456789012345");
+  assert.equal(calls[1].args.p_transport_failed,false);
+  assert.equal(result.failureRecorded,true);
 });
-test("success writes health then balance and no concurrent RPCs",async()=>{
-  const calls=[];
-  const result=await persistBalanceSnapshot(async(name)=>{calls.push(name);return name==="baran_supplier_record_balance"?{data:{status:"ok"}}:{data:true};},"supplier-1",{balance:10,currency:"USD",discount:null},200);
-  assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance"]);
-  assert.equal(result.success,true);assert.equal(result.balanceResult.status,"ok");
-  assert.doesNotMatch(worker,/Promise\.all/);
-  assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
-});
-test("thrown balance persistence errors are contained and never mark transport unhealthy",async()=>{
-  const calls=[];
-  const result=await persistBalanceSnapshot(async(name)=>{
-    calls.push(name);
-    if(name==="baran_supplier_record_balance") throw new Error("connection reset");
-    if(name==="baran_supplier_record_balance_failure") throw new Error("failure logger unavailable");
-    return {data:{success:true}};
-  },"supplier-1",{balance:10,currency:"USD",discount:null},200);
-  assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance","baran_supplier_record_balance_failure"]);
+test("thrown success and failure RPC errors are contained",async()=>{
+  const result=await persistBalanceSnapshot(async(name)=>{if(name==="baran_supplier_commit_balance_poll_success") throw new Error("db reset"); throw new Error("logger down");},
+    "supplier-1","claim-token-123456789012345",{balance:10,currency:"USD",discount:null},200);
   assert.equal(result.success,false);
-  assert.equal(result.stage,"balance_record");
   assert.equal(result.failureRecorded,false);
 });
-test("HomsCard HMAC timestamps remain within the documented five-minute window",()=>{
+test("HomsCard HMAC timestamps remain within documented five-minute window",()=>{
   const now=1797119400;
   assert.equal(createHomsCardHmacTimestamp(now,0),String(now));
   assert.equal(createHomsCardHmacTimestamp(now,239),String(now-239));
   assert.equal(createHomsCardHmacTimestamp(now,240),String(now));
   assert.throws(()=>createHomsCardHmacTimestamp(now,-1),TypeError);
 });
-test("local missing API credentials do not mark HomsCard transport offline",()=>{
-  const block=worker.match(/if \(!apiToken\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
-  assert.match(block,/recordFailure\("supplier_api_token_missing"/);
-  assert.doesNotMatch(block,/recordHealthFailure/);
+test("claim contract requires a fenced token before supplier work",()=>{
+  assert.match(worker,/baran_homscard_balance_poll_claim/);
+  assert.match(worker,/config\.claimed !== true/);
+  assert.match(worker,/typeof config\.claim_token !== "string"/);
+  assert.match(worker,/p_claim_token: config\.claim_token/);
 });
-test("poll audit RPC failures are caught and do not escape the worker handler",()=>{
-  assert.match(worker,/try \{\s*const result = await admin\.rpc\("baran_verify_homscard_balance_signature"/);
-  assert.match(worker,/try \{\s*const result = await admin\.rpc\("baran_homscard_balance_poll_claim"/);
-  assert.match(worker,/BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED/);
-  assert.match(worker,/BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED/);
-});
-
-test("local endpoint configuration and invalid profile data never mark transport offline",()=>{
+test("local configuration failures do not falsely mark transport offline",()=>{
+  assert.match(worker,/supplier_api_token_missing/);
   assert.match(worker,/invalid_supplier_profile_endpoint/);
-  const sizeBlock=worker.match(/if \(!raw \|\| raw\.length > 100000\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
-  const jsonBlock=worker.match(/catch \{\n      await recordFailure\("invalid_profile_json"[\s\S]*?\n    \}/)?.[0] ?? "";
-  const profileBlock=worker.match(/catch \{\n      const errorCode = String\([\s\S]*?\n    \}/)?.[0] ?? "";
-  assert.doesNotMatch(sizeBlock,/recordHealthFailure/);
-  assert.doesNotMatch(jsonBlock,/recordHealthFailure/);
-  assert.doesNotMatch(profileBlock,/recordHealthFailure/);
+  assert.doesNotMatch(worker,/recordHealthFailure/);
 });
-
-test("local signing/runtime failures do not mark supplier transport offline",()=>{
-  assert.match(worker,/let supplierTransportInFlight = false/);
-  assert.match(worker,/supplierTransportInFlight = true;\s*const response = await fetch/);
-  assert.match(worker,/supplierTransportInFlight = false;\s*if \(response\.status === 429\)/);
-  assert.match(worker,/if \(supplierTransportInFlight\) await recordHealthFailure/);
-  assert.match(worker,/supplierTransportInFlight \? "supplier_network_error" : "local_worker_error"/);
+test("429 and upstream failures are recorded with bounded retry/transport classification",()=>{
+  assert.match(worker,/parseRetryAfterSeconds/);
+  assert.match(worker,/recordFailure\("rate_limited", response\.status, retryAfter, false\)/);
+  assert.match(worker,/const transportFailed = response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500/);
 });
-test("supplier auth and client HTTP errors do not mark transport offline",()=>{
-  const block=worker.match(/if \(!response\.ok\) \{([\s\S]*?)\n    \}/)?.[1] ?? "";
-  assert.match(block,/recordFailure\("supplier_http_" \+ response\.status/);
-  assert.match(block,/response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500/);
-  assert.match(block,/if \(response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500\) \{\s*await recordHealthFailure\(response\.status/);
+test("poll worker cannot dispatch or settle orders or modify wallets",()=>{
+  assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway|wallet|orders\.insert/);
 });
-
 test("supplier profile requests do not forward credentials through redirects",()=>{
   const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([\s\S]*?)\n    \}\);/)?.[1] ?? "";
   assert.match(fetchBlock,/redirect: "manual"/);
