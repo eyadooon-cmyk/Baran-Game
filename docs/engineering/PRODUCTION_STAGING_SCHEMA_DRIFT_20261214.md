@@ -242,3 +242,22 @@ The focused code and 279-migration searches did not locate:
 3. a migration creating `baran_order_initial_timeline` / `baran_record_order_created_event()`.
 
 These are still unresolved provenance gaps, not defects that justify corrective production SQL. The current live definitions and behavior must be preserved in any future baseline candidate, but their pre-ledger vs out-of-band origin cannot be asserted.
+
+
+## Newly recovered historical conversation evidence (2026-11-04)
+
+A search across the user's earlier ChatGPT conversations surfaced an assistant-generated SQL setup message dated **2026-11-04 15:44:42 UTC**, before the first archived production migration (`20261105004511`). The recovered conversation summary explicitly identifies SQL intended to create:
+
+- `public.profiles`
+- `public.wallets`
+- `public.orders`
+- `public.wallet_transactions`
+- function `public.handle_new_user()`
+- trigger `on_auth_user_created`
+- RLS and policies for the above core tables
+
+A later message on 2026-11-04 16:30 UTC generated the first `index.html` Supabase integration, which queried `wallets(user_id,balance_usd,balance_syp)` and used Supabase Auth. The user confirmed saving the integration commit at 16:32 UTC.
+
+**Evidence classification:** this is a strong historical lead for the missing bootstrap source and narrows the likely initial setup to the four core tables plus signup trigger/RLS. However, the conversation retrieval returned a summary of the SQL message, not the complete literal SQL body. Therefore no original column definitions, data types, defaults, keys, constraints, policy expressions, function body, or trigger body are asserted from this evidence. Do not synthesize these definitions from the current production catalog.
+
+**Recovery action:** preserve this dated conversation as a candidate bootstrap source. If the full 2026-11-04 conversation can be surfaced/exported with its original SQL message, compare the exact text against the current production catalog and the 279-migration archive, then validate the candidate in a disposable database. Until then, the global migration freeze remains in place. This evidence does not justify applying SQL to production or changing the HomsCard/order path.
