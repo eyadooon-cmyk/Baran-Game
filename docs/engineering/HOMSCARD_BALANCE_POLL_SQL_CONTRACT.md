@@ -1,6 +1,6 @@
 # HomsCard balance poll SQL contract (design only)
 
-Status: proposal only. This document is not an executable migration and does not authorize production DDL, worker deployment, or cron activation.
+Status: implementation drafted in PR #718; both migrations are still unapplied. No production DDL, worker deployment, Vault secret creation, or cron activation has occurred.
 
 ## Goals and non-goals
 
@@ -234,7 +234,7 @@ Direct production catalog inspection also captured these exact current definitio
 - Failure audit must insert `event_type='error'`, with severity and message respecting the exact live checks above. No new event type is needed.
 - Failure persistence must not call the success balance RPC or advance `last_balance_check_at`.
 - The current success/health RPCs already produce events and sometimes notifications. The new fenced wrapper must not duplicate those effects by also inserting success/health events or notifications itself.
-- The live object inventory still does not establish historical creation, full dependency graph, ownership of all underlying objects, grants on every table/sequence, or a recoverable pre-ledger bootstrap schema. Therefore no migration can be safely authored/applied from this inventory alone.
+- The live inventory does establish the exact current definitions, columns, constraints, ownership, security mode, search_path, and service_role-only EXECUTE ACLs for the directly used supplier config/event tables and shared health/balance RPCs. That is sufficient to draft a narrowly additive migration for these objects without treating the 2026-11-11 pre-HomsCard backup as a supplier baseline. It does not prove the entire historical bootstrap or authorize production application; the new migration must first pass isolated rehearsal and protected CI.
 
 
 ### Exact live access policies and table ACLs
@@ -247,3 +247,24 @@ A further read-only production check confirmed:
 - No table triggers were found in the current trigger inventory.
 
 Any new replay-ledger table must be equally private: owner/ACL/RLS and policy behavior must be explicitly specified and tested. Do not copy broad table DML grants to client roles. The current RLS policy is deny-client defense in depth; it is not a substitute for precise RPC EXECUTE ACLs.
+
+
+## Implemented fenced SQL and scheduler draft (2026-12-13)
+
+Two new migrations are now present in this PR:
+
+- `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a two-minute claim lease, a cryptographically random fencing token, a five-minute attempt throttle, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls the existing health RPC first and existing balance RPC second in the same transaction. The old unfenced four-argument failure RPC overload is retired; the new failure RPC requires the current claim token.
+- `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
+
+The migration deliberately does not replace `baran_supplier_record_health_check` or `baran_supplier_record_balance`, change their grants, or alter the ten-minute checkout freshness / low-balance-but-sufficient rules.
+
+### Remaining deployment gates
+
+1. Rehearse the fenced contract migration against the isolated `Baran-Restore-Test` project, which contains the earlier HomsCard staging schema. The rehearsal is not evidence that the staging database is identical to production; it verifies the new additive objects and function call contracts.
+2. Run the new SQL-contract regression tests and all protected CI.
+3. Deploy `baran-homscard-balance-poll` with `verify_jwt=false` because its entry point is authenticated by the dedicated HMAC verifier; it must remain undeployed until the migration is approved.
+4. Create a new Vault secret named `baran_homscard_balance_poll_hmac` with at least 32 random characters. Never reuse `baran_homscard_reconcile_hmac`; its contents were not read.
+5. Apply the migrations only after the isolated rehearsal and production migration guard are clear. Keep both the cron job inactive and `balance_poll_enabled=false`.
+6. Perform a separately approved read-only profile poll, verify the resulting snapshot and audit event, and only then consider a separate activation approval.
+
+The 2026-11-11 backup predates the 2026-11-25 HomsCard integration migration and is not used as the HomsCard schema baseline.
