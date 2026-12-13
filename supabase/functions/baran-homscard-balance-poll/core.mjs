@@ -133,3 +133,38 @@ export async function readBoundedResponseText(response, maxBytes = 100000) {
   }
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
+
+
+export async function readBoundedRequestText(request, maxBytes = 2000) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError("Invalid request size limit");
+  const declaredLength = Number(request.headers?.get?.("Content-Length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    try { await request.body?.cancel(); } catch { /* best-effort cancellation */ }
+    throw new RangeError("Request body exceeds size limit");
+  }
+  if (!request.body) throw new TypeError("Request body is missing");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch { /* best-effort cancellation */ }
+        throw new RangeError("Request body exceeds size limit");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* stream may already be released */ }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
