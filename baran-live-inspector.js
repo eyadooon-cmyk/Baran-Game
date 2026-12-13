@@ -148,22 +148,6 @@
     return [{ action: "tab-navigation", status: passed && restored ? "passed" : "failed", stateRestored: restored }];
   }
 
-  function parentTagForClip(node, clippingParents, scope) {
-    for (let parent = node.parentElement; parent && scope.contains(parent); parent = parent.parentElement) {
-      if (clippingParents.has(parent)) return parent.tagName.toLowerCase();
-      if (parent === scope) break;
-    }
-    return null;
-  }
-
-  function parentIdForClip(node, clippingParents, scope) {
-    for (let parent = node.parentElement; parent && scope.contains(parent); parent = parent.parentElement) {
-      if (clippingParents.has(parent)) return parent.id || "";
-      if (parent === scope) break;
-    }
-    return "";
-  }
-
   function auditVisualLayout() {
     const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     const scope = activePanel || document.querySelector("#admin");
@@ -209,12 +193,14 @@
       if (node === scope) continue;
       const rect = node.getBoundingClientRect();
       let clipped = false;
+      let clippingParent = null;
       for (let parent = node.parentElement; parent && scope.contains(parent); parent = parent.parentElement) {
         const clip = clippingParents.get(parent);
         if (!clip) continue;
         if ((clip.clipsX && (rect.left < clip.rect.left - 2 || rect.right > clip.rect.right + 2)) ||
             (clip.clipsY && (rect.top < clip.rect.top - 2 || rect.bottom > clip.rect.bottom + 2))) {
           clipped = true;
+          clippingParent = parent;
           break;
         }
         if (parent === scope) break;
@@ -225,8 +211,8 @@
           kind: "clipped-descendant",
           tag: node.tagName.toLowerCase(),
           idPresent: !!node.id,
-          clippingParentTag: parentTagForClip(node, clippingParents, scope),
-          clippingParentIdPresent: !!parentIdForClip(node, clippingParents, scope)
+          clippingParentTag: clippingParent?.tagName.toLowerCase() || null,
+          clippingParentIdPresent: !!clippingParent?.id
         });
       }
     }
