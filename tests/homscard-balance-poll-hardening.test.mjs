@@ -66,13 +66,13 @@ test("HomsCard HMAC timestamps remain within the documented five-minute window",
   assert.throws(()=>createHomsCardHmacTimestamp(now,-1),TypeError);
 });
 test("local missing API credentials do not mark HomsCard transport offline",()=>{
-  const block=worker.match(/if \(!apiToken\) \{([\\s\\S]*?)\\n  \}/)?.[1] ?? "";
+  const block=worker.match(/if \(!apiToken\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(block,/recordFailure\("supplier_api_token_missing"/);
   assert.doesNotMatch(block,/recordHealthFailure/);
 });
 test("poll audit RPC failures are caught and do not escape the worker handler",()=>{
-  assert.match(worker,/try \{\\s*const result = await admin\.rpc\("baran_verify_homscard_balance_signature"/);
-  assert.match(worker,/try \{\\s*const result = await admin\.rpc\("baran_homscard_balance_poll_claim"/);
+  assert.match(worker,/try \{\s*const result = await admin\.rpc\("baran_verify_homscard_balance_signature"/);
+  assert.match(worker,/try \{\s*const result = await admin\.rpc\("baran_homscard_balance_poll_claim"/);
   assert.match(worker,/BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED/);
   assert.match(worker,/BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED/);
 });
