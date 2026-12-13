@@ -67,12 +67,13 @@ jobs:
           BARAN_SCHEMA_DUMP_PASSPHRASE: ${{ secrets.BARAN_SCHEMA_DUMP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
-            -in baran-production-schema.sql \
-            -out baran-production-schema.sql.enc \
-            -pass env:BARAN_SCHEMA_DUMP_PASSPHRASE
-          test -s baran-production-schema.sql.enc
-          sha256sum baran-production-schema.sql.enc > baran-production-schema.sql.enc.sha256
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 \
+            --output baran-production-schema.sql.gpg \
+            baran-production-schema.sql 3<<<"$BARAN_SCHEMA_DUMP_PASSPHRASE"
+          test -s baran-production-schema.sql.gpg
+          sha256sum baran-production-schema.sql.gpg > baran-production-schema.sql.gpg.sha256
           rm -f baran-production-schema.sql
           test ! -e baran-production-schema.sql
 
