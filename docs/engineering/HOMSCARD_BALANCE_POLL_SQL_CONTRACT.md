@@ -235,3 +235,15 @@ Direct production catalog inspection also captured these exact current definitio
 - Failure persistence must not call the success balance RPC or advance `last_balance_check_at`.
 - The current success/health RPCs already produce events and sometimes notifications. The new fenced wrapper must not duplicate those effects by also inserting success/health events or notifications itself.
 - The live object inventory still does not establish historical creation, full dependency graph, ownership of all underlying objects, grants on every table/sequence, or a recoverable pre-ledger bootstrap schema. Therefore no migration can be safely authored/applied from this inventory alone.
+
+
+### Exact live access policies and table ACLs
+
+A further read-only production check confirmed:
+
+- All three private supplier tables are owned by `postgres`.
+- Table ACLs observed on each: `postgres` has full table privileges; `service_role` has table DML privileges.
+- Each table has one permissive RLS policy applying to `anon` and `authenticated`, command `ALL`, with both `USING(false)` and `WITH CHECK(false)`.
+- No table triggers were found in the current trigger inventory.
+
+Any new replay-ledger table must be equally private: owner/ACL/RLS and policy behavior must be explicitly specified and tested. Do not copy broad table DML grants to client roles. The current RLS policy is deny-client defense in depth; it is not a substitute for precise RPC EXECUTE ACLs.
