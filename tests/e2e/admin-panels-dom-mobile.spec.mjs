@@ -80,10 +80,15 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
     const metrics = await panel.evaluate(element => {
       const rendered = node => {
-        // Ignore controls inside collapsed/hidden descendants; their zero rect is intentional.
+        // Ignore controls hidden by any ancestor or inside a collapsed <details>.
         for (let current = node; current && current !== element.parentElement; current = current.parentElement) {
           const style = getComputedStyle(current);
-          if (style.display === "none" || style.visibility === "hidden" || current.hidden) return false;
+          if (style.display === "none" || style.visibility === "hidden" ||
+              style.visibility === "collapse" || current.hidden) return false;
+          if (current.tagName === "DETAILS" && !current.open) {
+            const summary = current.querySelector(":scope > summary");
+            if (!summary || !summary.contains(node)) return false;
+          }
           if (current === element) break;
         }
         return true;
@@ -91,6 +96,17 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
       const visible = node => {
         const rect = node.getBoundingClientRect();
         return rendered(node) && rect.width > 0 && rect.height > 0;
+      };
+      const tapTargetFor = node => {
+        if (node.matches('input[type="checkbox"],input[type="radio"]')) {
+          const labels = node.labels ? [...node.labels] : [];
+          const largeLabel = labels.find(label => {
+            const rect = label.getBoundingClientRect();
+            return rendered(label) && rect.width >= 44 && rect.height >= 44;
+          });
+          if (largeLabel) return largeLabel;
+        }
+        return node;
       };
       return {
         headings: [...element.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length,
@@ -103,12 +119,12 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
           return rect.width < 1 || rect.height < 1;
         }).length,
         smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
-          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const target = tapTargetFor(node);
           const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
         }).length,
         smallTapTargetDetails: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).map(node => {
-          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const target = tapTargetFor(node);
           const rect = target.getBoundingClientRect();
           return {
             tag: node.tagName.toLowerCase(),
