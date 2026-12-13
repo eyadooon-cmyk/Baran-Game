@@ -268,3 +268,18 @@ The migration deliberately does not replace `baran_supplier_record_health_check`
 6. Perform a separately approved read-only profile poll, verify the resulting snapshot and audit event, and only then consider a separate activation approval.
 
 The 2026-11-11 backup predates the 2026-11-25 HomsCard integration migration and is not used as the HomsCard schema baseline.
+
+
+## Isolated rehearsal results (2026-12-13)
+
+The two new migrations were applied only to `Baran-Restore-Test`, never to production.
+
+- The fenced core migration applied successfully. It created the missing token/lease/poll-enable state, private replay ledger, and fenced RPCs.
+- The scheduler migration applied successfully. The five-minute job was verified as `active=false`, then explicitly unscheduled from the test project. No HTTP request was sent.
+- A transaction-only runtime rehearsal verified: default-disabled claim returns `claimed=false`; missing dedicated Vault secret makes signature verification fail closed; an enabled test claim produces a 64-character token; a second claim is blocked by the active lease; a wrong token cannot record failure; a valid 429 failure records the allowed `error` event, sets bounded Retry-After, clears the lease, and does not advance `last_balance_check_at`.
+- Atomic success was exercised inside a transaction after temporarily aligning the test-only health RPC body with the exact production definition. The transaction was rolled back. The test project's original health RPC definition was restored.
+- The staging project is not identical to production: its original health RPC casts the UUID `entity_id` to text and fails against its own UUID column. The live production health RPC does not have that cast. This staging mismatch was not copied into the migration and is not a production defect.
+
+Post-rehearsal state check: `balance_poll_enabled=false`, `integration_enabled=false`, no claim token, and zero poll cron jobs remaining in the test project. Production tables, functions, secrets, and cron jobs remain unchanged.
+
+This is a successful isolated rehearsal of the additive contract and worker-facing RPC signatures, not production activation. The dedicated Vault secret is still absent, the Edge Function is not deployed, and the production cron remains absent.
