@@ -307,6 +307,8 @@ revoke all on function public.baran_supplier_commit_balance_poll_success(uuid,te
 grant execute on function public.baran_supplier_commit_balance_poll_success(uuid,text,numeric,text,integer,jsonb)
   to service_role;
 
+drop function if exists public.baran_supplier_record_balance_failure(uuid,integer,text,integer);
+
 create or replace function public.baran_supplier_record_balance_failure(
   p_supplier_id uuid,
   p_claim_token text,
