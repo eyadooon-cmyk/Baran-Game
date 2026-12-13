@@ -46,3 +46,44 @@ export function parseHomsCardCheck(payload, expectedUuid) {
   }
   return { kind: "completed", supplierOrderId, totalCost, quantity, delivery };
 }
+
+
+/**
+ * Normalize order.php's object response through the same supplier identity and
+ * completion requirements used for check.php results.
+ */
+export function normalizeHomsCardCreate(payload, expectedUuid, expectedQuantity) {
+  if (!payload || payload.status !== "OK" || !payload.data ||
+      typeof payload.data !== "object" || Array.isArray(payload.data)) return null;
+  const row = payload.data;
+  const status = String(row.status ?? "").toLowerCase();
+  const supplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
+  if (status === "pending" || status === "cancelled") {
+    return {
+      status: "OK",
+      data: [{
+        order_uuid: expectedUuid,
+        order_id: supplierOrderId && supplierOrderId.length <= 160 ? supplierOrderId : null,
+        status,
+      }],
+    };
+  }
+  if (status !== "completed") return null;
+  const quantity = Number(row.quantity);
+  const price = Number(row.price);
+  const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
+  if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
+      !Number.isSafeInteger(quantity) || quantity !== expectedQuantity ||
+      !Number.isFinite(price) || price <= 0 || !delivery || delivery.length > 4000) return null;
+  return {
+    status: "OK",
+    data: [{
+      order_uuid: expectedUuid,
+      order_id: supplierOrderId,
+      status: "completed",
+      price,
+      quantity,
+      delivery,
+    }],
+  };
+}
