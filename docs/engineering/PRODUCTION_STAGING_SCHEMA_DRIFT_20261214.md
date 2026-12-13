@@ -91,3 +91,33 @@ These live triggers are catalog facts, not proof of when or how they were first 
 ## Security interpretation
 
 The 31 RLS-enabled/no-policy tables were recorded as an inventory finding, not a proposed change. Do not add broad policies merely to make the count look complete. Verify grants and intended access paths (including service-role and Edge Function use) first. Likewise, pinned search_path is a positive metadata check but does not replace review of function bodies, EXECUTE grants, ownership, or SECURITY DEFINER authorization logic.
+
+
+## Core access-control and index evidence
+
+Production core-table policies were inspected from `pg_policies`:
+
+- `orders`, `profiles`, `wallets`, `wallet_transactions`, and `deposit_requests` expose authenticated SELECT only for the owning user (profiles also allow owner UPDATE).
+- `order_fulfillment` and `supplier_products` and `suppliers` explicitly deny anon/authenticated client access through false policies.
+- `order_status_events` allows authenticated users to select events only when the parent order belongs to their `auth.uid()`; client INSERT/UPDATE/DELETE are denied.
+- No policy was found on the listed core tables that grants broad client writes.
+
+The production catalog currently grants EXECUTE to `anon`, `authenticated`, or `PUBLIC` on seven SECURITY DEFINER routines:
+- `private.baran_can_upload_support_attachment(uuid,text)` (authenticated)
+- `private.baran_link_shamcash_event_after_event_insert()` (PUBLIC)
+- `public.baran_admin_storefront_manager(...)` (authenticated)
+- `public.get_my_baro_coupon_quote()` (authenticated)
+- `public.get_my_loyalty_coupons()` (authenticated)
+- `public.get_my_loyalty_reward_config()` (authenticated)
+- `public.redeem_loyalty_coupon(...)` (authenticated)
+
+This list is a review queue, not proof of an exploitable defect. In particular, the PUBLIC grant on the private ShamCash trigger function should be traced to its trigger-only invocation and explicit authorization checks. Do not revoke grants or alter policies as part of migration reconciliation without a separate reviewed change and regression tests.
+
+Critical commerce indexes confirmed in production include:
+- `orders_user_client_request_unique` for idempotent customer order creation;
+- unique partial indexes preventing duplicate order payment and refund ledger rows;
+- `wallet_transactions_one_deposit_request_per_type`;
+- `supplier_products_supplier_id_product_id_key` and preferred/product lookup indexes;
+- `order_fulfillment_dispatch_queue_idx` for queued/awaiting/manual-review work.
+
+These are part of the production behavior contract and must be preserved exactly in any reconstructed baseline.
