@@ -67,7 +67,7 @@ begin
     $job$
   );
 
-  update cron.job set active=false where jobid=v_job_id;
+  perform cron.alter_job(v_job_id, active := false);
 end;
 $schedule$;
 
