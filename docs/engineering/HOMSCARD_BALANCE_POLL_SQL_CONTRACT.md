@@ -158,7 +158,7 @@ A repository-wide source search found no caller for `baran_verify_homscard_balan
 When the bootstrap gate is cleared, implement the caller as a separate, inactive-by-default cron job:
 
 - Use a dedicated Vault secret named `baran_homscard_balance_poll_hmac`; do not reuse the order-reconciliation HMAC secret.
-- The exact body is the UTF-8 bytes of the compact canonical JSON `{"source":"cron"}`. The caller must sign exactly the same bytes it sends; verify the bytes observed by the Edge Function in an integration test because JSONB serialization can introduce whitespace/canonicalization differences.
+- The body must be constructed once as a PostgreSQL `jsonb` value (`jsonb_build_object('source','cron')`); derive the signed text from that same value's `::text` serialization, and pass the same `jsonb` value to `net.http_post`. Do not hand-sign a compact JSON literal while sending a JSONB-serialized body: PostgreSQL JSONB text includes canonical spacing (for example, `{"source": "cron"}`). Verify the exact raw bytes observed by the Edge Function in an integration test.
 - Canonical HMAC message: `timestamp + LF + POST + LF + /functions/v1/baran-homscard-balance-poll + LF + raw_body`, HMAC-SHA256, lowercase 64-character hex.
 - Send headers `x-baran-timestamp` and `x-baran-signature`, plus `Content-Type: application/json`. Never include the secret in request headers or body.
 - The verifier must require exactly ten decimal timestamp digits, a 64-character hex signature, body length within the worker limit, and a narrow clock-skew window. Compare all signature characters without early exit.
