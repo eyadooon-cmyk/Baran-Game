@@ -27,7 +27,6 @@ function splitItems(body) {
   return out;
 }
 function ident(s){return s?.replace(/^"|"$/g,'').replace(/""/g,'"') || null;}
-function relation(m){return {schema:ident(m[1])||'public',name:ident(m[2])};}
 function parseConstraint(item){
   const m=item.match(/^(?:CONSTRAINT\s+("[^"]+"|[\w$]+)\s+)?(PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|EXCLUDE)\b([\s\S]*)$/i);
   if(!m) return null;
@@ -65,8 +64,6 @@ for(const m of sql.matchAll(tablePattern)){
 if(!tables.length) throw new Error('No CREATE TABLE definitions recognized.');
 
 const tableMap=new Map(tables.map(t=>[t.schema+'.'+t.name,t]));
-const qid='(?:"([^"]+)"|([\\w$]+))';
-const qrel=new RegExp('(?:'+qid+'\\.)?'+qid,'g');
 const constraintRe=/ALTER\s+TABLE\s+(?:ONLY\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s+ADD\s+CONSTRAINT\s+("[^"]+"|[\w$]+)\s+([\s\S]*?);/gi;
 for(const m of sql.matchAll(constraintRe)){
   const schema=m[1]||m[2]||'public', name=ident(m[3]), constraintName=ident(m[4]), def=m[5].trim();
