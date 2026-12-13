@@ -214,3 +214,14 @@ test("gateway and background worker both import the same HomsCard result validat
   assert.doesNotMatch(gatewaySource, /function normalizeHomsCardCreate/);
   assert.doesNotMatch(coreSource, /function normalizeHomsCardCreate/);
 });
+
+
+test("background reconciliation verifies supplier quantity against the original customer order before settlement", () => {
+  assert.match(worker, /admin\.from\("orders"\)[\s\S]*?\.select\("quantity"\)/);
+  assert.match(worker, /Number\(order\.quantity\) !== result\.quantity/);
+  const quantityCheck = worker.indexOf("Number(order.quantity) !== result.quantity");
+  const deliveryWrite = worker.indexOf("supplier_delivery: result.delivery");
+  const successSettlement = worker.indexOf('p_order_id: row.order_id, p_result: "succeeded"');
+  assert.ok(quantityCheck >= 0 && deliveryWrite > quantityCheck && successSettlement > deliveryWrite);
+  assert.match(worker, /Supplier completed quantity does not match the original customer order/);
+});
