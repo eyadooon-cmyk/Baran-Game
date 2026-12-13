@@ -39,15 +39,34 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const timestamp = req.headers.get("x-baran-timestamp") ?? "";
   const signature = req.headers.get("x-baran-signature") ?? "";
-  const { data: signatureValid, error: signatureError } = await admin.rpc(
-    "baran_verify_homscard_balance_signature",
-    { p_timestamp: timestamp, p_body: rawBody, p_signature: signature },
-  );
-  if (signatureError || signatureValid !== true) return json({ success: false, error: "Unauthorized" }, 401);
+  let signatureValid: boolean | null = false;
+  try {
+    const result = await admin.rpc("baran_verify_homscard_balance_signature", {
+      p_timestamp: timestamp, p_body: rawBody, p_signature: signature,
+    });
+    if (result.error) {
+      console.error("BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED", result.error.message);
+      return json({ success: false, error: "Signature verification unavailable" }, 503);
+    }
+    signatureValid = result.data === true;
+  } catch (error) {
+    console.error("BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED",
+      error instanceof Error ? error.message : "unknown error");
+    return json({ success: false, error: "Signature verification unavailable" }, 503);
+  }
+  if (signatureValid !== true) return json({ success: false, error: "Unauthorized" }, 401);
 
-  const { data: config, error: configError } = await admin.rpc("baran_homscard_balance_poll_claim");
-  if (configError || !config?.success) {
-    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", configError?.message ?? "missing claim data");
+  let config: any;
+  try {
+    const result = await admin.rpc("baran_homscard_balance_poll_claim");
+    if (result.error || !result.data?.success) {
+      console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED", result.error?.message ?? "missing claim data");
+      return json({ success: false, error: "Supplier balance monitor claim is unavailable" }, 503);
+    }
+    config = result.data;
+  } catch (error) {
+    console.error("BARAN_HOMSCARD_BALANCE_CLAIM_FAILED",
+      error instanceof Error ? error.message : "unknown error");
     return json({ success: false, error: "Supplier balance monitor claim is unavailable" }, 503);
   }
   if (config.claimed !== true) {
@@ -60,27 +79,37 @@ Deno.serve(async (req: Request) => {
   }
 
   const recordFailure = async (errorCode: string, httpStatus: number | null, retryAfterSeconds = 0) => {
-    const { error } = await admin.rpc("baran_supplier_record_balance_failure", {
-      p_supplier_id: config.supplier_id,
-      p_http_status: httpStatus,
-      p_error_code: errorCode.slice(0, 80),
-      p_retry_after_seconds: retryAfterSeconds,
-    });
-    if (error) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED", error.message);
+    try {
+      const { error } = await admin.rpc("baran_supplier_record_balance_failure", {
+        p_supplier_id: config.supplier_id,
+        p_http_status: httpStatus,
+        p_error_code: errorCode.slice(0, 80),
+        p_retry_after_seconds: retryAfterSeconds,
+      });
+      if (error) console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED", error.message);
+    } catch (error) {
+      console.error("BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED",
+        error instanceof Error ? error.message : "unknown error");
+    }
   };
   const recordHealthFailure = async (httpStatus: number | null, errorCode: string) => {
-    const { error } = await admin.rpc("baran_supplier_record_health_check", {
-      p_supplier_id: config.supplier_id,
-      p_is_healthy: false,
-      p_http_status: httpStatus,
-      p_error_message: "HomsCard profile balance poll failed: " + errorCode,
-    });
-    if (error) console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED", error.message);
+    try {
+      const { error } = await admin.rpc("baran_supplier_record_health_check", {
+        p_supplier_id: config.supplier_id,
+        p_is_healthy: false,
+        p_http_status: httpStatus,
+        p_error_message: "HomsCard profile balance poll failed: " + errorCode,
+      });
+      if (error) console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED", error.message);
+    } catch (error) {
+      console.error("BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED",
+        error instanceof Error ? error.message : "unknown error");
+    }
   };
 
   if (!apiToken) {
+    // Local secret configuration is not evidence that the supplier API is offline.
     await recordFailure("supplier_api_token_missing", null);
-    await recordHealthFailure(null, "supplier_api_token_missing");
     return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
   }
 
