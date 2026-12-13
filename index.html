@@ -1461,9 +1461,9 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 /* Avoid a pre-auth footer flash while the app shell is still hidden; prevents layout shift. */
 body:not(:has(#appShell:not(.hidden)))>footer{display:none!important}
 
-/* Admin mobile scroll clearance above fixed customer navigation. */
+/* admin mobile scroll clearance above fixed customer navigation */
 @media(max-width:600px){
-  #appShell>main:has(#admin:not(.hidden)){
+  body:has(#admin .admin-subpanel:not(.hidden)) #appShell>main{
     padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
   }
 }
