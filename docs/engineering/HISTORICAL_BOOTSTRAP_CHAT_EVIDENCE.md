@@ -65,3 +65,12 @@ The missing artifact is specifically the pre-ledger baseline schema (including r
 4. Do not create a synthetic bootstrap migration from these fragments or from current catalog state.
 5. Do not alter production grants, policies, functions, triggers, tables, data, or migration ledger based on this document.
 6. Keep the migration freeze until a dated pre-ledger export or original bootstrap artifact is found, the exact-content mapping is reviewed, and an isolated replay achieves explainable catalog parity.
+
+
+## Early Git history cross-check — 2026-12-14
+The GitHub commit history was inspected around the initial Supabase integration:
+- Commit `ae3c1dd13c0706fbcc30c941c8a642ffc4e1a35c` (“Connect Baran Game to Supabase”, 2026-11-04 16:06 UTC) has tree `cf11db92e3534b095644024f814f63ac91b1c299`.
+- A recursive tree-name scan of that commit found `index.html` as the only path matching SQL/schema/Supabase/database/setup/index terms; no tracked `.sql`, schema, or database setup file was found in that commit tree.
+- The historical `index.html` at that commit is 6,273 characters and contains neither a `CREATE TABLE` statement nor the core wallet/bootstrap identifiers searched (`balance_usd`, `wallet_transactions`, `handle_new_user`).
+
+This narrows the likely source of the original bootstrap away from a tracked SQL file in that particular integration commit. It does not rule out SQL pasted only in chat, Supabase Dashboard SQL Editor, an untracked local file, or another earlier/later artifact. It is not proof that no bootstrap file ever existed elsewhere in Git history.
