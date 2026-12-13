@@ -94,3 +94,29 @@ test("all poll failure writes are fenced and transport health changes only throu
   assert.doesNotMatch(worker,/admin\.rpc\("baran_supplier_record_health_check"/);
   assert.doesNotMatch(worker,/admin\.rpc\("baran_supplier_record_balance"/);
 });
+
+
+test("signed cron replay verification is completed before claim or supplier network access", () => {
+  const verifyAt = worker.indexOf('admin.rpc("baran_verify_homscard_balance_signature"');
+  const claimAt = worker.indexOf('admin.rpc("baran_homscard_balance_poll_claim"');
+  const fetchAt = worker.indexOf("await fetch(request.url");
+  assert.ok(verifyAt >= 0 && claimAt > verifyAt && fetchAt > claimAt);
+  assert.match(worker, /p_timestamp: timestamp, p_body: rawBody, p_signature: signature/);
+  assert.match(worker, /if \(!signatureValid\) return json\(\{ success: false, error: "Unauthorized" \}, 401\)/);
+  assert.match(worker, /Signature verification unavailable/);
+});
+
+test("supplier HTTP call is gated by a successful claim and valid claim token", () => {
+  const claimAt = worker.indexOf('admin.rpc("baran_homscard_balance_poll_claim"');
+  const tokenGuardAt = worker.indexOf('config.claim_token.length < 20');
+  const fetchAt = worker.indexOf("await fetch(request.url");
+  assert.ok(claimAt >= 0 && tokenGuardAt > claimAt && fetchAt > tokenGuardAt);
+  assert.match(worker, /if \(config.claimed !== true\)/);
+  assert.match(worker, /typeof config.supplier_id !== "string"/);
+});
+
+test("worker fails closed when signature verification cannot be reached", () => {
+  assert.match(worker, /if \(result.error\)[\s\S]*?Signature verification unavailable/);
+  assert.match(worker, /catch \(error\)[\s\S]*?BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED/);
+  assert.match(worker, /return json\(\{ success: false, error: "Signature verification unavailable" \}, 503\)/);
+});
