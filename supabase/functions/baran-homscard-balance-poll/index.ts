@@ -145,6 +145,7 @@ Deno.serve(async (req: Request) => {
     const response = await fetch(request.url, {
       method: "GET",
       headers,
+      redirect: "manual",
       signal: AbortSignal.timeout(15000),
     });
     supplierTransportInFlight = false;
