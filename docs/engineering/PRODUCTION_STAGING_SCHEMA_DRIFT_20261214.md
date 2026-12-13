@@ -246,7 +246,7 @@ These are still unresolved provenance gaps, not defects that justify corrective 
 
 ## Newly recovered historical conversation evidence (2026-11-04)
 
-A search across the user's earlier ChatGPT conversations surfaced an assistant-generated SQL setup message dated **2026-11-04 15:44:42 UTC**, before the first archived production migration (`20261105004511`). A subsequent conversation-index retrieval confirms that the original message contains the full literal SQL block (rather than only a conceptual plan), with a start marker `create table if not exists public.profiles (...)` and a final policy named `Read own transactions`. The retrieval did not expose the SQL body itself in the current result, so the exact DDL still needs to be surfaced from that original conversation. The recovered index identifies SQL intended to create:
+A search across the user's earlier ChatGPT conversations surfaced an assistant-generated SQL setup message dated **2026-11-04 15:44:42 UTC**, before the first archived production migration (`20261105004511`). A subsequent conversation-context retrieval returned an indexed prior-assistant-output summary of the SQL setup, including table definitions and the final policy name `Read own transactions`; it did not return the raw SQL text. Therefore the structured details below are recovered historical evidence, but the byte-for-byte original DDL still needs to be surfaced from the original conversation/export. The recovered index identifies SQL intended to create:
 
 - `public.profiles`
 - `public.wallets`
