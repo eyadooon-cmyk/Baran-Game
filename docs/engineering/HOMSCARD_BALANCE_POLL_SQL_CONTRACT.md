@@ -1,0 +1,138 @@
+# HomsCard balance poll SQL contract (design only)
+
+Status: proposal only. This document is not an executable migration and does not authorize production DDL, worker deployment, or cron activation.
+
+## Goals and non-goals
+
+- Provide a single, fenced polling contract matching `supabase/functions/baran-homscard-balance-poll/index.ts`.
+- Poll the HomsCard reseller profile endpoint only; never submit supplier orders.
+- Keep monitoring independent of `execution_enabled`.
+- Preserve the existing shared RPC bodies, signatures, grants, connector call order, and purchase/settlement paths.
+- Keep the schedule disabled until a separately approved activation procedure.
+- Do not infer missing bootstrap definitions from the current catalog. Exact types, defaults, ownership, grants, dependencies, and constraints must be reconciled first.
+
+## Existing worker RPC contract
+
+The worker currently expects these exact RPC calls:
+
+### Signature verification
+`baran_verify_homscard_balance_signature(p_timestamp, p_body, p_signature)`
+
+Expected result: boolean. Must verify a bounded timestamp window, HMAC over the exact raw body, constant-time signature comparison, and reject replayed requests. Secret lookup must use the existing approved secret store; never return secret material.
+
+### Claim
+`baran_homscard_balance_poll_claim()`
+
+Expected result on a normal skip:
+`{ success: true, claimed: false, reason, retry_at }`
+
+Expected result on claim:
+`{ success: true, claimed: true, supplier_id, claim_token, api_base_url, balance_path, auth_secret_name, auth_header_name, auth_prefix, balance_currency }`
+
+The opaque claim token must be unpredictable and 20–200 characters. The worker refuses supplier network access unless supplier ID and token are valid.
+
+### Atomic success
+`baran_supplier_commit_balance_poll_success(p_supplier_id, p_claim_token, p_balance, p_currency, p_http_status, p_details)`
+
+Expected result: `{ success: true, status }`. This function must lock the config row, verify that the supplied token is the current unexpired claim, then call the existing `baran_supplier_record_health_check` first and `baran_supplier_record_balance` second in the same database transaction. If either call fails, the whole transaction must roll back. Only after both calls succeed may it release the lease and clear the token. It must not replace either shared RPC.
+
+### Fenced failure
+`baran_supplier_record_balance_failure(p_supplier_id, p_claim_token, p_http_status, p_error_code, p_retry_after_seconds, p_transport_failed)`
+
+Expected result: `{ recorded: true }`; stale or expired tokens must be rejected without changing state.
+
+The function must lock the config row and verify the current unexpired token before writing. It may write only the already-allowed `error` event type, with bounded/sanitized details and a message within the live constraint. It may call the existing health-check RPC with failure only when `p_transport_failed=true`. Local configuration errors, malformed supplier responses, HTTP 429, and database persistence failures must not falsely mark transport offline. It must set a bounded Retry-After timestamp when appropriate, release the lease, and clear the token. It must not advance `last_balance_check_at`.
+
+## Required state model
+
+The design needs additive state on the existing supplier API config row:
+
+- poll-enabled flag, default false;
+- last-attempt timestamp;
+- lease expiry timestamp;
+- opaque current claim token;
+- existing Retry-After timestamp, if independently confirmed and compatible.
+
+Exact SQL names/types/defaults are deliberately not prescribed here. They must be selected only after the production bootstrap schema and all dependent objects are independently reconciled.
+
+## Claim algorithm
+
+Within one transaction and row lock:
+
+1. Select the one active HomsCard supplier config.
+2. Return a skip result if supplier inactive, integration disabled, poll disabled, Retry-After still in force, or an unexpired lease exists.
+3. Do not gate on `execution_enabled`; monitoring and purchase execution are separate controls.
+4. Generate a cryptographically unpredictable claim token and bounded lease expiry.
+5. Persist attempt timestamp, token, and lease atomically.
+6. Return only the minimum endpoint/auth configuration required by the worker. Never return credentials or secret values.
+
+A cooldown timestamp alone is insufficient. Every later success/failure write must carry the token so an expired worker cannot overwrite a newer claim.
+
+## Success algorithm
+
+Within one transaction and row lock:
+
+1. Find the config row for the supplier.
+2. Reject if token is absent, does not match, or lease has expired.
+3. Validate finite non-negative balance, supported configured currency, and bounded HTTP status/details.
+4. Call existing health-check RPC with success.
+5. Call existing balance-record RPC with normalized balance/currency/details.
+6. Release lease and clear claim token only after both calls succeed.
+7. Return success.
+
+The existing balance RPC's low-balance warning semantics must remain unchanged. The health-then-balance order is required because a successful health write clears `last_error`, while the balance write restores a low-balance warning when applicable.
+
+## Failure algorithm
+
+Within one transaction and row lock:
+
+1. Reject stale, missing, mismatched, or expired token.
+2. Sanitize error code and details; cap Retry-After to the worker's supported maximum.
+3. Insert an event with `event_type='error'` (already allowed by the live event constraint), not a new event type.
+4. If and only if `p_transport_failed=true`, record transport health failure using the established health RPC.
+5. Set Retry-After only for applicable upstream throttling/backoff.
+6. Release lease and clear token.
+7. Do not change the last successful balance timestamp or snapshot.
+
+A failure to persist the failure event must be visible in Edge Function logs. Do not disguise a database-write failure as supplier transport failure.
+
+## Scheduler and activation
+
+- The cron job must be absent or explicitly inactive while the poll-enabled flag is false.
+- The claim function must independently enforce poll-enabled=false, even if a scheduler is accidentally activated.
+- The worker must be deployed and verified before enabling the poll flag.
+- Activation must be a separate, explicit, auditable operation after read-only verification of the deployed worker, RPC signatures/grants, Vault secret reference, and inactive cron job.
+- Do not modify the existing catalog-sync or order-reconciliation schedules.
+- Do not repurpose the order reconciliation worker.
+
+## Mandatory preflight evidence before writing any migration
+
+1. Recover and independently verify the production bootstrap schema, including the nine core purchase/finance tables and all dependencies.
+2. Capture exact current definitions, argument names/types, return types, owners, SECURITY DEFINER/search_path settings, grants, and dependencies for the relevant private tables and existing RPCs.
+3. Verify current constraint names and allowed event types; use the existing `error` event.
+4. Verify pg_cron job identity and inactive state without changing it.
+5. Verify Vault secret name/reference only; never expose secret contents.
+6. Check that the migration is additive and does not replace shared functions, alter purchase/settlement behavior, or change prices, products, balances, or wallets.
+7. Run static SQL parsing and isolated database integration tests against a schema reconstructed from independently verified definitions.
+
+If any item is missing, stop. Do not use a guessed bootstrap baseline.
+
+## Required tests before approval
+
+- Two concurrent claim attempts: exactly one receives a token.
+- Poll disabled: no claim and no supplier HTTP request.
+- Integration disabled or supplier inactive: no claim.
+- `execution_enabled=false` does not prevent monitoring.
+- Active lease and Retry-After both prevent claim.
+- Expired token cannot commit success or failure after a newer claim.
+- Valid token commits health then balance atomically.
+- Simulated balance RPC failure rolls back the health update.
+- Failure event uses allowed `error` type and respects message/severity constraints.
+- Local config failure, invalid payload, HTTP 429, HTTP 5xx, timeout, and database failure have correct transport-health classification.
+- Failure does not advance the last successful balance timestamp.
+- Scheduler remains inactive and no HTTP dispatch occurs while poll is disabled.
+- Existing connector profile flow and order/purchase/settlement regression suites remain unchanged.
+
+## Current decision
+
+PR #694 is not a valid migration for the current worker contract. PR #718 remains draft. This proposal is documentation only; no migration has been applied, no worker deployed, no cron activated, and no supplier profile request made.
