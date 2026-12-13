@@ -164,3 +164,15 @@ A read-only catalog export enumerated all 47 non-internal triggers in `public` a
 
 ### Safety consequence
 Do not drop/recreate any trigger, replace any function, alter RLS, or change grants as part of this recovery pass. In particular, preserve order creation, order status notifications/timeline, paid-order fulfillment guard, HomsCard pricing, and treasury idempotency behavior. The trigger inventory is evidence for a future disposable replay, not an instruction to apply corrective SQL to production.
+
+
+## Direct live source review: order timeline and notifications
+
+The live definitions were retrieved read-only from `pg_get_functiondef`:
+
+- `public.baran_record_order_created_event()` is a SECURITY DEFINER trigger function with pinned empty search_path. It inserts exactly one initial event per trigger invocation into `order_status_events`, with `old_status=NULL`, `new_status=NEW.status`, and the customer-facing initial-receipt message. It has no client-facing EXECUTE grant in the inspected routine-privilege view (owner `postgres` only). No archived migration match was found for this function or its trigger name.
+- `public.baran_emit_notifications()` is also SECURITY DEFINER with pinned empty search_path and owner-only EXECUTE in the inspected view. The current body routes notifications for deposit insert/status changes, support ticket insert/update, and order insert/status changes. This confirms the live extra INSERT and multi-table behavior; the November 6 migration provenance covers an earlier function implementation, not this full live body.
+- `public.baran_sync_completed_order_finance()` is SECURITY DEFINER with pinned empty search_path. The live body prevents changing a completed order after finance posting, requires supplier cost/currency/rate, and writes USD/SYP finance entries idempotently per order/currency. Preserve this guard and accounting behavior.
+- `public.set_order_price_snapshot()` is not SECURITY DEFINER; it validates active product price and exchange rate, snapshots price/rate onto a new order, and preserves the HomsCard SYP price floor. It is an essential checkout invariant.
+
+This review strengthens the safety classification but does not prove the timeline function's origin. The exact current source is not a substitute for its missing migration history. Any future baseline candidate must include the current definitions only after independent verification and replay tests, and must never overwrite production directly.
