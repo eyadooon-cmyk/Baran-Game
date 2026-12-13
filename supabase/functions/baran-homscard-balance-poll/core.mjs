@@ -34,7 +34,7 @@ export function normalizeHomsCardProfile(payload, configuredCurrency) {
   let balance;
   if (typeof rawBalance === "number") {
     balance = rawBalance;
-  } else if (typeof rawBalance === "string" && /^\\d+(?:\\.\\d+)?$/.test(rawBalance.trim())) {
+  } else if (typeof rawBalance === "string" && /^\d+(?:\.\d+)?$/.test(rawBalance.trim())) {
     balance = Number(rawBalance.trim());
   } else {
     throw new TypeError("HomsCard balance must be a decimal number");
