@@ -414,3 +414,46 @@ All listed constraints were validated in the live catalog snapshot. Their curren
 The original bootstrap for these four relations is not recoverable from the current 279 migration bodies. The evidence only establishes that they existed by the dates of their earliest references/ALTER operations. The exact original CREATE TABLE statements, base indexes, original grants, and initial policies are not established by this pass.
 
 Do not synthesize bootstrap SQL from current definitions, do not add/drop policies, and do not alter supplier mappings, product prices, dispatch state, delivery, refunds, or checkout. Keep the migration freeze until a literal historical source or a rigorously labeled candidate bootstrap can be replayed in a disposable database and compared structurally with production.
+
+
+## Follow-up: indexes, table grants, and supplier RPC execution ACLs (production catalog, read-only, 2026-12-14)
+
+A further metadata-only pass recorded current index definitions, information_schema table grants, and execution privileges for supplier/fulfillment routines. No application rows were queried and no database objects were modified.
+
+### Critical indexes observed
+
+- Checkout idempotency: unique partial `orders_user_client_request_unique(user_id, client_request_id)` when client_request_id is not null.
+- Wallet ledger deduplication: unique partial indexes for one `order_payment` per order, one `order_refund` per order, and one transaction type per deposit request.
+- BARO ledger deduplication: unique partial `wallet_transactions_baro_manual_order_charge_uidx`.
+- Supplier mapping integrity: unique `supplier_products(supplier_id, product_id)`; unique nonblank supplier SKU per supplier.
+- Supplier fulfillment queue: partial `order_fulfillment_dispatch_queue_idx(dispatch_state, next_retry_at, updated_at)` for queued, awaiting_result, and manual_review states.
+- Order event history: `order_status_events_order_idx(order_id, created_at DESC)`.
+- Additional owner/order/reviewer lookup indexes were recorded for the core tables.
+
+These indexes are current production invariants. Preserve their exact uniqueness predicates and expressions in any replay/parity validation. Do not rebuild them from guessed SQL.
+
+### Table grants observed (information_schema view)
+
+- Client role `authenticated` has SELECT on `orders`, `profiles`, `wallets`, `wallet_transactions`, and `order_status_events`; RLS policies further scope row access.
+- `authenticated` has INSERT and SELECT on `deposit_requests`; its RLS policies remain the row-level boundary.
+- No `anon` table grants appeared for the inspected core relations.
+- `suppliers`, `supplier_products`, and `order_fulfillment` showed service-role and owner grants, but no direct authenticated client grants in the information_schema result.
+- The information_schema result is not a complete effective-privilege proof: inherited role membership, column-level grants, default privileges, and PostgREST exposure configuration need separate review. Do not infer a missing grant or change grants from this inventory alone.
+
+### Supplier and fulfillment function ACL snapshot
+
+The inspected supplier/fulfillment SECURITY DEFINER routines are owned by postgres and pin an explicit search_path. Their current EXECUTE privilege checks showed:
+- Admin supplier configuration, integration-data, simulation, manual-fulfillment, supplier prepare/finalize, balance, and health routines: service_role true; anon/authenticated false.
+- The private paid-order fulfillment guard and order-created timeline trigger function: no direct anon/authenticated/service_role EXECUTE grants, consistent with trigger-only/internal invocation.
+- The authorized failed-supplier-refund routine: service_role true; anon/authenticated false.
+- The older two-argument refund routine showed no direct client/service_role grant in the inspected ACL check.
+
+This is an ACL snapshot, not an instruction to grant or revoke anything. Verify exact function ACL arrays and call paths before any future permission change.
+
+### Reviewer metadata remains unresolved
+
+Live `deposit_requests.reviewer_type` is `text NOT NULL DEFAULT 'admin'`. Exact-name searches across the archived 279 production migrations did not locate its introduction. Preserve it; do not fabricate an ALTER migration or infer the original reviewer taxonomy.
+
+### Current gate
+
+The current production catalog now has a stronger recorded parity checklist for checkout, wallet ledger, supplier mapping, fulfillment retry, and customer event history. However, the original bootstrap DDL and complete effective ACL/default-privilege provenance are still incomplete. The global migration freeze therefore remains in force. No production DDL/DML, grants, function changes, supplier calls, orders, balances, or prices were changed.
