@@ -77,6 +77,13 @@ The next implementation must be designed as one matching contract. Do not copy t
 
 ### 1. Atomic claim and fencing
 
+**Worker contract now updated to require fencing:**
+- Claim RPC must return `claimed=true`, `supplier_id`, and an opaque `claim_token` (20–200 characters). The worker refuses to contact HomsCard if the token is absent or malformed.
+- Successful persistence now calls only `baran_supplier_commit_balance_poll_success`, passing the claim token and the normalized profile. This narrow RPC must validate the current token under row lock and, in one transaction, call the existing health RPC first and existing balance RPC second. Neither shared RPC body or grant is replaced.
+- Any poll failure calls `baran_supplier_record_balance_failure` with the same claim token, bounded Retry-After, and `p_transport_failed`. The RPC must validate the current token, write an allowed `error` event, optionally mark transport health failed only when that flag is true, and release the lease. A stale token must be rejected.
+- The worker no longer calls the shared health or balance RPCs directly; this prevents a stale worker from writing after its lease expires.
+
+
 - Add only additive polling state to `private.baran_supplier_api_configs`: a last-attempt timestamp, a lease expiry, and an opaque claim token (plus the existing Retry-After timestamp). Exact names/types/defaults must be checked against the recovered bootstrap schema before any migration is authored.
 - `baran_homscard_balance_poll_claim()` must lock the single active HomsCard config row, atomically check supplier active + integration enabled + poll enabled + Retry-After + current lease, and either return a skip reason or issue a fresh claim token and lease. It must not depend on `execution_enabled`; monitoring should remain independent of purchase execution.
 - A claim token is a fencing token, not just a mutex. The worker must pass it to every poll-specific success/failure write. A stale worker whose lease has expired must not be able to persist a result after a newer claim has been issued.
