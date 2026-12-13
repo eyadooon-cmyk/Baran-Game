@@ -15,14 +15,14 @@ Do not put either value in repository files or logs.
 
 Open **Actions → BARAN secure production schema export → Run workflow** and run it against the default branch. The workflow checks that the database URI identifies the expected production project before connecting.
 
-The workflow uses the Supabase CLI schema dump for only `public` and `private`, requests no data or custom roles, encrypts the SQL with AES-256-CBC + PBKDF2, deletes the plaintext file before upload, and retains the encrypted artifact for one day. The repository is public, so uploading plaintext SQL is prohibited; only the encrypted artifact may be uploaded.
+The workflow uses the Supabase CLI schema dump for only `public` and `private`, requests no data or custom roles, encrypts the SQL with symmetric AES-256 OpenPGP (integrity-protected), deletes the plaintext file before upload, and retains the encrypted artifact for one day. The repository is public, so uploading plaintext SQL is prohibited; only the encrypted artifact may be uploaded.
 
 ## Decrypt after downloading the artifact
 
 Download and extract the artifact on a trusted device with OpenSSL installed. Verify the encrypted artifact checksum first:
 
 ```sh
-sha256sum -c baran-production-schema.sql.enc.sha256
+sha256sum -c baran-production-schema.sql.gpg.sha256
 ```
 
 Then enter the passphrase without putting it in shell history:
@@ -32,7 +32,7 @@ read -rsp "Schema artifact passphrase: " BARAN_SCHEMA_DUMP_PASSPHRASE
 echo
 export BARAN_SCHEMA_DUMP_PASSPHRASE
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -in baran-production-schema.sql.enc \
+  -in baran-production-schema.sql.gpg \
   -out baran-production-schema.sql \
   -pass env:BARAN_SCHEMA_DUMP_PASSPHRASE
 unset BARAN_SCHEMA_DUMP_PASSPHRASE
