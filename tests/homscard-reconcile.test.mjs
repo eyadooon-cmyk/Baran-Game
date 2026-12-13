@@ -24,6 +24,12 @@ test("order.php object response is normalized separately from check.php array re
   assert.equal(normalizeHomsCardCreate({status:"OK",data:{
     order_id:"HC-1",status:"completed",price:"1",quantity:1,delivery:""
   }},uuid,1),null);
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{
+    order_id:"not-verified",status:"completed",price:"1",quantity:1,delivery:"CODE"
+  }},uuid,1),null);
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{
+    order_id:"HC-1",status:"completed",price:"0",quantity:1,delivery:"CODE"
+  }},uuid,1),null);
 });
 
 test("only documented definitive rejection codes are classified as failed", () => {
