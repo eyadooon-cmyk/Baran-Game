@@ -146,3 +146,22 @@ test("live inspector always divides reports into exactly three copyable sections
   assert.doesNotMatch(inspector, /const maxChars = 2200/);
   assert.doesNotMatch(inspector, /navigator\.clipboard\.writeText\(report\.value\)/);
 });
+
+
+test("visual audit excludes controls hidden inside collapsed details and hidden ancestors", () => {
+  assert.match(inspector, /for \(let current = node; current && current\.nodeType === 1; current = current\.parentElement\)/);
+  assert.match(inspector, /current\.tagName === "DETAILS" && !current\.open/);
+  assert.match(inspector, /current\.hidden/);
+  assert.match(inspector, /style\.visibility === "collapse"/);
+});
+
+test("visual audit treats a large wrapping checkbox label as the effective tap target", () => {
+  assert.match(inspector, /node\.tagName === "INPUT" && \/\^\(checkbox\|radio\)\$\/i\.test\(node\.type\)/);
+  assert.match(inspector, /node\.labels \? \[\.\.\.node\.labels\] : \[\]/);
+  assert.match(inspector, /labelRect\.width >= 44 && labelRect\.height >= 44/);
+});
+
+test("clipping findings identify the ancestor responsible instead of reporting only descendant tags", () => {
+  assert.match(inspector, /clippingParentTag: parentTagForClip\(node, clippingParents, scope\)/);
+  assert.match(inspector, /clippingParentIdPresent: !!parentIdForClip\(node, clippingParents, scope\)/);
+});
