@@ -121,3 +121,23 @@ Critical commerce indexes confirmed in production include:
 - `order_fulfillment_dispatch_queue_idx` for queued/awaiting/manual-review work.
 
 These are part of the production behavior contract and must be preserved exactly in any reconstructed baseline.
+
+
+## Follow-up correction: sequence inventory and unresolved member-code dependency
+
+A deeper `pg_class` catalog query found five public sequences (the earlier `information_schema.sequences` count of one was incomplete for this role and is superseded):
+- `baran_auto_support_queue_id_seq`
+- `baran_homscard_catalog_change_events_id_seq`
+- `baran_member_number_seq`
+- `baran_visitor_events_id_seq`
+- `fx_rate_snapshots_id_seq`
+
+The live `profiles.member_code` definition is:
+- type `text`, NOT NULL;
+- default: `'BG-' || lpad(nextval('baran_member_number_seq')::text, 6, '0')`.
+
+Unlike the four other listed public sequences, `baran_member_number_seq` has no sequence-to-column dependency row in `pg_depend` from the catalog query. This means the sequence is not currently recorded as an owned/identity sequence dependency of `profiles.member_code`. It may still be intentionally referenced by the default expression. Do not change ownership, default, sequence value, or member codes during reconstruction.
+
+The live `deposit_requests.reviewer_type` is confirmed as `text NOT NULL DEFAULT 'admin'`, ordinal position 15. Exact-name repository search across indexed migration content still finds no occurrence in the 279 archived migration bodies; provenance remains unresolved and this column must be explicitly classified as a live-catalog/ledger delta.
+
+This follow-up supersedes the earlier sequence count in this report: use the five-sequence `pg_class` inventory above, not the information_schema count.
