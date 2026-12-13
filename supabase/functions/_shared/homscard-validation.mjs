@@ -7,10 +7,16 @@ export function parseHomsCardCheck(payload, expectedUuid) {
     return { kind: "unknown", reason: "Malformed or unsuccessful supplier response" };
   }
   const expected = String(expectedUuid ?? "").toLowerCase();
-  const row = payload.data.find((item) =>
+  const matchingRows = payload.data.filter((item) =>
     item && String(item.order_uuid ?? "").toLowerCase() === expected
   );
-  if (!row) return { kind: "unknown", reason: "Supplier response did not contain the exact order UUID" };
+  if (matchingRows.length === 0) {
+    return { kind: "unknown", reason: "Supplier response did not contain the exact order UUID" };
+  }
+  if (matchingRows.length !== 1) {
+    return { kind: "unknown", reason: "Supplier response contained duplicate records for the exact order UUID" };
+  }
+  const row = matchingRows[0];
 
   const status = String(row.status ?? "").toLowerCase();
   const rawSupplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
