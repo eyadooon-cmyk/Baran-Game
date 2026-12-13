@@ -47,6 +47,13 @@ test("cancelled is a confirmed failure; no other terminal labels are guessed", (
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"failed"}]},uuid).kind,"unknown");
 });
 
+test("missing or invalid expected UUID never matches a supplier row with a missing UUID", () => {
+  const malformed = { status: "OK", data: [{ status: "completed", order_id: "HC-1", price: "1", quantity: 1, delivery: "CODE" }] };
+  assert.equal(parseHomsCardCheck(malformed, "").kind, "unknown");
+  assert.equal(parseHomsCardCheck(malformed, null).kind, "unknown");
+  assert.equal(normalizeHomsCardCreate({ status: "OK", data: { status: "pending" } }, "", 1), null);
+});
+
 test("duplicate exact UUID records remain unknown instead of trusting the first supplier row", () => {
   const completed = { order_uuid: uuid, status: "completed", order_id: "HC-1", price: "1.25", quantity: 1, delivery: "CODE" };
   const pending = { order_uuid: uuid, status: "pending", order_id: "HC-2" };
