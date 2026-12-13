@@ -11,13 +11,19 @@ test("HomsCard intake requires every supplier, input, and delivery check before 
   assert.match(ui, /requiredCheckKeys=\["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"\]/);
   assert.match(ui, /requiredCheckKeys\.every\(key=>checks\.some\(check=>check\.key===key\)\)/);
   assert.match(ui, /checks\.every\(check=>check\.key==="mapping"\|\|check\.ok\)/);
-  assert.match(ui, /await prepareManualLink\(row,"",runButton,resultBox,status\)/);
+  const intakeStart = ui.indexOf("async function quickIntakeProduct");
+  const intakeEnd = ui.indexOf("async function renderStorefrontPlacementPicker", intakeStart);
+  const intake = ui.slice(intakeStart, intakeEnd);
+  assert.match(intake, /اعتماد وربط هذا المنتج/);
+  assert.match(intake, /runButton\.addEventListener\("click"/);
+  assert.doesNotMatch(intake, /await prepareManualLink\(/);
   assert.match(ui, /الشراء مفعّل لهذا المنتج/);
   assert.match(ui, /لا ينشئ طلباً ولا يخصم رصيداً/);
 });
 
 test("connector rejects excluded account, domain, code, and voucher products and validates local categories", () => {
-  assert.match(connector, /allowedLocalCategories = new Set\(\["game","app","ai","vpn","gift_card","subscription","wallet","telecom"\]\)/);
+  assert.match(connector, /allowedLocalCategories = new Set\(\["game","app","wallet","telecom"\]\)/);
+  assert.match(connector, /HOMSCARD_CATEGORY_EXCLUDED/);
   assert.match(connector, /domains\?/);
   assert.match(connector, /بيع حسابات/);
   assert.match(connector, /وهو مستبعد من BARAN GAME/);

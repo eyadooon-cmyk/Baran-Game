@@ -62,3 +62,21 @@ test("prepare_link checks verified HomsCard page text for manual and code delive
   assert.ok(link.includes(String.raw`manual\s+(?:delivery|fulfillment)`));
   assert.ok(link.includes(String.raw`redeem(?:able)?\s+code`));
 });
+
+
+test("quick intake requires a separate explicit manager click before linking or activation", () => {
+  const start = ui.indexOf("async function quickIntakeProduct");
+  const end = ui.indexOf("async function renderStorefrontPlacementPicker", start);
+  const intake = ui.slice(start, end);
+  assert.match(intake, /نجح فحص المورد والتوفر والتكلفة/);
+  assert.match(intake, /اعتماد وربط هذا المنتج/);
+  assert.match(intake, /runButton\.addEventListener\("click"/);
+  assert.doesNotMatch(intake, /await prepareManualLink\(/);
+});
+
+test("automated HomsCard intake excludes AI, VPN, gift cards and subscriptions", () => {
+  assert.match(connector, /new Set\(\["game","app","wallet","telecom"\]\)/);
+  assert.match(connector, /HOMSCARD_CATEGORY_EXCLUDED/);
+  assert.doesNotMatch(connector, /allowedLocalCategories = new Set\(\["game","app","ai","vpn","gift_card","subscription"/);
+  assert.match(ui, /const allowed=new Set\(\["game","app","wallet","telecom"\]\)/);
+});

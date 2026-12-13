@@ -465,7 +465,7 @@ Deno.serve(async (req: Request) => {
       if (/(بيع حسابات|حسابات ألعاب|\baccounts?\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold|كود جاهز|رمز شحن جاهز|قسيمة تسليم|تنفيذ يدوي|معالجة يدوية|manual\s+(?:delivery|fulfillment)|redeem(?:able)?\s+code)/i.test(rawCategory)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
       }
-      const allowedLocalCategories = new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
+      const allowedLocalCategories = new Set(["game","app","wallet","telecom"]);
       const requestedCategory = String(body.local_category ?? "").trim();
       if (requestedCategory && !allowedLocalCategories.has(requestedCategory)) {
         return json({ success: false, error: "التصنيف المحلي المختار غير مسموح." }, 400, origin);
@@ -480,6 +480,10 @@ Deno.serve(async (req: Request) => {
       else if (!category && /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory)) category = "telecom";
       else if (!category && /(محفظة|محافظ|wallet)/i.test(rawCategory)) category = "wallet";
       if (!category) return json({ success: false, error: "لم يمكن تحديد قسم المنتج تلقائياً من بيانات HomsCard؛ بقي الشراء متوقفاً ولم ننشئ ربطاً." }, 409, origin);
+      if (!new Set(["game","app","wallet","telecom"]).has(category)) {
+        return json({ success: false, code: "HOMSCARD_CATEGORY_EXCLUDED",
+          error: "هذا القسم مستبعد من الإدخال الآلي؛ لم ننشئ ربطاً ولم نفعّل المنتج." }, 409, origin);
+      }
 
       const { data: supplier, error: supplierError } = await admin.from("suppliers")
         .select("id,is_active").eq("name", "HomsCard").maybeSingle();

@@ -580,11 +580,12 @@ async function quickIntakeProduct(row,button,host){
   const requiredCheckKeys=["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"];
   const checksReady=requiredCheckKeys.every(key=>checks.some(check=>check.key===key))&&checks.every(check=>check.key==="mapping"||check.ok);
   if(checksReady){
-   const statusLine=node("p","hci-note","نجح فحص المورد. جارٍ تحديد القسم وبناء ربط الشحن والتكلفة تلقائياً من بيانات HomsCard…");
+   const statusLine=node("p","hci-note","نجح فحص المورد والتوفر والتكلفة. لم يتم الربط أو التفعيل بعد؛ راجع نتيجة الفحص ثم أكّد اعتماد هذا المنتج بنفسك.");
    resultBox.append(statusLine);
-   const runButton=node("button","hci-intake-button","جارٍ التجهيز والتفعيل…");
-   runButton.type="button";resultBox.append(runButton);
-   await prepareManualLink(row,"",runButton,resultBox,status);
+   const runButton=node("button","hci-intake-button","اعتماد وربط هذا المنتج");
+   runButton.type="button";
+   runButton.addEventListener("click",()=>{void prepareManualLink(row,"",runButton,resultBox,status);});
+   resultBox.append(runButton);
   }else{
    resultBox.append(node("p","hci-note","لم يجتز المنتج كل شروط المورد؛ لن نفعّله ولن نفتح شراءه. أصلح الملاحظة الظاهرة ثم أعد اختياره."));
   }
@@ -625,7 +626,7 @@ async function renderStorefrontPlacementPicker(productCode,resultBox){
  }catch(error){status.textContent=error?.message||"تعذر تحميل أقسام المتجر. افتح مدير الأقسام وحاول التحديث.";}
 }
 async function prepareManualLink(row,localCategory,button,resultBox,status){
- const allowed=new Set(["game","app","ai","vpn","gift_card","subscription","wallet","telecom"]);
+ const allowed=new Set(["game","app","wallet","telecom"]);
  if(localCategory&&!allowed.has(localCategory)){if(status)status.textContent="تصنيف داخلي غير صالح؛ لم يتم إنشاء أي سجل.";return;}
  const client=typeof sb!=="undefined"?sb:window.sb;
  button.disabled=true;button.textContent="جارٍ اعتماد المنتج وربطه…";
