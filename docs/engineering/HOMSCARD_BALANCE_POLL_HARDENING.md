@@ -172,3 +172,17 @@ The `main` branch `supabase/functions/baran-order-gateway/index.ts` was reviewed
 - Successful completion requires a matching supplier UUID, validated reference/cost/quantity, and delivery content before finalization.
 
 This confirms the safe near-term remedy is to keep the existing ten-minute freshness and balance-sufficiency guards intact, and make the independent read-only profile poll refresh snapshots on a reliable schedule (target every five minutes). The poller must never submit `/order.php`. If monitoring cannot produce a fresh snapshot, checkout should continue to fail closed rather than bypassing the guard. This achieves the intended customer benefit without weakening the purchase safety checks.
+
+
+## Current production snapshot — read-only, 2026-12-13 21:01 UTC
+
+The live `baran_homscard_admin_monitor_snapshot()` was queried with a service-role claim inside a rolled-back read-only transaction.
+
+- Connection status: `ready`.
+- Last recorded balance: `18.78 USD`.
+- Low-balance alert threshold: `5 USD`.
+- Last successful balance snapshot: `2026-12-13 01:20:59 UTC` (about 19 hours 40 minutes old at the time of this check).
+- Last successful health check: `2026-12-13 01:20:59 UTC`.
+- No stored supplier error at that snapshot.
+
+The connection's `ready` label does not make the balance snapshot fresh. The existing ten-minute checkout freshness guard therefore remains stale and will fail closed until an authorized fresh profile/balance check is recorded. No supplier request was sent during this inspection.
