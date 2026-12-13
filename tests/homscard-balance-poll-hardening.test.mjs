@@ -85,3 +85,12 @@ test("supplier profile requests do not forward credentials through redirects",()
   const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([\s\S]*?)\n    \}\);/)?.[1] ?? "";
   assert.match(fetchBlock,/redirect: "manual"/);
 });
+
+
+test("all poll failure writes are fenced and transport health changes only through the failure RPC",()=>{
+  assert.match(worker,/p_claim_token: config\.claim_token/);
+  assert.match(worker,/p_transport_failed: transportFailed/);
+  assert.match(worker,/p_retry_after_seconds: retryAfterSeconds/);
+  assert.doesNotMatch(worker,/admin\.rpc\("baran_supplier_record_health_check"/);
+  assert.doesNotMatch(worker,/admin\.rpc\("baran_supplier_record_balance"/);
+});
