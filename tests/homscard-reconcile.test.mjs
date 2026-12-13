@@ -173,3 +173,19 @@ test("supplier settlement preserves eight-decimal unit and total cost precision 
   assert.match(precisionMigration, /revoke all on function public\.baran_supplier_finalize_order[\s\S]*from public, anon, authenticated/i);
   assert.match(precisionMigration, /grant execute on function public\.baran_supplier_finalize_order[\s\S]*to service_role/i);
 });
+
+test("shared HomsCard parser rejects invalid references, zero costs and processing text", () => {
+  const valid = { status:"OK", data:[{order_uuid:uuid,status:"completed",order_id:"HC-1",price:"1.25",quantity:1,delivery:"CODE"}] };
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],order_id:"unverified"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],price:"0"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"قيد المعالجة"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"processing"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck(valid,uuid).kind,"completed");
+});
+
+test("gateway and background worker both import the same HomsCard result validator", async () => {
+  const gatewaySource = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+  const coreSource = await readFile(new URL("../supabase/functions/baran-homscard-reconcile/core.mjs", import.meta.url), "utf8");
+  assert.match(gatewaySource, /from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.match(coreSource, /from "\.\.\/_shared\/homscard-validation\.mjs"/);
+});
