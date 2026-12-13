@@ -249,7 +249,7 @@ begin
      or p_http_status is null or p_http_status<200 or p_http_status>299
      or p_balance is null or p_balance<0
      or p_balance::text in ('NaN','Infinity','-Infinity')
-     or p_currency not in ('USD','SYP') then
+     or p_currency is null or p_currency not in ('USD','SYP') then
     raise exception 'Invalid HomsCard balance poll success payload' using errcode='22023';
   end if;
 
