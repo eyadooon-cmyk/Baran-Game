@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedResponseText } from "./core.mjs";
+import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedRequestText, readBoundedResponseText } from "./core.mjs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -25,8 +25,13 @@ Deno.serve(async (req: Request) => {
   const apiToken = Deno.env.get("HOMSCARD_API_TOKEN");
   if (!url || !serviceKey) return json({ success: false, error: "Worker server configuration is incomplete" }, 503);
 
-  const rawBody = await req.text();
-  if (rawBody.length > 2000) return json({ success: false, error: "Payload too large" }, 413);
+  let rawBody: string;
+  try {
+    rawBody = await readBoundedRequestText(req, 2000);
+  } catch (error) {
+    if (error instanceof RangeError) return json({ success: false, error: "Payload too large" }, 413);
+    return json({ success: false, error: "Invalid request body" }, 400);
+  }
   let body: any;
   try { body = rawBody ? JSON.parse(rawBody) : null; }
   catch { return json({ success: false, error: "Invalid JSON" }, 400); }
