@@ -1,0 +1,48 @@
+/**
+ * Shared HomsCard status validation used by direct checkout and background reconciliation.
+ * Keep ambiguous or incomplete supplier results in unknown state; never settle them as success.
+ */
+export function parseHomsCardCheck(payload, expectedUuid) {
+  if (!payload || payload.status !== "OK" || !Array.isArray(payload.data)) {
+    return { kind: "unknown", reason: "Malformed or unsuccessful supplier response" };
+  }
+  const expected = String(expectedUuid ?? "").toLowerCase();
+  const row = payload.data.find((item) =>
+    item && String(item.order_uuid ?? "").toLowerCase() === expected
+  );
+  if (!row) return { kind: "unknown", reason: "Supplier response did not contain the exact order UUID" };
+
+  const status = String(row.status ?? "").toLowerCase();
+  const supplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
+  if (status === "pending") {
+    return { kind: "pending", supplierOrderId: supplierOrderId || null };
+  }
+  if (status === "cancelled") {
+    return { kind: "failed", supplierOrderId: supplierOrderId || null, reason: "HomsCard confirmed the order was cancelled" };
+  }
+  if (status !== "completed") return { kind: "unknown", reason: "Unrecognized supplier order status" };
+
+  const totalCost = Number(row.price);
+  const quantity = Number(row.quantity);
+  const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
+  if (!/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
+      !Number.isFinite(totalCost) || totalCost <= 0 ||
+      !Number.isSafeInteger(quantity) || quantity < 1 ||
+      !delivery || delivery.length > 4000) {
+    return { kind: "unknown", reason: "Completed response is missing a valid HomsCard reference, positive cost, quantity, or delivery confirmation" };
+  }
+
+  const normalizedDelivery = delivery.toLowerCase().replace(/[\\s.!؟?،,:;_-]+/g, " ").trim();
+  const nonFinalMessages = new Set([
+    "processing", "processing order", "pending", "pending order", "in progress",
+    "order in progress", "order is processing", "order is being processed",
+    "your order is being processed", "please wait",
+    "قيد المعالجة", "قيد التنفيذ", "قيد التحقق", "جاري المعالجة",
+    "جاري التنفيذ", "الطلب قيد المعالجة", "الطلب قيد التنفيذ",
+    "الطلب قيد التحقق", "يرجى الانتظار",
+  ]);
+  if (nonFinalMessages.has(normalizedDelivery)) {
+    return { kind: "unknown", reason: "Supplier status says completed but delivery text still describes processing; keep the order under verification" };
+  }
+  return { kind: "completed", supplierOrderId, totalCost, quantity, delivery };
+}
