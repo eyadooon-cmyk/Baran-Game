@@ -331,7 +331,7 @@ Deno.serve(async (req: Request) => {
 
       const productIds = (products ?? []).map((product: any) => product.id).filter(Boolean);
       let mappings: any[] = [];
-      if (supplier?.id && productIds.length) {
+      if (productIds.length) {
         const { data, error } = await admin.from("supplier_products")
           .select("product_id,supplier_id,supplier_sku,is_preferred,unit_cost,currency")
           .in("product_id", productIds);
