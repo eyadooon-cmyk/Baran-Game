@@ -90,3 +90,38 @@ export function createHomsCardHmacTimestamp(nowSeconds, randomValue) {
   }
   return String(now - (random % 240));
 }
+
+
+export async function readBoundedResponseText(response, maxBytes = 100000) {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError("Invalid response size limit");
+  const declaredLength = Number(response.headers?.get?.("Content-Length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    try { await response.body?.cancel(); } catch { /* best-effort cancellation */ }
+    throw new RangeError("Supplier response exceeds size limit");
+  }
+  if (!response.body) throw new TypeError("Supplier response body is missing");
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch { /* best-effort cancellation */ }
+        throw new RangeError("Supplier response exceeds size limit");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch { /* stream may already be released */ }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
