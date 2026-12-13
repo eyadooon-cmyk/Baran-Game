@@ -42,7 +42,7 @@ export function normalizeHomsCardProfile(payload, configuredCurrency) {
   return { balance, currency, discount: Number.isFinite(discountValue) ? discountValue : null };
 }
 
-export async function persistBalanceSnapshot(rpc, supplierId, profile, httpStatus) {
+export async function persistBalanceSnapshot(rpc, supplierId, claimToken, profile, httpStatus) {
   const invoke = async (name, args) => {
     try {
       return await rpc(name, args);
@@ -50,33 +50,36 @@ export async function persistBalanceSnapshot(rpc, supplierId, profile, httpStatu
       return { error: { message: error instanceof Error ? error.message : String(error) } };
     }
   };
-  const recordFailure = async (code) => {
-    const failure = await invoke("baran_supplier_record_balance_failure", {
-      p_supplier_id: supplierId, p_http_status: httpStatus,
-      p_error_code: code, p_retry_after_seconds: 0,
-    });
-    return !failure?.error;
-  };
-
-  const health = await invoke("baran_supplier_record_health_check", {
-    p_supplier_id: supplierId, p_is_healthy: true,
-    p_http_status: httpStatus, p_error_message: null,
-  });
-  if (health?.error) {
-    return { success: false, stage: "health_record", error: health.error.message ?? "health_record_failed",
-      failureRecorded: await recordFailure("health_record_failed") };
-  }
-
-  const balance = await invoke("baran_supplier_record_balance", {
-    p_supplier_id: supplierId, p_balance: profile.balance,
+  const success = await invoke("baran_supplier_commit_balance_poll_success", {
+    p_supplier_id: supplierId,
+    p_claim_token: claimToken,
+    p_balance: profile.balance,
     p_currency: profile.currency,
-    p_details: { source: "homscard_scheduled_profile_poll", discount: profile.discount, http_status: httpStatus },
+    p_http_status: httpStatus,
+    p_details: {
+      source: "homscard_scheduled_profile_poll",
+      discount: profile.discount,
+      http_status: httpStatus,
+    },
   });
-  if (balance?.error) {
-    return { success: false, stage: "balance_record", error: balance.error.message ?? "balance_record_failed",
-      failureRecorded: await recordFailure("balance_record_failed") };
+  if (success?.error || success?.data?.success !== true) {
+    const code = success?.error?.message ?? success?.data?.error ?? "balance_commit_failed";
+    const failure = await invoke("baran_supplier_record_balance_failure", {
+      p_supplier_id: supplierId,
+      p_claim_token: claimToken,
+      p_http_status: httpStatus,
+      p_error_code: String(code).slice(0, 80),
+      p_retry_after_seconds: 0,
+      p_transport_failed: false,
+    });
+    return {
+      success: false,
+      stage: "atomic_balance_commit",
+      error: code,
+      failureRecorded: !failure?.error && failure?.data?.recorded === true,
+    };
   }
-  return { success: true, balanceResult: balance?.data ?? null };
+  return { success: true, balanceResult: success.data };
 }
 
 export function createHomsCardHmacTimestamp(nowSeconds, randomValue) {
