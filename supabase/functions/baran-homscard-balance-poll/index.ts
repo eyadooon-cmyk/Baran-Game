@@ -105,7 +105,6 @@ Deno.serve(async (req: Request) => {
     return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
   }
 
-  let supplierTransportInFlight = false;
   try {
     if (config.auth_secret_name !== "HOMSCARD_API_TOKEN" ||
         config.auth_header_name !== "api-token") {
@@ -132,14 +131,21 @@ Deno.serve(async (req: Request) => {
       headers["X-Signature"] = await signSupplierRequest(requestTimestamp, request.signingPath, hmacSecret);
     }
 
-    supplierTransportInFlight = true;
-    const response = await fetch(request.url, {
-      method: "GET",
-      headers,
-      redirect: "manual",
-      signal: AbortSignal.timeout(15000),
-    });
-    supplierTransportInFlight = false;
+    let response: Response;
+    try {
+      response = await fetch(request.url, {
+        method: "GET",
+        headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (error) {
+      const timeout = error instanceof Error && error.name === "TimeoutError";
+      const code = timeout ? "supplier_timeout" : "supplier_network_error";
+      await recordFailure(code, null, 0, true);
+      console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", code);
+      return json({ success: false, error: "Supplier balance check failed" }, 502);
+    }
     if (response.status === 429) {
       const retryAfter = parseRetryAfterSeconds(response.headers.get("Retry-After"));
       await recordFailure("rate_limited", response.status, retryAfter, false);
@@ -153,11 +159,8 @@ Deno.serve(async (req: Request) => {
 
     let raw: string;
     try {
-      supplierTransportInFlight = true;
       raw = await readBoundedResponseText(response, 100000);
-      supplierTransportInFlight = false;
     } catch (error) {
-      supplierTransportInFlight = false;
       const oversized = error instanceof RangeError;
       const streamFailed = error instanceof Error && error.name === "SupplierResponseStreamError";
       await recordFailure(
@@ -208,9 +211,8 @@ Deno.serve(async (req: Request) => {
       source: "scheduled_profile_poll",
     });
   } catch (error) {
-    const code = error instanceof Error && error.name === "TimeoutError" ? "supplier_timeout" :
-      supplierTransportInFlight ? "supplier_network_error" : "local_worker_error";
-    await recordFailure(code, null, 0, supplierTransportInFlight);
+    const code = "local_worker_error";
+    await recordFailure(code, null, 0, false);
     console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", code);
     return json({ success: false, error: "Supplier balance check failed" }, 502);
   }
