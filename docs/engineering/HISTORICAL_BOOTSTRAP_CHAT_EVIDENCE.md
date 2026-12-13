@@ -74,3 +74,7 @@ The GitHub commit history was inspected around the initial Supabase integration:
 - The historical `index.html` at that commit is 6,273 characters and contains neither a `CREATE TABLE` statement nor the core wallet/bootstrap identifiers searched (`balance_usd`, `wallet_transactions`, `handle_new_user`).
 
 This narrows the likely source of the original bootstrap away from a tracked SQL file in that particular integration commit. It does not rule out SQL pasted only in chat, Supabase Dashboard SQL Editor, an untracked local file, or another earlier/later artifact. It is not proof that no bootstrap file ever existed elsewhere in Git history.
+
+
+## Initial repository history check — 2026-12-14
+The repository's first commit (`babe92aea7aca5d92f4f60e283dd86d7f3cea5d8`, 2026-11-03 18:07 UTC) contains only `README.md`; it does not contain a SQL/bootstrap artifact. The first UI commits on 2026-11-04 (including `7f8fd37` and `d598d34`) contain only `README.md` and `index.html`. This is consistent with the earlier integration-commit scan: no tracked SQL/schema file appears in the earliest visible repository history inspected. It still cannot rule out Dashboard SQL Editor history, chat-only SQL, untracked local files, or backups.
