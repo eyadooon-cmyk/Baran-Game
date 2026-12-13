@@ -78,3 +78,27 @@ This narrows the likely source of the original bootstrap away from a tracked SQL
 
 ## Initial repository history check — 2026-12-14
 The repository's first commit (`babe92aea7aca5d92f4f60e283dd86d7f3cea5d8`, 2026-11-03 18:07 UTC) contains only `README.md`; it does not contain a SQL/bootstrap artifact. The first UI commits on 2026-11-04 (including `7f8fd37` and `d598d34`) contain only `README.md` and `index.html`. This is consistent with the earlier integration-commit scan: no tracked SQL/schema file appears in the earliest visible repository history inspected. It still cannot rule out Dashboard SQL Editor history, chat-only SQL, untracked local files, or backups.
+
+
+## Live migration-ledger comparison — read-only recheck 2026-12-14
+The Supabase migration listing was queried again for both projects. This is a version/name comparison only; no migration was applied, repaired, deleted, or marked reverted.
+
+| Ledger set | Count |
+|---|---:|
+| Production project `yabpmdzsiuyxxkcqakfs` | 279 |
+| Isolated rehearsal project `tjvuqgcyvbowyfenrpau` | 125 |
+| Version IDs present in both | 88 |
+| Production-only version IDs | 191 |
+| Rehearsal-only version IDs | 37 |
+
+The production ledger currently begins at `20261105004511` and ends at `20261212000312`. The rehearsal ledger begins at the same first version but ends at `20261213205913`. Both projects reported `ACTIVE_HEALTHY` at the time of this read-only check.
+
+The rehearsal-only set is not just the recent HomsCard poller rehearsal. It includes a separate cluster of November 16–17 BARO/manual-fulfillment and shared-channel versions, the rehearsal's differently versioned HomsCard supplier API entry (`20261125075857`), and these four HomsCard balance-poll rehearsal entries:
+- `20261212144118` — `homscard_balance_auto_poll_staging_rehearsal`
+- `20261212144252` — `homscard_balance_auto_poll_staging_rehearsal_fix`
+- `20261213205751` — `homscard_balance_poll_fenced_contract_rehearsal`
+- `20261213205913` — `homscard_balance_poll_scheduler_inactive_rehearsal`
+
+The 37 rehearsal-only entries are recorded as ledger drift, not automatically as missing production migrations or safe-to-replay SQL. In particular, do not copy the rehearsal-only versions into production and do not replay the 191 production-only versions into the rehearsal project as a shortcut. Their SQL bodies and dependencies require separate provenance review against the recovered production archive and catalog.
+
+**Decision unchanged:** `Baran-Restore-Test` is useful as an isolated rehearsal environment, but its migration ledger is not a faithful production baseline. The global migration freeze remains in force until the pre-ledger baseline is recovered and a disposable replay demonstrates explainable schema/catalog parity.
