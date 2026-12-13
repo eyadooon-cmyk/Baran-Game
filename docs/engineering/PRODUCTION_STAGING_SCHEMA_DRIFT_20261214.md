@@ -472,3 +472,43 @@ A separate `has_table_privilege` check confirmed effective privileges for anon, 
 A source-name and privilege scan identified current write-path RPCs including `baran_create_wallet_order`, `baran_create_homscard_selected_order`, and the BARO customer-order variants. They are SECURITY DEFINER and currently executable by service_role but not anon/authenticated directly. The HomsCard selected-order RPC remains a sensitive checkout path and was only inspected as metadata; it was not invoked or changed.
 
 This is stronger evidence than the information_schema grant listing alone. Still, preserve exact function bodies, owner, search_path, ACL, RLS policy, and index semantics together during any future disposable replay. RLS not being FORCEd is not itself a defect because privileged owners/SECURITY DEFINER routines intentionally operate under their execution context; do not toggle FORCE based on this inventory.
+
+
+## Follow-up: exact live bootstrap hooks and core RLS policies (production read-only, 2026-12-14)
+
+A focused catalog query captured the exact current definitions for `public.handle_new_user()`, `public.rls_auto_enable()`, their trigger bindings, and the nine core-table RLS policies.
+
+### Current auth signup function — do not mistake for original bootstrap
+
+Current live `public.handle_new_user()` is SECURITY DEFINER, owned by postgres, with an empty pinned search_path and owner-only EXECUTE ACL. Its current body performs conflict-safe inserts into:
+1. `public.profiles(id)`
+2. `public.wallets(user_id)`
+3. `public.customer_loyalty(user_id)`
+
+The current trigger is enabled:
+`CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user()`.
+
+Historical evidence recovered from the 2026-11-04 conversation summary describes the initial function as inserting only into `profiles` and `wallets`. Thus the current third insert into `customer_loyalty` is a later/current behavior and must not be copied into a reconstructed original bootstrap without provenance. The exact original function body is still not recovered byte-for-byte.
+
+### Current automatic-RLS event hook
+
+Live event trigger `ensure_rls` is enabled for `ddl_command_end`, tagged for `CREATE TABLE`, `CREATE TABLE AS`, and `SELECT INTO`, owned by postgres, and invokes `public.rls_auto_enable()`.
+
+Current `rls_auto_enable()` is SECURITY DEFINER, owned by postgres, with `search_path=pg_catalog` and owner-only EXECUTE ACL. It reads `pg_event_trigger_ddl_commands()`, filters to table-creation command tags and table/partitioned-table objects in schema `public`, and executes `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for the newly created relation; it logs and catches errors. Its exact original creation SQL/time remains unresolved. Preserve this event trigger and function; do not disable or replace them during baseline recovery.
+
+### Exact current core RLS policy snapshot
+
+- `orders`: authenticated SELECT only where `auth.uid() = user_id`.
+- `profiles`: authenticated SELECT own row and UPDATE own row with matching WITH CHECK.
+- `wallets`: authenticated SELECT own row only.
+- `wallet_transactions`: authenticated SELECT own rows only.
+- `deposit_requests`: authenticated SELECT own rows only.
+- `order_status_events`: authenticated SELECT only when the parent order belongs to auth.uid(); anon/authenticated INSERT, UPDATE, DELETE are explicitly denied.
+- `suppliers`, `supplier_products`, `order_fulfillment`: anon/authenticated ALL policies explicitly return false.
+- All nine relations have RLS enabled; FORCE ROW LEVEL SECURITY is false in the current catalog. Do not change FORCE based on this observation alone.
+
+### Signup and policy reconstruction warning
+
+The recovered 2026-11-04 policy summary gives policy names and owner predicates for the original profile, wallet, order, and transaction policies, but does not recover every role/command clause byte-for-byte. The current policy snapshot includes later hardened deny policies and order-event ownership logic. Therefore the current policy set must not be substituted wholesale for the initial bootstrap policy set.
+
+No production data or application rows were read. No trigger, function, policy, privilege, or schema object was changed.
