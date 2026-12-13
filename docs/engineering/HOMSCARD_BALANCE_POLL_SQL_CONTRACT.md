@@ -136,3 +136,16 @@ If any item is missing, stop. Do not use a guessed bootstrap baseline.
 ## Current decision
 
 PR #694 is not a valid migration for the current worker contract. PR #718 remains draft. This proposal is documentation only; no migration has been applied, no worker deployed, no cron activated, and no supplier profile request made.
+
+## Signed cron request replay protection (required)
+
+Signature validity alone is not replay protection. The verifier must consume each signed request exactly once:
+
+- Validate that `p_timestamp` is a canonical integer and falls within a short, explicit clock-skew window.
+- Compute the expected HMAC over the exact raw body and the timestamp using the approved Vault secret; compare signatures in constant time.
+- Derive a replay key from the authenticated request (for example, a cryptographic digest of timestamp + raw body + signature). Persist that key atomically with a uniqueness guarantee and a bounded expiry/cleanup policy.
+- If the key already exists, reject the request as a replay. Concurrent duplicate requests must not both pass verification.
+- Do not rely on an in-memory cache, a timestamp-only check, or the later supplier claim lock as a substitute: signature verification must be single-use before the worker reaches the claim RPC.
+- Keep replay records free of raw secrets and avoid storing the request body unless strictly necessary.
+
+The exact replay-ledger table, index, retention, ownership, RLS, and grants must be selected only after the bootstrap-schema gate is resolved. Add database tests for first-use acceptance, duplicate rejection, concurrent duplicate rejection, expired-window rejection, malformed timestamp rejection, and invalid-signature rejection. The worker must fail closed if replay verification is unavailable.
