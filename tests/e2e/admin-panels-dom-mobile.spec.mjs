@@ -28,6 +28,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     const cssPath = resolve(process.cwd(), decodeURIComponent(cssUrl.pathname.replace(/^\/+/, "")));
     localCss.push(await readFile(cssPath, "utf8"));
   }
+  // Include the authorized-loader admin-only remediation stylesheet in this isolated DOM test.
+  localCss.push(await readFile(resolve(process.cwd(), "admin-visual-audit-remediation.css"), "utf8"));
   const fixture = original
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi, "")
@@ -78,6 +80,10 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     }, id);
 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
+    const reservedBottomSpace = await page.locator("#appShell > main").evaluate(node =>
+      Number.parseFloat(getComputedStyle(node).paddingBottom) || 0
+    );
+    expect(reservedBottomSpace, "The active admin workspace must reserve space above the fixed customer bottom nav").toBeGreaterThanOrEqual(112);
     const metrics = await panel.evaluate(element => {
       const rendered = node => {
         // Ignore controls hidden by any ancestor or inside a collapsed <details>.
