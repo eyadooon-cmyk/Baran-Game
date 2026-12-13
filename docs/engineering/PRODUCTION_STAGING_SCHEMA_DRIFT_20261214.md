@@ -57,3 +57,37 @@ The rehearsal database cannot serve as the production-equivalent target for vali
 ## Next safe work
 
 Continue read-only provenance extraction from the production catalog and recovered migration archive. Build a candidate bootstrap only in a disposable isolated database, label inferred definitions explicitly, and never apply it to production. Keep HomsCard balance-poll PR #729 draft/inactive until the repository-wide migration freeze is legitimately cleared.
+
+
+## Expanded production catalog inventory (read-only)
+
+A second metadata-only pass queried PostgreSQL catalogs in production. No application rows or customer data were selected.
+
+- Public relations: 73 tables.
+- Public indexes: 223.
+- Public RLS policies: 74.
+- Public non-internal triggers: 47.
+- Functions in `public` and `private`: 140.
+- `SECURITY DEFINER` functions in those schemas: 123.
+- All 123 observed `SECURITY DEFINER` functions have an explicit `search_path` setting in `pg_proc.proconfig`; none were missing a pinned search path in this catalog check.
+- Public sequences: 1 (`baran_member_number_seq`).
+- Installed extensions: 7 (`pg_cron`, `pg_net`, `pg_stat_statements`, `pgcrypto`, `plpgsql`, `supabase_vault`, `uuid-ossp`).
+- Every listed public/private table had RLS enabled in the inventory.
+- 31 RLS-enabled tables had no policy rows. This is not automatically a vulnerability: absent policies mean ordinary roles subject to RLS are denied by default; confirm intended service-role-only/internal use and grants before changing anything.
+
+The rehearsal project has 46 public tables, 139 public indexes, 64 public policies, 26 public triggers, 89 functions in public/private, and 78 SECURITY DEFINER functions. It shares the same seven extensions, but this does not make it structurally equivalent.
+
+## Trigger inventory findings requiring provenance mapping
+
+Production has 47 non-internal public triggers. The core commerce path currently includes:
+- `orders`: initial timeline, customer/admin notifications, completed-order finance synchronization, price snapshot, loyalty/referral, and banned-customer write guard.
+- `order_fulfillment`: paid-order-before-fulfillment guard.
+- `wallet_transactions`: deposit linkage, order-payment recording, and treasury allocation.
+- `wallets`: banned-customer write guard.
+- `supplier_products` and `products`: HomsCard cost/price synchronization and SYP repricing.
+
+These live triggers are catalog facts, not proof of when or how they were first installed. Their function bodies, ownership, grants, and migration provenance must be mapped before replay equivalence can be claimed.
+
+## Security interpretation
+
+The 31 RLS-enabled/no-policy tables were recorded as an inventory finding, not a proposed change. Do not add broad policies merely to make the count look complete. Verify grants and intended access paths (including service-role and Edge Function use) first. Likewise, pinned search_path is a positive metadata check but does not replace review of function bodies, EXECUTE grants, ownership, or SECURITY DEFINER authorization logic.
