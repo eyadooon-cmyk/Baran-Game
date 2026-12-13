@@ -159,3 +159,9 @@ test("supplier response stream failures are distinguishable from invalid payload
   assert.match(worker, /streamFailed \? "supplier_response_stream_failed"/);
   assert.match(worker, /response\.status, 0, streamFailed/);
 });
+
+
+test("worker pins HomsCard credentials to the configured api-token header", () => {
+  assert.match(worker, /config\.auth_header_name !== "api-token"/);
+  assert.match(worker, /\[config\.auth_header_name\]: String\(config\.auth_prefix/);
+});
