@@ -10,7 +10,7 @@ const sql = fs.readFileSync(inputPath, 'utf8');
 if (!sql.trim()) throw new Error('Schema dump is empty.');
 
 const tables = [];
-const tablePattern = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?(?:"([^"]+)"|([\w$]+))\s*\(([\s\S]*?)\n\);/gi;
+const tablePattern = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?(?:"([^"]+)"|([\w$]+))\s*\(([\s\S]*?)\n\s*\);/gi;
 for (const match of sql.matchAll(tablePattern)) {
   const schema = match[1] || match[2] || 'public';
   const name = match[3] || match[4];
