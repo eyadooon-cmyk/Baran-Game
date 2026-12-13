@@ -366,3 +366,51 @@ The production catalog was queried directly for the current function definitions
 This confirms the current auth signup and automatic-RLS mechanisms are present and active. It also confirms both functions predate the first tracked migration. It does **not** recover their original function bodies, original security attributes, original creation timestamps, or the exact SQL that created the event trigger. The original `handle_new_user()` body remains supported only by the dated conversation summary (profile + wallet inserts); the exact original SQL is still unavailable.
 
 **Safety:** no function, trigger, event trigger, grant, policy, or table was modified. Do not recreate, replace, disable, or enable any of these objects during migration recovery. Preserve the current live definitions in a future candidate baseline only after independent source capture and disposable replay.
+
+
+## Follow-up: supplier and fulfillment core tables — live catalog and migration provenance (read-only, 2026-12-14)
+
+A targeted production catalog pass inspected column order/types/defaults, constraints, RLS policies, and non-internal triggers for `suppliers`, `supplier_products`, `order_fulfillment`, and `order_status_events`. No application rows were selected and no database objects were changed.
+
+### What the migration archive proves
+
+- `suppliers`: migration `20261109165244` creates the private supplier API configuration with a foreign key to the already-existing `public.suppliers(id)`. The later HomsCard integration migration inserts the HomsCard supplier row. No `CREATE TABLE public.suppliers` statement was found in the archived production migrations. The original table definition and its creation provenance remain unresolved.
+- `supplier_products`: migration `20261109165725` uses the relation in supplier dispatch/product lookup; migration `20261111131359` adds `input_schema jsonb` and its array/length validation. No `CREATE TABLE public.supplier_products` statement was found. The base definition remains unresolved.
+- `order_fulfillment`: migration `20261106135924` adds supplier cost snapshot fields to an already-existing relation. Migration `20261109165244` adds dispatch, retry, refund, and idempotency lifecycle fields. Migration `20261127161445` adds `supplier_delivery` and `supplier_order_uuid`. The current two latter columns are therefore later, migration-proven additions; the base table definition still has no recovered CREATE TABLE statement.
+- `order_status_events`: migration `20261109165244` inserts status events during supplier refund handling, proving the relation was expected by then. Later cleanup also references it. No CREATE TABLE statement, original schema definition, or creation migration was located. The current initial-order timeline trigger/function also remains unproven in the migration archive.
+
+### Current production column inventory (catalog facts, not bootstrap DDL)
+
+- `suppliers` (9 columns): `id uuid NOT NULL DEFAULT gen_random_uuid()`; `name text NOT NULL`; nullable `contact_name`, `contact_phone`, `contact_email`; `notes text NOT NULL DEFAULT ''`; `is_active boolean NOT NULL DEFAULT true`; `created_at` and `updated_at timestamptz NOT NULL DEFAULT now()`.
+- `supplier_products` (12 columns): `id uuid NOT NULL DEFAULT gen_random_uuid()`; `supplier_id uuid NOT NULL`; `product_id uuid NOT NULL`; nullable `supplier_sku`; `unit_cost numeric(20,8) NOT NULL`; `currency text NOT NULL`; `is_preferred boolean NOT NULL DEFAULT false`; nullable `lead_time_hours`; `notes text NOT NULL DEFAULT ''`; timestamps default now(); `input_schema jsonb NOT NULL DEFAULT []`.
+- `order_fulfillment` (21 columns): `order_id uuid NOT NULL` (primary key); nullable `supplier_id`, `supplier_reference`, `updated_by`; supplier status and internal notes; timestamps; supplier cost/currency/rate snapshots; dispatch state/count/timestamps/retry; refund status/transaction; failure reason/idempotency key; and the later `supplier_delivery text` and `supplier_order_uuid uuid`.
+- `order_status_events` (7 columns): `id uuid NOT NULL DEFAULT gen_random_uuid()`; `order_id uuid NOT NULL`; nullable `old_status`; `new_status text NOT NULL`; `customer_message text NOT NULL DEFAULT ''`; nullable `changed_by uuid`; `created_at timestamptz NOT NULL DEFAULT now()`.
+
+These are exact current catalog observations only. They must not be reverse-engineered into original CREATE TABLE statements without historical evidence.
+
+### Current constraints and relationships
+
+- `suppliers`: primary key on `id`; name trimmed length 2–120; notes maximum 2000.
+- `supplier_products`: primary key; unique `(supplier_id, product_id)`; supplier and product FKs use `ON DELETE RESTRICT`; currency limited to USD/SYP; unit cost nonnegative; lead time nonnegative when present; notes maximum 1000; input schema must be a JSON array with at most 12 entries.
+- `order_fulfillment`: primary key `order_id`; order FK cascades on delete; supplier FK sets null on delete; updated_by FK sets null; dispatch attempt count nonnegative; dispatch/refund/supplier statuses constrained to enumerated values; costs nonnegative; currency USD/SYP; positive exchange rate when present; internal notes maximum 2000.
+- `order_status_events`: primary key `id`; order FK cascades on delete; changed_by FK sets null; customer message maximum 500 characters.
+
+All listed constraints were validated in the live catalog snapshot. Their current presence does not identify their original installation migration unless separately cited above.
+
+### Current client access policies
+
+- `suppliers` and `supplier_products`: anon/authenticated client access denied by ALL policies with `USING false` and `WITH CHECK false`.
+- `order_fulfillment`: same deny-client-access policy.
+- `order_status_events`: authenticated SELECT only when the parent order belongs to `auth.uid()`; client INSERT, UPDATE, DELETE explicitly denied.
+
+### Current operational triggers that must be preserved
+
+- `order_fulfillment.baran_require_paid_order_before_fulfillment`: BEFORE INSERT or UPDATE OF `dispatch_state`; invokes the private paid-order guard. Migration provenance is already recorded as `20261112162049`. Never remove or bypass it.
+- `supplier_products.supplier_products_sync_homscard_usd_price`: AFTER INSERT or UPDATE of unit_cost, currency, preferred flag, supplier, or product; invokes HomsCard USD price synchronization. Its migration provenance is recorded as `20261128145932` and later telecom extensions.
+- No non-internal trigger was returned for `suppliers` or `order_status_events` in this focused catalog query. The separate `orders.baran_order_initial_timeline` trigger inserts into `order_status_events`; it is not attached to the event table.
+
+### Remaining gaps and safety decision
+
+The original bootstrap for these four relations is not recoverable from the current 279 migration bodies. The evidence only establishes that they existed by the dates of their earliest references/ALTER operations. The exact original CREATE TABLE statements, base indexes, original grants, and initial policies are not established by this pass.
+
+Do not synthesize bootstrap SQL from current definitions, do not add/drop policies, and do not alter supplier mappings, product prices, dispatch state, delivery, refunds, or checkout. Keep the migration freeze until a literal historical source or a rigorously labeled candidate bootstrap can be replayed in a disposable database and compared structurally with production.
