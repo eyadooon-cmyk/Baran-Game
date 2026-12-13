@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { parseHomsCardCheck, normalizeHomsCardCreate } from "../_shared/homscard-validation.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,70 +27,6 @@ function isSyrianMobileNumber(value: string): boolean {
   return /^9[3-9]\d{7}$/.test(digits);
 }
 
-function isNonFinalDeliveryMessage(value: string): boolean {
-  const normalized = value.toLowerCase().replace(/[\s.!؟?،,:;_-]+/g, " ").trim();
-  const nonFinalMessages = new Set([
-    "processing", "processing order", "pending", "pending order", "in progress",
-    "order in progress", "order is processing", "order is being processed",
-    "your order is being processed", "please wait",
-    "قيد المعالجة", "قيد التنفيذ", "قيد التحقق", "جاري المعالجة",
-    "جاري التنفيذ", "الطلب قيد المعالجة", "الطلب قيد التنفيذ",
-    "الطلب قيد التحقق", "يرجى الانتظار",
-  ]);
-  return nonFinalMessages.has(normalized);
-}
-
-function parseHomsCardCheck(payload: any, expectedUuid: string) {
-  if (!payload || payload.status !== "OK" || !Array.isArray(payload.data))
-    return { kind: "unknown" as const, reason: "Malformed or unsuccessful supplier response" };
-  const row = payload.data.find((item: any) =>
-    item && String(item.order_uuid ?? "").toLowerCase() === expectedUuid.toLowerCase()
-  );
-  if (!row) return { kind: "unknown" as const, reason: "Supplier response did not contain the exact order UUID" };
-  const status = String(row.status ?? "").toLowerCase();
-  const supplierOrderId = typeof row.order_id === "string" ? row.order_id.trim() : "";
-  if (status === "pending") return { kind: "pending" as const, supplierOrderId: supplierOrderId || null };
-  if (status === "cancelled") return { kind: "failed" as const, supplierOrderId: supplierOrderId || null, reason: "تم تأكيد إلغاء الطلب من جهة التنفيذ" };
-  if (status === "completed") {
-    const totalCost = Number(row.price);
-    const quantity = Number(row.quantity);
-    const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
-    if (!supplierOrderId || !/^HC-[A-Za-z0-9-]{1,140}$/i.test(supplierOrderId) ||
-        !Number.isFinite(totalCost) || totalCost <= 0 ||
-        !Number.isSafeInteger(quantity) || quantity < 1 || !delivery || delivery.length > 4000)
-      return { kind: "unknown" as const, reason: "Completed response is missing a valid HomsCard reference, positive cost, quantity, or delivery confirmation" };
-    if (isNonFinalDeliveryMessage(delivery))
-      return { kind: "unknown" as const, reason: "Supplier status says completed but delivery text still describes processing; keep the order under verification" };
-    return { kind: "completed" as const, supplierOrderId, totalCost, quantity, delivery };
-  }
-  return { kind: "unknown" as const, reason: "Unrecognized supplier order status" };
-}
-
-function safeSupplierText(value: unknown, max: number): string | null {
-  if (typeof value !== "string") return null;
-  const text = value.trim();
-  return text && text.length <= max ? text : null;
-}
-
-// Keep the deployed Edge Function self-contained; sibling function folders are not deployment dependencies.
-function normalizeHomsCardCreate(payload: any, expectedUuid: string, expectedQuantity: number) {
-  if (!payload || payload.status !== "OK" || !payload.data ||
-      typeof payload.data !== "object" || Array.isArray(payload.data)) return null;
-  const row = payload.data;
-  const status = String(row.status ?? "").toLowerCase();
-  const supplierOrderId = safeSupplierText(row.order_id, 160);
-  if (status === "pending" || status === "cancelled") {
-    return { status: "OK", data: [{ order_uuid: expectedUuid, order_id: supplierOrderId, status }] };
-  }
-  if (status !== "completed") return null;
-  const quantity = Number(row.quantity);
-  const price = Number(row.price);
-  const delivery = typeof row.delivery === "string" ? row.delivery.trim() : "";
-  if (!supplierOrderId || !Number.isSafeInteger(quantity) || quantity !== expectedQuantity ||
-      !Number.isFinite(price) || price < 0 || !delivery || delivery.length > 4000) return null;
-  return { status: "OK", data: [{ order_uuid: expectedUuid, order_id: supplierOrderId,
-    status: "completed", price, quantity, delivery }] };
-}
 
 function homscardConfirmedRejection(code: number) {
   return [100, 103, 109, 110, 112, 113, 114].includes(Number(code));

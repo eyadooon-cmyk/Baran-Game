@@ -24,6 +24,12 @@ test("order.php object response is normalized separately from check.php array re
   assert.equal(normalizeHomsCardCreate({status:"OK",data:{
     order_id:"HC-1",status:"completed",price:"1",quantity:1,delivery:""
   }},uuid,1),null);
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{
+    order_id:"not-verified",status:"completed",price:"1",quantity:1,delivery:"CODE"
+  }},uuid,1),null);
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{
+    order_id:"HC-1",status:"completed",price:"0",quantity:1,delivery:"CODE"
+  }},uuid,1),null);
 });
 
 test("only documented definitive rejection codes are classified as failed", () => {
@@ -41,8 +47,25 @@ test("cancelled is a confirmed failure; no other terminal labels are guessed", (
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"failed"}]},uuid).kind,"unknown");
 });
 
-test("pending remains pending and is never settled", () => {
+test("missing or invalid expected UUID never matches a supplier row with a missing UUID", () => {
+  const malformed = { status: "OK", data: [{ status: "completed", order_id: "HC-1", price: "1", quantity: 1, delivery: "CODE" }] };
+  assert.equal(parseHomsCardCheck(malformed, "").kind, "unknown");
+  assert.equal(parseHomsCardCheck(malformed, null).kind, "unknown");
+  assert.equal(normalizeHomsCardCreate({ status: "OK", data: { status: "pending" } }, "", 1), null);
+});
+
+test("duplicate exact UUID records remain unknown instead of trusting the first supplier row", () => {
+  const completed = { order_uuid: uuid, status: "completed", order_id: "HC-1", price: "1.25", quantity: 1, delivery: "CODE" };
+  const pending = { order_uuid: uuid, status: "pending", order_id: "HC-2" };
+  assert.equal(parseHomsCardCheck({ status: "OK", data: [completed, pending] }, uuid).kind, "unknown");
+  assert.equal(parseHomsCardCheck({ status: "OK", data: [pending, completed] }, uuid).kind, "unknown");
+});
+
+test("pending remains pending and is never settled; oversized references are discarded", () => {
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"pending"}]},uuid).kind,"pending");
+  const oversized = "X".repeat(161);
+  assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"pending",order_id:oversized}]},uuid).supplierOrderId,null);
+  assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"cancelled",order_id:oversized}]},uuid).supplierOrderId,null);
 });
 
 test("malformed, missing, mismatched and incomplete responses remain unknown", () => {
@@ -172,4 +195,35 @@ test("supplier settlement preserves eight-decimal unit and total cost precision 
   assert.match(precisionMigration, /v_total_cost:=round\(p_supplier_unit_cost\*v_order\.quantity,8\)/);
   assert.match(precisionMigration, /revoke all on function public\.baran_supplier_finalize_order[\s\S]*from public, anon, authenticated/i);
   assert.match(precisionMigration, /grant execute on function public\.baran_supplier_finalize_order[\s\S]*to service_role/i);
+});
+
+test("shared HomsCard parser rejects invalid references, zero costs and processing text", () => {
+  const valid = { status:"OK", data:[{order_uuid:uuid,status:"completed",order_id:"HC-1",price:"1.25",quantity:1,delivery:"CODE"}] };
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],order_id:"unverified"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],price:"0"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"قيد المعالجة"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"processing"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"X".repeat(2001)}]},uuid).kind,"unknown");
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{order_id:"HC-1",status:"completed",price:"1.25",quantity:1,delivery:"X".repeat(2001)}},uuid,1),null);
+  assert.equal(parseHomsCardCheck(valid,uuid).kind,"completed");
+});
+
+test("gateway and background worker both import the same HomsCard result validator", async () => {
+  const gatewaySource = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+  const coreSource = await readFile(new URL("../supabase/functions/baran-homscard-reconcile/core.mjs", import.meta.url), "utf8");
+  assert.match(gatewaySource, /import \{ parseHomsCardCheck, normalizeHomsCardCreate \} from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.match(coreSource, /import \{ parseHomsCardCheck, normalizeHomsCardCreate \} from "\.\.\/_shared\/homscard-validation\.mjs"/);
+  assert.doesNotMatch(gatewaySource, /function normalizeHomsCardCreate/);
+  assert.doesNotMatch(coreSource, /function normalizeHomsCardCreate/);
+});
+
+
+test("background reconciliation verifies supplier quantity against the original customer order before settlement", () => {
+  assert.match(worker, /admin\.from\("orders"\)[\s\S]*?\.select\("quantity"\)/);
+  assert.match(worker, /Number\(order\.quantity\) !== result\.quantity/);
+  const quantityCheck = worker.indexOf("Number(order.quantity) !== result.quantity");
+  const deliveryWrite = worker.indexOf("supplier_delivery: result.delivery");
+  const successSettlement = worker.indexOf('p_order_id: row.order_id, p_result: "succeeded"');
+  assert.ok(quantityCheck >= 0 && deliveryWrite > quantityCheck && successSettlement > deliveryWrite);
+  assert.match(worker, /Supplier completed quantity does not match the original customer order/);
 });

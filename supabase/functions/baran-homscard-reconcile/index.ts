@@ -151,6 +151,21 @@ Deno.serve(async (req) => {
         continue;
       }
 
+      // Reconciliation must bind supplier quantity to the original customer order
+      // before writing delivery or settling the order as successful.
+      const { data: order, error: orderError } = await admin.from("orders")
+        .select("quantity").eq("id", row.order_id).maybeSingle();
+      if (orderError || !order || !Number.isSafeInteger(Number(order.quantity)) ||
+          Number(order.quantity) !== result.quantity) {
+        await admin.from("order_fulfillment").update({
+          dispatch_state: "awaiting_result", supplier_status: "processing",
+          next_retry_at: new Date(Date.now() + retryDelaySeconds("network_error") * 1000).toISOString(),
+          failure_reason: "Supplier completed quantity does not match the original customer order; kept under verification",
+        }).eq("order_id", row.order_id).eq("supplier_order_uuid", uuid);
+        summary.unknown++;
+        continue;
+      }
+
       const { error: deliveryError } = await admin.from("order_fulfillment").update({
         supplier_delivery: result.delivery,
       }).eq("order_id", row.order_id).eq("supplier_order_uuid", uuid);
