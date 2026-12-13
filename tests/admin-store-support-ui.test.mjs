@@ -94,3 +94,10 @@ test("promotion product checkboxes have a full-size mobile tap target", () => {
   assert.match(remediation, /width:22px!important/);
   assert.match(remediation, /height:22px!important/);
 });
+
+test("mobile admin workspace reserves scroll clearance above the fixed customer bottom navigation", () => {
+  const remediation = readFileSync(new URL("../admin-visual-audit-remediation.css", import.meta.url), "utf8");
+  assert.match(remediation, /@media\(max-width:600px\)[\s\S]*body:has\(#admin \.admin-subpanel:not\(\.hidden\)\) #appShell>main\s*\{[^}]*padding-bottom:calc\(112px \+ env\(safe-area-inset-bottom,0px\)\)!important/s);
+  assert.match(remediation, /fixed customer nav/);
+  assert.match(html, /id="baranBottomNav" class="baran-bottom-nav"/);
+});
