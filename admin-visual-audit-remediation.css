@@ -55,6 +55,6 @@
    so the normal storefront clearance is otherwise lost while an admin panel is open. */
 @media(max-width:600px){
   body:has(#admin .admin-subpanel:not(.hidden)) #appShell>main{
-    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
   }
 }
