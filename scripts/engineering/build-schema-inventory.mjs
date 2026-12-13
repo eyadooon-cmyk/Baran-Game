@@ -34,13 +34,13 @@ const report = {
   table_count: tables.length,
   tables: tables.sort((a,b) => (a.schema + '.' + a.name).localeCompare(b.schema + '.' + b.name)),
   ddl_counts: {
-    create_tables: count(/^CREATE\s+TABLE\b/gim),
-    alter_tables: count(/^ALTER\s+TABLE\b/gim),
-    create_indexes: count(/^CREATE\s+(?:UNIQUE\s+)?INDEX\b/gim),
-    create_functions: count(/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/gim),
-    create_triggers: count(/^CREATE\s+TRIGGER\b/gim),
-    create_policies: count(/^CREATE\s+POLICY\b/gim),
-    create_sequences: count(/^CREATE\s+SEQUENCE\b/gim)
+    create_tables: count(/^\\s*CREATE\s+TABLE\b/gim),
+    alter_tables: count(/^\\s*ALTER\s+TABLE\b/gim),
+    create_indexes: count(/^\\s*CREATE\s+(?:UNIQUE\s+)?INDEX\b/gim),
+    create_functions: count(/^\\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/gim),
+    create_triggers: count(/^\\s*CREATE\s+TRIGGER\b/gim),
+    create_policies: count(/^\\s*CREATE\s+POLICY\b/gim),
+    create_sequences: count(/^\\s*CREATE\s+SEQUENCE\b/gim)
   }
 };
 fs.writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n', { mode: 0o600 });
