@@ -54,6 +54,6 @@
    The storefront's mobile bottom-padding rule is scoped out while an admin panel is active. */
 @media(max-width:600px){
   #appShell>main:has(#admin .admin-subpanel:not(.hidden):not([hidden])){
-    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
   }
 }
