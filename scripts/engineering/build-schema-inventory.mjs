@@ -9,38 +9,106 @@ if (!inputPath || !outputPath) {
 const sql = fs.readFileSync(inputPath, 'utf8');
 if (!sql.trim()) throw new Error('Schema dump is empty.');
 
-const tables = [];
-const tablePattern = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?(?:"([^"]+)"|([\w$]+))\s*\(([\s\S]*?)\n\s*\);/gi;
-for (const match of sql.matchAll(tablePattern)) {
-  const schema = match[1] || match[2] || 'public';
-  const name = match[3] || match[4];
-  const body = match[5];
-  const columns = [];
-  for (const line of body.split('\n')) {
-    const trimmed = line.trim();
-    if (!trimmed || /^(CONSTRAINT|PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY|EXCLUDE)\b/i.test(trimmed)) continue;
-    const column = trimmed.match(/^"((?:[^"]|"")+)"/) || trimmed.match(/^([A-Za-z_][\w$]*)\s+/);
-    if (column) columns.push(column[1].replace(/""/g, '"'));
+function splitItems(body) {
+  const out=[]; let start=0, depth=0, quote=null;
+  for(let i=0;i<body.length;i++){
+    const c=body[i], n=body[i+1];
+    if(quote){
+      if(c===quote && n===quote){i++;continue;}
+      if(c===quote) quote=null;
+      continue;
+    }
+    if(c==="'" || c==='"'){quote=c;continue;}
+    if(c==='(') depth++;
+    else if(c===')') depth--;
+    else if(c===',' && depth===0){out.push(body.slice(start,i).trim());start=i+1;}
   }
-  tables.push({ schema, name, columns: [...new Set(columns)] });
+  if(body.slice(start).trim()) out.push(body.slice(start).trim());
+  return out;
 }
-if (!tables.length) throw new Error('No CREATE TABLE definitions were recognized; refusing to emit an incomplete report.');
+function ident(s){return s?.replace(/^"|"$/g,'').replace(/""/g,'"') || null;}
+function parseConstraint(item){
+  const m=item.match(/^(?:CONSTRAINT\s+("[^"]+"|[\w$]+)\s+)?(PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|EXCLUDE)\b([\s\S]*)$/i);
+  if(!m) return null;
+  const ref=m[3].match(/\bREFERENCES\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/i);
+  return {name:ident(m[1]),kind:m[2].toLowerCase().replace(/\s+/g,'_'),references:ref?((ref[1]||ref[2]||'public')+'.'+ident(ref[3])):undefined};
+}
+function parseColumns(body){
+  const columns=[], constraints=[];
+  for(const item of splitItems(body)){
+    const constraint=parseConstraint(item);
+    if(constraint){constraints.push(constraint);continue;}
+    const c=item.match(/^"((?:[^"]|"")+)"/) || item.match(/^([A-Za-z_][\w$]*)\s+/);
+    if(!c) continue;
+    const raw=item.slice(c[0].length).trim();
+    const stop=raw.search(/\s+(?=(?:DEFAULT\b|NOT\s+NULL\b|NULL\b|GENERATED\b|COLLATE\b|CONSTRAINT\b|PRIMARY\s+KEY\b|REFERENCES\b|CHECK\b|UNIQUE\b))/i);
+    const type=(stop<0?raw:raw.slice(0,stop)).trim();
+    const ref=raw.match(/\bREFERENCES\s+((?:"[^"]+"|[\w$]+)\.)?("[^"]+"|[\w$]+)/i);
+    columns.push({
+      name:ident(c[1]),
+      type:type.replace(/\s+/g,' '),
+      nullable:!(/\bNOT\s+NULL\b/i.test(raw)),
+      has_default:/\bDEFAULT\b/i.test(raw),
+      generated:/\bGENERATED\b/i.test(raw),
+      references:ref?((ident(ref[1]?.replace(/\.$/,'')||'public'))+'.'+ident(ref[2])):undefined
+    });
+  }
+  return {columns,constraints};
+}
+const tables=[];
+const tablePattern=/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?(?:"([^"]+)"|([\w$]+))\s*\(([\s\S]*?)\n\s*\);/gi;
+for(const m of sql.matchAll(tablePattern)){
+  const parsed=parseColumns(m[5]);
+  tables.push({schema:m[1]||m[2]||'public',name:m[3]||m[4],columns:parsed.columns,constraints:parsed.constraints});
+}
+if(!tables.length) throw new Error('No CREATE TABLE definitions recognized.');
 
-const count = (pattern) => [...sql.matchAll(pattern)].length;
-const report = {
-  report_type: 'sanitized_schema_inventory',
-  limitation: 'Names and column identifiers only; excludes defaults, data, function bodies, secrets, grants, and full DDL. Not a restore script.',
-  schemas: ['public', 'private'],
-  table_count: tables.length,
-  tables: tables.sort((a,b) => (a.schema + '.' + a.name).localeCompare(b.schema + '.' + b.name)),
-  ddl_counts: {
-    create_tables: count(/^\s*CREATE\s+TABLE\b/gim),
-    alter_tables: count(/^\s*ALTER\s+TABLE\b/gim),
-    create_indexes: count(/^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\b/gim),
-    create_functions: count(/^\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/gim),
-    create_triggers: count(/^\s*CREATE\s+TRIGGER\b/gim),
-    create_policies: count(/^\s*CREATE\s+POLICY\b/gim),
-    create_sequences: count(/^\s*CREATE\s+SEQUENCE\b/gim)
+const tableMap=new Map(tables.map(t=>[t.schema+'.'+t.name,t]));
+const constraintRe=/ALTER\s+TABLE\s+(?:ONLY\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s+ADD\s+CONSTRAINT\s+("[^"]+"|[\w$]+)\s+([\s\S]*?);/gi;
+for(const m of sql.matchAll(constraintRe)){
+  const schema=m[1]||m[2]||'public', name=ident(m[3]), constraintName=ident(m[4]), def=m[5].trim();
+  const t=tableMap.get(schema+'.'+name); if(!t) continue;
+  const kind=(def.match(/^(PRIMARY KEY|FOREIGN KEY|UNIQUE|CHECK|EXCLUDE)\b/i)||[])[1]?.toLowerCase().replace(/ /g,'_')||'other';
+  const ref=def.match(/\bREFERENCES\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/i);
+  t.constraints.push({name:constraintName,kind,references:ref?((ref[1]||ref[2]||'public')+'.'+ident(ref[3])):undefined});
+}
+const indexes=[];
+for(const m of sql.matchAll(/CREATE\s+(UNIQUE\s+)?INDEX\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s+ON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
+  indexes.push({schema:m[5]||m[6]||'public',table:ident(m[7]),name:ident(m[4]),unique:!!m[1]});
+}
+const policies=[];
+for(const m of sql.matchAll(/CREATE\s+POLICY\s+("[^"]+"|[\w$]+)\s+ON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)(?:\s+AS\s+\w+)?(?:\s+FOR\s+(\w+))?/gi)){
+  policies.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4]),command:(m[5]||'ALL').toUpperCase()});
+}
+const triggers=[];
+for(const m of sql.matchAll(/CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\s+("[^"]+"|[\w$]+)[\s\S]*?\sON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
+  triggers.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4])});
+}
+const sequences=[];
+for(const m of sql.matchAll(/CREATE\s+SEQUENCE\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
+  sequences.push({schema:m[1]||m[2]||'public',name:ident(m[3])});
+}
+const functions=[];
+for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s*\(([\s\S]*?)\)\s*RETURNS\b/gi)){
+  const args=m[4].trim();
+  functions.push({schema:m[1]||m[2]||'public',name:ident(m[3]),argument_count:args?splitItems(args).length:0});
+}
+const count=(p)=>[...sql.matchAll(p)].length;
+const report={
+  report_type:'sanitized_schema_structure',
+  limitation:'Structural metadata only: table/column names and types, nullability, presence (not values) of defaults, generated flags, named constraints and referenced relations, index/policy/trigger/sequence/function signatures. Excludes table data, default expressions, check/policy expressions, function bodies, secret values, grants, ownership, and full DDL. Not a restore script.',
+  schemas:['public','private'],
+  table_count:tables.length,
+  tables:tables.sort((a,b)=>(a.schema+'.'+a.name).localeCompare(b.schema+'.'+b.name)),
+  indexes,policies,triggers,sequences,functions,
+  ddl_counts:{
+    create_tables:count(/^\s*CREATE\s+TABLE\b/gim),
+    alter_tables:count(/^\s*ALTER\s+TABLE\b/gim),
+    create_indexes:count(/^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\b/gim),
+    create_functions:count(/^\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/gim),
+    create_triggers:count(/^\s*CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\b/gim),
+    create_policies:count(/^\s*CREATE\s+POLICY\b/gim),
+    create_sequences:count(/^\s*CREATE\s+SEQUENCE\b/gim)
   }
 };
-fs.writeFileSync(outputPath, JSON.stringify(report, null, 2) + '\n', { mode: 0o600 });
+fs.writeFileSync(outputPath,JSON.stringify(report,null,2)+'\n',{mode:0o600});
