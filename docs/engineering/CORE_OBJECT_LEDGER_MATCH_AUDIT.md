@@ -289,7 +289,7 @@ This matrix subtracts only columns whose addition is explicitly present in the 2
 | Table | Candidate minimum pre-ledger columns | Confidence and unresolved items |
 | --- | --- | --- |
 | `orders` | `id, user_id, product_code, player_id, quantity, status, created_at` | Medium for names only: five snapshot/payment/idempotency fields are explicitly added later. Original types, defaults, keys/FKs, checks, RLS, and any untracked columns remain unproven. |
-| `profiles` | `id, full_name, created_at`, plus unresolved `member_code` | Medium for first three names; `phone` is explicitly added later. `member_code` is live and used by referral features, but no ledger addition was found; its sequence `baran_member_number_seq`, ownership, default, and creation provenance remain unresolved. |
+| `profiles` | `id, full_name, created_at`; current `member_code` is an unresolved later/live delta | Medium for the three bootstrap names from the recovered 2026-11-04 conversation summary; `phone` is explicitly added later. `member_code` is absent from that recovered bootstrap summary, is live and used by referral features, and has no ledger addition found; its sequence `baran_member_number_seq`, default and creation provenance remain unresolved. |
 | `wallets` | `user_id, balance_usd, balance_syp, created_at` | Medium for names: later tracked changes add nonnegative checks and widen USD precision, not these columns. Original numeric precision, defaults, key/FK and policies are not proven by this subtraction. |
 | `wallet_transactions` | `id, user_id, amount, currency, transaction_type, description, created_at` | Medium for names: `order_id`, `deposit_request_id`, and `baro_manual_order_id` are explicitly added later. Original amount precision/defaults, keys/FKs, and transaction constraints remain unknown. |
 | `deposit_requests` | Candidate core fields: `id, user_id, payment_method, amount, currency, transfer_reference, status, created_at, reviewed_at, reviewer_id, receipt_path` | Low-to-medium. `request_source` is explicitly added later; `recipient_id` and `owner_exchange_rate` are later added then dropped. Current `reviewer_type` is at ordinal position 15, but no occurrence of that name exists in the 279 ledger statements. Current ordinal positions 13–14 are absent after the drops. This is a strong unresolved catalog/ledger delta; do not assume reviewer_type was in the baseline. |
@@ -408,3 +408,8 @@ The positive control confirms the query pattern recognizes a known literal creat
 This still does not prove that the nine tables predate the ledger. It only confirms that no exact CREATE TABLE statement naming those tables appears in the stored migration statements under the tested pattern. Alternative origins remain possible: creation through a helper or differently named object, dashboard/manual DDL, restore, or external automation. Do not synthesize a bootstrap migration from this result.
 
 The query was read-only. No schema, migration history, data, order, wallet, supplier, or price state was changed.
+
+
+### Historical bootstrap correction — profiles.member_code
+
+The indexed 2026-11-04 conversation summary recovered after this audit records the initial `profiles` definition as only `id`, `full_name`, and `created_at`. Therefore the current `member_code` column must not be listed as a candidate original-bootstrap column. Its current default references `baran_member_number_seq`, but both the column and sequence provenance remain unresolved. This is a correction to earlier candidate wording, not a production schema change.
