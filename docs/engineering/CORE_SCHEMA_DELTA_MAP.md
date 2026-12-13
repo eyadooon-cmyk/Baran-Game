@@ -11,7 +11,7 @@
 | Core table | Current live columns | Later migration additions / changes established from ledger | Candidate pre-ledger columns |
 | --- | --- | --- | --- |
 | `public.orders` | `id`, `user_id`, `product_code`, `player_id`, `quantity`, `status`, `created_at`, `exchange_rate`, `unit_price_usd`, `unit_price_syp`, `total_price_usd`, `total_price_syp`, `payment_currency`, `client_request_id` | `20261105201020` adds exchange-rate and four price snapshot columns. `20261108125936` adds `payment_currency` and `client_request_id`. `20261202065218` widens `total_price_usd` precision to `numeric(20,8)`. | `id`, `user_id`, `product_code`, `player_id`, `quantity`, `status`, `created_at` |
-| `public.profiles` | `id`, `full_name`, `created_at`, `phone`, `member_code` | `20261105204716` adds `phone`, adds/refreshes full-name and phone length checks, and creates own-profile policies. Later referral tracking references `member_code`; no ledger statement found that adds it. | `id`, `full_name`, `created_at`, `member_code` (candidate; still needs original type/default proof) |
+| `public.profiles` | `id`, `full_name`, `created_at`, `phone`, `member_code` | `20261105204716` adds `phone`, adds/refreshes full-name and phone length checks, and creates own-profile policies. Later referral tracking references `member_code`; no ledger statement found that adds it. | `id`, `full_name`, `created_at`; `member_code` is excluded from the recovered 2026-11-04 bootstrap summary and remains an unexplained later/live catalog delta. |
 | `public.wallet_transactions` | `id`, `user_id`, `amount`, `currency`, `transaction_type`, `description`, `created_at`, `order_id`, `deposit_request_id`, `baro_manual_order_id` | `20261108125936` adds `order_id`; `20261108212245` adds `deposit_request_id`; `20261120013903` adds `baro_manual_order_id`. `20261202065218` widens `amount` to `numeric(20,8)`. | `id`, `user_id`, `amount`, `currency`, `transaction_type`, `description`, `created_at` |
 | `public.wallets` | `user_id`, `balance_usd`, `balance_syp`, `created_at` | `20261105004548` adds nonnegative checks for both balances. `20261202065218` widens `balance_usd` to `numeric(20,8)`. | `user_id`, `balance_usd`, `balance_syp`, `created_at` |
 
@@ -34,7 +34,7 @@ The candidate pre-ledger column list is useful for narrowing investigation, but 
 - the original definitions of `handle_new_user()` and `rls_auto_enable()`;
 - whether objects were created manually in the dashboard or by an external bootstrap process.
 
-In particular, current `member_code` depends on `baran_member_number_seq`; this delta map does not establish the sequence's original definition or ownership.
+In particular, the recovered 2026-11-04 bootstrap summary lists only `id`, `full_name`, and `created_at` for profiles, so `member_code` must not be presented as a pre-ledger candidate. Its current default depends on `baran_member_number_seq`; neither the column nor sequence introduction/ownership history is established.
 
 ## Next safe recovery step
 
