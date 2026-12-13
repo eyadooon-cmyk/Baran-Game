@@ -120,7 +120,13 @@ Deno.serve(async (req: Request) => {
       await recordFailure("invalid_supplier_auth_configuration", null);
       return json({ success: false, error: "Supplier authentication configuration is invalid" }, 503);
     }
-    const request = buildProfileRequest(String(config.api_base_url ?? ""), String(config.balance_path ?? ""));
+    let request;
+    try {
+      request = buildProfileRequest(String(config.api_base_url ?? ""), String(config.balance_path ?? ""));
+    } catch {
+      await recordFailure("invalid_supplier_profile_endpoint", null);
+      return json({ success: false, error: "Supplier profile endpoint configuration is invalid" }, 503);
+    }
     const randomTimestamp = new Uint32Array(1);
     crypto.getRandomValues(randomTimestamp);
     const requestTimestamp = createHomsCardHmacTimestamp(Date.now() / 1000, randomTimestamp[0]);
@@ -152,15 +158,14 @@ Deno.serve(async (req: Request) => {
 
     const raw = await response.text();
     if (!raw || raw.length > 100000) {
+      // Malformed profile data does not prove the supplier transport is offline.
       await recordFailure("invalid_profile_response_size", response.status);
-      await recordHealthFailure(response.status, "invalid_profile_response_size");
       return json({ success: false, error: "Supplier profile response is invalid" }, 502);
     }
     let payload: unknown;
     try { payload = JSON.parse(raw); }
     catch {
       await recordFailure("invalid_profile_json", response.status);
-      await recordHealthFailure(response.status, "invalid_profile_json");
       return json({ success: false, error: "Supplier profile response is invalid" }, 502);
     }
 
@@ -168,8 +173,8 @@ Deno.serve(async (req: Request) => {
     try { profile = normalizeHomsCardProfile(payload, String(config.balance_currency ?? "")); }
     catch {
       const errorCode = String((payload as any)?.error?.code ?? "invalid_profile_data").slice(0, 80);
+      // Keep transport health separate from profile schema/validation errors.
       await recordFailure(errorCode, response.status);
-      await recordHealthFailure(response.status, errorCode);
       return json({ success: false, error: "Supplier profile balance could not be validated" }, 502);
     }
 
