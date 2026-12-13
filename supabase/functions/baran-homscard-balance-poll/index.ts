@@ -92,7 +92,9 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, error: "Supplier authentication configuration is invalid" }, 503);
     }
     const request = buildProfileRequest(String(config.api_base_url ?? ""), String(config.balance_path ?? ""));
-    const randomTimestamp = new Uint32Array(1);\n    crypto.getRandomValues(randomTimestamp);\n    const requestTimestamp = createHomsCardHmacTimestamp(Date.now() / 1000, randomTimestamp[0]);
+    const randomTimestamp = new Uint32Array(1);
+    crypto.getRandomValues(randomTimestamp);
+    const requestTimestamp = createHomsCardHmacTimestamp(Date.now() / 1000, randomTimestamp[0]);
     const headers: Record<string, string> = {
       [config.auth_header_name]: String(config.auth_prefix ?? "") + apiToken,
       "Accept": "application/json",
