@@ -141,3 +141,26 @@ Unlike the four other listed public sequences, `baran_member_number_seq` has no 
 The live `deposit_requests.reviewer_type` is confirmed as `text NOT NULL DEFAULT 'admin'`, ordinal position 15. Exact-name repository search across indexed migration content still finds no occurrence in the 279 archived migration bodies; provenance remains unresolved and this column must be explicitly classified as a live-catalog/ledger delta.
 
 This follow-up supersedes the earlier sequence count in this report: use the five-sequence `pg_class` inventory above, not the information_schema count.
+
+
+## Trigger/function provenance pass (catalog vs archived migrations)
+
+A read-only catalog export enumerated all 47 non-internal triggers in `public` and `private`. A focused repository search then classified the most safety-critical current triggers:
+
+### Current production triggers with direct migration evidence
+- `deposit_requests.baran_link_shamcash_event_after_deposit_insert` → `baran_link_shamcash_event_to_deposit_request()`: created in migration `20261113145233`; later regex hardening in `20261113145246`. The current function source matches the intended safe matching logic.
+- `deposit_requests.baran_treasury_post_verified_customer_deposit` → `baran_post_verified_customer_deposit_to_treasury()`: created by `20261122153414`; later treasury automation follow-up in `20261122155709`. Its guard is restricted to newly approved customer ShamCash deposits; insert is idempotent by request reference.
+- `order_fulfillment.baran_require_paid_order_before_fulfillment` → private payment guard: created in `20261112162049`. It blocks dispatch-state transitions unless a trusted payment intent is paid/refunded.
+- `orders.baran_award_order_loyalty_points`: introduced in `20261121073446`, then refined by later loyalty migrations. The current live implementation includes later tier/multiplier refinements; it remains idempotent by order.
+- HomsCard pricing triggers have migration provenance: `a_reprice_homscard_product_on_margin_change` (`20261128145956` and follow-up `20261128150309`), `products_price_homscard_on_insert` (`20261129070117`), `set_product_price_syp_new_currency` (`20261127000200` and later price-floor updates), and `supplier_products_sync_homscard_usd_price` (`20261128145932` and telecom extensions in December).
+- `baran_push_notification_insert` → `baran_notify_push_on_insert()` has migration evidence in `20261106202255`.
+- The paid-order wallet payment recorder and fulfillment guard are tracked in `20261112162049`; the ShamCash webhook-event linker and treasury posting routines are tracked in their November 13 and November 22 migrations.
+
+### Live objects with unresolved or partial provenance
+- `orders.baran_order_initial_timeline` → `baran_record_order_created_event()`: exact-name search finds no creation statement in the 279 archived migrations. Current live function inserts the initial `order_status_events` row. This is a material order-history behavior; preserve it and do not reconstruct it from guesswork.
+- `orders.baran_notify_order_insert` has no exact trigger-name statement in the ledger. The base `baran_emit_notifications()` function is present in the November 6 notification migration, but the live function body now handles INSERTs and multiple tables (orders, deposits, support) beyond the original status-update body. The additional INSERT behavior is a catalog/ledger delta until the precise replacement statement is identified.
+- `deposit_requests.reviewer_type` remains a live-only column with no exact-name migration statement found.
+- `profiles.member_code` / `baran_member_number_seq`: current default is known, but sequence creation/ownership and original profile-column provenance remain unresolved.
+
+### Safety consequence
+Do not drop/recreate any trigger, replace any function, alter RLS, or change grants as part of this recovery pass. In particular, preserve order creation, order status notifications/timeline, paid-order fulfillment guard, HomsCard pricing, and treasury idempotency behavior. The trigger inventory is evidence for a future disposable replay, not an instruction to apply corrective SQL to production.
