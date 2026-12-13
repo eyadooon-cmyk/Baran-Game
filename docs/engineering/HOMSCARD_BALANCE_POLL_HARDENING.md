@@ -128,3 +128,11 @@ This section is an engineering contract only. It adds no SQL migration, does not
 - The new monitor must remain independent of `execution_enabled`; it is governed by integration enablement, supplier active state, and a separate explicit `poll_enabled=false` default.
 
 This query was read-only. No production table, function, constraint, secret, or cron job was changed.
+
+
+## Additional transport hardening
+
+- The public cron endpoint now reads the incoming request body as a bounded byte stream (2 KB maximum) before JSON parsing, rather than buffering an unbounded body with `req.text()`.
+- The HomsCard profile response is read as a bounded byte stream (100 KB maximum); declared oversized responses are cancelled before reading, oversized streamed responses are cancelled during reading, and malformed UTF-8 is rejected.
+- Interrupted supplier response streams are classified as transport failures, while oversized or malformed payloads remain data/protocol failures.
+- The outbound endpoint rejects nonstandard ports and is pinned to HTTPS `homscard.com/reseller/profile.php`; the authentication header is pinned to the live configured `api-token` header name.
