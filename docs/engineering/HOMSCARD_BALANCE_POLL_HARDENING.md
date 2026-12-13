@@ -69,3 +69,42 @@ A second catalog-only inspection captured the exact current shape of the four ob
 - The live function definitions confirm that successful `baran_supplier_record_health_check` clears `last_error`, while `baran_supplier_record_balance` sets the low-balance warning for a low snapshot and otherwise preserves the current error text.
 
 This additional inspection narrows the additive migration design, but does not recover the complete pre-ledger bootstrap schema or all historical dependencies. Therefore it does **not** lift the production activation gate and no SQL was applied.
+
+
+## Required replacement SQL/worker contract (design only; not production SQL)
+
+The next implementation must be designed as one matching contract. Do not copy the PR #694 migration and patch it incrementally.
+
+### 1. Atomic claim and fencing
+
+- Add only additive polling state to `private.baran_supplier_api_configs`: a last-attempt timestamp, a lease expiry, and an opaque claim token (plus the existing Retry-After timestamp). Exact names/types/defaults must be checked against the recovered bootstrap schema before any migration is authored.
+- `baran_homscard_balance_poll_claim()` must lock the single active HomsCard config row, atomically check supplier active + integration enabled + poll enabled + Retry-After + current lease, and either return a skip reason or issue a fresh claim token and lease. It must not depend on `execution_enabled`; monitoring should remain independent of purchase execution.
+- A claim token is a fencing token, not just a mutex. The worker must pass it to every poll-specific success/failure write. A stale worker whose lease has expired must not be able to persist a result after a newer claim has been issued.
+- The current worker's separate health and balance RPC calls do not carry a claim token. Before a deployable migration exists, revise that worker contract: use a narrow `baran_supplier_commit_balance_poll_success(..., p_claim_token, ...)` RPC that validates the live token under row lock, then calls the existing `baran_supplier_record_health_check` followed by the existing `baran_supplier_record_balance` in that order, in one transaction. Do not replace either shared RPC body or grants. If the second call fails, the transaction rolls back and the worker can record a failure with the same claim token.
+- The failure RPC must also require and validate the claim token, record the failure, set bounded Retry-After state where applicable, and release/expire the claim. It must never advance `last_balance_check_at`.
+
+### 2. Failure event compatibility
+
+- The live `private.baran_supplier_events` event-type constraint currently allows `error` but not `balance_check_failed`. The safest initial design is to use the already-allowed `error` event type and add structured details such as `source=homscard_scheduled_profile_poll`, `error_code`, and `http_status`. This avoids changing a shared constraint merely to introduce a new label.
+- If a dedicated `balance_check_failed` type is later required, first capture the exact live constraint name and full definition, then add it without removing or weakening any existing allowed values. Test the constraint and failure RPC together.
+- Failure event writes must be best-effort but explicit in logs if they fail; a logging failure must not mark a healthy supplier transport offline.
+
+### 3. Disabled-by-default scheduler
+
+- The migration must not call `cron.schedule` in a way that sends requests immediately after migration.
+- Store an explicit `poll_enabled=false` state. The claim RPC must return `poll_disabled` until an explicit, separately reviewed activation step flips it.
+- The cron SQL must check the disabled flag before making an HTTP request, or the schedule must be created only by the explicit activation step. Prefer no active network schedule until the function has been deployed and the signed endpoint has passed an isolated non-purchase verification.
+- Keep the existing catalog-sync and order-reconciliation schedules untouched.
+
+### 4. Contract-level test matrix required before review
+
+- Two simultaneous claims: exactly one receives a token.
+- Disabled integration, inactive supplier, disabled polling, and active Retry-After each skip without a supplier request.
+- An expired lease permits a new claim; the old token is rejected by both success and failure RPCs.
+- A valid success token writes health then balance exactly once, preserving the existing shared RPC bodies and low-balance behavior.
+- A balance write failure rolls back the success transaction; a valid failure token records an allowed event and does not advance the successful snapshot timestamp.
+- HTTP 429 stores a bounded Retry-After; other client responses do not falsely mark transport offline.
+- Migration test proves the scheduler sends no HTTP request while disabled and leaves all existing cron jobs unchanged.
+- Static and database tests prove no order, checkout, dispatch, settlement, wallet, price, margin, mapping, or visibility mutations.
+
+This section is an engineering contract only. It adds no SQL migration, does not alter production schema, does not deploy the worker, and does not activate a cron job. The unrecovered bootstrap baseline remains a hard stop for all production DDL.
