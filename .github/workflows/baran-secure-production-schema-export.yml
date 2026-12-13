@@ -61,7 +61,7 @@ jobs:
           printf 'DDL statements found: '
           grep -Ec '^(CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION|ALTER TABLE|CREATE INDEX|CREATE POLICY|CREATE TRIGGER)' baran-production-schema.sql || true
 
-      - name: Encrypt schema before artifact upload
+      - name: Encrypt schema with authenticated OpenPGP before artifact upload
         shell: bash
         env:
           BARAN_SCHEMA_DUMP_PASSPHRASE: ${{ secrets.BARAN_SCHEMA_DUMP_PASSPHRASE }}
@@ -81,8 +81,8 @@ jobs:
         with:
           name: baran-production-schema-encrypted-${{ github.run_id }}
           path: |
-            baran-production-schema.sql.enc
-            baran-production-schema.sql.enc.sha256
+            baran-production-schema.sql.gpg
+            baran-production-schema.sql.gpg.sha256
           if-no-files-found: error
           retention-days: 1
 
