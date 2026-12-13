@@ -22,7 +22,8 @@ begin
         (balance_poll_claim_token is null and balance_poll_lease_expires_at is null)
         or (
           balance_poll_claim_token is not null
-          and balance_poll_claim_token ~ '^[0-9a-f]{64}
+          and balance_poll_claim_token ~ '^[0-9a-f]{64}$'
+          and balance_poll_lease_expires_at is not null
         )
       );
   end if;
