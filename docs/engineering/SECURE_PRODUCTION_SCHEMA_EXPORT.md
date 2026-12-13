@@ -19,7 +19,7 @@ The workflow uses the Supabase CLI schema dump for only `public` and `private`, 
 
 ## Decrypt after downloading the artifact
 
-Download and extract the artifact on a trusted device with OpenSSL installed. Verify the encrypted artifact checksum first:
+Download and extract the artifact on a trusted device with GnuPG installed. Verify the encrypted artifact checksum first:
 
 ```sh
 sha256sum -c baran-production-schema.sql.gpg.sha256
