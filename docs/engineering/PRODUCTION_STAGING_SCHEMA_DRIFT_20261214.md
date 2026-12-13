@@ -311,3 +311,31 @@ The later 2026-11-04 wallet fix is separately recorded: the user saw `permission
 This conversation evidence now provides a credible candidate for the original four-table bootstrap and owner-scoped RLS shape. It is materially stronger than subtracting later columns from today's catalog, but remains less authoritative than the literal SQL export or a dated pre-ledger schema dump. It narrows the reconstruction gap for the four tables; it does not resolve `deposit_requests`, `suppliers`, `supplier_products`, `order_fulfillment`, `order_status_events`, the member-code sequence, or unexplained live triggers/columns.
 
 No SQL was executed in production or staging while recording this evidence.
+
+
+## Cross-check against exact early migration SQL (2026-12-14)
+
+The archived SQL files for the first tracked changes were fetched and read. They provide several direct chronology checks against the recovered 2026-11-04 conversation summary:
+
+1. **Orders INSERT policy:** migration 20261105004527 drops 'Create own orders' and creates 'Create own pending orders', preserving the owner predicate and adding status = 'pending'. This matches the recovered original policy name 'Create own orders' and its owner-only predicate. It is direct evidence of a policy evolution, not just a column-name inference.
+2. **Wallet SELECT policy:** migration 20261105004511 drops 'Users can view their own wallet' with IF EXISTS. The 2026-11-04 16:52 conversation retrieval had already surfaced a later wallet permission fix that replaced the initial 'Read own wallet' policy with a policy named 'Users can view their own wallet'. This is a strong chronological match explaining the otherwise puzzling first-migration DROP. The exact permission-fix SQL remains unrecovered; do not assume its grants beyond the retrieved instruction to grant SELECT to authenticated.
+3. **Wallet constraints:** migration 20261105004548 adds nonnegative checks to balance_usd and balance_syp; the original conversation summary specifies numeric defaults but no such checks. This is consistent with those constraints being later additions.
+4. **Order snapshots:** migration 20261105201020 adds five order snapshot fields (exchange rate, unit prices, and total prices), while the recovered original orders definition has seven fields. This is consistent with the chronological delta.
+5. **Profile phone and checks:** migration 20261105204716 adds phone, adds full-name/phone length checks, and creates current own-profile policies. The recovered original profile definition has only id, full_name, and created_at; phone and these length checks are later.
+6. **Idempotent order checkout:** migration 20261108125936 adds orders.payment_currency, orders.client_request_id, wallet_transactions.order_id, the unique request/payment indexes, and baran_create_wallet_order(...). These are later checkout-hardening additions, not part of the 2026-11-04 bootstrap.
+7. **Deposit ledger linkage:** migration 20261108212245 adds wallet_transactions.deposit_request_id, backfills from descriptions, adds an FK and unique index, and creates a before-insert linker trigger. This is later deposit idempotency work.
+
+### Important correction: profiles.member_code
+
+The recovered 2026-11-04 original profiles definition lists exactly id, full_name, and created_at; it does not list member_code. Earlier candidate subtraction had tentatively included member_code as a possible pre-ledger column because no tracked ALTER adding it was found. That candidate is now withdrawn. Current member_code and its default/sequence are a later unexplained live-vs-ledger delta (or an omitted source), not part of the recovered initial profile definition. Preserve the current column/default/sequence; do not remove them.
+
+### Updated confidence
+
+The recovered 2026-11-04 conversation and the exact first migrations now form a coherent sequence for the four core tables and initial RLS:
+- original owner-scoped policies existed;
+- a later wallet read-permission fix apparently renamed the wallet policy;
+- first migration removes that later wallet policy and tightens grants;
+- second migration narrows order inserts to pending status;
+- subsequent migrations add balance checks, order snapshots, profile phone/validation, and secure idempotent wallet checkout.
+
+This is strong cross-evidence for chronology. It is still not a byte-for-byte export of the original bootstrap or the full later wallet fix, so no runnable bootstrap SQL is generated from this summary. All work remains documentation-only and read-only against databases.
