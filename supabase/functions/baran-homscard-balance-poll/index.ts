@@ -155,7 +155,11 @@ Deno.serve(async (req: Request) => {
     }
     if (!response.ok) {
       await recordFailure("supplier_http_" + response.status, response.status);
-      await recordHealthFailure(response.status, "supplier_http_" + response.status);
+      // Auth, permission, missing-route, and rate-limit responses prove the host replied;
+      // only upstream/server or request-timeout failures degrade transport health.
+      if (response.status === 408 || response.status === 425 || response.status >= 500) {
+        await recordHealthFailure(response.status, "supplier_http_" + response.status);
+      }
       return json({ success: false, status: "supplier_http_error", http_status: response.status }, 502);
     }
 
