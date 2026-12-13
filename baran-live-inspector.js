@@ -212,7 +212,8 @@
           tag: node.tagName.toLowerCase(),
           idPresent: !!node.id,
           clippingParentTag: clippingParent?.tagName.toLowerCase() || null,
-          clippingParentIdPresent: !!clippingParent?.id
+          clippingParentId: clippingParent?.id || null,
+          clippingParentClasses: clippingParent ? [...clippingParent.classList].slice(0, 8) : []
         });
       }
     }
