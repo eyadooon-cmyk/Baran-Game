@@ -42,10 +42,9 @@ test("success writes health then balance and no concurrent RPCs",async()=>{
   const result=await persistBalanceSnapshot(async(name)=>{calls.push(name);return name==="baran_supplier_record_balance"?{data:{status:"ok"}}:{data:true};},"supplier-1",{balance:10,currency:"USD",discount:null},200);
   assert.deepEqual(calls,["baran_supplier_record_health_check","baran_supplier_record_balance"]);
   assert.equal(result.success,true);assert.equal(result.balanceResult.status,"ok");
-  assert.doesNotMatch(worker,/Promise\.all/);
+  assert.doesNotMatch(worker,/Promise\\.all/);
   assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway/);
 });
-
 test("thrown balance persistence errors are contained and never mark transport unhealthy",async()=>{
   const calls=[];
   const result=await persistBalanceSnapshot(async(name)=>{
@@ -59,11 +58,21 @@ test("thrown balance persistence errors are contained and never mark transport u
   assert.equal(result.stage,"balance_record");
   assert.equal(result.failureRecorded,false);
 });
-
 test("HomsCard HMAC timestamps remain within the documented five-minute window",()=>{
   const now=1797119400;
   assert.equal(createHomsCardHmacTimestamp(now,0),String(now));
   assert.equal(createHomsCardHmacTimestamp(now,239),String(now-239));
   assert.equal(createHomsCardHmacTimestamp(now,240),String(now));
   assert.throws(()=>createHomsCardHmacTimestamp(now,-1),TypeError);
+});
+test("local missing API credentials do not mark HomsCard transport offline",()=>{
+  const block=worker.match(/if \(!apiToken\) \{([\\s\\S]*?)\\n  \}/)?.[1] ?? "";
+  assert.match(block,/recordFailure\("supplier_api_token_missing"/);
+  assert.doesNotMatch(block,/recordHealthFailure/);
+});
+test("poll audit RPC failures are caught and do not escape the worker handler",()=>{
+  assert.match(worker,/try \{\\s*const result = await admin\.rpc\("baran_verify_homscard_balance_signature"/);
+  assert.match(worker,/try \{\\s*const result = await admin\.rpc\("baran_homscard_balance_poll_claim"/);
+  assert.match(worker,/BARAN_HOMSCARD_BALANCE_FAILURE_RECORD_FAILED/);
+  assert.match(worker,/BARAN_HOMSCARD_BALANCE_HEALTH_RECORD_FAILED/);
 });
