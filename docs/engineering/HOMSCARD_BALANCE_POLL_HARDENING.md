@@ -160,3 +160,15 @@ The live definition of `public.baran_supplier_prepare_order(uuid)` was inspected
 - If checks pass, this database function queues/prepares an attempt and records an event explicitly stating that the order was prepared but not sent from the database. It does not itself call HomsCard.
 
 Therefore, the stale-snapshot rule is a confirmed direct blocker in the order-preparation function, but removing it alone is unsafe. The actual external dispatch worker, its idempotency behavior, supplier rejection handling, and refund/uncertain-result paths must be traced and tested before changing the guard. Do not claim that the supplier's live response already decides acceptance until that dispatch path is independently verified. Preserve the insufficient-balance safety control unless a separately proven safe alternative exists.
+
+
+## Verified external dispatch boundary (read-only source review, 2026-12-13)
+
+The `main` branch `supabase/functions/baran-order-gateway/index.ts` was reviewed alongside the live preparation function. The selected checkout path invokes the preparation RPC and then calls `homscardDispatchOrder`; the gateway is the actual external HomsCard dispatcher.
+
+- It sends `POST /reseller/order.php` with the persisted supplier UUID and selected SKU/quantity/input.
+- It checks the same UUID through `/check.php` for duplicates or uncertain create outcomes.
+- Confirmed supplier rejection codes are finalized as failed/refunded through the established idempotent finalization RPC; ambiguous outcomes remain `awaiting_supplier` and are not resent or auto-refunded.
+- Successful completion requires a matching supplier UUID, validated reference/cost/quantity, and delivery content before finalization.
+
+This confirms the safe near-term remedy is to keep the existing ten-minute freshness and balance-sufficiency guards intact, and make the independent read-only profile poll refresh snapshots on a reliable schedule (target every five minutes). The poller must never submit `/order.php`. If monitoring cannot produce a fresh snapshot, checkout should continue to fail closed rather than bypassing the guard. This achieves the intended customer benefit without weakening the purchase safety checks.
