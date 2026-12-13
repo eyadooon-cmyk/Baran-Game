@@ -103,8 +103,7 @@ Deno.serve(async (req: Request) => {
   let supplierTransportInFlight = false;
   try {
     if (config.auth_secret_name !== "HOMSCARD_API_TOKEN" ||
-        typeof config.auth_header_name !== "string" ||
-        !/^[A-Za-z0-9-]{1,40}$/.test(config.auth_header_name)) {
+        config.auth_header_name !== "api-token") {
       await recordFailure("invalid_supplier_auth_configuration", null);
       return json({ success: false, error: "Supplier authentication configuration is invalid" }, 503);
     }
