@@ -1,0 +1,100 @@
+name: BARAN secure production schema export
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-secure-production-schema-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Read-only encrypted schema export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Validate required secrets and production target
+        shell: bash
+        env:
+          SUPABASE_PRODUCTION_DB_URL: ${{ secrets.SUPABASE_PRODUCTION_DB_URL }}
+          BARAN_SCHEMA_DUMP_PASSPHRASE: ${{ secrets.BARAN_SCHEMA_DUMP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_PRODUCTION_DB_URL" ]]; then
+            echo "::error::Missing SUPABASE_PRODUCTION_DB_URL secret."
+            exit 1
+          fi
+          if [[ "$SUPABASE_PRODUCTION_DB_URL" != *"yabpmdzsiuyxxkcqakfs"* ]]; then
+            echo "::error::Database URL does not identify the expected BARAN production project."
+            exit 1
+          fi
+          if [[ ${#BARAN_SCHEMA_DUMP_PASSPHRASE} -lt 24 ]]; then
+            echo "::error::BARAN_SCHEMA_DUMP_PASSPHRASE must contain at least 24 characters."
+            exit 1
+          fi
+
+      - name: Install Supabase CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes supabase@latest --version
+
+      - name: Export public and private schema only
+        shell: bash
+        env:
+          SUPABASE_PRODUCTION_DB_URL: ${{ secrets.SUPABASE_PRODUCTION_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          npx --yes supabase@latest db dump \
+            --remote="$SUPABASE_PRODUCTION_DB_URL" \
+            --schema=public,private \
+            --file=baran-production-schema.sql
+          test -s baran-production-schema.sql
+          if ! grep -Eq 'CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION' baran-production-schema.sql; then
+            echo "::error::Schema dump is empty or lacks expected DDL."
+            exit 1
+          fi
+          printf 'DDL statements found: '
+          grep -Ec '^(CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION|ALTER TABLE|CREATE INDEX|CREATE POLICY|CREATE TRIGGER)' baran-production-schema.sql || true
+
+      - name: Encrypt schema with authenticated OpenPGP before artifact upload
+        shell: bash
+        env:
+          BARAN_SCHEMA_DUMP_PASSPHRASE: ${{ secrets.BARAN_SCHEMA_DUMP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 \
+            --output baran-production-schema.sql.gpg \
+            baran-production-schema.sql 3<<<"$BARAN_SCHEMA_DUMP_PASSPHRASE"
+          test -s baran-production-schema.sql.gpg
+          sha256sum baran-production-schema.sql.gpg > baran-production-schema.sql.gpg.sha256
+          rm -f baran-production-schema.sql
+          test ! -e baran-production-schema.sql
+
+      - name: Upload encrypted artifact only
+        uses: actions/upload-artifact@v4
+        with:
+          name: baran-production-schema-encrypted-${{ github.run_id }}
+          path: |
+            baran-production-schema.sql.gpg
+            baran-production-schema.sql.gpg.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Record safe completion summary
+        shell: bash
+        run: |
+          {
+            echo "## BARAN schema export"
+            echo "- Read-only schema export completed."
+            echo "- Included schemas: public, private."
+            echo "- No table data or custom roles were requested."
+            echo "- Only the encrypted SQL artifact was uploaded."
+            echo "- Artifact retention: 1 day."
+          } >> "$GITHUB_STEP_SUMMARY"
