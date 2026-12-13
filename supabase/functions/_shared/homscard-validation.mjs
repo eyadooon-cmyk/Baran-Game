@@ -32,7 +32,7 @@ export function parseHomsCardCheck(payload, expectedUuid) {
     return { kind: "unknown", reason: "Completed response is missing a valid HomsCard reference, positive cost, quantity, or delivery confirmation" };
   }
 
-  const normalizedDelivery = delivery.toLowerCase().replace(/[\\s.!؟?،,:;_-]+/g, " ").trim();
+  const normalizedDelivery = delivery.toLowerCase().replace(/[\s.!؟?،,:;_-]+/g, " ").trim();
   const nonFinalMessages = new Set([
     "processing", "processing order", "pending", "pending order", "in progress",
     "order in progress", "order is processing", "order is being processed",
