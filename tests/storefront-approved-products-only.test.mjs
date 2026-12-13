@@ -28,6 +28,10 @@ test("search catalog is public but remains a read-only server action", () => {
   assert.match(action, /age <= 60 \* 60 \* 1000/);
   assert.match(action, /Math\.abs\(cost - Number\(mapping\.unit_cost\)\) <= 0\.000001/);
   assert.match(action, /linked\.length !== 1/);
+  assert.match(action, /select\("product_id,supplier_id,supplier_sku,is_preferred,unit_cost,currency"\)/);
+  assert.match(action, /String\(linked\[0\]\.supplier_id\) !== String\(supplier\.id\)/);
+  assert.match(action, /Unknown suppliers stay hidden/);
+  assert.doesNotMatch(action, /\.eq\("supplier_id", supplier\.id\)/);
   assert.doesNotMatch(action, /\.insert\(|\.update\(|\.delete\(|order\.php|wallet_transactions|baran_create_homscard/);
 });
 
