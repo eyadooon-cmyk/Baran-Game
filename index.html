@@ -1463,7 +1463,7 @@ body:not(:has(#appShell:not(.hidden)))>footer{display:none!important}
 
 /* admin mobile scroll clearance above fixed customer navigation */
 @media(max-width:600px){
-  body:has(#admin .admin-subpanel:not(.hidden)) #appShell>main{
+  body:has(#admin:not(.hidden)) #appShell>main{
     padding-bottom:calc(112px + env(safe-area-inset-bottom,0px));
   }
 }
