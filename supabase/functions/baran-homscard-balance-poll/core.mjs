@@ -30,7 +30,15 @@ export function normalizeHomsCardProfile(payload, configuredCurrency) {
   if (profile.balance === null || profile.balance === undefined || String(profile.balance).trim() === "") {
     throw new TypeError("HomsCard balance is missing");
   }
-  const balance = Number(profile.balance);
+  const rawBalance = profile.balance;
+  let balance;
+  if (typeof rawBalance === "number") {
+    balance = rawBalance;
+  } else if (typeof rawBalance === "string" && /^\\d+(?:\\.\\d+)?$/.test(rawBalance.trim())) {
+    balance = Number(rawBalance.trim());
+  } else {
+    throw new TypeError("HomsCard balance must be a decimal number");
+  }
   if (!Number.isFinite(balance) || balance < 0) throw new TypeError("HomsCard balance is invalid");
   const currency = String(configuredCurrency ?? "").trim().toUpperCase();
   if (!["USD", "SYP"].includes(currency)) throw new TypeError("Configured supplier currency is invalid");
