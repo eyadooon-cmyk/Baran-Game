@@ -433,8 +433,8 @@ test("all game purchases share the selected-product validation and independent p
 test("Telecom and wallet catalogs are readable by guests while other gateway actions remain authenticated", () => {
   const bodyRead=orderGateway.indexOf("const rawBody = await req.text()");
   const publicGate=orderGateway.indexOf('const isPublicTelecomCatalog = body?.action === "homscard_telecom_catalog"');
-  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories) {',publicGate);
-  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories)');
+  const authGate=orderGateway.indexOf('if (!isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories && !isPublicStoreSearchCatalog) {',publicGate);
+  const adminGuard=orderGateway.indexOf('if (body?.action !== "catalog_report" && !isPublicTelecomCatalog && !isPublicWalletCatalog && !isPublicVariableCatalog && !isPublicStorefrontCategories && !isPublicStoreSearchCatalog)');
   assert.ok(bodyRead>=0&&publicGate>bodyRead&&authGate>publicGate&&adminGuard>authGate);
   assert.match(orderGateway, /Public visitors may read limited storefront catalogs only/);
   assert.match(orderGateway, /const isPublicVariableCatalog = body\?\.action === "homscard_variable_catalog" \|\| body\?\.action === "homscard_app_catalog"/);
