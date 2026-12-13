@@ -202,3 +202,36 @@ Consequences:
 2. Do not reuse `baran_homscard_reconcile_hmac` for the balance worker. Provision and verify a dedicated Vault secret only in a separately approved activation step.
 3. Do not edit either active cron job. The future balance caller must be a separate inactive-by-default job.
 4. The bootstrap-schema recovery gate remains open. This inventory does not establish original table definitions, dependencies, ownership, or grants and therefore does not authorize migration generation or application.
+
+
+## Additional live object-definition inventory (read-only; 2026-12-13)
+
+Direct production catalog inspection also captured these exact current definitions for the monitor's existing persistence objects. This is useful for additive-contract review but does not close the bootstrap gate:
+
+### Existing RPC definitions
+
+- `public.baran_supplier_record_health_check(uuid, boolean, integer, text) RETURNS jsonb`
+  - owner `postgres`, `SECURITY DEFINER`, `SET search_path TO ''`
+  - ACL observed: `postgres` and `service_role` EXECUTE only
+  - Locks the supplier config row, updates connection status and health timestamp, writes a `health_check` event, and may create admin notifications on status transition. On healthy result it clears `last_error`; on failure it stores a bounded message.
+- `public.baran_supplier_record_balance(uuid, numeric, text, jsonb) RETURNS jsonb`
+  - owner `postgres`, `SECURITY DEFINER`, `SET search_path TO ''`
+  - ACL observed: `postgres` and `service_role` EXECUTE only
+  - Locks the same config row, validates non-negative balance and USD/SYP currency, writes a balance snapshot, updates `last_balance` and `last_balance_check_at`, emits `balance_check`, and may create admin notifications on low-balance status transitions.
+- The existing `public.baran_verify_homscard_catalog_signature(text,text,text)` remains a separate catalog verifier using the reconciliation secret and a five-minute timestamp window; it has no replay consumption and ordinary text equality. Do not reuse or modify it.
+
+**Important transactional implication:** the proposed success RPC must invoke health then balance inside one transaction. This preserves current ordering and causes both writes and their existing event/notification side effects to commit or roll back together. The health RPC can clear `last_error`, after which the balance RPC restores the low-balance warning if the resulting snapshot is low. Do not bypass these established semantics with direct table writes.
+
+### Existing event and snapshot structures
+
+- `private.baran_supplier_events`: `id uuid NOT NULL DEFAULT gen_random_uuid()`, nullable `supplier_id uuid` and `order_id uuid`, `event_type text NOT NULL`, `severity text NOT NULL DEFAULT 'info'`, `message text NOT NULL`, `details jsonb NOT NULL DEFAULT '{}'`, `created_at timestamptz NOT NULL DEFAULT now()`.
+- Live event constraints: event type allows exactly `configuration`, `health_check`, `balance_check`, `order_submit`, `order_status`, `refund`, `error`, `simulation`; severity allows `info`, `warning`, `error`, `critical`; message length must be 2–500 characters.
+- `private.baran_supplier_balance_snapshots`: `id uuid NOT NULL DEFAULT gen_random_uuid()`, `supplier_id uuid NOT NULL`, nullable `balance numeric`, `currency text NOT NULL`, `threshold numeric NOT NULL DEFAULT 0`, `status text NOT NULL`, `checked_at timestamptz NOT NULL DEFAULT now()`, `details jsonb NOT NULL DEFAULT '{}'`.
+- Both objects, and `private.baran_supplier_api_configs`, have RLS enabled, FORCE RLS disabled, and one deny-clients policy each. No triggers were returned for these three tables in the current information_schema trigger inventory.
+
+### Review implications
+
+- Failure audit must insert `event_type='error'`, with severity and message respecting the exact live checks above. No new event type is needed.
+- Failure persistence must not call the success balance RPC or advance `last_balance_check_at`.
+- The current success/health RPCs already produce events and sometimes notifications. The new fenced wrapper must not duplicate those effects by also inserting success/health events or notifications itself.
+- The live object inventory still does not establish historical creation, full dependency graph, ownership of all underlying objects, grants on every table/sequence, or a recoverable pre-ledger bootstrap schema. Therefore no migration can be safely authored/applied from this inventory alone.
