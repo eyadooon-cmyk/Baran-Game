@@ -36,3 +36,12 @@ The staged migration also replaces the existing `baran_supplier_record_balance` 
 Production activation remains blocked until the dedicated SQL migration is reconciled against the independently recovered production bootstrap schema and the shared-RPC behavior above is approved. Keep the scheduler paused until the Edge Function is deployed and verified. Do not deploy the worker or activate a balance schedule before those gates pass.
 
 No purchase, supplier order, wallet, price, margin, mapping, customer visibility, or settlement path is changed by this PR.
+
+
+## Shared balance RPC compatibility decision
+
+The archived production definition of `baran_supplier_record_health_check` clears `last_error` on a successful transport check. The archived production definition of `baran_supplier_record_balance` then writes the low-balance warning when the newly recorded snapshot is low, while preserving the existing error text for a non-low snapshot. The current connector also calls health first and balance second (covered by its existing regression test).
+
+Therefore the scheduled worker's health-then-balance order is required, and the proposed migration must **not replace** `baran_supplier_record_balance` merely to clear stale errors or retry state. Keep the existing shared RPC body and grants unchanged. Retry-after and attempt tracking belong in the new narrow polling RPCs/columns; durable poll failure audit belongs in its separate failure RPC. This avoids changing the established connector and low-balance notification semantics.
+
+This decision is based on the recovered production migration definition and current connector source. It does not authorize applying any migration: the bootstrap-schema reconciliation gate remains in force.
