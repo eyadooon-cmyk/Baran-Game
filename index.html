@@ -9182,6 +9182,8 @@ html,body{width:100%;min-width:320px;margin:0!important;padding:0!important}
   #appShell{display:block;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;overflow-x:clip!important;background:#17121e!important}
   #appShell>.store-toolbar{display:flex;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important}
   body:not(:has(#admin .admin-subpanel:not(.hidden))) #appShell>main{display:block;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0 0 calc(18px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;background:#17121e!important}
+  /* Keep the fixed customer navigation clear while any admin panel is active. */
+  body:has(#admin .admin-subpanel:not(.hidden)) #appShell>main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))!important}
   #appShell>main>section,
   #appShell>main>section:not(#home),
   #appShell>main>#home{
