@@ -113,6 +113,7 @@ Deno.serve(async (req: Request) => {
     return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
   }
 
+  let supplierTransportInFlight = false;
   try {
     if (config.auth_secret_name !== "HOMSCARD_API_TOKEN" ||
         typeof config.auth_header_name !== "string" ||
@@ -140,11 +141,13 @@ Deno.serve(async (req: Request) => {
       headers["X-Signature"] = await signSupplierRequest(requestTimestamp, request.signingPath, hmacSecret);
     }
 
+    supplierTransportInFlight = true;
     const response = await fetch(request.url, {
       method: "GET",
       headers,
       signal: AbortSignal.timeout(15000),
     });
+    supplierTransportInFlight = false;
     if (response.status === 429) {
       const retryAfter = parseRetryAfterSeconds(response.headers.get("Retry-After"));
       await recordFailure("rate_limited", response.status, retryAfter);
@@ -156,7 +159,9 @@ Deno.serve(async (req: Request) => {
       return json({ success: false, status: "supplier_http_error", http_status: response.status }, 502);
     }
 
+    supplierTransportInFlight = true;
     const raw = await response.text();
+    supplierTransportInFlight = false;
     if (!raw || raw.length > 100000) {
       // Malformed profile data does not prove the supplier transport is offline.
       await recordFailure("invalid_profile_response_size", response.status);
@@ -201,9 +206,12 @@ Deno.serve(async (req: Request) => {
       source: "scheduled_profile_poll",
     });
   } catch (error) {
-    const code = error instanceof Error && error.name === "TimeoutError" ? "supplier_timeout" : "supplier_network_error";
+    const code = error instanceof Error && error.name === "TimeoutError" ? "supplier_timeout" :
+      supplierTransportInFlight ? "supplier_network_error" : "local_worker_error";
     await recordFailure(code, null);
-    await recordHealthFailure(null, code);
+    // Only failures while fetching/reading the supplier response affect transport health.
+    // Local HMAC/configuration/runtime errors must not falsely mark HomsCard offline.
+    if (supplierTransportInFlight) await recordHealthFailure(null, code);
     console.error("BARAN_HOMSCARD_BALANCE_POLL_FAILED", code);
     return json({ success: false, error: "Supplier balance check failed" }, 502);
   }
