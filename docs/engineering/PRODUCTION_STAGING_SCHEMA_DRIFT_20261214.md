@@ -210,3 +210,17 @@ The three previously flagged production-only columns are now split:
 3. `baro_manual_order_id`: migration-proven.
 
 The remaining unexplained column-level issue in this core set is `deposit_requests.reviewer_type`; the member-code sequence is a separate unresolved object/default provenance issue. This narrows the delta but does not establish a pre-first-migration bootstrap schema or clear the global migration freeze.
+
+
+## Follow-up: live idempotency/index safeguards confirmed
+
+A read-only `pg_indexes` inspection of the core production tables confirmed these live protections are present:
+
+- `orders_user_client_request_unique`: unique `(user_id, client_request_id)` where request ID is not null.
+- `wallet_transactions_one_order_payment` and `wallet_transactions_one_order_refund`: separate partial unique indexes per order and transaction type.
+- `wallet_transactions_one_deposit_request_per_type`: unique deposit-request/type pair.
+- `wallet_transactions_baro_manual_order_charge_uidx`: partial unique BARO wallet-charge link, matching the later `baro_manual_order_id` migration.
+- `deposit_requests_transfer_reference_unique`: unique normalized transfer reference per payment method.
+- `order_fulfillment_dispatch_queue_idx`: dispatch/retry queue index covering queued, awaiting-result, and manual-review states.
+
+These are current catalog facts, not permission to rebuild or alter the indexes. They should be included in the future disposable replay parity checklist because they protect checkout idempotency, ledger deduplication, deposit duplicate prevention, and supplier reconciliation performance.
