@@ -162,6 +162,8 @@ test("visual audit treats a large wrapping checkbox label as the effective tap t
 });
 
 test("clipping findings identify the ancestor responsible instead of reporting only descendant tags", () => {
-  assert.match(inspector, /clippingParentTag: parentTagForClip\(node, clippingParents, scope\)/);
-  assert.match(inspector, /clippingParentIdPresent: !!parentIdForClip\(node, clippingParents, scope\)/);
+  assert.match(inspector, /let clippingParent = null/);
+  assert.match(inspector, /clippingParent = parent/);
+  assert.match(inspector, /clippingParentTag: clippingParent\?\.tagName\.toLowerCase\(\) \|\| null/);
+  assert.match(inspector, /clippingParentIdPresent: !!clippingParent\?\.id/);
 });
