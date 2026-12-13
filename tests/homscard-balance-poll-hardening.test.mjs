@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile,
-  parseRetryAfterSeconds, persistBalanceSnapshot,
+  parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedResponseText,
 } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 
 const worker = await readFile(new URL("../supabase/functions/baran-homscard-balance-poll/index.ts", import.meta.url), "utf8");
@@ -119,4 +119,28 @@ test("worker fails closed when signature verification cannot be reached", () => 
   assert.match(worker, /if \(result.error\)[^]*?Signature verification unavailable/);
   assert.match(worker, /catch \(error\)[^]*?BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED/);
   assert.match(worker, /return json\(\{ success: false, error: "Signature verification unavailable" \}, 503\)/);
+});
+
+
+test("supplier response reader enforces byte limit while streaming", async () => {
+  const ok = new Response(new TextEncoder().encode('{"status":"OK"}'));
+  assert.equal(await readBoundedResponseText(ok, 32), '{"status":"OK"}');
+  const oversized = new Response(new Uint8Array(64).fill(65));
+  await assert.rejects(() => readBoundedResponseText(oversized, 32), RangeError);
+});
+
+test("supplier response reader rejects oversized declared bodies before reading", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    cancel() { cancelled = true; },
+    start(controller) { controller.enqueue(new Uint8Array([65])); },
+  });
+  const response = new Response(stream, { headers: { "Content-Length": "999999" } });
+  await assert.rejects(() => readBoundedResponseText(response, 100), RangeError);
+  assert.equal(cancelled, true);
+});
+
+test("supplier response reader rejects malformed UTF-8", async () => {
+  const response = new Response(new Uint8Array([0xc3, 0x28]));
+  await assert.rejects(() => readBoundedResponseText(response, 32), TypeError);
 });
