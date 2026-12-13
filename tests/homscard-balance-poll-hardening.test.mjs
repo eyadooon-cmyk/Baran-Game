@@ -100,3 +100,8 @@ test("supplier auth and client HTTP errors do not mark transport offline",()=>{
   assert.match(block,/response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500/);
   assert.match(block,/if \(response\.status === 408 \|\| response\.status === 425 \|\| response\.status >= 500\) \{\s*await recordHealthFailure\(response\.status/);
 });
+
+test("supplier profile requests do not forward credentials through redirects",()=>{
+  const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([\s\S]*?)\n    \}\);/)?.[1] ?? "";
+  assert.match(fetchBlock,/redirect: "manual"/);
+});
