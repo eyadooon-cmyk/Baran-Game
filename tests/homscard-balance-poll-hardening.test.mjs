@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile,
-  parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedResponseText,
+  parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedRequestText, readBoundedResponseText,
 } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 
 const worker = await readFile(new URL("../supabase/functions/baran-homscard-balance-poll/index.ts", import.meta.url), "utf8");
@@ -164,4 +164,18 @@ test("supplier response stream failures are distinguishable from invalid payload
 test("worker pins HomsCard credentials to the configured api-token header", () => {
   assert.match(worker, /config\.auth_header_name !== "api-token"/);
   assert.match(worker, /\[config\.auth_header_name\]: String\(config\.auth_prefix/);
+});
+
+
+test("incoming cron payload is byte-limited before JSON parsing", async () => {
+  const valid = new Request("https://example.test/poll", { method: "POST", body: '{"source":"cron"}' });
+  assert.equal(await readBoundedRequestText(valid, 32), '{"source":"cron"}');
+  const oversized = new Request("https://example.test/poll", { method: "POST", body: "A".repeat(64) });
+  await assert.rejects(() => readBoundedRequestText(oversized, 32), RangeError);
+});
+
+test("incoming cron payload rejects malformed UTF-8", async () => {
+  const body = new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array([0xc3, 0x28])); controller.close(); } });
+  const request = new Request("https://example.test/poll", { method: "POST", body, duplex: "half" });
+  await assert.rejects(() => readBoundedRequestText(request, 32), TypeError);
 });
