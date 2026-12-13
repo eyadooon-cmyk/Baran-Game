@@ -82,7 +82,7 @@ test("poll worker cannot dispatch or settle orders or modify wallets",()=>{
   assert.doesNotMatch(worker,/baran_supplier_prepare_order|baran_supplier_finalize_order|baran-order-gateway|wallet|orders\.insert/);
 });
 test("supplier profile requests do not forward credentials through redirects",()=>{
-  const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([\s\S]*?)\n    \}\);/)?.[1] ?? "";
+  const fetchBlock=worker.match(/const response = await fetch\(request\.url, \{([^]*?)\n    \}\);/)?.[1] ?? "";
   assert.match(fetchBlock,/redirect: "manual"/);
 });
 
@@ -116,7 +116,7 @@ test("supplier HTTP call is gated by a successful claim and valid claim token", 
 });
 
 test("worker fails closed when signature verification cannot be reached", () => {
-  assert.match(worker, /if \(result.error\)[\s\S]*?Signature verification unavailable/);
-  assert.match(worker, /catch \(error\)[\s\S]*?BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED/);
+  assert.match(worker, /if \(result.error\)[^]*?Signature verification unavailable/);
+  assert.match(worker, /catch \(error\)[^]*?BARAN_HOMSCARD_BALANCE_SIGNATURE_CHECK_FAILED/);
   assert.match(worker, /return json\(\{ success: false, error: "Signature verification unavailable" \}, 503\)/);
 });
