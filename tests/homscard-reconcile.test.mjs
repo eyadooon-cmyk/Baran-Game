@@ -203,6 +203,8 @@ test("shared HomsCard parser rejects invalid references, zero costs and processi
   assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],price:"0"}]},uuid).kind,"unknown");
   assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"قيد المعالجة"}]},uuid).kind,"unknown");
   assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"processing"}]},uuid).kind,"unknown");
+  assert.equal(parseHomsCardCheck({...valid,data:[{...valid.data[0],delivery:"X".repeat(2001)}]},uuid).kind,"unknown");
+  assert.equal(normalizeHomsCardCreate({status:"OK",data:{order_id:"HC-1",status:"completed",price:"1.25",quantity:1,delivery:"X".repeat(2001)}},uuid,1),null);
   assert.equal(parseHomsCardCheck(valid,uuid).kind,"completed");
 });
 
