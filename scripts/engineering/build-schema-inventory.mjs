@@ -28,15 +28,20 @@ function splitItems(body) {
 }
 function ident(s){return s?.replace(/^"|"$/g,'').replace(/""/g,'"') || null;}
 function relation(m){return {schema:ident(m[1])||'public',name:ident(m[2])};}
+function parseConstraint(item){
+  const m=item.match(/^(?:CONSTRAINT\s+("[^"]+"|[\w$]+)\s+)?(PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|EXCLUDE)\b([\s\S]*)$/i);
+  if(!m) return null;
+  const ref=m[3].match(/\bREFERENCES\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/i);
+  return {name:ident(m[1]),kind:m[2].toLowerCase().replace(/\s+/g,'_'),references:ref?((ref[1]||ref[2]||'public')+'.'+ident(ref[3])):undefined};
+}
 function parseColumns(body){
   const columns=[], constraints=[];
   for(const item of splitItems(body)){
+    const constraint=parseConstraint(item);
+    if(constraint){constraints.push(constraint);continue;}
     const c=item.match(/^"((?:[^"]|"")+)"/) || item.match(/^([A-Za-z_][\w$]*)\s+/);
     if(!c) continue;
     const raw=item.slice(c[0].length).trim();
-    if(/^CONSTRAINT\b/i.test(c[1]) || /^(PRIMARY\s+KEY|UNIQUE|CHECK|FOREIGN\s+KEY|EXCLUDE)\b/i.test(c[1])){
-      continue;
-    }
     const stop=raw.search(/\s+(?=(?:DEFAULT\b|NOT\s+NULL\b|NULL\b|GENERATED\b|COLLATE\b|CONSTRAINT\b|PRIMARY\s+KEY\b|REFERENCES\b|CHECK\b|UNIQUE\b))/i);
     const type=(stop<0?raw:raw.slice(0,stop)).trim();
     const ref=raw.match(/\bREFERENCES\s+((?:"[^"]+"|[\w$]+)\.)?("[^"]+"|[\w$]+)/i);
@@ -49,12 +54,13 @@ function parseColumns(body){
       references:ref?((ident(ref[1]?.replace(/\.$/,'')||'public'))+'.'+ident(ref[2])):undefined
     });
   }
-  return columns;
+  return {columns,constraints};
 }
 const tables=[];
 const tablePattern=/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?(?:"([^"]+)"|([\w$]+))\s*\(([\s\S]*?)\n\s*\);/gi;
 for(const m of sql.matchAll(tablePattern)){
-  tables.push({schema:m[1]||m[2]||'public',name:m[3]||m[4],columns:parseColumns(m[5]),constraints:[]});
+  const parsed=parseColumns(m[5]);
+  tables.push({schema:m[1]||m[2]||'public',name:m[3]||m[4],columns:parsed.columns,constraints:parsed.constraints});
 }
 if(!tables.length) throw new Error('No CREATE TABLE definitions recognized.');
 
