@@ -149,3 +149,22 @@ Signature validity alone is not replay protection. The verifier must consume eac
 - Keep replay records free of raw secrets and avoid storing the request body unless strictly necessary.
 
 The exact replay-ledger table, index, retention, ownership, RLS, and grants must be selected only after the bootstrap-schema gate is resolved. Add database tests for first-use acceptance, duplicate rejection, concurrent duplicate rejection, expired-window rejection, malformed timestamp rejection, and invalid-signature rejection. The worker must fail closed if replay verification is unavailable.
+
+
+## Cron caller and signature wire contract (required; caller not implemented yet)
+
+A repository-wide source search found no caller for `baran_verify_homscard_balance_signature`, no scheduler for `baran-homscard-balance-poll`, and no production verifier RPC. The Edge Function alone therefore cannot run periodically. Do not treat the worker or this SQL contract as a working monitor until the caller exists and is tested.
+
+When the bootstrap gate is cleared, implement the caller as a separate, inactive-by-default cron job:
+
+- Use a dedicated Vault secret named `baran_homscard_balance_poll_hmac`; do not reuse the order-reconciliation HMAC secret.
+- The exact body is the UTF-8 bytes of the compact canonical JSON `{"source":"cron"}`. The caller must sign exactly the same bytes it sends; verify the bytes observed by the Edge Function in an integration test because JSONB serialization can introduce whitespace/canonicalization differences.
+- Canonical HMAC message: `timestamp + LF + POST + LF + /functions/v1/baran-homscard-balance-poll + LF + raw_body`, HMAC-SHA256, lowercase 64-character hex.
+- Send headers `x-baran-timestamp` and `x-baran-signature`, plus `Content-Type: application/json`. Never include the secret in request headers or body.
+- The verifier must require exactly ten decimal timestamp digits, a 64-character hex signature, body length within the worker limit, and a narrow clock-skew window. Compare all signature characters without early exit.
+- Compute a digest of timestamp + raw body + signature and insert it into a replay ledger with a unique key in the same transaction that accepts the signature. Concurrent duplicates must have exactly one winner. Expired replay rows must be cleaned with a bounded policy; the verifier must not accept a duplicate merely because a cache is unavailable.
+- The verifier must return true only after both signature verification and atomic one-time replay consumption succeed. Any Vault, database, or replay-ledger error fails closed.
+- The cron schedule must be created inactive or only during a separate approved activation step. Its body must check `poll_enabled=false` before making any HTTP request; the claim RPC independently enforces the same gate.
+- Add an end-to-end test that captures the actual HTTP body bytes, verifies signature agreement, confirms first delivery accepted, same-request replay rejected, concurrent duplicate has one winner, and disabled polling sends no request.
+
+Until these conditions are implemented, the new worker endpoint is not schedulable. Existing order-reconciliation cron and HMAC verifier are separate and must remain unchanged.
