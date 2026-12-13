@@ -144,3 +144,17 @@ test("supplier response reader rejects malformed UTF-8", async () => {
   const response = new Response(new Uint8Array([0xc3, 0x28]));
   await assert.rejects(() => readBoundedResponseText(response, 32), TypeError);
 });
+
+
+test("supplier response stream failures are distinguishable from invalid payloads", async () => {
+  const stream = new ReadableStream({
+    start(controller) { controller.error(new Error("connection reset")); },
+  });
+  const response = new Response(stream);
+  await assert.rejects(
+    () => readBoundedResponseText(response, 100),
+    (error) => error?.name === "SupplierResponseStreamError",
+  );
+  assert.match(worker, /streamFailed \? "supplier_response_stream_failed"/);
+  assert.match(worker, /response\.status, 0, streamFailed/);
+});
