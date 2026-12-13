@@ -20,13 +20,13 @@ The live production catalog was queried without changing data or schema.
 - Existing `baran_supplier_record_health_check` and `baran_supplier_record_balance` RPCs exist and are executable by `service_role`, not by `anon`.
 - `private.baran_supplier_events` exists with its current event-type check constraint.
 - `pg_cron`, `pg_net`, and `pgcrypto` are installed.
-- The Vault HMAC secret required by the staged cron migration exists and meets its minimum length requirement. Secret contents were not read or exposed.
+- The existing `baran_homscard_reconcile_hmac` Vault secret belongs to the catalog/order-reconciliation signature path. A dedicated `baran_homscard_balance_poll_hmac` secret was **not** found. Do not reuse the existing secret. Secret contents were not read or exposed.
 - Existing HomsCard catalog-sync and order-reconciliation cron jobs remain active; no balance-poll cron job is active.
 
 **Still missing from production**
-- Columns `balance_poll_retry_after_until` and `balance_poll_last_attempt_at` on `private.baran_supplier_api_configs`.
-- RPCs `baran_verify_homscard_balance_signature`, `baran_homscard_balance_poll_claim`, and `baran_supplier_record_balance_failure`.
-- The current event-type constraint does not yet allow `balance_check_failed`.
+- No `balance_poll_*` columns on `private.baran_supplier_api_configs` (including poll-enabled, attempt, lease, token, and retry state).
+- All four worker RPCs are absent: `baran_verify_homscard_balance_signature`, `baran_homscard_balance_poll_claim`, `baran_supplier_commit_balance_poll_success`, and `baran_supplier_record_balance_failure`.
+- The live event constraint already allows `error`; it does not allow `balance_check_failed`, which the new design must not introduce.
 
 **Migration behavior requiring explicit review**
 The staged migration also replaces the existing `baran_supplier_record_balance` function. Compared with the live definition, the proposed version clears `last_error` on a successful non-low snapshot and clears the Retry-After column. That change is relevant to successful poll recovery, but it changes a live shared RPC; all callers and the intended error-clearing semantics must be checked before applying it. Do not apply the migration as-is merely because the worker checks pass.
@@ -136,3 +136,15 @@ This query was read-only. No production table, function, constraint, secret, or 
 - The HomsCard profile response is read as a bounded byte stream (100 KB maximum); declared oversized responses are cancelled before reading, oversized streamed responses are cancelled during reading, and malformed UTF-8 is rejected.
 - Interrupted supplier response streams are classified as transport failures, while oversized or malformed payloads remain data/protocol failures.
 - The outbound endpoint rejects nonstandard ports and is pinned to HTTPS `homscard.com/reseller/profile.php`; the authentication header is pinned to the live configured `api-token` header name.
+
+
+## Corrected live preflight (read-only recheck, 2026-12-13)
+
+A direct production SQL recheck queried only metadata: information_schema.columns, pg_proc, cron.job, and Vault secret names. It did not select secret contents or modify production.
+
+- No column matching balance_poll% exists on private.baran_supplier_api_configs.
+- None of the four worker RPCs exists: signature verifier, claim, atomic success, or fenced failure.
+- The only matching HomsCard/Baran HMAC Vault secret found was baran_homscard_reconcile_hmac. No baran_homscard_balance_poll_hmac was found. The existing reconciliation secret must not be reused for this new route.
+- The only active HomsCard schedules remain baran-homscard-catalog-sync-30m and baran-homscard-reconcile-every-minute. No balance-poll schedule exists.
+
+This supersedes any earlier wording in this document implying that the dedicated balance-poll HMAC secret or some polling state/RPC objects already exist. The production activation gate remains closed; no secret, schema, function, or cron object was changed by this recheck.
