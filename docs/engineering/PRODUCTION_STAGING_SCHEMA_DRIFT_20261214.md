@@ -457,3 +457,18 @@ Live `deposit_requests.reviewer_type` is `text NOT NULL DEFAULT 'admin'`. Exact-
 ### Current gate
 
 The current production catalog now has a stronger recorded parity checklist for checkout, wallet ledger, supplier mapping, fulfillment retry, and customer event history. However, the original bootstrap DDL and complete effective ACL/default-privilege provenance are still incomplete. The global migration freeze therefore remains in force. No production DDL/DML, grants, function changes, supplier calls, orders, balances, or prices were changed.
+
+
+### Effective table privilege cross-check and guarded write paths
+
+A separate `has_table_privilege` check confirmed effective privileges for anon, authenticated, and service_role on the nine core tables:
+
+- RLS is enabled on all nine; FORCE ROW LEVEL SECURITY is false on all nine.
+- anon has no SELECT/INSERT privilege on any of the nine inspected relations.
+- authenticated has SELECT on orders, profiles, wallets, wallet_transactions, and order_status_events; INSERT and SELECT on deposit_requests; no direct INSERT/UPDATE/DELETE on the other inspected relations.
+- service_role has direct SELECT/INSERT/UPDATE/DELETE on suppliers, supplier_products, order_fulfillment, and order_status_events, and SELECT/INSERT on deposit_requests.
+- service_role has SELECT but no direct INSERT/UPDATE/DELETE on orders, profiles, wallets, and wallet_transactions in this effective privilege check. This reinforces that customer order and wallet writes are mediated through narrow SECURITY DEFINER RPCs rather than broad table writes.
+
+A source-name and privilege scan identified current write-path RPCs including `baran_create_wallet_order`, `baran_create_homscard_selected_order`, and the BARO customer-order variants. They are SECURITY DEFINER and currently executable by service_role but not anon/authenticated directly. The HomsCard selected-order RPC remains a sensitive checkout path and was only inspected as metadata; it was not invoked or changed.
+
+This is stronger evidence than the information_schema grant listing alone. Still, preserve exact function bodies, owner, search_path, ACL, RLS policy, and index semantics together during any future disposable replay. RLS not being FORCEd is not itself a defect because privileged owners/SECURITY DEFINER routines intentionally operate under their execution context; do not toggle FORCE based on this inventory.
