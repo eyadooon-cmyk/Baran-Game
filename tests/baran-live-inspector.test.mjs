@@ -166,7 +166,8 @@ test("clipping findings identify the ancestor responsible instead of reporting o
   assert.match(inspector, /let clippingParent = null/);
   assert.match(inspector, /clippingParent = parent/);
   assert.match(inspector, /clippingParentTag: clippingParent\?\.tagName\.toLowerCase\(\) \|\| null/);
-  assert.match(inspector, /clippingParentIdPresent: !!clippingParent\?\.id/);
+  assert.match(inspector, /clippingParentId: clippingParent\?\.id \|\| null/);
+  assert.match(inspector, /clippingParentClasses: clippingParent \? \[\.\.\.clippingParent\.classList\]\.slice\(0, 8\) : \[\]/);
 });
 
 
