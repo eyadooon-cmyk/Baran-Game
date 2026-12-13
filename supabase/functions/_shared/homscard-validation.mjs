@@ -6,7 +6,10 @@ export function parseHomsCardCheck(payload, expectedUuid) {
   if (!payload || payload.status !== "OK" || !Array.isArray(payload.data)) {
     return { kind: "unknown", reason: "Malformed or unsuccessful supplier response" };
   }
-  const expected = String(expectedUuid ?? "").toLowerCase();
+  const expected = String(expectedUuid ?? "").trim().toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(expected)) {
+    return { kind: "unknown", reason: "Expected supplier UUID is missing or invalid" };
+  }
   const matchingRows = payload.data.filter((item) =>
     item && String(item.order_uuid ?? "").toLowerCase() === expected
   );
@@ -60,7 +63,8 @@ export function parseHomsCardCheck(payload, expectedUuid) {
  * completion requirements used for check.php results.
  */
 export function normalizeHomsCardCreate(payload, expectedUuid, expectedQuantity) {
-  if (!payload || payload.status !== "OK" || !payload.data ||
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(expectedUuid ?? "").trim()) ||
+      !payload || payload.status !== "OK" || !payload.data ||
       typeof payload.data !== "object" || Array.isArray(payload.data)) return null;
   const row = payload.data;
   const status = String(row.status ?? "").toLowerCase();
