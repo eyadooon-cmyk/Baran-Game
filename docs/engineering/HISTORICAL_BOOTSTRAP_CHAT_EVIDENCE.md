@@ -46,9 +46,22 @@ The summary records a baran-admin profiles read failure around 15:01 UTC and a 4
 - Migration 20261121154653_create_loyalty_account_for_new_auth_users.sql later adds customer_loyalty provisioning to handle_new_user(); do not backdate that behavior into the initial setup.
 - Current production RLS, functions, grants, triggers, and catalog metadata are present-day evidence only.
 
+## Exact production-ledger recovery discovered 2026-12-14
+The repository already contains an evidence-only recovery snapshot extracted read-only from production `supabase_migrations.schema_migrations` on 2026-12-12:
+- 279 applied production versions and 279 recovered SQL files.
+- 279 per-file SHA-256 digests and character counts in `supabase/migration-recovery/manifest.json`.
+- A regression test at `tests/migration-recovery.test.mjs` verifies the archive filenames, character counts, digests, and the local-file comparison.
+- Exact SQL-body comparison found 72 of 123 current local migration files in the production ledger; 51 local files remain unmatched and must be preserved for review.
+- The archive is evidence-only. It is not the deployable `supabase/migrations` directory and must not be executed from its current location.
+
+The isolated replay workflow `.github/workflows/migration-replay-rehearsal.yml` verifies all 279 archived files, but deliberately skips database startup/replay unless a verified pre-ledger schema export exists at `supabase/migration-recovery/pre-ledger-schema.sql`. That file is currently absent. Therefore the replay is not ready and must not be dispatched expecting a successful schema replay.
+
+The missing artifact is specifically the pre-ledger baseline schema (including required pre-existing objects/functions/triggers/policies), not the 279 post-baseline migration bodies. A dated pre-ledger backup/export or original bootstrap SQL remains necessary. The current `Baran-Restore-Test` project is not a faithful baseline and must not be substituted.
+
 ## Safe reconstruction decision
 1. Preserve exact recovered SQL snippets as evidence, not as a complete migration.
 2. Keep summarized table definitions and policy names marked summary-only.
-3. Do not create a synthetic bootstrap migration from these fragments.
-4. Do not alter production grants, policies, functions, triggers, or tables based on this document.
-5. Keep the migration freeze until a dated pre-ledger export or original bootstrap artifact is found and an isolated replay achieves explainable catalog parity.
+3. Preserve all 279 recovered production SQL bodies and all 123 current local files; do not silently discard or rename the 51 unmatched local files.
+4. Do not create a synthetic bootstrap migration from these fragments or from current catalog state.
+5. Do not alter production grants, policies, functions, triggers, tables, data, or migration ledger based on this document.
+6. Keep the migration freeze until a dated pre-ledger export or original bootstrap artifact is found, the exact-content mapping is reviewed, and an isolated replay achieves explainable catalog parity.
