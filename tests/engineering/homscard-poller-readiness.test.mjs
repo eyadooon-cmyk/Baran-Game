@@ -26,8 +26,8 @@ test("blocks migration and activation when poll state and fenced functions are a
 test("does not claim activation readiness even if structural prerequisites appear", () => {
   const complete = structuredClone(base);
   complete.tables[0].columns.push(
-    "balance_poll_enabled","balance_poll_lease_until","balance_poll_claim_token","balance_poll_last_attempt_at"
-  ).forEach(name => {});
+    ...["balance_poll_enabled","balance_poll_lease_until","balance_poll_claim_token","balance_poll_last_attempt_at"].map(name => ({name}))
+  );
   for (const name of ["baran_homscard_balance_poll_claim","baran_supplier_commit_balance_poll_success","baran_supplier_record_balance_failure","baran_verify_homscard_balance_signature"]) {
     complete.functions.push({schema:"public",name,argument_count:1});
   }
