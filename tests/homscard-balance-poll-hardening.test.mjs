@@ -90,7 +90,7 @@ test("local endpoint configuration and invalid profile data never mark transport
 test("local signing/runtime failures do not mark supplier transport offline",()=>{
   assert.match(worker,/let supplierTransportInFlight = false/);
   assert.match(worker,/supplierTransportInFlight = true;\s*const response = await fetch/);
-  assert.match(worker,/supplierTransportInFlight = false;\s*if \(!response\.ok\)/);
+  assert.match(worker,/supplierTransportInFlight = false;\s*if \(response\.status === 429\)/);
   assert.match(worker,/if \(supplierTransportInFlight\) await recordHealthFailure/);
   assert.match(worker,/supplierTransportInFlight \? "supplier_network_error" : "local_worker_error"/);
 });
