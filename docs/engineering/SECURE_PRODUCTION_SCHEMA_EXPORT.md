@@ -30,11 +30,10 @@ Then enter the passphrase without putting it in shell history:
 ```sh
 read -rsp "Schema artifact passphrase: " BARAN_SCHEMA_DUMP_PASSPHRASE
 echo
-export BARAN_SCHEMA_DUMP_PASSPHRASE
-openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
-  -in baran-production-schema.sql.gpg \
-  -out baran-production-schema.sql \
-  -pass env:BARAN_SCHEMA_DUMP_PASSPHRASE
+gpg --batch --yes --pinentry-mode loopback \
+  --passphrase-fd 3 \
+  --output baran-production-schema.sql \
+  --decrypt baran-production-schema.sql.gpg 3<<<"$BARAN_SCHEMA_DUMP_PASSPHRASE"
 unset BARAN_SCHEMA_DUMP_PASSPHRASE
 ```
 
