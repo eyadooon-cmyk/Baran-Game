@@ -33,3 +33,13 @@ test("new overloads are service-role-only and existing signatures remain untouch
   assert.match(candidate, /REVOKE ALL ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)\s+FROM PUBLIC, anon, authenticated/i);
   assert.match(candidate, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)\s+TO service_role/i);
 });
+
+test("selected catalog products remain eligible when the live cost differs from the sync mapping", () => {
+  const start = gateway.indexOf("const selectedLocalVariable =");
+  const end = gateway.indexOf("const cost = Number(item?.price);", start);
+  assert.ok(start >= 0 && end > start, "selected catalog eligibility block must exist");
+  const eligibility = gateway.slice(start, end);
+  assert.match(eligibility, /pricing\.supplierCurrency === "USD"/);
+  assert.match(eligibility, /Number\(pricing\.supplierUnitCost\) > 0/);
+  assert.doesNotMatch(eligibility, /Math\.abs\(Number\(item\?\.price\) - Number\(pricing\.supplierUnitCost\)\)/);
+});
