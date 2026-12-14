@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const coreMigration = await readFile(new URL("../supabase/migrations/20261213210000_homscard_balance_poll_fenced_contract.sql", import.meta.url), "utf8");
-const schedulerMigration = await readFile(new URL("../supabase/migrations/20261213210500_homscard_balance_poll_scheduler_inactive.sql", import.meta.url), "utf8");
+const coreMigration = await readFile(new URL("../supabase/migration-recovery/candidates/20261213210000_homscard_balance_poll_fenced_contract.sql", import.meta.url), "utf8");
+const schedulerMigration = await readFile(new URL("../supabase/migration-recovery/candidates/20261213210500_homscard_balance_poll_scheduler_inactive.sql", import.meta.url), "utf8");
 
 test("polling is independent and disabled by default", () => {
   assert.match(coreMigration, /balance_poll_enabled boolean not null default false/i);
