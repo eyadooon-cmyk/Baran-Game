@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'supabase/migration-recovery/candidates/20261213210000_homscard_balance_poll_fenced_contract.sql'
+      - 'supabase/migration-recovery/candidates/20261213210500_homscard_balance_poll_scheduler_inactive.sql'
       - 'tests/postgres/homscard-poller.integration.sh'
       - '.github/workflows/homscard-postgres-integration.yml'
   workflow_dispatch:
