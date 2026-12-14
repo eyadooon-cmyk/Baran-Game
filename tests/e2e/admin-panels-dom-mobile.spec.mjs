@@ -28,6 +28,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     const cssPath = resolve(process.cwd(), decodeURIComponent(cssUrl.pathname.replace(/^\/+/, "")));
     localCss.push(await readFile(cssPath, "utf8"));
   }
+  // Include the authorized-loader admin-only remediation stylesheet in this isolated DOM test.
+  localCss.push(await readFile(resolve(process.cwd(), "admin-visual-audit-remediation.css"), "utf8"));
   const fixture = original
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
     .replace(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*>/gi, "")
@@ -78,12 +80,58 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     }, id);
 
     await expect(panel, `Admin panel ${id} should be visible in the isolated mobile DOM`).toBeVisible();
+    const bottomClearance = await page.locator("#appShell > main").evaluate(node => {
+      const matched = [];
+      const visit = rules => {
+        for (const rule of rules) {
+          if (rule.cssRules) {
+            try {
+              if (!rule.conditionText || matchMedia(rule.conditionText).matches) visit(rule.cssRules);
+            } catch {}
+            continue;
+          }
+          if (!rule.selectorText || !rule.style) continue;
+          let applies = false;
+          try { applies = node.matches(rule.selectorText); } catch {}
+          if (!applies) continue;
+          for (const property of ["padding", "padding-bottom"]) {
+            const value = rule.style.getPropertyValue(property);
+            if (value) matched.push({
+              selector: rule.selectorText,
+              property,
+              value,
+              important: rule.style.getPropertyPriority(property)
+            });
+          }
+        }
+      };
+      for (const sheet of document.styleSheets) {
+        try { visit(sheet.cssRules); } catch {}
+      }
+      const style = getComputedStyle(node);
+      return {
+        value: Number.parseFloat(style.paddingBottom) || 0,
+        inline: node.getAttribute("style") || "",
+        adminPanelVisible: !!document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])"),
+        matched
+      };
+    });
+    expect(
+      bottomClearance.value,
+      "The active admin workspace must reserve at least 112px above the fixed customer bottom nav. Cascade: " +
+        JSON.stringify(bottomClearance)
+    ).toBeGreaterThanOrEqual(112);
     const metrics = await panel.evaluate(element => {
       const rendered = node => {
-        // Ignore controls inside collapsed/hidden descendants; their zero rect is intentional.
+        // Ignore controls hidden by any ancestor or inside a collapsed <details>.
         for (let current = node; current && current !== element.parentElement; current = current.parentElement) {
           const style = getComputedStyle(current);
-          if (style.display === "none" || style.visibility === "hidden" || current.hidden) return false;
+          if (style.display === "none" || style.visibility === "hidden" ||
+              style.visibility === "collapse" || current.hidden) return false;
+          if (current.tagName === "DETAILS" && !current.open) {
+            const summary = current.querySelector(":scope > summary");
+            if (!summary || !summary.contains(node)) return false;
+          }
           if (current === element) break;
         }
         return true;
@@ -91,6 +139,17 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
       const visible = node => {
         const rect = node.getBoundingClientRect();
         return rendered(node) && rect.width > 0 && rect.height > 0;
+      };
+      const tapTargetFor = node => {
+        if (node.matches('input[type="checkbox"],input[type="radio"]')) {
+          const labels = node.labels ? [...node.labels] : [];
+          const largeLabel = labels.find(label => {
+            const rect = label.getBoundingClientRect();
+            return rendered(label) && rect.width >= 44 && rect.height >= 44;
+          });
+          if (largeLabel) return largeLabel;
+        }
+        return node;
       };
       return {
         headings: [...element.querySelectorAll("h1,h2,h3,h4,[role=heading]")].filter(visible).length,
@@ -103,12 +162,12 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
           return rect.width < 1 || rect.height < 1;
         }).length,
         smallTapTargets: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).filter(node => {
-          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const target = tapTargetFor(node);
           const rect = target.getBoundingClientRect();
           return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
         }).length,
         smallTapTargetDetails: [...element.querySelectorAll("button,a[href],input,select,textarea,[role=button],[role=tab]")].filter(visible).map(node => {
-          const target = node.matches('input[type="checkbox"],input[type="radio"]') && node.closest("label") ? node.closest("label") : node;
+          const target = tapTargetFor(node);
           const rect = target.getBoundingClientRect();
           return {
             tag: node.tagName.toLowerCase(),

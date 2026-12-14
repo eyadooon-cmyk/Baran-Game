@@ -152,9 +152,19 @@
     const activePanel = document.querySelector("#admin .admin-subpanel:not(.hidden):not([hidden])");
     const scope = activePanel || document.querySelector("#admin");
     if (!scope) return { horizontalOverflow: false, overflowContainers: 0, clippedElements: 0, zeroSizeInteractive: 0, smallTapTargets: 0, brokenImages: 0, records: [] };
+    // Ignore controls hidden by an ancestor (including collapsed <details>),
+    // but keep genuinely rendered zero-size controls measurable.
     const rendered = node => {
-      const style = getComputedStyle(node);
-      return style.display !== "none" && style.visibility !== "hidden" && !node.hidden;
+      for (let current = node; current && current.nodeType === 1; current = current.parentElement) {
+        const style = getComputedStyle(current);
+        if (style.display === "none" || style.visibility === "hidden" ||
+            style.visibility === "collapse" || current.hidden) return false;
+        if (current.tagName === "DETAILS" && !current.open) {
+          const summary = current.querySelector(":scope > summary");
+          if (!summary || !summary.contains(node)) return false;
+        }
+      }
+      return true;
     };
     const visible = node => {
       const rect = node.getBoundingClientRect();
@@ -183,19 +193,28 @@
       if (node === scope) continue;
       const rect = node.getBoundingClientRect();
       let clipped = false;
+      let clippingParent = null;
       for (let parent = node.parentElement; parent && scope.contains(parent); parent = parent.parentElement) {
         const clip = clippingParents.get(parent);
         if (!clip) continue;
         if ((clip.clipsX && (rect.left < clip.rect.left - 2 || rect.right > clip.rect.right + 2)) ||
             (clip.clipsY && (rect.top < clip.rect.top - 2 || rect.bottom > clip.rect.bottom + 2))) {
           clipped = true;
+          clippingParent = parent;
           break;
         }
         if (parent === scope) break;
       }
       if (clipped) {
         clippedElements++;
-        records.push({ kind: "clipped-descendant", tag: node.tagName.toLowerCase(), idPresent: !!node.id });
+        records.push({
+          kind: "clipped-descendant",
+          tag: node.tagName.toLowerCase(),
+          idPresent: !!node.id,
+          clippingParentTag: clippingParent?.tagName.toLowerCase() || null,
+          clippingParentId: clippingParent?.id || null,
+          clippingParentClasses: clippingParent ? [...clippingParent.classList].slice(0, 8) : []
+        });
       }
     }
     const interactive = [...scope.querySelectorAll("button,[role=button],a[href],input,select,textarea")].filter(rendered);
@@ -204,6 +223,16 @@
       return rect.width < 1 || rect.height < 1;
     }).length;
     const smallTapTargets = interactive.filter(node => {
+      // A checkbox/radio inside a sufficiently large wrapping label has the
+      // label's full hit area; measuring only the 22px glyph is a false positive.
+      if (node.tagName === "INPUT" && /^(checkbox|radio)$/i.test(node.type)) {
+        const labels = node.labels ? [...node.labels] : [];
+        const wrappingLabel = labels.find(label => {
+          const labelRect = label.getBoundingClientRect();
+          return rendered(label) && labelRect.width >= 44 && labelRect.height >= 44;
+        });
+        if (wrappingLabel) return false;
+      }
       const rect = node.getBoundingClientRect();
       return rect.width > 0 && rect.height > 0 && (rect.width < 44 || rect.height < 44);
     }).length;

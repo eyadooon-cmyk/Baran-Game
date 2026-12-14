@@ -9,7 +9,7 @@
     "./admin-homscard-only.css?v=20261202-homscard-only-v1",
     "./customer-admin-redesign.css?v=20261119-crm-v1",
     "./admin-store-support-ui.css?v=20261209-mobile-overflow-v1",
-    "./admin-visual-audit-remediation.css?v=20261210-homscard-promo-touch-v1"
+    "./admin-visual-audit-remediation.css?v=20261213-admin-bottom-nav-clearance-v1"
   ];
   const modules=[
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
@@ -29,7 +29,7 @@
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];
   const sectionModules={
-    "ai-inspector":["./baran-live-inspector.js?v=20261210-deep-audit-v2"],
+    "ai-inspector":["./baran-live-inspector.js?v=20261213-visual-audit-precision-v1"],
     homscard:[
       "./homscard-analysis.js?v=20261127-api-package-v2",
       "./homscard-intelligence.js?v=20261202-smart-controls-v3",

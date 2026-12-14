@@ -9,10 +9,11 @@ const lazy = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.
 const command = await readFile(new URL("../admin-command-center.js", import.meta.url), "utf8");
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const notifications = await readFile(new URL("../notification-enhancements.js", import.meta.url), "utf8");
+const mobileDom = await readFile(new URL("./e2e/admin-panels-dom-mobile.spec.mjs", import.meta.url), "utf8");
 
 test("live inspector is loaded only after admin authorization and only for its section", () => {
   assert.match(loader, /window\.baranAdminModuleAuthorization!==true/);
-  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261210-deep-audit-v2"\]/);
+  assert.match(loader, /"ai-inspector":\["\.\/baran-live-inspector\.js\?v=20261213-visual-audit-precision-v1"\]/);
   assert.match(index, /data-admin-panel="ai-inspector"/);
   assert.match(index, /showAdminPanel\('ai-inspector'\)/);
   assert.match(lazy, /id==="ai-inspector"[\s\S]{0,400}mountBaranLiveInspector/);
@@ -145,4 +146,34 @@ test("live inspector always divides reports into exactly three copyable sections
   assert.match(inspector, /chunks\.slice\(1\)\.forEach/);
   assert.doesNotMatch(inspector, /const maxChars = 2200/);
   assert.doesNotMatch(inspector, /navigator\.clipboard\.writeText\(report\.value\)/);
+});
+
+
+test("visual audit excludes controls hidden inside collapsed details and hidden ancestors", () => {
+  assert.match(inspector, /for \(let current = node; current && current\.nodeType === 1; current = current\.parentElement\)/);
+  assert.match(inspector, /current\.tagName === "DETAILS" && !current\.open/);
+  assert.match(inspector, /current\.hidden/);
+  assert.match(inspector, /style\.visibility === "collapse"/);
+});
+
+test("visual audit treats a large wrapping checkbox label as the effective tap target", () => {
+  assert.match(inspector, /node\.tagName === "INPUT" && \/\^\(checkbox\|radio\)\$\/i\.test\(node\.type\)/);
+  assert.match(inspector, /node\.labels \? \[\.\.\.node\.labels\] : \[\]/);
+  assert.match(inspector, /labelRect\.width >= 44 && labelRect\.height >= 44/);
+});
+
+test("clipping findings identify the ancestor responsible instead of reporting only descendant tags", () => {
+  assert.match(inspector, /let clippingParent = null/);
+  assert.match(inspector, /clippingParent = parent/);
+  assert.match(inspector, /clippingParentTag: clippingParent\?\.tagName\.toLowerCase\(\) \|\| null/);
+  assert.match(inspector, /clippingParentId: clippingParent\?\.id \|\| null/);
+  assert.match(inspector, /clippingParentClasses: clippingParent \? \[\.\.\.clippingParent\.classList\]\.slice\(0, 8\) : \[\]/);
+});
+
+
+test("mobile DOM smoke test measures checkbox labels and ignores collapsed details", () => {
+  assert.match(mobileDom, /current\.tagName === "DETAILS" && !current\.open/);
+  assert.match(mobileDom, /const tapTargetFor = node =>/);
+  assert.match(mobileDom, /rect\.width >= 44 && rect\.height >= 44/);
+  assert.match(mobileDom, /const target = tapTargetFor\(node\)/);
 });
