@@ -67,7 +67,7 @@ jobs:
       - name: Run every top-level Node regression test
         run: node --test tests/*.test.mjs
       - name: Test migration provenance and deep evidence scanners
-        run: node --test tests/engineering/migration-provenance-index.test.mjs tests/engineering/pre-ledger-deep-evidence.test.mjs
+        run: node --test tests/engineering/migration-provenance-index.test.mjs tests/engineering/pre-ledger-deep-evidence.test.mjs tests/engineering/live-catalog-object-provenance.test.mjs
       - name: Build read-only production migration provenance index
         run: |
           set -euo pipefail
@@ -102,6 +102,20 @@ jobs:
           }
           console.log(`Deep evidence scan verified: ${report.migration_files_scanned} migrations / ${report.targets_scanned} core tables / ${report.total_evidence_hits} leads.`);
           NODE
+      - name: Build read-only live catalog object provenance report
+        run: |
+          set -euo pipefail
+          node scripts/engineering/scan-live-catalog-object-provenance.mjs --out artifacts/core-schema-object-name-provenance.json
+          node --input-type=module - <<'NODE'
+          import { readFileSync } from "node:fs";
+          const snapshot = JSON.parse(readFileSync("docs/engineering/evidence/core-schema-live-catalog-snapshot.json", "utf8"));
+          const report = JSON.parse(readFileSync("artifacts/core-schema-object-name-provenance.json", "utf8"));
+          if (snapshot.tables.length !== 73 || report.migration_files_scanned !== 279 || report.objects_scanned < 100) {
+            console.error(JSON.stringify({ tables: snapshot.tables.length, migrations: report.migration_files_scanned, objects: report.objects_scanned }));
+            process.exit(1);
+          }
+          console.log(`Live catalog provenance report verified: 73 public tables / 279 migrations / ${report.objects_scanned} object names.`);
+          NODE
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
@@ -135,6 +149,14 @@ jobs:
         with:
           name: baran-pre-ledger-deep-evidence-${{ github.run_number }}
           path: artifacts/pre-ledger-deep-evidence.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload live catalog object provenance report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: baran-live-catalog-object-provenance-${{ github.run_number }}
+          path: artifacts/core-schema-object-name-provenance.json
           if-no-files-found: warn
           retention-days: 14
       - name: Upload engineering inventory report
