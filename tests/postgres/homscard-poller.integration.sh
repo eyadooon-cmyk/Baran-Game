@@ -63,6 +63,20 @@ health=$("${PSQL[@]}" -At -c "select connection_status from private.baran_suppli
 [[ "$health" == degraded ]] || { echo "Checkout health changed to $health"; exit 1; }
 echo 'PASS: valid balance commit leaves checkout connection health unchanged.'
 
+last_balance_before=$("${PSQL[@]}" -At -c "select coalesce(last_balance_check_at::text,'null') from private.baran_supplier_api_configs")
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+failure_claim=$(claim); failure_token=$(sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p' <<<"$failure_claim")
+failure=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$failure_token',429,'rate_limited',99999,true);")
+grep -q '"recorded": true' <<<"$failure" || { echo "Valid 429 failure was not recorded: $failure"; exit 1; }
+failure_row=$("${PSQL[@]}" -At -F '|' -c "select e.event_type,e.details->>'retry_after_seconds',c.connection_status from private.baran_supplier_events e cross join private.baran_supplier_api_configs c order by e.id desc limit 1")
+[[ "$failure_row" == 'error|3600|degraded' ]] || { echo "Failure event or bounded Retry-After incorrect: $failure_row"; exit 1; }
+last_balance_after=$("${PSQL[@]}" -At -c "select coalesce(last_balance_check_at::text,'null') from private.baran_supplier_api_configs")
+[[ "$last_balance_before" == "$last_balance_after" ]] || { echo 'Failure path advanced the successful balance timestamp.'; exit 1; }
+retry_ok=$("${PSQL[@]}" -At -c "select balance_poll_retry_after_until>clock_timestamp() and balance_poll_retry_after_until<=clock_timestamp()+interval '1 hour'+interval '5 seconds' from private.baran_supplier_api_configs")
+[[ "$retry_ok" == t ]] || { echo '429 Retry-After was not bounded to one hour.'; exit 1; }
+echo 'PASS: 429 failure records an error event, caps Retry-After, preserves health and successful snapshot timestamp.'
+
+
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 flight=$(claim); flight_token=$(sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p' <<<"$flight")
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false;" >/dev/null
