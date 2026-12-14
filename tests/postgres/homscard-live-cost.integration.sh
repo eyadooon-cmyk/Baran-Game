@@ -227,7 +227,7 @@ UPDATE public.products SET price_usd=5,price_syp=750 WHERE product_code='TEST_GA
 UPDATE private.baran_supplier_balance_snapshots SET balance=4.5 WHERE supplier_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 DO $below_mapping$
 DECLARE result jsonb;
-DECLARE attempt_cost numeric;
+attempt_cost numeric;
 BEGIN
   result := public.baran_create_homscard_selected_order(
     'cccccccc-cccc-4ccc-8ccc-cccccccccccc','TEST_GAME_1',1,'USD','PLAYER-456',
