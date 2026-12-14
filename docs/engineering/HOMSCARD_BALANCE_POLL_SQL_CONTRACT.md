@@ -127,7 +127,7 @@ If any item is missing, stop. Do not use a guessed bootstrap baseline.
 - Expired token cannot commit success or failure after a newer claim.
 - Valid token commits the balance snapshot only and leaves checkout connection health unchanged.
 - Failure event uses allowed `error` type and respects message/severity constraints.
-- Local config failure, invalid payload, HTTP 429, HTTP 5xx, timeout, and database failure have correct transport-health classification.
+- Local config failure, invalid payload, HTTP 429, HTTP 5xx, timeout, and database failure have correct error/transport diagnostic classification without changing checkout health.
 - Failure does not advance the last successful balance timestamp.
 - Scheduler remains inactive by default; when invoked while polling is disabled, it returns before `net.http_post`. A test must assert the guard occurs before the HTTP call.
 - Existing connector profile flow and order/purchase/settlement regression suites remain unchanged.
@@ -219,7 +219,7 @@ Direct production catalog inspection also captured these exact current definitio
   - Locks the same config row, validates non-negative balance and USD/SYP currency, writes a balance snapshot, updates `last_balance` and `last_balance_check_at`, emits `balance_check`, and may create admin notifications on low-balance status transitions.
 - The existing `public.baran_verify_homscard_catalog_signature(text,text,text)` remains a separate catalog verifier using the reconciliation secret and a five-minute timestamp window; it has no replay consumption and ordinary text equality. Do not reuse or modify it.
 
-**Important transactional implication:** the proposed success RPC must invoke health then balance inside one transaction. This preserves current ordering and causes both writes and their existing event/notification side effects to commit or roll back together. The health RPC can clear `last_error`, after which the balance RPC restores the low-balance warning if the resulting snapshot is low. Do not bypass these established semantics with direct table writes.
+**Important transactional implication:** the polling success RPC invokes only the existing balance RPC inside its transaction. The existing balance RPC retains its own low-balance warning and notification semantics. Do not call the health RPC from the polling path, and do not bypass the established balance RPC with direct table writes.
 
 ### Existing event and snapshot structures
 
@@ -232,7 +232,7 @@ Direct production catalog inspection also captured these exact current definitio
 
 - Failure audit must insert `event_type='error'`, with severity and message respecting the exact live checks above. No new event type is needed.
 - Failure persistence must not call the success balance RPC or advance `last_balance_check_at`.
-- The current success/health RPCs already produce events and sometimes notifications. The new fenced wrapper must not duplicate those effects by also inserting success/health events or notifications itself.
+- The existing balance RPC already produces its balance event and may create low-balance notifications. The new fenced wrapper must not duplicate those effects. Polling failure writes only its own `error` event and never writes a checkout health event.
 - The live inventory does establish the exact current definitions, columns, constraints, ownership, security mode, search_path, and service_role-only EXECUTE ACLs for the directly used supplier config/event tables and shared health/balance RPCs. That is sufficient to draft a narrowly additive migration for these objects without treating the 2026-11-11 pre-HomsCard backup as a supplier baseline. It does not prove the entire historical bootstrap or authorize production application; the new migration must first pass isolated rehearsal and protected CI.
 
 
@@ -252,7 +252,7 @@ Any new replay-ledger table must be equally private: owner/ACL/RLS and policy be
 
 Two new migrations are now present in this PR:
 
-- `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a two-minute claim lease, a cryptographically random fencing token, a five-minute attempt throttle, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls the existing health RPC first and existing balance RPC second in the same transaction. The legacy four-argument failure RPC overload and its existing grants are preserved pending an audit of external consumers; the new worker failure RPC requires the current claim token.
+- `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a five-minute claim lease aligned with the five-minute attempt throttle, a cryptographically random fencing token, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls only the existing balance RPC and leaves checkout health unchanged. The legacy four-argument failure RPC overload and its existing grants are preserved pending an audit of external consumers; the new worker failure RPC requires the current claim token.
 - `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. Before reading the secret or sending the internal Edge Function request, the job checks `private.baran_supplier_api_configs.balance_poll_enabled`; when false or missing, it returns without `net.http_post`. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
 
 The migration deliberately does not replace `baran_supplier_record_health_check` or `baran_supplier_record_balance`, change their grants, or alter the ten-minute checkout freshness / low-balance-but-sufficient rules.
@@ -276,8 +276,8 @@ The two new migrations were applied only to `Baran-Restore-Test`, never to produ
 - The fenced core migration applied successfully. It created the missing token/lease/poll-enable state, private replay ledger, and fenced RPCs.
 - The scheduler migration applied successfully. The five-minute job was verified as `active=false`, then explicitly unscheduled from the test project. No HTTP request was sent.
 - A transaction-only runtime rehearsal verified: default-disabled claim returns `claimed=false`; missing dedicated Vault secret makes signature verification fail closed; an enabled test claim produces a 64-character token; a second claim is blocked by the active lease; a wrong token cannot record failure; a valid 429 failure records the allowed `error` event, sets bounded Retry-After, clears the lease, and does not advance `last_balance_check_at`.
-- Atomic success was exercised inside a transaction after temporarily aligning the test-only health RPC body with the exact production definition. The transaction was rolled back. The test project's original health RPC definition was restored.
-- The staging project is not identical to production: its original health RPC casts the UUID `entity_id` to text and fails against its own UUID column. The live production health RPC does not have that cast. This staging mismatch was not copied into the migration and is not a production defect.
+- An earlier draft rehearsal exercised a health-then-balance success variant. That result does not validate the current health-isolated implementation and is not relied upon. The current SQL contract and integration tests require balance-only success with checkout health unchanged.
+- The earlier staging-only health RPC mismatch is unrelated to the current balance-only polling success path and is not copied into the migration.
 
 Post-rehearsal state check: `balance_poll_enabled=false`, `integration_enabled=false`, no claim token, and zero poll cron jobs remaining in the test project. Production tables, functions, secrets, and cron jobs remain unchanged.
 
@@ -287,4 +287,4 @@ This is a successful isolated rehearsal of the additive contract and worker-faci
 Additional rehearsal checks:
 - A temporary test-only Vault secret was created inside a transaction, used to sign the exact cron request, accepted once by the verifier, and rejected on the duplicate call. The transaction was rolled back; a follow-up check confirmed zero temporary secrets, zero replay rows, and zero poll cron jobs remained.
 - The failure contract records a fenced `error` event and releases the lease without calling the checkout health RPC; `p_transport_failed` is retained only as diagnostic metadata. The successful balance timestamp does not advance.
-- The staging health RPC's original definition and all temporary supplier/config changes were restored by transaction rollback.
+- All temporary supplier/config changes from the earlier staging rehearsal were restored by transaction rollback.
