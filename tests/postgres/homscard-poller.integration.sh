@@ -47,11 +47,11 @@ claim > /tmp/claim-b.json & b=$!
 wait "$a"; wait "$b"
 count=$(cat /tmp/claim-a.json /tmp/claim-b.json | grep -c '"claimed": true' || true)
 [[ "$count" == 1 ]] || { echo "Expected one concurrent claim, got $count"; cat /tmp/claim-a.json /tmp/claim-b.json; exit 1; }
-old=$(cat /tmp/claim-a.json /tmp/claim-b.json | jq -r 'select(.claimed == true) | .claim_token')
+old=$(cat /tmp/claim-a.json /tmp/claim-b.json | sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p')
 echo 'PASS: concurrent claim lock admits exactly one worker.'
 
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes',balance_poll_lease_expires_at=clock_timestamp()-interval '1 second';" >/dev/null
-fresh=$(claim); token=$(jq -r '.claim_token' <<<"$fresh")
+fresh=$(claim); token=$(sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p' <<<"$fresh")
 [[ -n "$token" && "$token" != "$old" ]] || { echo 'Expired lease did not issue a fresh token.'; exit 1; }
 stale=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$old',503,'stale_test',0,true);")
 grep -q 'stale_or_expired_claim' <<<"$stale" || { echo "Stale failure token accepted: $stale"; exit 1; }
@@ -64,7 +64,7 @@ health=$("${PSQL[@]}" -At -c "select connection_status from private.baran_suppli
 echo 'PASS: valid balance commit leaves checkout connection health unchanged.'
 
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
-flight=$(claim); flight_token=$(jq -r '.claim_token' <<<"$flight")
+flight=$(claim); flight_token=$(sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p' <<<"$flight")
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false;" >/dev/null
 if "${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$flight_token',13,'USD',200,'{}'::jsonb);" >/dev/null 2>&1; then echo 'Success accepted after polling was disabled.'; exit 1; fi
 disabled=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$flight_token',503,'disabled_test',0,true);")
