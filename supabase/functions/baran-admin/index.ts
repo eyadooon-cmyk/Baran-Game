@@ -1477,7 +1477,7 @@ Deno.serve(async (req: Request) => {
         if (recentReset && Date.now() - new Date(recentReset.created_at).getTime() < 60_000) {
           return respond({ error: "تم إرسال رابط لهذا الحساب مؤخراً. انتظر دقيقة قبل إعادة الإرسال." }, 429);
         }
-        const redirectTo = origin === "https://eyadooon-cmyk.github.io" ? "https://eyadooon-cmyk.github.io/Baran-Game/" : "https://baran-game.pages.dev/";
+        const redirectTo = "https://baran-game.pages.dev/";
         const { error: resetError } = await userClient.auth.resetPasswordForEmail(target.email, { redirectTo });
         if (resetError) {
           console.error("baran-admin: password reset email failed", resetError.message);
