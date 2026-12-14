@@ -186,3 +186,22 @@ The live `baran_homscard_admin_monitor_snapshot()` was queried with a service-ro
 - No stored supplier error at that snapshot.
 
 The connection's `ready` label does not make the balance snapshot fresh. The existing ten-minute checkout freshness guard therefore remains stale and will fail closed until an authorized fresh profile/balance check is recorded. No supplier request was sent during this inspection.
+
+
+## Scoped baseline decision update (2026-12-14)
+
+The earlier blanket statement that the pre-ledger bootstrap must be recovered before this poller can proceed was too broad. For this isolated feature, the required target is an already-existing production table and a set of currently installed extensions—not a reconstructed initial database.
+
+A fresh read-only production query on 2026-12-14 verified:
+
+- `private.baran_supplier_api_configs` currently exists with 22 columns; its current columns include the supplier ID, adapter key, endpoint/auth configuration, currency, integration/execution flags, connection state, current balance/health fields, and timestamps.
+- None of the five poll-state columns exists yet.
+- None of the four poll-specific RPCs exists yet.
+- The private replay table and dedicated poll cron job do not exist yet.
+- `pg_cron`, `pg_net`, and `pgcrypto` are already installed.
+
+The candidate migration adds only poll-specific state to that verified current table, creates a private replay table, and defines four new poll-specific RPCs. A source scan confirms it does not replace any existing function or change an existing RPC signature. The success RPC calls the existing balance-recording RPC only; it does not call the checkout health RPC. The disposable PostgreSQL integration exercises the migration and worker contract, including concurrent claim fencing, stale-token rejection, scheduler inactivity, disabled-no-request behavior, and the correctly signed request after explicit enablement.
+
+**Decision:** recovery of the original pre-ledger bootstrap is not a prerequisite for reviewing or preparing this isolated additive poller migration. This does not establish a general baseline for other migrations and does not authorize production DDL. Production application, Edge Function deployment, dedicated Vault secret creation, enabling the poll flag, and cron activation remain separate steps requiring explicit approval and a reviewed rollout.
+
+No production data, schema, cron job, secret, supplier endpoint, order, wallet, price, or checkout state was changed during this verification.
