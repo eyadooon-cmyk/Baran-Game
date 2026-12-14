@@ -4203,6 +4203,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script>
 const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
+window.BARAN_AUTH_REDIRECT_URL="https://baran-game.pages.dev/";
 const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
@@ -5001,7 +5002,7 @@ async function signUp(){
     catch(checkError){note.textContent="تعذر إكمال الفحص الأمني حالياً؛ لم يتم إنشاء الحساب. حاول مرة أخرى بعد قليل.";return;}
     if(exposureCount>0){note.textContent="كلمة المرور التي اخترتها ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مرور جديدة لم تستخدمها في أي موقع آخر.";return;}
     note.textContent="جاري إنشاء الحساب...";
-    const redirect=window.location.origin+window.location.pathname;
+    const redirect=window.BARAN_AUTH_REDIRECT_URL;
     const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
     if(error)throw error;
     if(data.session&&data.user)showApp(data.user);
@@ -5018,7 +5019,7 @@ async function signInWithGoogle(){
   try{
     const {error}=await sb.auth.signInWithOAuth({
       provider:"google",
-      options:{redirectTo:window.location.origin+window.location.pathname}
+      options:{redirectTo:window.BARAN_AUTH_REDIRECT_URL}
     });
     if(error)throw error;
   }catch(error){
