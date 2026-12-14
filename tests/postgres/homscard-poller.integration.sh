@@ -9,10 +9,21 @@ do $roles$ begin
   if not exists (select 1 from pg_roles where rolname='authenticated') then create role authenticated nologin; end if;
   if not exists (select 1 from pg_roles where rolname='service_role') then create role service_role nologin; end if;
 end $roles$;
-create schema private; create schema auth; create schema vault; create schema extensions;
+create schema private; create schema auth; create schema vault; create schema extensions; create schema cron; create schema net;
 create extension pgcrypto with schema extensions;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $$;
 create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
+create table cron.job(jobid bigserial primary key,jobname text,schedule text,command text,active boolean not null default true);
+create table net.requests(id bigserial primary key,url text,headers jsonb,body jsonb,timeout_milliseconds integer);
+create function cron.schedule(text,text,text) returns bigint language plpgsql as $
+declare v_id bigint;
+begin insert into cron.job(jobname,schedule,command,active) values($1,$2,$3,true) returning jobid into v_id; return v_id; end; $;
+create function cron.unschedule(bigint) returns boolean language plpgsql as $
+begin delete from cron.job where jobid=$1; return found; end; $;
+create function cron.alter_job(bigint,active boolean) returns void language sql as $ update cron.job set active=$2 where jobid=$1 $;
+create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) returns bigint language plpgsql as $
+declare v_id bigint;
+begin insert into net.requests(url,headers,body,timeout_milliseconds) values($1,$2,$3,$4) returning id into v_id; return v_id; end; $;
 create table public.suppliers(id uuid primary key,name text,is_active boolean not null default true);
 create table private.baran_supplier_api_configs(
  supplier_id uuid primary key references public.suppliers(id), adapter_key text not null,
@@ -86,4 +97,35 @@ grep -q 'poll_disabled_during_request' <<<"$disabled" || { echo "Disable-in-flig
 events=$("${PSQL[@]}" -At -c 'select count(*) from private.baran_supplier_events')
 [[ "$events" == 1 ]] || { echo "Disable-in-flight unexpectedly changed failure event count: $events"; exit 1; }
 echo 'PASS: disable-during-flight rejects success and releases claim without failure event.'
-echo 'ALL POSTGRESQL INTEGRATION ASSERTIONS PASSED.'
+
+# Exercise the separate scheduler candidate against disposable cron/net stubs.
+# Execute the stored job body directly so the disabled gate is tested while the job remains inactive.
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false;" >/dev/null
+"${PSQL[@]}" -f supabase/migration-recovery/candidates/20261213210500_homscard_balance_poll_scheduler_inactive.sql
+"${PSQL[@]}" <<'SQL'
+DO $scheduler_disabled$
+DECLARE v_command text; v_active boolean;
+BEGIN
+  SELECT command,active INTO v_command,v_active FROM cron.job WHERE jobname='baran-homscard-balance-poll-every-five-minutes';
+  IF v_command IS NULL OR v_active IS NOT FALSE THEN RAISE EXCEPTION 'Balance poll scheduler was not created inactive'; END IF;
+  EXECUTE v_command;
+  IF (SELECT count(*) FROM net.requests)<>0 THEN RAISE EXCEPTION 'Disabled scheduler sent an HTTP request'; END IF;
+END
+$scheduler_disabled$;
+SELECT 'PASS: scheduler is installed inactive and disabled guard sends no HTTP request.' AS result;
+INSERT INTO vault.decrypted_secrets(name,decrypted_secret) VALUES('baran_homscard_balance_poll_hmac',repeat('k',48));
+UPDATE private.baran_supplier_api_configs SET balance_poll_enabled=true;
+DO $scheduler_enabled$
+DECLARE v_command text;
+BEGIN
+  SELECT command INTO v_command FROM cron.job WHERE jobname='baran-homscard-balance-poll-every-five-minutes';
+  EXECUTE v_command;
+  IF (SELECT count(*) FROM net.requests)<>1 THEN RAISE EXCEPTION 'Enabled scheduler did not send exactly one HTTP request'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM net.requests WHERE url='https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-homscard-balance-poll' AND body='{"source":"cron"}'::jsonb AND headers->>'x-baran-signature' ~ '^[0-9a-f]{64} AND headers->>'x-baran-timestamp' ~ '^[0-9]{10} AND timeout_milliseconds=25000) THEN
+    RAISE EXCEPTION 'Enabled scheduler request did not match the signed endpoint contract';
+  END IF;
+END
+$scheduler_enabled$;
+SELECT 'PASS: explicit enable sends one correctly signed request to the dedicated balance-poll endpoint.' AS result;
+SELECT 'ALL POLLER AND SCHEDULER POSTGRESQL ASSERTIONS PASSED.' AS result;
+SQL
