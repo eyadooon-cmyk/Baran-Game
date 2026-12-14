@@ -174,7 +174,7 @@ test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent o
   assert.match(gateway, /dispatchHomsCardOrder\(admin,created,orderId,supplierSku,supplierUuid,quantity,playerId\)/);
   assert.match(gateway, /dispatchHomsCardOrder\(\{/);
   assert.match(dispatchModule, /finalizeUnknown\("انقطع أو تعذر حسم رد إنشاء الطلب/);
-  assert.match(dispatchModule, /finalizeRejected\\(code,\\s*reasons\[code\]\)/);
+  assert.match(dispatchModule, /finalizeRejected\(code,\s*reasons\[code\]\)/);
   assert.match(dispatchModule, /isConfirmedRejection\(code\)/);
   assert.match(dispatchModule, /لم نعد إرساله ولم نسترد المبلغ/);
   assert.match(dispatchModule, /دون إعادة إرسال أو استرداد/);
