@@ -2371,6 +2371,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js" crossorigin>
 <link rel="stylesheet" href="./baran-performance-mobile.css?v=20261211-admin-touch-targets-v2">
 
+<link rel="stylesheet" href="baran-auth-experience.css?v=1">
+
 </head>
 <body>
 
@@ -4982,6 +4984,31 @@ function backToLogin(){
   say("أهلاً بك في Baran Game");
   window.scrollTo({top:0,behavior:"smooth"});
 }
+function baranAuthFriendlyError(error,context){
+  const code=String(error?.code||"").toLowerCase();
+  const message=String(error?.message||"").toLowerCase();
+  const status=Number(error?.status||0);
+  if(code==="email_not_confirmed"||message.includes("email not confirmed")||message.includes("email_not_confirmed"))
+    return "بريدك الإلكتروني غير مؤكّد بعد. افتح رسالة التأكيد أو أعد إرسالها من الزر أدناه.";
+  if(code==="invalid_credentials"||message.includes("invalid login credentials"))
+    return "البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد من البيانات وحاول مجدداً.";
+  if(code==="user_already_exists"||code==="user_already_registered"||message.includes("already registered")||message.includes("user already registered"))
+    return "إذا كان هذا البريد مرتبطاً بحساب، جرّب تسجيل الدخول أو استعادة كلمة المرور.";
+  if(code==="weak_password"||message.includes("password should")||message.includes("password is too"))
+    return "كلمة المرور لا تحقق شروط الأمان. استخدم 8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز.";
+  if(status===429||code.includes("rate_limit")||message.includes("too many requests"))
+    return "وصلت لعدد محاولات كبير خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.";
+  if(message.includes("captcha")||message.includes("turnstile"))
+    return "تعذر إكمال التحقق الأمني. أعد تحميل الصفحة وحاول مرة أخرى.";
+  if(message.includes("failed to fetch")||message.includes("network")||message.includes("fetch"))
+    return "تعذر الاتصال بالخدمة حالياً. تحقق من الإنترنت وحاول مجدداً.";
+  if(code==="invalid_email"||message.includes("invalid email"))
+    return "صيغة البريد الإلكتروني غير صحيحة. تحقق من كتابته.";
+  return context==="signup"
+    ? "تعذر إنشاء الحساب حالياً. تحقق من البيانات والاتصال ثم حاول مجدداً."
+    : "تعذر تسجيل الدخول حالياً. حاول مجدداً، وإذا استمرت المشكلة تواصل مع الدعم.";
+}
+
 async function signUp(){
   const email=document.getElementById("signupEmail").value.trim();
   const password=document.getElementById("signupPassword").value;
@@ -5010,7 +5037,7 @@ async function signUp(){
     if(error)throw error;
     if(data.session&&data.user)showApp(data.user);
     else note.textContent="تم إنشاء الحساب بنجاح. افتح بريدك واضغط رابط تأكيد الحساب، ثم ارجع وسجّل الدخول.";
-  }catch(error){note.textContent="تعذر إنشاء الحساب: "+(error.message||"حدث خطأ غير معروف.");}
+  }catch(error){note.textContent=baranAuthFriendlyError(error,"signup");}
   finally{button.disabled=false;}
 }
 async function signInWithGoogle(){
@@ -5083,7 +5110,7 @@ async function signIn(){
       say("بريدك الإلكتروني غير مؤكّد بعد. افتح رسالة التأكيد أو أعد إرسالها من الزر أدناه.");
     }else{
       if([400,401].includes(Number(error?.status))) await reportFailedLogin(email);
-      say("تعذر تسجيل الدخول: "+error.message);
+      say(baranAuthFriendlyError(error,"login"));
     }
   }finally{
     document.getElementById("loginButton").disabled=false;

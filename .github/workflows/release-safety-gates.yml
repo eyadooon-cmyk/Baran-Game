@@ -278,7 +278,13 @@ jobs:
       - name: Install Playwright test runner
         run: npm install --no-save @playwright/test@1.56.1 @axe-core/playwright@4.10.2 pixelmatch@6.0.0 pngjs@7.0.0
       - name: Install Chromium system dependencies
-        run: npx playwright install-deps chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The hosted runner's optional Microsoft apt feed can intermittently return 403,
+          # blocking apt update even though Chromium dependencies are available elsewhere.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npx playwright install-deps chromium
       - name: Install Chromium browser when not cached
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
