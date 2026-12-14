@@ -31,7 +31,7 @@ test("claim uses an atomic token and expiring lease with five-minute throttling"
   assert.match(coreMigration, /balance_poll_claim_token text/);
   assert.match(coreMigration, /balance_poll_lease_expires_at timestamptz/);
   assert.match(coreMigration, /extensions\.gen_random_bytes\(32\)/);
-  assert.match(coreMigration, /interval '2 minutes'/);
+  assert.match(coreMigration, /balance_poll_lease_expires_at=v_now\+interval '5 minutes'/);
   assert.match(coreMigration, /interval '5 minutes'/);
   assert.match(coreMigration, /for update of c/);
 });
