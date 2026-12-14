@@ -3,7 +3,7 @@ import fs from "node:fs";
 
 const REQUIRED_POLL_COLUMNS = [
   "balance_poll_enabled",
-  "balance_poll_lease_until",
+  "balance_poll_lease_expires_at",
   "balance_poll_claim_token",
   "balance_poll_last_attempt_at"
 ];
