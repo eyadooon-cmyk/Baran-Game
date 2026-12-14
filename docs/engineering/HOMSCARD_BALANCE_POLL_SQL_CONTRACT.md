@@ -98,7 +98,7 @@ A failure to persist the failure event must be visible in Edge Function logs. Do
 ## Scheduler and activation
 
 - The cron job must be absent or explicitly inactive while the poll-enabled flag is false.
-- Before reading the HMAC secret or calling `net.http_post`, the scheduler body must read the HomsCard config and return without sending any HTTP request unless `balance_poll_enabled=true`.
+- Before reading the HMAC secret or calling `net.http_post`, the scheduler body must read the effective HomsCard config (the same latest `created_at` row selected by the claim RPC) and return without sending any HTTP request unless that row has `balance_poll_enabled=true`.
 - The claim function must independently enforce poll-enabled=false, even if a scheduler is accidentally activated.
 - The worker must be deployed and verified before enabling the poll flag.
 - Activation must be a separate, explicit, auditable operation after read-only verification of the deployed worker, RPC signatures/grants, Vault secret reference, and inactive cron job.
@@ -253,7 +253,7 @@ Any new replay-ledger table must be equally private: owner/ACL/RLS and policy be
 Two new migrations are now present in this PR:
 
 - `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a five-minute claim lease aligned with the five-minute attempt throttle, a cryptographically random fencing token, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls only the existing balance RPC and leaves checkout health unchanged. The legacy four-argument failure RPC overload and its existing grants are preserved pending an audit of external consumers; the new worker failure RPC requires the current claim token.
-- `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. Before reading the secret or sending the internal Edge Function request, the job checks `private.baran_supplier_api_configs.balance_poll_enabled`; when false or missing, it returns without `net.http_post`. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
+- `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. Before reading the secret or sending the internal Edge Function request, the job checks `balance_poll_enabled` on the latest HomsCard config row selected by `created_at DESC`, matching the claim RPC; when false or missing, it returns without `net.http_post`. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
 
 The migration deliberately does not replace `baran_supplier_record_health_check` or `baran_supplier_record_balance`, change their grants, or alter the ten-minute checkout freshness / low-balance-but-sufficient rules.
 
