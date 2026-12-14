@@ -22,3 +22,10 @@ test("admin-issued password recovery links do not route users to the legacy GitH
   assert.match(admin, /const redirectTo = "https:\/\/baran-game\.pages\.dev\//);
   assert.doesNotMatch(admin, /eyadooon-cmyk\.github\.io\/Baran-Game/);
 });
+
+test("legacy GitHub Pages is redirected before Supabase auth state is initialized", () => {
+  const legacyGuard = html.indexOf('location.hostname==="eyadooon-cmyk.github.io"');
+  const sdkInitialization = html.indexOf("window.baranSupabaseReady = new Promise");
+  assert.ok(legacyGuard >= 0 && sdkInitialization > legacyGuard, "legacy visitors must move to production before the auth SDK starts");
+  assert.match(html, /location\.replace\("https:\/\/baran-game\.pages\.dev"\+canonicalPath\+location\.search\+location\.hash\)/);
+});
