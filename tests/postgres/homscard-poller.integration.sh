@@ -77,13 +77,13 @@ retry_ok=$("${PSQL[@]}" -At -c "select balance_poll_retry_after_until>clock_time
 echo 'PASS: 429 failure records an error event, caps Retry-After, preserves health and successful snapshot timestamp.'
 
 
-"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_retry_after_until=null,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 flight=$(claim); flight_token=$(sed -n 's/.*"claim_token": "\([^"]*\)".*/\1/p' <<<"$flight")
 "${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false;" >/dev/null
 if "${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$flight_token',13,'USD',200,'{}'::jsonb);" >/dev/null 2>&1; then echo 'Success accepted after polling was disabled.'; exit 1; fi
 disabled=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$flight_token',503,'disabled_test',0,true);")
 grep -q 'poll_disabled_during_request' <<<"$disabled" || { echo "Disable-in-flight was not released safely: $disabled"; exit 1; }
 events=$("${PSQL[@]}" -At -c 'select count(*) from private.baran_supplier_events')
-[[ "$events" == 0 ]] || { echo "Unexpected failure event count: $events"; exit 1; }
+[[ "$events" == 1 ]] || { echo "Disable-in-flight unexpectedly changed failure event count: $events"; exit 1; }
 echo 'PASS: disable-during-flight rejects success and releases claim without failure event.'
 echo 'ALL POSTGRESQL INTEGRATION ASSERTIONS PASSED.'
