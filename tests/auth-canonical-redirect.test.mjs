@@ -29,3 +29,11 @@ test("legacy GitHub Pages is redirected before Supabase auth state is initialize
   assert.ok(legacyGuard >= 0 && sdkInitialization > legacyGuard, "legacy visitors must move to production before the auth SDK starts");
   assert.match(html, /location\.replace\("https:\/\/baran-game\.pages\.dev"\+canonicalPath\+location\.search\+location\.hash\)/);
 });
+
+test("unconfirmed email sign-in failures show a safe resend-confirmation path", () => {
+  assert.match(html, /authCode==="email_not_confirmed"/);
+  assert.match(html, /id="resendConfirmationButton"/);
+  assert.match(html, /sb\.auth\.resend\(\{/);
+  assert.match(html, /type:"signup"[\s\S]*?emailRedirectTo:window\.BARAN_AUTH_REDIRECT_URL/);
+  assert.match(html, /document\.getElementById\("resendConfirmationButton"\)\?\.classList\.add\("hidden"\)/);
+});
