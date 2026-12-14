@@ -47,7 +47,7 @@ test("readiness scanner uses the exact lease column declared by the poll migrati
   const { readFile } = await import("node:fs/promises");
   const migration = await readFile(new URL("../../supabase/migrations/20261213210000_homscard_balance_poll_fenced_contract.sql", import.meta.url), "utf8");
   assert.match(migration, /add column if not exists balance_poll_lease_expires_at timestamptz/i);
-  assert.doesNotMatch(migration, /add column if not exists balance_poll_lease_until\\b/i);
+  assert.doesNotMatch(migration, /add column if not exists balance_poll_lease_until\b/i);
   const complete = structuredClone(base);
   complete.tables[0].columns.push(
     ...["balance_poll_enabled","balance_poll_lease_expires_at","balance_poll_claim_token","balance_poll_last_attempt_at"].map(name => ({name}))
