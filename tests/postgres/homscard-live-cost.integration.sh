@@ -162,7 +162,7 @@ SQL
 INSERT INTO public.products(id,product_code,name,category,catalog_group,price_usd,price_syp,markup_percent)
 VALUES('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','TEST_GAME_1','Disposable game','game','homscard_fixed',8,1200,4);
 INSERT INTO public.suppliers(id,name,is_active)
-VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','HomsCard test',true);
+VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','HomsCard',true);
 INSERT INTO public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema)
 VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','12345',5,'USD',true,'[{"label":"Player ID","name":"player_id","required":true}]');
 INSERT INTO public.store_settings(id,product_markup_percent,market_exchange_rate,fx_buffer_percent)
