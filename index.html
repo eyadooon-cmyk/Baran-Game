@@ -14,14 +14,7 @@
 <meta name="description" content="BARAN GAME متجر للألعاب والتطبيقات والاتصالات والمحافظ الرقمية. تصفح خدمات الشحن المتاحة واطلب بسهولة وأمان.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://baran-game.pages.dev/">
-<script>
-/* Move legacy GitHub Pages visitors to production before auth state is initialized.
-   This keeps Supabase PKCE verifiers and OAuth state on the same origin as callbacks. */
-if(location.hostname==="eyadooon-cmyk.github.io" && (location.pathname==="/Baran-Game" || location.pathname.startsWith("/Baran-Game/"))){
-  const canonicalPath=location.pathname.slice("/Baran-Game".length)||"/";
-  location.replace("https://baran-game.pages.dev"+canonicalPath+location.search+location.hash);
-}
-</script>
+<script src="./baran-auth-origin-guard.js?v=20261214-canonical-auth-origin-v1"></script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_SY">
 <meta property="og:site_name" content="BARAN GAME">
@@ -2401,7 +2394,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button id="googleLoginButton" class="full secondary" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
     <button id="signupButton" class="full secondary" onclick="openSignupScreen()">إنشاء حسابك</button>
     <button id="forgotPasswordButton" class="full secondary" type="button" onclick="sendPasswordReset()">استعادة كلمة المرور</button>
-    <button id="resendConfirmationButton" class="full secondary hidden" type="button" onclick="resendSignupConfirmation()">إعادة إرسال رسالة تأكيد البريد</button>
+    <button id="resendConfirmationButton" class="full secondary hidden" type="button">إعادة إرسال رسالة تأكيد البريد</button>
     <p class="small" style="text-align:center;margin:12px 0 4px">باستخدام المتجر، يمكنك الاطلاع على <a class="baran-legal-link" href="./terms.html" style="color:#c5b4d6">شروط الاستخدام</a> و<a class="baran-legal-link" href="./privacy.html" style="color:#c5b4d6">سياسة الخصوصية</a>.</p>
     <div id="message">سجّل دخولك لتبدأ تجربتك مع BARAN GAME</div>
   </div>
@@ -5123,6 +5116,7 @@ async function resendSignupConfirmation(){
     button.disabled=false;
   }
 }
+document.getElementById("resendConfirmationButton")?.addEventListener("click",resendSignupConfirmation);
 
 function showLock(mode){
   document.getElementById("sessionBoot")?.classList.add("done");
