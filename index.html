@@ -5058,7 +5058,7 @@ function baranAuthFriendlyError(error,context){
   const status=Number(error?.status||0);
   if(code==="email_not_confirmed"||message.includes("email not confirmed")||message.includes("email_not_confirmed"))
     return "بريدك الإلكتروني غير مؤكّد بعد. افتح رسالة التأكيد أو أعد إرسالها من الزر أدناه.";
-  if(code==="invalid_credentials"||message.includes("invalid login credentials")||status===400&&context==="login")
+  if(code==="invalid_credentials"||message.includes("invalid login credentials"))
     return "البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد من البيانات وحاول مجدداً.";
   if(code==="user_already_exists"||code==="user_already_registered"||message.includes("already registered")||message.includes("user already registered"))
     return "إذا كان هذا البريد مرتبطاً بحساب، جرّب تسجيل الدخول أو استعادة كلمة المرور.";
