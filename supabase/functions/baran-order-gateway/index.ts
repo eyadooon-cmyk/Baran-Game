@@ -1359,8 +1359,9 @@ Deno.serve(async (req: Request) => {
          (type==="quantity"&&product.catalog_group!=="homscard_variable")||
          params.length!==1||!(product.category==="telecom"?/player\s*id|معرّف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل|رقم\s*الجوال/i:/player\s*id|معرّف اللاعب|ايدي اللاعب/i).test(params[0]))
         return json({success:false,error:"نوع المنتج أو توفره أو حدوده أو حقل Player ID لا يطابق بيانات المورد الحالية."},409);
-      if(Math.abs(cost-Number(mapping.unit_cost))>0.000001)
-        return json({success:false,error:"تغيرت تكلفة المورد عن تكلفة الربط؛ أوقفنا العملية قبل الطلب أو الخصم."},409);
+      // The live HomsCard API quote is authoritative for this checkout. The database
+      // revalidates this exact value and the sale margin inside the wallet transaction.
+      // Do not compare it with the periodically synchronized supplier mapping here.
       const {data:audit,error:auditError}=await admin.from("baran_homscard_audit_items")
         .select("product_data,page_data,updated_at").eq("product_id",sku).eq("page_status","success")
         .order("updated_at",{ascending:false}).limit(1).maybeSingle();
@@ -1395,16 +1396,23 @@ Deno.serve(async (req: Request) => {
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
       const purchaseReady=!purchaseError&&purchaseAllowed===true;
       const {data:selectedPricingSettings,error:selectedPricingError}=await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent").eq("id","main").maybeSingle();
+        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id","main").maybeSingle();
       const selectedMarketRate=Number(selectedPricingSettings?.market_exchange_rate);
       const selectedFxBuffer=Number(selectedPricingSettings?.fx_buffer_percent);
       if(selectedPricingError||!selectedPricingSettings||!Number.isFinite(selectedMarketRate)||selectedMarketRate<=0||
          !Number.isFinite(selectedFxBuffer)||selectedFxBuffer<0)
         return json({success:false,error:"إعدادات سعر الصرف غير متاحة؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
+      const markup=Number(product.markup_percent ?? (product.category==="telecom" ? 2 : selectedPricingSettings.product_markup_percent));
+      const expectedUnitSale=Number((cost*(1+markup/100)).toFixed(type==="quantity" || product.category==="telecom" ? 8 : 2));
+      const requiredUnitSaleSyp=Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
+      const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
+        Number(product.price_usd)+0.00000001>=expectedUnitSale&&Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
       const saleUsd=Number(product.price_usd)*quantity;
       const saleSyp=Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
         return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
+      if(!marginReady)return json({success:false,code:"HOMSCARD_LIVE_COST_MARGIN_BLOCKED",can_create_order:false,
+        can_purchase:false,charged:false,order_created:false,error:"تكلفة المورد الحالية لا يغطيها سعر البيع والهامش المعتمد؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
       if(!isCreate){
         return json({success:true,mode:"selected_product_quote",can_create_order:purchaseReady,can_purchase:purchaseReady,
           charged:false,order_created:false,quote:{product_code:product.product_code,product_id:sku,
@@ -1419,6 +1427,7 @@ Deno.serve(async (req: Request) => {
       const {data:created,error:createError}=await admin.rpc("baran_create_homscard_selected_order",{
         p_user_id:user.id,p_product_code:productCode,p_quantity:quantity,
         p_payment_currency:currency,p_player_id:playerId,p_request_id:requestId,
+        p_verified_supplier_unit_cost:cost,
       });
       if(createError){console.error("HOMSCARD_SELECTED_ORDER_CREATE_FAILED",createError.message);
         return json({success:false,error:createError.message||"تعذر إنشاء الطلب؛ لم نرسل طلباً للمورد."},400);}
