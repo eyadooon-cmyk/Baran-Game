@@ -33,5 +33,5 @@ test("signup and password recovery have responsive premium styles independent of
   assert.ok(authCss.includes("#signupScreen:not(.hidden)"));
   assert.ok(authCss.includes("#signupScreen.auth-card"));
   assert.ok(authCss.includes("#passwordRecoveryScreen.auth-card"));
-  assert.ok(authCss.includes("@media(max-width:520px)"));
+  assert.ok(authCss.includes("padding:clamp(20px,4vw,34px) clamp(12px,3vw,16px) clamp(32px,6vw,54px)"));
 });
