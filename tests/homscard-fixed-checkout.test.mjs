@@ -65,7 +65,9 @@ test("obsolete hard-coded database checkout RPCs are dropped while the selected 
 test("live supplier identity, Player ID, price floor and selected purchase controls remain mandatory", () => {
   assert.match(gateway, /params\.length!==1/);
   assert.match(gateway, /player\\s\*id/);
-  assert.match(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
+  assert.doesNotMatch(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
+  assert.match(gateway, /HOMSCARD_LIVE_COST_MARGIN_BLOCKED/);
+  assert.match(gateway, /p_verified_supplier_unit_cost:cost/);
   assert.match(gateway, /baran_homscard_selected_purchase_allows/);
   assert.match(gateway, /Number\(product\.price_usd\) \+ 0\.000001 < expectedSaleUsd/);
   assert.match(gateway, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
