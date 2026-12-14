@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseHomsCardCheck, normalizeHomsCardCreate } from "../_shared/homscard-validation.mjs";
+import { dispatchHomsCardOrder } from "../_shared/homscard-dispatch.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -143,81 +144,27 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
 }
 
 async function homscardDispatchOrder(admin:any,created:any,orderId:string,supplierSku:string,supplierUuid:string,quantity:number,playerId:string){
-  const checkPath="/check.php?uuid=1&orders="+encodeURIComponent(supplierUuid);
-  const checkExisting=async()=>{
-    const checked=await homscardRequest(checkPath,"GET");
-    if(checked.http_status!==200||checked.payload?.status!=="OK")return null;
-    const rows=Array.isArray(checked.payload?.data)?checked.payload.data:
-      checked.payload?.data&&typeof checked.payload.data==="object"?[checked.payload.data]:[];
-    return rows.length?await homscardSettleOrder(admin,orderId,supplierUuid,quantity,checked.payload):null;
-  };
-  if(created?.duplicate===true){
-    try{
-      const result=await checkExisting();
-      if(result)return {duplicate:true,...result};
-    }catch(error){console.error("HOMSCARD_DUPLICATE_CHECK_FAILED",String(error));}
-    return {duplicate:true,status:"awaiting_supplier",message:"الطلب مسجل مسبقاً. نتحقق من نفس UUID لمنع أي خصم أو شحن مكرر."};
-  }
-  try{
-    const sent=await homscardRequest("/order.php","POST",{
-      product_id:Number(supplierSku),order_uuid:supplierUuid,qty:quantity,...(playerId?{player_id:playerId}:{})
-    });
-    if(sent.payload?.status==="OK"&&sent.payload?.data){
-      const normalized=normalizeHomsCardCreate(sent.payload,supplierUuid,quantity);
-      if(normalized){
-        const result=await homscardSettleOrder(admin,orderId,supplierUuid,quantity,normalized);
-        return result;
-      }
-      const {error}=await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",
-        p_reason:"رد order.php لا يطابق صيغة النجاح/الحالة الموثقة أو ينقصه تحقق السعر/الكمية/التسليم."});
-      if(error)throw error;
-      return {status:"awaiting_supplier",message:"وصل رد إنشاء غير مكتمل أو غير مطابق؛ أبقينا الطلب قيد التحقق دون استرداد أو إعادة إرسال."};
-    }
-    const code=Number(sent.payload?.error?.code);
-    if(homscardConfirmedRejection(code)){
-      const reasons:Record<number,string>={
-        100:"تعذر تنفيذ الطلب بسبب عدم كفاية رصيد التنفيذ.",
-        103:"بيانات اللاعب المطلوبة غير مكتملة؛ رفض المورد الطلب.",
-        109:"المنتج غير متاح حالياً.",
-        110:"المنتج غير متاح حالياً.",
-        112:"الكمية أقل من الحد الأدنى لدى المورد.",
-        113:"الكمية أكبر من الحد الأعلى لدى المورد.",
-        114:"تم رفض الطلب؛ تتم معالجة الحالة المالية وفق سجل العملية.",
-      };
+  return dispatchHomsCardOrder({
+    created,orderId,supplierSku,supplierUuid,quantity,playerId,
+    requestSupplier:homscardRequest,
+    settleOrder:(payload:any)=>homscardSettleOrder(admin,orderId,supplierUuid,quantity,payload),
+    finalizeUnknown:async(reason:string)=>{
       const {error}=await admin.rpc("baran_supplier_finalize_order",{
-        p_order_id:orderId,p_result:"failed",p_reason:"رفض مؤكد من جهة التنفيذ (code "+code+"): "+reasons[code],
+        p_order_id:orderId,p_result:"unknown",p_reason:reason,
       });
       if(error)throw error;
-      return {status:"rejected",refunded:true,supplier_error_code:code,message:"رفض المورد الطلب وتمت معالجة استرداد رصيد الزبون في باران."};
-    }
-    if(sent.http_status>=500||code===500||code===102){
-      const checked=await checkExisting();
-      if(checked)return checked;
-      const {error}=await admin.rpc("baran_supplier_finalize_order",{p_order_id:orderId,p_result:"unknown",
-        p_reason:"انقطع أو تعذر حسم رد إنشاء الطلب؛ تم فحص UUID ولم تظهر نتيجة مؤكدة."});
+    },
+    finalizeRejected:async(code:number,reason:string)=>{
+      const {error}=await admin.rpc("baran_supplier_finalize_order",{
+        p_order_id:orderId,p_result:"failed",p_reason:"رفض مؤكد من جهة التنفيذ (code "+code+"): "+reason,
+      });
       if(error)throw error;
-      return {status:"awaiting_supplier",message:"الطلب قيد التحقق لدى المورد؛ لم نعد إرساله ولم نسترد المبلغ."};
-    }
-    const {error}=await admin.rpc("baran_supplier_finalize_order",{
-      p_order_id:orderId,p_result:"unknown",
-      p_reason:String(sent.payload?.error?.message||"لم يصل رد نجاح مؤكد؛ لا يمكن إثبات أن الطلب لم يُنشأ.").slice(0,500),
-    });
-    if(error)throw error;
-    return {status:"awaiting_supplier",message:"لم يصل تأكيد نهائي من المورد. أبقينا الطلب قيد التحقق دون إعادة إرسال أو استرداد."};
-  }catch(error){
-    console.error("HOMSCARD_ORDER_DISPATCH_UNCERTAIN",String(error));
-    try{
-      const checked=await checkExisting();
-      if(checked)return checked;
-    }catch(checkError){console.error("HOMSCARD_ORDER_STATUS_CHECK_FAILED",String(checkError));}
-    const {error:finalizeError}=await admin.rpc("baran_supplier_finalize_order",{
-      p_order_id:orderId,p_result:"unknown",p_reason:"انقطع الاتصال أثناء الإرسال وتعذر التحقق؛ الطلب معلّق لمنع التكرار.",
-    });
-    if(finalizeError)throw finalizeError;
-    return {status:"awaiting_supplier",message:"انقطع الاتصال أثناء الإرسال. حفظنا UUID ونعلّق الطلب للتحقق؛ لا يوجد إعادة إرسال أو استرداد تلقائي."};
-  }
+    },
+    normalizeCreate:normalizeHomsCardCreate,
+    isConfirmedRejection:homscardConfirmedRejection,
+    logger:(event:string,error:unknown)=>console.error(event,String(error)),
+  });
 }
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "طريقة الطلب غير مسموحة." }, 405);

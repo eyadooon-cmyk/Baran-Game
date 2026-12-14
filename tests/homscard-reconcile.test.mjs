@@ -137,6 +137,7 @@ test("settlement keeps unknown outcomes pending and refunds only confirmed suppl
 
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const dispatchModule = await readFile(new URL("../supabase/functions/_shared/homscard-dispatch.mjs", import.meta.url), "utf8");
 
 test("direct checkout and manual polling share strict UUID/status validation", () => {
   assert.match(gateway, /parseHomsCardCheck\(\{status:payload\?\.status,data:rows\},supplierUuid\)/);
@@ -170,20 +171,22 @@ test("supplier worker never dispatches orders and retries only status reads", ()
 
 
 test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent or auto-refunded", () => {
-  const dispatchStart = gateway.indexOf("async function homscardDispatchOrder");
-  const dispatchEnd = gateway.indexOf("Deno.serve", dispatchStart);
-  const dispatch = gateway.slice(dispatchStart, dispatchEnd);
-  assert.ok(dispatchStart >= 0 && dispatchEnd > dispatchStart);
-  assert.match(dispatch, /p_result:"unknown"/);
-  assert.match(dispatch, /p_result:"failed"/);
-  assert.match(dispatch, /homscardConfirmedRejection\(code\)/);
-  assert.match(dispatch, /لم نعد إرساله ولم نسترد المبلغ/);
-  assert.match(dispatch, /دون إعادة إرسال أو استرداد/);
-  assert.match(dispatch, /checkExisting\(\)/);
-});test("supplier response parser receives the complete payload and searches exact UUID", () => {
-  assert.match(gateway, /Array\.isArray\(payload\?\.data\)\?payload\.data/);
-  assert.match(gateway, /homscardSettleOrder\(admin,orderId,supplierUuid,quantity,checked\.payload\)/);
-  assert.match(gateway, /normalizeHomsCardCreate\(sent\.payload,supplierUuid,quantity\)/);
+  assert.match(gateway, /return dispatchHomsCardOrder\(\{/);
+  assert.match(gateway, /requestSupplier:homscardRequest/);
+  assert.match(gateway, /settleOrder:\(payload:any\)=>homscardSettleOrder/);
+  assert.match(gateway, /dispatchHomsCardOrder\(\{/);
+  assert.match(dispatchModule, /finalizeUnknown\("انقطع أو تعذر حسم رد إنشاء الطلب/);
+  assert.match(dispatchModule, /finalizeRejected\(code,\s*reasons\[code\]\)/);
+  assert.match(dispatchModule, /isConfirmedRejection\(code\)/);
+  assert.match(dispatchModule, /لم نعد إرساله ولم نسترد المبلغ/);
+  assert.match(dispatchModule, /دون إعادة إرسال أو استرداد/);
+  assert.match(dispatchModule, /checkExisting\(\)/);
+  assert.equal((dispatchModule.match(/requestSupplier\(\s*"\/order\.php",\s*"POST"/g) || []).length, 1);
+});
+test("supplier response parser receives the complete payload and searches exact UUID", () => {
+  assert.match(dispatchModule, /Array\.isArray\(checked\.payload\?\.data\)/);
+  assert.match(dispatchModule, /settleOrder\(checked\.payload\)/);
+  assert.match(gateway, /normalizeHomsCardCreate/);
 });
 
 
