@@ -51,7 +51,7 @@ jobs:
           expected = {"baran_create_homscard_selected_order", "baran_supplier_prepare_order"}
           actual = {row["proname"] for row in fixture["functions"]}
           assert actual == expected, f"Unexpected production function set: {actual}"
-          sql = "\n\n".join(base64.b64decode(row["definition_b64"]).decode("utf-8") for row in fixture["functions"]) + "\n"
+          sql = "\n\n".join(base64.b64decode(row["definition_b64"]).decode("utf-8").rstrip() + ";" for row in fixture["functions"]) + "\n"
           Path(os.environ["RUNNER_TEMP"], "baran-production-functions.sql").write_text(sql)
           print("Decoded exact production function definitions:", ", ".join(sorted(actual)))
           PY
