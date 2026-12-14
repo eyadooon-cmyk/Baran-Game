@@ -148,4 +148,81 @@ if [[ "$events" != "0" ]]; then
   exit 1
 fi
 
+echo "PASS: PostgreSQL integration covered concurrent claims, lease expiry, stale success/failure tokens, successful balance commit, checkout-health isolation, and disable-during-flight."if "${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$old_token',10,'USD',200,'{}'::jsonb);" >/dev/null 2>&1; then
+  echo "Stale success token unexpectedly accepted."
+  exit 1
+fi
+echo "Expired lease and stale-token rejection passed."
+
+echo "Testing successful commit does not alter checkout health..."
+"${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$new_token',12.5,'USD',200,'{}'::jsonb);" >/dev/null
+health="$("${PSQL[@]}" -At -c "select connection_status from private.baran_supplier_api_configs where adapter_key='homscard'")"
+if [[ "$health" != "degraded" ]]; then
+  echo "Poll success unexpectedly changed checkout health to $health"
+  exit 1
+fi
+
+echo "Testing disable-during-flight fencing..."
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes' where adapter_key='homscard';" >/dev/null
+disable_claim="$(claim)"
+disable_token="$(jq -r '.claim_token' <<<"$disable_claim")"
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false where adapter_key='homscard';" >/dev/null
+"${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$disable_token',13,'USD',200,'{}'::jsonb);" >/dev/null 2>&1 && { echo "Success accepted after polling was disabled."; exit 1; } || true
+disable_result="$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$disable_token',503,'disabled_test',0,true);")"
+if ! grep -q 'poll_disabled_during_request' <<<"$disable_result"; then
+  echo "Expected disabled-in-flight claim to be released without a supplier failure: $disable_result"
+  exit 1
+fi
+events="$("${PSQL[@]}" -At -c "select count(*) from private.baran_supplier_events")"
+if [[ "$events" != "0" ]]; then
+  echo "Disabled-in-flight test unexpectedly wrote $events supplier events."
+  exit 1
+fi
+
+echo "PASS: PostgreSQL integration covered concurrent claims, lease expiry, stale success/failure tokens, successful balance commit, checkout-health isolation, and disable-during-flight."if "${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$disable_token',13,'USD',200,'{}'::jsonb);" >/dev/null 2>&1; then
+  echo "Success accepted after polling was disabled."
+  exit 1
+fi
+disable_result="$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$disable_token',503,'disabled_test',0,true);")"
+if ! grep -q 'poll_disabled_during_request' <<<"$disable_result"; then
+  echo "Expected disabled-in-flight claim to be released without a supplier failure: $disable_result"
+  exit 1
+fi
+events="$("${PSQL[@]}" -At -c "select count(*) from private.baran_supplier_events")"
+if [[ "$events" != "0" ]]; then
+  echo "Disabled-in-flight test unexpectedly wrote $events supplier events."
+  exit 1
+fi
+
+echo "PASS: PostgreSQL integration covered concurrent claims, lease expiry, stale success/failure tokens, successful balance commit, checkout-health isolation, and disable-during-flight."if "${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$old_token',10,'USD',200,'{}'::jsonb);" >/dev/null 2>&1; then
+  echo "Stale success token unexpectedly accepted."
+  exit 1
+fi
+echo "Expired lease and stale-token rejection passed."
+
+echo "Testing successful commit does not alter checkout health..."
+"${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$new_token',12.5,'USD',200,'{}'::jsonb);" >/dev/null
+health="$("${PSQL[@]}" -At -c "select connection_status from private.baran_supplier_api_configs where adapter_key='homscard'")"
+if [[ "$health" != "degraded" ]]; then
+  echo "Poll success unexpectedly changed checkout health to $health"
+  exit 1
+fi
+
+echo "Testing disable-during-flight fencing..."
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=true,balance_poll_last_attempt_at=clock_timestamp()-interval '6 minutes' where adapter_key='homscard';" >/dev/null
+disable_claim="$(claim)"
+disable_token="$(jq -r '.claim_token' <<<"$disable_claim")"
+"${PSQL[@]}" -c "update private.baran_supplier_api_configs set balance_poll_enabled=false where adapter_key='homscard';" >/dev/null
+"${PSQL[@]}" -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_commit_balance_poll_success('11111111-1111-4111-8111-111111111111','$disable_token',13,'USD',200,'{}'::jsonb);" >/dev/null 2>&1 && { echo "Success accepted after polling was disabled."; exit 1; } || true
+disable_result="$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_supplier_record_balance_failure('11111111-1111-4111-8111-111111111111','$disable_token',503,'disabled_test',0,true);")"
+if ! grep -q 'poll_disabled_during_request' <<<"$disable_result"; then
+  echo "Expected disabled-in-flight claim to be released without a supplier failure: $disable_result"
+  exit 1
+fi
+events="$("${PSQL[@]}" -At -c "select count(*) from private.baran_supplier_events")"
+if [[ "$events" != "0" ]]; then
+  echo "Disabled-in-flight test unexpectedly wrote $events supplier events."
+  exit 1
+fi
+
 echo "PASS: PostgreSQL integration covered concurrent claims, lease expiry, stale success/failure tokens, successful balance commit, checkout-health isolation, and disable-during-flight."
