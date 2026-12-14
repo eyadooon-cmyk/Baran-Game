@@ -76,6 +76,12 @@ test("scheduler caller uses the dedicated secret and stays inactive", () => {
   assert.match(schedulerMigration, /body := v_body/);
   assert.match(schedulerMigration, /cron\.alter_job\(v_job_id, active := false\)/);
   assert.doesNotMatch(schedulerMigration, /cron\.alter_job\(v_job_id, active := true\)/i);
+  assert.match(schedulerMigration, /balance_poll_enabled is true/);
+  const disabledGuard = schedulerMigration.indexOf("balance_poll_enabled is true");
+  const secretRead = schedulerMigration.indexOf("select decrypted_secret into v_secret");
+  const httpPost = schedulerMigration.indexOf("perform net.http_post");
+  assert.ok(disabledGuard >= 0 && secretRead > disabledGuard && httpPost > secretRead,
+    "disabled poll guard must run before secret lookup and Edge Function HTTP request");
   assert.match(schedulerMigration, /net\.http_post/);
 });
 
