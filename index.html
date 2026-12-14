@@ -17,8 +17,8 @@
 <script>
 /* Move legacy GitHub Pages visitors to production before auth state is initialized.
    This keeps Supabase PKCE verifiers and OAuth state on the same origin as callbacks. */
-if(location.hostname==="eyadooon-cmyk.github.io" && /^\\/Baran-Game(?:\\/|$)/.test(location.pathname)){
-  const canonicalPath=location.pathname.replace(/^\\/Baran-Game(?=\\/|$)/,"")||"/";
+if(location.hostname==="eyadooon-cmyk.github.io" && (location.pathname==="/Baran-Game" || location.pathname.startsWith("/Baran-Game/"))){
+  const canonicalPath=location.pathname.slice("/Baran-Game".length)||"/";
   location.replace("https://baran-game.pages.dev"+canonicalPath+location.search+location.hash);
 }
 </script>
