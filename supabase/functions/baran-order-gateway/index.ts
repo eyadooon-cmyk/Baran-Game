@@ -937,8 +937,7 @@ Deno.serve(async (req: Request) => {
         const selectedLocalVariable = !!pricing && !!pricing.productCode &&
           pricing.productActive === true && pricing.catalogVisible === true &&
           pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game" &&
-          pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0 &&
-          Math.abs(Number(item?.price) - Number(pricing.supplierUnitCost)) <= 0.000001;
+          pricing.supplierCurrency === "USD" && Number(pricing.supplierUnitCost) > 0;
         const cost = Number(item?.price);
         const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values)
           ? item.qty_values : {};
