@@ -3,21 +3,10 @@ set -euo pipefail
 : "${DATABASE_URL:?DATABASE_URL is required}"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
-# Decode the exact read-only production function definitions captured into this
-# test fixture. The decoded SQL is loaded only into this disposable PostgreSQL.
-python3 - <<'PY'
-import base64, json
-from pathlib import Path
-fixture = json.loads(Path("tests/postgres/fixtures/homscard-live-cost-production-functions.base64.json").read_text())
-expected = {"baran_create_homscard_selected_order", "baran_supplier_prepare_order"}
-actual = {row["proname"] for row in fixture["functions"]}
-assert actual == expected, f"Unexpected production function set: {actual}"
-parts = []
-for row in fixture["functions"]:
-    parts.append(base64.b64decode(row["definition_b64"]).decode("utf-8"))
-Path("/tmp/baran-production-functions.sql").write_text("\n\n".join(parts) + "\n")
-print("Decoded exact production function definitions:", ", ".join(sorted(actual)))
-PY
+# The workflow decodes the captured fixture on the Ubuntu runner and copies it here.
+PRODUCTION_FUNCTIONS_SQL=/tmp/baran-production-functions.sql
+test -s "$PRODUCTION_FUNCTIONS_SQL" || { echo "Missing decoded production function fixture."; exit 1; }
+
 
 "${PSQL[@]}" <<'SQL'
 DO $roles$
