@@ -4,7 +4,7 @@ body:has(#signupScreen:not(.hidden))>header,body:has(#passwordRecoveryScreen:not
 #signupScreen:not(.hidden),#passwordRecoveryScreen:not(.hidden){
   min-height:100svh;box-sizing:border-box;position:relative;isolation:isolate;
   display:flex;flex-direction:column;justify-content:center;
-  width:100%;max-width:none;margin:0;padding:34px 16px 54px;
+  width:100%;max-width:none;margin:0;padding:clamp(20px,4vw,34px) clamp(12px,3vw,16px) clamp(32px,6vw,54px);
   overflow:hidden;background:
   radial-gradient(ellipse at 14% 18%,rgba(137,75,190,.24),transparent 34%),
   radial-gradient(ellipse at 88% 78%,rgba(83,47,133,.23),transparent 35%),
@@ -63,13 +63,3 @@ body:has(#signupScreen:not(.hidden))>header,body:has(#passwordRecoveryScreen:not
 #signupScreen button:disabled,#passwordRecoveryScreen button:disabled{opacity:.6;cursor:wait}
 @media(prefers-reduced-motion:reduce){#signupScreen *,#passwordRecoveryScreen *{transition:none}}
 
-@media (max-width:520px){
-  #signupScreen:not(.hidden),#passwordRecoveryScreen:not(.hidden){
-    justify-content:flex-start;
-    padding:24px 14px 42px;
-  }
-  #signupScreen.auth-card,#passwordRecoveryScreen.auth-card{
-    padding:25px 19px;
-    border-radius:24px;
-  }
-}
