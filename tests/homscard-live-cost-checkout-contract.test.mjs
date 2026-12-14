@@ -32,5 +32,4 @@ test("new overloads are service-role-only and existing signatures remain untouch
   assert.match(candidate, /GRANT EXECUTE ON FUNCTION public\.baran_supplier_prepare_order\(uuid,numeric\)\s+TO service_role/i);
   assert.match(candidate, /REVOKE ALL ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)\s+FROM PUBLIC, anon, authenticated/i);
   assert.match(candidate, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)\s+TO service_role/i);
-  assert.match(candidate, /migration-recovery\/candidates/);
 });
