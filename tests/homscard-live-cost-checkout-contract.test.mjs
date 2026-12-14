@@ -43,3 +43,13 @@ test("selected catalog products remain eligible when the live cost differs from 
   assert.match(eligibility, /Number\(pricing\.supplierUnitCost\) > 0/);
   assert.doesNotMatch(eligibility, /Math\.abs\(Number\(item\?\.price\) - Number\(pricing\.supplierUnitCost\)\)/);
 });
+
+
+test("telecom catalog eligibility uses live cost without requiring equality to the sync mapping", () => {
+  const start = gateway.indexOf("const selectedForCheckout = Boolean(selectedProduct && selectedMapping)");
+  const end = gateway.indexOf("const salePriceSyp = selectedForCheckout", start);
+  assert.ok(start >= 0 && end > start, "telecom checkout eligibility block must exist");
+  const eligibility = gateway.slice(start, end);
+  assert.match(eligibility, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
+  assert.doesNotMatch(eligibility, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\)/);
+});
