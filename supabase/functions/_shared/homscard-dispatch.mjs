@@ -5,7 +5,7 @@
 export async function dispatchHomsCardOrder({
   created, orderId, supplierSku, supplierUuid, quantity, playerId,
   requestSupplier, settleOrder, finalizeUnknown, finalizeRejected,
-  normalizeCreate, isConfirmedRejection, logger = () => {},
+  normalizeCreate, isConfirmedRejection, logger = (..._args) => {},
 }) {
   const checkPath = "/check.php?uuid=1&orders=" + encodeURIComponent(supplierUuid);
   const checkExisting = async () => {
