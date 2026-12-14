@@ -267,6 +267,9 @@ begin
      or v_config.balance_poll_lease_expires_at<=clock_timestamp() then
     raise exception 'HomsCard balance poll claim is stale or expired' using errcode='40001';
   end if;
+  if v_config.balance_poll_enabled is not true then
+    raise exception 'HomsCard balance polling was disabled during request' using errcode='55000';
+  end if;
   if v_config.integration_enabled is not true
      or v_config.balance_currency is distinct from p_currency then
     raise exception 'HomsCard balance poll configuration changed during request' using errcode='22023';
@@ -279,10 +282,8 @@ begin
     else jsonb_build_object('source','homscard_scheduled_profile_poll','http_status',p_http_status)
   end;
 
-  -- Both established RPCs execute in this transaction; a failure rolls both back.
-  perform public.baran_supplier_record_health_check(
-    p_supplier_id,true,p_http_status,null
-  );
+  -- Record the balance snapshot only. Poll success is not a health probe and
+  -- must never promote checkout connection_status to ready.
   v_balance_result := public.baran_supplier_record_balance(
     p_supplier_id,p_balance,p_currency,v_details
   );
@@ -308,13 +309,7 @@ revoke all on function public.baran_supplier_commit_balance_poll_success(uuid,te
 grant execute on function public.baran_supplier_commit_balance_poll_success(uuid,text,numeric,text,integer,jsonb)
   to service_role;
 
-do $legacy_rpc$
-begin
-  if to_regprocedure('public.baran_supplier_record_balance_failure(uuid,integer,text,integer)') is not null then
-    execute 'revoke all on function public.baran_supplier_record_balance_failure(uuid,integer,text,integer) from public, anon, authenticated, service_role';
-  end if;
-end;
-$legacy_rpc$;
+-- Preserve the legacy overload's existing grants until every external consumer is audited.
 
 create or replace function public.baran_supplier_record_balance_failure(
   p_supplier_id uuid,
@@ -356,13 +351,20 @@ begin
     return jsonb_build_object('recorded',false,'error','stale_or_expired_claim');
   end if;
 
-  if p_transport_failed is true then
-    perform public.baran_supplier_record_health_check(
-      p_supplier_id,false,p_http_status,
-      left('HomsCard profile balance poll failed: '||coalesce(nullif(v_code,''),'upstream_failure'),500)
-    );
+  -- If polling was disabled while the HTTP request was in flight, release
+  -- its still-valid claim without recording a supplier failure or touching
+  -- checkout health. The success RPC independently rejects this same claim.
+  if v_config.balance_poll_enabled is not true then
+    update private.baran_supplier_api_configs
+       set balance_poll_claim_token=null,
+           balance_poll_lease_expires_at=null,
+           updated_at=now()
+     where supplier_id=p_supplier_id;
+    return jsonb_build_object('recorded',false,'reason','poll_disabled_during_request');
   end if;
 
+  -- Transport classification is diagnostic metadata only. It must not change
+  -- the global connection_status used by checkout.
   insert into private.baran_supplier_events(
     supplier_id,event_type,severity,message,details
   ) values (
