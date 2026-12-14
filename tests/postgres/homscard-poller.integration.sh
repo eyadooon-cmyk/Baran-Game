@@ -121,7 +121,7 @@ BEGIN
   SELECT command INTO v_command FROM cron.job WHERE jobname='baran-homscard-balance-poll-every-five-minutes';
   EXECUTE v_command;
   IF (SELECT count(*) FROM net.requests)<>1 THEN RAISE EXCEPTION 'Enabled scheduler did not send exactly one HTTP request'; END IF;
-  IF NOT EXISTS (SELECT 1 FROM net.requests WHERE url='https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-homscard-balance-poll' AND body='{"source":"cron"}'::jsonb AND headers->>'x-baran-signature' ~ '^[0-9a-f]{64} AND headers->>'x-baran-timestamp' ~ '^[0-9]{10} AND timeout_milliseconds=25000) THEN
+  IF NOT EXISTS (SELECT 1 FROM net.requests WHERE url='https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-homscard-balance-poll' AND body='{"source":"cron"}'::jsonb AND length(headers->>'x-baran-signature')=64 AND (headers->>'x-baran-signature') !~ '[^0-9a-f]' AND length(headers->>'x-baran-timestamp')=10 AND (headers->>'x-baran-timestamp') !~ '[^0-9]' AND timeout_milliseconds=25000) THEN
     RAISE EXCEPTION 'Enabled scheduler request did not match the signed endpoint contract';
   END IF;
 END
