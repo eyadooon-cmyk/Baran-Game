@@ -4,7 +4,7 @@ This patch hardens the scheduled, read-only balance worker before any production
 
 - Uses a pure JavaScript .mjs parser with no TypeScript-only syntax.
 - Uses a dedicated poll-claim RPC in the worker contract; the previously staged SQL candidate does not yet implement that contract (see blockers below).
-- Persists transport health then the balance snapshot inside one fenced atomic success RPC.
+- Persists the balance snapshot inside one fenced atomic success RPC; polling never changes checkout connection health.
 - If the atomic success RPC fails, attempts the fenced failure RPC using the same claim token and records only the already-allowed `error` event type.
 - A balance database-write failure does not mark a healthy supplier API connection offline.
 - Uses a randomized HomsCard request timestamp kept inside the documented five-minute acceptance window.
@@ -38,7 +38,7 @@ A fresh line-by-line comparison of the closed PR #694 migration file with the cu
 
 1. **The claim RPC exists, but it does not issue a fencing token.** The candidate creates `baran_homscard_balance_poll_claim()`, which matches the worker's RPC name. However, it only uses `balance_poll_last_attempt_at` as a four-minute cooldown and returns no `claim_token` or lease. The current worker requires a 20–200 character `claim_token` before contacting HomsCard, so with this candidate it would stop after claim validation and make no supplier request. A cooldown is not a fencing mechanism.
 2. **The failure RPC signature is incompatible and unfenced.** The candidate function accepts supplier ID, HTTP status, error code, and retry seconds, but the worker also passes `p_claim_token` and `p_transport_failed`. It cannot satisfy the worker contract, and it has no token check to reject stale workers.
-3. **The atomic success RPC is missing.** The worker calls `baran_supplier_commit_balance_poll_success`, but the candidate migration does not define it. That RPC must validate the current claim token and commit health-then-balance persistence in one transaction without replacing either established shared RPC.
+3. **The atomic success RPC is missing.** The worker calls `baran_supplier_commit_balance_poll_success`, but the candidate migration does not define it. That RPC must validate the current claim token and record the balance snapshot without calling the shared health RPC or changing checkout readiness.
 4. **Failure-event constraint:** the candidate expands the live event constraint to permit `balance_check_failed`. That is internally consistent with its own failure function, but differs from the safer PR #718 contract, which uses the already-allowed `error` event with structured details. Prefer the existing allowed event type and avoid changing the shared constraint.
 5. **Scheduler behavior was previously described inaccurately.** The candidate does call `cron.schedule`, but in the same migration block it then sets the newly created job's `active=false`. So the candidate does not leave that job active immediately after the migration. It still lacks the separate `poll_enabled=false` state/claim gate described by the newer design; verify the disabled job and activation process explicitly before adopting any schedule changes.
 6. **Shared RPC replacement:** the candidate replaces `baran_supplier_record_balance`, changing established `last_error` and retry-state behavior. Keep its live body and grants intact; design narrow additive polling RPCs instead.
@@ -55,7 +55,7 @@ No purchase, supplier order, wallet, price, margin, mapping, customer visibility
 
 The archived production definition of `baran_supplier_record_health_check` clears `last_error` on a successful transport check. The archived production definition of `baran_supplier_record_balance` then writes the low-balance warning when the newly recorded snapshot is low, while preserving the existing error text for a non-low snapshot. The current connector also calls health first and balance second (covered by its existing regression test).
 
-Therefore the scheduled worker's health-then-balance order is required, and the proposed migration must **not replace** `baran_supplier_record_balance` merely to clear stale errors or retry state. Keep the existing shared RPC body and grants unchanged. Retry-after and attempt tracking belong in the new narrow polling RPCs/columns; durable poll failure audit belongs in its separate failure RPC. This avoids changing the established connector and low-balance notification semantics.
+The established interactive connector's health-then-balance order remains unchanged. The scheduled poller has a different contract: it must call the balance-recording RPC only, never the health RPC, because health checks update `connection_status` and `last_health_check_at`, which checkout relies on. Keep both existing shared RPC bodies and grants unchanged. Retry-after and attempt tracking belong in the new narrow polling RPCs/columns; poll failures belong in the separate error-event path.
 
 This decision is based on the recovered production migration definition and current connector source. It does not authorize applying any migration: the bootstrap-schema reconciliation gate remains in force.
 
@@ -81,15 +81,15 @@ The next implementation must be designed as one matching contract. Do not copy t
 
 **Worker contract now updated to require fencing:**
 - Claim RPC must return `claimed=true`, `supplier_id`, and an opaque `claim_token` (20–200 characters). The worker refuses to contact HomsCard if the token is absent or malformed.
-- Successful persistence now calls only `baran_supplier_commit_balance_poll_success`, passing the claim token and the normalized profile. This narrow RPC must validate the current token under row lock and, in one transaction, call the existing health RPC first and existing balance RPC second. Neither shared RPC body or grant is replaced.
-- Any poll failure calls `baran_supplier_record_balance_failure` with the same claim token, bounded Retry-After, and `p_transport_failed`. The RPC must validate the current token, write an allowed `error` event, optionally mark transport health failed only when that flag is true, and release the lease. A stale token must be rejected.
-- The worker no longer calls the shared health or balance RPCs directly; this prevents a stale worker from writing after its lease expires.
+- Successful persistence calls `baran_supplier_commit_balance_poll_success`, passing the claim token and normalized profile. This narrow RPC validates the current token under row lock and records the balance snapshot only. It must not call the shared health RPC or change checkout readiness. Neither shared RPC body or grant is replaced.
+- Any poll failure calls `baran_supplier_record_balance_failure` with the same claim token, bounded Retry-After, and `p_transport_failed`. The RPC validates the current token, writes an allowed `error` event, stores transport classification only as diagnostic metadata, and releases the lease. It never changes checkout connection health. A stale token must be rejected.
+- The worker never calls the shared health RPC directly. The fenced success RPC alone records the snapshot; all writes reject stale claims.
 
 
 - Add only additive polling state to `private.baran_supplier_api_configs`: a last-attempt timestamp, a lease expiry, and an opaque claim token (plus the existing Retry-After timestamp). Exact names/types/defaults must be checked against the recovered bootstrap schema before any migration is authored.
 - `baran_homscard_balance_poll_claim()` must lock the single active HomsCard config row, atomically check supplier active + integration enabled + poll enabled + Retry-After + current lease, and either return a skip reason or issue a fresh claim token and lease. It must not depend on `execution_enabled`; monitoring should remain independent of purchase execution.
 - A claim token is a fencing token, not just a mutex. The worker must pass it to every poll-specific success/failure write. A stale worker whose lease has expired must not be able to persist a result after a newer claim has been issued.
-- The worker has already been revised to call only the narrow `baran_supplier_commit_balance_poll_success(..., p_claim_token, ...)` RPC. The production implementation of that RPC must validate the live token under row lock, then call the existing `baran_supplier_record_health_check` followed by the existing `baran_supplier_record_balance` in that order, in one transaction. Do not replace either shared RPC body or grants. If the second call fails, the transaction rolls back and the worker can record a failure with the same claim token.
+- The worker calls only the narrow `baran_supplier_commit_balance_poll_success(..., p_claim_token, ...)` RPC. The production implementation validates the live token under row lock and calls only the existing `baran_supplier_record_balance` RPC. It does not call `baran_supplier_record_health_check`; therefore polling cannot mark checkout ready or offline. Do not replace either shared RPC body or grants.
 - The failure RPC must also require and validate the claim token, record the failure, set bounded Retry-After state where applicable, and release/expire the claim. It must never advance `last_balance_check_at`.
 
 ### 2. Failure event compatibility
@@ -110,9 +110,9 @@ The next implementation must be designed as one matching contract. Do not copy t
 - Two simultaneous claims: exactly one receives a token.
 - Disabled integration, inactive supplier, disabled polling, and active Retry-After each skip without a supplier request.
 - An expired lease permits a new claim; the old token is rejected by both success and failure RPCs.
-- A valid success token writes health then balance exactly once, preserving the existing shared RPC bodies and low-balance behavior.
+- A valid success token records the balance snapshot exactly once and leaves checkout connection health unchanged.
 - A balance write failure rolls back the success transaction; a valid failure token records an allowed event and does not advance the successful snapshot timestamp.
-- HTTP 429 stores a bounded Retry-After; other client responses do not falsely mark transport offline.
+- HTTP 429 stores a bounded Retry-After; no poll response changes checkout connection health.
 - Migration test proves the scheduler sends no HTTP request while disabled and leaves all existing cron jobs unchanged.
 - Static and database tests prove no order, checkout, dispatch, settlement, wallet, price, margin, mapping, or visibility mutations.
 
