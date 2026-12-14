@@ -269,7 +269,9 @@ $margin_block$;
 SELECT 'PASS: insufficient sale margin is rejected before order creation or wallet debit.' AS result;
 
 -- Case 4: price is valid, but supplier balance (6.99) is below live cost (7).
+-- Refill only the disposable fixture wallet so this test reaches supplier preparation.
 -- The checkout transaction must roll back its provisional order and wallet debit.
+UPDATE public.wallets SET balance_usd=20 WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 UPDATE public.products SET price_usd=8,price_syp=1200 WHERE product_code='TEST_GAME_1';
 UPDATE private.baran_supplier_balance_snapshots SET balance=6.99 WHERE supplier_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 DO $balance_block$
@@ -288,7 +290,7 @@ BEGIN
     caught := true;
   END;
   IF NOT caught THEN RAISE EXCEPTION 'Insufficient supplier balance was not rejected'; END IF;
-  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>4 THEN
+  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>20 THEN
     RAISE EXCEPTION 'Supplier balance rejection changed the wallet';
   END IF;
   IF (SELECT count(*) FROM public.orders)<>2 THEN
