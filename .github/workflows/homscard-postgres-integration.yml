@@ -1,0 +1,42 @@
+name: HomsCard PostgreSQL integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migration-recovery/candidates/20261213210000_homscard_balance_poll_fenced_contract.sql'
+      - 'tests/postgres/homscard-poller.integration.sh'
+      - '.github/workflows/homscard-postgres-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    name: Disposable PostgreSQL fencing and concurrency tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install PostgreSQL client and JSON parser
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client jq
+      - name: Run isolated HomsCard poller integration tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: bash tests/postgres/homscard-poller.integration.sh
