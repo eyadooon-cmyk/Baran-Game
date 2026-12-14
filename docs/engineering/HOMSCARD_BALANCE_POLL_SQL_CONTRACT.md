@@ -75,12 +75,11 @@ Within one transaction and row lock:
 1. Find the config row for the supplier.
 2. Reject if token is absent, does not match, or lease has expired.
 3. Validate finite non-negative balance, supported configured currency, and bounded HTTP status/details.
-4. Call existing health-check RPC with success.
-5. Call existing balance-record RPC with normalized balance/currency/details.
-6. Release lease and clear claim token only after both calls succeed.
-7. Return success.
+4. Call only the existing balance-record RPC with normalized balance/currency/details. Do not call the health-check RPC: polling is a balance snapshot, not a checkout health probe.
+5. Release lease and clear claim token only after the balance write succeeds.
+6. Return success.
 
-The existing balance RPC's low-balance warning semantics must remain unchanged. The health-then-balance order is required because a successful health write clears `last_error`, while the balance write restores a low-balance warning when applicable.
+The existing balance RPC's low-balance warning semantics must remain unchanged. The polling wrapper must not change checkout health state.
 
 ## Failure algorithm
 
@@ -89,7 +88,7 @@ Within one transaction and row lock:
 1. Reject stale, missing, mismatched, or expired token.
 2. Sanitize error code and details; cap Retry-After to the worker's supported maximum.
 3. Insert an event with `event_type='error'` (already allowed by the live event constraint), not a new event type.
-4. If and only if `p_transport_failed=true`, record transport health failure using the established health RPC.
+4. Keep `p_transport_failed` as diagnostic metadata only; do not call the checkout health RPC or change checkout connection status.
 5. Set Retry-After only for applicable upstream throttling/backoff.
 6. Release lease and clear token.
 7. Do not change the last successful balance timestamp or snapshot.
@@ -99,6 +98,7 @@ A failure to persist the failure event must be visible in Edge Function logs. Do
 ## Scheduler and activation
 
 - The cron job must be absent or explicitly inactive while the poll-enabled flag is false.
+- Before reading the HMAC secret or calling `net.http_post`, the scheduler body must read the HomsCard config and return without sending any HTTP request unless `balance_poll_enabled=true`.
 - The claim function must independently enforce poll-enabled=false, even if a scheduler is accidentally activated.
 - The worker must be deployed and verified before enabling the poll flag.
 - Activation must be a separate, explicit, auditable operation after read-only verification of the deployed worker, RPC signatures/grants, Vault secret reference, and inactive cron job.
@@ -125,8 +125,7 @@ If any item is missing, stop. Do not use a guessed bootstrap baseline.
 - `execution_enabled=false` does not prevent monitoring.
 - Active lease and Retry-After both prevent claim.
 - Expired token cannot commit success or failure after a newer claim.
-- Valid token commits health then balance atomically.
-- Simulated balance RPC failure rolls back the health update.
+- Valid token commits the balance snapshot only and leaves checkout connection health unchanged.
 - Failure event uses allowed `error` type and respects message/severity constraints.
 - Local config failure, invalid payload, HTTP 429, HTTP 5xx, timeout, and database failure have correct transport-health classification.
 - Failure does not advance the last successful balance timestamp.
