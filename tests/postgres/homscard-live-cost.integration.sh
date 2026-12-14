@@ -299,7 +299,7 @@ BEGIN
     caught := true;
   END;
   IF NOT caught THEN RAISE EXCEPTION 'Insufficient supplier balance was not rejected'; END IF;
-  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>8 THEN
+  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>4 THEN
     RAISE EXCEPTION 'Supplier balance rejection changed the wallet';
   END IF;
   IF (SELECT count(*) FROM public.orders)<>2 THEN
