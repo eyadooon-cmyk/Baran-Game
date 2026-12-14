@@ -34,14 +34,14 @@ The opaque claim token must be unpredictable and 20–200 characters. The worker
 ### Atomic success
 `baran_supplier_commit_balance_poll_success(p_supplier_id, p_claim_token, p_balance, p_currency, p_http_status, p_details)`
 
-Expected result: `{ success: true, status }`. This function must lock the config row, verify that the supplied token is the current unexpired claim, then call the existing `baran_supplier_record_health_check` first and `baran_supplier_record_balance` second in the same database transaction. If either call fails, the whole transaction must roll back. Only after both calls succeed may it release the lease and clear the token. It must not replace either shared RPC.
+Expected result: `{ success: true, status }`. This function locks the config row, verifies that the supplied token is the current unexpired claim, then calls only the existing `baran_supplier_record_balance` RPC. It must not call `baran_supplier_record_health_check`: a balance snapshot is not a checkout connectivity probe and must never promote or otherwise change checkout `connection_status`. The balance write and lease release occur in the same transaction; if persistence fails, the transaction rolls back and the claim remains available for fenced failure handling. It must not replace either shared RPC.
 
 ### Fenced failure
 `baran_supplier_record_balance_failure(p_supplier_id, p_claim_token, p_http_status, p_error_code, p_retry_after_seconds, p_transport_failed)`
 
 Expected result: `{ recorded: true }`; stale or expired tokens must be rejected without changing state.
 
-The function must lock the config row and verify the current unexpired token before writing. It may write only the already-allowed `error` event type, with bounded/sanitized details and a message within the live constraint. It may call the existing health-check RPC with failure only when `p_transport_failed=true`. Local configuration errors, malformed supplier responses, HTTP 429, and database persistence failures must not falsely mark transport offline. It must set a bounded Retry-After timestamp when appropriate, release the lease, and clear the token. It must not advance `last_balance_check_at`.
+The function locks the config row and verifies the current unexpired token before writing. It writes only the already-allowed `error` event type, with bounded/sanitized details and a message within the live constraint. `p_transport_failed` is diagnostic metadata only; this balance-poll failure RPC does not call the checkout health RPC and never changes checkout `connection_status`. Local configuration errors, malformed supplier responses, HTTP 429, and database persistence failures therefore cannot mark checkout offline. It sets a bounded Retry-After timestamp when appropriate, releases the lease, and clears the token. It must not advance `last_balance_check_at`.
 
 ## Required state model
 
@@ -120,7 +120,7 @@ If any item is missing, stop. Do not use a guessed bootstrap baseline.
 ## Required tests before approval
 
 - Two concurrent claim attempts: exactly one receives a token.
-- Poll disabled: no claim and no supplier HTTP request.
+- Poll disabled: scheduler sends no Edge Function HTTP request, no claim occurs, and no supplier HTTP request is made.
 - Integration disabled or supplier inactive: no claim.
 - `execution_enabled=false` does not prevent monitoring.
 - Active lease and Retry-After both prevent claim.
@@ -130,7 +130,7 @@ If any item is missing, stop. Do not use a guessed bootstrap baseline.
 - Failure event uses allowed `error` type and respects message/severity constraints.
 - Local config failure, invalid payload, HTTP 429, HTTP 5xx, timeout, and database failure have correct transport-health classification.
 - Failure does not advance the last successful balance timestamp.
-- Scheduler remains inactive and no HTTP dispatch occurs while poll is disabled.
+- Scheduler remains inactive by default; when invoked while polling is disabled, it returns before `net.http_post`. A test must assert the guard occurs before the HTTP call.
 - Existing connector profile flow and order/purchase/settlement regression suites remain unchanged.
 
 ## Current decision
@@ -253,8 +253,8 @@ Any new replay-ledger table must be equally private: owner/ACL/RLS and policy be
 
 Two new migrations are now present in this PR:
 
-- `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a two-minute claim lease, a cryptographically random fencing token, a five-minute attempt throttle, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls the existing health RPC first and existing balance RPC second in the same transaction. The old unfenced four-argument failure RPC overload is retired; the new failure RPC requires the current claim token.
-- `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
+- `20261213210000_homscard_balance_poll_fenced_contract.sql`: adds a dedicated `balance_poll_enabled=false` switch, a two-minute claim lease, a cryptographically random fencing token, a five-minute attempt throttle, a private replay ledger, and the four worker RPCs. The verifier uses only `baran_homscard_balance_poll_hmac`, rejects duplicate signed requests, and fails closed if the secret or replay ledger is unavailable. The atomic success RPC calls the existing health RPC first and existing balance RPC second in the same transaction. The legacy four-argument failure RPC overload and its existing grants are preserved pending an audit of external consumers; the new worker failure RPC requires the current claim token.
+- `20261213210500_homscard_balance_poll_scheduler_inactive.sql`: adds a five-minute pg_cron caller using the dedicated Vault secret and signs the exact JSONB body sent to the Edge Function. It creates the job and immediately leaves it inactive. Before reading the secret or sending the internal Edge Function request, the job checks `private.baran_supplier_api_configs.balance_poll_enabled`; when false or missing, it returns without `net.http_post`. The claim RPC independently blocks polling while `balance_poll_enabled=false`.
 
 The migration deliberately does not replace `baran_supplier_record_health_check` or `baran_supplier_record_balance`, change their grants, or alter the ten-minute checkout freshness / low-balance-but-sufficient rules.
 
@@ -287,5 +287,5 @@ This is a successful isolated rehearsal of the additive contract and worker-faci
 
 Additional rehearsal checks:
 - A temporary test-only Vault secret was created inside a transaction, used to sign the exact cron request, accepted once by the verifier, and rejected on the duplicate call. The transaction was rolled back; a follow-up check confirmed zero temporary secrets, zero replay rows, and zero poll cron jobs remained.
-- A transport-failure rehearsal used the exact production health RPC body inside a rolled-back transaction. It confirmed the health state moved to offline, the fenced failure event was recorded, the lease was released, and the successful balance timestamp did not advance.
+- The failure contract records a fenced `error` event and releases the lease without calling the checkout health RPC; `p_transport_failed` is retained only as diagnostic metadata. The successful balance timestamp does not advance.
 - The staging health RPC's original definition and all temporary supplier/config changes were restored by transaction rollback.
