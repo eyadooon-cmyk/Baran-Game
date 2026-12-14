@@ -2,6 +2,10 @@ name: BARAN secure production schema export
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/baran-secure-production-schema-export.yml'
+      - 'scripts/engineering/build-schema-inventory.mjs'
 
 permissions:
   contents: read
@@ -11,7 +15,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-inventory-script:
+    if: github.event_name == 'pull_request'
+    name: Validate schema inventory script resolution
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve script from exact commit and parse a fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          inventory_script="$RUNNER_TEMP/baran-build-schema-inventory.mjs"
+          git show "${GITHUB_SHA}:scripts/engineering/build-schema-inventory.mjs" > "$inventory_script"
+          test -s "$inventory_script"
+          cat > "$RUNNER_TEMP/schema-fixture.sql" <<'SQL'
+          CREATE TABLE public.schema_export_smoke (
+            id uuid PRIMARY KEY,
+            "customer_label" text NOT NULL,
+            parent_id uuid REFERENCES public.schema_export_smoke(id)
+          );
+          CREATE INDEX schema_export_smoke_label_idx ON public.schema_export_smoke(customer_label);
+          SQL
+          node "$inventory_script" "$RUNNER_TEMP/schema-fixture.sql" "$RUNNER_TEMP/schema-inventory.json"
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const table = report.tables.find(t => t.schema === "public" && t.name === "schema_export_smoke");
+            if (!table || !table.columns.some(c => c.name === "customer_label") || report.ddl_counts.create_tables !== 1) {
+              throw new Error("Schema inventory smoke assertions failed.");
+            }
+          ' "$RUNNER_TEMP/schema-inventory.json"
   export:
+    if: github.event_name == 'workflow_dispatch'
     name: Read-only encrypted schema export
     runs-on: ubuntu-latest
     timeout-minutes: 15
