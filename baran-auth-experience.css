@@ -62,3 +62,14 @@ body:has(#signupScreen:not(.hidden))>header,body:has(#passwordRecoveryScreen:not
 }
 #signupScreen button:disabled,#passwordRecoveryScreen button:disabled{opacity:.6;cursor:wait}
 @media(prefers-reduced-motion:reduce){#signupScreen *,#passwordRecoveryScreen *{transition:none}}
+
+@media (max-width:520px){
+  #signupScreen:not(.hidden),#passwordRecoveryScreen:not(.hidden){
+    justify-content:flex-start;
+    padding:24px 14px 42px;
+  }
+  #signupScreen.auth-card,#passwordRecoveryScreen.auth-card{
+    padding:25px 19px;
+    border-radius:24px;
+  }
+}
