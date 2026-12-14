@@ -108,3 +108,27 @@ node --test tests/engineering/pre-ledger-deep-evidence.test.mjs
 ```
 
 The test uses a disposable SQL fixture to confirm that a CREATE TABLE inside dynamic SQL, a rename destination, and a relation reference are all surfaced. The scanner never connects to a database and never executes SQL. A hit is only a lead requiring full migration/dependency review; a zero-hit result cannot rule out out-of-band creation, restore, or missing artifacts. The output JSON is a review artifact and must never be used as a bootstrap or passed to migration tools.
+
+
+## Second-pass scanner results — Actions run 702 (2026-12-13)
+
+The second-pass scanner ran successfully in the full regression workflow against the archived production ledger.
+
+- Migration files scanned: **279**
+- Core tables scanned: **9**
+- Evidence matches: **1,167**
+- Literal CREATE TABLE / LIKE / INHERITS hits: **0**
+- Table rename source/destination hits: **0**
+- Dynamic SQL / EXECUTE context hits: **0**
+- Function/trigger-definition context matches: **73**. These are references found within function or trigger definitions; they are not table-creation evidence and must not be interpreted as such.
+
+Per-table direct DDL/rename result: **0 for each of the nine tables**. The first-pass and second-pass scans therefore found no static or dynamic creation/rename statement in the 279 archived migration files. This still cannot rule out manual Dashboard DDL, a restore, external automation, a differently named helper, or a missing artifact.
+
+The earliest archived-ledger references for tables not directly established by the first migration are only existence-by-reference evidence:
+- `deposit_requests`: notification function reference in `20261106125717`.
+- `order_fulfillment`: ALTER TABLE additions in `20261106135924`.
+- `suppliers`: supplier API configuration FK reference in `20261109165244`.
+- `order_status_events`: INSERT reference in supplier refund handling in `20261109165244`.
+- `supplier_products`: supplier dispatch/product lookup reference in `20261109165725`.
+
+The scanner artifact was uploaded by the workflow as `baran-pre-ledger-deep-evidence-702`. Its JSON is a search report, not a bootstrap definition. Continue treating all nine original table definitions as unresolved until a dated pre-ledger export or original bootstrap artifact is recovered.
