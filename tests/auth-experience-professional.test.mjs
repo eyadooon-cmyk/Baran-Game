@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const authCss = await readFile(new URL("../baran-auth-experience.css", import.meta.url), "utf8");
 
 test("invalid login credentials are shown as a clear Arabic message without exposing provider text", () => {
   assert.ok(html.includes('message.includes("invalid login credentials")'));
@@ -28,9 +29,9 @@ test("signup does not reveal whether an email is registered and preserves referr
 });
 
 test("signup and password recovery have responsive premium styles independent of the login container", () => {
-  assert.ok(html.includes('id="baran-auth-signup-premium-v1"'));
-  assert.ok(html.includes("#signupScreen:not(.hidden)"));
-  assert.ok(html.includes("#signupScreen.auth-card"));
-  assert.ok(html.includes("#passwordRecoveryScreen.auth-card"));
-  assert.ok(html.includes("@media(max-width:520px)"));
+  assert.ok(html.includes('href="baran-auth-experience.css?v=1"'));
+  assert.ok(authCss.includes("#signupScreen:not(.hidden)"));
+  assert.ok(authCss.includes("#signupScreen.auth-card"));
+  assert.ok(authCss.includes("#passwordRecoveryScreen.auth-card"));
+  assert.ok(authCss.includes("@media(max-width:520px)"));
 });
