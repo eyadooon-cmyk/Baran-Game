@@ -582,7 +582,6 @@ Deno.serve(async (req: Request) => {
         const inputSchema = Array.isArray(selectedMapping?.input_schema) ? selectedMapping.input_schema : [];
         const selectedForCheckout = Boolean(selectedProduct && selectedMapping) &&
           selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
-          Math.abs(Number(selectedMapping.unit_cost) - cost) <= 0.000001 &&
           Number(selectedProduct.markup_percent) === 2 &&
           Number(selectedProduct.price_usd) + 0.000001 >= Number((cost * 1.02).toFixed(8)) &&
           params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
