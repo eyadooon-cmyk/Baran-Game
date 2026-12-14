@@ -14,6 +14,14 @@
 <meta name="description" content="BARAN GAME متجر للألعاب والتطبيقات والاتصالات والمحافظ الرقمية. تصفح خدمات الشحن المتاحة واطلب بسهولة وأمان.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://baran-game.pages.dev/">
+<script>
+/* Move legacy GitHub Pages visitors to production before auth state is initialized.
+   This keeps Supabase PKCE verifiers and OAuth state on the same origin as callbacks. */
+if(location.hostname==="eyadooon-cmyk.github.io" && /^\\/Baran-Game(?:\\/|$)/.test(location.pathname)){
+  const canonicalPath=location.pathname.replace(/^\\/Baran-Game(?=\\/|$)/,"")||"/";
+  location.replace("https://baran-game.pages.dev"+canonicalPath+location.search+location.hash);
+}
+</script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_SY">
 <meta property="og:site_name" content="BARAN GAME">
