@@ -66,11 +66,16 @@ jobs:
           printf 'DDL statements found: '
           grep -Ec '^(CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION|ALTER TABLE|CREATE INDEX|CREATE POLICY|CREATE TRIGGER)' baran-production-schema.sql || true
 
-      - name: Build sanitized schema inventory
+      - name: Build sanitized schema inventory from the exact workflow commit
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/engineering/build-schema-inventory.mjs baran-production-schema.sql baran-production-schema-inventory.json
+          inventory_script="$RUNNER_TEMP/baran-build-schema-inventory.mjs"
+          # Read the script from the checked-out commit object, not the workspace path.
+          # This remains reliable if checkout/workspace filtering omits the file.
+          git show "${GITHUB_SHA}:scripts/engineering/build-schema-inventory.mjs" > "$inventory_script"
+          test -s "$inventory_script"
+          node "$inventory_script" baran-production-schema.sql baran-production-schema-inventory.json
           test -s baran-production-schema-inventory.json
 
       - name: Encrypt schema with authenticated OpenPGP before artifact upload
