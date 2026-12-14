@@ -225,7 +225,9 @@ test("selected HomsCard quote and order do not expire a matching successful page
   const checkout = gateway.slice(start, end);
   assert.match(checkout, /products\.php\?products_id=/);
   assert.match(checkout, /live\.available!==true/);
-  assert.match(checkout, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)>0\.000001/);
+  assert.doesNotMatch(checkout, /Math\\.abs\\(cost-Number\\(mapping\\.unit_cost\\)\\)>0\\.000001/);
+  assert.match(checkout, /p_verified_supplier_unit_cost:cost/);
+  assert.match(checkout, /HOMSCARD_LIVE_COST_MARGIN_BLOCKED/);
   assert.match(checkout, /page_status/);
   assert.doesNotMatch(checkout, /updated_at\)\.getTime\(\)>24\*60\*60\*1000/);
 });
