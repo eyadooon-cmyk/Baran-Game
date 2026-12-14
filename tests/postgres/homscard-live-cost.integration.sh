@@ -177,7 +177,7 @@ VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','HomsCard test',true);
 INSERT INTO public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema)
 VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','12345',5,'USD',true,'[{"label":"Player ID","name":"player_id","required":true}]');
 INSERT INTO public.store_settings(id,product_markup_percent,market_exchange_rate,fx_buffer_percent)
-VALUES('main',4,150,0);
+VALUES('main',4,15000,0);
 INSERT INTO private.baran_supplier_api_configs(supplier_id,integration_enabled,execution_enabled,connection_status,create_order_path,order_status_path,auth_secret_name)
 VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',true,true,'ready','/order.php','/check.php','test_secret');
 INSERT INTO public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status)
@@ -269,7 +269,7 @@ BEGIN
     caught := true;
   END;
   IF NOT caught THEN RAISE EXCEPTION 'Insufficient sale margin was not rejected'; END IF;
-  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>8 THEN
+  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>4 THEN
     RAISE EXCEPTION 'Margin rejection changed the wallet';
   END IF;
   IF (SELECT count(*) FROM public.orders)<>2 THEN
