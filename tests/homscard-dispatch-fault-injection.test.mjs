@@ -59,7 +59,8 @@ async function runFixture({ duplicate = false, create, check }) {
 test("production dispatch issues one create request and recovers by checking the same UUID", () => {
   assert.match(dispatch, /homscardRequest\("\/order\.php","POST"/);
   assert.equal((dispatch.match(/homscardRequest\("\/order\.php","POST"/g) ?? []).length, 1);
-  assert.match(dispatch, /checkPath=.*check\.php.*supplierUuid/);
+  assert.match(dispatch, /checkPath=.*check\\.php/);
+  assert.match(dispatch, /encodeURIComponent\\(supplierUuid\\)/);
   assert.match(dispatch, /checkExisting\(\)/);
   assert.match(dispatch, /p_result:"unknown"/);
   assert.match(dispatch, /لم نعد إرساله ولم نسترد المبلغ/);
