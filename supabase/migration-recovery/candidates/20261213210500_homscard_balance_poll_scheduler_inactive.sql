@@ -26,6 +26,18 @@ begin
       v_secret text;
       v_signature text;
     begin
+      -- Do not even invoke the Edge Function while polling is disabled.
+      -- The claim RPC repeats this gate before any supplier profile request.
+      if not exists (
+        select 1
+        from private.baran_supplier_api_configs
+        where adapter_key='homscard'
+          and balance_poll_enabled is true
+      ) then
+        raise notice 'HomsCard balance polling disabled; no Edge Function request sent';
+        return;
+      end if;
+
       -- Sign the exact JSONB text serialization that is sent as the body.
       v_body_text := v_body::text;
 
