@@ -83,12 +83,6 @@ BEGIN
     'CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid, p_verified_supplier_unit_cost numeric)'
   );
 
-  v_checkout_new:=replace(
-    v_checkout_new,
-    '  v_player text := nullif(btrim(coalesce(p_player_id,'')),'');',
-    '  v_player text := nullif(btrim(coalesce(p_player_id,'')),'');'
-  );
-
   v_checkout_new:=replace(v_checkout_new,v_old_cache_guard,v_new_live_cost_guard);
 
   IF length(v_checkout_new)-length(replace(v_checkout_new,'v_mapping.unit_cost*(1+v_markup/100)','')) <> 2*length('v_mapping.unit_cost*(1+v_markup/100)') THEN
