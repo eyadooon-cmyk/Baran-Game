@@ -15,15 +15,15 @@ create function auth.jwt() returns jsonb language sql stable as $$ select coales
 create table vault.decrypted_secrets(name text primary key,decrypted_secret text not null);
 create table cron.job(jobid bigserial primary key,jobname text,schedule text,command text,active boolean not null default true);
 create table net.requests(id bigserial primary key,url text,headers jsonb,body jsonb,timeout_milliseconds integer);
-create function cron.schedule(text,text,text) returns bigint language plpgsql as $
+create function cron.schedule(text,text,text) returns bigint language plpgsql as $cron_schedule$
 declare v_id bigint;
-begin insert into cron.job(jobname,schedule,command,active) values($1,$2,$3,true) returning jobid into v_id; return v_id; end; $;
-create function cron.unschedule(bigint) returns boolean language plpgsql as $
-begin delete from cron.job where jobid=$1; return found; end; $;
-create function cron.alter_job(bigint,active boolean) returns void language sql as $ update cron.job set active=$2 where jobid=$1 $;
-create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) returns bigint language plpgsql as $
+begin insert into cron.job(jobname,schedule,command,active) values($1,$2,$3,true) returning jobid into v_id; return v_id; end; $cron_schedule$;
+create function cron.unschedule(bigint) returns boolean language plpgsql as $cron_unschedule$
+begin delete from cron.job where jobid=$1; return found; end; $cron_unschedule$;
+create function cron.alter_job(bigint,active boolean) returns void language sql as $cron_alter$ update cron.job set active=$2 where jobid=$1 $cron_alter$;
+create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds integer) returns bigint language plpgsql as $net_post$
 declare v_id bigint;
-begin insert into net.requests(url,headers,body,timeout_milliseconds) values($1,$2,$3,$4) returning id into v_id; return v_id; end; $;
+begin insert into net.requests(url,headers,body,timeout_milliseconds) values($1,$2,$3,$4) returning id into v_id; return v_id; end; $net_post$;
 create table public.suppliers(id uuid primary key,name text,is_active boolean not null default true);
 create table private.baran_supplier_api_configs(
  supplier_id uuid primary key references public.suppliers(id), adapter_key text not null,
