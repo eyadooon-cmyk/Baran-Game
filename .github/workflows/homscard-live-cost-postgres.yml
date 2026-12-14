@@ -1,0 +1,49 @@
+name: HomsCard live-cost PostgreSQL integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql'
+      - 'tests/postgres/homscard-live-cost.integration.sh'
+      - 'tests/postgres/fixtures/homscard-live-cost-production-functions.base64.json'
+      - '.github/workflows/homscard-live-cost-postgres.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-integration:
+    name: Disposable PostgreSQL live-cost checkout tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Run isolated HomsCard checkout integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          container_id="$(docker ps -q --filter ancestor=postgres:16 | head -n 1)"
+          if [[ -z "$container_id" ]]; then
+            echo "::error::Disposable PostgreSQL service container was not found."
+            exit 1
+          fi
+          docker exec "$container_id" mkdir -p /tmp/baran
+          docker cp "$GITHUB_WORKSPACE/." "$container_id:/tmp/baran"
+          docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres -w /tmp/baran "$container_id" bash tests/postgres/homscard-live-cost.integration.sh
