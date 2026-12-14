@@ -171,7 +171,7 @@ test("supplier worker never dispatches orders and retries only status reads", ()
 
 
 test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent or auto-refunded", () => {
-  assert.match(gateway, /dispatchHomsCardOrder\(admin,created,orderId,supplierSku,supplierUuid,quantity,playerId\)/);
+  assert.match(gateway, /return dispatchHomsCardOrder\(\{/);\n  assert.match(gateway, /requestSupplier:homscardRequest/);\n  assert.match(gateway, /settleOrder:\(payload:any\)=>homscardSettleOrder/);
   assert.match(gateway, /dispatchHomsCardOrder\(\{/);
   assert.match(dispatchModule, /finalizeUnknown\("انقطع أو تعذر حسم رد إنشاء الطلب/);
   assert.match(dispatchModule, /finalizeRejected\(code,\s*reasons\[code\]\)/);
