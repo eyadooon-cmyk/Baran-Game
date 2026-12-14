@@ -48,7 +48,7 @@ async function sendPasswordReset(){
   button.disabled=true;
   message.textContent="جاري إرسال رابط استعادة كلمة المرور...";
   try{
-    const redirectTo=window.location.origin+window.location.pathname;
+    const redirectTo=window.BARAN_AUTH_REDIRECT_URL||"https://baran-game.pages.dev/";
     const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo,captchaToken:await baranTurnstileToken("reset")});
     if(error)throw error;
     message.textContent="إذا كان البريد مسجلاً، سيصلك رابط استعادة. افتحه من نفس الجهاز لإدخال كلمة مرور جديدة.";
