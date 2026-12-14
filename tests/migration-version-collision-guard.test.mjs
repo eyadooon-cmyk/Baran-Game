@@ -34,7 +34,7 @@ const approvedExistingCollisions = new Map([
 test("no new Supabase migration version collisions are introduced", () => {
   const byVersion = new Map();
   for (const file of files) {
-    const match = file.match(/^(\\d{14})_.+\\.sql$/);
+    const match = file.match(/^(\d{14})_.+\.sql$/);
     assert.ok(match, "Migration filename must begin with a 14-digit version: " + file);
     const names = byVersion.get(match[1]) || [];
     names.push(file);
