@@ -201,7 +201,7 @@ begin
   v_token := encode(extensions.gen_random_bytes(32),'hex');
   update private.baran_supplier_api_configs
      set balance_poll_last_attempt_at=v_now,
-         balance_poll_lease_expires_at=v_now+interval '2 minutes',
+         balance_poll_lease_expires_at=v_now+interval '5 minutes',
          balance_poll_claim_token=v_token,
          updated_at=now()
    where supplier_id=v_config.supplier_id;
