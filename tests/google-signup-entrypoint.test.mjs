@@ -20,7 +20,7 @@ test("Google sign-up reuses the existing Google OAuth provider and active site r
   assert.notEqual(start, -1);
   const handler = html.slice(start, end);
   assert.match(handler, /provider:"google"/);
-  assert.match(handler, /redirectTo:window\.location\.origin\+window\.location\.pathname/);
+  assert.match(handler, /redirectTo:window\.BARAN_AUTH_REDIRECT_URL/);
   assert.match(handler, /signupGoogleButton/);
   assert.match(handler, /googleLoginButton/);
 });

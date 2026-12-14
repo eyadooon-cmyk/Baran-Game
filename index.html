@@ -14,6 +14,7 @@
 <meta name="description" content="BARAN GAME متجر للألعاب والتطبيقات والاتصالات والمحافظ الرقمية. تصفح خدمات الشحن المتاحة واطلب بسهولة وأمان.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://baran-game.pages.dev/">
+<script src="./baran-auth-origin-guard.js?v=20261214-canonical-auth-origin-v1"></script>
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_SY">
 <meta property="og:site_name" content="BARAN GAME">
@@ -2393,6 +2394,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button id="googleLoginButton" class="full secondary" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
     <button id="signupButton" class="full secondary" onclick="openSignupScreen()">إنشاء حسابك</button>
     <button id="forgotPasswordButton" class="full secondary" type="button" onclick="sendPasswordReset()">استعادة كلمة المرور</button>
+    <button id="resendConfirmationButton" class="full secondary hidden" type="button">إعادة إرسال رسالة تأكيد البريد</button>
     <p class="small" style="text-align:center;margin:12px 0 4px">باستخدام المتجر، يمكنك الاطلاع على <a class="baran-legal-link" href="./terms.html" style="color:#c5b4d6">شروط الاستخدام</a> و<a class="baran-legal-link" href="./privacy.html" style="color:#c5b4d6">سياسة الخصوصية</a>.</p>
     <div id="message">سجّل دخولك لتبدأ تجربتك مع BARAN GAME</div>
   </div>
@@ -4203,6 +4205,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script>
 const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
+window.BARAN_AUTH_REDIRECT_URL="https://baran-game.pages.dev/";
 const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
 let selectedRecoveryCustomerId=null;
 let baranAdminNotificationPoll=null;
@@ -4237,6 +4240,7 @@ function showLogin(text){
   const drawerSyp=document.getElementById("drawerSypBalance");
   if(drawerUsd)drawerUsd.textContent="—";
   if(drawerSyp)drawerSyp.textContent="—";
+  document.getElementById("resendConfirmationButton")?.classList.add("hidden");
   if(text) say(text);
 }
 
@@ -5001,7 +5005,7 @@ async function signUp(){
     catch(checkError){note.textContent="تعذر إكمال الفحص الأمني حالياً؛ لم يتم إنشاء الحساب. حاول مرة أخرى بعد قليل.";return;}
     if(exposureCount>0){note.textContent="كلمة المرور التي اخترتها ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مرور جديدة لم تستخدمها في أي موقع آخر.";return;}
     note.textContent="جاري إنشاء الحساب...";
-    const redirect=window.location.origin+window.location.pathname;
+    const redirect=window.BARAN_AUTH_REDIRECT_URL;
     const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
     if(error)throw error;
     if(data.session&&data.user)showApp(data.user);
@@ -5018,7 +5022,7 @@ async function signInWithGoogle(){
   try{
     const {error}=await sb.auth.signInWithOAuth({
       provider:"google",
-      options:{redirectTo:window.location.origin+window.location.pathname}
+      options:{redirectTo:window.BARAN_AUTH_REDIRECT_URL}
     });
     if(error)throw error;
   }catch(error){
@@ -5070,12 +5074,49 @@ async function signIn(){
     if(error) throw error;
     showApp(data.user);
   }catch(error){
-    if([400,401].includes(Number(error?.status))) await reportFailedLogin(email);
-    say("تعذر تسجيل الدخول: "+error.message);
+    const authCode=String(error?.code||"").toLowerCase();
+    const authMessage=String(error?.message||"").toLowerCase();
+    const emailPending=authCode==="email_not_confirmed"||authMessage.includes("email not confirmed")||authMessage.includes("email_not_confirmed");
+    const resendButton=document.getElementById("resendConfirmationButton");
+    if(resendButton)resendButton.classList.toggle("hidden",!emailPending);
+    if(emailPending){
+      say("بريدك الإلكتروني غير مؤكّد بعد. افتح رسالة التأكيد أو أعد إرسالها من الزر أدناه.");
+    }else{
+      if([400,401].includes(Number(error?.status))) await reportFailedLogin(email);
+      say("تعذر تسجيل الدخول: "+error.message);
+    }
   }finally{
     document.getElementById("loginButton").disabled=false;
   }
 }
+
+async function resendSignupConfirmation(){
+  const email=document.getElementById("email").value.trim();
+  const button=document.getElementById("resendConfirmationButton");
+  if(!email||!document.getElementById("email").checkValidity()){
+    say("أدخل البريد الإلكتروني الصحيح أولاً لإعادة إرسال التأكيد.");
+    return;
+  }
+  button.disabled=true;
+  say("جاري إرسال رسالة تأكيد جديدة...");
+  try{
+    const {error}=await sb.auth.resend({
+      type:"signup",
+      email,
+      options:{emailRedirectTo:window.BARAN_AUTH_REDIRECT_URL}
+    });
+    if(error)throw error;
+    say("إذا كان الحساب بانتظار التأكيد، ستصلك رسالة جديدة. تحقق من البريد الوارد والرسائل غير المرغوب فيها.");
+  }catch(error){
+    const status=Number(error?.status);
+    say(status===429
+      ?"تم طلب رسالة مؤخراً. انتظر قليلاً قبل المحاولة مجدداً."
+      :"تعذر إعادة إرسال رسالة التأكيد: "+(error.message||"حاول مرة أخرى لاحقاً."));
+  }finally{
+    button.disabled=false;
+  }
+}
+document.getElementById("resendConfirmationButton")?.addEventListener("click",resendSignupConfirmation);
 
 function showLock(mode){
   document.getElementById("sessionBoot")?.classList.add("done");
