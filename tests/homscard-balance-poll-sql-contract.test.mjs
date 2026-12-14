@@ -40,14 +40,14 @@ test("success records balance only and cannot change checkout connection health"
   const start = coreMigration.indexOf("create or replace function public.baran_supplier_commit_balance_poll_success");
   const end = coreMigration.indexOf("revoke all on function public.baran_supplier_commit_balance_poll_success", start);
   const body = coreMigration.slice(start, end);
-  assert.match(body, /public\\.baran_supplier_record_balance/);
-  assert.doesNotMatch(body, /public\\.baran_supplier_record_health_check/);
+  assert.match(body, /public\.baran_supplier_record_balance/);
+  assert.doesNotMatch(body, /public\.baran_supplier_record_health_check/);
   assert.match(body, /balance_poll_enabled is not true/);
   assert.match(body, /balance_poll_claim_token is distinct from p_claim_token/);
-  assert.match(body, /balance_poll_lease_expires_at<=clock_timestamp\\(\\)/);
+  assert.match(body, /balance_poll_lease_expires_at<=clock_timestamp\(\)/);
   assert.match(body, /raise exception/);
-  assert.doesNotMatch(coreMigration, /create or replace function public\\.baran_supplier_record_balance\\(/);
-  assert.doesNotMatch(coreMigration, /create or replace function public\\.baran_supplier_record_health_check\\(/);
+  assert.doesNotMatch(coreMigration, /create or replace function public\.baran_supplier_record_balance\(/);
+  assert.doesNotMatch(coreMigration, /create or replace function public\.baran_supplier_record_health_check\(/);
 });
 
 test("failure is fenced and cannot change checkout connection health", () => {
@@ -55,17 +55,17 @@ test("failure is fenced and cannot change checkout connection health", () => {
   const end = coreMigration.indexOf("revoke all on function public.baran_supplier_record_balance_failure", start);
   const body = coreMigration.slice(start, end);
   assert.match(body, /balance_poll_claim_token is distinct from p_claim_token/);
-  assert.match(body, /event_type[\\s\\S]*'error'/);
+  assert.match(body, /event_type[\s\S]*'error'/);
   assert.match(body, /balance_poll_enabled is not true/);
   assert.match(body, /poll_disabled_during_request/);
-  assert.match(body, /transport_failed[\\s\\S]*coalesce\\(p_transport_failed,false\\)/);
+  assert.match(body, /transport_failed[\s\S]*coalesce\(p_transport_failed,false\)/);
   assert.doesNotMatch(body, /baran_supplier_record_health_check/);
-  assert.doesNotMatch(body, /last_balance_check_at\\s*=/);
+  assert.doesNotMatch(body, /last_balance_check_at\s*=/);
   assert.doesNotMatch(body, /balance_check_failed/);
 });
 
 test("legacy balance-failure overload grants are preserved pending consumer audit", () => {
-  assert.doesNotMatch(coreMigration, /revoke all on function public\\.baran_supplier_record_balance_failure\\(uuid,integer,text,integer\\)[^;]*service_role/i);
+  assert.doesNotMatch(coreMigration, /revoke all on function public\.baran_supplier_record_balance_failure\(uuid,integer,text,integer\)[^;]*service_role/i);
 });
 
 test("scheduler caller uses the dedicated secret and stays inactive", () => {
