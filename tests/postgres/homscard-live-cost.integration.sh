@@ -210,7 +210,7 @@ SELECT 'PASS: new overloads exist and are executable only by service_role.' AS r
 -- balance is 7.5, and the attempt must record the live estimate of 7, not 5.
 DO $above_mapping$
 DECLARE result jsonb;
-DECLARE attempt_cost numeric;
+attempt_cost numeric;
 BEGIN
   result := public.baran_create_homscard_selected_order(
     'cccccccc-cccc-4ccc-8ccc-cccccccccccc','TEST_GAME_1',1,'USD','PLAYER-123',
