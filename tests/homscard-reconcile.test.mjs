@@ -179,7 +179,7 @@ test("ambiguous HomsCard dispatch outcomes remain unknown and are never resent o
   assert.match(dispatchModule, /لم نعد إرساله ولم نسترد المبلغ/);
   assert.match(dispatchModule, /دون إعادة إرسال أو استرداد/);
   assert.match(dispatchModule, /checkExisting\(\)/);
-  assert.equal((dispatchModule.match(/requestSupplier\("\/order\.php","POST"/g) || []).length, 1);
+  assert.equal((dispatchModule.match(/requestSupplier\(\s*"\/order\.php",\s*"POST"/g) || []).length, 1);
 });
 test("supplier response parser receives the complete payload and searches exact UUID", () => {
   assert.match(dispatchModule, /Array\.isArray\(checked\.payload\?\.data\)/);
