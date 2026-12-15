@@ -7136,11 +7136,12 @@ function buildBaranNotificationCard(item,audience){
   const icon=document.createElement("span");icon.className="notification-item-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
   const titleWrap=document.createElement("div");titleWrap.className="notification-item-title";
   const category=document.createElement("span");category.className="notification-category";category.textContent=meta.label;
-  const title=document.createElement("strong");title.textContent=item.title||"إشعار من Baran Game";
+  const title=document.createElement("strong");title.textContent=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(item.title||"إشعار من Baran Game"):(item.title||"إشعار من Baran Game");
   titleWrap.append(category,title);
   const state=document.createElement("span");state.className="notification-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
   head.append(icon,titleWrap,state);
-  const messageText=String(item.body||"لديك تحديث جديد من باران.");
+  const rawMessageText=String(item.body||"لديك تحديث جديد من باران.");
+  const messageText=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(rawMessageText):rawMessageText;
   const message=document.createElement("details");message.className="notification-message";
   const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
   const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";

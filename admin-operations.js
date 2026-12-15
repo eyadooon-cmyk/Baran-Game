@@ -736,7 +736,7 @@ async function loadMyOrders(){
   const box=document.getElementById("customerOrdersList");
   if(!box||!currentUser)return;
   box.textContent="جاري تحميل طلباتك...";
-  const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"تم بنجاح",rejected:"مرفوض",cancelled:"ملغي"};
+  const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"قيد التجهيز",completed:"تم بنجاح",rejected:"مرفوض",cancelled:"ملغي"};
   const statusTone={pending:"pending",processing:"active",awaiting_supplier:"active",completed:"done",rejected:"failed",cancelled:"failed"};
   try{
     const {data:loadedOrders,error}=await sb.from("orders")
