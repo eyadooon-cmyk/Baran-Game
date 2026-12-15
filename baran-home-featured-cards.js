@@ -6,15 +6,26 @@
   if(!host)return;
   const client=()=>window.baranSupabaseClient||window.sb;
   const picks=[
-    {code:/^PUBG_MOBILE_210_UC$/i,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
-    {code:/^FREEFIRE_LIVE_583$/i,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg"},
-    {code:/^PUBG_MOBILE_1188_UC$/i,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
-    {code:/^FREEFIRE_LIVE_2420$/i,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg"}
+    {scope:"pubg",amount:210,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg",fallbackIndex:0},
+    {scope:"freefire",amount:583,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg",fallbackIndex:0},
+    {scope:"pubg",amount:1188,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg",fallbackIndex:1},
+    {scope:"freefire",amount:2420,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg",fallbackIndex:1}
   ];
   const node=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;};
   const render=products=>{
     const verified=Array.isArray(products)?products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0):[];
-    const cards=picks.map(pick=>({pick,product:verified.find(p=>pick.code.test(String(p.product_code||"")))})).filter(item=>item.product);
+    const used=new Set();
+    const cards=picks.map(pick=>{
+      const candidates=verified.filter(p=>String(p.game_scope||"").toLowerCase()===pick.scope)
+        .sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
+      const hasAmount=p=>new RegExp("(?:^|\\\\D)"+pick.amount+"(?:\\\\D|$)").test(String((p.name||"")+" "+(p.product_code||"")).replace(/[،,]/g,""));
+      const key=p=>String(p.product_code||p.product_id||p.name||"");
+      const exact=candidates.find(p=>hasAmount(p)&&!used.has(key(p)));
+      const remaining=candidates.filter(p=>!used.has(key(p)));
+      const product=exact||remaining[Math.min(pick.fallbackIndex,Math.max(0,remaining.length-1))];
+      if(product)used.add(key(product));
+      return {pick,product};
+    }).filter(item=>item.product);
     host.replaceChildren();
     if(!cards.length){host.append(node("p","baran-home-featured-status","لا توجد حالياً باقات ألعاب بأسعار معتمدة للعرض."));return;}
     cards.forEach(({pick,product})=>{
