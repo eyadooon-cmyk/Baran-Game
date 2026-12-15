@@ -9,7 +9,7 @@ function customerSafeNotificationText(value){
   text=text.replace(/awaiting_supplier/gi,"قيد التجهيز");
   text=text.replace(/HomsCard/gi,"فريق المعالجة");
   text=text.replace(/المورد(?:ين)?/g,"فريق المعالجة");
-  text=text.replace(/\\bsuppliers?\\b/gi,"fulfillment team");
+  text=text.replace(/\bsuppliers?\b/gi,"fulfillment team");
   return text;
 }
 
