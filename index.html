@@ -79,7 +79,8 @@ window.baranSupabaseReady = new Promise((resolve,reject)=>{
 <link rel="stylesheet" href="./baran-ai-assistants-readable.css?v=20261121-v1">
 <link rel="stylesheet" href="./storefront-final-polish.css?v=20261204-final-2"
 <link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v1">
-<script defer src="./baran-home-reference-match.js?v=20261215-v1"></script>>
+<script defer src="./baran-home-reference-match.js?v=20261215-v1"></script>
+<script defer src="./baran-home-featured-products.js?v=20261215-v1"></script>>
 <style>
 :root{--green:#8b6ba8;--bg:#09080d;--panel:#17131b;--line:#40334b;--muted:#b9a9c9}
 *{box-sizing:border-box}
@@ -2597,30 +2598,35 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </div>
       </div>
 
-      <section class="baran-home-discover" aria-labelledby="baranHomeDiscoverTitle">
-        <div class="baran-home-section-intro">
-          <span class="baran-section-index">EXPLORE STORE</span>
-          <div><h2 id="baranHomeDiscoverTitle">تصفّح كتالوج المتجر</h2><p>كل الأقسام والباقات صارت أمامك مباشرة من الواجهة الرئيسية</p></div>
-        </div>
+      <section class="baran-home-discover" aria-label="أقسام المتجر">
         <div class="baran-home-discover-grid">
           <button class="baran-home-discover-card" type="button" onclick="showSection('automaticGames',null)">
-            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&amp;q=85" alt="قسم الألعاب" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b>استعرض الباقات ←</b></span>
+            <span class="baran-home-discover-icon" aria-hidden="true">🎮</span>
+            <span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b aria-hidden="true">‹</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('appsStore',null)">
-            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85" alt="قسم التطبيقات" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b>استعرض الباقات ←</b></span>
+            <span class="baran-home-discover-icon" aria-hidden="true">▦</span>
+            <span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b aria-hidden="true">‹</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('telecomStore',null)">
-            <img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=900&amp;q=85" alt="قسم الاتصالات" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b>استعرض الباقات ←</b></span>
+            <span class="baran-home-discover-icon" aria-hidden="true">▯</span>
+            <span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b aria-hidden="true">‹</b></span>
           </button>
           <button class="baran-home-discover-card" type="button" onclick="showSection('digitalWalletsStore',null)">
-            <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&amp;q=85" alt="قسم المحافظ الرقمية" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>المحافظ الرقمية</strong><small>USDT · Wish Money · Sham Cash</small><b>استعرض الخدمات ←</b></span>
+            <span class="baran-home-discover-icon" aria-hidden="true">▣</span>
+            <span class="baran-home-discover-copy"><strong>المحافظ</strong><small>USDT · Wish Money · Sham Cash</small><b aria-hidden="true">‹</b></span>
           </button>
         </div>
-        <p class="baran-home-discover-note">تتوفر إمكانية الشراء للمنتجات المعتمدة؛ وقد تبقى بعض الخدمات للعرض فقط حتى اعتماد جاهزيتها.</p>
+      </section>
+
+      <section class="baran-home-featured" aria-labelledby="baranHomeFeaturedTitle">
+        <div class="baran-home-featured-head">
+          <h2 id="baranHomeFeaturedTitle"><span aria-hidden="true">★</span> أشهر المنتجات</h2>
+          <button type="button" class="baran-home-featured-all" onclick="showSection('automaticGames',null)">عرض الكل ←</button>
+        </div>
+        <div id="baranHomeFeaturedGrid" class="baran-home-featured-grid" aria-live="polite">
+          <p class="baran-home-featured-status">جاري التحقق من المنتجات والأسعار المعتمدة...</p>
+        </div>
       </section>
 
       <div class="baran-home-account">
