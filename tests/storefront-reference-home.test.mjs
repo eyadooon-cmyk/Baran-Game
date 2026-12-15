@@ -112,3 +112,11 @@ test("reference benefits are four separate cards in the screenshot order", () =>
   assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
   assert.ok(featuredScript.includes('baran-home-featured-cart'));
 });
+
+
+test("home branding follows the supplied BARAN reference header", () => {
+  assert.ok(html.includes('<span class="logo-mark" aria-hidden="true">♛</span>'));
+  assert.ok(html.includes('<p class="header-subtitle">شحن أسهل .. لعب أمتع</p>'));
+  assert.ok(!html.includes('class="baran-home-topline"'));
+  assert.ok(!html.includes('class="header-tag"'));
+});
