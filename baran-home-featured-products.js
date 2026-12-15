@@ -46,6 +46,11 @@
       host.replaceChildren(node("p","baran-home-featured-status","تعذر تحديث المنتجات المعتمدة الآن؛ لن نعرض أسعاراً قديمة."));
     }
   };
+  document.addEventListener("click",event=>{
+    const target=event.target?.closest?.("[data-baran-home-featured-target]");
+    if(!target||target.dataset.baranHomeFeaturedTarget!=="automaticGames")return;
+    if(typeof window.showSection==="function")window.showSection("automaticGames",null);
+  });
   const search=document.querySelector("#home .baran-home-search-wrap");
   const benefits=document.querySelector("#home .baran-reference-benefits");
   if(search&&benefits)benefits.after(search);
