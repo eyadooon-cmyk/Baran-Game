@@ -66,11 +66,11 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
   assert.ok(html.includes('baran-home-featured-products.js?v=20261215-v1'));
-  const categoryStart = html.indexOf('<section class="baran-home-discover"');
+  const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
-  assert.equal((categories.match(/class="baran-home-discover-card"/g) || []).length, 4);
-  assert.equal((categories.match(/class="baran-home-discover-icon"/g) || []).length, 4);
+  assert.equal((categories.match(/class="baran-ref-category-card"/g) || []).length, 4);
+  assert.equal((categories.match(/class="baran-ref-category-icon"/g) || []).length, 4);
   assert.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 });
 
