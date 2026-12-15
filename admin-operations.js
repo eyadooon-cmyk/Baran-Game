@@ -4,7 +4,7 @@ function customerSafeOrderMessage(message){
   const value=String(message||"").trim();
   if(/تم تجهيز الطلب للإرسال إلى المورد/.test(value))return "تم تجهيز طلبك لمعالجة عملية الشحن.";
   if(/نتيجة المورد غير محسومة/.test(value))return "جارٍ التحقق من حالة طلبك لضمان إتمامه بأمان. لن يتم تكرار العملية قبل التأكد من نتيجتها.";
-  return value.replace(/HomsCard/gi,"فريق المعالجة").replace(/المورد(?:ين)?/g,"فريق المعالجة").replace(/\\bsuppliers?\\b/gi,"fulfillment team");
+  return value.replace(/HomsCard/gi,"فريق المعالجة").replace(/المورد(?:ين)?/g,"فريق المعالجة").replace(/\bsuppliers?\b/gi,"fulfillment team");
 }
 function opsText(value){return value===null||value===undefined||value===""?"—":String(value);}
 function opsCustomerDisplayName(customer){
