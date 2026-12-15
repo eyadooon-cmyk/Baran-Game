@@ -64,6 +64,53 @@ test("floating assistant cannot sit above the open navigation drawer backdrop", 
   assert.match(css, /#sideDrawer\.open ~ #aiAssistantFab\{[\s\S]*?visibility:hidden!important;pointer-events:none!important/);
 });
 
+
+test("Back from a game store cannot restore the retired four-category hub", () => {
+  const listeners = new Map();
+  let activeSection = "freeFireStore";
+  const history = {
+    state: { baranGame: true, root: false, section: "freeFireStore" },
+    pushState(state) { this.state = state; },
+    back() {}
+  };
+  const window = {
+    currentUser: { id: "customer-test" },
+    addEventListener(name, callback) { listeners.set(name, callback); },
+    showSection(id) { activeSection = id; },
+    goBackSection() {},
+    showApp() {}
+  };
+  const document = {
+    querySelector(selector) {
+      if (selector === "main > section[id]:not(.hidden)") return { id: activeSection };
+      return null;
+    }
+  };
+  runInNewContext(back, {
+    window,
+    document,
+    history,
+    location: { href: "https://baran-game.pages.dev/" }
+  });
+
+  window.showSection("games", null);
+  assert.equal(activeSection, "home", "legacy games links must resolve to the reference homepage");
+
+  activeSection = "freeFireStore";
+  listeners.get("popstate")({
+    state: { baranGame: true, root: false, section: "games" }
+  });
+  assert.equal(activeSection, "home", "old browser-history entries must also resolve to the reference homepage");
+});
+
+test("legacy four-category games hub redirects to the current reference home on all navigation paths", () => {
+  assert.match(back, /const normalizeSection = section => section === "games" \? "home" : section/);
+  assert.match(back, /id = normalizeSection\(id\)/);
+  assert.match(back, /normalizeSection\(state\.section\)/);
+  assert.match(html, /onclick="showSection\('automaticGames',this\)">الألعاب<\/button>/);
+  assert.match(html, /<section id="games" class="hidden">/);
+});
+
 test("browser Back history is added only after the requested section is actually active", () => {
   assert.match(back, /const after = currentSection\(\);[\s\S]*?after === id && after !== before/);
   assert.match(back, /const active = currentAdminPanel\(\);[\s\S]*?active === id && previous !== active/);
@@ -81,7 +128,7 @@ test("notification target closes the overlay before any awaited routing", () => 
 
 test("in-app section history ignores duplicate current-section navigation", () => {
   assert.match(back, /if\s*\(!options\?\.fromHistory && after === id && after !== before/);
-  assert.match(back, /originalShowSection\.call\(window, state\.section, null, \{ fromHistory: true \}\)/);
+  assert.match(back, /originalShowSection\.call\(window, normalizeSection\(state\.section\), null, \{ fromHistory: true \}\)/);
   assert.match(back, /if\s*\(!signedIn\)[\s\S]*?originalGoBackSection\.call\(window\)/);
 });
 

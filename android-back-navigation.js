@@ -15,6 +15,10 @@
   let handlingPopstate = false;
   const adminPanelHistory = [];
 
+  // The legacy four-card "games" hub duplicates the new reference homepage.
+  // Route old history entries and links back to the current storefront instead.
+  const normalizeSection = section => section === "games" ? "home" : section;
+
   const currentSection = () =>
     document.querySelector("main > section[id]:not(.hidden)")?.id || "home";
 
@@ -43,6 +47,7 @@
   }
 
   window.showSection = function (id, button, options) {
+    id = normalizeSection(id);
     const before = currentSection();
     if (window.currentUser || typeof currentUser !== "undefined" && currentUser) {
       ensureAppRoot(before);
@@ -121,11 +126,11 @@
           } else {
             showAdminHubFromBack();
           }
-        } else if (state.section && state.section !== activeSection) {
+        } else if (state.section && normalizeSection(state.section) !== activeSection) {
           if (typeof baranSectionHistory !== "undefined" && baranSectionHistory.length) {
             baranSectionHistory.pop();
           }
-          originalShowSection.call(window, state.section, null, { fromHistory: true });
+          originalShowSection.call(window, normalizeSection(state.section), null, { fromHistory: true });
         }
       } finally {
         handlingPopstate = false;
