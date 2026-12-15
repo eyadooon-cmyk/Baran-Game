@@ -32,4 +32,3 @@
 #appShell #home .baran-home-featured-name{display:block;min-height:2.6em;padding:5px 2px 3px;font-size:clamp(8px,2.2vw,13px);font-weight:900;line-height:1.3}
 #appShell #home .baran-home-featured-price{display:block;margin:3px 4px 5px;padding:5px 2px;border:1px solid #b05bff;border-radius:9px;background:linear-gradient(110deg,#5b16a3,#922ce1 55%,#4c138e);color:#fff;font-size:clamp(8px,2.1vw,12px);font-weight:900;line-height:1.25;white-space:nowrap}
 #appShell #home .baran-home-featured-status{grid-column:1/-1;margin:0;padding:12px;border:1px solid #57366e;border-radius:12px;background:#1a1025;color:#d4c1e2;font-size:11px;text-align:center}
-@media(max-width:360px){#appShell #home .baran-home-featured-grid{gap:4px}#appShell #home .baran-home-featured-name{font-size:7px}#appShell #home .baran-home-featured-price{font-size:7px}}
