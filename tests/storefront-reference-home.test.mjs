@@ -54,3 +54,19 @@ test("existing primary bottom navigation and store search handlers remain intact
   assert.ok(html.includes('oninput="searchStore(this.value)"'));
   assert.ok(html.includes('data-baran-home-target="automaticGames"'));
 });
+
+
+test("home composition keeps four categories, four live featured products and the four-benefit row", () => {
+  const featuredStart = html.indexOf('<section class="baran-home-featured"');
+  const featuredEnd = html.indexOf('</section>', featuredStart);
+  assert.ok(featuredStart >= 0 && featuredEnd > featuredStart);
+  const featured = html.slice(featuredStart, featuredEnd);
+  assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
+  assert.ok(html.includes('baran-home-featured-products.js?v=20261215-v1'));
+  const categoryStart = html.indexOf('<section class="baran-home-discover"');
+  const categoryEnd = html.indexOf('</section>', categoryStart);
+  const categories = html.slice(categoryStart, categoryEnd);
+  assert.equal((categories.match(/class="baran-home-discover-card"/g) || []).length, 4);
+  assert.equal((categories.match(/class="baran-home-discover-icon"/g) || []).length, 4);
+  assert.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+});
