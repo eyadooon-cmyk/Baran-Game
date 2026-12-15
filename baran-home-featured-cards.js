@@ -18,7 +18,7 @@
     const cards=picks.map(pick=>{
       const candidates=verified.filter(p=>String(p.game_scope||"").toLowerCase()===pick.scope)
         .sort((a,b)=>Number(a.sort_order||0)-Number(b.sort_order||0));
-      const hasAmount=p=>new RegExp("(?:^|\\\\D)"+pick.amount+"(?:\\\\D|$)").test(String((p.name||"")+" "+(p.product_code||"")).replace(/[،,]/g,""));
+      const hasAmount=p=>new RegExp("(^|[^0-9])"+pick.amount+"([^0-9]|$)").test(String((p.name||"")+" "+(p.product_code||"")).replace(/[،,]/g,""));
       const key=p=>String(p.product_code||p.product_id||p.name||"");
       const exact=candidates.find(p=>hasAmount(p)&&!used.has(key(p)));
       const remaining=candidates.filter(p=>!used.has(key(p)));
