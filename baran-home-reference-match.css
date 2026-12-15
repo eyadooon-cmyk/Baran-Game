@@ -1,7 +1,7 @@
 /* BARAN GAME — reference-led home additions.
    Presentation only. Existing section IDs, catalogue data and checkout handlers stay untouched. */
-#appShell .baran-reference-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:clamp(8px,2vw,13px);width:100%;margin:2px 0 20px;min-width:0}
-#appShell .baran-reference-game{position:relative;display:block;isolation:isolate;min-width:0;width:100%;min-height:clamp(148px,42vw,245px);padding:0;overflow:hidden;text-align:right;border:1px solid rgba(198,151,229,.48);border-radius:clamp(15px,3vw,20px);background:#171020;box-shadow:0 13px 30px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.12);color:#fff;cursor:pointer}
+#appShell #home .baran-reference-hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;align-items:stretch;gap:clamp(8px,2vw,13px);width:100%;margin:2px 0 20px;min-width:0}
+#appShell .baran-reference-game{position:relative;display:block;isolation:isolate;min-width:0;width:100%;min-height:clamp(148px,30vw,245px);aspect-ratio:2.2 / 1;padding:0;overflow:hidden;text-align:right;border:1px solid rgba(198,151,229,.48);border-radius:clamp(15px,3vw,20px);background:#171020;box-shadow:0 13px 30px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.12);color:#fff;cursor:pointer}
 #appShell .baran-reference-game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;z-index:-2;transition:transform .55s ease,filter .35s ease}
 #appShell .baran-reference-game-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,5,14,.18),rgba(8,5,14,.22) 35%,rgba(8,5,14,.92) 100%),linear-gradient(0deg,rgba(8,5,14,.88),transparent 72%)}
 #appShell .baran-reference-game-copy{position:absolute;right:clamp(9px,2.4vw,23px);bottom:clamp(10px,2.5vw,23px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:88%}
