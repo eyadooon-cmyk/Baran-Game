@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "baran_store_search_catalog") {
       // Public, read-only search catalog. Local visibility is the manager's allowlist;
       // HomsCard-linked products additionally require a fresh, present, available SKU
-      // whose current supplier cost still matches the approved mapping.
+      // whose current supplier cost is valid; sale-floor checks remain on checkout paths.
       const { data: products, error: productsError } = await admin.from("products")
         .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
         .eq("is_active", true).eq("catalog_visible", true).order("sort_order", { ascending: true });
@@ -321,8 +321,7 @@ Deno.serve(async (req: Request) => {
         return mapping.is_preferred === true && String(mapping.currency ?? "").toUpperCase() === "USD" &&
           /^\d{1,10}$/.test(sku) && cached?.is_present === true && cached?.product_data?.available === true &&
           Number.isFinite(seenAt) && age >= 0 && age <= 60 * 60 * 1000 &&
-          Number.isFinite(cost) && cost > 0 && Number.isFinite(Number(mapping.unit_cost)) &&
-          Math.abs(cost - Number(mapping.unit_cost)) <= 0.000001;
+          Number.isFinite(cost) && cost > 0 && Number.isFinite(Number(mapping.unit_cost)) && Number(mapping.unit_cost) > 0;
       });
       return json({ success: true, products: approvedProducts, fetched_at: new Date().toISOString(),
         can_purchase: false, can_create_order: false, charged: false, order_created: false });
@@ -763,7 +762,7 @@ Deno.serve(async (req: Request) => {
             targetPattern.test(String(supplierInputSchema[0]?.label ?? "") + " " + String(supplierInputSchema[0]?.name ?? ""));
           const selectedReady = !!selected?.productCode && selected.productActive === true && selected.catalogVisible === true &&
             inputSchemaReady && ["homscard_fixed","homscard_variable"].includes(localGroup) && selected.supplierCurrency === "USD" &&
-            Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 && Math.abs(cost - supplierCost) <= 0.000001 &&
+            Number.isFinite(cost) && cost > 0 && Number.isFinite(supplierCost) && supplierCost > 0 &&
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
           if (productType !== "package" && productType !== "quantity") continue;

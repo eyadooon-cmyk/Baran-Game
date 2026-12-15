@@ -43,3 +43,21 @@ test("variable-game audits are fetched only for selected local SKUs, never for a
   assert.match(gateway, /homscardDispatchOrder\(/);
   assert.doesNotMatch(gateway, /homscard_variable_quote|homscard_fixed_quote|HOMSCARD_VARIABLE_ORDER_PREFLIGHT_FAILED/);
 });
+
+test("live HomsCard cost drift does not invalidate a selected mapping; fixed-package sale floor still covers live cost plus markup", () => {
+  const selectedReadyStart = gateway.indexOf("const selectedReady =");
+  const selectedReadyEnd = gateway.indexOf("const image =", selectedReadyStart);
+  assert.ok(selectedReadyStart >= 0 && selectedReadyEnd > selectedReadyStart, "selected product eligibility must remain bounded");
+  const eligibility = gateway.slice(selectedReadyStart, selectedReadyEnd);
+  assert.match(eligibility, /Number\.isFinite\(cost\) && cost > 0/);
+  assert.match(eligibility, /Number\.isFinite\(supplierCost\) && supplierCost > 0/);
+  assert.doesNotMatch(eligibility, /Math\.abs\(cost - supplierCost\)/);
+  assert.doesNotMatch(gateway, /Math\.abs\(cost - Number\(mapping\.unit_cost\)\)/, "cached catalog eligibility must tolerate supplier price drift");
+
+  const packagePricingStart = gateway.indexOf('if (productType === "package")', selectedReadyEnd);
+  const packagePricingEnd = gateway.indexOf('} else {', packagePricingStart);
+  assert.ok(packagePricingStart >= 0 && packagePricingEnd > packagePricingStart, "fixed package pricing guard must remain bounded");
+  const packagePricing = gateway.slice(packagePricingStart, packagePricingEnd);
+  assert.match(packagePricing, /const expectedUsd = Number\(\(cost \* \(1 \+ markup \/ 100\)\)\.toFixed\(2\)\)/);
+  assert.match(packagePricing, /saleUsd \+ 0\.000001 < expectedUsd/);
+});
