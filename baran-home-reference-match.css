@@ -3,13 +3,13 @@
 #appShell #home .baran-reference-hero{display:block;width:100%;margin:2px 0 20px;min-width:0}
 #appShell #home .baran-reference-banner{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:stretch;isolation:isolate;overflow:hidden;width:100%;min-width:0;min-height:clamp(150px,27vw,250px);aspect-ratio:4.55/1;padding:0;border:1px solid rgba(198,151,229,.62);border-radius:clamp(16px,3vw,24px);background:#10091d;box-shadow:0 0 22px rgba(157,49,255,.32),inset 0 1px rgba(255,255,255,.2);color:#fff;cursor:pointer;text-align:center}
 #appShell .baran-reference-banner-game{position:relative;display:block;min-width:0;height:100%;overflow:hidden}
-#appShell .baran-reference-banner-game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:-2}
-#appShell .baran-reference-banner-pubg:after,#appShell .baran-reference-banner-freefire:after{content:"";position:absolute;inset:0;z-index:-1}
+#appShell .baran-reference-banner-game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;z-index:0}
+#appShell .baran-reference-banner-pubg:after,#appShell .baran-reference-banner-freefire:after{content:"";position:absolute;inset:0;z-index:1}
 #appShell .baran-reference-banner-pubg:after{background:linear-gradient(90deg,rgba(5,8,24,.12),rgba(5,8,24,.16) 65%,rgba(5,8,24,.72))}
 #appShell .baran-reference-banner-freefire:after{background:linear-gradient(270deg,rgba(9,3,22,.12),rgba(9,3,22,.16) 65%,rgba(9,3,22,.72))}
-#appShell .baran-reference-banner-mark{position:absolute;bottom:clamp(8px,2vw,17px);left:clamp(8px,2vw,18px);padding:5px 8px;border:1px solid #fff8;border-radius:8px;background:#10091dcc;color:#fff;font-size:clamp(8px,1.3vw,13px);font-weight:1000;line-height:1.1;letter-spacing:.5px}
-#appShell .baran-reference-banner-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,transparent 25%,rgba(10,4,22,.68) 43%,rgba(10,4,22,.68) 57%,transparent 75%),linear-gradient(0deg,rgba(12,5,26,.18),transparent 55%)}
-#appShell .baran-reference-banner-copy{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vw,13px);padding:8px;pointer-events:none;text-shadow:0 2px 12px #08020f}
+#appShell .baran-reference-banner-mark{position:absolute;bottom:clamp(8px,2vw,17px);left:clamp(8px,2vw,18px);padding:5px 8px;border:1px solid #fff8;border-radius:8px;background:#10091dcc;color:#fff;font-size:clamp(8px,1.3vw,13px);font-weight:1000;z-index:2;line-height:1.1;letter-spacing:.5px}
+#appShell .baran-reference-banner-shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(90deg,transparent 25%,rgba(10,4,22,.68) 43%,rgba(10,4,22,.68) 57%,transparent 75%),linear-gradient(0deg,rgba(12,5,26,.18),transparent 55%)}
+#appShell .baran-reference-banner-copy{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,1.5vw,13px);padding:8px;pointer-events:none;text-shadow:0 2px 12px #08020f}
 #appShell .baran-reference-banner-copy strong{font-size:clamp(15px,3.8vw,32px);font-weight:1000;line-height:1.25;color:#fff}
 #appShell .baran-reference-banner-copy b{display:inline-flex;align-items:center;gap:7px;padding:clamp(6px,1vw,10px) clamp(14px,2.4vw,25px);border:1px solid rgba(235,204,255,.9);border-radius:999px;background:linear-gradient(110deg,#5d12c9,#a52cff 55%,#5d12c9);box-shadow:0 0 18px #a52cffaa;color:white;font-size:clamp(10px,2vw,17px);font-weight:900}
 #appShell #home .baran-reference-banner:focus-visible{outline:2px solid #e3c2ff;outline-offset:3px}
