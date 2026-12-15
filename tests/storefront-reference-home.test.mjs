@@ -104,7 +104,7 @@ test("reference stylesheet is a real closed link, not swallowed by the previous 
 
 test("reference benefits are four separate cards in the screenshot order", () => {
   const start = html.indexOf('<div class="baran-reference-benefits"');
-  const end = html.indexOf('<div class="baran-home-promise">', start);
+  const end = html.indexOf('<div class="baran-home-search-wrap">', start);
   assert.ok(start >= 0 && end > start);
   const benefits = html.slice(start, end);
   assert.equal((benefits.match(/<strong>/g) || []).length, 4);
