@@ -120,3 +120,12 @@ test("home branding follows the supplied BARAN reference header", () => {
   assert.ok(!html.includes('class="baran-home-topline"'));
   assert.ok(!html.includes('class="header-tag"'));
 });
+
+
+test("guest storefront keeps all five reference bottom-navigation items visible", () => {
+  const nav = html.slice(html.indexOf('id="baranBottomNav"'), html.indexOf('</nav>', html.indexOf('id="baranBottomNav"')));
+  for (const key of ["account", "wallet", "home", "orders", "support"]) {
+    assert.ok(nav.includes('data-nav="' + key + '"'));
+  }
+  assert.ok(!html.includes('#baranBottomNav [data-nav=\\"account\\"],#baranBottomNav [data-nav=\\"wallet\\"],#baranBottomNav [data-nav=\\"orders\\"],#baranBottomNav [data-nav=\\"support\\"].forEach(el=>el.classList.add("hidden"))'));
+});
