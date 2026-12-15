@@ -89,8 +89,8 @@ body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
 header{position:relative;isolation:isolate;min-height:260px;padding:42px 16px 34px;text-align:center;overflow:hidden;background:linear-gradient(110deg,rgba(9,8,13,.94),rgba(25,18,33,.72) 52%,rgba(9,8,13,.9)),url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=72") center 42%/cover no-repeat;border-bottom:2px solid var(--green);box-shadow:0 12px 35px #0008}
 header:before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(circle at 50% 45%,rgba(155,105,190,.24),transparent 36%);animation:baranGlow 7s ease-in-out infinite alternate}
 header:after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#8b6ba8,transparent);box-shadow:0 0 18px #8b6ba8}
-header .logo{display:inline-flex;align-items:center;justify-content:center;gap:11px;font-size:clamp(30px,6vw,46px);font-weight:1000;letter-spacing:2px;color:#eee8f4;text-shadow:0 0 12px #8b6ba8,0 0 30px #8b6ba8;animation:baranPulse 3.5s ease-in-out infinite}
-header .logo-mark{display:inline-flex;width:50px;height:50px;align-items:center;justify-content:center;border:2px solid #c5b4d6;border-radius:15px;background:linear-gradient(145deg,#292033,#09080d);color:#c5b4d6;font-size:29px;box-shadow:0 0 18px #8b6ba888,inset 0 0 12px #8b6ba833}
+header .logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:clamp(30px,6vw,46px);font-weight:1000;letter-spacing:2px;color:#eee8f4;text-shadow:0 0 12px #8b6ba8,0 0 30px #8b6ba8;animation:baranPulse 3.5s ease-in-out infinite}
+header .logo-mark{display:block;width:auto;height:auto;border:0;border-radius:0;background:transparent;color:#c47bff;font-size:clamp(24px,5vw,34px);line-height:1;box-shadow:none}
 header p{position:relative;color:#e2d9eb;margin:10px 0 0;text-shadow:0 2px 8px #000;font-weight:600}
 header .header-tag{display:inline-block;margin-top:16px;padding:7px 15px;border:1px solid #b09ac288;border-radius:999px;background:#17121dbb;color:#c5b4d6;font-size:11px;letter-spacing:2px}
 @keyframes baranGlow{from{transform:translateX(-4%) scale(.92);opacity:.55}to{transform:translateX(4%) scale(1.12);opacity:1}}
@@ -2380,10 +2380,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <body>
 
 <header>
-  <div class="logo"><span class="logo-mark" aria-hidden="true">✦</span><span>BARAN GAME</span></div>
-  <p class="header-subtitle">الألعاب والتطبيقات والاتصالات والمحافظ الرقمية — كلها بمكان واحد</p>
+  <div class="logo"><span class="logo-mark" aria-hidden="true">♛</span><span>BARAN GAME</span></div>
+  <p class="header-subtitle">شحن أسهل .. لعب أمتع</p>
   <p class="header-seo-description">BARAN GAME متجر للألعاب والخدمات الرقمية. اشحن PUBG MOBILE وFree Fire بالشحن اليدوي أو الآلي، واجمع نقاط ومكافآت BARAN CLUB مع الشحن اليدوي.</p>
-  <div class="header-tag">GAMING • DIGITAL • REWARDS</div>
+  
 </header>
 
 <div id="sessionBoot" role="status" aria-live="polite"><div class="session-boot-mark">B</div><strong>BARAN GAME</strong><span>جاري تجهيز متجرك...</span></div>
@@ -2574,13 +2574,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
   <main>
     <section id="home" class="baran-home-v3">
-      <div class="baran-home-topline">
-        <span class="baran-live-dot"></span>
-        <span>متجرك الرقمي</span>
-        <span class="baran-topline-separator">•</span>
-        <span>BARAN GAME</span>
-      </div>
-
       <div class="baran-reference-hero" aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire">
         <button type="button" class="baran-reference-banner" data-baran-home-target="automaticGames" aria-label="استعرض باقات PUBG MOBILE وFree Fire">
           <img class="baran-reference-banner-art" src="./assets/baran-reference-hero.webp" alt="شحن ألعابك المفضلة بأمان وبسرعة مع PUBG MOBILE وFree Fire" loading="eager" decoding="async" fetchpriority="high">
