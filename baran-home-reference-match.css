@@ -33,3 +33,26 @@
 #appShell #home .baran-home-featured-price-value{min-width:0;font-size:clamp(9px,2.3vw,10px);font-weight:900;white-space:nowrap}
 #appShell #home .baran-home-featured-cart{display:grid;place-items:center;width:23px;height:23px;min-width:23px;max-width:23px;flex:0 0 23px;border-radius:7px;font-size:12px;background:#8b62aa22}
 #appShell #home .baran-home-featured-status{grid-column:1/-1;margin:0;padding:10px;font-size:11px;line-height:1.6}
+
+
+/* Final compact phone composition: four featured items visible in one row. */
+#appShell #home .baran-ref-category-section{margin:8px 0 12px}
+#appShell #home .baran-ref-category-card{min-height:58px;gap:3px;padding:5px 2px;border-radius:9px}
+#appShell #home .baran-ref-category-card .baran-ref-category-icon{width:17px;height:17px;min-width:17px;max-width:17px;flex:0 0 17px}
+#appShell #home .baran-ref-category-copy strong{font-size:9px;line-height:1.25}
+#appShell #home .baran-reference-benefits{gap:5px;margin:10px 0}
+#appShell #home .baran-reference-benefits>div{min-height:58px;gap:3px;padding:5px 2px;border-radius:9px}
+#appShell #home .baran-reference-benefits>div>span,
+#appShell #home .baran-reference-benefits>div>span>svg{width:17px;height:17px;min-width:17px;max-width:17px;max-height:17px;flex:0 0 17px}
+#appShell #home .baran-reference-benefits>div>strong{font-size:8px;line-height:1.2}
+#appShell #home .baran-reference-benefits>div>small{font-size:7px;line-height:1.15}
+#appShell #home .baran-home-featured{margin:10px 0 14px;padding:8px}
+#appShell #home .baran-home-featured-head{margin-bottom:7px}
+#appShell #home .baran-home-featured-head h2{font-size:13px}
+#appShell #home .baran-home-featured-grid{display:grid;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;overflow-x:hidden;overflow-y:visible;padding:0;scroll-snap-type:none}
+#appShell #home .baran-home-featured-card{gap:3px;min-width:0;padding:4px;border-radius:8px;scroll-snap-align:none}
+#appShell #home .baran-home-featured-art{height:clamp(38px,12vw,54px);min-height:clamp(38px,12vw,54px);max-height:clamp(38px,12vw,54px);border-radius:5px}
+#appShell #home .baran-home-featured-name{min-height:23px;font-size:8px;line-height:1.3}
+#appShell #home .baran-home-featured-price{gap:2px;padding-top:3px;font-size:7px}
+#appShell #home .baran-home-featured-price-value{font-size:7px;white-space:normal;overflow-wrap:anywhere}
+#appShell #home .baran-home-featured-cart{width:16px;height:16px;min-width:16px;max-width:16px;flex:0 0 16px;font-size:9px;border-radius:5px}
