@@ -5,36 +5,23 @@
 #appShell #home .baran-reference-banner-art{display:block;width:100%;height:100%;object-fit:cover;object-position:center center}
 #appShell #home .baran-reference-banner:focus-visible{outline:2px solid #e3c2ff;outline-offset:3px}
 #appShell #home .baran-reference-banner:active{transform:scale(.995)}
-#appShell .baran-reference-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(3px,1.5vw,9px);margin:clamp(15px,3vw,20px) 0;padding:clamp(8px,2vw,13px);border:1px solid rgba(157,112,185,.38);border-radius:18px;background:linear-gradient(145deg,rgba(42,27,57,.8),rgba(17,12,24,.94));box-shadow:0 12px 28px #0004,inset 0 1px #ffffff0a}
-#appShell .baran-reference-benefits>div{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:6px 2px;text-align:center}
-#appShell .baran-reference-benefits>div>span{display:grid;place-items:center;width:clamp(29px,4vw,34px);height:clamp(29px,4vw,34px);border:1px solid #9c70bd66;border-radius:11px;background:#a66bd122;color:#e5c7fa;font-size:clamp(15px,2vw,17px)}
-#appShell .baran-reference-benefits strong{color:#f1e7f8;font-size:clamp(9px,1.2vw,11px);line-height:1.4}
-#appShell .baran-reference-benefits small{color:#b9a8c8;font-size:clamp(8px,.9vw,9px);line-height:1.5}
+#appShell .baran-reference-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:clamp(15px,3vw,20px) 0;padding:8px 4px;border:1px solid rgba(157,112,185,.38);border-radius:18px;background:linear-gradient(145deg,rgba(42,27,57,.8),rgba(17,12,24,.94));box-shadow:0 12px 28px #0004,inset 0 1px #ffffff0a}
+#appShell .baran-reference-benefits>div{display:grid;min-width:0;grid-template-columns:clamp(20px,5vw,30px) minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 4px;padding:5px 2px;text-align:right}
+#appShell .baran-reference-benefits>div>span{grid-column:1;grid-row:1/3;display:grid;place-items:center;width:clamp(20px,5vw,30px);height:clamp(20px,5vw,30px);border:0;border-radius:11px;background:transparent;color:#e5c7fa;font-size:clamp(14px,3.8vw,23px)}
+#appShell .baran-reference-benefits strong{grid-column:2;color:#f1e7f8;font-size:clamp(7px,1.9vw,11px);line-height:1.3}
+#appShell .baran-reference-benefits small{grid-column:2;color:#b9a8c8;font-size:clamp(6px,1.55vw,9px);line-height:1.3}
 @media(prefers-reduced-motion:reduce){#appShell #home .baran-reference-banner{transition:none}}
 
-/* Reference proportions: keep the four category tiles on one mobile row. */
-#appShell #home .baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1.5vw,9px)}
-#appShell #home .baran-home-discover-card{min-height:clamp(102px,25vw,150px);border-radius:clamp(12px,2.4vw,19px)}
-#appShell #home .baran-home-discover-copy{inset:auto 4px 8px;gap:3px;align-items:center;text-align:center}
-#appShell #home .baran-home-discover-copy strong{font-size:clamp(10px,2.8vw,16px);line-height:1.35}
-#appShell #home .baran-home-discover-copy small{display:none}
-#appShell #home .baran-home-discover-copy b{font-size:clamp(8px,1.8vw,10px)}
+#appShell #home .baran-ref-category-section{margin:clamp(12px,2.8vw,20px) 0;padding:0}
+#appShell #home .baran-ref-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.8vw,12px);margin:0}
+#appShell #home .baran-ref-category-card{position:relative;display:flex;min-width:0;min-height:clamp(94px,24vw,142px);flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.4vw,9px);padding:9px 3px;overflow:hidden;border:1px solid rgba(153,91,197,.55);border-radius:clamp(13px,2.8vw,22px);background:radial-gradient(ellipse at 50% 0%,rgba(145,76,190,.25),transparent 72%),linear-gradient(150deg,#241333,#100b19 78%);box-shadow:0 7px 20px #0006,inset 0 1px rgba(255,255,255,.07);color:#fff;text-align:center}
+#appShell #home .baran-ref-category-icon{display:grid;place-items:center;width:clamp(28px,7vw,46px);height:clamp(28px,7vw,46px);color:#c47bff;font-size:clamp(23px,6vw,38px);font-weight:900;line-height:1;text-shadow:0 0 14px rgba(181,91,255,.8)}
+#appShell #home .baran-ref-category-copy{display:flex;min-width:0;flex-direction:row;align-items:center;justify-content:center;gap:2px;width:100%;padding:0}
+#appShell #home .baran-ref-category-copy strong{font-size:clamp(9px,2.5vw,15px);line-height:1.35;white-space:nowrap}
+#appShell #home .baran-ref-category-copy small{display:none}
+#appShell #home .baran-ref-category-copy b{margin:0;color:#c47bff;font-size:clamp(12px,3vw,17px)}
 
-
-/* Match the original BARAN screenshot: icon-only four-tile category row. */
-#appShell #home .baran-home-discover{margin:clamp(12px,2.8vw,20px) 0;padding:0;border:0;background:transparent;box-shadow:none}
-#appShell #home .baran-home-discover .baran-home-section-intro,
-#appShell #home .baran-home-discover-note{display:none!important}
-#appShell #home .baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.8vw,12px);margin:0}
-#appShell #home .baran-home-discover-card{position:relative;display:flex;min-height:clamp(94px,24vw,142px);flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,1.4vw,9px);padding:9px 3px;border:1px solid rgba(153,91,197,.55);border-radius:clamp(13px,2.8vw,22px);background:radial-gradient(ellipse at 50% 0%,rgba(145,76,190,.25),transparent 72%),linear-gradient(150deg,#241333,#100b19 78%);box-shadow:0 7px 20px #0006,inset 0 1px rgba(255,255,255,.07);text-align:center}
-#appShell #home .baran-home-discover-card img,
-#appShell #home .baran-home-discover-shade{display:none!important}
-#appShell #home .baran-home-discover-icon{display:grid;place-items:center;width:clamp(28px,7vw,46px);height:clamp(28px,7vw,46px);color:#c47bff;font-size:clamp(23px,6vw,38px);font-weight:900;line-height:1;text-shadow:0 0 14px rgba(181,91,255,.8)}
-#appShell #home .baran-home-discover-copy{position:static;display:flex;min-width:0;flex-direction:row;align-items:center;justify-content:center;gap:2px;width:100%;padding:0}
-#appShell #home .baran-home-discover-copy strong{font-size:clamp(9px,2.5vw,15px);line-height:1.35;white-space:nowrap;text-shadow:none}
-#appShell #home .baran-home-discover-copy small{display:none!important}
-#appShell #home .baran-home-discover-copy b{margin:0;color:#c47bff;font-size:clamp(12px,3vw,17px)}
-#appShell #home .baran-home-featured{margin:clamp(16px,3vw,24px) 0;padding:0;background:transparent;border:0;box-shadow:none}
+#appShell #home .baran-home-featured{margin:clamp(16px,3vw,24px) 0;padding:0}
 #appShell #home .baran-home-featured-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
 #appShell #home .baran-home-featured-head h2{display:flex;align-items:center;gap:7px;margin:0;color:#f5eafa;font-size:clamp(16px,4vw,23px)}
 #appShell #home .baran-home-featured-head h2 span{color:#c05cff;text-shadow:0 0 12px #a33bff;font-size:1.2em}
@@ -45,12 +32,4 @@
 #appShell #home .baran-home-featured-name{display:block;min-height:2.6em;padding:5px 2px 3px;font-size:clamp(8px,2.2vw,13px);font-weight:900;line-height:1.3}
 #appShell #home .baran-home-featured-price{display:block;margin:3px 4px 5px;padding:5px 2px;border:1px solid #b05bff;border-radius:9px;background:linear-gradient(110deg,#5b16a3,#922ce1 55%,#4c138e);color:#fff;font-size:clamp(8px,2.1vw,12px);font-weight:900;line-height:1.25;white-space:nowrap}
 #appShell #home .baran-home-featured-status{grid-column:1/-1;margin:0;padding:12px;border:1px solid #57366e;border-radius:12px;background:#1a1025;color:#d4c1e2;font-size:11px;text-align:center}
-#appShell #home .baran-home-account,
-#appShell #home .baran-home-promise{display:none!important}
-#appShell #home .baran-reference-benefits{gap:4px;padding:8px 4px}
-#appShell #home .baran-reference-benefits>div{display:grid;grid-template-columns:clamp(20px,5vw,30px) minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 4px;padding:5px 2px;text-align:right}
-#appShell #home .baran-reference-benefits>div>span{grid-column:1;grid-row:1/3;width:clamp(20px,5vw,30px);height:clamp(20px,5vw,30px);border:0;background:transparent;font-size:clamp(14px,3.8vw,23px)}
-#appShell #home .baran-reference-benefits strong{grid-column:2;font-size:clamp(7px,1.9vw,11px);line-height:1.3}
-#appShell #home .baran-reference-benefits small{grid-column:2;font-size:clamp(6px,1.55vw,9px);line-height:1.3}
-#appShell #home .baran-home-search-wrap{margin:14px 0 18px}
 @media(max-width:360px){#appShell #home .baran-home-featured-grid{gap:4px}#appShell #home .baran-home-featured-name{font-size:7px}#appShell #home .baran-home-featured-price{font-size:7px}}
