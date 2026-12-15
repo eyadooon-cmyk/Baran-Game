@@ -35,9 +35,17 @@
       host.append(card);
     });
   };
+  const waitForClient=async()=>{
+    for(let attempt=0;attempt<80;attempt++){
+      const sb=client();
+      if(sb?.functions)return sb;
+      await new Promise(resolve=>window.setTimeout(resolve,125));
+    }
+    throw new Error("storefront client did not become ready");
+  };
   const load=async()=>{
     try{
-      const sb=client();if(!sb?.functions)throw new Error("storefront client unavailable");
+      const sb=await waitForClient();
       const {data,error}=await sb.functions.invoke("baran-order-gateway",{body:{action:"homscard_variable_catalog",catalog_section:"games"}});
       if(error||data?.success!==true||!Array.isArray(data.fixed_products))throw error||new Error(data?.error||"live game catalog unavailable");
       render(data.fixed_products);
