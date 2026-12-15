@@ -1,0 +1,22 @@
+/* BARAN GAME — reference-led home additions.
+   Presentation only. Existing section IDs, catalogue data and checkout handlers stay untouched. */
+#appShell .baran-reference-hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;width:100%;margin:2px 0 20px;min-width:0}
+#appShell .baran-reference-game{position:relative;display:block;isolation:isolate;min-width:0;width:100%;min-height:clamp(170px,42vw,245px);padding:0;overflow:hidden;text-align:right;border:1px solid rgba(198,151,229,.48);border-radius:20px;background:#171020;box-shadow:0 13px 30px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.12);color:#fff;cursor:pointer}
+#appShell .baran-reference-game img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;z-index:-2;transition:transform .55s ease,filter .35s ease}
+#appShell .baran-reference-game-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(8,5,14,.18),rgba(8,5,14,.22) 35%,rgba(8,5,14,.92) 100%),linear-gradient(0deg,rgba(8,5,14,.88),transparent 72%)}
+#appShell .baran-reference-game-copy{position:absolute;right:clamp(12px,2.4vw,23px);bottom:clamp(14px,2.5vw,23px);display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:76%}
+#appShell .baran-reference-game-copy small{color:#e4c9f8;font-size:9px;font-weight:900;letter-spacing:1.2px}
+#appShell .baran-reference-game-copy strong{color:#fff;font-size:clamp(17px,3.8vw,27px);font-weight:1000;line-height:1.2;text-shadow:0 3px 14px #000}
+#appShell .baran-reference-game-copy b{display:inline-flex;align-items:center;gap:8px;margin-top:3px;padding:8px 12px;border:1px solid rgba(230,205,248,.55);border-radius:10px;background:rgba(30,18,42,.76);color:#f3e5ff;font-size:10px;font-weight:900;backdrop-filter:blur(10px)}
+#appShell .baran-reference-game-mark{position:absolute;top:12px;left:12px;padding:6px 9px;border:1px solid #ffffff55;border-radius:9px;background:#100b18a8;color:#fff;font:900 9px Orbitron,Cairo,sans-serif;letter-spacing:.7px;backdrop-filter:blur(9px)}
+#appShell .baran-reference-game:active{transform:scale(.99)}
+#appShell .baran-reference-game:focus-visible{outline:2px solid #e3c2ff;outline-offset:3px}
+#appShell .baran-reference-game:hover img{transform:scale(1.045);filter:saturate(1.08)}
+#appShell .baran-reference-benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:20px 0;padding:13px;border:1px solid rgba(157,112,185,.38);border-radius:18px;background:linear-gradient(145deg,rgba(42,27,57,.8),rgba(17,12,24,.94));box-shadow:0 12px 28px #0004,inset 0 1px #ffffff0a}
+#appShell .baran-reference-benefits>div{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 4px;text-align:center}
+#appShell .baran-reference-benefits>div>span{display:grid;place-items:center;width:34px;height:34px;border:1px solid #9c70bd66;border-radius:11px;background:#a66bd122;color:#e5c7fa;font-size:17px}
+#appShell .baran-reference-benefits strong{color:#f1e7f8;font-size:11px;line-height:1.4}
+#appShell .baran-reference-benefits small{color:#b9a8c8;font-size:9px;line-height:1.5}
+@media(max-width:520px){#appShell .baran-reference-hero{gap:8px;margin-bottom:15px}#appShell .baran-reference-game{min-height:clamp(148px,43vw,190px);border-radius:15px}#appShell .baran-reference-game-copy{right:9px;bottom:10px;gap:5px;max-width:88%}#appShell .baran-reference-game-copy small{font-size:7px;letter-spacing:.5px}#appShell .baran-reference-game-copy strong{font-size:clamp(13px,3.6vw,18px)}#appShell .baran-reference-game-copy b{padding:6px 8px;font-size:9px}#appShell .baran-reference-game-mark{top:8px;left:8px;padding:5px 6px;font-size:7px}#appShell .baran-reference-benefits{gap:3px;margin:15px 0;padding:8px 5px;border-radius:14px}#appShell .baran-reference-benefits>div{gap:4px;padding:6px 2px}#appShell .baran-reference-benefits>div>span{width:29px;height:29px;border-radius:9px;font-size:15px}#appShell .baran-reference-benefits strong{font-size:9px}#appShell .baran-reference-benefits small{font-size:8px}}
+@media(max-width:350px){#appShell .baran-reference-hero{grid-template-columns:1fr}#appShell .baran-reference-game{min-height:158px}}
+@media(prefers-reduced-motion:reduce){#appShell .baran-reference-game img{transition:none}}
