@@ -806,6 +806,28 @@ Deno.serve(async (req: Request) => {
             });
           };
           if (!selectedReady) {
+            // Temporary, bounded diagnostics for selected Free Fire fixed packages.
+            // Log only eligibility booleans and numeric cost metadata; never player/customer data.
+            if (localGroup === "homscard_fixed" && /^FREEFIRE_/i.test(String(selected?.productCode ?? ""))) {
+              console.error("BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW", {
+                supplier_sku: id,
+                product_code: String(selected?.productCode ?? ""),
+                product_type: productType,
+                live_available: item?.available === true,
+                local_product_active: selected?.productActive === true,
+                local_catalog_visible: selected?.catalogVisible === true,
+                local_group: localGroup,
+                supplier_currency: String(selected?.supplierCurrency ?? ""),
+                live_cost: Number.isFinite(cost) ? cost : null,
+                mapped_cost: Number.isFinite(supplierCost) ? supplierCost : null,
+                cost_delta: Number.isFinite(cost) && Number.isFinite(supplierCost) ? Number((cost - supplierCost).toFixed(8)) : null,
+                input_schema_ready: inputSchemaReady,
+                live_params_count: params.length,
+                live_target_matches: params.length === 1 && targetPattern.test(params[0]),
+                type_matches: typeMatches,
+                markup: Number.isFinite(markup) ? markup : null,
+              });
+            }
             // Free Fire keeps its existing catalog path and eligibility rules unchanged.
             if (!isFreeFireCustomItem) pushPreviewProduct("المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن.");
             continue;
@@ -815,6 +837,16 @@ Deno.serve(async (req: Request) => {
             const saleUsd = Number(selected.salePriceFloorUsd);
             const expectedUsd = Number((cost * (1 + markup / 100)).toFixed(2));
             if (!Number.isFinite(saleUsd) || saleUsd <= 0 || saleUsd + 0.000001 < expectedUsd) {
+              if (localGroup === "homscard_fixed" && /^FREEFIRE_/i.test(String(selected?.productCode ?? ""))) {
+                console.error("BARAN_FREEFIRE_CUSTOM_SECTION_PRICE_REVIEW", {
+                  supplier_sku: id,
+                  product_code: String(selected.productCode),
+                  live_cost: Number.isFinite(cost) ? cost : null,
+                  markup: Number.isFinite(markup) ? markup : null,
+                  sale_price_usd: Number.isFinite(saleUsd) ? saleUsd : null,
+                  required_sale_usd: Number.isFinite(expectedUsd) ? expectedUsd : null,
+                });
+              }
               pushPreviewProduct("بيانات المنتج سليمة، لكن سعر البيع يحتاج مراجعة قبل إظهاره كمنتج قابل للشراء.");
               continue;
             }
