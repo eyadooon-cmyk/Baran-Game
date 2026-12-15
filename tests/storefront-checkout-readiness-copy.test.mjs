@@ -7,7 +7,7 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("selected game checkout copy does not falsely claim all purchases are disabled", () => {
   assert.match(ui, /مراجعة السعر تتحقق من توفر الشراء/);
-  assert.match(ui, /هذا المنتج معتمد في BARAN GAME\. نتحقق من السعر وبيانات الشحن واتصال المورد قبل تنفيذ الطلب/);
+  assert.match(ui, /هذا المنتج معتمد في BARAN GAME\. نتحقق من السعر وبيانات الشحن قبل تنفيذ الطلب/);
   assert.doesNotMatch(ui, /كتالوج مباشر ومعاينة أسعار فقط\. الشراء والشحن متوقفان/);
 });
 
