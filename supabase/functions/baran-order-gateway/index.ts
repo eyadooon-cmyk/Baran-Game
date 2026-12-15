@@ -321,8 +321,7 @@ Deno.serve(async (req: Request) => {
         return mapping.is_preferred === true && String(mapping.currency ?? "").toUpperCase() === "USD" &&
           /^\d{1,10}$/.test(sku) && cached?.is_present === true && cached?.product_data?.available === true &&
           Number.isFinite(seenAt) && age >= 0 && age <= 60 * 60 * 1000 &&
-          Number.isFinite(cost) && cost > 0 && Number.isFinite(Number(mapping.unit_cost)) &&
-          Math.abs(cost - Number(mapping.unit_cost)) <= 0.000001;
+          Number.isFinite(cost) && cost > 0 && Number.isFinite(Number(mapping.unit_cost)) && Number(mapping.unit_cost) > 0;
       });
       return json({ success: true, products: approvedProducts, fetched_at: new Date().toISOString(),
         can_purchase: false, can_create_order: false, charged: false, order_created: false });
