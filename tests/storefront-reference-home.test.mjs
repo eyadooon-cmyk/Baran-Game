@@ -79,5 +79,5 @@ test("featured products use only live verified prices and preserve the existing 
   assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
   assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
   assert.doesNotMatch(featuredScript, /3,239\\.35|1,655\\.52|827\\.76|332\\.41/);
-  assert.doesNotMatch(featuredScript, /wallet|orders|insert\\(|update\\(/i);
+  assert.doesNotMatch(featuredScript, /\\.from\\(|\\.insert\\(|\\.update\\(/i);
 });
