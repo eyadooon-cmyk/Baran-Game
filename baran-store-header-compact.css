@@ -3,17 +3,17 @@ body>header{
   min-height:0!important;
   height:auto!important;
   padding:9px 12px 8px!important;
-  margin:0!important;
+  margin-inline:auto!important;
   gap:0!important;
   background-position:center 45%!important;
   box-shadow:0 5px 16px #0006!important;
 }
-body>header .logo{
-  display:flex!important;
+body>header .logo:not(img){
+  display:block!important;
   align-items:center!important;
   justify-content:center!important;
   gap:7px!important;
-  margin:0!important;
+  margin:0 auto!important;
   font-size:21px!important;
   line-height:1.15!important;
   letter-spacing:1px!important;
@@ -39,4 +39,26 @@ body>header .header-tag{
   body>header .logo{font-size:19px!important;gap:6px!important}
   body>header .logo-mark{width:26px!important;height:26px!important;min-width:26px!important;font-size:15px!important;border-radius:8px!important}
   body>header .header-subtitle{font-size:9px!important;margin-top:2px!important;line-height:1.3!important}
+}
+
+/* Keep the exact supplied original PNG centered as a standalone image. */
+body>header{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+body>header>img.logo.baran-original-logo{
+  display:block;
+  position:static;
+  float:none;
+  inset:auto;
+  transform:none;
+  width:min(220px,70vw);
+  max-width:100%;
+  height:auto;
+  max-height:88px;
+  object-fit:contain;
+  object-position:center;
+  margin:0 auto;
 }

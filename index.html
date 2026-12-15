@@ -78,6 +78,9 @@ window.baranSupabaseReady = new Promise((resolve,reject)=>{
 
 <link rel="stylesheet" href="./baran-ai-assistants-readable.css?v=20261121-v1">
 <link rel="stylesheet" href="./storefront-final-polish.css?v=20261204-final-2">
+<link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v14">
+<script defer src="./baran-home-reference-match.js?v=20261215-v1"></script>
+<script defer src="./baran-home-featured-cards.js?v=20261215-v3"></script>
 <style>
 :root{--green:#8b6ba8;--bg:#09080d;--panel:#17131b;--line:#40334b;--muted:#b9a9c9}
 *{box-sizing:border-box}
@@ -86,8 +89,8 @@ body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
 header{position:relative;isolation:isolate;min-height:260px;padding:42px 16px 34px;text-align:center;overflow:hidden;background:linear-gradient(110deg,rgba(9,8,13,.94),rgba(25,18,33,.72) 52%,rgba(9,8,13,.9)),url("https://images.unsplash.com/photo-1542751371-adc38448a05e?w=1200&q=72") center 42%/cover no-repeat;border-bottom:2px solid var(--green);box-shadow:0 12px 35px #0008}
 header:before{content:"";position:absolute;inset:-45%;z-index:-1;background:radial-gradient(circle at 50% 45%,rgba(155,105,190,.24),transparent 36%);animation:baranGlow 7s ease-in-out infinite alternate}
 header:after{content:"";position:absolute;left:10%;right:10%;bottom:0;height:1px;background:linear-gradient(90deg,transparent,#8b6ba8,transparent);box-shadow:0 0 18px #8b6ba8}
-header .logo{display:inline-flex;align-items:center;justify-content:center;gap:11px;font-size:clamp(30px,6vw,46px);font-weight:1000;letter-spacing:2px;color:#eee8f4;text-shadow:0 0 12px #8b6ba8,0 0 30px #8b6ba8;animation:baranPulse 3.5s ease-in-out infinite}
-header .logo-mark{display:inline-flex;width:50px;height:50px;align-items:center;justify-content:center;border:2px solid #c5b4d6;border-radius:15px;background:linear-gradient(145deg,#292033,#09080d);color:#c5b4d6;font-size:29px;box-shadow:0 0 18px #8b6ba888,inset 0 0 12px #8b6ba833}
+header .logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:clamp(30px,6vw,46px);font-weight:1000;letter-spacing:2px;color:#eee8f4;text-shadow:0 0 12px #8b6ba8,0 0 30px #8b6ba8;animation:baranPulse 3.5s ease-in-out infinite}
+header .logo-mark{display:block;width:auto;height:auto;border:0;border-radius:0;background:transparent;color:#c47bff;font-size:clamp(24px,5vw,34px);line-height:1;box-shadow:none}
 header p{position:relative;color:#e2d9eb;margin:10px 0 0;text-shadow:0 2px 8px #000;font-weight:600}
 header .header-tag{display:inline-block;margin-top:16px;padding:7px 15px;border:1px solid #b09ac288;border-radius:999px;background:#17121dbb;color:#c5b4d6;font-size:11px;letter-spacing:2px}
 @keyframes baranGlow{from{transform:translateX(-4%) scale(.92);opacity:.55}to{transform:translateX(4%) scale(1.12);opacity:1}}
@@ -2185,7 +2188,7 @@ html:not([data-baran-theme="day"]) .baran-theme-copy span{font-size:12px;color:#
 
 <link rel="stylesheet" href="./baran-sidebar-redesign.css?v=20261124-sidebar-v1">
 <link rel="stylesheet" href="./baran-bottom-nav.css?v=20261124-support-toggle-v2">
-<link rel="stylesheet" href="./baran-store-header-compact.css?v=20261124-header-compact-v1">
+<link rel="stylesheet" href="./baran-store-header-compact.css?v=20261215-original-logo-centered-v2">
 <style id="baran-favorites-style">
 /* Product favorite: clearly visible soft-red heart, filled red when saved */
 .baran-favorite-toggle{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;margin:9px 0 3px!important;padding:0!important;border:1.5px solid #ff9aaa!important;border-radius:50%!important;background:linear-gradient(145deg,#fff0f2,#ffe3e8)!important;color:#f06d82!important;font-family:Arial,sans-serif!important;font-size:25px!important;font-weight:700!important;line-height:1!important;box-shadow:0 3px 10px rgba(230,75,105,.16),inset 0 1px 0 rgba(255,255,255,.9)!important;cursor:pointer!important;transition:transform .18s ease,background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease!important;-webkit-tap-highlight-color:transparent}
@@ -2313,18 +2316,18 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual{display:none!important}</style>
 <style id="baran-home-discover-catalog">
 .baran-home-discover{margin:20px 0;padding:17px;border:1px solid #59436b;border-radius:19px;background:linear-gradient(145deg,#1d1626,#100d15 82%);box-shadow:0 12px 28px #0004}
-.baran-home-discover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.baran-home-discover-card{position:relative;display:block;min-width:0;min-height:172px;padding:0;overflow:hidden;text-align:right;border:1px solid #59436b;border-radius:15px;background:#17121e;color:#fff}
-.baran-home-discover-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
-.baran-home-discover-card:active img{transform:scale(1.04)}
+.baran-ref-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.baran-ref-category-card{position:relative;display:block;min-width:0;min-height:172px;padding:0;overflow:hidden;text-align:right;border:1px solid #59436b;border-radius:15px;background:#17121e;color:#fff}
+.baran-ref-category-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.baran-ref-category-card:active img{transform:scale(1.04)}
 .baran-home-discover-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,6,12,.96),rgba(12,8,17,.58) 58%,rgba(10,7,14,.08))}
-.baran-home-discover-copy{position:absolute;inset:auto 13px 12px;display:flex;flex-direction:column;gap:5px}
-.baran-home-discover-copy strong{font-size:19px;color:#f4eafa}
-.baran-home-discover-copy small{font-size:11px;color:#d8c9e4;line-height:1.6}
-.baran-home-discover-copy b{margin-top:3px;font-size:11px;color:#d5b4ed}
+.baran-ref-category-copy{position:absolute;inset:auto 13px 12px;display:flex;flex-direction:column;gap:5px}
+.baran-ref-category-copy strong{font-size:19px;color:#f4eafa}
+.baran-ref-category-copy small{font-size:11px;color:#d8c9e4;line-height:1.6}
+.baran-ref-category-copy b{margin-top:3px;font-size:11px;color:#d5b4ed}
 .baran-home-discover-note{margin:12px 2px 0;color:#b9a9c9;font-size:11px;line-height:1.8}
-@media(min-width:700px){.baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-home-discover-card{min-height:205px}}
-@media(max-width:360px){.baran-home-discover{padding:12px}.baran-home-discover-grid{gap:8px}.baran-home-discover-card{min-height:150px}.baran-home-discover-copy{inset:auto 9px 9px}.baran-home-discover-copy strong{font-size:16px}.baran-home-discover-copy small{font-size:10px}}
+@media(min-width:700px){.baran-ref-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-ref-category-card{min-height:205px}}
+@media(max-width:360px){.baran-home-discover{padding:12px}.baran-ref-category-grid{gap:8px}.baran-ref-category-card{min-height:150px}.baran-ref-category-copy{inset:auto 9px 9px}.baran-ref-category-copy strong{font-size:16px}.baran-ref-category-copy small{font-size:10px}}
 </style>
 <style id="baran-home-clean-catalog">
 .baran-home-v3{gap:0}
@@ -2335,16 +2338,16 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 .baran-home-v3 .baran-home-search{margin-top:13px}
 .baran-home-discover{margin:18px 0 22px;padding:18px;border:1px solid #654b79;border-radius:21px;background:radial-gradient(ellipse at 8% 0%,#8650a326,transparent 42%),linear-gradient(150deg,#21172b,#100d16 82%);box-shadow:0 15px 36px #0005}
 .baran-home-discover .baran-home-section-intro{margin-bottom:4px}
-.baran-home-discover-grid{gap:13px}
-.baran-home-discover-card{min-height:184px;border-color:#73558a;box-shadow:0 7px 18px #0005;transition:transform .2s ease,border-color .2s ease}
-.baran-home-discover-card:hover{transform:translateY(-3px);border-color:#c59be2}
-.baran-home-discover-copy{inset:auto 14px 14px}
-.baran-home-discover-copy strong{font-size:20px;text-shadow:0 2px 8px #000}
-.baran-home-discover-copy small{font-size:11px}
+.baran-ref-category-grid{gap:13px}
+.baran-ref-category-card{min-height:184px;border-color:#73558a;box-shadow:0 7px 18px #0005;transition:transform .2s ease,border-color .2s ease}
+.baran-ref-category-card:hover{transform:translateY(-3px);border-color:#c59be2}
+.baran-ref-category-copy{inset:auto 14px 14px}
+.baran-ref-category-copy strong{font-size:20px;text-shadow:0 2px 8px #000}
+.baran-ref-category-copy small{font-size:11px}
 .baran-home-discover-note{padding:10px 12px;border:1px solid #4d3b5d;border-radius:12px;background:#ffffff08}
-@media(min-width:700px){.baran-home-discover-card{min-height:218px}}
-@media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-home-discover-card{min-height:160px}}
-@media(prefers-reduced-motion:reduce){.baran-home-discover-card{transition:none}}
+@media(min-width:700px){.baran-ref-category-card{min-height:218px}}
+@media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-ref-category-card{min-height:160px}}
+@media(prefers-reduced-motion:reduce){.baran-ref-category-card{transition:none}}
 </style>
 
 <style id="baran-login-polish-v3-20261130">
@@ -2377,10 +2380,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <body>
 
 <header>
-  <div class="logo"><span class="logo-mark" aria-hidden="true">✦</span><span>BARAN GAME</span></div>
-  <p class="header-subtitle">الألعاب والتطبيقات والاتصالات والمحافظ الرقمية — كلها بمكان واحد</p>
+  <img class="logo baran-original-logo" src="./assets/baran-logo-original.png" alt="BARAN GAME" width="220" height="76" fetchpriority="high" decoding="async">
+  <p class="header-subtitle">شحن أسهل .. لعب أمتع</p>
   <p class="header-seo-description">BARAN GAME متجر للألعاب والخدمات الرقمية. اشحن PUBG MOBILE وFree Fire بالشحن اليدوي أو الآلي، واجمع نقاط ومكافآت BARAN CLUB مع الشحن اليدوي.</p>
-  <div class="header-tag">GAMING • DIGITAL • REWARDS</div>
+  
 </header>
 
 <div id="sessionBoot" role="status" aria-live="polite"><div class="session-boot-mark">B</div><strong>BARAN GAME</strong><span>جاري تجهيز متجرك...</span></div>
@@ -2571,11 +2574,48 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
   <main>
     <section id="home" class="baran-home-v3">
-      <div class="baran-home-topline">
-        <span class="baran-live-dot"></span>
-        <span>متجرك الرقمي</span>
-        <span class="baran-topline-separator">•</span>
-        <span>BARAN GAME</span>
+      <div class="baran-reference-hero" aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire">
+        <button type="button" class="baran-reference-banner" data-baran-home-target="automaticGames" aria-label="استعرض باقات PUBG MOBILE وFree Fire">
+          <img class="baran-reference-banner-art" src="./assets/baran-reference-hero.webp" alt="شحن ألعابك المفضلة بأمان وبسرعة مع PUBG MOBILE وFree Fire" loading="eager" decoding="async" fetchpriority="high">
+        </button>
+      </div>
+
+      <section class="baran-ref-category-section" aria-label="أقسام المتجر" aria-description="تتوفر إمكانية الشراء للمنتجات المعتمدة؛ وقد تبقى بعض الخدمات للعرض فقط حتى اعتماد جاهزيتها.">
+        <div class="baran-ref-category-grid">
+          <button class="baran-ref-category-card" type="button" onclick="showSection('automaticGames',null)">
+            <svg class="baran-ref-category-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16h24c4 0 6 3 7 7l2 10c1 5-4 8-8 5l-7-5H18l-7 5c-4 3-9 0-8-5l2-10c1-4 3-7 7-7Z"/><path d="M15 22v10M10 27h10M32 24h.1M37 29h.1"/></svg>
+            <span class="baran-ref-category-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small></span>
+          </button>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('appsStore',null)">
+            <svg class="baran-ref-category-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="5" width="16" height="16" rx="3"/><rect x="27" y="5" width="16" height="16" rx="3"/><rect x="5" y="27" width="16" height="16" rx="3"/><rect x="27" y="27" width="16" height="16" rx="3"/></svg>
+            <span class="baran-ref-category-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small></span>
+          </button>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('telecomStore',null)">
+            <svg class="baran-ref-category-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="4" width="22" height="40" rx="4"/><path d="M19 9h10M22 38h4"/></svg>
+            <span class="baran-ref-category-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small></span>
+          </button>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('digitalWalletsStore',null)">
+            <svg class="baran-ref-category-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 15V10a4 4 0 0 1 4-4h27a4 4 0 0 1 4 4v4"/><rect x="5" y="14" width="38" height="28" rx="6"/><path d="M31 23h12v10H31a5 5 0 0 1 0-10Z"/><circle cx="34" cy="28" r="1.5" fill="currentColor" stroke="none"/></svg>
+            <span class="baran-ref-category-copy"><strong>المحافظ</strong><small>USDT · Wish Money · Sham Cash</small></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="baran-home-featured" aria-labelledby="baranHomeFeaturedTitle">
+        <div class="baran-home-featured-head">
+          <h2 id="baranHomeFeaturedTitle"><span aria-hidden="true">★</span> أشهر المنتجات</h2>
+          <button type="button" class="baran-home-featured-all" data-baran-home-featured-target="automaticGames">عرض الكل ←</button>
+        </div>
+        <div id="baranHomeFeaturedGrid" class="baran-home-featured-grid" aria-live="polite">
+          <p class="baran-home-featured-status">جاري التحقق من المنتجات والأسعار المعتمدة...</p>
+        </div>
+      </section>
+
+      <div class="baran-reference-benefits" aria-label="مزايا التسوق في BARAN GAME">
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 29.8 15.8 43 17.7l-9.5 9.2 2.2 13L24 33.7l-11.7 6.2 2.2-13L5 17.7l13.2-1.9L24 4Z" fill="#f3a23a" stroke="#ffd28a" stroke-width="2" stroke-linejoin="round"/></svg></span><strong>أسعار منافسة</strong><small>ومناسبة</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27v-3a16 16 0 0 1 32 0v3" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="5" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="34" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M39 39c0 3-3 5-7 5h-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><strong>دعم فني</strong><small>على مدار الساعة</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 3 10 26h12l-2 19 18-26H26l1-16Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><strong>تسليم فوري</strong><small>وسريع</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 40 10v12c0 10-6 17-16 22C14 39 8 32 8 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m16 24 6 6 11-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>دفع آمن</strong><small>ومضمون</small></div>
       </div>
 
       <div class="baran-home-search-wrap">
@@ -2588,32 +2628,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="storeSearchResults" class="store-search-results" aria-live="polite"></div>
         </div>
       </div>
-
-      <section class="baran-home-discover" aria-labelledby="baranHomeDiscoverTitle">
-        <div class="baran-home-section-intro">
-          <span class="baran-section-index">EXPLORE STORE</span>
-          <div><h2 id="baranHomeDiscoverTitle">تصفّح كتالوج المتجر</h2><p>كل الأقسام والباقات صارت أمامك مباشرة من الواجهة الرئيسية</p></div>
-        </div>
-        <div class="baran-home-discover-grid">
-          <button class="baran-home-discover-card" type="button" onclick="showSection('automaticGames',null)">
-            <img src="https://images.unsplash.com/photo-1593305841991-05c297ba4575?w=900&amp;q=85" alt="قسم الألعاب" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b>استعرض الباقات ←</b></span>
-          </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('appsStore',null)">
-            <img src="https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&amp;q=85" alt="قسم التطبيقات" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b>استعرض الباقات ←</b></span>
-          </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('telecomStore',null)">
-            <img src="https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=900&amp;q=85" alt="قسم الاتصالات" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b>استعرض الباقات ←</b></span>
-          </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('digitalWalletsStore',null)">
-            <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&amp;q=85" alt="قسم المحافظ الرقمية" loading="lazy" decoding="async" fetchpriority="low">
-            <span class="baran-home-discover-shade"></span><span class="baran-home-discover-copy"><strong>المحافظ الرقمية</strong><small>USDT · Wish Money · Sham Cash</small><b>استعرض الخدمات ←</b></span>
-          </button>
-        </div>
-        <p class="baran-home-discover-note">تتوفر إمكانية الشراء للمنتجات المعتمدة؛ وقد تبقى بعض الخدمات للعرض فقط حتى اعتماد جاهزيتها.</p>
-      </section>
 
       <div class="baran-home-account">
         <div class="baran-home-section-intro">
@@ -7614,7 +7628,8 @@ function showGuestStore(){
   document.getElementById("drawerSypBalance")?.replaceChildren(document.createTextNode("—"));
   document.querySelectorAll('#sideDrawer [data-section="wallet"],#sideDrawer [data-section="paymentMethods"],#sideDrawer [data-section="shamCashPayment"],#sideDrawer [data-section="orders"],#sideDrawer [data-section="rewards"],#sideDrawer [data-section="support"],#sideDrawer [data-section="settings"],#sideDrawer [data-section="account"],#sideDrawer [data-section="learning"]').forEach(el=>el.classList.add("hidden"));
   document.querySelectorAll("#sideDrawer .drawer-balance-card,#sideDrawer .drawer-vip-card,#sideDrawer .drawer-account-section,#sideDrawer .drawer-bottom .logout,#sideDrawer .drawer-shortcuts button:not(:last-child)").forEach(el=>el.classList.add("hidden"));
-  document.querySelectorAll("#baranBottomNav [data-nav=\"account\"],#baranBottomNav [data-nav=\"wallet\"],#baranBottomNav [data-nav=\"orders\"],#baranBottomNav [data-nav=\"support\"]").forEach(el=>el.classList.add("hidden"));
+  // Keep the five-item reference navigation visible to guests; protected sections retain their existing sign-in guards.
+  document.querySelectorAll("#baranBottomNav [data-nav]").forEach(el=>el.classList.remove("hidden"));
   document.querySelectorAll('#sideDrawer [data-section="home"],#sideDrawer [data-section="games"],#sideDrawer [data-section="automaticGames"],#sideDrawer [data-section="services"],#sideDrawer [data-section="favorites"]').forEach(el=>el.classList.remove("hidden"));
   const profile=document.querySelector("#sideDrawer .drawer-profile-card");
   if(profile){const name=profile.querySelector(".drawer-profile-details strong");const detail=profile.querySelector(".drawer-profile-details>span");const hint=profile.querySelector(".drawer-profile-details small");if(name)name.textContent="زائر BARAN GAME";if(detail)detail.textContent="تصفّح المتجر بحرية";if(hint)hint.textContent="سجّل الدخول عند إتمام طلبك";}
