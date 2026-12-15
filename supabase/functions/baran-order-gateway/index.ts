@@ -266,7 +266,7 @@ Deno.serve(async (req: Request) => {
     if (body?.action === "baran_store_search_catalog") {
       // Public, read-only search catalog. Local visibility is the manager's allowlist;
       // HomsCard-linked products additionally require a fresh, present, available SKU
-      // whose current supplier cost still matches the approved mapping.
+      // whose current supplier cost is valid; sale-floor checks remain on checkout paths.
       const { data: products, error: productsError } = await admin.from("products")
         .select("id,product_code,name,description,category,catalog_group,price_usd,price_syp,is_active,sort_order")
         .eq("is_active", true).eq("catalog_visible", true).order("sort_order", { ascending: true });
