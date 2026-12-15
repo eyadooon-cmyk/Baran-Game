@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
 const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
-const featuredScript = await readFile(new URL("../baran-home-featured-products.js", import.meta.url), "utf8");
+const featuredScript = await readFile(new URL("../baran-home-featured-cards.js", import.meta.url), "utf8");
 const heroAsset = await readFile(new URL("../assets/baran-reference-hero.webp", import.meta.url));
 
 test("single combined PUBG and Free Fire reference banner navigates to the existing game catalogue", () => {
@@ -65,7 +65,7 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
-  assert.ok(html.includes('baran-home-featured-products.js?v=20261215-v1'));
+  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v1'));
   const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
