@@ -1,5 +1,11 @@
 let latestBaranOperations=null;
 
+function customerSafeOrderMessage(message){
+  const value=String(message||"").trim();
+  if(/تم تجهيز الطلب للإرسال إلى المورد/.test(value))return "تم تجهيز طلبك لمعالجة عملية الشحن.";
+  if(/نتيجة المورد غير محسومة/.test(value))return "جارٍ التحقق من حالة طلبك لضمان إتمامه بأمان. لن يتم تكرار العملية قبل التأكد من نتيجتها.";
+  return value.replace(/HomsCard/gi,"فريق المعالجة").replace(/المورد(?:ين)?/g,"فريق المعالجة").replace(/\bsuppliers?\b/gi,"fulfillment team");
+}
 function opsText(value){return value===null||value===undefined||value===""?"—":String(value);}
 function opsCustomerDisplayName(customer){
   const name=String(customer?.full_name||customer?.display_name||customer?.name||"").trim();
@@ -172,7 +178,7 @@ function renderOperationsDashboard(data){
       statBox.appendChild(card);
     });
     Object.entries(stats.order_statuses||{}).forEach(([status,count])=>{
-      const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"بانتظار المورد",completed:"تم بنجاح",rejected:"مرفوض",cancelled:"ملغي"};
+      const labels={pending:"قيد المراجعة",processing:"قيد التنفيذ",awaiting_supplier:"قيد التجهيز",completed:"تم بنجاح",rejected:"مرفوض",cancelled:"ملغي"};
       const card=opsNode("div","ops-card");
       card.append(opsNode("div","ops-muted",labels[status]||status),opsNode("div","ops-value",String(count)));
       statBox.appendChild(card);
@@ -817,7 +823,8 @@ async function loadMyOrders(){
             opsNode("strong","",labels[event.new_status]||event.new_status),
             opsNode("time","ops-muted",opsDate(event.created_at))
           );
-          if(event.customer_message)content.appendChild(opsNode("p","",event.customer_message));
+          const customerMessage=customerSafeOrderMessage(event.customer_message);
+          if(customerMessage)content.appendChild(opsNode("p","",customerMessage));
           item.appendChild(content);
           timeline.appendChild(item);
         });
