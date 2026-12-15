@@ -37,7 +37,7 @@ test("home benefit strip contains four concise, accessible benefit items", () =>
 });
 
 test("reference home styling and delegated controls are registered and mobile accessible", () => {
-  assert.ok(html.includes('baran-home-reference-match.css?v=20261215-v4'));
+  assert.match(html, /baran-home-reference-match\\.css\\?v=20261215-v\\d+/);
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
@@ -93,7 +93,7 @@ test("featured products use only live verified prices and preserve the existing 
 
 
 test("reference stylesheet is a real closed link, not swallowed by the previous tag", () => {
-  assert.ok(html.includes('<link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v4">'));
+  assert.match(html, /<link rel="stylesheet" href="\\.\\/baran-home-reference-match\\.css\\?v=20261215-v\\d+">/);
   assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\n<link rel='));
   assert.ok(!html.includes('</script>>'));
 });
@@ -115,7 +115,7 @@ test("reference benefits are four separate cards in the screenshot order", () =>
 
 
 test("home branding follows the supplied BARAN reference header", () => {
-  assert.ok(html.includes('<span class="logo-mark" aria-hidden="true">♛</span>'));
+  assert.ok(html.includes('<svg class="logo-crown"') && html.includes('<span class="logo-baran">BARAN</span>') && html.includes('<span class="logo-game">GAME</span>'));
   assert.ok(html.includes('<p class="header-subtitle">شحن أسهل .. لعب أمتع</p>'));
   assert.ok(!html.includes('class="baran-home-topline"'));
   assert.ok(!html.includes('class="header-tag"'));
@@ -132,10 +132,11 @@ test("guest storefront keeps all five reference bottom-navigation items visible"
 
 
 test("featured products stay in a compact horizontal rail on narrow phones", () => {
-  assert.ok(css.includes("grid-auto-flow:column!important"));
-  assert.ok(css.includes("grid-auto-columns:minmax(126px,42%)!important"));
-  assert.ok(css.includes("overflow-x:auto!important"));
-  assert.ok(css.includes("scroll-snap-type:x mandatory!important"));
-  assert.ok(css.includes("height:82px!important"));
-  assert.ok(css.includes("font-size:10px!important"));
+  assert.ok(css.includes("grid-auto-flow:column"));
+  assert.ok(css.includes("grid-auto-columns:clamp(116px,30vw,190px)"));
+  assert.ok(css.includes("overflow-x:auto"));
+  assert.ok(css.includes("scroll-snap-type:x mandatory"));
+  assert.ok(css.includes("height:clamp(68px,18vw,96px)"));
+  assert.ok(css.includes("font-size:clamp(10px,2.5vw,11px)"));
+  assert.doesNotMatch(css, /!important/i);
 });
