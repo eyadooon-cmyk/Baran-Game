@@ -37,7 +37,7 @@ test("home benefit strip contains four concise, accessible benefit items", () =>
 });
 
 test("reference home styling and delegated controls are registered and mobile accessible", () => {
-  assert.ok(html.includes('baran-home-reference-match.css?v=20261215-v3'));
+  assert.ok(html.includes('baran-home-reference-match.css?v=20261215-v4'));
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
@@ -65,7 +65,7 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
-  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v2'));
+  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v3'));
   const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
@@ -93,7 +93,7 @@ test("featured products use only live verified prices and preserve the existing 
 
 
 test("reference stylesheet is a real closed link, not swallowed by the previous tag", () => {
-  assert.ok(html.includes('<link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v3">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v4">'));
   assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\n<link rel='));
   assert.ok(!html.includes('</script>>'));
 });
@@ -101,10 +101,10 @@ test("reference stylesheet is a real closed link, not swallowed by the previous 
 
 test("reference benefits are four separate cards in the screenshot order", () => {
   const start = html.indexOf('<div class="baran-reference-benefits"');
-  const end = html.indexOf('</div>\\n\\n      <div class="baran-home-promise">', start);
+  const end = html.indexOf('<div class="baran-home-promise">', start);
   assert.ok(start >= 0 && end > start);
   const benefits = html.slice(start, end);
-  assert.equal((benefits.match(/<div>/g) || []).length, 4);
+  assert.equal((benefits.match(/<strong>/g) || []).length, 4);
   assert.ok(benefits.includes("أسعار منافسة"));
   assert.ok(benefits.includes("دعم فني"));
   assert.ok(benefits.includes("تسليم فوري"));
