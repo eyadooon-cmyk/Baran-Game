@@ -37,7 +37,7 @@ test("home benefit strip contains four concise, accessible benefit items", () =>
 });
 
 test("reference home styling and delegated controls are registered and mobile accessible", () => {
-  assert.ok(html.includes('baran-home-reference-match.css?v=20261215-v1'));
+  assert.ok(html.includes('baran-home-reference-match.css?v=20261215-v2'));
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
@@ -65,7 +65,7 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
-  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v1'));
+  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v2'));
   const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
@@ -77,6 +77,8 @@ test("home composition keeps four categories, four live featured products and th
 
 test("featured products use only live verified prices and preserve the existing checkout selector", () => {
   assert.ok(featuredScript.includes('action:"homscard_variable_catalog"'));
+  assert.ok(featuredScript.includes('waitForClient'));
+  assert.ok(featuredScript.includes('window.setTimeout(resolve,125)'));
   assert.ok(featuredScript.includes('p.price_verified_live===true'));
   assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
   assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
