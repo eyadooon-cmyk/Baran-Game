@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
 const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
+const featuredScript = await readFile(new URL("../baran-home-featured-products.js", import.meta.url), "utf8");
 const heroAsset = await readFile(new URL("../assets/baran-reference-hero.webp", import.meta.url));
 
 test("single combined PUBG and Free Fire reference banner navigates to the existing game catalogue", () => {
@@ -69,4 +70,14 @@ test("home composition keeps four categories, four live featured products and th
   assert.equal((categories.match(/class="baran-home-discover-card"/g) || []).length, 4);
   assert.equal((categories.match(/class="baran-home-discover-icon"/g) || []).length, 4);
   assert.ok(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
+});
+
+
+test("featured products use only live verified prices and preserve the existing checkout selector", () => {
+  assert.ok(featuredScript.includes('action:"homscard_variable_catalog"'));
+  assert.ok(featuredScript.includes('p.price_verified_live===true'));
+  assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
+  assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
+  assert.doesNotMatch(featuredScript, /3,239\\.35|1,655\\.52|827\\.76|332\\.41/);
+  assert.doesNotMatch(featuredScript, /wallet|orders|insert\\(|update\\(/i);
 });
