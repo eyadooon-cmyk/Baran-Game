@@ -36,5 +36,4 @@
 
 
 /* Original BARAN logo asset: preserve the complete artwork without cropping or stretching. */
-header .baran-original-logo{display:block;width:min(220px,72vw);height:auto;max-height:88px;object-fit:contain;object-position:right center;margin:0 0 0 auto;filter:drop-shadow(0 0 10px rgba(184,76,255,.28));animation:none!important;text-shadow:none!important}
-@media(max-width:380px){header .baran-original-logo{width:min(198px,70vw);max-height:80px}}
+header .logo.baran-original-logo{display:block;width:min(220px,70vw);height:auto;max-height:88px;object-fit:contain;object-position:right center;margin:0 0 0 auto;filter:drop-shadow(0 0 10px rgba(184,76,255,.28));animation:none;text-shadow:none}
