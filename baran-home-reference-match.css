@@ -26,7 +26,7 @@
 #appShell #home .baran-home-featured-head h2{display:flex;align-items:center;gap:7px;margin:0;color:#f5eafa;font-size:clamp(16px,4vw,23px)}
 #appShell #home .baran-home-featured-head h2 span{color:#c05cff;text-shadow:0 0 12px #a33bff;font-size:1.2em}
 #appShell #home .baran-home-featured-all{border:1px solid #a34ce0;border-radius:999px;padding:6px 12px;background:linear-gradient(135deg,#2c153d,#130b1d);color:#d7a1ff;font-size:clamp(9px,2.4vw,13px);font-weight:800}
-#appShell #home .baran-home-featured-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.7vw,12px)}
+#appShell #home .baran-home-featured-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.7vw,12px);min-height:clamp(150px,28vw,310px)}
 #appShell #home .baran-home-featured-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;padding:0;border:1px solid rgba(164,93,218,.7);border-radius:clamp(11px,2.2vw,17px);background:linear-gradient(155deg,#241431,#100b17 78%);box-shadow:0 6px 18px #0007;color:#fff;text-align:center}
 #appShell #home .baran-home-featured-art{display:block;width:100%;height:auto;aspect-ratio:1.25/1;object-fit:cover;object-position:center 25%;background:radial-gradient(circle at 50% 25%,#54306c,#17101f 78%)}
 #appShell #home .baran-home-featured-name{display:block;min-height:2.6em;padding:5px 2px 3px;font-size:clamp(8px,2.2vw,13px);font-weight:900;line-height:1.3}
