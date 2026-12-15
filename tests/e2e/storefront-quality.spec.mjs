@@ -259,3 +259,22 @@ for (const viewport of viewports) {
     expect(performanceMetrics.webVitals.cumulativeLayoutShift, "Cumulative layout shift must remain within the 0.1 good threshold").toBeLessThanOrEqual(0.1);
   });
 }
+
+test("returning from Free Fire restores the compact reference homepage, not the legacy four-card hub", async ({ page }) => {
+  await page.goto(baseURL, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await expect(page.locator("#home")).toBeVisible({ timeout: 30000 });
+  await page.evaluate(() => window.showSection("freeFireStore", null));
+  await expect(page.locator("#freeFireStore")).toBeVisible();
+  const backButton = page.locator("#sectionBackButton");
+  await expect(backButton).toBeVisible();
+  await backButton.click();
+  await expect(page.locator("#home .baran-reference-hero")).toBeVisible();
+  await expect(page.locator("#home .baran-ref-category-grid")).toBeVisible();
+  await expect(page.locator("#home .baran-home-featured-grid")).toBeVisible();
+  await expect(page.locator("#games .baran-auto-category-grid")).toBeHidden();
+  const categoryColumns = await page.locator("#home .baran-ref-category-grid").evaluate(element =>
+    getComputedStyle(element).gridTemplateColumns.split(" ").length
+  );
+  expect(categoryColumns).toBe(4);
+});
+
