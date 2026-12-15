@@ -80,6 +80,9 @@ test("featured products use only live verified prices and preserve the existing 
   assert.ok(featuredScript.includes('waitForClient'));
   assert.ok(featuredScript.includes('window.setTimeout(resolve,125)'));
   assert.ok(featuredScript.includes('p.price_verified_live===true'));
+  assert.ok(featuredScript.includes('p.game_scope||"").toLowerCase()===pick.scope'));
+  assert.ok(featuredScript.includes('amount:2420'));
+  assert.ok(featuredScript.includes('amount:1188'));
   assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
   assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
   assert.ok(featuredScript.includes('addEventListener("click"'));
