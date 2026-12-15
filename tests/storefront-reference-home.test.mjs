@@ -134,12 +134,11 @@ test("guest storefront keeps all five reference bottom-navigation items visible"
 });
 
 
-test("featured products stay in a compact horizontal rail on narrow phones", () => {
-  assert.ok(css.includes("grid-auto-flow:column"));
-  assert.ok(css.includes("grid-auto-columns:clamp(116px,30vw,190px)"));
-  assert.ok(css.includes("overflow-x:auto"));
-  assert.ok(css.includes("scroll-snap-type:x mandatory"));
-  assert.ok(css.includes("height:clamp(68px,18vw,96px)"));
-  assert.ok(css.includes("font-size:clamp(10px,2.5vw,11px)"));
+test("featured products remain four compact cards side by side on narrow phones", () => {
+  assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
+  assert.ok(css.includes("grid-auto-flow:row"));
+  assert.ok(css.includes("overflow-x:hidden"));
+  assert.ok(css.includes("height:clamp(38px,12vw,54px)"));
+  assert.ok(css.includes("font-size:7px"));
   assert.doesNotMatch(css, /!important/i);
 });
