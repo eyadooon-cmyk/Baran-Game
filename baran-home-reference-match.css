@@ -5,12 +5,3 @@
 #appShell #home .baran-reference-brand-crown{color:#f1c878;font-family:Cairo,serif;font-size:1.18em;line-height:1;text-shadow:0 1px 5px #000,0 0 10px #d49b43}
 #appShell #home .baran-reference-brand-slogan{color:#fff1d7;font-family:Cairo,sans-serif;font-size:clamp(7px,1.8vw,12px);font-weight:900;letter-spacing:.15px;line-height:1.2;text-shadow:0 1px 4px #000,0 0 8px #000}
 @media(max-width:360px){#appShell #home .baran-reference-brand-name{font-size:clamp(10px,3vw,13px);letter-spacing:.7px}#appShell #home .baran-reference-brand-slogan{font-size:7px}}
-
-/* Reference-matched header wordmark: crown above italic BARAN, GAME below. */
-body > header .logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;position:relative;margin:0 auto!important;line-height:1}
-body > header .baran-reference-crown{display:block;color:#b94cff;font-family:Cairo,serif;font-size:clamp(25px,6vw,43px);line-height:.82;text-shadow:0 0 5px #fff,0 0 13px #9d28ff,0 0 22px #6c16c9}
-body > header .baran-reference-wordmark{display:flex;flex-direction:column;align-items:center;gap:0}
-body > header .baran-reference-baran{font-family:Orbitron,Cairo,sans-serif;font-size:clamp(31px,8.2vw,55px);font-style:italic;font-weight:1000;letter-spacing:-2px;line-height:.94;color:#fff;text-shadow:0 2px 0 #9c9cba,0 4px 5px #000,0 0 14px #b9a1ff}
-body > header .baran-reference-game{font-family:Orbitron,Cairo,sans-serif;font-size:clamp(19px,5vw,31px);font-style:italic;font-weight:1000;letter-spacing:2px;line-height:1.02;color:#bd35ff;text-shadow:0 1px 2px #09000f,0 0 13px #9e1dff}
-body > header .header-subtitle{margin-top:5px!important;color:#fff!important;font-size:clamp(13px,3.8vw,20px)!important;font-weight:800;text-shadow:0 1px 4px #000,0 0 10px #9d26ff}
-#appShell #home .baran-reference-brand-overlay{display:none!important}
