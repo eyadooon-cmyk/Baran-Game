@@ -168,5 +168,5 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
   assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
   assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
-  assert.equal(loadedScripts.length, 16);
+  assert.equal(loadedScripts.length, 17, "HomsCard diagnostics shortcut is included in the lazy module set");
 });
