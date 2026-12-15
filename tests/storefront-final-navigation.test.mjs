@@ -64,6 +64,14 @@ test("floating assistant cannot sit above the open navigation drawer backdrop", 
   assert.match(css, /#sideDrawer\.open ~ #aiAssistantFab\{[\s\S]*?visibility:hidden!important;pointer-events:none!important/);
 });
 
+test("legacy four-category games hub redirects to the current reference home on all navigation paths", () => {
+  assert.match(back, /const normalizeSection = section => section === "games" \? "home" : section/);
+  assert.match(back, /id = normalizeSection\(id\)/);
+  assert.match(back, /normalizeSection\(state\.section\)/);
+  assert.match(html, /onclick="showSection\('automaticGames',this\)">الألعاب<\/button>/);
+  assert.match(html, /<section id="games" class="hidden">/);
+});
+
 test("browser Back history is added only after the requested section is actually active", () => {
   assert.match(back, /const after = currentSection\(\);[\s\S]*?after === id && after !== before/);
   assert.match(back, /const active = currentAdminPanel\(\);[\s\S]*?active === id && previous !== active/);
