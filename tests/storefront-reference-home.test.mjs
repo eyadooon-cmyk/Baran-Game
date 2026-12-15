@@ -97,3 +97,18 @@ test("reference stylesheet is a real closed link, not swallowed by the previous 
   assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\n<link rel='));
   assert.ok(!html.includes('</script>>'));
 });
+
+
+test("reference benefits are four separate cards in the screenshot order", () => {
+  const start = html.indexOf('<div class="baran-reference-benefits"');
+  const end = html.indexOf('</div>\\n\\n      <div class="baran-home-promise">', start);
+  assert.ok(start >= 0 && end > start);
+  const benefits = html.slice(start, end);
+  assert.equal((benefits.match(/<div>/g) || []).length, 4);
+  assert.ok(benefits.includes("أسعار منافسة"));
+  assert.ok(benefits.includes("دعم فني"));
+  assert.ok(benefits.includes("تسليم فوري"));
+  assert.ok(benefits.includes("دفع آمن"));
+  assert.ok(css.includes("grid-template-columns:repeat(4,minmax(0,1fr))"));
+  assert.ok(featuredScript.includes('baran-home-featured-cart'));
+});
