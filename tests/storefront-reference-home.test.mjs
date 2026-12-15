@@ -14,7 +14,7 @@ test("reference-led PUBG and Free Fire hero cards are present and navigate to th
   assert.equal((hero.match(/class="baran-reference-game /g) || []).length, 2);
   assert.match(hero, /aria-label="استعرض باقات PUBG MOBILE"/);
   assert.match(hero, /aria-label="استعرض باقات Free Fire"/);
-  assert.equal((hero.match(/showSection\('automaticGames',null\)/g) || []).length, 2);
+  assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 2);
   assert.match(html, /id="automaticGames"/);
 });
 
@@ -42,5 +42,5 @@ test("existing primary bottom navigation and store search handlers remain intact
     assert.match(html, new RegExp('data-nav="' + section + '"'));
   }
   assert.match(html, /oninput="searchStore\(this\.value\)"/);
-  assert.match(html, /onclick="showSection\('automaticGames',null\)"/);
+  assert.match(html, /data-baran-home-target="automaticGames"/);
 });
