@@ -15,6 +15,7 @@ test("reference-led PUBG and Free Fire hero cards navigate to the existing game 
   assert.ok(hero.includes('aria-label="استعرض باقات PUBG MOBILE"'));
   assert.ok(hero.includes('aria-label="استعرض باقات Free Fire"'));
   assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 2);
+  assert.equal((hero.match(/fetchpriority="low"/g) || []).length, 2);
   assert.ok(html.includes('id="automaticGames"'));
 });
 
@@ -32,7 +33,7 @@ test("reference home styling and delegated controls are registered and mobile ac
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
-  assert.ok(css.includes('@media(max-width:520px)'));
+  assert.ok(css.includes("repeat(auto-fit,minmax(min(100%,145px),1fr))"));
   assert.ok(css.includes(':focus-visible'));
   assert.ok(css.includes('prefers-reduced-motion:reduce'));
   assert.doesNotMatch(css, /(?:^|[,\s])(?:body|header|button|section)\s*\{/m);
