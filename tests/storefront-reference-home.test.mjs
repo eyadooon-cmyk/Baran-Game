@@ -41,9 +41,12 @@ test("reference home styling and delegated controls are registered and mobile ac
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
-  assert.ok(css.includes(".baran-reference-banner-art"));
-  assert.ok(css.includes("aspect-ratio:4.85/1"));
-  assert.ok(css.includes(':focus-visible'));
+  assert.ok(css.includes(".baran-reference-banner{isolation:isolate}"));
+  assert.ok(css.includes(".baran-reference-brand-overlay"));
+  assert.ok(css.includes(".baran-reference-brand-name"));
+  assert.ok(css.includes(".baran-ref-category-grid"));
+  assert.ok(css.includes(".baran-home-featured-grid"));
+  assert.ok(css.includes("grid-auto-flow:column"));
   assert.doesNotMatch(css, /(?:^|[,\s])(?:body|header|button|section)\s*\{/m);
 });
 
