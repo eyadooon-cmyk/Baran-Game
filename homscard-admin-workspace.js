@@ -957,9 +957,82 @@ async function homscardLoadDatabaseSnapshot(){
     return null;
   }
 }
+function homscardEnsureExactSkuLookupUi(){
+  const panel=document.getElementById("homscardProviderPanel");
+  if(!panel||document.getElementById("homscardExactSkuLookup"))return;
+  const section=opsNode("section","ops-item");
+  section.id="homscardExactSkuLookup";
+  section.appendChild(opsNode("strong","","بحث مباشر ودقيق برقم SKU"));
+  section.appendChild(opsNode("div","ops-muted","يبحث عن منتج واحد مباشرة من كتالوج HomsCard؛ قراءة فقط دون تفعيل أو استيراد أو طلب."));
+  const label=opsNode("label","ops-muted","رقم SKU لدى المورد");
+  const input=document.createElement("input");
+  input.type="text";
+  input.inputMode="numeric";
+  input.autocomplete="off";
+  input.maxLength=10;
+  input.placeholder="مثال: 123456";
+  input.setAttribute("aria-label","رقم SKU لدى HomsCard");
+  label.appendChild(input);
+  const button=opsNode("button","secondary","بحث عن SKU");
+  button.type="button";
+  const status=opsNode("div","ops-muted","أدخل رقم SKU رقمي من 1 إلى 10 خانات.");
+  status.setAttribute("role","status");
+  status.setAttribute("aria-live","polite");
+  const output=opsNode("div","ops-list");
+  async function searchExactSku(){
+    const sku=String(input.value||"").trim();
+    if(!/^\d{1,10}$/.test(sku)){
+      status.textContent="رقم SKU غير صالح؛ استخدم أرقاماً فقط من 1 إلى 10 خانات.";
+      input.focus();
+      return;
+    }
+    button.disabled=true;
+    input.disabled=true;
+    output.replaceChildren();
+    status.textContent="جارٍ البحث عن SKU المحدد مباشرة لدى HomsCard...";
+    try{
+      const {data,error}=await sb.functions.invoke("baran-homscard-connector",{
+        body:{action:"products",products_id:[sku],available_only:false}
+      });
+      if(error)throw new Error(error.message||"تعذر الاتصال بموصل HomsCard.");
+      if(!data?.success||!Array.isArray(data.data))throw new Error(data?.error||"لم يرجع المورد نتيجة صالحة.");
+      const product=data.data.find(item=>String(item?.id??item?.product_id??"")===sku)||null;
+      if(!product){
+        status.textContent="لم يظهر SKU "+sku+" في نتيجة المورد الحالية. لم يتم إجراء أي تعديل.";
+        return;
+      }
+      const available=product.available===true?"متاح":product.available===false?"غير متاح":"غير محدد";
+      const formatExactSkuValue=value=>{
+        if(value===null||value===undefined||value==="")return "غير متوفر في بيانات المورد";
+        let formatted;
+        try{formatted=typeof value==="string"?value:JSON.stringify(value);}catch(_){formatted=String(value);}
+        return String(formatted??value).slice(0,1200);
+      };
+      output.append(
+        opsNode("strong","",opsText(product.name||"منتج دون اسم")),
+        opsNode("div","ops-muted","SKU: "+opsText(product.id??sku)+" · الفئة: "+opsText(product.category||"غير محددة")),
+        opsNode("div","ops-muted","التوفر لدى المورد: "+available+" · نوع المنتج: "+opsText(product.product_type||"غير محدد")),
+        opsNode("div","ops-muted","سعر المورد كما أعاده API: "+opsText(product.price??"غير متاح")+" USD"),
+        opsNode("div","ops-muted","حقول الطلب كما أعادها API: "+opsText(formatExactSkuValue(product.params))),
+        opsNode("div","ops-muted","خيارات الكمية كما أعادها API: "+opsText(formatExactSkuValue(product.qty_values)))
+      );
+      status.textContent="اكتمل البحث المباشر · "+opsDate(data.fetched_at)+" · نتيجة مورد مباشرة، لا تغيير محلي ولا طلب.";
+    }catch(error){
+      status.textContent="تعذر البحث: "+opsText(error?.message||"خطأ غير معروف")+". لم يتم تعديل أي منتج.";
+    }finally{
+      button.disabled=false;
+      input.disabled=false;
+    }
+  }
+  button.addEventListener("click",searchExactSku);
+  input.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchExactSku();}});
+  section.append(label,button,status,output);
+  panel.appendChild(section);
+}
 function homscardInitSupplierSnapshot(){
   homscardRenderSupplierSnapshot();
   homscardEnsureTelecomPageAuditUi();
+  homscardEnsureExactSkuLookupUi();
   void homscardLoadDatabaseSnapshot();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",homscardInitSupplierSnapshot,{once:true});
