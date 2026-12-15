@@ -52,6 +52,7 @@ test("live HomsCard cost drift does not invalidate a selected mapping; fixed-pac
   assert.match(eligibility, /Number\.isFinite\(cost\) && cost > 0/);
   assert.match(eligibility, /Number\.isFinite\(supplierCost\) && supplierCost > 0/);
   assert.doesNotMatch(eligibility, /Math\.abs\(cost - supplierCost\)/);
+  assert.doesNotMatch(gateway, /Math\.abs\(cost - Number\(mapping\.unit_cost\)\)/, "cached catalog eligibility must tolerate supplier price drift");
 
   const packagePricingStart = gateway.indexOf('if (productType === "package")', selectedReadyEnd);
   const packagePricingEnd = gateway.indexOf('} else {', packagePricingStart);
