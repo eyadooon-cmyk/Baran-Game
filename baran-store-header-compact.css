@@ -13,7 +13,7 @@ body>header .logo{
   align-items:center!important;
   justify-content:center!important;
   gap:7px!important;
-  margin:0!important;
+  margin:0 auto!important;
   font-size:21px!important;
   line-height:1.15!important;
   letter-spacing:1px!important;
