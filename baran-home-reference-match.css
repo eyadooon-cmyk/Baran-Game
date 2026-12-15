@@ -40,3 +40,110 @@
 #appShell #home .baran-home-featured-status{grid-column:1/-1!important;margin:0!important;padding:10px!important;font-size:11px!important;line-height:1.6!important}
 @media(min-width:520px){#appShell #home .baran-home-featured-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}#appShell #home .baran-home-featured-art{height:76px!important;min-height:76px!important;max-height:76px!important}#appShell #home .baran-home-featured-name{font-size:11px!important}#appShell #home .baran-home-featured-price-value{font-size:10px!important}}
 @media(max-width:350px){#appShell #home .baran-home-featured{padding:9px!important}#appShell #home .baran-home-featured-grid{gap:6px!important}#appShell #home .baran-home-featured-card{padding:5px!important}#appShell #home .baran-home-featured-art{height:54px!important;min-height:54px!important;max-height:54px!important}}
+
+
+/* Final compact brand lockup and one-row featured product rail. */
+header .logo{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:1px!important;
+  margin:0!important;
+  font-size:initial!important;
+  letter-spacing:0!important;
+  line-height:1!important;
+  text-shadow:none!important;
+  animation:none!important;
+}
+header .logo-wordmark{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:0!important;
+  line-height:.86!important;
+}
+header .logo-baran{
+  color:#fff!important;
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-size:clamp(29px,7vw,39px)!important;
+  font-style:italic!important;
+  font-weight:900!important;
+  letter-spacing:1.2px!important;
+  text-shadow:0 2px 3px #000,0 0 12px #a879d2,0 0 22px #7b45a5!important;
+}
+header .logo-game{
+  margin-top:3px!important;
+  color:#c45cff!important;
+  font-family:Arial,sans-serif!important;
+  font-size:clamp(15px,3.8vw,20px)!important;
+  font-style:italic!important;
+  font-weight:1000!important;
+  letter-spacing:3px!important;
+  text-shadow:0 1px 3px #000,0 0 10px #9d38e6!important;
+}
+header .logo-crown{
+  display:block!important;
+  width:clamp(43px,11vw,57px)!important;
+  height:auto!important;
+  margin:0 0 1px!important;
+  overflow:visible!important;
+  filter:drop-shadow(0 0 5px #a94cffaa)!important;
+}
+header .header-subtitle{
+  margin:7px 0 0!important;
+  font-size:clamp(11px,2.8vw,14px)!important;
+  font-weight:800!important;
+  line-height:1.35!important;
+}
+#appShell #home .baran-home-featured-grid{
+  display:grid!important;
+  grid-auto-flow:column!important;
+  grid-auto-columns:minmax(126px,42%)!important;
+  grid-template-columns:none!important;
+  gap:9px!important;
+  width:100%!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:1px 1px 8px!important;
+  scroll-snap-type:x mandatory!important;
+  overscroll-behavior-x:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  scrollbar-width:thin!important;
+  scrollbar-color:#8754a7 #21172b!important;
+}
+#appShell #home .baran-home-featured-card{
+  scroll-snap-align:start!important;
+  min-width:0!important;
+}
+#appShell #home .baran-home-featured-art{
+  height:82px!important;
+  min-height:82px!important;
+  max-height:82px!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#appShell #home .baran-home-featured-name{
+  min-height:29px!important;
+  font-size:10px!important;
+}
+#appShell #home .baran-home-featured-price-value{
+  font-size:9px!important;
+}
+@media(min-width:520px){
+  #appShell #home .baran-home-featured-grid{
+    grid-auto-columns:minmax(0,1fr)!important;
+    overflow-x:visible!important;
+    grid-auto-flow:column!important;
+  }
+  #appShell #home .baran-home-featured-art{
+    height:96px!important;
+    min-height:96px!important;
+    max-height:96px!important;
+  }
+}
+@media(max-width:350px){
+  #appShell #home .baran-home-featured-grid{grid-auto-columns:minmax(116px,48%)!important;gap:7px!important}
+  #appShell #home .baran-home-featured-art{height:68px!important;min-height:68px!important;max-height:68px!important}
+}
