@@ -63,6 +63,8 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featuredStart >= 0 && featuredEnd > featuredStart);
   const featured = html.slice(featuredStart, featuredEnd);
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
+  assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
+  assert.doesNotMatch(featured, /onclick=/i);
   assert.ok(html.includes('baran-home-featured-products.js?v=20261215-v1'));
   const categoryStart = html.indexOf('<section class="baran-home-discover"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
@@ -78,6 +80,8 @@ test("featured products use only live verified prices and preserve the existing 
   assert.ok(featuredScript.includes('p.price_verified_live===true'));
   assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
   assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
+  assert.ok(featuredScript.includes('addEventListener("click"'));
+  assert.ok(featuredScript.includes('window.showSection("automaticGames",null)'));
   assert.doesNotMatch(featuredScript, /3,239\.35|1,655\.52|827\.76|332\.41/);
   assert.doesNotMatch(featuredScript, /\.from\(|\.insert\(|\.update\(/i);
 });
