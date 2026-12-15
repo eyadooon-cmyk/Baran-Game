@@ -3,13 +3,13 @@ body>header{
   min-height:0!important;
   height:auto!important;
   padding:9px 12px 8px!important;
-  margin:0!important;
+  margin-inline:auto!important;
   gap:0!important;
   background-position:center 45%!important;
   box-shadow:0 5px 16px #0006!important;
 }
 body>header .logo{
-  display:flex!important;
+  display:block!important;
   align-items:center!important;
   justify-content:center!important;
   gap:7px!important;
