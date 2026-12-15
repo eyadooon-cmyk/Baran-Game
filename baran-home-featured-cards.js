@@ -36,7 +36,7 @@
       const name=node("span","baran-home-featured-name",product.name||product.product_code);
       const price=Number(product.price_syp);
       const label=price.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";
-      const priceNode=node("span","baran-home-featured-price",label);
+      const priceNode=node("span","baran-home-featured-price");priceNode.append(node("span","baran-home-featured-price-value",label),node("span","baran-home-featured-cart","🛒"));
       card.setAttribute("aria-label",(product.name||product.product_code)+" — "+label+" — شراء");
       card.append(image,name,priceNode);
       card.addEventListener("click",()=>{
