@@ -70,14 +70,7 @@
     if(!target||target.dataset.baranHomeFeaturedTarget!=="automaticGames")return;
     if(typeof window.showSection==="function")window.showSection("automaticGames",null);
   });
-  const search=document.querySelector("#home .baran-home-search-wrap");
-  const account=document.querySelector("#home .baran-home-account");
-  const promise=document.querySelector("#home .baran-home-promise");
-  const benefits=document.querySelector("#home .baran-reference-benefits");
-  if(search&&benefits){
-    benefits.after(search);
-    if(account)search.after(account);
-    if(promise)(account||search).after(promise);
-  }
+  // Home sections are authored in their final visual order in index.html.
+  // Avoid post-paint DOM moves that create cumulative layout shift on mobile.
   void load();
 })();
