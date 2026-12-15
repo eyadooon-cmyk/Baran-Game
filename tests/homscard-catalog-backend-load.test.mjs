@@ -64,5 +64,5 @@ test("Free Fire custom-section review diagnostics expose only eligibility and pr
   assert.match(gateway, /cost_delta:/);
   assert.match(gateway, /input_schema_ready: inputSchemaReady/);
   assert.match(gateway, /required_sale_usd:/);
-  assert.doesNotMatch(gateway, /BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW[\\s\\S]{0,1200}(player_id|Authorization|X-Signature|HOMSCARD_API_TOKEN|HOMSCARD_HMAC_SECRET)/);
+  assert.doesNotMatch(gateway, /BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW[\s\S]{0,1200}(player_id|Authorization|X-Signature|HOMSCARD_API_TOKEN|HOMSCARD_HMAC_SECRET)/);
 });
