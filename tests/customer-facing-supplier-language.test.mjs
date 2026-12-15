@@ -41,7 +41,7 @@ test("admin notification cards and admin order labels retain internal supplier d
   const start = index.indexOf("function buildBaranNotificationCard(");
   const end = index.indexOf("async function loadCustomerNotifications(", start);
   const builder = index.slice(start, end);
-  assert.match(builder, /audience==="customer"\?\s*customerSafeNotificationText/);
+  assert.match(builder, /audience==="customer"&&typeof customerSafeNotificationText/);
   assert.match(admin, /function renderOpsOrders\(orders\)/);
   assert.match(admin, /awaiting_supplier:"بانتظار المورد"/);
 });
