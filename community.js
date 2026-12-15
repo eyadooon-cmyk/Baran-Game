@@ -1,6 +1,18 @@
 const feedbackTypeLabels={review:"تقييم عميل",suggestion:"اقتراح ميزة",support:"طلب دعم"};
 const feedbackStatusLabels={pending:"جديد / قيد المراجعة",in_progress:"قيد المعالجة",approved:"تم اعتماد التقييم",rejected:"مرفوض",completed:"تم الحل / الإغلاق"};
 
+function customerSafeNotificationText(value){
+  let text=String(value||"").trim();
+  text=text.replace(/تم تجهيز الطلب للإرسال إلى المورد/g,"تم تجهيز طلبك لمعالجة عملية الشحن.");
+  text=text.replace(/تم تنفيذ طلبك بنجاح لدى المورد/g,"تم تنفيذ طلبك بنجاح.");
+  text=text.replace(/نتيجة المورد غير محسومة/g,"جارٍ التحقق من حالة طلبك لضمان إتمامها بأمان.");
+  text=text.replace(/awaiting_supplier/gi,"قيد التجهيز");
+  text=text.replace(/HomsCard/gi,"فريق المعالجة");
+  text=text.replace(/المورد(?:ين)?/g,"فريق المعالجة");
+  text=text.replace(/\\bsuppliers?\\b/gi,"fulfillment team");
+  return text;
+}
+
 let baranNotificationPoll=null;
 let baranNotificationsLoading=false;
 let baranCommunityLoadPromise=null;
@@ -108,8 +120,9 @@ async function loadMyNotifications(){
       }
       const card=document.createElement("article");card.className="notification-item notification-clickable"+(item.read_at?"":" unread");
       card.tabIndex=0;card.setAttribute("role","button");card.onclick=()=>openBaranNotificationTarget(item,item.audience||"customer");
-      const name=document.createElement("strong");name.textContent=item.title||"إشعار من Baran Game";
-      const body=document.createElement("p");body.textContent=item.body||"";
+      const isCustomer=(item.audience||"customer")==="customer";
+      const name=document.createElement("strong");name.textContent=isCustomer?customerSafeNotificationText(item.title||"إشعار من Baran Game"):(item.title||"إشعار من Baran Game");
+      const body=document.createElement("p");body.textContent=isCustomer?customerSafeNotificationText(item.body||""):(item.body||"");
       const date=document.createElement("time");date.textContent=new Date(item.created_at).toLocaleString("ar");
       card.append(name,body,date);box.appendChild(card);
     });
