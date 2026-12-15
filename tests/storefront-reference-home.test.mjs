@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
 const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
+const heroAsset = await readFile(new URL("../assets/baran-reference-hero.webp", import.meta.url));
 
 test("single combined PUBG and Free Fire reference banner navigates to the existing game catalogue", () => {
   const start = html.indexOf('<div class="baran-reference-hero"');
@@ -16,6 +17,9 @@ test("single combined PUBG and Free Fire reference banner navigates to the exist
   assert.ok(hero.includes('aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire"'));
   assert.ok(hero.includes('src="./assets/baran-reference-hero.webp"'));
   assert.ok(hero.includes('alt="شحن ألعابك المفضلة بأمان وبسرعة مع PUBG MOBILE وFree Fire"'));
+  assert.ok(heroAsset.length > 5000, "the original cropped banner must be committed as a real image, not a missing or tiny placeholder");
+  assert.equal(heroAsset.subarray(0, 4).toString("ascii"), "RIFF");
+  assert.equal(heroAsset.subarray(8, 12).toString("ascii"), "WEBP");
   assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 1);
   assert.equal((hero.match(/fetchpriority="high"/g) || []).length, 1);
   assert.ok(html.includes('id="automaticGames"'));
