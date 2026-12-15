@@ -7837,27 +7837,21 @@ function baranCloseGameCheckout(){
   document.body.classList.remove("baran-game-checkout-open");
 }
 function baranOpenGameCheckout(game,product){
+  const section=game==="PUBG"?"pubgStore":"freeFireStore";
+  if(typeof window.showSection==="function")window.showSection(section,null);
   const checkout=document.getElementById(game==="PUBG"?"pubgCheckout":"freeFireCheckout");
   if(!checkout)return;
   baranCloseGameCheckout();
-  const backdrop=document.createElement("div");
-  backdrop.id="baranGameCheckoutBackdrop";backdrop.className="baran-game-checkout-backdrop";
-  backdrop.addEventListener("click",baranCloseGameCheckout);document.body.append(backdrop);
-  let close=checkout.querySelector(".game-checkout-close");
-  if(!close){
-    close=document.createElement("button");close.type="button";close.className="game-checkout-close secondary";
-    close.textContent="×";close.setAttribute("aria-label","إغلاق تفاصيل الباقة");
-    close.addEventListener("click",baranCloseGameCheckout);checkout.insertBefore(close,checkout.firstChild);
-  }
-  checkout.hidden=false;checkout.classList.add("game-checkout-modal");
-  document.body.classList.add("baran-game-checkout-open");
+  checkout.hidden=false;
+  checkout.classList.remove("game-checkout-modal");
+  document.body.classList.remove("baran-game-checkout-open");
   const summary=document.getElementById(game==="PUBG"?"pubgSelectionSummary":"freeFireSelectionSummary");
   const player=document.getElementById(game==="PUBG"?"pubgPlayerId":"freeFirePlayerId");
   const update=()=>baranRenderUnifiedSelection(summary,product,baranMoneyText(product),"معرّف اللاعب: "+(player?.value.trim()||"بانتظار الإدخال"));
   if(player&&!player.dataset.gameSummaryBound){player.addEventListener("input",()=>{if(baranGameSelections[game])update();});player.dataset.gameSummaryBound="1";}
   update();
-}
-function baranSelectGamePackage(game,product){
+  checkout.scrollIntoView({behavior:"smooth",block:"center"});
+}function baranSelectGamePackage(game,product){
   if(!baranHasApprovedGamePrice(product))return;
   baranGameSelections[game]=product;
   const grid=document.querySelector('[data-game-package-grid="'+game+'"]');
