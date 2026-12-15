@@ -6,17 +6,20 @@ const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
 const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
 
-test("reference-led PUBG and Free Fire hero cards navigate to the existing game catalogue", () => {
+test("single combined PUBG and Free Fire reference banner navigates to the existing game catalogue", () => {
   const start = html.indexOf('<div class="baran-reference-hero"');
   const end = html.indexOf('<div class="baran-home-search-wrap">', start);
-  assert.ok(start >= 0 && end > start, "home hero must exist before the existing search");
+  assert.ok(start >= 0 && end > start, "one combined hero must exist before the existing search");
   const hero = html.slice(start, end);
-  assert.equal((hero.match(/class="baran-reference-game /g) || []).length, 2);
-  assert.ok(hero.includes('aria-label="استعرض باقات PUBG MOBILE"'));
-  assert.ok(hero.includes('aria-label="استعرض باقات Free Fire"'));
-  assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 2);
+  assert.equal((hero.match(/class="baran-reference-banner"/g) || []).length, 1);
+  assert.equal((hero.match(/class="baran-reference-banner-game /g) || []).length, 2);
+  assert.ok(hero.includes('aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire"'));
+  assert.ok(hero.includes("شحن ألعابك المفضلة"));
+  assert.ok(hero.includes("بأمان وبسرعة"));
+  assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 1);
   assert.equal((hero.match(/fetchpriority="low"/g) || []).length, 2);
   assert.ok(html.includes('id="automaticGames"'));
+  assert.doesNotMatch(hero, /class="baran-reference-game /);
 });
 
 test("home benefit strip contains four concise, accessible benefit items", () => {
@@ -33,7 +36,7 @@ test("reference home styling and delegated controls are registered and mobile ac
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
-  assert.ok(css.includes("repeat(auto-fit,minmax(min(100%,145px),1fr))"));
+  assert.ok(css.includes("grid-template-columns:1fr 1fr"));\n  assert.ok(css.includes("aspect-ratio:4.55/1"));\n  assert.ok(css.includes("baran-reference-banner-copy"));
   assert.ok(css.includes(':focus-visible'));
   assert.ok(css.includes('prefers-reduced-motion:reduce'));
   assert.doesNotMatch(css, /(?:^|[,\s])(?:body|header|button|section)\s*\{/m);
