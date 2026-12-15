@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
+  assert.match(html, /baran-home-reference-match\\.js\\?v=20261215-v1/);
+  assert.match(controls, /addEventListener\\("click"/);
+  assert.match(controls, /window\\.showSection\\(section,null\\)/);
 const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
 
 test("reference-led PUBG and Free Fire hero cards are present and navigate to the existing game catalogue", () => {
