@@ -129,3 +129,13 @@ test("guest storefront keeps all five reference bottom-navigation items visible"
   }
   assert.ok(!html.includes('#baranBottomNav [data-nav=\\"account\\"],#baranBottomNav [data-nav=\\"wallet\\"],#baranBottomNav [data-nav=\\"orders\\"],#baranBottomNav [data-nav=\\"support\\"].forEach(el=>el.classList.add("hidden"))'));
 });
+
+
+test("featured products stay in a compact horizontal rail on narrow phones", () => {
+  assert.ok(css.includes("grid-auto-flow:column!important"));
+  assert.ok(css.includes("grid-auto-columns:minmax(126px,42%)!important"));
+  assert.ok(css.includes("overflow-x:auto!important"));
+  assert.ok(css.includes("scroll-snap-type:x mandatory!important"));
+  assert.ok(css.includes("height:82px!important"));
+  assert.ok(css.includes("font-size:10px!important"));
+});
