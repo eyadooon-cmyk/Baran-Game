@@ -40,8 +40,11 @@
       card.setAttribute("aria-label",(product.name||product.product_code)+" — "+label+" — شراء");
       card.append(image,name,priceNode);
       card.addEventListener("click",()=>{
+        const targetSection=pick.game==="PUBG"?"pubgStore":"freeFireStore";
+        // The checkout panel lives inside the game section. Open that section first;
+        // otherwise showSection keeps its parent hidden and the checkout appears empty.
+        if(typeof window.showSection==="function")window.showSection(targetSection,null);
         if(typeof window.baranSelectGamePackage==="function")window.baranSelectGamePackage(pick.game,product);
-        else if(typeof window.showSection==="function")window.showSection(pick.game==="PUBG"?"pubgStore":"freeFireStore",null);
       });
       host.append(card);
     });
