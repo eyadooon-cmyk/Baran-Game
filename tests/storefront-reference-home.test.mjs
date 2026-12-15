@@ -37,7 +37,7 @@ test("home benefit strip contains four concise, accessible benefit items", () =>
 });
 
 test("reference home styling and delegated controls are registered and mobile accessible", () => {
-  assert.match(html, /baran-home-reference-match\\.css\\?v=20261215-v\\d+/);
+  assert.match(html, /baran-home-reference-match\.css\?v=20261215-v\d+/);
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
@@ -93,7 +93,7 @@ test("featured products use only live verified prices and preserve the existing 
 
 
 test("reference stylesheet is a real closed link, not swallowed by the previous tag", () => {
-  assert.match(html, /<link rel="stylesheet" href="\\.\\/baran-home-reference-match\\.css\\?v=20261215-v\\d+">/);
+  assert.match(html, /<link rel="stylesheet" href="[^"]*baran-home-reference-match\.css\?v=20261215-v\d+">/);
   assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\n<link rel='));
   assert.ok(!html.includes('</script>>'));
 });
