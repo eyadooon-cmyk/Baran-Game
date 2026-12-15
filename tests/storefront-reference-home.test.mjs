@@ -94,6 +94,6 @@ test("featured products use only live verified prices and preserve the existing 
 
 test("reference stylesheet is a real closed link, not swallowed by the previous tag", () => {
   assert.ok(html.includes('<link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v3">'));
-  assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\\n<link rel='));
+  assert.ok(!html.includes('storefront-final-polish.css?v=20261204-final-2"\n<link rel='));
   assert.ok(!html.includes('</script>>'));
 });
