@@ -2,24 +2,23 @@
    Delegated listeners preserve the repository's no-inline-handler growth policy. */
 (()=> {
   "use strict";
-  const banner=document.querySelector("#home .baran-reference-banner");
-  if(banner&&!banner.querySelector(".baran-reference-brand-overlay")){
-    const overlay=document.createElement("span");
-    overlay.className="baran-reference-brand-overlay";
-    overlay.setAttribute("aria-hidden","true");
-    const brand=document.createElement("span");
-    brand.className="baran-reference-brand-name";
+  const logo=document.querySelector("header .logo");
+  if(logo&&!logo.querySelector(".baran-reference-wordmark")){
+    logo.replaceChildren();
     const crown=document.createElement("span");
-    crown.className="baran-reference-brand-crown";
+    crown.className="baran-reference-crown";
+    crown.setAttribute("aria-hidden","true");
     crown.textContent="♛";
-    const name=document.createElement("span");
-    name.textContent="BARAN GAME";
-    brand.append(crown,name);
-    const slogan=document.createElement("span");
-    slogan.className="baran-reference-brand-slogan";
-    slogan.textContent="شحن أسهل .. لعب أمتع";
-    overlay.append(brand,slogan);
-    banner.append(overlay);
+    const wordmark=document.createElement("span");
+    wordmark.className="baran-reference-wordmark";
+    const baran=document.createElement("span");
+    baran.className="baran-reference-baran";
+    baran.textContent="BARAN";
+    const game=document.createElement("span");
+    game.className="baran-reference-game";
+    game.textContent="GAME";
+    wordmark.append(baran,game);
+    logo.append(crown,wordmark);
   }
   document.addEventListener("click",event=>{
     const trigger=event.target?.closest?.("[data-baran-home-target]");
