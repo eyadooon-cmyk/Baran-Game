@@ -12,12 +12,12 @@ test("single combined PUBG and Free Fire reference banner navigates to the exist
   assert.ok(start >= 0 && end > start, "one combined hero must exist before the existing search");
   const hero = html.slice(start, end);
   assert.equal((hero.match(/class="baran-reference-banner"/g) || []).length, 1);
-  assert.equal((hero.match(/class="baran-reference-banner-game /g) || []).length, 2);
+  assert.equal((hero.match(/class="baran-reference-banner-art"/g) || []).length, 1);
   assert.ok(hero.includes('aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire"'));
-  assert.ok(hero.includes("شحن ألعابك المفضلة"));
-  assert.ok(hero.includes("بأمان وبسرعة"));
+  assert.ok(hero.includes('src="./assets/baran-reference-hero.jpg"'));
+  assert.ok(hero.includes('alt="شحن ألعابك المفضلة بأمان وبسرعة مع PUBG MOBILE وFree Fire"'));
   assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 1);
-  assert.equal((hero.match(/fetchpriority="low"/g) || []).length, 2);
+  assert.equal((hero.match(/fetchpriority="high"/g) || []).length, 1);
   assert.ok(html.includes('id="automaticGames"'));
   assert.doesNotMatch(hero, /class="baran-reference-game /);
 });
@@ -36,11 +36,9 @@ test("reference home styling and delegated controls are registered and mobile ac
   assert.ok(html.includes('baran-home-reference-match.js?v=20261215-v1'));
   assert.ok(controls.includes('addEventListener("click"'));
   assert.ok(controls.includes('window.showSection(section,null)'));
-  assert.ok(css.includes("grid-template-columns:1fr 1fr"));
-  assert.ok(css.includes("aspect-ratio:4.55/1"));
-  assert.ok(css.includes("baran-reference-banner-copy"));
+  assert.ok(css.includes(".baran-reference-banner-art"));
+  assert.ok(css.includes("aspect-ratio:4.85/1"));
   assert.ok(css.includes(':focus-visible'));
-  assert.ok(css.includes('prefers-reduced-motion:reduce'));
   assert.doesNotMatch(css, /(?:^|[,\s])(?:body|header|button|section)\s*\{/m);
 });
 
