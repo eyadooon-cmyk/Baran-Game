@@ -325,11 +325,11 @@
     const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"شدات PUBG":
       String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"جواهر Free Fire";
     $("baranIaDetailLimits").textContent=isSelectedHomsCardProduct(product)
-      ?"منتج مختار ومربوط بمورد BARAN GAME. يعاد التحقق من السعر والتوفر وبيانات Player ID قبل كل طلب."
+      ?"هذا المنتج متاح للشراء بعد التحقق من السعر والتوفر وبيانات الشحن قبل كل طلب."
       :fixedGame
         ?"باقة "+gameLabel+" ثابتة ومعتمدة. أدخل Player ID ثم راجع السعر المباشر؛ الشراء يبقى مغلقاً حتى اعتماد التشغيل."
         :product.preview_only===true
-        ?"بيانات مباشرة من كتالوج المورد. هذه معاينة فقط؛ لا شراء ولا شحن ولا خصم رصيد."
+        ?"بيانات المنتج للمعاينة فقط؛ لا يتم الشراء أو الشحن أو خصم الرصيد."
         :product.product_type==="package"
           ?(product.price_verified_live===true?"باقة ثابتة — السعر مطابق للتكلفة الحية والهامش المعتمد.":"نوع المنتج: باقة ثابتة كما وردت من API. السعر وبيانات التسليم قيد المراجعة.")
           :(Number.isSafeInteger(Number(product.min_quantity))&&Number.isSafeInteger(Number(product.max_quantity))&&Number(product.min_quantity)>0
@@ -365,7 +365,7 @@
     $("baranIaProduct").replaceChildren(el("strong","",product.name),el("span","","مراجعة طلبك"),el("small","",productUnitPrice(product)+" للوحدة"));
     const fixedFreeFire=isApprovedFixedFreeFire(product);
     $("baranIaNote").textContent=selectedProduct
-      ?"هذا المنتج معتمد في BARAN GAME. نتحقق من السعر وبيانات الشحن واتصال المورد قبل تنفيذ الطلب. تتم معالجة رصيد محفظتك وفق حالة الطلب، مع حماية رصيدك في حال تعذّر إتمام الشحن."
+      ?"هذا المنتج معتمد في BARAN GAME. نتحقق من السعر وبيانات الشحن قبل تنفيذ الطلب. تتم معالجة رصيد محفظتك وفق حالة الطلب، مع حماية رصيدك في حال تعذّر إتمام الشحن."
       :fixedGame
         ?(fixedFreeFire?"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. بعد اجتياز الفحوصات ومفاتيح التشغيل سيظهر تأكيد الشراء.":"مراجعة السعر لا تنشئ طلباً ولا تخصم رصيداً. الشراء لببجي وجواكر مغلق حتى اعتماد التشغيل.")
         :"كتالوج مباشر ومعاينة أسعار فقط. زر الشراء معطّل؛ لا يتم إنشاء طلب أو خصم رصيد أو شحن.";
@@ -424,7 +424,7 @@
         showMessage($("baranIaStatus"),purchaseReady?"اجتاز المنتج الفحص ومفاتيح الشراء مفتوحة. يمكنك متابعة الشراء.":"المنتج مفحوص، لكن أحد مفاتيح الشراء ما زال مغلقاً. لم يُنشأ طلب ولم يُخصم رصيد.",false);
       }else{
         if(String(data?.quote?.product_id??"")!==String(requestedProduct.product_id??"")||String(data?.quote?.product_name??"").trim()!==String(requestedProduct.name??"").trim())
-          throw new Error("تعذر مطابقة المنتج مع تسعيرة المورد. حدّث الصفحة وحاول مجدداً؛ لم يتم إنشاء طلب أو خصم رصيد.");
+          throw new Error("تعذر مطابقة المنتج مع السعر المعتمد. حدّث الصفحة وحاول مجدداً؛ لم يتم إنشاء طلب أو خصم رصيد.");
         quote=data.quote;const amount=Number(quote.sale_syp||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة";
         const unitSyp=Number(quote.sale_syp||0)/Number(quote.quantity||requestedQuantity);
         const unitAmount=unitSyp.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س جديدة / وحدة";
@@ -443,7 +443,7 @@
     if(isApprovedFixedGame(activeProduct)&&!selectedProduct&&!/^[0-9]{5,24}$/.test(playerId)){showMessage($("baranIaStatus"),"أدخل Player ID صحيحاً من 5 إلى 24 رقماً.",true);return;}
     if(selectedProduct&&(playerId.length<2||playerId.length>100)){showMessage($("baranIaStatus"),"أدخل بيانات Player ID صحيحة.",true);return;}
     if(!activeRequestId)activeRequestId=crypto.randomUUID();
-    const button=$("baranIaPurchase");button.disabled=true;showMessage($("baranIaStatus"),"جاري التحقق النهائي من الرصيد والطلب وإرساله للمورد...",false);
+    const button=$("baranIaPurchase");button.disabled=true;showMessage($("baranIaStatus"),"جارٍ التحقق النهائي من الرصيد والطلب...",false);
     try{
       const data=await invoke({action:"homscard_selected_create_order",product_code:activeProduct.product_code,
         quantity,player_id:playerId,payment_currency:paymentCurrency,request_id:activeRequestId});
@@ -584,7 +584,7 @@
     purchase.append(field);
     const note=el("p","baran-telecom-readonly-note",supported
       ?"تحقق محلي مجاني من بادئة رقم الهاتف والشبكة. هذا لا يثبت نشاط الشريحة."
-      :"هذا المنتج غير معتمد لمسار الشراء المباشر؛ يلزم فحص حقول المورد أولاً.");
+      :"هذا المنتج غير معتمد للشراء المباشر؛ يلزم التحقق من بيانات الشحن أولاً.");
     purchase.append(note);
     const result=el("p","baran-telecom-result","راجع السعر أولاً. لن يتم خصم الرصيد عند مراجعة السعر.");purchase.append(result);
     const actions=el("div","baran-telecom-modal-actions");
@@ -620,13 +620,13 @@
       if(!quoteReady||!requestId)return;
       const targetType="phone",checked=validateTelecomTarget(input.value,targetType,p.network);
       if(!checked.valid){result.textContent=checked.message;quoteReady=false;setBuyReady(false,"تأكيد الشراء");return;}
-      const player=checked.value;buy.disabled=true;buy.setAttribute("aria-disabled","true");buy.classList.remove("is-ready");quote.disabled=true;result.textContent="جارٍ إنشاء الطلب وإرساله للمورد…";
+      const player=checked.value;buy.disabled=true;buy.setAttribute("aria-disabled","true");buy.classList.remove("is-ready");quote.disabled=true;result.textContent="جارٍ إنشاء طلبك ومعالجة عملية الشحن…";
       try{
         const data=await invoke({action:"homscard_selected_create_order",product_code:p.product_code,quantity:1,
           player_id:player,telecom_target_type:targetType,payment_currency:"SYP",request_id:requestId});
         orderId=data.order_id||null;quoteReady=false;
         if(data.status==="completed"||data.status==="rejected"){clearPending();requestId=null;}
-        result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"رفض المورد الطلب وتمت معالجة الاسترداد.":"تم تسجيل الطلب وهو قيد التحقق من المورد. رقم الطلب: "+(orderId||"—");
+        result.textContent=data.status==="completed"?"تم تنفيذ الطلب بنجاح.":data.status==="rejected"?"تعذّر إتمام الطلب وتمت معالجة استرداد الرصيد.":"تم تسجيل طلبك وهو قيد التحقق. رقم الطلب: "+(orderId||"—");
         if(orderId&&data.status!=="completed"&&data.status!=="rejected"){
           const check=el("button","baran-telecom-next","تحقق من حالة الطلب");check.type="button";
           check.addEventListener("click",async()=>{check.disabled=true;result.textContent="جارٍ التحقق من حالة الطلب…";try{
@@ -650,7 +650,7 @@
     const price=el("div","baran-telecom-detail-price");price.append(el("span","","سعر الباقة"),el("strong","",telecomPrice(p)));details.append(price);
     const params=telecomParams(p),requirements=el("div","baran-telecom-info-block");requirements.append(el("h5","","البيانات المطلوبة حسب API"));
     if(params.length)params.forEach(label=>requirements.append(el("p","","• "+label)));
-    else requirements.append(el("p","","لم يثبت المورد حقول إدخال واضحة لهذا المنتج؛ لا يمكن اعتماده للشراء الآلي."));
+    else requirements.append(el("p","","لم تتوفر بيانات شحن واضحة لهذا المنتج؛ لا يمكن اعتماده للشراء الآلي."));
     details.append(requirements);
     const qty=p?.qty_values&&typeof p.qty_values==="object"?p.qty_values:null;
     if(qty&&(qty.min||qty.max)){const range=el("div","baran-telecom-info-block");range.append(el("h5","","حدود الكمية"));range.append(el("p","","الحد الأدنى: "+(qty.min??"غير محدد")+" · الحد الأعلى: "+(qty.max??"غير محدد")));details.append(range);}
@@ -690,7 +690,7 @@
             else art.append(telecomBrandArtwork(p.network));
             const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-            body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"منتج محدد · جاهز لمراجعة الشراء":"متاح لدى المورد · معاينة فقط"));
+            body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"منتج محدد · جاهز لمراجعة الشراء":"متاح للمعاينة فقط"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
             card.append(art,body,details);grid.append(card);
           });
