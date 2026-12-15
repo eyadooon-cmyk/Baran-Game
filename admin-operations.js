@@ -823,7 +823,8 @@ async function loadMyOrders(){
             opsNode("strong","",labels[event.new_status]||event.new_status),
             opsNode("time","ops-muted",opsDate(event.created_at))
           );
-          const customerMessage=customerSafeOrderMessage(event.customer_message);\n          if(customerMessage)content.appendChild(opsNode("p","",customerMessage));
+          const customerMessage=customerSafeOrderMessage(event.customer_message);
+          if(customerMessage)content.appendChild(opsNode("p","",customerMessage));
           item.appendChild(content);
           timeline.appendChild(item);
         });
