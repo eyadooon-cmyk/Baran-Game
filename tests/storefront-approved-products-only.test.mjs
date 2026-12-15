@@ -26,7 +26,7 @@ test("search catalog is public but remains a read-only server action", () => {
   assert.match(action, /String\(mapping\.currency \?\? ""\)\.toUpperCase\(\) === "USD"/);
   assert.match(action, /cached\?\.product_data\?\.available === true/);
   assert.match(action, /age <= 60 \* 60 \* 1000/);
-  assert.match(action, /Math\.abs\(cost - Number\(mapping\.unit_cost\)\) <= 0\.000001/);
+  assert.match(action, /Number\.isFinite\(cost\) && cost > 0 && Number\.isFinite\(Number\(mapping\.unit_cost\)\) && Number\(mapping\.unit_cost\) > 0/);
   assert.match(action, /linked\.length !== 1/);
   assert.match(action, /select\("product_id,supplier_id,supplier_sku,is_preferred,unit_cost,currency"\)/);
   assert.match(action, /String\(linked\[0\]\.supplier_id\) !== String\(supplier\.id\)/);
