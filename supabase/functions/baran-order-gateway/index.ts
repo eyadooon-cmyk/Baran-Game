@@ -69,7 +69,26 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
   });
   const raw = await response.text();
   let payload: any;
-  try { payload = raw ? JSON.parse(raw) : {}; } catch { payload = {}; }
+  let jsonParseOk = true;
+  try { payload = raw ? JSON.parse(raw) : {}; } catch { jsonParseOk = false; payload = {}; }
+  // Record only bounded response metadata for failed catalog reads. Never log supplier
+  // payloads, request headers, tokens, signatures, player IDs, or customer information.
+  if (path === "/products.php" && method === "GET" &&
+      (response.status !== 200 || payload?.status !== "OK" || !Array.isArray(payload?.data))) {
+    const payloadKeys = payload && typeof payload === "object" && !Array.isArray(payload)
+      ? Object.keys(payload).slice(0, 20) : [];
+    console.error("HOMSCARD_PRODUCTS_RESPONSE_DIAGNOSTIC", {
+      http_status: response.status,
+      content_type: response.headers.get("content-type"),
+      json_parse_ok: jsonParseOk,
+      response_body_length: raw.length,
+      payload_type: Array.isArray(payload) ? "array" : payload === null ? "null" : typeof payload,
+      payload_keys: payloadKeys,
+      supplier_status: payload?.status ?? null,
+      supplier_error_code: payload?.error?.code == null ? null : String(payload.error.code).slice(0, 40),
+      request_id: response.headers.get("x-request-id") ?? response.headers.get("x-correlation-id") ?? response.headers.get("cf-ray"),
+    });
+  }
   return { http_status: response.status, payload };
 }
 
