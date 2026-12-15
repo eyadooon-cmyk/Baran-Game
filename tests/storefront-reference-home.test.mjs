@@ -14,7 +14,7 @@ test("single combined PUBG and Free Fire reference banner navigates to the exist
   assert.equal((hero.match(/class="baran-reference-banner"/g) || []).length, 1);
   assert.equal((hero.match(/class="baran-reference-banner-art"/g) || []).length, 1);
   assert.ok(hero.includes('aria-label="شحن ألعابك المفضلة: PUBG MOBILE وFree Fire"'));
-  assert.ok(hero.includes('src="./assets/baran-reference-hero.jpg"'));
+  assert.ok(hero.includes('src="./assets/baran-reference-hero.webp"'));
   assert.ok(hero.includes('alt="شحن ألعابك المفضلة بأمان وبسرعة مع PUBG MOBILE وFree Fire"'));
   assert.equal((hero.match(/data-baran-home-target="automaticGames"/g) || []).length, 1);
   assert.equal((hero.match(/fetchpriority="high"/g) || []).length, 1);
