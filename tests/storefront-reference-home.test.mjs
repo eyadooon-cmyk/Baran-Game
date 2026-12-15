@@ -29,7 +29,7 @@ test("single combined PUBG and Free Fire reference banner navigates to the exist
 
 test("home benefit strip contains four concise, accessible benefit items", () => {
   const start = html.indexOf('<div class="baran-reference-benefits"');
-  const end = html.indexOf('<div class="baran-home-promise">', start);
+  const end = html.indexOf('<div class="baran-home-search-wrap">', start);
   assert.ok(start >= 0 && end > start, "benefits strip must exist before the existing promise");
   const benefits = html.slice(start, end);
   assert.equal((benefits.match(/<div><span aria-hidden="true">/g) || []).length, 4);
@@ -118,7 +118,11 @@ test("reference benefits are four separate cards in the screenshot order", () =>
 
 
 test("home branding follows the supplied BARAN reference header", () => {
-  assert.ok(html.includes('<svg class="logo-crown"') && html.includes('<span class="logo-baran">BARAN</span>') && html.includes('<span class="logo-game">GAME</span>'));
+  const logo = html.match(/<img class="logo baran-original-logo"[^>]+>/)?.[0] || "";
+  assert.ok(logo.includes('src="./assets/baran-logo-original.png"'));
+  assert.ok(logo.includes('alt="BARAN GAME"'));
+  assert.ok(logo.includes('width="220" height="76"'));
+  assert.ok(logo.includes('fetchpriority="high" decoding="async"'));
   assert.ok(html.includes('<p class="header-subtitle">شحن أسهل .. لعب أمتع</p>'));
   assert.ok(!html.includes('class="baran-home-topline"'));
   assert.ok(!html.includes('class="header-tag"'));
