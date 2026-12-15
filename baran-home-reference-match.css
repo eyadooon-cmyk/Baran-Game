@@ -2,7 +2,7 @@
 #appShell #home .baran-reference-banner{isolation:isolate}
 #appShell #home .baran-reference-brand-overlay{position:absolute;z-index:2;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 8px;background:linear-gradient(180deg,rgba(8,5,14,.62),rgba(8,5,14,.12) 76%,transparent);pointer-events:none}
 #appShell #home .baran-reference-brand-name{display:flex;align-items:center;justify-content:center;gap:5px;color:#fff;font-family:Orbitron,Cairo,sans-serif;font-size:clamp(10px,3.3vw,23px);font-weight:1000;letter-spacing:clamp(.7px,.35vw,1.2px);line-height:1.1;text-shadow:0 2px 4px #000,0 0 12px #a84cff,0 0 22px #8e35d4}
-#appShell #home .baran-reference-brand-crown{color:#f1c878;font-family:Cairo,serif;font-size:1.18em;line-height:1;text-shadow:0 1px 5px #000,0 0 10px #d49b43}
+#appShell #home .baran-reference-brand-crown{color:#f1c878;font-family:Cairo,serif;font-size:.78em;line-height:1;align-self:center;transform:translateY(-.04em);text-shadow:0 1px 5px #000,0 0 10px #d49b43}
 #appShell #home .baran-reference-brand-slogan{color:#fff1d7;font-family:Cairo,sans-serif;font-size:clamp(7px,1.8vw,12px);font-weight:900;letter-spacing:.15px;line-height:1.2;text-shadow:0 1px 4px #000,0 0 8px #000}
 
 /* Compact four-category row with fluid sizing instead of breakpoint overrides. */
