@@ -2580,17 +2580,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </button>
       </div>
 
-      <div class="baran-home-search-wrap">
-        <div class="baran-home-section-intro">
-          <span class="baran-section-index">SEARCH</span>
-          <div><h2>ابحث عن لعبتك أو خدمتك</h2><p>اكتب اسم المنتج للوصول إليه بسرعة</p></div>
-        </div>
-        <div class="store-search baran-home-search" role="search">
-          <div class="store-search-row"><span aria-hidden="true">⌕</span><input id="storeSearchInput" type="search" placeholder="ابحث عن PUBG أو Free Fire أو جواكر..." autocomplete="off" oninput="searchStore(this.value)"><button type="button" class="secondary" onclick="clearStoreSearch()">مسح</button></div>
-          <div id="storeSearchResults" class="store-search-results" aria-live="polite"></div>
-        </div>
-      </div>
-
       <section class="baran-ref-category-section" aria-label="أقسام المتجر" aria-description="تتوفر إمكانية الشراء للمنتجات المعتمدة؛ وقد تبقى بعض الخدمات للعرض فقط حتى اعتماد جاهزيتها.">
         <div class="baran-ref-category-grid">
           <button class="baran-ref-category-card" type="button" onclick="showSection('automaticGames',null)">
@@ -2622,6 +2611,24 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </div>
       </section>
 
+      <div class="baran-reference-benefits" aria-label="مزايا التسوق في BARAN GAME">
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 29.8 15.8 43 17.7l-9.5 9.2 2.2 13L24 33.7l-11.7 6.2 2.2-13L5 17.7l13.2-1.9L24 4Z" fill="#f3a23a" stroke="#ffd28a" stroke-width="2" stroke-linejoin="round"/></svg></span><strong>أسعار منافسة</strong><small>ومناسبة</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27v-3a16 16 0 0 1 32 0v3" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="5" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="34" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M39 39c0 3-3 5-7 5h-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><strong>دعم فني</strong><small>على مدار الساعة</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 3 10 26h12l-2 19 18-26H26l1-16Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><strong>تسليم فوري</strong><small>وسريع</small></div>
+        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 40 10v12c0 10-6 17-16 22C14 39 8 32 8 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m16 24 6 6 11-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>دفع آمن</strong><small>ومضمون</small></div>
+      </div>
+
+      <div class="baran-home-search-wrap">
+        <div class="baran-home-section-intro">
+          <span class="baran-section-index">SEARCH</span>
+          <div><h2>ابحث عن لعبتك أو خدمتك</h2><p>اكتب اسم المنتج للوصول إليه بسرعة</p></div>
+        </div>
+        <div class="store-search baran-home-search" role="search">
+          <div class="store-search-row"><span aria-hidden="true">⌕</span><input id="storeSearchInput" type="search" placeholder="ابحث عن PUBG أو Free Fire أو جواكر..." autocomplete="off" oninput="searchStore(this.value)"><button type="button" class="secondary" onclick="clearStoreSearch()">مسح</button></div>
+          <div id="storeSearchResults" class="store-search-results" aria-live="polite"></div>
+        </div>
+      </div>
+
       <div class="baran-home-account">
         <div class="baran-home-section-intro">
           <span class="baran-section-index">ACCOUNT</span>
@@ -2632,13 +2639,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <button type="button" onclick="showSection('wallet',null)"><span>◉</span><strong>المحفظة</strong><small>راجع أرصدتك وحركاتك</small></button>
           <button type="button" onclick="showSection('support',null)"><span>☏</span><strong>الدعم</strong><small>نحن جاهزون لمساعدتك</small></button>
         </div>
-      </div>
-
-      <div class="baran-reference-benefits" aria-label="مزايا التسوق في BARAN GAME">
-        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 29.8 15.8 43 17.7l-9.5 9.2 2.2 13L24 33.7l-11.7 6.2 2.2-13L5 17.7l13.2-1.9L24 4Z" fill="#f3a23a" stroke="#ffd28a" stroke-width="2" stroke-linejoin="round"/></svg></span><strong>أسعار منافسة</strong><small>ومناسبة</small></div>
-        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 27v-3a16 16 0 0 1 32 0v3" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="5" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="34" y="25" width="9" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M39 39c0 3-3 5-7 5h-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><strong>دعم فني</strong><small>على مدار الساعة</small></div>
-        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M27 3 10 26h12l-2 19 18-26H26l1-16Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span><strong>تسليم فوري</strong><small>وسريع</small></div>
-        <div><span aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 40 10v12c0 10-6 17-16 22C14 39 8 32 8 22V10L24 4Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m16 24 6 6 11-13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><strong>دفع آمن</strong><small>ومضمون</small></div>
       </div>
 
       <div class="baran-home-promise"><span>✦</span><p><strong>تجربة أوضح وأبسط</strong><br>تظهر المنتجات المعتمدة وأسعارها وتوفرها الفعلي؛ وتبقى الخدمات غير المعتمدة للعرض فقط.</p></div>
