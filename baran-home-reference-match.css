@@ -5,3 +5,12 @@
 #appShell #home .baran-reference-brand-crown{color:#f1c878;font-family:Cairo,serif;font-size:1.18em;line-height:1;text-shadow:0 1px 5px #000,0 0 10px #d49b43}
 #appShell #home .baran-reference-brand-slogan{color:#fff1d7;font-family:Cairo,sans-serif;font-size:clamp(7px,1.8vw,12px);font-weight:900;letter-spacing:.15px;line-height:1.2;text-shadow:0 1px 4px #000,0 0 8px #000}
 @media(max-width:360px){#appShell #home .baran-reference-brand-name{font-size:clamp(10px,3vw,13px);letter-spacing:.7px}#appShell #home .baran-reference-brand-slogan{font-size:7px}}
+
+/* Compact reference wordmark: scoped only to the page header; no global icon sizing. */
+body > header{min-height:0;padding:18px 12px 22px;box-sizing:border-box}
+body > header .logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;margin:0 auto;line-height:1;letter-spacing:0}
+body > header .logo .logo-mark{display:block;width:auto;height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent;font-size:clamp(25px,6vw,34px);line-height:.82;box-shadow:none}
+body > header .logo .baran-wordmark{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Orbitron,Cairo,sans-serif;font-size:clamp(34px,8.5vw,52px);font-style:italic;font-weight:1000;letter-spacing:-1.8px;line-height:.9;color:#fff;text-shadow:0 2px 0 #a9a2bb,0 4px 5px #000,0 0 13px #b58cff}
+body > header .logo .baran-wordmark small{display:block;margin-top:1px;font-size:.48em;font-style:italic;font-weight:1000;letter-spacing:2px;line-height:.95;color:#bd35ff;text-shadow:0 1px 3px #09000f,0 0 10px #9e1dff}
+body > header .header-subtitle{margin:7px 0 0!important;font-size:clamp(14px,3.8vw,19px)!important;line-height:1.35;font-weight:800}
+@media(max-width:380px){body > header{padding:14px 10px 18px}body > header .logo .baran-wordmark{font-size:clamp(31px,8vw,38px)}body > header .logo .logo-mark{font-size:25px}body > header .header-subtitle{font-size:14px!important}}
