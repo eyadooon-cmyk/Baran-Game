@@ -36,3 +36,9 @@
 - Confirm which existing product-rendering function/data source can safely provide the featured home products without adding a second catalog path.
 - Confirm the current hero/banner asset candidates and licensing/availability before selecting them.
 - Capture a real mobile screenshot from the branch and compare against the original reference before claiming visual equivalence.
+
+
+## Preview identity follow-up (15 Dec 2026)
+- The first mobile smoke attempt correctly rejected a Cloudflare Pages deployment whose commit SHA matched but whose published branch name was the preceding working branch.
+- Keep the exact-commit AND exact-branch check; do not weaken it. A fresh commit on this PR head branch is required to make Cloudflare publish the matching branch identity before rerunning the phone-browser smoke test.
+- This is validation bookkeeping only and does not authorize production merge or deployment.
