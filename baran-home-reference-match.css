@@ -1,7 +1,7 @@
 /* BARAN GAME — reference-led home additions.
    Presentation only. Existing section IDs, catalogue data and checkout handlers stay untouched. */
 #appShell #home .baran-reference-hero{display:block;width:100%;margin:2px 0 20px;min-width:0}
-#appShell #home .baran-reference-banner{position:relative;display:block;overflow:hidden;width:100%;min-width:0;aspect-ratio:4.85/1;padding:0;border:1px solid rgba(198,151,229,.62);border-radius:clamp(16px,3vw,24px);background:#10091d;box-shadow:0 0 22px rgba(157,49,255,.32),inset 0 1px rgba(255,255,255,.2);color:#fff;cursor:pointer;text-align:center}
+#appShell #home .baran-reference-banner{position:relative;display:block;overflow:hidden;width:100%;max-width:none;min-width:0;aspect-ratio:4.85/1;padding:0;border:1px solid rgba(198,151,229,.62);border-radius:clamp(16px,3vw,24px);background:#10091d;box-shadow:0 0 22px rgba(157,49,255,.32),inset 0 1px rgba(255,255,255,.2);color:#fff;cursor:pointer;text-align:center}
 #appShell #home .baran-reference-banner-art{display:block;width:100%;height:100%;object-fit:cover;object-position:center center}
 #appShell #home .baran-reference-banner:focus-visible{outline:2px solid #e3c2ff;outline-offset:3px}
 #appShell #home .baran-reference-banner:active{transform:scale(.995)}
