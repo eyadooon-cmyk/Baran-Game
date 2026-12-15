@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../baran-home-reference-match.css", import.meta.url), "utf8");
+const controls = await readFile(new URL("../baran-home-reference-match.js", import.meta.url), "utf8");
 
 test("reference-led PUBG and Free Fire hero cards are present and navigate to the existing game catalogue", () => {
   const start = html.indexOf('<div class="baran-reference-hero"');
