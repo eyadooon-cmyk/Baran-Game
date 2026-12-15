@@ -2316,18 +2316,18 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual{display:none!important}</style>
 <style id="baran-home-discover-catalog">
 .baran-home-discover{margin:20px 0;padding:17px;border:1px solid #59436b;border-radius:19px;background:linear-gradient(145deg,#1d1626,#100d15 82%);box-shadow:0 12px 28px #0004}
-.baran-home-discover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-.baran-home-discover-card{position:relative;display:block;min-width:0;min-height:172px;padding:0;overflow:hidden;text-align:right;border:1px solid #59436b;border-radius:15px;background:#17121e;color:#fff}
-.baran-home-discover-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
-.baran-home-discover-card:active img{transform:scale(1.04)}
+.baran-ref-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.baran-ref-category-card{position:relative;display:block;min-width:0;min-height:172px;padding:0;overflow:hidden;text-align:right;border:1px solid #59436b;border-radius:15px;background:#17121e;color:#fff}
+.baran-ref-category-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+.baran-ref-category-card:active img{transform:scale(1.04)}
 .baran-home-discover-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,6,12,.96),rgba(12,8,17,.58) 58%,rgba(10,7,14,.08))}
-.baran-home-discover-copy{position:absolute;inset:auto 13px 12px;display:flex;flex-direction:column;gap:5px}
-.baran-home-discover-copy strong{font-size:19px;color:#f4eafa}
-.baran-home-discover-copy small{font-size:11px;color:#d8c9e4;line-height:1.6}
-.baran-home-discover-copy b{margin-top:3px;font-size:11px;color:#d5b4ed}
+.baran-ref-category-copy{position:absolute;inset:auto 13px 12px;display:flex;flex-direction:column;gap:5px}
+.baran-ref-category-copy strong{font-size:19px;color:#f4eafa}
+.baran-ref-category-copy small{font-size:11px;color:#d8c9e4;line-height:1.6}
+.baran-ref-category-copy b{margin-top:3px;font-size:11px;color:#d5b4ed}
 .baran-home-discover-note{margin:12px 2px 0;color:#b9a9c9;font-size:11px;line-height:1.8}
-@media(min-width:700px){.baran-home-discover-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-home-discover-card{min-height:205px}}
-@media(max-width:360px){.baran-home-discover{padding:12px}.baran-home-discover-grid{gap:8px}.baran-home-discover-card{min-height:150px}.baran-home-discover-copy{inset:auto 9px 9px}.baran-home-discover-copy strong{font-size:16px}.baran-home-discover-copy small{font-size:10px}}
+@media(min-width:700px){.baran-ref-category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-ref-category-card{min-height:205px}}
+@media(max-width:360px){.baran-home-discover{padding:12px}.baran-ref-category-grid{gap:8px}.baran-ref-category-card{min-height:150px}.baran-ref-category-copy{inset:auto 9px 9px}.baran-ref-category-copy strong{font-size:16px}.baran-ref-category-copy small{font-size:10px}}
 </style>
 <style id="baran-home-clean-catalog">
 .baran-home-v3{gap:0}
@@ -2338,16 +2338,16 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 .baran-home-v3 .baran-home-search{margin-top:13px}
 .baran-home-discover{margin:18px 0 22px;padding:18px;border:1px solid #654b79;border-radius:21px;background:radial-gradient(ellipse at 8% 0%,#8650a326,transparent 42%),linear-gradient(150deg,#21172b,#100d16 82%);box-shadow:0 15px 36px #0005}
 .baran-home-discover .baran-home-section-intro{margin-bottom:4px}
-.baran-home-discover-grid{gap:13px}
-.baran-home-discover-card{min-height:184px;border-color:#73558a;box-shadow:0 7px 18px #0005;transition:transform .2s ease,border-color .2s ease}
-.baran-home-discover-card:hover{transform:translateY(-3px);border-color:#c59be2}
-.baran-home-discover-copy{inset:auto 14px 14px}
-.baran-home-discover-copy strong{font-size:20px;text-shadow:0 2px 8px #000}
-.baran-home-discover-copy small{font-size:11px}
+.baran-ref-category-grid{gap:13px}
+.baran-ref-category-card{min-height:184px;border-color:#73558a;box-shadow:0 7px 18px #0005;transition:transform .2s ease,border-color .2s ease}
+.baran-ref-category-card:hover{transform:translateY(-3px);border-color:#c59be2}
+.baran-ref-category-copy{inset:auto 14px 14px}
+.baran-ref-category-copy strong{font-size:20px;text-shadow:0 2px 8px #000}
+.baran-ref-category-copy small{font-size:11px}
 .baran-home-discover-note{padding:10px 12px;border:1px solid #4d3b5d;border-radius:12px;background:#ffffff08}
-@media(min-width:700px){.baran-home-discover-card{min-height:218px}}
-@media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-home-discover-card{min-height:160px}}
-@media(prefers-reduced-motion:reduce){.baran-home-discover-card{transition:none}}
+@media(min-width:700px){.baran-ref-category-card{min-height:218px}}
+@media(max-width:420px){.baran-home-v3 .baran-home-search-wrap,.baran-home-discover{padding:14px}.baran-ref-category-card{min-height:160px}}
+@media(prefers-reduced-motion:reduce){.baran-ref-category-card{transition:none}}
 </style>
 
 <style id="baran-login-polish-v3-20261130">
@@ -2598,23 +2598,23 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </div>
       </div>
 
-      <section class="baran-home-discover" aria-label="أقسام المتجر">
-        <div class="baran-home-discover-grid">
-          <button class="baran-home-discover-card" type="button" onclick="showSection('automaticGames',null)">
-            <span class="baran-home-discover-icon" aria-hidden="true">🎮</span>
-            <span class="baran-home-discover-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b aria-hidden="true">‹</b></span>
+      <section class="baran-ref-category-section" aria-label="أقسام المتجر">
+        <div class="baran-ref-category-grid">
+          <button class="baran-ref-category-card" type="button" onclick="showSection('automaticGames',null)">
+            <span class="baran-ref-category-icon" aria-hidden="true">🎮</span>
+            <span class="baran-ref-category-copy"><strong>الألعاب</strong><small>PUBG MOBILE · FREE FIRE · جواكر</small><b aria-hidden="true">‹</b></span>
           </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('appsStore',null)">
-            <span class="baran-home-discover-icon" aria-hidden="true">▦</span>
-            <span class="baran-home-discover-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b aria-hidden="true">‹</b></span>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('appsStore',null)">
+            <span class="baran-ref-category-icon" aria-hidden="true">▦</span>
+            <span class="baran-ref-category-copy"><strong>التطبيقات</strong><small>عملات وهدايا ورصيد التطبيقات</small><b aria-hidden="true">‹</b></span>
           </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('telecomStore',null)">
-            <span class="baran-home-discover-icon" aria-hidden="true">▯</span>
-            <span class="baran-home-discover-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b aria-hidden="true">‹</b></span>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('telecomStore',null)">
+            <span class="baran-ref-category-icon" aria-hidden="true">▯</span>
+            <span class="baran-ref-category-copy"><strong>الاتصالات</strong><small>باقات وخدمات سيرياتل وMTN</small><b aria-hidden="true">‹</b></span>
           </button>
-          <button class="baran-home-discover-card" type="button" onclick="showSection('digitalWalletsStore',null)">
-            <span class="baran-home-discover-icon" aria-hidden="true">▣</span>
-            <span class="baran-home-discover-copy"><strong>المحافظ</strong><small>USDT · Wish Money · Sham Cash</small><b aria-hidden="true">‹</b></span>
+          <button class="baran-ref-category-card" type="button" onclick="showSection('digitalWalletsStore',null)">
+            <span class="baran-ref-category-icon" aria-hidden="true">▣</span>
+            <span class="baran-ref-category-copy"><strong>المحافظ</strong><small>USDT · Wish Money · Sham Cash</small><b aria-hidden="true">‹</b></span>
           </button>
         </div>
       </section>
