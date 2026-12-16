@@ -959,6 +959,7 @@ async function homscardLoadDatabaseSnapshot(){
 }
 function homscardInitSupplierSnapshot(){
   homscardRenderSupplierSnapshot();
+  homscardEnsureAutoAuditUi();
   homscardEnsureTelecomPageAuditUi();
   void homscardLoadDatabaseSnapshot();
 }
