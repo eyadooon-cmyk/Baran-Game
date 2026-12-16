@@ -438,9 +438,36 @@ async function homscardInspectAgreedProductPages(){
       }
       if(p.page_status==="success")inspected++;else failed++;
     }
-    const auditRows=products.map(p=>homscardAutoAuditOne(p));
-    await homscardPersistAuditRows(products,auditRows);
-    if(status)status.textContent="انتهى فحص منتجات PUBG وFree Fire وجواكر الـ19 المحددة فقط: نجح استخراج "+inspected+" صفحة، وتعذر استخراج "+failed+". لم يتم فحص أو تعديل بقية الكتالوج، ولم يُنشأ أي طلب أو شحن.";
+    // Persist the approved SKU audit independently and report the exact failing stage.
+    const runId=crypto.randomUUID();
+    homscardAuditRunId=runId;
+    if(status)status.textContent="اكتمل جلب الصفحات؛ جارٍ تجهيز 19 سجل تدقيق للحفظ…";
+    const auditRows=products.map(p=>{
+      let result;
+      try{result=homscardAutoAuditOne(p);}
+      catch(error){
+        result={kind:"غير محسوم",confidence:"منخفض",reason:"تعذر تصنيف المنتج آلياً: "+String(error?.message||"خطأ غير معروف").slice(0,180),options:[],keys:[],account:false,missing:["تعذر التصنيف الآلي"],classification_error:String(error?.message||"unknown").slice(0,180)};
+      }
+      return {
+        product_id:String(p.id),
+        product_name:String(p.name||"").slice(0,500),
+        product_data:Object.fromEntries(Object.entries(p).filter(([key])=>!key.startsWith("page_"))),
+        page_data:{title:p.page_title||"",description:p.page_description||"",text:p.page_text||"",
+          images:p.page_images||[],availability:p.page_availability||"unknown",extraction_status:p.page_extraction_status||"not_checked"},
+        page_status:p.page_status||"not_checked",
+        page_error:p.page_error||"",
+        audit_data:{kind:result.kind,confidence:result.confidence,reason:result.reason,options:result.options||[],
+          keys:result.keys||[],account:result.account===true,missing:result.missing||[],
+          ...(result.classification_error?{classification_error:result.classification_error}:{})}
+      };
+    });
+    if(status)status.textContent="جارٍ حفظ "+auditRows.length+" نتيجة في سجل مستقل…";
+    const {data:saved,error:saveError}=await sb.functions.invoke("baran-homscard-connector",{
+      body:{action:"save_audit_batch",run_id:runId,catalog_count:auditRows.length,rows:auditRows}
+    });
+    if(saveError||!saved?.success)throw new Error("فشل حفظ نتائج التدقيق: "+(saved?.error||saveError?.message||"استجابة غير مكتملة"));
+    if(Number(saved.saved)!==auditRows.length)throw new Error("الحفظ غير مكتمل: تم تأكيد "+String(saved.saved??0)+" من "+auditRows.length+" سجل.");
+    if(status)status.textContent="اكتمل فحص "+auditRows.length+" منتجاً وحُفظت النتائج: نجح استخراج "+inspected+" صفحة، وتعذر استخراج "+failed+". رقم سجل التدقيق: "+runId+". لم يتم فحص أو تعديل بقية الكتالوج، ولم يُنشأ أي طلب أو شحن.";
     if(typeof renderHomsCardCatalog==="function")renderHomsCardCatalog();
   }catch(error){
     console.error("[HomsCard approved-19 SKU page audit]",error);
