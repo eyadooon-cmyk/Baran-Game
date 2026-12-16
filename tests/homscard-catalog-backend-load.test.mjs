@@ -61,3 +61,18 @@ test("live HomsCard cost drift does not invalidate a selected mapping; fixed-pac
   assert.match(packagePricing, /const expectedUsd = Number\(\(cost \* \(1 \+ markup \/ 100\)\)\.toFixed\(2\)\)/);
   assert.match(packagePricing, /saleUsd \+ 0\.000001 < expectedUsd/);
 });
+
+test("HomsCard catalog diagnostics keep review states informational and supplier failure metadata bounded", () => {
+  assert.match(gateway, /console\.info\("BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW"/);
+  assert.match(gateway, /console\.info\("BARAN_FREEFIRE_CUSTOM_SECTION_PRICE_REVIEW"/);
+  assert.doesNotMatch(gateway, /console\.error\("BARAN_FREEFIRE_CUSTOM_SECTION_(?:REVIEW|PRICE_REVIEW)"/);
+  assert.match(gateway, /HOMSCARD_PRODUCTS_RESPONSE_DIAGNOSTIC/);
+  const requestStart = gateway.indexOf("async function homscardRequest");
+  const requestEnd = gateway.indexOf("// Read the complete supplier catalog", requestStart);
+  const requestBlock = gateway.slice(requestStart, requestEnd);
+  assert.match(requestBlock, /json_parse_ok: jsonParseOk/);
+  assert.match(requestBlock, /response_body_length: raw\.length/);
+  assert.match(requestBlock, /payload_keys: payloadKeys/);
+  assert.doesNotMatch(requestBlock, /console\.error\([^\n]*raw\b/);
+  assert.doesNotMatch(requestBlock, /console\.error\([^\n]*token\b/i);
+});
