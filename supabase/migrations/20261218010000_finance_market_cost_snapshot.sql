@@ -227,6 +227,7 @@ BEGIN
   WHERE order_id = new.id FOR UPDATE;
 
   IF NOT FOUND OR v_f.supplier_total_cost IS NULL
+     OR v_f.supplier_cost_currency IS NULL
      OR v_f.supplier_cost_currency NOT IN ('USD','SYP') THEN
     RAISE EXCEPTION 'سجّل تكلفة المورد وعملة التكلفة قبل إكمال الطلب.';
   END IF;
@@ -242,7 +243,7 @@ BEGIN
   v_product_name := coalesce(v_product_name, new.product_code);
   v_usd_scale := CASE WHEN v_product_category='telecom' THEN 8 ELSE 2 END;
 
-  v_rate := nullif(v_f.supplier_cost_exchange_rate,0);
+  v_rate := CASE WHEN v_f.supplier_cost_exchange_rate>0 THEN v_f.supplier_cost_exchange_rate ELSE NULL END;
   IF v_f.supplier_cost_currency = 'USD' THEN
     v_cost_usd := round(v_f.supplier_total_cost,v_usd_scale);
     IF v_rate IS NOT NULL AND v_rate>0 THEN
