@@ -78,6 +78,17 @@ jobs:
           set -euo pipefail
           node scripts/engineering/build-schema-inventory.mjs baran-production-schema.sql baran-production-schema-inventory.json
           test -s baran-production-schema-inventory.json
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const report = JSON.parse(fs.readFileSync("baran-production-schema-inventory.json", "utf8"));
+            const required = ["public", "private", "baran_private", "baran_private_backup"];
+            const missing = required.filter((schema) => !report.schemas.includes(schema));
+            if (missing.length) {
+              console.error("Missing required schemas in parsed inventory: " + missing.join(", "));
+              process.exit(1);
+            }
+            console.log("Verified required schemas: " + required.join(", "));
+          '
 
       - name: Encrypt schema with authenticated OpenPGP before artifact upload
         shell: bash
@@ -114,6 +125,6 @@ jobs:
             echo "- Read-only schema export completed."
             echo "- Included schemas: public, private, baran_private, baran_private_backup."
             echo "- No table data or custom roles were requested."
-            echo "- Only the encrypted SQL artifact and sanitized names-only inventory were uploaded."
+            echo "- Only the encrypted SQL artifact and sanitized structural inventory (no row data or function bodies) were uploaded."
             echo "- Artifact retention: 1 day."
           } >> "$GITHUB_STEP_SUMMARY"
