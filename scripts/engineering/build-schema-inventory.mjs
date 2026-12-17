@@ -97,7 +97,7 @@ const count=(p)=>[...sql.matchAll(p)].length;
 const report={
   report_type:'sanitized_schema_structure',
   limitation:'Structural metadata only: table/column names and types, nullability, presence (not values) of defaults, generated flags, named constraints and referenced relations, index/policy/trigger/sequence/function signatures. Excludes table data, default expressions, check/policy expressions, function bodies, secret values, grants, ownership, and full DDL. Not a restore script.',
-  schemas:['public','private','baran_private','baran_private_backup'],
+  schemas:[...new Set(tables.map(t=>t.schema))].sort(),
   table_count:tables.length,
   tables:tables.sort((a,b)=>(a.schema+'.'+a.name).localeCompare(b.schema+'.'+b.name)),
   indexes,policies,triggers,sequences,functions,
