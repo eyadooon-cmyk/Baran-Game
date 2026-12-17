@@ -235,8 +235,10 @@ for (const viewport of viewports) {
       viewport,
       pagePath: new URL(page.url()).pathname,
       deployment: {
-        commit: deploymentIdentity.commit,
-        branch: deploymentIdentity.branch
+        // These values are populated only after the workflow verifies the exact
+        // Cloudflare preview identity in its readiness preflight.
+        commit: process.env.BARAN_EXPECTED_SHA || null,
+        branch: process.env.BARAN_EXPECTED_BRANCH || null
       },
       httpStatus: response.status(),
       layout,
