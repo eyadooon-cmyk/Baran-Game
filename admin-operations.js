@@ -33,15 +33,27 @@ function renderOpsNotifications(rows){
     empty.append(opsNode("span","","✦"),opsNode("strong","","كل شيء هادئ"),opsNode("p","","لا توجد تنبيهات إدارية تحتاج انتباهك حالياً."));
     box.appendChild(empty);return;
   }
+  const decorateCard=card=>{
+    card.classList.add("baran-admin-notice");
+    const classMap=[
+      [".notification-item-head","baran-admin-notice-head"],
+      [".notification-item-title","baran-admin-notice-title"],
+      [".notification-message-summary","baran-admin-notice-summary"],
+      [".notification-item-body","baran-admin-notice-body"],
+      [".notification-item-footer","baran-admin-notice-footer"]
+    ];
+    classMap.forEach(([selector,className])=>card.querySelector(selector)?.classList.add(className));
+    return card;
+  };
   notifications.forEach(item=>{
     if(typeof buildBaranNotificationCard==="function"){
-      box.appendChild(buildBaranNotificationCard(item,"admin"));
+      box.appendChild(decorateCard(buildBaranNotificationCard(item,"admin")));
       return;
     }
-    const card=opsNode("article","notification-item notification-clickable"+(item.read_at?"":" unread"));
+    const card=opsNode("article","notification-item notification-clickable");
     card.tabIndex=0;card.setAttribute("role","button");card.onclick=()=>openBaranNotificationTarget(item,"admin");
-    card.append(opsNode("strong","",item.title||"تنبيه إداري"),opsNode("p","",item.body||""),opsNode("time","",opsDate(item.created_at)));
-    box.appendChild(card);
+    card.append(opsNode("strong","",item.title||"تنبيه إداري"),opsNode("p","baran-admin-notice-body",item.body||""),opsNode("time","",opsDate(item.created_at)));
+    box.appendChild(decorateCard(card));
   });
 }
 
