@@ -8,6 +8,8 @@ const edge = read("../supabase/functions/baran-admin/index.ts");
 const index = read("../index.html");
 const adminLoader = read("../baran-admin-module-loader.js");
 const pricing = read("../finance-pricing.js");
+const fxRates = read("../supabase/functions/baran-fx-rates/index.ts");
+const separationMigration = read("../supabase/migrations/20261217230500_separate_live_market_fx_from_retail_rate.sql");
 
 test("BARAN pricing policy is separate from the legacy exchange rate and has agreed launch defaults", () => {
   assert.match(migration, /market_exchange_rate numeric\(20,6\) not null default 15300/);
@@ -43,6 +45,19 @@ test("Finance hub loads the dedicated pricing policy and HomsCard USD preview", 
   assert.match(pricing, /fxBufferSyp: costUsd \* \(commercial - market\) \/ 100/);
   assert.match(pricing, /profitSyp: \(saleUsd \* commercial - costUsd \* market\) \/ 100/);
   assert.match(pricing, /لا يتم تغيير أسعار المنتجات الحالية/);
+});
+
+test("Live market FX is stored separately and can move both ways without lowering retail prices", () => {
+  assert.match(separationMigration, /add column if not exists live_market_exchange_rate/);
+  assert.match(fxRates, /update\(\{live_market_exchange_rate:candidate\}\)/);
+  assert.match(fxRates, /update\(\{market_exchange_rate:candidate\}\).*lt\("market_exchange_rate",candidate\)/);
+  assert.match(edge, /live_market_exchange_rate/);
+  assert.match(pricing, /live_market_exchange_rate/);
+  assert.match(pricing, /costAtMarket: costUsd \* costMarketRate \/ 100/);
+  assert.match(pricing, /saleSyp: saleUsd \* commercial \/ 100/);
+  assert.match(pricing, /profitSyp: \(saleUsd \* commercial - costUsd \* costMarketRate\) \/ 100/);
+  assert.match(pricing, /سعر البيع المعتمد/);
+  assert.match(pricing, /سعر السوق الفعلي للتكلفة/);
 });
 
 test("Preview reports gross spread against market cost in new SYP, not a net-profit claim", () => {
