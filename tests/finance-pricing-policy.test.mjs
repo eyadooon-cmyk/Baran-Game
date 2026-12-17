@@ -58,6 +58,7 @@ test("Live market FX is stored separately and can move both ways without lowerin
   assert.match(pricing, /profitSyp: \(saleUsd \* commercial - costUsd \* costMarketRate\) \/ 100/);
   assert.match(pricing, /سعر البيع المعتمد/);
   assert.match(pricing, /سعر السوق الفعلي للتكلفة/);
+  assert.doesNotMatch(separationMigration, /update public\\.products|create trigger/i);
 });
 
 test("Preview reports gross spread against market cost in new SYP, not a net-profit claim", () => {
