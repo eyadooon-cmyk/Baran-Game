@@ -53,7 +53,7 @@
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
     const liveMarket = liveQuotesAgree && Number.isFinite(liveFetchedAt) &&
-      liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 30 * 60 * 1000
+      liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 8 * 60 * 60 * 1000
       ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
       : null;
     const statusLabels = {
