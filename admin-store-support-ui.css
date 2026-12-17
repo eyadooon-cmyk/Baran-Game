@@ -219,3 +219,46 @@
   min-width:760px;
   max-width:none;
 }
+
+
+/* Security audit: compact, readable cards with bounded JSON and real pagination. */
+#opsAuditLog{display:grid;gap:10px;min-width:0;width:100%;max-width:100%}
+#opsAuditLog .ops-audit-card{min-width:0;max-width:100%;padding:13px;border:1px solid #51405f;border-radius:14px;background:linear-gradient(145deg,#1d1726,#120e18);color:#f3eaf9}
+#opsAuditLog .ops-audit-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+#opsAuditLog .ops-audit-action{min-width:0;color:#ead8f7;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+#opsAuditLog .ops-audit-time{flex:0 1 auto;color:#b9a9c8;font-size:11px;line-height:1.6;text-align:left;overflow-wrap:anywhere}
+#opsAuditLog .ops-audit-meta{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:8px;color:#c3b4d0;font-size:12px;line-height:1.7}
+#opsAuditLog .ops-audit-type,#opsAuditLog .ops-audit-id{min-width:0;overflow-wrap:anywhere;word-break:break-word}
+#opsAuditLog .ops-audit-details{margin-top:10px;border-top:1px solid #44364f;padding-top:8px}
+#opsAuditLog .ops-audit-details>summary{color:#cda9e7;font-size:12px;font-weight:800;cursor:pointer;min-height:30px;display:flex;align-items:center}
+#opsAuditLog .ops-audit-detail-grid{display:grid;gap:8px;margin-top:8px;min-width:0}
+#opsAuditLog .ops-audit-admin{color:#c3b4d0;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+#opsAuditLog .ops-audit-payload{box-sizing:border-box;display:block;width:100%;max-width:100%;max-height:240px;overflow:auto;margin:0;padding:10px;border:1px solid #3f334a;border-radius:10px;background:#0d0a12;color:#d8c6e7;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left;direction:ltr;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+#opsAuditLog .ops-audit-pagination{display:grid;gap:9px;padding:10px 0;min-width:0}
+#opsAuditLog .ops-audit-count{color:#b9a9c8;font-size:11px;line-height:1.6}
+#opsAuditLog .ops-audit-more{width:100%;min-height:44px}
+#opsAuditLog .ops-audit-page-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#opsAuditLog .ops-audit-page-controls button{min-width:0;min-height:42px;padding:9px 6px;white-space:normal;line-height:1.4;font-size:12px}
+#opsAuditLog .ops-audit-page-controls button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Notification message text must wrap inside its own card on narrow RTL screens. */
+#adminNotifications{min-width:0;max-width:100%}
+#adminNotifications .notification-item{box-sizing:border-box;min-width:0;max-width:100%;padding:12px!important;gap:9px;line-height:1.75!important}
+#adminNotifications .notification-item-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px;min-width:0}
+#adminNotifications .notification-item-title{min-width:0;display:grid;gap:3px}
+#adminNotifications .notification-item-title strong{min-width:0;overflow-wrap:anywhere;word-break:break-word;line-height:1.55}
+#adminNotifications .notification-message{min-width:0;max-width:100%}
+#adminNotifications .notification-message-summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:8px;min-width:0}
+#adminNotifications .notification-message-preview,#adminNotifications .notification-item-body{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.8}
+#adminNotifications .notification-item-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+#adminNotifications .notification-item-footer time{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:420px){
+ #opsAuditLog .ops-audit-head{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ #opsAuditLog .ops-audit-time{text-align:right}
+ #opsAuditLog .ops-audit-page-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #opsAuditLog .ops-audit-page-controls button:last-child{grid-column:1/-1}
+ #adminNotifications .notification-item-head{grid-template-columns:34px minmax(0,1fr);gap:8px}
+ #adminNotifications .notification-item-head .notification-state{grid-column:2;justify-self:start}
+ #adminNotifications .notification-message-summary{grid-template-columns:auto minmax(0,1fr)}
+ #adminNotifications .notification-message-hint{grid-column:2}
+}
