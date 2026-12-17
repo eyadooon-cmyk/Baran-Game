@@ -15,7 +15,7 @@ test("admin UI polish stylesheet loads after feature styles through the authoriz
   const polish = loader.indexOf("admin-store-support-ui.css", adminStylesStart);
   const stylesEnd = loader.indexOf("];", adminStylesStart);
   assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && customerAdmin > adminStylesStart && polish > customerAdmin && polish < stylesEnd);
-  assert.ok(loader.includes("admin-store-support-ui.css?v=20261209-mobile-overflow-v1"));
+  assert.ok(loader.includes("admin-store-support-ui.css?v=20261217-audit-cards-v1"));
   assert.ok(!html.includes("admin-store-support-ui.css"));
 });
 
@@ -93,4 +93,29 @@ test("promotion product checkboxes have a full-size mobile tap target", () => {
   assert.match(remediation, /min-height:48px!important/);
   assert.match(remediation, /width:22px!important/);
   assert.match(remediation, /height:22px!important/);
+});
+
+
+test("security audit entries are compact, expandable, and paginated without changing audit data", () => {
+  const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  const start = operations.indexOf("function renderOpsAuditLog(rows){");
+  const end = operations.indexOf("\n\n/* BARAN promotions manager", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = operations.slice(start, end);
+  assert.match(renderer, /initialCount=5/);
+  assert.match(renderer, /pageSize=20/);
+  assert.match(renderer, /JSON\.stringify\(item\.details,null,2\)/);
+  assert.match(renderer, /ops-audit-payload/);
+  assert.doesNotMatch(renderer, /JSON\.stringify\(item\.details\)\)/);
+  assert.match(renderer, /السابق/);
+  assert.match(renderer, /التالي/);
+  assert.match(css, /#opsAuditLog \.ops-audit-payload[\s\S]*?white-space:pre-wrap/);
+  assert.match(css, /overflow-wrap:anywhere/);
+});
+
+test("admin notification cards wrap long Arabic and identifier text on narrow screens", () => {
+  assert.match(css, /#adminNotifications \.baran-admin-notice-title strong[\s\S]*?overflow-wrap:anywhere/);
+  assert.match(css, /#adminNotifications \.baran-admin-notice-body[\s\S]*?word-break:break-word/);
+  assert.match(css, /Keep audit and notification layouts fluid at every viewport/);
+  assert.match(css, /#adminNotifications \.baran-admin-notice-body/);
 });

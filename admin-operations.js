@@ -33,15 +33,27 @@ function renderOpsNotifications(rows){
     empty.append(opsNode("span","","✦"),opsNode("strong","","كل شيء هادئ"),opsNode("p","","لا توجد تنبيهات إدارية تحتاج انتباهك حالياً."));
     box.appendChild(empty);return;
   }
+  const decorateCard=card=>{
+    card.classList.add("baran-admin-notice");
+    const classMap=[
+      [".notification-item-head","baran-admin-notice-head"],
+      [".notification-item-title","baran-admin-notice-title"],
+      [".notification-message-summary","baran-admin-notice-summary"],
+      [".notification-item-body","baran-admin-notice-body"],
+      [".notification-item-footer","baran-admin-notice-footer"]
+    ];
+    classMap.forEach(([selector,className])=>card.querySelector(selector)?.classList.add(className));
+    return card;
+  };
   notifications.forEach(item=>{
     if(typeof buildBaranNotificationCard==="function"){
-      box.appendChild(buildBaranNotificationCard(item,"admin"));
+      box.appendChild(decorateCard(buildBaranNotificationCard(item,"admin")));
       return;
     }
-    const card=opsNode("article","notification-item notification-clickable"+(item.read_at?"":" unread"));
+    const card=opsNode("article","notification-item notification-clickable");
     card.tabIndex=0;card.setAttribute("role","button");card.onclick=()=>openBaranNotificationTarget(item,"admin");
-    card.append(opsNode("strong","",item.title||"تنبيه إداري"),opsNode("p","",item.body||""),opsNode("time","",opsDate(item.created_at)));
-    box.appendChild(card);
+    card.append(opsNode("strong","",item.title||"تنبيه إداري"),opsNode("p","baran-admin-notice-body",item.body||""),opsNode("time","",opsDate(item.created_at)));
+    box.appendChild(decorateCard(card));
   });
 }
 
@@ -922,16 +934,106 @@ async function opsSaveFulfillment(orderId){
 }
 
 function renderOpsAuditLog(rows){
-  const box=document.getElementById("opsAuditLog");if(!box)return;box.replaceChildren();
-  if(!rows.length){box.textContent="لا توجد عمليات إدارية مسجلة بعد.";return;}
-  rows.forEach(item=>{
-    const card=opsNode("div","ops-item");
-    card.append(opsNode("strong","",item.action));
-    card.append(opsNode("div","ops-muted","النوع: "+opsText(item.entity_type)+" | المعرّف: "+opsText(item.entity_id)));
-    card.append(opsNode("div","ops-muted","المدير: "+opsText(item.admin_id)+" | "+opsDate(item.created_at)));
-    if(item.details)card.append(opsNode("div","ops-muted",JSON.stringify(item.details)));
-    box.appendChild(card);
-  });
+  const box=document.getElementById("opsAuditLog");
+  if(!box)return;
+  box.replaceChildren();
+  const entries=Array.isArray(rows)?rows:[];
+  if(!entries.length){box.textContent="لا توجد عمليات إدارية مسجلة بعد.";return;}
+
+  const initialCount=5;
+  const pageSize=20;
+  const state={expanded:false,page:0};
+  const actionLabels={
+    order_finance_auto_post:"تسجيل البيانات المالية للطلب",
+    send_targeted_notification:"إرسال إشعار محدد",
+    homscard_freefire_launch:"تفعيل شحن فري فاير عبر HomsCard",
+    homscard_integration_prepare:"تهيئة تكامل HomsCard",
+    baran_ai_usage:"تسجيل استخدام مساعد BARAN",
+    baro_manual_global_toggle:"تغيير إعداد BARO اليدوي",
+    baro_finance_entry_created:"تسجيل حركة مالية BARO",
+    treasury_entry_created:"تسجيل حركة الخزينة",
+    baro_manual_wallet_order_review:"مراجعة طلب BARO",
+    customer_vip_update:"تحديث حالة VIP للعميل",
+    support_ticket_deleted:"حذف تذكرة دعم",
+    feedback_update:"تحديث رسالة العميل",
+    deposit_approved:"اعتماد طلب إيداع",
+    work_plan_initialized:"إنشاء خطة العمل الإدارية",
+    moderator_task_updated:"تحديث مهمة إدارية",
+    admin_work_plan_assigned:"إسناد مهمة إدارية",
+    admin_work_plan_unassigned:"إلغاء إسناد مهمة إدارية",
+    admin_work_plan_status_changed:"تغيير حالة مهمة إدارية",
+    moderator_assigned:"تعيين مشرف",
+    moderator_revoked:"إلغاء صلاحية مشرف",
+    wallet_exchange_rates_updated:"تحديث إعدادات سعر الصرف",
+    admin_memory_saved:"حفظ ملاحظة إدارية",
+    safe_admin_action_completed:"تنفيذ إجراء إداري آمن",
+    safe_product_updated:"تحديث بيانات منتج"
+  };
+  const actionLabel=value=>{
+    const raw=String(value||"عملية إدارية");
+    return actionLabels[raw]||raw.replace(/_/g," ");
+  };
+
+  function render(){
+    box.replaceChildren();
+    const start=state.expanded?state.page*pageSize:0;
+    const end=state.expanded?Math.min(start+pageSize,entries.length):Math.min(initialCount,entries.length);
+    entries.slice(start,end).forEach(item=>{
+      const card=opsNode("article","ops-audit-card");
+      const head=opsNode("div","ops-audit-head");
+      head.append(opsNode("strong","ops-audit-action",actionLabel(item.action)));
+      const time=opsNode("time","ops-audit-time",opsDate(item.created_at));
+      if(item.created_at)time.dateTime=item.created_at;
+      head.appendChild(time);
+      const meta=opsNode("div","ops-audit-meta");
+      meta.append(
+        opsNode("span","ops-audit-type","النوع: "+opsText(item.entity_type)),
+        opsNode("span","ops-audit-id","المعرّف: "+opsText(item.entity_id))
+      );
+      card.append(head,meta);
+      const details=opsNode("details","ops-audit-details");
+      const summary=opsNode("summary","","تفاصيل العملية");
+      const detailGrid=opsNode("div","ops-audit-detail-grid");
+      detailGrid.appendChild(opsNode("div","ops-audit-admin","المدير: "+opsText(item.admin_id)));
+      if(item.details!==null&&item.details!==undefined){
+        const payload=opsNode("pre","ops-audit-payload");
+        try{payload.textContent=JSON.stringify(item.details,null,2);}
+        catch(_){payload.textContent="تعذر تنسيق تفاصيل العملية.";}
+        detailGrid.appendChild(payload);
+      }
+      details.append(summary,detailGrid);
+      card.appendChild(details);
+      box.appendChild(card);
+    });
+
+    const footer=opsNode("div","ops-audit-pagination");
+    if(!state.expanded){
+      footer.appendChild(opsNode("span","ops-audit-count","آخر "+end+" من "+entries.length+" سجل محمّل"));
+      if(entries.length>initialCount){
+        const more=opsNode("button","secondary ops-audit-more","عرض كل السجلات · 20 في الصفحة");
+        more.type="button";
+        more.onclick=()=>{state.expanded=true;state.page=0;render();};
+        footer.appendChild(more);
+      }
+    }else{
+      const totalPages=Math.ceil(entries.length/pageSize);
+      const first=start+1,last=end;
+      footer.appendChild(opsNode("span","ops-audit-count","السجلات "+first+"–"+last+" من "+entries.length+" · صفحة "+(state.page+1)+" من "+totalPages));
+      const controls=opsNode("div","ops-audit-page-controls");
+      const previous=opsNode("button","secondary","السابق");
+      previous.type="button";previous.disabled=state.page===0;
+      previous.onclick=()=>{state.page--;render();};
+      const next=opsNode("button","secondary","التالي");
+      next.type="button";next.disabled=end>=entries.length;
+      next.onclick=()=>{state.page++;render();};
+      const compact=opsNode("button","secondary","عرض آخر 5 فقط");
+      compact.type="button";compact.onclick=()=>{state.expanded=false;state.page=0;render();};
+      controls.append(previous,next,compact);
+      footer.appendChild(controls);
+    }
+    box.appendChild(footer);
+  }
+  render();
 }
 
 
