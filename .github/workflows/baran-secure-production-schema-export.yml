@@ -47,7 +47,13 @@ jobs:
           set -euo pipefail
           npx --yes supabase@latest --version
 
-      - name: Export public and private schema only
+      - name: Run schema inventory parser regression test
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test tests/schema-inventory-parser.test.mjs
+
+      - name: Export all BARAN custom schemas
         shell: bash
         env:
           SUPABASE_PRODUCTION_DB_URL: ${{ secrets.SUPABASE_PRODUCTION_DB_URL || secrets.SUPABASE_DB_URL }}
