@@ -42,5 +42,7 @@ test("Admin exposes pending conversion while still showing native USD profit", (
   assert.match(admin, /supplier_cost_fx_provider,supplier_cost_fx_fetched_at,finance_conversion_status/);
   assert.match(operations, /if\(Number\.isFinite\(costUsd\)&&order\.total_price_usd!==null\)/);
   assert.match(operations, /finance_conversion_status==="pending_fx"/);
+  assert.match(operations, /canShowUsdProfit=costCurrency==="USD"\|\|fulfillment\.finance_conversion_status!=="legacy_unverified"/);
+  assert.match(operations, /finance_conversion_status==="legacy_unverified"/);
   assert.match(operations, /لم تتوفر قراءة سوق موثوقة وقت التنفيذ/);
 });
