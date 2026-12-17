@@ -116,5 +116,6 @@ test("security audit entries are compact, expandable, and paginated without chan
 test("admin notification cards wrap long Arabic and identifier text on narrow screens", () => {
   assert.match(css, /#adminNotifications \.baran-admin-notice-title strong[\s\S]*?overflow-wrap:anywhere/);
   assert.match(css, /#adminNotifications \.baran-admin-notice-body[\s\S]*?word-break:break-word/);
-  assert.match(css, /Keep audit and notification layouts fluid at every viewport/);\n  assert.match(css, /#adminNotifications \.baran-admin-notice-body/);
+  assert.match(css, /Keep audit and notification layouts fluid at every viewport/);
+  assert.match(css, /#adminNotifications \.baran-admin-notice-body/);
 });
