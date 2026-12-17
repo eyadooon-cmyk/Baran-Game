@@ -5,7 +5,7 @@
 ALTER TABLE public.order_fulfillment
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_provider text,
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_fetched_at timestamptz,
-  ADD COLUMN IF NOT EXISTS finance_conversion_status text NOT NULL DEFAULT 'complete';
+  ADD COLUMN IF NOT EXISTS finance_conversion_status text NOT NULL DEFAULT 'legacy_unverified';
 
 DO $$
 BEGIN
@@ -16,18 +16,18 @@ BEGIN
   ) THEN
     ALTER TABLE public.order_fulfillment
       ADD CONSTRAINT order_fulfillment_finance_conversion_status_check
-      CHECK (finance_conversion_status IN ('complete','pending_fx'));
+      CHECK (finance_conversion_status IN ('complete','pending_fx','legacy_unverified'));
   END IF;
 END $$;
 
 COMMENT ON COLUMN public.order_fulfillment.supplier_cost_exchange_rate IS
-  'Live market FX at supplier fulfillment, NEW SYP per USD; never the protected customer sale rate.';
+  'For rows finalized after 2026-12-18: live market FX at supplier fulfillment, NEW SYP per USD. Pre-existing rows retain their historical value and are marked legacy_unverified; do not assume it is a market rate.';
 COMMENT ON COLUMN public.order_fulfillment.supplier_cost_fx_provider IS
   'FX providers used for the supplier-cost conversion snapshot.';
 COMMENT ON COLUMN public.order_fulfillment.supplier_cost_fx_fetched_at IS
   'Oldest fetched_at among the agreeing FX provider snapshots used for supplier-cost conversion.';
 COMMENT ON COLUMN public.order_fulfillment.finance_conversion_status IS
-  'complete when both currency ledgers can be computed; pending_fx when fulfillment succeeded but a trusted live FX quote was unavailable.';
+  'complete when both currency ledgers can be computed; pending_fx when fulfillment succeeded but a trusted live FX quote was unavailable; legacy_unverified for pre-migration rows whose historical FX provenance is not established.';
 
 CREATE OR REPLACE FUNCTION public.baran_supplier_finalize_order(
   p_order_id uuid,
