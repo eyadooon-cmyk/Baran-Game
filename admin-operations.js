@@ -254,6 +254,7 @@ function renderOpsOrders(orders){
         }
       }
       if(fulfillment.finance_conversion_status==="pending_fx")content.append(opsNode("div","ops-muted","تحويل تكلفة المورد إلى العملة الثانية معلّق: لم تتوفر قراءة سوق موثوقة وقت التنفيذ. تم حفظ التكلفة بعملتها الأصلية دون احتساب ربح محوّل غير موثوق."));
+      if(fulfillment.finance_conversion_status==="legacy_unverified")content.append(opsNode("div","ops-muted","سجل مالي تاريخي: مصدر سعر تحويل تكلفة المورد غير موثق وفق السياسة الجديدة. لم نعدّل التكلفة أو الربح التاريخي."));
       if(fulfillment.internal_notes)content.append(opsNode("div","ops-muted","ملاحظة داخلية: "+fulfillment.internal_notes));
     }
     const row=opsNode("div","ops-actions");
