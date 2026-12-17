@@ -44,9 +44,21 @@
     snapshots.forEach((item) => {
       if (!latest[item.provider] || new Date(item.fetched_at) > new Date(latest[item.provider].fetched_at)) latest[item.provider] = item;
     });
+    const liveRows = [latest.Liraty, latest.LiraScope].filter(Boolean);
+    const liveFetchedAt = liveRows.length === 2
+      ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
+      : 0;
+    const liveQuotesAgree = liveRows.length === 2 &&
+      Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
+      Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
+        ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
+    const liveMarket = liveQuotesAgree && Number.isFinite(liveFetchedAt) &&
+      liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 8 * 60 * 60 * 1000
+      ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
+      : null;
     const statusLabels = {
-      success: "المصدران متوافقان — تم تحديث السعر",
-      rate_decrease_pending: "السوق انخفض — أبقينا سعر المتجر بانتظار قرار المدير",
+      success: "المصدران متوافقان — تم تحديث سعر السوق",
+      rate_decrease_pending: "السوق انخفض — تحدّثت التكلفة وبقي سعر البيع محمياً",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
       stale: "مصدر واحد فقط متاح — لم نعتمد سعراً جديداً",
@@ -62,7 +74,8 @@
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
       '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · الارتفاع تلقائي والانخفاض بقرار المدير فقط</p></div><span class="finance-section-icon">📡</span></div>' +
       '<div class="fx-monitor-grid">' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق المعتمد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">ليرة جديدة لكل دولار قبل حماية الصرف</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر البيع المعتمد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">لا ينخفض تلقائياً؛ يحمي أسعار الزبائن</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">يتحدث صعوداً ونزولاً بعد توافق المصدرين</span></div>' +
       sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
       ' · فرق المصدرين: ' + (state.source_difference_percent == null ? "—" : number(state.source_difference_percent,2) + "%") +
@@ -125,10 +138,11 @@
     );
     if (!homsCard) return [];
     const byId = new Map(products.map((product) => [product.id, product]));
-    const market = Number(policy.market_exchange_rate || 15300);
+    const saleRate = Number(policy.market_exchange_rate || 15300);
+    const costMarketRate = Number(policy.live_market_exchange_rate || 0);
     const buffer = Number(policy.fx_buffer_percent || 0);
     const markup = Number(policy.product_markup_percent || 0);
-    const commercial = market * (1 + buffer / 100);
+    const commercial = saleRate * (1 + buffer / 100);
     return links.filter((link) =>
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
@@ -140,15 +154,15 @@
         code: product.product_code,
         name: product.name,
         costUsd,
-        costAtMarket: costUsd * market / 100,
+        costAtMarket: costMarketRate > 0 ? costUsd * costMarketRate / 100 : null,
         currentUsd: Number(product.price_usd || 0),
         currentSyp: Number(product.price_syp || 0),
         saleUsd,
         saleSyp: saleUsd * commercial / 100,
-        fxBufferSyp: costUsd * (commercial - market) / 100,
+        fxBufferSyp: costMarketRate > 0 ? costUsd * (commercial - costMarketRate) / 100 : null,
         markupSyp: (saleUsd - costUsd) * commercial / 100,
         profitUsd: saleUsd - costUsd,
-        profitSyp: (saleUsd * commercial - costUsd * market) / 100,
+        profitSyp: costMarketRate > 0 ? (saleUsd * commercial - costUsd * costMarketRate) / 100 : null,
         currency: link.currency
       };
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
@@ -167,9 +181,9 @@
       '<th>مخصص فرق الصرف</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +
       '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
       rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
-        '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + syp(row.costAtMarket) + '</td>' +
+        '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
         '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + syp(row.saleSyp) + '</td>' +
-        '<td dir="ltr">' + syp(row.fxBufferSyp) + '</td><td dir="ltr">' + syp(row.markupSyp) + '</td><td dir="ltr">' + syp(row.profitSyp) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
+        '<td dir="ltr">' + (row.fxBufferSyp == null ? '—' : syp(row.fxBufferSyp)) + '</td><td dir="ltr">' + syp(row.markupSyp) + '</td><td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
       ).join("") + '</tbody></table></div>';
   }
 
@@ -177,6 +191,7 @@
     if (!latestPayload) return;
     const policy = {
       market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
+      live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || latestPayload?.pricing_policy?.market_exchange_rate || 15300),
       fx_buffer_percent: Number($("financeFxBuffer")?.value),
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
@@ -192,6 +207,7 @@
     if (!mount) return;
     const policy = payload?.pricing_policy || {};
     const market = Number(policy.market_exchange_rate || 15300);
+    const liveMarket = Number(policy.live_market_exchange_rate || 0);
     const buffer = Number(policy.fx_buffer_percent ?? 2);
     const markup = Number(policy.product_markup_percent ?? 3);
     const commercial = Number(policy.commercial_exchange_rate || market * (1 + buffer / 100));
@@ -199,14 +215,15 @@
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
-      '<p class="small">تكلفة المورد من حمص كارد بالدولار فقط. سعر السوق وفرق التحويل وهامش المنتج إعدادات مستقلة.</p></div><span class="finance-section-icon">💱</span></div>' +
+      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يحسب التكلفة، وسعر البيع المعتمد محمي من الانخفاض التلقائي.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
-      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الدولار بالسوق السورية (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
+      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الصرف المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري الناتج</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
-      '<p class="small">سعر السوق × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 30 دقيقة؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
+      '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
@@ -214,7 +231,7 @@
       '<div class="finance-section-heading" style="margin-top:18px"><div><span class="finance-kicker">HOMSCARD COST PREVIEW</span><h3>معاينة أسعار منتجات حمص كارد</h3>' +
       '<p class="small">اقتراحات للعرض فقط. الفارق الإجمالي يشمل أثر فرق التحويل والزيادة على التكلفة، قبل رسوم الدفع وإعادة شراء الدولار. لا يتم تغيير أسعار المنتجات الحالية أو فتح الشحن تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
       '<div id="financePricingPreview"></div>' +
-      '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. تُحفظ قراءة السوق القديمة داخلياً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
+      '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. قراءة السوق تُجلب من سجل المصدرين مباشرةً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
 
     ["financeMarketRate","financeFxBuffer","financeProductMarkup"].forEach((id) => $(id)?.addEventListener("input", previewFromInputs));
     $("financePricingSave")?.addEventListener("click", async () => {
@@ -251,6 +268,7 @@
     $("financePricingExport")?.addEventListener("click", () => {
       const rows = getRows(latestPayload, {
         market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
+        live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || latestPayload?.pricing_policy?.market_exchange_rate || 15300),
         fx_buffer_percent: Number($("financeFxBuffer")?.value),
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
