@@ -25,8 +25,8 @@ test("Missing live FX never blocks a confirmed supplier success or invents conve
   assert.match(migration, /No FX quote must never block a confirmed supplier success/);
   assert.match(migration, /IF v_cost_usd IS NOT NULL THEN/);
   assert.match(migration, /IF v_cost_syp IS NOT NULL THEN/);
-  assert.match(migration, /v_f\\.supplier_cost_currency IS NULL/);
-  assert.match(migration, /v_f\\.supplier_cost_exchange_rate>0 THEN v_f\\.supplier_cost_exchange_rate ELSE NULL/);
+  assert.match(migration, /v_f\.supplier_cost_currency IS NULL/);
+  assert.match(migration, /v_f\.supplier_cost_exchange_rate>0 THEN v_f\.supplier_cost_exchange_rate ELSE NULL/);
   assert.match(migration, /finance_conversion_status=CASE[\s\S]*'pending_fx'/);
   assert.doesNotMatch(migration, /v_cost_syp\s*:=\s*round\(v_f\.supplier_total_cost\s*\*\s*coalesce\(/);
 });
