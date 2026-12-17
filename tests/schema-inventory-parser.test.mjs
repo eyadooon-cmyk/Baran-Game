@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const script = fileURLToPath(new URL("../scripts/engineering/build-schema-inventory.mjs", import.meta.url));
+
+test("schema inventory handles all BARAN schemas, trigger variants, and IF NOT EXISTS sequences", () => {
+  const dir = mkdtempSync(join(tmpdir(), "baran-schema-inventory-"));
+  try {
+    const input = join(dir, "schema.sql");
+    const output = join(dir, "inventory.json");
+    writeFileSync(input, `
+CREATE TABLE public.sample_table (
+  id bigint NOT NULL
+);
+CREATE OR REPLACE TRIGGER sample_trigger
+AFTER INSERT ON public.sample_table
+FOR EACH ROW EXECUTE FUNCTION public.sample_fn();
+CREATE SEQUENCE IF NOT EXISTS public.sample_sequence;
+CREATE TABLE baran_private.sample_private (
+  id bigint NOT NULL
+);
+CREATE CONSTRAINT TRIGGER sample_constraint_trigger
+AFTER INSERT ON baran_private.sample_private
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION public.sample_fn();
+`);
+    const run = spawnSync(process.execPath, [script, input, output], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr || run.stdout);
+    const report = JSON.parse(readFileSync(output, "utf8"));
+    assert.deepEqual(report.schemas, ["public", "private", "baran_private", "baran_private_backup"]);
+    assert.equal(report.table_count, 2);
+    assert.deepEqual(report.sequences, [{ schema: "public", name: "sample_sequence" }]);
+    assert.equal(report.triggers.length, 2);
+    assert.equal(report.ddl_counts.create_triggers, 2);
+    assert.equal(report.ddl_counts.create_sequences, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
