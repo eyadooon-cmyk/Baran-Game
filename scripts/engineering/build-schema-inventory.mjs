@@ -81,11 +81,11 @@ for(const m of sql.matchAll(/CREATE\s+POLICY\s+("[^"]+"|[\w$]+)\s+ON\s+(?:(?:"([
   policies.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4]),command:(m[5]||'ALL').toUpperCase()});
 }
 const triggers=[];
-for(const m of sql.matchAll(/CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\s+("[^"]+"|[\w$]+)[\s\S]*?\sON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
+for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+("[^"]+"|[\w$]+)[\s\S]*?\sON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
   triggers.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4])});
 }
 const sequences=[];
-for(const m of sql.matchAll(/CREATE\s+SEQUENCE\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
+for(const m of sql.matchAll(/CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
   sequences.push({schema:m[1]||m[2]||'public',name:ident(m[3])});
 }
 const functions=[];
@@ -97,7 +97,7 @@ const count=(p)=>[...sql.matchAll(p)].length;
 const report={
   report_type:'sanitized_schema_structure',
   limitation:'Structural metadata only: table/column names and types, nullability, presence (not values) of defaults, generated flags, named constraints and referenced relations, index/policy/trigger/sequence/function signatures. Excludes table data, default expressions, check/policy expressions, function bodies, secret values, grants, ownership, and full DDL. Not a restore script.',
-  schemas:['public','private'],
+  schemas:['public','private','baran_private','baran_private_backup'],
   table_count:tables.length,
   tables:tables.sort((a,b)=>(a.schema+'.'+a.name).localeCompare(b.schema+'.'+b.name)),
   indexes,policies,triggers,sequences,functions,
@@ -106,9 +106,9 @@ const report={
     alter_tables:count(/^\s*ALTER\s+TABLE\b/gim),
     create_indexes:count(/^\s*CREATE\s+(?:UNIQUE\s+)?INDEX\b/gim),
     create_functions:count(/^\s*CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b/gim),
-    create_triggers:count(/^\s*CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\b/gim),
+    create_triggers:count(/^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\b/gim),
     create_policies:count(/^\s*CREATE\s+POLICY\b/gim),
-    create_sequences:count(/^\s*CREATE\s+SEQUENCE\b/gim)
+    create_sequences:count(/^\s*CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?/gim)
   }
 };
 fs.writeFileSync(outputPath,JSON.stringify(report,null,2)+'\n',{mode:0o600});
