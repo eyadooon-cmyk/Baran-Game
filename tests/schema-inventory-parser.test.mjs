@@ -22,6 +22,7 @@ CREATE OR REPLACE TRIGGER sample_trigger
 AFTER INSERT ON public.sample_table
 FOR EACH ROW EXECUTE FUNCTION public.sample_fn();
 CREATE SEQUENCE IF NOT EXISTS public.sample_sequence;
+CREATE FUNCTION private.fn_test(p_amount numeric(10,2), p_note text DEFAULT 'a,b', p_when timestamptz DEFAULT now()) RETURNS void LANGUAGE sql AS $ SELECT; $;
 CREATE TABLE private.sample_private (
   id bigint NOT NULL
 );
@@ -48,6 +49,7 @@ FOR EACH ROW EXECUTE FUNCTION public.sample_fn();
       "public.sample_table"
     ]);
     assert.deepEqual(report.sequences, [{ schema: "public", name: "sample_sequence" }]);
+    assert.equal(report.functions.find((fn) => fn.name === "fn_test").argument_count, 3);
     assert.equal(report.triggers.length, 2);
     assert.equal(report.ddl_counts.create_triggers, 2);
     assert.equal(report.ddl_counts.create_sequences, 1);
