@@ -94,7 +94,7 @@ for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"([^"
   functions.push({schema:m[1]||m[2]||'public',name:ident(m[3]),argument_count:args?splitItems(args).length:0});
 }
 const schemaNames=new Set();
-for(const m of sql.matchAll(/CREATE\\s+SCHEMA\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?("[^"]+"|[\\w$]+)/gi)) schemaNames.add(ident(m[1]));
+for(const m of sql.matchAll(/CREATE\s+SCHEMA\s+(?:IF\s+NOT\s+EXISTS\s+)?("[^"]+"|[\w$]+)/gi)) schemaNames.add(ident(m[1]));
 for(const collection of [tables,indexes,policies,triggers,sequences,functions]) {
   for(const item of collection) if(item.schema) schemaNames.add(item.schema);
 }
