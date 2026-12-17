@@ -13,7 +13,26 @@
 
   const style = document.createElement("style");
   style.textContent = [
-    "#financePricingPolicyMount .pricing-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}",
+    
+    "#financePricingPolicyMount{min-width:0;max-width:100%;overflow:hidden;line-height:1.65;overflow-wrap:anywhere}",
+    "#financePricingPolicyMount .pricing-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}",
+    "#financePricingPolicyMount .pricing-policy-field,#financePricingPolicyMount .pricing-policy-result{min-width:0;max-width:100%;box-sizing:border-box}",
+    "#financePricingPolicyMount .pricing-policy-field label{line-height:1.6;min-height:2.8em}",
+    "#financePricingPolicyMount .pricing-policy-field input{min-height:44px;border-radius:10px}",
+    "#financePricingPolicyMount .pricing-policy-result{padding:14px;overflow-wrap:anywhere;word-break:normal}",
+    "#financePricingPolicyMount .pricing-policy-result strong{display:block;color:#f0e4fa;font-size:clamp(15px,3.5vw,19px);line-height:1.5;margin-top:7px;white-space:normal;overflow-wrap:anywhere}",
+    "#financePricingPolicyMount .pricing-policy-result p{line-height:1.7;margin:8px 0 0}",
+    "#financePricingPolicyMount .pricing-preview-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;margin-top:12px;border:1px solid #40334b;border-radius:12px}",
+    "#financePricingPolicyMount table{width:100%;min-width:980px;border-collapse:collapse;font-size:12px}",
+    "#financePricingPolicyMount th,#financePricingPolicyMount td{padding:10px;border-bottom:1px solid #40334b;text-align:right;white-space:normal;line-height:1.55;vertical-align:top;overflow-wrap:anywhere}",
+    "#financePricingPolicyMount td[dir=ltr]{direction:ltr;unicode-bidi:isolate;text-align:left;white-space:nowrap}",
+    "#financePricingPolicyMount .pricing-policy-status{min-height:22px;color:#d7c4e8;font-size:12px;line-height:1.7;margin-top:8px;overflow-wrap:anywhere}",
+    "#financePricingPolicyMount .fx-monitor-card{min-width:0;overflow:hidden}",
+    "#financePricingPolicyMount .fx-monitor-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}",
+    "#financePricingPolicyMount .fx-monitor-stat{min-width:0;overflow-wrap:anywhere}",
+    "#financePricingPolicyMount .fx-monitor-stat strong{font-size:clamp(14px,3.2vw,17px);line-height:1.5;overflow-wrap:anywhere}",
+    "@media(max-width:620px){#financePricingPolicyMount .pricing-policy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}",
+    "@media(max-width:420px){#financePricingPolicyMount .pricing-policy-grid{grid-template-columns:minmax(0,1fr)}#financePricingPolicyMount .pricing-policy-field label{min-height:0}}",
     "#financePricingPolicyMount .pricing-policy-field{display:flex;flex-direction:column;gap:6px;min-width:0}",
     "#financePricingPolicyMount .pricing-policy-field label{font-size:12px;color:#cbb8dd}",
     "#financePricingPolicyMount .pricing-policy-field input{width:100%;min-width:0;box-sizing:border-box}",
@@ -58,7 +77,7 @@
       : null;
     const statusLabels = {
       success: "المصدران متوافقان — تم تحديث سعر السوق",
-      rate_decrease_pending: "السوق انخفض — تحدّثت التكلفة وبقي سعر البيع محمياً",
+      rate_decrease_pending: "السوق انخفض — التكلفة تتحدث وسعر البيع يبقى محمياً",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
       stale: "مصدر واحد فقط متاح — لم نعتمد سعراً جديداً",
@@ -72,7 +91,7 @@
         : '<strong>لا توجد قراءة</strong><span class="fx-monitor-meta">لم يتم استلام سعر موثوق</span>') + '</div>';
     box.innerHTML =
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
-      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · الارتفاع تلقائي والانخفاض بقرار المدير فقط</p></div><span class="finance-section-icon">📡</span></div>' +
+      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً؛ سعر البيع محمي من الانخفاض</p></div><span class="finance-section-icon">📡</span></div>' +
       '<div class="fx-monitor-grid">' +
       '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر البيع المعتمد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">لا ينخفض تلقائياً؛ يحمي أسعار الزبائن</span></div>' +
       '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">يتحدث صعوداً ونزولاً بعد توافق المصدرين</span></div>' +
@@ -84,7 +103,7 @@
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
       '</div><div class="ops-actions" style="margin-top:10px"><button type="button" id="financeFxRefresh">فحص السعر الآن</button></div>' +
       '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "الأسعار استرشادية؛ عند اختلاف المصدرين بأكثر من 2% لا نغير سعر المتجر.") + '</div>' +
-      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. الارتفاع يُعتمد تلقائياً، أما الانخفاض فلا يغيّر سعر المتجر إلا بقرار المدير.</p></div>';
+      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. سعر السوق الفعلي يتحدث صعوداً ونزولاً، أما سعر البيع فيرتفع تلقائياً ولا ينخفض تلقائياً.</p></div>';
     $("financeFxRefresh")?.addEventListener("click", async () => {
       const button = $("financeFxRefresh"), status = $("financeFxStatus");
       button.disabled = true; status.textContent = "جاري فحص المصدرين...";
@@ -191,7 +210,7 @@
     if (!latestPayload) return;
     const policy = {
       market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
-      live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || latestPayload?.pricing_policy?.market_exchange_rate || 15300),
+      live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
       fx_buffer_percent: Number($("financeFxBuffer")?.value),
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
@@ -215,13 +234,13 @@
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
-      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يحسب التكلفة، وسعر البيع المعتمد محمي من الانخفاض التلقائي.</p></div><span class="finance-section-icon">💱</span></div>' +
+      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يتحدث صعوداً ونزولاً لحساب التكلفة؛ سعر البيع يرتفع مع السوق ويبقى ثابتاً عند انخفاضه.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
       '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الصرف المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 30 دقيقة؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 8 ساعات؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
       '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
@@ -268,7 +287,7 @@
     $("financePricingExport")?.addEventListener("click", () => {
       const rows = getRows(latestPayload, {
         market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
-        live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || latestPayload?.pricing_policy?.market_exchange_rate || 15300),
+        live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
         fx_buffer_percent: Number($("financeFxBuffer")?.value),
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
