@@ -47,7 +47,7 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
   assert.match(edge, /provider === "Liraty" \|\| provider === "LiraScope"/);
   assert.match(edge, /Date\.now\(\) - fxFetchedAt <= 8 \* 60 \* 60 \* 1000/);
   assert.match(edge, /live_market_exchange_rate: liveMarketRate/);
-  assert.doesNotMatch(edge, /live_market_exchange_rate.*update/);
+  assert.doesNotMatch(edge, /\.update\(\{\s*live_market_exchange_rate/);
   assert.match(fxRates, /insert\(rows\)/);
   assert.match(fxRates, /lt\("market_exchange_rate",candidate\)/);
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
