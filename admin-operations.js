@@ -249,8 +249,9 @@ function renderOpsOrders(orders){
         const costCurrency=fulfillment.supplier_cost_currency||"USD";
         content.append(opsNode("div","ops-muted","تكلفة المورد الفعلية: "+opsMoney(fulfillment.supplier_total_cost,costCurrency)));
         const costUsd=costCurrency==="USD"?Number(fulfillment.supplier_total_cost):Number(fulfillment.supplier_total_cost)/Number(fulfillment.supplier_cost_exchange_rate||0);
-        if(Number.isFinite(costUsd)&&Number(fulfillment.supplier_cost_exchange_rate)>0&&order.total_price_usd!==null){
+        if(Number.isFinite(costUsd)&&order.total_price_usd!==null){
           content.append(opsNode("div","ops-muted","الربح الإجمالي التقديري: "+opsMoney(Number(order.total_price_usd)-costUsd,"USD")+" (قبل المصاريف الأخرى)"));
+        if(fulfillment.finance_conversion_status==="pending_fx")content.append(opsNode("div","ops-muted","تحويل تكلفة المورد إلى العملة الثانية معلّق: لم تتوفر قراءة سوق موثوقة وقت التنفيذ. تم حفظ التكلفة بعملتها الأصلية دون احتساب ربح محوّل غير موثوق."));
         }
       }
       if(fulfillment.internal_notes)content.append(opsNode("div","ops-muted","ملاحظة داخلية: "+fulfillment.internal_notes));
