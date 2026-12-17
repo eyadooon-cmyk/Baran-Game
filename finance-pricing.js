@@ -207,7 +207,7 @@
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
-      '<p class="small">تكلفة المورد من حمص كارد بالدولار فقط. سعر السوق وفرق التحويل وهامش المنتج إعدادات مستقلة.</p></div><span class="finance-section-icon">💱</span></div>' +
+      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يحسب التكلفة، وسعر البيع المعتمد محمي من الانخفاض التلقائي.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
       '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الصرف المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
@@ -215,7 +215,7 @@
       '</div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + number(liveMarket / 100,2) + ' ل.س جديدة</strong><p class="small">يتحدث مع السوق صعوداً ونزولاً، ولا يخفض سعر البيع.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
-      '<p class="small">سعر السوق × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
+      '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
