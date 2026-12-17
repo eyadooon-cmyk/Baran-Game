@@ -251,12 +251,4 @@
 #adminNotifications .baran-admin-notice-body{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.8}
 #adminNotifications .baran-admin-notice-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
 #adminNotifications .baran-admin-notice-footer time{max-width:100%;overflow-wrap:anywhere}
-@media(max-width:420px){
- #opsAuditLog .ops-audit-head{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
- #opsAuditLog .ops-audit-time{text-align:right}
- #opsAuditLog .ops-audit-page-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
- #opsAuditLog .ops-audit-page-controls button:last-child{grid-column:1/-1}
- #adminNotifications .baran-admin-notice-head{grid-template-columns:34px minmax(0,1fr);gap:8px}
- #adminNotifications .baran-admin-notice-head .notification-state{grid-column:2;justify-self:start}
- #adminNotifications .baran-admin-notice-summary{grid-template-columns:auto minmax(0,1fr)}
-}
+/* Keep audit and notification layouts fluid at every viewport without adding competing media overrides. */
