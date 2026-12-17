@@ -56,7 +56,7 @@ jobs:
           umask 077
           npx --yes supabase@latest db dump \
             --remote="$SUPABASE_PRODUCTION_DB_URL" \
-            --schema=public,private \
+            --schema=public,private,baran_private,baran_private_backup \
             --file=baran-production-schema.sql
           test -s baran-production-schema.sql
           if ! grep -Eq 'CREATE TABLE|CREATE FUNCTION|CREATE OR REPLACE FUNCTION' baran-production-schema.sql; then
@@ -106,7 +106,7 @@ jobs:
           {
             echo "## BARAN schema export"
             echo "- Read-only schema export completed."
-            echo "- Included schemas: public, private."
+            echo "- Included schemas: public, private, baran_private, baran_private_backup."
             echo "- No table data or custom roles were requested."
             echo "- Only the encrypted SQL artifact and sanitized names-only inventory were uploaded."
             echo "- Artifact retention: 1 day."
