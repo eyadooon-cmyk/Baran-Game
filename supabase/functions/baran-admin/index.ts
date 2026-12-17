@@ -369,7 +369,7 @@ Deno.serve(async (req: Request) => {
       const fxQuotes = [...latestFxByProvider.values()];
       const fxFetchedAt = fxQuotes.length === 2 ? Math.min(...fxQuotes.map((quote) => new Date(String(quote.fetched_at)).getTime())) : 0;
       const fxFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => Number(quote.sell_old) > 0) &&
-        Number.isFinite(fxFetchedAt) && fxFetchedAt <= Date.now() && Date.now() - fxFetchedAt <= 30 * 60 * 1000 &&
+        Number.isFinite(fxFetchedAt) && fxFetchedAt <= Date.now() && Date.now() - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
         Math.abs(Number(fxQuotes[0].sell_old) - Number(fxQuotes[1].sell_old)) / ((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2) * 100 <= 2;
       const liveMarketRate = fxFresh ? Number(((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2).toFixed(2)) : null;
       return respond({
