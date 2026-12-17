@@ -11,19 +11,19 @@ const pricing = read("../finance-pricing.js");
 const fxRates = read("../supabase/functions/baran-fx-rates/index.ts");
 
 test("BARAN pricing policy is separate from the legacy exchange rate and has agreed launch defaults", () => {
-  assert.match(migration, /market_exchange_rate numeric\\(20,6\\) not null default 15300/);
-  assert.match(migration, /fx_buffer_percent numeric\\(6,3\\) not null default 2/);
-  assert.match(migration, /product_markup_percent numeric\\(6,3\\) not null default 3/);
+  assert.match(migration, /market_exchange_rate numeric\(20,6\) not null default 15300/);
+  assert.match(migration, /fx_buffer_percent numeric\(6,3\) not null default 2/);
+  assert.match(migration, /product_markup_percent numeric\(6,3\) not null default 3/);
   assert.match(migration, /pricing_updated_at/);
   assert.match(migration, /pricing_updated_by/);
-  assert.match(migration, /revoke all on function public\\.admin_update_pricing_policy[\\s\\S]*from public, anon, authenticated/);
-  assert.match(migration, /grant execute on function public\\.admin_update_pricing_policy[\\s\\S]*to service_role/);
+  assert.match(migration, /revoke all on function public\.admin_update_pricing_policy[\s\S]*from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.admin_update_pricing_policy[\s\S]*to service_role/);
 });
 
 test("Pricing policy updates remain validated server-side and audited", () => {
-  assert.match(edge, /body\\.action === "pricing_policy_update"/);
+  assert.match(edge, /body\.action === "pricing_policy_update"/);
   assert.match(edge, /admin_update_pricing_policy/);
-  assert.match(edge, /pricing_policy: \\{/);
+  assert.match(edge, /pricing_policy: \{/);
   assert.match(edge, /commercial_exchange_rate:/);
   assert.match(migration, /pricing_policy_updated/);
   assert.match(migration, /admin_audit_log/);
@@ -31,9 +31,9 @@ test("Pricing policy updates remain validated server-side and audited", () => {
 
 test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", () => {
   assert.match(index, /id="financePricingPolicyMount"/);
-  assert.match(index, /renderFinancePricingPolicy\\(result\\)/);
-  assert.match(adminLoader, /finance-pricing\\.js\\?v=20261203-usd-product-margin-v1/);
-  assert.doesNotMatch(index, /finance-pricing\\.js\\?v=/);
+  assert.match(index, /renderFinancePricingPolicy\(result\)/);
+  assert.match(adminLoader, /finance-pricing\.js\?v=20261203-usd-product-margin-v1/);
+  assert.doesNotMatch(index, /finance-pricing\.js\?v=/);
   assert.match(pricing, /homscard/);
   assert.match(pricing, /USD/);
   assert.match(pricing, /product_markup_percent/);
@@ -43,25 +43,25 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
 });
 
 test("Live market rate is derived read-only from two recent agreeing provider snapshots", () => {
-  assert.match(edge, /from\\("fx_rate_snapshots"\\)/);
-  assert.match(edge, /provider === "Liraty" \\|\\| provider === "LiraScope"/);
-  assert.match(edge, /Date\\.now\\(\\) - fxFetchedAt <= 30 \\* 60 \\* 1000/);
+  assert.match(edge, /from\("fx_rate_snapshots"\)/);
+  assert.match(edge, /provider === "Liraty" \|\| provider === "LiraScope"/);
+  assert.match(edge, /Date\.now\(\) - fxFetchedAt <= 30 \* 60 \* 1000/);
   assert.match(edge, /live_market_exchange_rate: liveMarketRate/);
   assert.doesNotMatch(edge, /live_market_exchange_rate.*update/);
-  assert.match(fxRates, /insert\\(rows\\)/);
-  assert.match(fxRates, /lt\\("market_exchange_rate",candidate\\)/);
+  assert.match(fxRates, /insert\(rows\)/);
+  assert.match(fxRates, /lt\("market_exchange_rate",candidate\)/);
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
-  assert.match(pricing, /costAtMarket: costMarketRate > 0 \\? costUsd \\* costMarketRate \\/ 100 : null/);
-  assert.match(pricing, /saleSyp: saleUsd \\* commercial \\/ 100/);
-  assert.match(pricing, /profitSyp: costMarketRate > 0 \\?/);
+  assert.match(pricing, /costAtMarket: costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
+  assert.match(pricing, /saleSyp: saleUsd \* commercial \/ 100/);
+  assert.match(pricing, /profitSyp: costMarketRate > 0 \?/);
   assert.match(pricing, /لا توجد قراءة حديثة ومتوافقة/);
 });
 
 test("Missing live market quote never silently falls back to the protected sale rate", () => {
-  assert.match(pricing, /const costMarketRate = Number\\(policy\\.live_market_exchange_rate \\|\\| 0\\)/);
-  assert.doesNotMatch(pricing, /live_market_exchange_rate \\|\\| saleRate/);
-  assert.match(pricing, /row\\.costAtMarket == null \\? '—'/);
-  assert.match(pricing, /row\\.profitSyp == null \\? '—'/);
+  assert.match(pricing, /const costMarketRate = Number\(policy\.live_market_exchange_rate \|\| 0\)/);
+  assert.doesNotMatch(pricing, /live_market_exchange_rate \|\| saleRate/);
+  assert.match(pricing, /row\.costAtMarket == null \? '—'/);
+  assert.match(pricing, /row\.profitSyp == null \? '—'/);
 });
 
 test("Finance preview is read-only and does not mutate current product prices", () => {
