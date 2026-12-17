@@ -143,16 +143,19 @@ BEGIN
            min(q.fetched_at)
       INTO v_market_rate,v_fx_provider,v_fx_fetched_at
       FROM (
-        SELECT DISTINCT ON (provider) provider,sell_old,fetched_at
+        SELECT DISTINCT ON (provider) provider,sell_old,source_updated_at,fetched_at
           FROM public.fx_rate_snapshots
          WHERE city='damascus' AND currency='USD'
            AND provider IN ('Liraty','LiraScope')
          ORDER BY provider,fetched_at DESC
       ) q
      HAVING count(*)=2
+        AND count(q.source_updated_at)=2
         AND min(q.sell_old)>0
         AND min(q.fetched_at)>=now()-interval '8 hours'
         AND max(q.fetched_at)<=now()
+        AND min(q.source_updated_at)>=now()-interval '8 hours'
+        AND max(q.source_updated_at)<=now()
         AND abs(max(q.sell_old)-min(q.sell_old))
             / nullif(avg(q.sell_old),0)*100 <= 2;
 
@@ -297,12 +300,16 @@ BEGIN
      END
    WHERE order_id=new.id;
 
-  INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)
-  VALUES(v_admin_id,'order_finance_auto_post','order',new.id::text,
-    jsonb_build_object('usd_sale',v_sale_usd,'usd_cost',v_cost_usd,
-      'syp_sale',v_sale_syp,'syp_cost',v_cost_syp,
-      'supplier_cost_market_rate',v_rate,
-      'finance_conversion_status',CASE WHEN v_rate IS NOT NULL AND v_rate>0 THEN 'complete' ELSE 'pending_fx' END));
+  -- Audit only the first transition into completed; repeated completed-status
+  -- updates may re-run this trigger but must not duplicate the audit event.
+  IF TG_OP='UPDATE' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)
+    VALUES(v_admin_id,'order_finance_auto_post','order',new.id::text,
+      jsonb_build_object('usd_sale',v_sale_usd,'usd_cost',v_cost_usd,
+        'syp_sale',v_sale_syp,'syp_cost',v_cost_syp,
+        'supplier_cost_market_rate',v_rate,
+        'finance_conversion_status',CASE WHEN v_rate IS NOT NULL AND v_rate>0 THEN 'complete' ELSE 'pending_fx' END));
+  END IF;
 
   RETURN new;
 END;
