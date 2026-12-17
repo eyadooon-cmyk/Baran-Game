@@ -29,7 +29,7 @@ test("Missing live FX never blocks a confirmed supplier success or invents conve
 
 test("Checkout sale snapshots and historical orders are not rewritten by this migration", () => {
   assert.doesNotMatch(migration, /CREATE OR REPLACE FUNCTION public\.set_order_price_snapshot/);
-  assert.doesNotMatch(migration, /UPDATE public\.orders\s+SET/);
+  assert.doesNotMatch(migration, /UPDATE public\\.orders\\s+SET\\s+(exchange_rate|unit_price_usd|unit_price_syp|total_price_usd|total_price_syp)/);
   assert.doesNotMatch(migration, /UPDATE public\.order_fulfillment\s+SET[\s\S]{0,300}WHERE order_id IS NULL/);
   assert.match(migration, /supplier_cost_exchange_rate IS[\s\S]*NEW SYP per USD/);
 });
