@@ -41,8 +41,8 @@ FOR EACH ROW EXECUTE FUNCTION public.sample_fn();
     assert.deepEqual(report.schemas, ["baran_private", "baran_private_backup", "private", "public"]);
     assert.equal(report.table_count, 4);
     assert.deepEqual(report.tables.map((table) => table.schema + "." + table.name), [
-      "baran_private.sample_private_internal",
       "baran_private_backup.sample_private_backup",
+      "baran_private.sample_private_internal",
       "private.sample_private",
       "public.sample_table"
     ]);
