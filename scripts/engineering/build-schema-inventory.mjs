@@ -81,16 +81,38 @@ for(const m of sql.matchAll(/CREATE\s+POLICY\s+("[^"]+"|[\w$]+)\s+ON\s+(?:(?:"([
   policies.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4]),command:(m[5]||'ALL').toUpperCase()});
 }
 const triggers=[];
-for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+("[^"]+"|[\w$]+)[\s\S]*?\sON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
-  triggers.push({name:ident(m[1]),schema:m[2]||m[3]||'public',table:ident(m[4])});
+for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\s+("[^"]+"|[\w$]+)([\s\S]*?);/gi)){
+  const target=m[2].match(/\bON\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/i);
+  if(target) triggers.push({name:ident(m[1]),schema:target[1]||target[2]||'public',table:ident(target[3])});
 }
 const sequences=[];
 for(const m of sql.matchAll(/CREATE\s+SEQUENCE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)/gi)){
   sequences.push({schema:m[1]||m[2]||'public',name:ident(m[3])});
 }
+function matchingParenEnd(source, openIndex){
+  let depth=0, quote=null, dollarTag=null, lineComment=false, blockDepth=0;
+  for(let i=openIndex;i<source.length;i++){
+    const ch=source[i], next=source[i+1];
+    if(lineComment){if(ch==='\n') lineComment=false;continue;}
+    if(blockDepth){if(ch==='/'&&next==='*'){blockDepth++;i++;}else if(ch==='*'&&next==='/'){blockDepth--;i++;}continue;}
+    if(dollarTag){if(source.startsWith(dollarTag,i)){i+=dollarTag.length-1;dollarTag=null;}continue;}
+    if(quote){if(ch===quote&&next===quote){i++;continue;}if(ch===quote) quote=null;continue;}
+    if(ch==='-'&&next==='-'){lineComment=true;i++;continue;}
+    if(ch==='/'&&next==='*'){blockDepth=1;i++;continue;}
+    if(ch==="'"||ch==='"'){quote=ch;continue;}
+    if(ch==='$'){const tag=source.slice(i).match(/^\$[A-Za-z_][\w]*\$|^\$\$/);if(tag){dollarTag=tag[0];i+=dollarTag.length-1;continue;}}
+    if(ch==='(') depth++;
+    else if(ch===')'){depth--;if(depth===0)return i;}
+  }
+  return -1;
+}
 const functions=[];
-for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s*\(([\s\S]*?)\)\s*RETURNS\b/gi)){
-  const args=m[4].trim();
+const functionStart=/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"([^"]+)"|([\w$]+))\.)?("[^"]+"|[\w$]+)\s*\(/gi;
+for(const m of sql.matchAll(functionStart)){
+  const openIndex=m.index+m[0].lastIndexOf('(');
+  const closeIndex=matchingParenEnd(sql,openIndex);
+  if(closeIndex<0||! /^\s*RETURNS\b/i.test(sql.slice(closeIndex+1))) continue;
+  const args=sql.slice(openIndex+1,closeIndex).trim();
   functions.push({schema:m[1]||m[2]||'public',name:ident(m[3]),argument_count:args?splitItems(args).length:0});
 }
 const schemaNames=new Set();
