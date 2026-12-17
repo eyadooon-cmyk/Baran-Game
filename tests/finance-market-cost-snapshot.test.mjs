@@ -12,6 +12,9 @@ test("Supplier cost FX is captured from two fresh, agreeing market providers in 
   assert.match(migration, /provider IN \('Liraty','LiraScope'\)/);
   assert.match(migration, /min\(q\.fetched_at\)>=now\(\)-interval '8 hours'/);
   assert.match(migration, /max\(q\.fetched_at\)<=now\(\)/);
+  assert.match(migration, /count\(q\.source_updated_at\)=2/);
+  assert.match(migration, /min\(q\.source_updated_at\)>=now\(\)-interval '8 hours'/);
+  assert.match(migration, /max\(q\.source_updated_at\)<=now\(\)/);
   assert.match(migration, /abs\(max\(q\.sell_old\)-min\(q\.sell_old\)\)[\s\S]*<= 2/);
   assert.match(migration, /round\(avg\(q\.sell_old\)\/100,6\)/);
   assert.doesNotMatch(migration, /supplier_cost_exchange_rate\s*=\s*v_order\.exchange_rate/);
@@ -40,9 +43,14 @@ test("Checkout sale snapshots and historical orders are not rewritten by this mi
 
 test("Admin exposes pending conversion while still showing native USD profit", () => {
   assert.match(admin, /supplier_cost_fx_provider,supplier_cost_fx_fetched_at,finance_conversion_status/);
-  assert.match(operations, /if\(Number\.isFinite\(costUsd\)&&order\.total_price_usd!==null\)/);
+  assert.match(operations, /if\(canShowUsdProfit&&Number\.isFinite\(costUsd\)&&order\.total_price_usd!==null\)/);
   assert.match(operations, /finance_conversion_status==="pending_fx"/);
   assert.match(operations, /canShowUsdProfit=costCurrency==="USD"\|\|fulfillment\.finance_conversion_status!=="legacy_unverified"/);
   assert.match(operations, /finance_conversion_status==="legacy_unverified"/);
   assert.match(operations, /لم تتوفر قراءة سوق موثوقة وقت التنفيذ/);
+});
+
+
+test("Repeated completed-status updates do not duplicate the finance audit event", () => {
+  assert.match(migration, /IF TG_OP='UPDATE' AND OLD\.status IS DISTINCT FROM NEW\.status THEN[\s\S]*INSERT INTO public\.admin_audit_log/);
 });
