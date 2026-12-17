@@ -63,6 +63,10 @@ test("Missing live market quote never silently falls back to the protected sale 
   assert.match(pricing, /live_market_exchange_rate: Number\(latestPayload\?\.pricing_policy\?\.live_market_exchange_rate \|\| 0\)/);
   assert.match(pricing, /row\.costAtMarket == null \? '—'/);
   assert.match(pricing, /row\.profitSyp == null \? '—'/);
+  assert.match(pricing, /live_market_exchange_rate: Number\(latestPayload\?\.pricing_policy\?\.live_market_exchange_rate \|\| 0\)/);
+  assert.match(pricing, /#financePricingPolicyMount\{min-width:0;max-width:100%;overflow:hidden/);
+  assert.match(pricing, /overflow-wrap:anywhere/);
+  assert.match(pricing, /@media\(max-width:420px\).*grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test("Finance preview is read-only and does not mutate current product prices", () => {
