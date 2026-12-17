@@ -19,6 +19,8 @@ test("Supplier cost FX is captured from two fresh, agreeing market providers in 
 });
 
 test("Missing live FX never blocks a confirmed supplier success or invents converted profit", () => {
+  assert.match(migration, /finance_conversion_status text NOT NULL DEFAULT 'legacy_unverified'/);
+  assert.match(migration, /'legacy_unverified'/);
   assert.match(migration, /finance_conversion_status=CASE WHEN v_market_rate>0 THEN 'complete' ELSE 'pending_fx' END/);
   assert.match(migration, /No FX quote must never block a confirmed supplier success/);
   assert.match(migration, /IF v_cost_usd IS NOT NULL THEN/);
