@@ -191,7 +191,7 @@
     if (!latestPayload) return;
     const policy = {
       market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
-      live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || latestPayload?.pricing_policy?.market_exchange_rate || 15300),
+      live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
       fx_buffer_percent: Number($("financeFxBuffer")?.value),
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
@@ -221,7 +221,7 @@
       '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 30 دقيقة؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 8 ساعات؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
       '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
