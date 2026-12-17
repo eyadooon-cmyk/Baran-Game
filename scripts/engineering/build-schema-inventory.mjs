@@ -93,11 +93,16 @@ for(const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:(?:"([^"
   const args=m[4].trim();
   functions.push({schema:m[1]||m[2]||'public',name:ident(m[3]),argument_count:args?splitItems(args).length:0});
 }
+const schemaNames=new Set();
+for(const m of sql.matchAll(/CREATE\\s+SCHEMA\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?("[^"]+"|[\\w$]+)/gi)) schemaNames.add(ident(m[1]));
+for(const collection of [tables,indexes,policies,triggers,sequences,functions]) {
+  for(const item of collection) if(item.schema) schemaNames.add(item.schema);
+}
 const count=(p)=>[...sql.matchAll(p)].length;
 const report={
   report_type:'sanitized_schema_structure',
   limitation:'Structural metadata only: table/column names and types, nullability, presence (not values) of defaults, generated flags, named constraints and referenced relations, index/policy/trigger/sequence/function signatures. Excludes table data, default expressions, check/policy expressions, function bodies, secret values, grants, ownership, and full DDL. Not a restore script.',
-  schemas:[...new Set(tables.map(t=>t.schema))].sort(),
+  schemas:[...schemaNames].sort(),
   table_count:tables.length,
   tables:tables.sort((a,b)=>(a.schema+'.'+a.name).localeCompare(b.schema+'.'+b.name)),
   indexes,policies,triggers,sequences,functions,
