@@ -60,6 +60,8 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
 test("Missing live market quote never silently falls back to the protected sale rate", () => {
   assert.match(pricing, /const costMarketRate = Number\(policy\.live_market_exchange_rate \|\| 0\)/);
   assert.doesNotMatch(pricing, /live_market_exchange_rate \|\| saleRate/);
+  assert.match(pricing, /live_market_exchange_rate: Number\(latestPayload\?\.pricing_policy\?\.live_market_exchange_rate \|\| 0\)/);
+  assert.doesNotMatch(pricing, /live_market_exchange_rate \|\| latestPayload\?\.pricing_policy\?\.market_exchange_rate/);
   assert.match(pricing, /row\.costAtMarket == null \? '—'/);
   assert.match(pricing, /row\.profitSyp == null \? '—'/);
 });
