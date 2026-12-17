@@ -45,7 +45,15 @@
       if (!latest[item.provider] || new Date(item.fetched_at) > new Date(latest[item.provider].fetched_at)) latest[item.provider] = item;
     });
     const liveRows = [latest.Liraty, latest.LiraScope].filter(Boolean);
-    const liveMarket = liveRows.length === 2
+    const liveFetchedAt = liveRows.length === 2
+      ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
+      : 0;
+    const liveQuotesAgree = liveRows.length === 2 &&
+      Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
+      Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
+        ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
+    const liveMarket = liveQuotesAgree && Number.isFinite(liveFetchedAt) &&
+      liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 30 * 60 * 1000
       ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
       : null;
     const statusLabels = {
