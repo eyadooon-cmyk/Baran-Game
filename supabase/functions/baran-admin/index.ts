@@ -336,7 +336,7 @@ Deno.serve(async (req: Request) => {
         admin.rpc("admin_finance_data", { p_admin_id: user.id }),
         admin.rpc("admin_treasury_data", { p_admin_id: user.id }),
         admin.rpc("admin_finance_product_report", { p_admin_id: user.id, p_month: reportMonth, p_year: reportYear }),
-        admin.from("store_settings").select("market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
+        admin.from("store_settings").select("market_exchange_rate,live_market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
         admin.from("suppliers").select("id,name,is_active").eq("is_active", true),
       ]);
       const financeError = financeResult.error, treasuryError = treasuryResult.error, reportError = reportResult.error, settingsError = settingsResult.error, suppliersError = suppliersResult.error;
@@ -363,7 +363,7 @@ Deno.serve(async (req: Request) => {
       return respond({
         finance: { ...(financeResult.data ?? {}), product_report: reportResult.data ?? [], product_report_month: reportMonth, product_report_year: reportYear },
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
-        pricing_policy: { market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
+        pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: Number(settings.live_market_exchange_rate), fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });
     }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
@@ -673,7 +673,7 @@ Deno.serve(async (req: Request) => {
       }
       const { data: settings, error: settingsError } = await admin
         .from("store_settings")
-        .select("exchange_rate,updated_at,market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by")
+        .select("exchange_rate,updated_at,market_exchange_rate,live_market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by")
         .eq("id", "main")
         .single();
       if (settingsError) {
@@ -965,6 +965,7 @@ Deno.serve(async (req: Request) => {
         exchange_rate_updated_at: settings.updated_at,
         pricing_policy: {
           market_exchange_rate: Number(settings.market_exchange_rate),
+          live_market_exchange_rate: Number(settings.live_market_exchange_rate),
           fx_buffer_percent: Number(settings.fx_buffer_percent),
           product_markup_percent: Number(settings.product_markup_percent),
           commercial_exchange_rate: Number(settings.market_exchange_rate) * (1 + Number(settings.fx_buffer_percent) / 100),
