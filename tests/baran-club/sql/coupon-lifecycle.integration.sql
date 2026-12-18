@@ -17,8 +17,13 @@ insert into public.order_fulfillment
 values
  ('20000000-0000-0000-0000-000000000001','completed','succeeded','not_required',null,1.500000,'USD',null),
  ('20000000-0000-0000-0000-000000000002','failed','refunded','completed','50000000-0000-0000-0000-000000000002',1.500000,'USD',null),
- ('20000000-0000-0000-0000-000000000003','failed','refunded','completed','50000000-0000-0000-0000-000000000003',1.500000,'USD',null),
+ ('20000000-0000-0000-0000-000000000003','not_sent','not_queued','not_required',null,1.500000,'USD',null),
  ('20000000-0000-0000-0000-000000000004','completed','succeeded','not_required',null,1.500000,'USD',null);
+
+insert into public.wallet_transactions(id,user_id,order_id,amount,currency,transaction_type) values
+ ('50000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002',3.00,'USD','order_payment'),
+ ('50000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002',3.00,'USD','order_refund');
+
 
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
@@ -86,7 +91,7 @@ update public.orders set status='completed'
  where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000004');
 update public.orders set status='refunded'
  where id='20000000-0000-0000-0000-000000000002';
-update public.orders set status='awaiting_supplier'
+update public.orders set status='cancelled'
  where id='20000000-0000-0000-0000-000000000003';
 update baran_club_private.coupons set expires_at=now()-interval '1 second'
  where id='30000000-0000-0000-0000-000000000003';
@@ -153,11 +158,15 @@ begin
   if v->>'status'<>'reservation_pending_settlement' then
     raise exception 'FAIL: reserved coupon expired while outcome unresolved %',v;
   end if;
-  v:=baran_club_private.release_coupon(
-    '30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',
-    '20000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000003',
-    'failed','50000000-0000-0000-0000-000000000003','release:coupon-3');
-  if v->>'status'<>'expired' then raise exception 'FAIL: expired coupon was reactivated %',v; end if;
+  begin
+    perform baran_club_private.release_coupon(
+      '30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000003',
+      'failed','50000000-0000-0000-0000-000000000003','release:coupon-3');
+    raise exception 'FAIL: unsupported cancellation release was accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL: unsupported cancellation release was accepted' then raise; end if;
+  end;
 end;
 $$;
 reset role;
@@ -177,7 +186,7 @@ begin
   end;
   if (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000001')<>'redeemed'
      or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000002')<>'active'
-     or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000003')<>'expired' then
+     or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000003')<>'reserved' then
     raise exception 'FAIL: final coupon projections are inconsistent';
   end if;
 end;
