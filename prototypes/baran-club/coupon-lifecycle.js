@@ -69,6 +69,10 @@ function transitionCoupon(coupon, command) {
       return result(true, next.status === 'expired' ? 'released_expired_coupon' : 'released', next);
     }
     case 'redeem': {
+      if (coupon.status === 'redeemed' && command.orderId === coupon.redeemedOrderId &&
+          command.settlementConfirmed === true) {
+        return result(true, 'already_redeemed_for_order', coupon);
+      }
       if (coupon.status !== 'reserved' || command.orderId !== coupon.reservedOrderId) {
         return result(false, 'reservation_mismatch', coupon);
       }
