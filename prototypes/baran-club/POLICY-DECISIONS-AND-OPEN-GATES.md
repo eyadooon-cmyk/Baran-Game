@@ -69,3 +69,28 @@ Until each item is explicitly approved, keep its behavior unimplemented or disab
 Tier qualification uses **net verified realized profit** over the rolling 365-day window: every verified completed automatic-store order contributes signed profit. Gains increase qualification profit; verified losses reduce it. A negative total remains Bronze. A loss-making or zero-profit order earns no points, but its verified loss still reduces tier qualification. Reward rates apply only to positive realized profit, using the tier held before the current order.
 
 The JavaScript calculator and isolated SQL draft now use a separate signed realized-profit event per verified completed order. The SQL award function selects the pre-order tier, awards points only for positive realized profit, records zero/loss events without points, and refreshes the rolling tier atomically. The disposable PostgreSQL integration test now covers a loss-driven Silver-to-Bronze downgrade, the next order using Bronze rate, and a negative rolling total. This SQL work is still isolated draft code; it is not deployed to production. Reversal events remain blocked until authoritative refund and supplier-cost recovery evidence is available. The completed-order and partial-refund production paths are not currently implemented in the reviewed flow. All current PR-head checks pass, but the refund evidence and other policy decisions remain open; PR #775 remains Draft.
+
+## 9. Conservative owner-review proposals — NOT APPROVED
+
+The following are recommendations to make the remaining decisions easier. They are proposals only, not owner-confirmed policy, customer promises, or implementation permission.
+
+### 9.1 Points expiry
+**Recommendation: no expiry for earned points at launch.** This is the least surprising customer rule and avoids silent loss of loyalty value. Revisit only after BARAN has reliable customer-facing expiry notices and a complete append-only expiry ledger. If an expiry policy is later selected, it must apply prospectively to new earning events only, with advance notices and a visible per-lot expiry date; never silently expire old balances.
+
+### 9.2 Tier downgrade
+**Recommendation: use the already-defined rolling 365-day calculation with no separate grace period.** Recalculate after each verified profit event and on a scheduled daily refresh so a customer can move up or down as older profit naturally leaves the window. Show the next review/threshold clearly. This avoids two competing clocks (rolling window plus grace window). If the owner prefers protection from short-term fluctuations, decide a grace period explicitly before implementation.
+
+### 9.3 Coupon value and redemption
+**Recommendation: do not launch point-to-coupon conversion in the first release.** Keep earning and tier visibility separate from redemption until the owner approves the economics and checkout can apply a discount atomically with the wallet/order transaction. The 1,000 points = $1 assumption is suitable only for disposable simulations, not a live promise. Before enabling redemption, approve all of: conversion currency and FX treatment, minimum points, maximum discount per order, eligible categories, stacking rules, coupon expiry, cancellation/refund restoration, and abuse limits.
+
+### 9.4 Tier benefits
+**Recommendation: launch with the points rate as the only financial benefit.** Do not promise free products, discounts, priority supplier handling, or support SLAs until their cost and operational ownership are measured. Tier badges, progress indicators, and history can be informational UI and do not create a financial entitlement.
+
+### 9.5 Customer notifications
+**Recommendation: notify only on meaningful, confirmed events:** tier upgrade/downgrade after the authoritative recalculation, points earned after fulfillment and profit verification, points reversed only after confirmed refund settlement, and points expiry only if an expiry policy is later approved. Use in-app notification history as the source of truth; avoid duplicate push sends and avoid announcing pending/unverified events.
+
+### 9.6 Refund and correction safety
+**Recommendation: keep completed/partial refund point corrections disabled until a separately reviewed refund-and-supplier-recovery ledger exists.** Customer refund settlement and supplier cost recovery must remain separate evidence events. Never reverse points merely because an admin clicked a refund button or because a supplier-failure refund path ran.
+
+### Approval gate
+No proposal in this section becomes confirmed until the owner explicitly approves it. No schema migration, production write, customer-facing redemption, coupon activation, or release may be inferred from this proposal section.
