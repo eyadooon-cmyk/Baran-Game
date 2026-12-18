@@ -133,3 +133,8 @@ The SQL draft now includes `baran_club_private.award_completed_order(uuid)`:
 The PostgreSQL integration test now exercises first award + repeated award and asserts the account balance and ledger remain exactly one award. It also checks client roles cannot execute the function. This function does not implement refund reversal balance projection, tier spend calculation, redemption, coupons, or concurrent redemption. Those are deliberately not exposed yet.
 
 The function and its tests exist only in the isolated PR draft and disposable PostgreSQL CI; they have not been installed in Supabase or production.
+
+
+## Concurrent earning replay test
+
+A second PostgreSQL CI phase starts two independent `psql` sessions against the same completed synthetic order at the same time. Both invoke the service-role-only earn function. The test asserts exactly one ledger earning row and a single balance increment, exercising the order-row lock plus unique-order constraint under concurrent duplicate delivery. This is a concurrent award replay test; it is not a concurrent redemption/overspend test.
