@@ -118,3 +118,18 @@ The integration assertions cover:
 - Append-only ledger protection, RLS enabled, and no direct private-schema/table privileges for client roles.
 
 This harness does not connect to either Supabase project and cannot change live orders, balances, coupons, or supplier state. It tests the current ledger guard and schema constraints only; it does not yet test balance projection, RPC idempotent responses, concurrent redemption, coupon settlement, or refund debt policy. Those remain separate engineering gates.
+
+
+## Server-only earn operation — draft and CI coverage
+
+The SQL draft now includes `baran_club_private.award_completed_order(uuid)`:
+
+- It locks the source order row, returns `already_processed` for a previously awarded order, and derives user, sale, product category, fulfillment, supplier cost, and FX from database records.
+- It accepts only a current non-simulation policy version for the verified category.
+- It converts SYP cost using the stored supplier exchange rate, computes positive realized profit, and derives exact six-decimal points.
+- It creates/locks the member account, inserts one deterministic earning ledger event, and updates available/lifetime-earned balances in the same transaction.
+- It is SECURITY DEFINER with a fixed search path; EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to `service_role`. Client roles have no private schema usage or table access.
+
+The PostgreSQL integration test now exercises first award + repeated award and asserts the account balance and ledger remain exactly one award. It also checks client roles cannot execute the function. This function does not implement refund reversal balance projection, tier spend calculation, redemption, coupons, or concurrent redemption. Those are deliberately not exposed yet.
+
+The function and its tests exist only in the isolated PR draft and disposable PostgreSQL CI; they have not been installed in Supabase or production.
