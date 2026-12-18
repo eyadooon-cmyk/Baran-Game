@@ -24,7 +24,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
  ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
- ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -38,7 +39,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0),
  ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000011','completed','succeeded','not_required',9000.000000,'SYP',10000.000000);
+ ('10000000-0000-0000-0000-000000000011','completed','succeeded','not_required',9000.000000,'SYP',10000.000000),
+ ('10000000-0000-0000-0000-000000000012','completed','succeeded','not_required',1.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
