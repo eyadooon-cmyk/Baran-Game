@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
--- Exercise current SQL draft, including server-only earning and SYP FX conversion.
+-- Exercise current SQL draft, including server-only earning, SYP FX conversion, and concurrent replay.
 
 insert into auth.users(id) values
  ('00000000-0000-0000-0000-000000000001'),
