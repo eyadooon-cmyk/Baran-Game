@@ -279,7 +279,7 @@ insert into baran_club_recovery_contract.earnings(id,user_id,points)
 values('10000000-0000-0000-0000-000000000002',
        '00000000-0000-0000-0000-000000000002',20);
 
-do $
+do $$
 declare v_available numeric; v_due numeric; v_events integer; v_due_events integer;
 begin
   begin
@@ -304,6 +304,6 @@ begin
     raise exception 'FAIL: rollback was not atomic; available %, due %, events %, due events %',
       v_available,v_due,v_events,v_due_events;
   end if;
-end $;
+end $$;
 
 select 'BARAN CLUB points recovery-due contract model: PASS' as result;
