@@ -9,7 +9,8 @@ create schema if not exists baran_club_private;
 create table if not exists baran_club_private.policy_versions (
   policy_version text primary key,
   is_simulation_only boolean not null default true,
-  eligible_categories text[] not null,
+  -- Deprecated analytics metadata only. Never used as an earning/redemption gate.
+  eligible_categories text[] not null default array['*']::text[],
   profit_reward_rate numeric(9,6) not null check (profit_reward_rate >= 0 and profit_reward_rate <= 1),
   points_per_usd numeric(12,4) not null check (points_per_usd > 0),
   effective_from timestamptz not null,
@@ -371,9 +372,7 @@ begin
     select p.category into v_category
       from public.products p
      where p.product_code = v_order.product_code;
-    if v_category is null then
-      raise exception 'BARAN CLUB: verified product category is required';
-    end if;
+    -- Category is optional analytics metadata only. Unknown/new categories are not excluded.
 
     if v_f.supplier_cost_currency = 'USD' then
       v_cost_usd := v_f.supplier_total_cost;
@@ -387,9 +386,8 @@ begin
     select * into v_policy
       from baran_club_private.policy_versions
      where policy_version = new.policy_version;
-    if not found or v_policy.is_simulation_only or v_policy.effective_from > now()
-       or not (v_category = any(v_policy.eligible_categories)) then
-      raise exception 'BARAN CLUB: policy does not permit this category or is not effective';
+    if not found or v_policy.is_simulation_only or v_policy.effective_from > now() then
+      raise exception 'BARAN CLUB: policy is not effective';
     end if;
 
     if round(new.sale_usd, 6) <> round(v_order.total_price_usd, 6)
@@ -479,9 +477,7 @@ begin
   select p.category into v_category
     from public.products p
    where p.product_code = v_order.product_code;
-  if v_category is null then
-    raise exception 'BARAN CLUB: verified product category is required';
-  end if;
+  -- Category is optional analytics metadata only; future/unrecognized categories remain covered.
 
   if v_f.supplier_cost_currency = 'USD' then
     v_cost_usd := v_f.supplier_total_cost;
@@ -496,11 +492,10 @@ begin
     from baran_club_private.policy_versions
    where not is_simulation_only
      and effective_from <= now()
-     and v_category = any(eligible_categories)
    order by effective_from desc, created_at desc
    limit 1;
   if not found then
-    raise exception 'BARAN CLUB: no active production policy permits this category';
+    raise exception 'BARAN CLUB: no active production policy is effective';
   end if;
 
   v_profit_usd := round(v_order.total_price_usd - v_cost_usd, 6);
