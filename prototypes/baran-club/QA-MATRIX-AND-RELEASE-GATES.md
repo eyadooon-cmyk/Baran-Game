@@ -31,8 +31,13 @@ The current prototype is a static mock with hard-coded sample values. It must no
 
 | Case | Expected result |
 |---|---|
-| Eligible completed profitable game order | One earning event, exact fractional points |
+| Any completed profitable BARAN automatic-store order (any category) | One earning event, exact fractional points |
+| Newly introduced/unrecognized category | Included automatically; category metadata is not an eligibility gate |
+| Product created manually after launch | Included automatically when verified order economics/fulfillment pass |
+| Product imported by supplier catalog sync | Same eligibility as manually created product |
+| Product from a newly added supplier | Same eligibility; supplier identity is not a gate |
 | Same order processed repeatedly | Same event returned; no duplicate credit |
+| Category allowlist/denylist or hard-coded product exclusion introduced | Test must fail; no taxonomy-based exclusions are allowed |
 | Missing fulfillment | No award; explicit rejection reason |
 | Supplier status not completed | No award |
 | Dispatch not succeeded | No award |
@@ -117,3 +122,12 @@ Required next isolated-only work:
 5. Keep the fixture and proposed SQL isolated under `prototypes/` and `tests/`. Do not modify production checkout/finalizer migrations or any Supabase project as part of this stage.
 
 Separate unresolved gates remain: reversal of points after completed-order refunds, point redemption/issuance, tier calculation from a single authoritative policy, and a verified authenticated-admin mobile acceptance session. No points have been awarded to customers; Rahaf's historical 51-point figure remains a calculation fixture only.
+
+
+## Universal product coverage gate (mandatory)
+
+- BARAN CLUB covers every product sold through the automatic BARAN store, including all current and future categories, all suppliers, catalog-synced products, manually created products, and products added after BARAN CLUB launches.
+- Category and supplier are reporting dimensions only. Neither may be used as an earning, tier-spend, or coupon-redemption allowlist/denylist.
+- Tests must include an unknown category value and a product created after the loyalty policy version was published. Both must be covered without policy edits.
+- Only order lifecycle and verified economics can prevent earning: not completed, fulfillment not succeeded, unresolved/settled refund state, missing verified supplier cost/FX, or non-positive realized profit.
+- BARO manual orders remain outside scope; this does not exclude any automatic BARAN-store product.
