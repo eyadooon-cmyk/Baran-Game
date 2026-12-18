@@ -1,7 +1,9 @@
 name: BARAN CLUB PostgreSQL integration
 
 on:
-  pull_request:
+  push:
+    branches:
+      - baran-club-visual-prototype
     paths:
       - 'prototypes/baran-club/sql/**'
       - 'tests/baran-club/sql/**'
