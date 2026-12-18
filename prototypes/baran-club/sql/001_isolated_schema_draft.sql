@@ -175,7 +175,16 @@ begin
     raise exception 'BARAN CLUB: coupon not found for owner';
   end if;
   if v_coupon.status='redeemed' and v_coupon.redeemed_order_id=p_order_id then
-    return jsonb_build_object('status','already_redeemed','coupon_id',p_coupon_id);
+    if exists (
+      select 1 from baran_club_private.coupon_events e
+       where e.coupon_id=p_coupon_id and e.event_type='redeemed'
+         and e.metadata->>'order_id'=p_order_id::text
+         and e.metadata->>'settlement_proof_id'=p_settlement_proof_id
+         and (e.metadata->>'discount_usd')::numeric=p_actual_discount_usd
+    ) then
+      return jsonb_build_object('status','already_redeemed','coupon_id',p_coupon_id);
+    end if;
+    raise exception 'BARAN CLUB: conflicting redemption replay';
   end if;
   if v_coupon.status<>'reserved' or v_coupon.reserved_order_id<>p_order_id
      or v_coupon.reservation_token<>p_reservation_token then
@@ -217,7 +226,16 @@ begin
     raise exception 'BARAN CLUB: coupon not found for owner';
   end if;
   if v_coupon.status='active' and v_coupon.reserved_order_id is null then
-    return jsonb_build_object('status','already_released','coupon_id',p_coupon_id);
+    if exists (
+      select 1 from baran_club_private.coupon_events e
+       where e.coupon_id=p_coupon_id and e.event_type='released'
+         and e.metadata->>'order_id'=p_order_id::text
+         and e.metadata->>'settlement_proof_id'=p_settlement_proof_id
+         and e.reason_code='verified_'||p_verified_outcome
+    ) then
+      return jsonb_build_object('status','already_released','coupon_id',p_coupon_id);
+    end if;
+    raise exception 'BARAN CLUB: no matching verified release exists';
   end if;
   if v_coupon.status<>'reserved' or v_coupon.reserved_order_id<>p_order_id
      or v_coupon.reservation_token<>p_reservation_token then
