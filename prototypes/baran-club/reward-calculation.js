@@ -8,12 +8,15 @@
 
 const DEFAULT_POLICY = Object.freeze({
   rewardRateBps: 200,
+  rewardRatesBps: Object.freeze({ bronze: 200, silver: 210, gold: 220, platinum: 230, diamond_vip: 240 }),
   pointsPerUsd: 1000,
 });
 
 function calculateOrderReward(order, policy = DEFAULT_POLICY) {
+  const tierCode = order && typeof order === 'object' ? (order.tierCode || 'bronze') : 'bronze';
+  const configuredRate = order && order.tierCode ? policy?.rewardRatesBps?.[tierCode] : policy?.rewardRateBps;
   if (!policy ||
-      !Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 || policy.rewardRateBps > 10000 ||
+      !Number.isSafeInteger(configuredRate) || configuredRate < 0 || configuredRate > 10000 ||
       !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
     return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
   }
@@ -44,7 +47,7 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   const profitCents = order.saleCents - order.costCents;
   if (profitCents <= 0) return { eligible: false, reason: 'non_positive_profit', pointsMilli: 0 };
   // milli-points = profit cents × rate basis points × points/USD ÷ 1000
-  const numerator = BigInt(profitCents) * BigInt(policy.rewardRateBps) * BigInt(policy.pointsPerUsd);
+  const numerator = BigInt(profitCents) * BigInt(configuredRate) * BigInt(policy.pointsPerUsd);
   const milli = numerator / 1000n;
   if (milli > BigInt(Number.MAX_SAFE_INTEGER)) return { eligible: false, reason: 'reward_overflow', pointsMilli: 0 };
   return { eligible: true, reason: 'eligible', profitCents, pointsMilli: Number(milli) };
