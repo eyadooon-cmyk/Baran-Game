@@ -206,3 +206,25 @@ All four RPCs are granted to `service_role` only. Coupon events remain append-on
 Added `tests/baran-club/sql/coupon-lifecycle.integration.sql` and wired it into the disposable PostgreSQL 17 workflow. Its assertions cover same-order reservation replay, a second order being blocked, timeout hold, non-positive post-discount profit rejection, verified redemption and matching replay, conflicting settlement replay rejection, release without proof rejection, verified supplier-failure refund release with exact wallet transaction and amount matching, rejection of the not-yet-supported cancellation release path, expired coupon hold, append-only event protection, and service-role-only RPC access.
 
 **Verification status:** the PostgreSQL 17 workflow has started on the current branch head; at the last poll it was still initializing its container. These new SQL RPCs and assertions are therefore **not yet marked passed**. Do not treat this reference model as production checkout integration: the production checkout RPC still has no coupon reservation, discount snapshot, or discounted wallet-debit contract. No production or Supabase test project was modified.
+
+
+### 10.8 Confirmed production checkout and settlement contract — 2026-12-18
+
+Read-only inspection of the current production-shaped checkout and finalization SQL confirms:
+
+1. `baran_create_homscard_selected_order(...)` is the authoritative selected-product checkout transaction. It creates the order, calculates the charge from the order snapshot, locks and debits the wallet, inserts the `order_payment` wallet transaction, creates the fulfillment row, and queues the supplier attempt in one PostgreSQL transaction. Any raised error rolls the transaction back, including order and wallet debit.
+2. Successful supplier settlement is finalized by `baran_supplier_finalize_order(p_result='succeeded')`. In the same database transaction it locks the order and fulfillment, verifies the exact supplier attempt UUID, writes the attempt as succeeded, stores supplier cost/currency/FX snapshot, sets fulfillment to `supplier_status='completed'`, `dispatch_state='succeeded'`, `refund_status='not_required'`, updates `orders.status='completed'`, and inserts the order status event. This committed transition is the authoritative success event; the browser response or supplier HTTP response alone is not.
+3. Supplier failure calls `baran_refund_failed_supplier_order` inside the same finalization transaction. It records the refund and marks the order/fulfillment refunded. This is the verified failure/refund path, not a generic customer cancellation path.
+
+**Critical integration consequence:** the current isolated coupon RPCs demonstrate reservation/redemption guards, but they do not yet implement a real discounted checkout. Reserving a coupon after the order is created or after the wallet is debited is too late. A future production integration must extend the authoritative checkout transaction so it atomically:
+- locks and validates the customer's coupon;
+- calculates and snapshots the discount and discounted payable amount;
+- creates the order with the discounted customer amount while preserving the undiscounted product/supplier economics needed for profit checks;
+- debits exactly that discounted amount and writes the matching `order_payment` ledger row;
+- reserves the coupon against that order before the supplier queue is committed.
+
+The coupon must remain **reserved**, not consumed, while supplier execution is pending or unknown. On the confirmed successful finalizer transition, the same database transaction should mark it redeemed and append its event. On confirmed supplier failure, the full refund must match the exact discounted payment debit; only then may the reserved coupon be released (or an explicitly approved alternate compensation policy applied). If checkout fails before commit, the entire order, debit, and reservation must roll back together.
+
+No customer cancellation release is supported by current production evidence. Do not release a coupon merely because a timer elapsed, a client reports checkout cancellation, or a request failed at the edge. A durable, authoritative no-charge/refund outcome is required.
+
+**Release gate:** do not connect these draft RPCs to production until the checkout SQL and success/failure finalizer are integrated in an isolated branch, all existing purchase-path regression tests pass, and concurrent checkout/reservation/refund tests prove exactly-once wallet debit, exactly-once coupon state transition, and correct refund amount. No production schema, prices, wallet balances, orders, points, or coupons were changed during this inspection.
