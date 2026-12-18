@@ -284,7 +284,8 @@ begin
   end if;
   select count(*) into v_count
     from baran_club_private.ledger
-   where source_order_id in ('10000000-0000-0000-0000-000000000010','10000000-0000-0000-0000-000000000011',\n                             '10000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000015')
+   where source_order_id in ('10000000-0000-0000-0000-000000000010','10000000-0000-0000-0000-000000000011',
+                             '10000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000015')
      and event_type='earn';
   if v_count <> 4 then
     raise exception 'FAIL: expected one award per server-processed order, got %',v_count;
