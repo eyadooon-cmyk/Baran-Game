@@ -6,7 +6,8 @@ insert into auth.users(id) values
 
 insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,eligible_categories,profit_reward_rate,points_per_usd,effective_from)
- values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day');
+ values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
+        ('ci-2pct',false,array['game'],0.02,1000,now()-interval '1 day');
 
 insert into public.products(product_code,category) values
  ('GAME-USD','game'),('GAME-SYP','game'),('APP-ONLY','app');
@@ -20,7 +21,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000002','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000),
  ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
- ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -32,7 +34,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000006','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0);
+ ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0),
+ ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -191,5 +194,61 @@ begin
   end if;
 end;
 $$;
+
+-- The server-only earning RPC is callable by service_role, but not client roles.
+do $
+declare
+  v_first jsonb;
+  v_second jsonb;
+begin
+  if not has_function_privilege('service_role','baran_club_private.award_completed_order(uuid)','EXECUTE') then
+    raise exception 'FAIL: service_role cannot execute award function';
+  end if;
+  if has_function_privilege('authenticated','baran_club_private.award_completed_order(uuid)','EXECUTE')
+     or has_function_privilege('anon','baran_club_private.award_completed_order(uuid)','EXECUTE') then
+    raise exception 'FAIL: client role can execute award function';
+  end if;
+end;
+$;
+
+set role service_role;
+do $
+declare
+  v_first jsonb;
+  v_second jsonb;
+begin
+  v_first := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
+  v_second := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
+  if v_first->>'status' <> 'awarded' or (v_first->>'points')::numeric <> 2 then
+    raise exception 'FAIL: first server award returned %',v_first;
+  end if;
+  if v_second->>'status' <> 'already_processed' or (v_second->>'points')::numeric <> 2 then
+    raise exception 'FAIL: repeated server award was not idempotent: %',v_second;
+  end if;
+end;
+$;
+reset role;
+
+do $
+declare
+  v_balance numeric;
+  v_lifetime numeric;
+  v_count integer;
+begin
+  select available_points,lifetime_earned_points
+    into v_balance,v_lifetime
+    from baran_club_private.accounts
+   where user_id='00000000-0000-0000-0000-000000000001';
+  if v_balance <> 2 or v_lifetime <> 2 then
+    raise exception 'FAIL: account balance projection mismatch: %, %',v_balance,v_lifetime;
+  end if;
+  select count(*) into v_count
+    from baran_club_private.ledger
+   where source_order_id='10000000-0000-0000-0000-000000000010' and event_type='earn';
+  if v_count <> 1 then
+    raise exception 'FAIL: expected one idempotent award ledger row, got %',v_count;
+  end if;
+end;
+$;
 
 select 'BARAN CLUB PostgreSQL ledger guard integration: PASS' as result;
