@@ -1,5 +1,5 @@
 \set ON_ERROR_STOP on
--- Exercise current SQL draft, including the server-only award RPC.
+-- Exercise current SQL draft, including server-only earning and SYP FX conversion.
 
 insert into auth.users(id) values
  ('00000000-0000-0000-0000-000000000001'),
