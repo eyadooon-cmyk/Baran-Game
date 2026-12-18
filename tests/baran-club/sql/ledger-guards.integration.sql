@@ -23,7 +23,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000),
  ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
- ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -36,7 +37,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0),
- ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null);
+ ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000011','completed','succeeded','not_required',9000.000000,'SYP',10000.000000);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -229,14 +231,19 @@ do $$
 declare
   v_first jsonb;
   v_second jsonb;
+  v_syp jsonb;
 begin
   v_first := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
   v_second := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
+  v_syp := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000011');
   if v_first->>'status' <> 'awarded' or (v_first->>'points')::numeric <> 2 then
     raise exception 'FAIL: first server award returned %',v_first;
   end if;
   if v_second->>'status' <> 'already_processed' or (v_second->>'points')::numeric <> 2 then
     raise exception 'FAIL: repeated server award was not idempotent: %',v_second;
+  end if;
+  if v_syp->>'status' <> 'awarded' or (v_syp->>'points')::numeric <> 4 then
+    raise exception 'FAIL: SYP-converted server award returned %',v_syp;
   end if;
 end;
 $$;
@@ -252,14 +259,15 @@ begin
     into v_balance,v_lifetime
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000001';
-  if v_balance <> 2 or v_lifetime <> 2 then
+  if v_balance <> 6 or v_lifetime <> 6 then
     raise exception 'FAIL: account balance projection mismatch: %, %',v_balance,v_lifetime;
   end if;
   select count(*) into v_count
     from baran_club_private.ledger
-   where source_order_id='10000000-0000-0000-0000-000000000010' and event_type='earn';
-  if v_count <> 1 then
-    raise exception 'FAIL: expected one idempotent award ledger row, got %',v_count;
+   where source_order_id in ('10000000-0000-0000-0000-000000000010','10000000-0000-0000-0000-000000000011')
+     and event_type='earn';
+  if v_count <> 2 then
+    raise exception 'FAIL: expected one award per server-processed order, got %',v_count;
   end if;
 end;
 $$;
