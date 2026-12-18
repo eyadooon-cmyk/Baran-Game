@@ -387,8 +387,8 @@ begin
                              '10000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000015',
                              '10000000-0000-0000-0000-000000000017')
      and event_type='earn';
-  if v_count <> 4 then
-    raise exception 'FAIL: expected one award per server-processed order, got %',v_count;
+  if v_count <> 5 then
+    raise exception 'FAIL: expected one award per profitable server-processed order, got %',v_count;
   end if;
   if not exists (
     select 1 from baran_club_private.accounts
