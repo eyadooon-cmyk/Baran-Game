@@ -58,7 +58,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
       - name: Exercise live production settlement and refund RPC definitions in isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
-      - name: Verify coupon transitions are atomic with the production-shaped supplier finalizer
+      - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
