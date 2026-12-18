@@ -11,6 +11,13 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
  ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000);
 
+insert into public.order_fulfillment
+ (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
+values
+ ('20000000-0000-0000-0000-000000000001','completed','succeeded','not_required',1.500000,'USD',null),
+ ('20000000-0000-0000-0000-000000000002','failed','failed','completed',1.500000,'USD',null),
+ ('20000000-0000-0000-0000-000000000003','failed','failed','completed',1.500000,'USD',null);
+
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
@@ -82,31 +89,35 @@ begin
     raise exception 'FAIL: reservation timer released coupon: %',v;
   end if;
 
+  update public.orders set total_price_usd=1.000000
+   where id='20000000-0000-0000-0000-000000000001';
   begin
     perform baran_club_private.redeem_coupon(
       '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
       '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-      1.00,2.00,1.50,'supplier-success-1','redeem:bad-margin');
+      1.00,2.00,'supplier-success-1','redeem:bad-margin');
     raise exception 'FAIL: non-positive post-discount profit was accepted';
   exception when raise_exception then
     if sqlerrm='FAIL: non-positive post-discount profit was accepted' then raise; end if;
   end;
+  update public.orders set total_price_usd=2.000000
+   where id='20000000-0000-0000-0000-000000000001';
 
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-    1.00,3.00,1.50,'supplier-success-1','redeem:coupon-1');
+    1.00,3.00,'supplier-success-1','redeem:coupon-1');
   if v->>'status'<>'redeemed' then raise exception 'FAIL: verified redemption %',v; end if;
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-    1.00,3.00,1.50,'supplier-success-1','redeem:coupon-1-replay');
+    1.00,3.00,'supplier-success-1','redeem:coupon-1-replay');
   if v->>'status'<>'already_redeemed' then raise exception 'FAIL: duplicate redemption %',v; end if;
   begin
     perform baran_club_private.redeem_coupon(
       '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
       '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-      1.00,3.00,1.50,'different-supplier-proof','redeem:conflicting-replay');
+      1.00,3.00,'different-supplier-proof','redeem:conflicting-replay');
     raise exception 'FAIL: conflicting settlement replay was accepted';
   exception when raise_exception then
     if sqlerrm='FAIL: conflicting settlement replay was accepted' then raise; end if;
