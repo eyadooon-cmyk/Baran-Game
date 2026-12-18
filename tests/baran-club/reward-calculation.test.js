@@ -13,6 +13,8 @@ function eligibleOrder(overrides = {}) {
     dispatchState: 'succeeded',
     refundStatus: 'not_required',
     category: 'game',
+    categoryVerified: true,
+    costVerified: true,
     costCurrency: 'USD',
     saleCents: 103,
     costCents: 97,
@@ -90,4 +92,9 @@ test('rejects invalid policy values', () => {
 test('rejects malformed policy safely', () => {
   assert.equal(calculateOrderReward(eligibleOrder(), null).reason, 'invalid_policy');
   assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: 200, pointsPerUsd: 1000 }).reason, 'invalid_policy');
+});
+
+test('rejects category or supplier cost without verification', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ categoryVerified: false })).reason, 'category_not_eligible');
+  assert.equal(calculateOrderReward(eligibleOrder({ costVerified: false })).reason, 'cost_not_verified');
 });
