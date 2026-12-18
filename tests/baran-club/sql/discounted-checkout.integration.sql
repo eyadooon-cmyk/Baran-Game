@@ -312,7 +312,8 @@ begin
   insert into public.wallet_transactions(id,user_id,order_id,amount,currency,transaction_type)
   values('50000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000011',
     v_order,v_after,'USD','order_refund');
-  update public.orders set status='refunded' where id=v_order;
+  -- Match production refund semantics: the order becomes rejected after full refund.
+  update public.orders set status='rejected' where id=v_order;
   update public.order_fulfillment set supplier_status='failed',dispatch_state='refunded',
     refund_status='completed',refund_transaction_id='50000000-0000-0000-0000-000000000014'
    where order_id=v_order;
