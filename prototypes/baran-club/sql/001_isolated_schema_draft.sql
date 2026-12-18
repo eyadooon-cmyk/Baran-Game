@@ -436,7 +436,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, baran_club_private
-as $
+as $baran_profit_event$
 declare
   v_order public.orders%rowtype;
   v_f public.order_fulfillment%rowtype;
@@ -476,7 +476,7 @@ begin
   end if;
   return new;
 end;
-$;
+$baran_profit_event$;
 
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
