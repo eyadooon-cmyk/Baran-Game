@@ -63,42 +63,49 @@ test('does not redeem before authoritative settlement confirmation', () => {
   assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: false, actualDiscountCents: 100, currency: 'USD' }).reason, 'settlement_not_confirmed');
 });
 
-test('redeems once only after confirmed settlement and records actual discount', () => {
+test('redeems once after confirmed settlement even if the reservation timer elapsed', () => {
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
-  const redeemed = transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
+  const redeemed = transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: '2026-12-18T12:11:00.000Z', settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
   assert.equal(redeemed.ok, true);
   assert.equal(redeemed.coupon.status, 'redeemed');
   assert.equal(redeemed.coupon.actualDiscountCents, 100);
-  const replay = transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
+  const replay = transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-1', now: '2026-12-18T12:11:00.000Z', settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
   assert.equal(replay.ok, true);
   assert.equal(replay.reason, 'already_redeemed_for_order');
   assert.equal(transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-2', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_mismatch');
 });
 
-test('rejects redemption after reservation expiry', () => {
+test('keeps an expired reservation held until the supplier outcome is verified', () => {
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
-  assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: '2026-12-18T12:11:00.000Z', settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_expired');
+  const expiredAttempt = transitionCoupon(reserved, { type: 'expire', now: '2027-01-02T00:00:00.000Z' });
+  assert.equal(expiredAttempt.reason, 'reservation_pending_settlement');
+  assert.equal(expiredAttempt.coupon.status, 'reserved');
+  assert.equal(expiredAttempt.coupon.reservedOrderId, 'order-1');
+  const released = transitionCoupon(reserved, {
+    type: 'release', orderId: 'order-1', now: '2027-01-02T00:00:00.000Z',
+    settlementConfirmed: true, settlementOutcome: 'failed', proofId: 'supplier-fail-1',
+  });
+  assert.equal(released.ok, true);
+  assert.equal(released.coupon.status, 'expired');
 });
 
 test('releases cancelled checkout and keeps unexpired coupon available', () => {
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
-  const released = transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, reason: 'checkout_cancelled' });
+  const released = transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, settlementConfirmed: true, settlementOutcome: 'cancelled', proofId: 'checkout-cancel-1' });
   assert.equal(released.ok, true);
   assert.equal(released.coupon.status, 'available');
   assert.equal(released.coupon.reservedOrderId, null);
 });
 
-test('does not release a live reservation without verified cancellation', () => {
+test('does not release a reservation from a timer or an unverified outcome', () => {
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
-  assert.equal(transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, reason: 'unknown' }).reason, 'reservation_still_live');
+  assert.equal(transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: '2026-12-18T12:11:00.000Z' }).reason, 'settlement_not_verified');
 });
 
-test('expires coupon and releases reservation after coupon expiry', () => {
-  const reserved = coupon({ status: 'reserved', reservedOrderId: 'order-1', reservationExpiresAt: '2026-12-18T12:10:00.000Z' });
-  const expired = transitionCoupon(reserved, { type: 'expire', now: '2027-01-02T00:00:00.000Z' });
+test('expires an unused coupon only after its expiry date', () => {
+  const expired = transitionCoupon(coupon(), { type: 'expire', now: '2027-01-02T00:00:00.000Z' });
   assert.equal(expired.ok, true);
   assert.equal(expired.coupon.status, 'expired');
-  assert.equal(expired.coupon.reservedOrderId, null);
 });
 
 test('cancellation requires authorization and an audit reason', () => {
@@ -106,6 +113,8 @@ test('cancellation requires authorization and an audit reason', () => {
   const cancelled = transitionCoupon(coupon(), { type: 'cancel', now: NOW, authorized: true, reason: 'customer request' });
   assert.equal(cancelled.ok, true);
   assert.equal(cancelled.coupon.status, 'cancelled');
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  assert.equal(transitionCoupon(reserved, { type: 'cancel', now: NOW, authorized: true, reason: 'admin cancellation' }).reason, 'reservation_requires_verified_release');
 });
 
 test('terminal coupons cannot be cancelled or expired again', () => {
