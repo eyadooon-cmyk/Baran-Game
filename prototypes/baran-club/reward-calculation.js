@@ -12,6 +12,11 @@ const DEFAULT_POLICY = Object.freeze({
 });
 
 function calculateOrderReward(order, policy = DEFAULT_POLICY) {
+  if (!policy || !Array.isArray(policy.eligibleCategories) ||
+      !Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 ||
+      !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
+    return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
+  }
   if (!order || typeof order !== 'object') return { eligible: false, reason: 'invalid_order', pointsMilli: 0 };
   if (order.status !== 'completed') return { eligible: false, reason: 'order_not_completed', pointsMilli: 0 };
   if (order.fulfillmentExists !== true) return { eligible: false, reason: 'missing_fulfillment', pointsMilli: 0 };
@@ -25,11 +30,6 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   }
   const profitCents = order.saleCents - order.costCents;
   if (profitCents <= 0) return { eligible: false, reason: 'non_positive_profit', pointsMilli: 0 };
-  if (!Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 ||
-      !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
-    return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
-  }
-
   // milli-points = profit cents × rate basis points × points/USD ÷ 1000
   const numerator = BigInt(profitCents) * BigInt(policy.rewardRateBps) * BigInt(policy.pointsPerUsd);
   const milli = numerator / 1000n;
