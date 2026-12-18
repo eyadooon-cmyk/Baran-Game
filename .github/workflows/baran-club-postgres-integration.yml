@@ -66,5 +66,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
+      - name: Verify concurrent recovery-due reversal is idempotent
+        run: bash tests/baran-club/sql/concurrent-recovery-due.sh
       - name: Verify concurrent coupon reservation has exactly one winner
         run: bash tests/baran-club/sql/concurrent-coupon-reserve.sh
