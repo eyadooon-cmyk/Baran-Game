@@ -28,12 +28,12 @@ values
 do $$
 begin
   if not has_function_privilege('service_role','baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text)','EXECUTE')
-     or not has_function_privilege('service_role','baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text)','EXECUTE')
+     or not has_function_privilege('service_role','baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text)','EXECUTE')
      or not has_function_privilege('service_role','baran_club_private.release_coupon(uuid,uuid,uuid,uuid,text,text,text)','EXECUTE') then
     raise exception 'FAIL: service_role is missing coupon RPC execution';
   end if;
   if has_function_privilege('authenticated','baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text)','EXECUTE')
-     or has_function_privilege('anon','baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text)','EXECUTE') then
+     or has_function_privilege('anon','baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text)','EXECUTE') then
     raise exception 'FAIL: client role can execute coupon lifecycle RPCs';
   end if;
 end;
