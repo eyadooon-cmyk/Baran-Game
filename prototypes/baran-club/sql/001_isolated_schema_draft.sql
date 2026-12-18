@@ -200,6 +200,129 @@ begin
 end;
 $$;
 
+create or replace function baran_club_private.award_completed_order(p_order_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, baran_club_private
+as $
+declare
+  v_order public.orders%rowtype;
+  v_f public.order_fulfillment%rowtype;
+  v_policy baran_club_private.policy_versions%rowtype;
+  v_category text;
+  v_cost_usd numeric(20,6);
+  v_profit_usd numeric(20,6);
+  v_points numeric(20,6);
+  v_ledger_id uuid;
+  v_existing_points numeric(20,6);
+begin
+  select * into v_order
+    from public.orders
+   where id = p_order_id
+   for update;
+  if not found then
+    raise exception 'BARAN CLUB: order not found';
+  end if;
+
+  select l.id, l.points_delta
+    into v_ledger_id, v_existing_points
+    from baran_club_private.ledger l
+   where l.source_order_id = p_order_id
+     and l.event_type = 'earn';
+  if found then
+    return jsonb_build_object('status','already_processed','ledger_id',v_ledger_id,'points',v_existing_points);
+  end if;
+
+  if v_order.status <> 'completed' or v_order.total_price_usd is null or v_order.total_price_usd <= 0 then
+    raise exception 'BARAN CLUB: order is not completed with a valid sale amount';
+  end if;
+
+  select * into v_f
+    from public.order_fulfillment
+   where order_id = p_order_id;
+  if not found or v_f.supplier_status <> 'completed'
+     or v_f.dispatch_state <> 'succeeded'
+     or v_f.refund_status <> 'not_required'
+     or v_f.supplier_total_cost is null or v_f.supplier_total_cost <= 0 then
+    raise exception 'BARAN CLUB: verified completed fulfillment is required';
+  end if;
+
+  select p.category into v_category
+    from public.products p
+   where p.product_code = v_order.product_code;
+  if v_category is null then
+    raise exception 'BARAN CLUB: verified product category is required';
+  end if;
+
+  if v_f.supplier_cost_currency = 'USD' then
+    v_cost_usd := v_f.supplier_total_cost;
+  elsif v_f.supplier_cost_currency = 'SYP'
+     and coalesce(v_f.supplier_cost_exchange_rate, 0) > 0 then
+    v_cost_usd := round(v_f.supplier_total_cost / v_f.supplier_cost_exchange_rate, 6);
+  else
+    raise exception 'BARAN CLUB: supplier cost currency or exchange rate is invalid';
+  end if;
+
+  select * into v_policy
+    from baran_club_private.policy_versions
+   where not is_simulation_only
+     and effective_from <= now()
+     and v_category = any(eligible_categories)
+   order by effective_from desc, created_at desc
+   limit 1;
+  if not found then
+    raise exception 'BARAN CLUB: no active production policy permits this category';
+  end if;
+
+  v_profit_usd := round(v_order.total_price_usd - v_cost_usd, 6);
+  if v_profit_usd <= 0 then
+    raise exception 'BARAN CLUB: realized profit must be positive';
+  end if;
+
+  v_points := round(v_profit_usd * v_policy.profit_reward_rate * v_policy.points_per_usd, 6);
+  if v_points <= 0 then
+    return jsonb_build_object('status','not_rewardable','reason','calculated_points_zero','points',0);
+  end if;
+
+  insert into baran_club_private.accounts(user_id)
+  values (v_order.user_id)
+  on conflict (user_id) do nothing;
+
+  perform 1
+    from baran_club_private.accounts a
+   where a.user_id = v_order.user_id
+   for update;
+
+  insert into baran_club_private.ledger
+    (user_id,source_order_id,event_key,event_type,points_delta,
+     sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
+  values
+    (v_order.user_id,p_order_id,'earn:' || p_order_id::text,'earn',v_points,
+     v_order.total_price_usd,v_cost_usd,v_profit_usd,v_policy.policy_version,
+     'completed_verified_order',jsonb_build_object('category',v_category))
+  on conflict (source_order_id) where event_type = 'earn'
+  do nothing
+  returning id, points_delta into v_ledger_id, v_existing_points;
+
+  if v_ledger_id is null then
+    select l.id, l.points_delta
+      into v_ledger_id, v_existing_points
+      from baran_club_private.ledger l
+     where l.source_order_id = p_order_id and l.event_type = 'earn';
+    return jsonb_build_object('status','already_processed','ledger_id',v_ledger_id,'points',v_existing_points);
+  end if;
+
+  update baran_club_private.accounts
+     set available_points = available_points + v_points,
+         lifetime_earned_points = lifetime_earned_points + v_points,
+         updated_at = now()
+   where user_id = v_order.user_id;
+
+  return jsonb_build_object('status','awarded','ledger_id',v_ledger_id,'points',v_points);
+end;
+$;
+
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
 language plpgsql
@@ -237,5 +360,8 @@ revoke all on all tables in schema baran_club_private from public, anon, authent
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
 revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
+revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
+grant usage on schema baran_club_private to service_role;
+grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
 
 commit;
