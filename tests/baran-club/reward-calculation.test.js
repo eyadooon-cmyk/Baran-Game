@@ -24,7 +24,7 @@ function eligibleOrder(overrides = {}) {
 
 test('default policy is the provisional 2% simulation baseline', () => {
   assert.equal(DEFAULT_POLICY.rewardRateBps, 200);
-  assert.deepEqual(DEFAULT_POLICY.eligibleCategories, ['game']);
+  assert.equal(Object.hasOwn(DEFAULT_POLICY, 'eligibleCategories'), false);
 });
 
 test('retains fractional points instead of flooring each order', () => {
@@ -66,9 +66,12 @@ test('rejects refunded or unresolved refund state', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ refundStatus: 'pending' })).reason, 'refund_not_cleared');
 });
 
-test('rejects categories outside explicit allowlist', () => {
-  assert.equal(calculateOrderReward(eligibleOrder({ category: 'telecom' })).reason, 'category_not_eligible');
-  assert.equal(calculateOrderReward(eligibleOrder({ category: 'wallet' })).reason, 'category_not_eligible');
+test('covers every current and future category without an allowlist', () => {
+  for (const category of ['game', 'app', 'telecom', 'wallet', 'subscription', 'digital_card', 'ai', 'vpn', 'future_category', 'unknown']) {
+    const result = calculateOrderReward(eligibleOrder({ category, categoryVerified: false }));
+    assert.equal(result.eligible, true, `category ${category} must not be excluded`);
+  }
+  assert.equal(calculateOrderReward(eligibleOrder({ category: null })).eligible, true);
 });
 
 test('rejects non-USD or invalid cost', () => {
@@ -124,11 +127,11 @@ test('rejects invalid policy values', () => {
 
 test('rejects malformed policy safely', () => {
   assert.equal(calculateOrderReward(eligibleOrder(), null).reason, 'invalid_policy');
-  assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: 200, pointsPerUsd: 1000 }).reason, 'invalid_policy');
+  assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: 200, pointsPerUsd: 0 }).reason, 'invalid_policy');
 });
 
-test('rejects category or supplier cost without verification', () => {
-  assert.equal(calculateOrderReward(eligibleOrder({ categoryVerified: false })).reason, 'category_not_eligible');
+test('category metadata is optional while supplier cost must be verified', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ categoryVerified: false, category: 'future_category' })).eligible, true);
   assert.equal(calculateOrderReward(eligibleOrder({ costVerified: false })).reason, 'cost_not_verified');
 });
 
@@ -136,7 +139,6 @@ test('rejects reward rates above 100% of realized profit', () => {
   assert.equal(calculateOrderReward(eligibleOrder(), {
     rewardRateBps: 10001,
     pointsPerUsd: 1000,
-    eligibleCategories: ['game'],
   }).reason, 'invalid_policy');
 });
 
@@ -148,7 +150,7 @@ test('summarizer handles malformed input without throwing', () => {
 });
 
 test('summarizer detects aggregate money overflow instead of wrapping precision', () => {
-  const policy = { rewardRateBps: 1, pointsPerUsd: 1, eligibleCategories: ['game'] };
+  const policy = { rewardRateBps: 1, pointsPerUsd: 1 };
   const huge = eligibleOrder({ saleCents: 4600000000000000, costCents: 1 });
   const summary = summarizeRewards([huge, huge], policy);
   assert.equal(summary.valid, false);
