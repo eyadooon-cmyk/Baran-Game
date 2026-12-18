@@ -69,7 +69,10 @@ test('redeems once only after confirmed settlement and records actual discount',
   assert.equal(redeemed.ok, true);
   assert.equal(redeemed.coupon.status, 'redeemed');
   assert.equal(redeemed.coupon.actualDiscountCents, 100);
-  assert.equal(transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_mismatch');
+  const replay = transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
+  assert.equal(replay.ok, true);
+  assert.equal(replay.reason, 'already_redeemed_for_order');
+  assert.equal(transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-2', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_mismatch');
 });
 
 test('rejects redemption after reservation expiry', () => {
