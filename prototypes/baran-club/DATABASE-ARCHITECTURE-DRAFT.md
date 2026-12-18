@@ -1,6 +1,6 @@
 # BARAN CLUB — isolated database architecture (design draft)
 
-Status: engineering design only. No SQL migration is included and nothing in this document has been applied to Supabase.
+Status: engineering design only. A review-only SQL schema draft now exists at `prototypes/baran-club/sql/001_isolated_schema_draft.sql`; it is not in the Supabase migrations directory, has not been applied, and is not approved for production.
 
 ## 1. Verified production schema facts (read-only inspection, 2026-12-18)
 
@@ -105,6 +105,10 @@ No client request, checkout start, supplier retry, or status-only update may min
 7. Read-only customer preview first.
 8. Only after explicit activation decision: production migration, then controlled backfill/award with dry-run report and duplicate audit.
 
-## 8. Explicit safety boundary
+## 8. SQL draft status
+
+The separate SQL draft creates only the private schema, core tables, constraints, indexes, RLS enablement, client-role revokes, and append-only triggers for ledger, coupon events, and policy versions. It intentionally does not create award/redemption functions, seed policies, import customers, grant service-role writes, or modify public/legacy tables. It has not been executed or syntax-validated against PostgreSQL because the isolated test project's SQL connection is timing out. Do not copy it into production migrations or apply it until the test database is reachable and the schema has been reviewed.
+
+## 9. Explicit safety boundary
 
 This document does not authorize or perform any production DDL/DML, award points to Rahaf or any customer, create coupons, send notifications, or change checkout/order/wallet/supplier/pricing behavior. No production table is altered by this design.
