@@ -203,4 +203,14 @@ begin
 end;
 $$;
 
+
+-- Two independent open orders contend for one synthetic coupon in the concurrency shell test.
+insert into public.orders(id,user_id,product_code,status,total_price_usd) values
+ ('20000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',2.000000),
+ ('20000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',2.000000);
+insert into baran_club_private.coupons
+ (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
+values
+ ('30000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001',decode('06','hex'),1000,1.00,'active',now()+interval '30 days');
+
 select 'BARAN CLUB PostgreSQL coupon lifecycle integration: PASS' as result;
