@@ -654,7 +654,7 @@ language plpgsql
 stable
 security definer
 set search_path = pg_catalog, public, auth, baran_club_private
-as $
+as $baran_club_membership$
 declare
   v_user_id uuid := auth.uid();
   v_policy baran_club_private.policy_versions%rowtype;
@@ -702,7 +702,7 @@ begin
     'calculated_at',now()
   );
 end;
-$;
+$baran_club_membership$;
 
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
