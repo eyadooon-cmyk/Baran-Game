@@ -31,7 +31,7 @@ Only narrowly scoped server-side functions may write. Any customer-facing read e
 ### `baran_club_private.policy_versions`
 - `policy_version` primary key (immutable string, e.g. `v1-sim-2pct`)
 - `is_simulation_only` boolean
-- `eligible_categories` text[] (initial test fixture: `['game']` only)
+- No category eligibility column or category allowlist. Category is optional product analytics metadata only; new/unknown categories are automatically covered.
 - `profit_reward_rate` numeric(9,6) (test baseline 0.02; not a live setting)
 - `points_per_usd` numeric(12,4) (test baseline 1000)
 - `effective_from`, `created_at`, `created_by`
