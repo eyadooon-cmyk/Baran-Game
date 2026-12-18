@@ -269,7 +269,64 @@ end;
 $$;
 reset role;
 
-do $$
+-- Authenticated membership read is self-scoped and recalculates the rolling tier at read time.
+do $
+begin
+  if not has_function_privilege('authenticated','public.baran_club_get_my_membership()','EXECUTE')
+     or has_function_privilege('anon','public.baran_club_get_my_membership()','EXECUTE') then
+    raise exception 'FAIL: membership read RPC grants are incorrect';
+  end if;
+end;
+$;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
+set role authenticated;
+do $
+declare
+  v_membership jsonb;
+begin
+  v_membership := public.baran_club_get_my_membership();
+  if v_membership->>'status' <> 'ok'
+     or v_membership->>'tier_code' <> 'silver'
+     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 101.700000
+     or (v_membership->>'points_balance')::numeric <> 2027 then
+    raise exception 'FAIL: authenticated membership read returned %',v_membership;
+  end if;
+end;
+$;
+reset role;
+
+select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+set role authenticated;
+do $
+declare
+  v_membership jsonb;
+begin
+  v_membership := public.baran_club_get_my_membership();
+  if v_membership->>'tier_code' <> 'bronze'
+     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 0
+     or (v_membership->>'points_balance')::numeric <> 0 then
+    raise exception 'FAIL: membership read leaked another customer account: %',v_membership;
+  end if;
+end;
+$;
+reset role;
+
+select set_config('request.jwt.claim.sub','',false);
+set role authenticated;
+do $
+begin
+  begin
+    perform public.baran_club_get_my_membership();
+    raise exception 'FAIL: unauthenticated membership read was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: unauthenticated membership read was accepted' then raise; end if;
+  end;
+end;
+$;
+reset role;
+
+do $
 declare
   v_balance numeric;
   v_lifetime numeric;
