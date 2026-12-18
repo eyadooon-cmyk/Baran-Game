@@ -229,14 +229,28 @@ create or replace function baran_club_private.release_coupon(
 language plpgsql security definer set search_path = ''
 as $function$
 declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
+  v_order_status text; v_f public.order_fulfillment%rowtype;
 begin
   if p_verified_outcome is null or p_verified_outcome not in ('cancelled','failed')
      or coalesce(length(btrim(p_settlement_proof_id)),0)<3
      or coalesce(length(btrim(p_event_key)),0)<3 then
     raise exception 'BARAN CLUB: release requires verified cancellation or failure proof';
   end if;
-  perform 1 from public.orders o where o.id=p_order_id and o.user_id=p_user_id for update;
-  if not found then raise exception 'BARAN CLUB: order owner mismatch'; end if;
+  select o.status into v_order_status from public.orders o
+   where o.id=p_order_id and o.user_id=p_user_id for update;
+  if v_order_status is null then raise exception 'BARAN CLUB: order owner mismatch'; end if;
+  select * into v_f from public.order_fulfillment f where f.order_id=p_order_id for update;
+  if p_verified_outcome='failed' and (
+       v_order_status<>'refunded' or not found or v_f.supplier_status<>'failed'
+       or v_f.dispatch_state<>'refunded' or v_f.refund_status<>'completed'
+     ) then
+    raise exception 'BARAN CLUB: supplier failure refund is not verified';
+  end if;
+  if p_verified_outcome='cancelled' and (
+       v_order_status<>'cancelled' or (found and v_f.dispatch_state<>'not_queued')
+     ) then
+    raise exception 'BARAN CLUB: checkout cancellation is not verified';
+  end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
   if not found or v_coupon.user_id<>p_user_id then
