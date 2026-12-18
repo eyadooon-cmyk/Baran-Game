@@ -70,7 +70,7 @@ create table if not exists baran_club_private.coupons (
   code_hash bytea not null unique check (octet_length(code_hash) > 0),
   points_spent integer not null check (points_spent > 0),
   discount_amount_usd numeric(12,2) not null check (discount_amount_usd > 0),
-  status text not null check (status in ('active','reserved','redeemed','cancelled')),
+  status text not null check (status in ('active','reserved','redeemed','cancelled','expired')),
   reserved_order_id uuid references public.orders(id) on delete restrict,
   reservation_token uuid,
   reserved_until timestamptz,
@@ -97,12 +97,167 @@ create table if not exists baran_club_private.coupon_events (
   id uuid primary key default gen_random_uuid(),
   coupon_id uuid not null references baran_club_private.coupons(id) on delete restrict,
   event_key text not null unique check (length(btrim(event_key)) > 0),
-  event_type text not null check (event_type in ('issued','reserved','released','redeemed','cancelled')),
+  event_type text not null check (event_type in ('issued','reserved','released','redeemed','cancelled','expired')),
   actor_id uuid references auth.users(id),
   reason_code text not null check (length(btrim(reason_code)) > 0),
   metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
   created_at timestamptz not null default now()
 );
+
+
+-- Coupon lifecycle RPCs below are disposable-test design code only.
+-- Reservation timeout never releases a coupon while supplier settlement is unresolved.
+
+create or replace function baran_club_private.reserve_coupon(
+  p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
+  p_reserved_until timestamptz,p_event_key text
+) returns jsonb
+language plpgsql security definer set search_path = ''
+as $
+declare v_coupon baran_club_private.coupons%rowtype;
+begin
+  if p_coupon_id is null or p_user_id is null or p_order_id is null
+     or p_reservation_token is null or p_reserved_until is null
+     or p_reserved_until <= now() or coalesce(length(btrim(p_event_key)),0)<3 then
+    raise exception 'BARAN CLUB: invalid coupon reservation input';
+  end if;
+  select * into v_coupon from baran_club_private.coupons
+   where id=p_coupon_id for update;
+  if not found or v_coupon.user_id<>p_user_id then
+    raise exception 'BARAN CLUB: coupon not found for owner';
+  end if;
+  if v_coupon.status='reserved' and v_coupon.reserved_order_id=p_order_id
+     and v_coupon.reservation_token=p_reservation_token then
+    return jsonb_build_object('status','already_reserved','coupon_id',p_coupon_id);
+  end if;
+  if v_coupon.status<>'active' or (v_coupon.expires_at is not null and v_coupon.expires_at<=now()) then
+    raise exception 'BARAN CLUB: coupon is not available';
+  end if;
+  if not exists(select 1 from public.orders o where o.id=p_order_id and o.user_id=p_user_id) then
+    raise exception 'BARAN CLUB: order owner mismatch';
+  end if;
+  update baran_club_private.coupons set status='reserved',
+    reserved_order_id=p_order_id,reservation_token=p_reservation_token,
+    reserved_until=p_reserved_until where id=p_coupon_id;
+  insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code,metadata)
+  values(p_coupon_id,p_event_key,'reserved','checkout_coupon_reserved',
+    jsonb_build_object('order_id',p_order_id,'reserved_until',p_reserved_until));
+  return jsonb_build_object('status','reserved','coupon_id',p_coupon_id,'order_id',p_order_id);
+end;
+$;
+
+create or replace function baran_club_private.redeem_coupon(
+  p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
+  p_actual_discount_usd numeric,p_sale_before_discount_usd numeric,
+  p_supplier_cost_usd numeric,p_settlement_proof_id text,p_event_key text
+) returns jsonb
+language plpgsql security definer set search_path = ''
+as $
+declare v_coupon baran_club_private.coupons%rowtype; v_order_user uuid;
+begin
+  if coalesce(length(btrim(p_settlement_proof_id)),0)<3
+     or coalesce(length(btrim(p_event_key)),0)<3
+     or p_actual_discount_usd is null or p_sale_before_discount_usd is null
+     or p_supplier_cost_usd is null then
+    raise exception 'BARAN CLUB: verified settlement and monetary snapshot are required';
+  end if;
+  select * into v_coupon from baran_club_private.coupons
+   where id=p_coupon_id for update;
+  if not found or v_coupon.user_id<>p_user_id then
+    raise exception 'BARAN CLUB: coupon not found for owner';
+  end if;
+  if v_coupon.status='redeemed' and v_coupon.redeemed_order_id=p_order_id then
+    return jsonb_build_object('status','already_redeemed','coupon_id',p_coupon_id);
+  end if;
+  if v_coupon.status<>'reserved' or v_coupon.reserved_order_id<>p_order_id
+     or v_coupon.reservation_token<>p_reservation_token then
+    raise exception 'BARAN CLUB: reservation does not match settlement';
+  end if;
+  select o.user_id into v_order_user from public.orders o
+   where o.id=p_order_id and o.status='completed';
+  if v_order_user is distinct from p_user_id then
+    raise exception 'BARAN CLUB: completed order settlement is not verified';
+  end if;
+  if p_actual_discount_usd<=0
+     or round(p_actual_discount_usd,2)<>v_coupon.discount_amount_usd
+     or p_sale_before_discount_usd<=0 or p_supplier_cost_usd<=0
+     or p_sale_before_discount_usd-p_actual_discount_usd<=p_supplier_cost_usd then
+    raise exception 'BARAN CLUB: coupon discount does not preserve positive realized profit';
+  end if;
+  update baran_club_private.coupons set status='redeemed',
+    redeemed_order_id=p_order_id,redeemed_at=now() where id=p_coupon_id;
+  insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code,metadata)
+  values(p_coupon_id,p_event_key,'redeemed','verified_completed_order',
+    jsonb_build_object('order_id',p_order_id,'discount_usd',p_actual_discount_usd,
+      'sale_before_discount_usd',p_sale_before_discount_usd,'supplier_cost_usd',p_supplier_cost_usd,
+      'settlement_proof_id',p_settlement_proof_id));
+  return jsonb_build_object('status','redeemed','coupon_id',p_coupon_id,'order_id',p_order_id);
+end;
+$;
+
+create or replace function baran_club_private.release_coupon(
+  p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
+  p_verified_outcome text,p_settlement_proof_id text,p_event_key text
+) returns jsonb
+language plpgsql security definer set search_path = ''
+as $
+declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
+begin
+  if p_verified_outcome not in ('cancelled','failed')
+     or coalesce(length(btrim(p_settlement_proof_id)),0)<3
+     or coalesce(length(btrim(p_event_key)),0)<3 then
+    raise exception 'BARAN CLUB: release requires verified cancellation or failure proof';
+  end if;
+  select * into v_coupon from baran_club_private.coupons
+   where id=p_coupon_id for update;
+  if not found or v_coupon.user_id<>p_user_id then
+    raise exception 'BARAN CLUB: coupon not found for owner';
+  end if;
+  if v_coupon.status='active' and v_coupon.reserved_order_id is null then
+    return jsonb_build_object('status','already_released','coupon_id',p_coupon_id);
+  end if;
+  if v_coupon.status<>'reserved' or v_coupon.reserved_order_id<>p_order_id
+     or v_coupon.reservation_token<>p_reservation_token then
+    raise exception 'BARAN CLUB: reservation does not match verified release';
+  end if;
+  v_next_status:=case when v_coupon.expires_at is not null and v_coupon.expires_at<=now()
+    then 'expired' else 'active' end;
+  update baran_club_private.coupons set status=v_next_status,
+    reserved_order_id=null,reservation_token=null,reserved_until=null where id=p_coupon_id;
+  insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code,metadata)
+  values(p_coupon_id,p_event_key,'released','verified_'||p_verified_outcome,
+    jsonb_build_object('order_id',p_order_id,'status_after_release',v_next_status,
+      'settlement_proof_id',p_settlement_proof_id));
+  return jsonb_build_object('status',v_next_status,'coupon_id',p_coupon_id);
+end;
+$;
+
+create or replace function baran_club_private.expire_coupon(p_coupon_id uuid,p_event_key text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $
+declare v_coupon baran_club_private.coupons%rowtype;
+begin
+  select * into v_coupon from baran_club_private.coupons where id=p_coupon_id for update;
+  if not found then raise exception 'BARAN CLUB: coupon not found'; end if;
+  if v_coupon.status='reserved' then
+    return jsonb_build_object('status','reservation_pending_settlement','coupon_id',p_coupon_id);
+  end if;
+  if v_coupon.status in ('redeemed','cancelled','expired') then
+    return jsonb_build_object('status',v_coupon.status,'coupon_id',p_coupon_id);
+  end if;
+  if v_coupon.expires_at is null or v_coupon.expires_at>now() then
+    raise exception 'BARAN CLUB: coupon has not expired';
+  end if;
+  if coalesce(length(btrim(p_event_key)),0)<3 then
+    raise exception 'BARAN CLUB: expiry event key is required';
+  end if;
+  update baran_club_private.coupons set status='expired' where id=p_coupon_id;
+  insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code)
+  values(p_coupon_id,p_event_key,'expired','coupon_expiry_reached');
+  return jsonb_build_object('status','expired','coupon_id',p_coupon_id);
+end;
+$;
 
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
@@ -361,7 +516,19 @@ revoke all on all sequences in schema baran_club_private from public, anon, auth
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
 revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
+
+revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
+revoke all on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text) from public, anon, authenticated;
+revoke all on function baran_club_private.release_coupon(uuid,uuid,uuid,uuid,text,text,text) from public, anon, authenticated;
+revoke all on function baran_club_private.expire_coupon(uuid,text) from public, anon, authenticated;
+
 grant usage on schema baran_club_private to service_role;
 grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
+
+grant execute on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) to service_role;
+grant execute on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text) to service_role;
+grant execute on function baran_club_private.release_coupon(uuid,uuid,uuid,uuid,text,text,text) to service_role;
+grant execute on function baran_club_private.expire_coupon(uuid,text) to service_role;
+
 
 commit;
