@@ -15,8 +15,8 @@ insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
 values
  ('20000000-0000-0000-0000-000000000001','completed','succeeded','not_required',1.500000,'USD',null),
- ('20000000-0000-0000-0000-000000000002','failed','failed','completed',1.500000,'USD',null),
- ('20000000-0000-0000-0000-000000000003','failed','failed','completed',1.500000,'USD',null);
+ ('20000000-0000-0000-0000-000000000002','failed','refunded','completed',1.500000,'USD',null),
+ ('20000000-0000-0000-0000-000000000003','not_sent','not_queued','not_required',1.500000,'USD',null);
 
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
@@ -77,6 +77,10 @@ reset role;
 select pg_sleep(1.1);
 update public.orders set status='completed'
  where id='20000000-0000-0000-0000-000000000001';
+update public.orders set status='refunded'
+ where id='20000000-0000-0000-0000-000000000002';
+update public.orders set status='cancelled'
+ where id='20000000-0000-0000-0000-000000000003';
 update baran_club_private.coupons set expires_at=now()-interval '1 second'
  where id='30000000-0000-0000-0000-000000000003';
 
