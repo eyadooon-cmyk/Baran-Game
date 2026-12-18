@@ -44,5 +44,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
       - name: Exercise database ledger guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
+      - name: Exercise isolated coupon lifecycle guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
