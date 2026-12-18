@@ -321,7 +321,7 @@ begin
 
   return jsonb_build_object('status','awarded','ledger_id',v_ledger_id,'points',v_points);
 end;
-$;
+$$;
 
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
