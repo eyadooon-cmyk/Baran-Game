@@ -159,7 +159,13 @@ Consequently, a future coupon implementation must not merely redeem a coupon at 
 
 ### 10.3 Current test coverage boundary
 
-The current PostgreSQL suite uses disposable production-shaped fixtures and isolated BARAN CLUB reference RPCs. In particular, `tests/baran-club/sql/discounted-checkout.integration.sql` defines its own `baran_club_test.create_discounted_order` and synthetic supplier-attempt table; it does **not** call the live `baran_create_homscard_selected_order` or `baran_supplier_finalize_order` functions. It validates the intended atomicity contract only. Do not describe it as an end-to-end integration with production checkout/finalization. The separate HomsCard live-cost workflow tests the actual checkout/prepare functions, but does not yet include the finalizer/refund functions in its captured production-function fixture.
+The PostgreSQL suite has three distinct layers and they must not be conflated:
+
+1. `tests/baran-club/sql/discounted-checkout.integration.sql` defines its own `baran_club_test.create_discounted_order` and synthetic supplier-attempt table. It validates the intended atomicity contract only; it does **not** call production checkout or finalization.
+2. The separate HomsCard live-cost workflow loads captured production checkout/preparation definitions for the verified-cost overloads (`baran_create_homscard_selected_order(..., numeric)` and `baran_supplier_prepare_order(uuid,numeric)`). A read-only production signature audit on 2026-12-18 also found the legacy six-argument checkout and one-argument prepare overloads, so do not claim every overload is covered by that workflow.
+3. `tests/baran-club/sql/production-finalizer-contract.integration.sql` now runs the live production definitions captured with read-only `pg_get_functiondef()` on 2026-12-18 for `baran_supplier_finalize_order(uuid,text,text,numeric,text,text)` and `baran_refund_failed_supplier_order(uuid,text)` inside disposable PostgreSQL. It checks success and cost precision, unknown outcome without refund, verified failure/refund, duplicate callback idempotency, successful-attempt reversal rejection, supplier UUID mismatch rejection, and service-role-only execution.
+
+This third layer validates the existing production settlement/refund behavior; it still does **not** integrate coupon reserve/redeem/release into those production functions. Coupon checkout remains a separate future integration task. Never describe these tests as a completed end-to-end BARAN CLUB checkout.
 
 ### 10.4 Release status
 
