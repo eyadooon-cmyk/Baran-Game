@@ -101,9 +101,13 @@ language plpgsql
 set search_path = pg_catalog, baran_club_private
 as $
 begin
-  raise exception 'BARAN CLUB ledger history is append-only';
+  raise exception 'BARAN CLUB immutable history or policy cannot be changed';
 end;
 $;
+
+create trigger baran_club_policy_immutable
+  before update or delete on baran_club_private.policy_versions
+  for each row execute function baran_club_private.reject_ledger_mutation();
 
 create trigger baran_club_ledger_append_only
   before update or delete on baran_club_private.ledger
