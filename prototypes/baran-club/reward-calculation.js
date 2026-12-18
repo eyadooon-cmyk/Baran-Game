@@ -13,7 +13,7 @@ const DEFAULT_POLICY = Object.freeze({
 
 function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   if (!policy || !Array.isArray(policy.eligibleCategories) ||
-      !Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 ||
+      !Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 || policy.rewardRateBps > 10000 ||
       !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
     return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
   }
@@ -39,12 +39,31 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
 }
 
 function summarizeRewards(orders, policy = DEFAULT_POLICY) {
+  if (!Array.isArray(orders)) {
+    return { valid: false, reason: 'invalid_orders', orderCount: 0, eligibleCount: 0, profitCents: 0, pointsMilli: 0, results: [] };
+  }
   const results = orders.map((order) => calculateOrderReward(order, policy));
+  const profitCents = results.reduce((sum, result) => sum + BigInt(result.eligible ? result.profitCents : 0), 0n);
+  const pointsMilli = results.reduce((sum, result) => sum + BigInt(result.pointsMilli), 0n);
+  const max = BigInt(Number.MAX_SAFE_INTEGER);
+  if (profitCents > max || pointsMilli > max) {
+    return {
+      valid: false,
+      reason: 'summary_overflow',
+      orderCount: orders.length,
+      eligibleCount: results.filter((result) => result.eligible).length,
+      profitCents: null,
+      pointsMilli: null,
+      results,
+    };
+  }
   return {
+    valid: true,
+    reason: 'ok',
     orderCount: orders.length,
     eligibleCount: results.filter((result) => result.eligible).length,
-    profitCents: results.reduce((sum, result) => sum + (result.eligible ? result.profitCents : 0), 0),
-    pointsMilli: results.reduce((sum, result) => sum + result.pointsMilli, 0),
+    profitCents: Number(profitCents),
+    pointsMilli: Number(pointsMilli),
     results,
   };
 }
