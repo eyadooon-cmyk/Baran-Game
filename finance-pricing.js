@@ -174,7 +174,9 @@
       const product = byId.get(link.product_id);
       if (!product || product.is_active !== true || product.product_code === "JAWAKER_TOKENS") return null;
       const costUsd = Number(link.unit_cost || 0);
-      const saleUsd = Number((costUsd * (1 + markup / 100)).toFixed(2));
+      const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
+      const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
+      const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
       return {
         code: product.product_code,
         name: product.name,
@@ -186,6 +188,7 @@
         saleSyp: saleUsd * commercial / 100,
         fxBufferSyp: costMarketRate > 0 ? costUsd * (commercial - costMarketRate) / 100 : null,
         markupSyp: (saleUsd - costUsd) * commercial / 100,
+        markupPercent: productMarkup,
         profitUsd: saleUsd - costUsd,
         profitSyp: costMarketRate > 0 ? (saleUsd * commercial - costUsd * costMarketRate) / 100 : null,
         currency: link.currency
