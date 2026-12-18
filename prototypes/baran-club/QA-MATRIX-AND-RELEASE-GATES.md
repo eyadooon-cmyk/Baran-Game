@@ -1,6 +1,6 @@
 # BARAN CLUB — QA matrix and release gates
 
-Status: test plan only. No test cases in this file have been executed against a live loyalty implementation because there is no v2 implementation yet.
+Status: prototype plus isolated earning implementation. The visual prototype is not connected to customer accounts. The server-only earning function has passed disposable PostgreSQL 17 integration tests in CI; reversal balance projection, redemption, coupon settlement, tier calculation, and refund/debt behavior remain unimplemented.
 
 ## A. Current environment checks (2026-12-18)
 
@@ -26,7 +26,7 @@ Test on a real Android Chrome device at narrow mobile width and at 200% text zoo
 
 The current prototype is a static mock with hard-coded sample values. It must not be presented as a connected customer account or as proof of the final production design.
 
-## C. Financial correctness tests (future implementation)
+## C. Financial correctness tests (earning path tested; remaining cases are future implementation)
 
 | Case | Expected result |
 |---|---|
@@ -83,11 +83,11 @@ Before any production rollout, run the repository's required checks plus:
 1. Confirm isolated test project SQL connectivity and migration baseline.
 2. Run only the v2 schema migration in the isolated project.
 3. Validate constraints, indexes, RLS, and service-only write boundary.
-4. Implement award calculation as a dry-run first; no customer writes.
-5. Compare dry-run results to independently computed fixtures, including Rahaf's 51-point arithmetic fixture.
-6. Run duplicate, concurrency, refund, and coupon tests.
-7. Run all regression checks and mobile browser smoke.
-8. Enable read-only customer preview.
+4. Extend the isolated implementation for reversal balance projection, redemption, coupon settlement, tier calculation, and refund/debt behavior.
+5. Compare dry-run earning results to independent fixtures, including Rahaf's 51-point arithmetic fixture; do not credit her in production during this stage.
+6. Run concurrent redemption, coupon lifecycle, full/partial refund, and reconciliation tests.
+7. Run all regression checks and mobile browser smoke, including authenticated-admin coverage when a protected test session is available.
+8. Enable read-only customer preview only after the remaining implementation and security gates pass.
 9. Obtain explicit activation authorization before any production migration, backfill, points award, coupon issuance, or notification.
 
 ## G. Stop conditions
