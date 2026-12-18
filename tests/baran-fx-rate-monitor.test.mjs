@@ -62,3 +62,10 @@ test("Automatic FX refresh only raises the stored market rate and holds decrease
   assert.match(worker, /last_error:decreased\?/);
   assert.match(ui, /rate_decrease_pending:/);
 });
+
+
+test("A failed latest refresh cannot make old FX snapshots appear as live cost rates", () => {
+  assert.match(ui, /const fxStateUsable = state\.status === "success" \|\| state\.status === "rate_decrease_pending"/);
+  assert.match(ui, /sourceUpdatedAt <= Date\.now\(\) \+ 5 \* 60 \* 1000/);
+  assert.match(ui, /تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية/);
+});
