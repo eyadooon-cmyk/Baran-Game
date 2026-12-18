@@ -356,6 +356,6 @@ begin
     raise exception 'FAIL: account tier/profit projection did not refresh after awards';
   end if;
 end;
-$$;
+$membership_test$;
 
 select 'BARAN CLUB PostgreSQL ledger guard integration: PASS' as result;
