@@ -4,11 +4,6 @@
 
 create schema if not exists baran_club_test;
 
-create table baran_club_test.wallets (
-  user_id uuid primary key references auth.users(id),
-  balance_usd numeric(20,6) not null check (balance_usd >= 0)
-);
-
 create table baran_club_test.checkout_requests (
   request_id uuid primary key,
   order_id uuid not null unique references public.orders(id),
@@ -30,7 +25,7 @@ grant all on all tables in schema baran_club_test to service_role;
 grant usage on schema baran_club_private to service_role;
 grant select,update on baran_club_private.coupons to service_role;
 grant select,insert on baran_club_private.coupon_events to service_role;
-grant select,insert,update on public.orders,public.order_fulfillment,public.wallet_transactions to service_role;
+grant select,insert,update on public.orders,public.order_fulfillment,public.wallet_transactions,public.wallets to service_role;
 
 create or replace function baran_club_test.create_discounted_order(
   p_request_id uuid,
@@ -47,7 +42,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_wallet baran_club_test.wallets%rowtype;
+  v_wallet public.wallets%rowtype;
   v_existing baran_club_test.checkout_requests%rowtype;
   v_order_id uuid := gen_random_uuid();
   v_attempt_id uuid := gen_random_uuid();
@@ -85,7 +80,7 @@ begin
       'net_paid_usd',v_existing.net_paid_usd);
   end if;
 
-  select * into v_wallet from baran_club_test.wallets
+  select * into v_wallet from public.wallets
    where user_id=p_user_id for update;
   if not found then raise exception 'TEST CHECKOUT: wallet not found'; end if;
 
@@ -110,7 +105,7 @@ begin
   insert into public.orders(id,user_id,product_code,status,total_price_usd)
   values(v_order_id,p_user_id,'TEST-CLUB-GAME','awaiting_supplier',v_net);
 
-  update baran_club_test.wallets set balance_usd=balance_usd-v_net
+  update public.wallets set balance_usd=balance_usd-v_net
    where user_id=p_user_id;
 
   insert into public.wallet_transactions(id,user_id,order_id,amount,currency,transaction_type)
@@ -150,7 +145,7 @@ grant execute on function baran_club_test.create_discounted_order(uuid,uuid,uuid
 insert into auth.users(id) values ('00000000-0000-0000-0000-000000000011')
 on conflict do nothing;
 
-insert into baran_club_test.wallets(user_id,balance_usd)
+insert into public.wallets(user_id,balance_usd)
 values ('00000000-0000-0000-0000-000000000011',10.000000)
 on conflict (user_id) do update set balance_usd=excluded.balance_usd;
 
@@ -171,7 +166,7 @@ declare
   v_before numeric;
   v_after numeric;
 begin
-  select balance_usd into v_before from baran_club_test.wallets
+  select balance_usd into v_before from public.wallets
    where user_id='00000000-0000-0000-0000-000000000011';
 
   -- Injected failure after debit must roll back order, payment, reservation, and wallet.
@@ -188,7 +183,7 @@ begin
     if sqlerrm='FAIL: injected checkout failure was ignored' then raise; end if;
   end;
 
-  select balance_usd into v_after from baran_club_test.wallets
+  select balance_usd into v_after from public.wallets
    where user_id='00000000-0000-0000-0000-000000000011';
   if v_after<>v_before
      or exists(select 1 from baran_club_test.checkout_requests where request_id='60000000-0000-0000-0000-000000000011')
@@ -199,7 +194,7 @@ begin
   end if;
 
   -- Insufficient balance must reject without creating any financial rows.
-  update baran_club_test.wallets set balance_usd=3.50
+  update public.wallets set balance_usd=3.50
    where user_id='00000000-0000-0000-0000-000000000011';
   begin
     perform baran_club_test.create_discounted_order(
@@ -219,7 +214,7 @@ begin
   end if;
 
   -- Restore funds; discounted checkout charges exactly net amount, not list amount.
-  update baran_club_test.wallets set balance_usd=10.00
+  update public.wallets set balance_usd=10.00
    where user_id='00000000-0000-0000-0000-000000000011';
   v:=baran_club_test.create_discounted_order(
     '60000000-0000-0000-0000-000000000013',
@@ -236,7 +231,7 @@ begin
 
   if (select total_price_usd from public.orders where id=v_order)<>4.00
      or (select amount from public.wallet_transactions where order_id=v_order and transaction_type='order_payment')<>4.00
-     or (select balance_usd from baran_club_test.wallets where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
+     or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
     raise exception 'FAIL: order snapshot, wallet debit, and payment do not equal net paid amount';
   end if;
 
@@ -248,7 +243,7 @@ begin
     '40000000-0000-0000-0000-000000000013',
     5.00,1.00,3.00,false
   );
-  if v->>'status'<>'duplicate' or (select balance_usd from baran_club_test.wallets
+  if v->>'status'<>'duplicate' or (select balance_usd from public.wallets
     where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
     raise exception 'FAIL: duplicate request caused a second debit: %',v;
   end if;
@@ -264,7 +259,7 @@ begin
   exception when raise_exception then
     if sqlerrm='FAIL: conflicting idempotency payload was accepted' then raise; end if;
   end;
-  if (select balance_usd from baran_club_test.wallets
+  if (select balance_usd from public.wallets
       where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
     raise exception 'FAIL: conflicting replay changed wallet balance';
   end if;
@@ -276,7 +271,7 @@ begin
    where order_id=v_order;
   v:=baran_club_private.expire_coupon('30000000-0000-0000-0000-000000000011','test-expire-unknown');
   if v->>'status'<>'reservation_pending_settlement'
-     or (select balance_usd from baran_club_test.wallets where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
+     or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
     raise exception 'FAIL: unknown supplier outcome released coupon or refunded wallet';
   end if;
 
@@ -307,7 +302,7 @@ begin
   v_order:=(v->>'order_id')::uuid;
   select amount into v_after from public.wallet_transactions
    where order_id=v_order and transaction_type='order_payment';
-  update baran_club_test.wallets set balance_usd=balance_usd+v_after
+  update public.wallets set balance_usd=balance_usd+v_after
    where user_id='00000000-0000-0000-0000-000000000011';
   insert into public.wallet_transactions(id,user_id,order_id,amount,currency,transaction_type)
   values('50000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000011',
