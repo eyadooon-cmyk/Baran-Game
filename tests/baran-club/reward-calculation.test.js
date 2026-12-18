@@ -172,3 +172,20 @@ test('summarizer detects aggregate money overflow instead of wrapping precision'
   assert.equal(summary.profitCents, null);
   assert.equal(summary.pointsMilli, null);
 });
+
+
+test('applies the selected membership tier reward rate to verified realized profit', () => {
+  const profitOrder = eligibleOrder({ saleCents: 1100, costCents: 1000 });
+  const expected = { bronze: 20000, silver: 21000, gold: 22000, platinum: 23000, diamond_vip: 24000 };
+  for (const [tierCode, pointsMilli] of Object.entries(expected)) {
+    const result = calculateOrderReward({ ...profitOrder, tierCode });
+    assert.equal(result.eligible, true);
+    assert.equal(result.pointsMilli, pointsMilli, tierCode);
+  }
+});
+
+test('rejects unknown tier when a tier-specific reward rate is requested', () => {
+  const result = calculateOrderReward(eligibleOrder({ tierCode: 'future_vip' }));
+  assert.equal(result.eligible, false);
+  assert.equal(result.reason, 'invalid_policy');
+});
