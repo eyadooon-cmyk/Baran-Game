@@ -1,0 +1,116 @@
+#!/usr/bin/env node
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { transitionCoupon } = require('../../prototypes/baran-club/coupon-lifecycle');
+
+const NOW = '2026-12-18T12:00:00.000Z';
+const coupon = (overrides = {}) => ({
+  id: 'coupon-1',
+  ownerId: 'customer-1',
+  status: 'available',
+  expiresAt: '2027-01-01T00:00:00.000Z',
+  reservedOrderId: null,
+  reservationExpiresAt: null,
+  ...overrides,
+});
+const reserve = (overrides = {}) => ({
+  type: 'reserve',
+  actorUserId: 'customer-1',
+  orderId: 'order-1',
+  now: NOW,
+  reservationExpiresAt: '2026-12-18T12:10:00.000Z',
+  postDiscountProfitCents: 25,
+  ...overrides,
+});
+
+test('reserves an available coupon for its owner and one order', () => {
+  const result = transitionCoupon(coupon(), reserve());
+  assert.equal(result.ok, true);
+  assert.equal(result.coupon.status, 'reserved');
+  assert.equal(result.coupon.reservedOrderId, 'order-1');
+});
+
+test('rejects another customer', () => {
+  assert.equal(transitionCoupon(coupon(), reserve({ actorUserId: 'other' })).reason, 'not_owner');
+});
+
+test('rejects reuse while reserved for another order', () => {
+  const reserved = coupon({ status: 'reserved', reservedOrderId: 'order-2', reservationExpiresAt: '2026-12-18T12:10:00.000Z' });
+  assert.equal(transitionCoupon(reserved, reserve()).reason, 'coupon_not_available');
+});
+
+test('same order reservation replay is idempotent', () => {
+  const reserved = coupon({ status: 'reserved', reservedOrderId: 'order-1', reservationExpiresAt: '2026-12-18T12:10:00.000Z' });
+  const result = transitionCoupon(reserved, reserve());
+  assert.equal(result.ok, true);
+  assert.equal(result.reason, 'already_reserved_for_order');
+});
+
+test('rejects expired coupon and reservation beyond coupon expiry', () => {
+  assert.equal(transitionCoupon(coupon({ expiresAt: '2026-12-18T11:00:00.000Z' }), reserve()).reason, 'coupon_expired');
+  assert.equal(transitionCoupon(coupon({ expiresAt: '2026-12-18T12:05:00.000Z' }), reserve()).reason, 'invalid_reservation_expiry');
+});
+
+test('rejects zero or negative post-discount profit', () => {
+  assert.equal(transitionCoupon(coupon(), reserve({ postDiscountProfitCents: 0 })).reason, 'non_positive_post_discount_profit');
+  assert.equal(transitionCoupon(coupon(), reserve({ postDiscountProfitCents: -1 })).reason, 'non_positive_post_discount_profit');
+});
+
+test('does not redeem before authoritative settlement confirmation', () => {
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: false, actualDiscountCents: 100, currency: 'USD' }).reason, 'settlement_not_confirmed');
+});
+
+test('redeems once only after confirmed settlement and records actual discount', () => {
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  const redeemed = transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' });
+  assert.equal(redeemed.ok, true);
+  assert.equal(redeemed.coupon.status, 'redeemed');
+  assert.equal(redeemed.coupon.actualDiscountCents, 100);
+  assert.equal(transitionCoupon(redeemed.coupon, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_mismatch');
+});
+
+test('rejects redemption after reservation expiry', () => {
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: '2026-12-18T12:11:00.000Z', settlementConfirmed: true, actualDiscountCents: 100, currency: 'USD' }).reason, 'reservation_expired');
+});
+
+test('releases cancelled checkout and keeps unexpired coupon available', () => {
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  const released = transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, reason: 'checkout_cancelled' });
+  assert.equal(released.ok, true);
+  assert.equal(released.coupon.status, 'available');
+  assert.equal(released.coupon.reservedOrderId, null);
+});
+
+test('does not release a live reservation without verified cancellation', () => {
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  assert.equal(transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, reason: 'unknown' }).reason, 'reservation_still_live');
+});
+
+test('expires coupon and releases reservation after coupon expiry', () => {
+  const reserved = coupon({ status: 'reserved', reservedOrderId: 'order-1', reservationExpiresAt: '2026-12-18T12:10:00.000Z' });
+  const expired = transitionCoupon(reserved, { type: 'expire', now: '2027-01-02T00:00:00.000Z' });
+  assert.equal(expired.ok, true);
+  assert.equal(expired.coupon.status, 'expired');
+  assert.equal(expired.coupon.reservedOrderId, null);
+});
+
+test('cancellation requires authorization and an audit reason', () => {
+  assert.equal(transitionCoupon(coupon(), { type: 'cancel', now: NOW, authorized: false, reason: 'admin request' }).reason, 'unauthorized_or_missing_reason');
+  const cancelled = transitionCoupon(coupon(), { type: 'cancel', now: NOW, authorized: true, reason: 'customer request' });
+  assert.equal(cancelled.ok, true);
+  assert.equal(cancelled.coupon.status, 'cancelled');
+});
+
+test('terminal coupons cannot be cancelled or expired again', () => {
+  assert.equal(transitionCoupon(coupon({ status: 'redeemed' }), { type: 'cancel', now: NOW, authorized: true, reason: 'refund' }).reason, 'terminal_state');
+});
+
+test('rejects malformed command and invalid discount currency', () => {
+  assert.equal(transitionCoupon(coupon(), { type: 'reserve', now: 'bad' }).reason, 'invalid_input');
+  const reserved = transitionCoupon(coupon(), reserve()).coupon;
+  assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'SYP' }).reason, 'invalid_applied_discount');
+});
