@@ -1,0 +1,97 @@
+# BARAN CLUB — production-shaped checkout test plan
+
+Status: design only. This document authorizes no production implementation, database change, deployment, or live purchase.
+
+## 1. Purpose and boundary
+
+The current `discounted-checkout.integration.sql` is an isolated contract model. It is not the production checkout RPC. The coupon-extended finalizer is also an isolated test harness. The next test increment should improve behavioral fidelity without changing production checkout, wallet, order, supplier, coupon, or refund paths.
+
+All executable work must remain under `tests/baran-club/` and, where needed, `prototypes/baran-club/`. Run only against a disposable PostgreSQL 17 CI database. Never connect this suite to either Supabase project.
+
+## 2. Source-of-truth capture before implementation
+
+Before writing the harness, capture the exact current production definitions and dependencies read-only from the repository's tracked migrations/functions. Record:
+- checkout RPC name, signature, grants, security-definer status, and search_path;
+- order and fulfillment writes, wallet lock/debit and transaction ledger semantics;
+- order_payment creation and amount/currency semantics;
+- supplier-attempt creation and idempotency behavior;
+- coupon reservation/finalization functions and event constraints;
+- refund-on-verified-supplier-failure behavior;
+- all relevant unique constraints, foreign keys, triggers, and RLS/grants.
+
+Do not infer production behavior from an old migration alone. Reconcile migration history and current definitions first. If the authoritative current definition cannot be established, mark the corresponding scenario blocked rather than inventing a substitute.
+
+## 3. Harness architecture
+
+1. Build disposable fixtures from the minimum production-shaped table/constraint definitions needed by the captured functions.
+2. Keep test-only helper functions in a clearly named test schema. Do not replace a production function name unless the harness explicitly labels the override and the test proves it is isolated.
+3. Prefer invoking the captured production function body unchanged when its dependencies can be safely represented in fixtures.
+4. Where a test-only adapter is unavoidable, document every divergence and test the adapter contract separately. Never label an adapter test as production RPC integration.
+5. Give every checkout request a stable idempotency key and bind it to a canonical payload hash (customer, product/order snapshot, price, currency/rate, coupon/reservation, and relevant request fields).
+6. Assert ledger/event rows and wallet balance together; a passing response alone is insufficient.
+
+## 4. Required scenarios
+
+| Scenario | Required assertions |
+|---|---|
+| Successful coupon checkout | One order, one wallet debit, one wallet transaction, one order_payment for exact net paid amount, one supplier attempt, one coupon reservation/redemption transition |
+| Exact duplicate replay | Same order/result returned; no additional debit, payment, attempt, reservation, or event |
+| Idempotency key reused with changed payload | Reject; no writes |
+| Insufficient wallet | Reject; no order, debit, payment, supplier attempt, or coupon consumption |
+| Coupon unavailable/expired/owned by another user | Reject; no debit or order |
+| Coupon discount mismatch | Reject; no writes |
+| Discount makes profit zero or negative | Reject; no writes |
+| Concurrent use of the same coupon | At most one checkout succeeds; exactly one debit and reservation |
+| Concurrent replay of the same request | One logical checkout; all replays resolve to the same order |
+| Failure immediately after wallet debit | Transaction rollback restores wallet and removes all associated writes |
+| Failure after order/payment insert | Entire transaction rolls back; no partial financial state |
+| Failure after coupon reservation | Entire transaction rolls back or follows the explicitly captured production compensation contract; never leave an orphan reservation |
+| Failure during supplier-attempt creation | No partial debit/order/payment/coupon state |
+| Supplier result unknown | Do not refund or release coupon while settlement is unresolved; preserve retry/reconciliation state |
+| Verified supplier failure | Exact existing failure-refund path executes once; coupon release is atomic with the verified refund according to captured behavior |
+| Successful supplier finalization | Coupon becomes redeemed once; replay is idempotent |
+| Finalizer replay/conflicting result | Same terminal result is idempotent; a conflicting terminal transition is rejected |
+| Customer isolation | Customer A cannot read, reserve, spend, or apply Customer B's coupon/wallet |
+| Authorization boundary | Client role cannot call privileged checkout/finalizer helpers or write protected ledgers directly |
+
+## 5. Atomicity and accounting invariants
+
+For every scenario, assert:
+- wallet balance delta equals exactly one net customer payment on success and zero on rollback/rejection;
+- wallet transaction amount and `order_payment` amount/currency match the actual net paid amount exactly;
+- no duplicate order, payment, debit, supplier attempt, coupon event, or redemption is created by replay;
+- coupon reservation and order linkage are consistent, with no dangling reservation;
+- supplier-attempt identity is tied to the same order and fulfillment record;
+- unknown supplier outcome is not treated as failure or success;
+- failure refund follows the existing verified supplier-failure contract and cannot run twice;
+- all monetary arithmetic uses fixed-precision numeric values, not floating point;
+- every injected failure point leaves either the fully committed valid state or the fully rolled-back state.
+
+## 6. Concurrency and fault injection
+
+Use independent database sessions for races. Do not simulate concurrency with sequential calls. Cover:
+- two customers racing for one coupon;
+- duplicate requests racing on one idempotency key;
+- two finalizer calls racing for the same order;
+- replay racing with supplier finalization.
+
+Inject deterministic exceptions after each write boundary. Verify both the database state and the returned error. Use bounded timeouts to detect deadlocks; document lock order and assert no deadlock under the defined race cases.
+
+## 7. Explicit non-goals
+
+This test plan does not implement:
+- customer-facing loyalty activation or point redemption;
+- completed-order or partial customer refund processing;
+- supplier-cost recovery or points-recovery debt;
+- changes to current failed-supplier refund behavior;
+- production coupon checkout integration;
+- production migrations, grants, RLS, triggers, or RPC changes;
+- real supplier calls, live orders, wallet movements, or customer data access.
+
+## 8. Acceptance gates
+
+Do not call the suite production-RPC integration until the captured production checkout RPC is invoked unchanged in the disposable fixture and the test proves the scenarios above. If any dependency must be mocked or overridden, report the exact gap and retain the narrower label.
+
+Required checks: PostgreSQL 17 disposable integration, concurrency tests, rollback/fault-injection tests, existing reward and ledger guards, full regression/syntax, JavaScript/TypeScript analysis, Master Engineering Control, and real mobile smoke if UI files change.
+
+Before any future production proposal, separately obtain an explicit owner decision and perform a read-only production migration-history reconciliation. Passing this isolated suite is not approval to merge, deploy, or enable BARAN CLUB.
