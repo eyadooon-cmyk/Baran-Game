@@ -152,22 +152,39 @@ $;
 create or replace function baran_club_private.redeem_coupon(
   p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
   p_actual_discount_usd numeric,p_sale_before_discount_usd numeric,
-  p_supplier_cost_usd numeric,p_settlement_proof_id text,p_event_key text
+  p_settlement_proof_id text,p_event_key text
 ) returns jsonb
 language plpgsql security definer set search_path = ''
 as $
 declare v_coupon baran_club_private.coupons%rowtype; v_order_user uuid;
+  v_f public.order_fulfillment%rowtype; v_cost_usd numeric(20,6);
 begin
   if coalesce(length(btrim(p_settlement_proof_id)),0)<3
      or coalesce(length(btrim(p_event_key)),0)<3
      or p_actual_discount_usd is null or p_sale_before_discount_usd is null
-     or p_supplier_cost_usd is null then
+     then
     raise exception 'BARAN CLUB: verified settlement and monetary snapshot are required';
   end if;
   select o.user_id into v_order_user from public.orders o
-   where o.id=p_order_id and o.status='completed' for update;
+   where o.id=p_order_id and o.status='completed'
+     and round(o.total_price_usd,6)=round(p_sale_before_discount_usd-p_actual_discount_usd,6)
+   for update;
   if v_order_user is distinct from p_user_id then
-    raise exception 'BARAN CLUB: completed order settlement is not verified';
+    raise exception 'BARAN CLUB: completed order or discounted sale snapshot is not verified';
+  end if;
+  select * into v_f from public.order_fulfillment f
+   where f.order_id=p_order_id for update;
+  if not found or v_f.supplier_status<>'completed' or v_f.dispatch_state<>'succeeded'
+     or v_f.refund_status<>'not_required' or v_f.supplier_total_cost is null
+     or v_f.supplier_total_cost<=0 then
+    raise exception 'BARAN CLUB: verified successful fulfillment is required';
+  end if;
+  if v_f.supplier_cost_currency='USD' then
+    v_cost_usd:=v_f.supplier_total_cost;
+  elsif v_f.supplier_cost_currency='SYP' and coalesce(v_f.supplier_cost_exchange_rate,0)>0 then
+    v_cost_usd:=round(v_f.supplier_total_cost/v_f.supplier_cost_exchange_rate,6);
+  else
+    raise exception 'BARAN CLUB: verified supplier cost currency or FX is invalid';
   end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
@@ -192,8 +209,8 @@ begin
   end if;
   if p_actual_discount_usd<=0
      or round(p_actual_discount_usd,2)<>v_coupon.discount_amount_usd
-     or p_sale_before_discount_usd<=0 or p_supplier_cost_usd<=0
-     or p_sale_before_discount_usd-p_actual_discount_usd<=p_supplier_cost_usd then
+     or p_sale_before_discount_usd<=0
+     or p_sale_before_discount_usd-p_actual_discount_usd<=v_cost_usd then
     raise exception 'BARAN CLUB: coupon discount does not preserve positive realized profit';
   end if;
   update baran_club_private.coupons set status='redeemed',
@@ -201,7 +218,7 @@ begin
   insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code,metadata)
   values(p_coupon_id,p_event_key,'redeemed','verified_completed_order',
     jsonb_build_object('order_id',p_order_id,'discount_usd',p_actual_discount_usd,
-      'sale_before_discount_usd',p_sale_before_discount_usd,'supplier_cost_usd',p_supplier_cost_usd,
+      'sale_before_discount_usd',p_sale_before_discount_usd,'supplier_cost_usd',v_cost_usd,
       'settlement_proof_id',p_settlement_proof_id));
   return jsonb_build_object('status','redeemed','coupon_id',p_coupon_id,'order_id',p_order_id);
 end;
@@ -215,7 +232,7 @@ language plpgsql security definer set search_path = ''
 as $
 declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
 begin
-  if p_verified_outcome not in ('cancelled','failed')
+  if p_verified_outcome is null or p_verified_outcome not in ('cancelled','failed')
      or coalesce(length(btrim(p_settlement_proof_id)),0)<3
      or coalesce(length(btrim(p_event_key)),0)<3 then
     raise exception 'BARAN CLUB: release requires verified cancellation or failure proof';
@@ -539,7 +556,7 @@ revoke all on function baran_club_private.validate_ledger_insert() from public, 
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
 
 revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
-revoke all on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text) from public, anon, authenticated;
+revoke all on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text) from public, anon, authenticated;
 revoke all on function baran_club_private.release_coupon(uuid,uuid,uuid,uuid,text,text,text) from public, anon, authenticated;
 revoke all on function baran_club_private.expire_coupon(uuid,text) from public, anon, authenticated;
 
