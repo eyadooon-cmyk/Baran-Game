@@ -1,0 +1,51 @@
+/**
+ * BARAN CLUB reward calculation — pure deterministic test module.
+ * Money is integer USD cents; points are integer milli-points (1 point = 1000 milli-points).
+ * This is not wired to production or customer data.
+ */
+'use strict';
+
+const DEFAULT_POLICY = Object.freeze({
+  rewardRateBps: 200,
+  pointsPerUsd: 1000,
+  eligibleCategories: Object.freeze(['game']),
+});
+
+function calculateOrderReward(order, policy = DEFAULT_POLICY) {
+  if (!order || typeof order !== 'object') return { eligible: false, reason: 'invalid_order', pointsMilli: 0 };
+  if (order.status !== 'completed') return { eligible: false, reason: 'order_not_completed', pointsMilli: 0 };
+  if (order.fulfillmentExists !== true) return { eligible: false, reason: 'missing_fulfillment', pointsMilli: 0 };
+  if (order.supplierStatus !== 'completed') return { eligible: false, reason: 'supplier_not_completed', pointsMilli: 0 };
+  if (order.dispatchState !== 'succeeded') return { eligible: false, reason: 'dispatch_not_succeeded', pointsMilli: 0 };
+  if (order.refundStatus !== 'not_required') return { eligible: false, reason: 'refund_not_cleared', pointsMilli: 0 };
+  if (!policy.eligibleCategories.includes(order.category)) return { eligible: false, reason: 'category_not_eligible', pointsMilli: 0 };
+  if (order.costCurrency !== 'USD') return { eligible: false, reason: 'cost_currency_not_usd', pointsMilli: 0 };
+  if (!Number.isSafeInteger(order.saleCents) || !Number.isSafeInteger(order.costCents) || order.costCents <= 0 || order.saleCents < 0) {
+    return { eligible: false, reason: 'invalid_money_amount', pointsMilli: 0 };
+  }
+  const profitCents = order.saleCents - order.costCents;
+  if (profitCents <= 0) return { eligible: false, reason: 'non_positive_profit', pointsMilli: 0 };
+  if (!Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 ||
+      !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
+    return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
+  }
+
+  // milli-points = profit cents × rate basis points × points/USD ÷ 1000
+  const numerator = BigInt(profitCents) * BigInt(policy.rewardRateBps) * BigInt(policy.pointsPerUsd);
+  const milli = numerator / 1000n;
+  if (milli > BigInt(Number.MAX_SAFE_INTEGER)) return { eligible: false, reason: 'reward_overflow', pointsMilli: 0 };
+  return { eligible: true, reason: 'eligible', profitCents, pointsMilli: Number(milli) };
+}
+
+function summarizeRewards(orders, policy = DEFAULT_POLICY) {
+  const results = orders.map((order) => calculateOrderReward(order, policy));
+  return {
+    orderCount: orders.length,
+    eligibleCount: results.filter((result) => result.eligible).length,
+    profitCents: results.reduce((sum, result) => sum + (result.eligible ? result.profitCents : 0), 0),
+    pointsMilli: results.reduce((sum, result) => sum + result.pointsMilli, 0),
+    results,
+  };
+}
+
+module.exports = { DEFAULT_POLICY, calculateOrderReward, summarizeRewards };
