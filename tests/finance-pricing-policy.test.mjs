@@ -86,3 +86,11 @@ test("Finance cost conversion requires a successful FX state and fresh provider 
   assert.match(pricing, /liveSourcesFresh/);
   assert.match(pricing, /أخفينا تكلفة الشراء المحوّلة والربح بالليرة/);
 });
+
+
+test("Finance preview uses each product's configured markup instead of the global default", () => {
+  assert.match(pricing, /product\.markup_percent == null \? markup : Number\(product\.markup_percent\)/);
+  assert.match(pricing, /const productMarkup = Number\.isFinite\(configuredMarkup\) && configuredMarkup >= 0 \? configuredMarkup : markup/);
+  assert.match(pricing, /costUsd \* \(1 \+ productMarkup \/ 100\)/);
+  assert.doesNotMatch(pricing, /costUsd \* \(1 \+ markup \/ 100\)/);
+});
