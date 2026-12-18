@@ -98,3 +98,28 @@ test('rejects category or supplier cost without verification', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ categoryVerified: false })).reason, 'category_not_eligible');
   assert.equal(calculateOrderReward(eligibleOrder({ costVerified: false })).reason, 'cost_not_verified');
 });
+
+test('rejects reward rates above 100% of realized profit', () => {
+  assert.equal(calculateOrderReward(eligibleOrder(), {
+    rewardRateBps: 10001,
+    pointsPerUsd: 1000,
+    eligibleCategories: ['game'],
+  }).reason, 'invalid_policy');
+});
+
+test('summarizer handles malformed input without throwing', () => {
+  const summary = summarizeRewards(null);
+  assert.equal(summary.valid, false);
+  assert.equal(summary.reason, 'invalid_orders');
+  assert.equal(summary.pointsMilli, 0);
+});
+
+test('summarizer detects aggregate money overflow instead of wrapping precision', () => {
+  const policy = { rewardRateBps: 1, pointsPerUsd: 1, eligibleCategories: ['game'] };
+  const huge = eligibleOrder({ saleCents: 4600000000000000, costCents: 1 });
+  const summary = summarizeRewards([huge, huge], policy);
+  assert.equal(summary.valid, false);
+  assert.equal(summary.reason, 'summary_overflow');
+  assert.equal(summary.profitCents, null);
+  assert.equal(summary.pointsMilli, null);
+});
