@@ -31,6 +31,9 @@
 - All figures and coupon examples are fake; no backend is connected.
 - Buttons are demo-only and cannot deduct points or issue coupons.
 
+## Detailed design
+- See `TECHNICAL-DESIGN-v1.md` for the proposed earning, ledger, coupon, refund, tier, security, and test contracts. It is design-only and does not authorize schema changes.
+
 ## Next engineering gates
 1. Simulate proposed tier thresholds against actual eligible spend for 12 months and report customer distribution.
 2. Model reward liability against realized profit by category and customer, including low-margin and refund cases.
