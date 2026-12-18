@@ -32,7 +32,7 @@ create table if not exists baran_club_private.accounts (
 create table if not exists baran_club_private.ledger (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
-  source_order_id uuid,
+  source_order_id uuid references public.orders(id) on delete restrict,
   event_key text not null unique,
   event_type text not null check (event_type in ('earn','redeem','reversal','adjustment')),
   points_delta numeric(20,6) not null check (points_delta <> 0),
@@ -41,12 +41,16 @@ create table if not exists baran_club_private.ledger (
   profit_usd numeric(20,6),
   policy_version text references baran_club_private.policy_versions(policy_version),
   reverses_ledger_id uuid references baran_club_private.ledger(id),
-  reason_code text not null,
+  reason_code text not null check (length(btrim(reason_code)) > 0),
   metadata jsonb not null default '{}'::jsonb,
   actor_id uuid references auth.users(id),
   created_at timestamptz not null default now(),
   check (
-    (event_type = 'earn' and points_delta > 0 and source_order_id is not null and profit_usd > 0)
+    (event_type = 'earn' and points_delta > 0 and source_order_id is not null
+      and policy_version is not null and sale_usd is not null and sale_usd > 0
+      and supplier_cost_usd is not null and supplier_cost_usd > 0
+      and profit_usd is not null and profit_usd > 0
+      and profit_usd = sale_usd - supplier_cost_usd)
     or (event_type = 'redeem' and points_delta < 0)
     or (event_type = 'reversal' and points_delta < 0 and reverses_ledger_id is not null)
     or (event_type = 'adjustment')
@@ -63,14 +67,14 @@ create index if not exists baran_club_ledger_user_created
 create table if not exists baran_club_private.coupons (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
-  code_hash bytea not null unique,
+  code_hash bytea not null unique check (octet_length(code_hash) > 0),
   points_spent integer not null check (points_spent > 0),
   discount_amount_usd numeric(12,2) not null check (discount_amount_usd > 0),
   status text not null check (status in ('active','reserved','redeemed','cancelled')),
-  reserved_order_id uuid,
+  reserved_order_id uuid references public.orders(id) on delete restrict,
   reservation_token uuid,
   reserved_until timestamptz,
-  redeemed_order_id uuid unique,
+  redeemed_order_id uuid unique references public.orders(id) on delete restrict,
   redeemed_at timestamptz,
   created_at timestamptz not null default now(),
   expires_at timestamptz,
@@ -80,9 +84,14 @@ create table if not exists baran_club_private.coupons (
   ),
   check (
     (status <> 'redeemed') or
-    (redeemed_order_id is not null and redeemed_at is not null)
+    (redeemed_order_id is not null and redeemed_at is not null
+      and reserved_order_id = redeemed_order_id and reservation_token is not null)
   )
 );
+
+create unique index if not exists baran_club_one_active_reservation_per_order
+  on baran_club_private.coupons(reserved_order_id)
+  where status = 'reserved';
 
 create table if not exists baran_club_private.coupon_events (
   id uuid primary key default gen_random_uuid(),
