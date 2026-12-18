@@ -20,7 +20,7 @@ test('tier schedule contains five owner-confirmed levels and reward rates', () =
   ]);
 });
 
-test('tier boundaries are inclusive at exact realized-profit thresholds', () => {
+test('tier boundaries are inclusive at exact net realized-profit thresholds', () => {
   for (const [profitCents, tierCode, rate] of [
     [0, 'bronze', 200],
     [9999, 'bronze', 200],
@@ -33,39 +33,50 @@ test('tier boundaries are inclusive at exact realized-profit thresholds', () => 
     [150000, 'diamond_vip', 240],
   ]) {
     const result = calculateRollingTier([event(profitCents)], asOf);
-    assert.equal(result.tierCode, tierCode, `profit cents ${profitCents}`);
-    assert.equal(result.rewardRateBps, rate, `profit cents ${profitCents}`);
+    assert.equal(result.tierCode, tierCode, `net profit cents ${profitCents}`);
+    assert.equal(result.rewardRateBps, rate, `net profit cents ${profitCents}`);
   }
 });
 
-test('rolling window includes the exact 365-day cutoff and excludes older or future events', () => {
+test('verified order losses reduce net tier-qualifying profit but never create points', () => {
+  const result = calculateRollingTier([
+    event(12000),
+    event(-2500),
+  ], asOf);
+  assert.equal(result.netProfitCents, 9500);
+  assert.equal(result.tierCode, 'bronze');
+  // Reward calculation is intentionally separate and only accepts positive realized profit.
+});
+
+test('a negative net rolling profit remains at Bronze and is not clamped before tier selection', () => {
+  const result = calculateRollingTier([
+    event(4000),
+    event(-7000),
+  ], asOf);
+  assert.equal(result.netProfitCents, -3000);
+  assert.equal(result.tierCode, 'bronze');
+});
+
+test('rolling window includes exact 365-day cutoff and excludes older or future events', () => {
   const cutoff = new Date(asOf.getTime() - WINDOW_MS).toISOString();
   const older = new Date(asOf.getTime() - WINDOW_MS - 1).toISOString();
   const future = new Date(asOf.getTime() + 1).toISOString();
   const result = calculateRollingTier([
     event(10000, cutoff),
-    event(50000, older),
-    event(50000, future),
+    event(-50000, older),
+    event(-50000, future),
   ], asOf);
-  assert.equal(result.eligibleProfitCents, 10000);
-  assert.equal(result.tierCode, 'silver');
-});
-
-test('partial reversals reduce rolling qualifying profit without rewriting the original event', () => {
-  const result = calculateRollingTier([
-    event(30000, '2026-12-18T11:00:00.000Z', { reversedProfitCents: 5000 }),
-  ], asOf);
-  assert.equal(result.eligibleProfitCents, 25000);
+  assert.equal(result.netProfitCents, 10000);
   assert.equal(result.tierCode, 'silver');
 });
 
 test('unverified or malformed profit events fail closed', () => {
   assert.equal(calculateRollingTier([event(10000, undefined, { verified: false })], asOf).reason, 'invalid_profit_event');
-  assert.equal(calculateRollingTier([event(-1)], asOf).reason, 'invalid_profit_event');
+  assert.equal(calculateRollingTier([event(1.5)], asOf).reason, 'invalid_profit_event');
   assert.equal(calculateRollingTier([event(10000, 'not-a-date')], asOf).reason, 'invalid_profit_event');
   assert.equal(calculateRollingTier(null, asOf).reason, 'invalid_input');
 });
 
-test('does not silently use a floating-point monetary amount', () => {
+test('does not silently use floating-point monetary amounts', () => {
   assert.equal(calculateRollingTier([event(100.5)], asOf).reason, 'invalid_profit_event');
 });
