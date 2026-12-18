@@ -25,7 +25,7 @@ search.addEventListener('input',renderMembers);
 renderMembers();
 document.querySelectorAll('.club-admin-admin-tabs [data-panel]').forEach(button=>{
  button.addEventListener('click',()=>{
-  const id=button.dataset.club-admin-panel;
+  const id=button.dataset.panel;
   document.querySelectorAll('.club-admin-admin-tabs button').forEach(item=>{const active=item===button;item.classList.toggle('club-admin-active',active);item.setAttribute('aria-current',active?'page':'false');});
   document.querySelectorAll('.club-admin-panel').forEach(panel=>panel.classList.toggle('club-admin-active',panel.id===id));
  });
