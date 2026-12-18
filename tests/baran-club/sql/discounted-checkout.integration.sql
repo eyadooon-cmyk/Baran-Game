@@ -25,6 +25,13 @@ create table baran_club_test.supplier_attempts (
   state text not null check (state in ('queued','unknown','succeeded','failed'))
 );
 
+grant usage on schema baran_club_test to service_role;
+grant all on all tables in schema baran_club_test to service_role;
+grant usage on schema baran_club_private to service_role;
+grant select,update on baran_club_private.coupons to service_role;
+grant select,insert on baran_club_private.coupon_events to service_role;
+grant select,insert,update on public.orders,public.order_fulfillment,public.wallet_transactions to service_role;
+
 create or replace function baran_club_test.create_discounted_order(
   p_request_id uuid,
   p_user_id uuid,
