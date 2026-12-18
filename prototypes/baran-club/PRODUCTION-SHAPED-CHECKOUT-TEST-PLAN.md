@@ -111,3 +111,23 @@ Inspection of the tracked `main` branch files found these boundaries. They are r
 ### Test implementation gate
 
 Do not write a production-shaped checkout fixture from the old generic contract model yet. First obtain the exact current deployed definitions for the selected checkout RPC, its helpers, wallet-payment trigger, supplier preparation/finalization/refund functions, and relevant table constraints. If deployed definitions cannot be retrieved read-only, continue only with source-level contract tests and label them as such. No live order, customer wallet, supplier API, or Supabase write is permitted.
+
+## 10. Additional source-level signature mismatch (2026-12-19; read-only)
+
+A cross-check of the tracked main branch gateway, migrations, and recovery candidate found a material contract mismatch. This is repository evidence only, not proof of the deployed Supabase function signature.
+
+- supabase/functions/baran-order-gateway/index.ts calls baran_create_homscard_selected_order with six established arguments plus p_verified_supplier_unit_cost (a seventh named argument).
+- The tracked selected-checkout migration chain inspected (20261202065022_20261202100000_homscard_selected_product_checkout.sql, 20261202193000_allow_homscard_telecom_phone_checkout.sql, and 20261206203003_fix_homscard_telecom_checkout_markup_2_percent.sql) defines the selected checkout RPC with six arguments and no p_verified_supplier_unit_cost parameter. The later 20261206203125_fix_homscard_telecom_markup_fallback_2_percent.sql edits the existing definition dynamically but does not add that parameter.
+- The seven-argument checkout and preparation overloads appear in supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql, whose header explicitly labels it candidate-only and not a deployable migration. It is not under supabase/migrations/.
+- The candidate also changes supplier-balance sufficiency to use the verified live unit cost. Its existence does not establish that either overload was applied to production.
+- The retired fixed/variable RPCs are explicitly dropped by tracked migration 20261202170000_remove_legacy_homscard_checkout_rpcs.sql; they are not an acceptable fallback for this mismatch.
+
+### Required resolution before claiming checkout integration
+
+1. Read the exact deployed overloads from authorized, read-only production metadata (pg_proc/pg_get_functiondef), including argument names/types and grants, for both baran_create_homscard_selected_order and baran_supplier_prepare_order.
+2. Reconcile the deployed migration history against the tracked migrations and the candidate's provenance.
+3. Confirm whether the seven-argument overload exists and whether the gateway's named argument resolves to it. Do not execute a purchase to test this.
+4. If the deployed overload is absent, report a blocking gateway/RPC contract mismatch. Do not silently remove the live-cost argument, call the six-argument overload, change cost mappings, or alter the checkout path as a workaround.
+5. Keep the disposable test harness blocked from claiming production-RPC fidelity until the exact deployed definitions and dependency chain have been captured.
+
+No production function, migration, order, wallet, supplier state, or customer data was changed or accessed by this repository-only inspection.
