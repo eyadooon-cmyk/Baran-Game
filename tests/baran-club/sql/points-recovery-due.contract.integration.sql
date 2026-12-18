@@ -53,13 +53,13 @@ for each row execute function baran_club_recovery_contract.reject_history_mutati
 
 -- Fault injection used only by the rollback-atomicity contract test below.
 create function baran_club_recovery_contract.inject_due_insert_failure()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $inject$
 begin
   if new.event_key='due:create:refund:rollback-test' then
     raise exception 'injected recovery-due ledger failure';
   end if;
   return new;
-end $;
+end $inject$;
 
 create trigger inject_due_insert_failure
 before insert on baran_club_recovery_contract.recovery_due_events
