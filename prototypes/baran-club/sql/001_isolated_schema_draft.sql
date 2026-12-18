@@ -47,7 +47,7 @@ create table if not exists baran_club_private.accounts (
   user_id uuid primary key references auth.users(id) on delete restrict,
   available_points numeric(20,6) not null default 0 check (available_points >= 0),
   lifetime_earned_points numeric(20,6) not null default 0 check (lifetime_earned_points >= 0),
-  rolling_365d_eligible_profit_usd numeric(20,6) not null default 0 check (rolling_365d_eligible_profit_usd >= 0),
+  rolling_365d_eligible_profit_usd numeric(20,6) not null default 0,
   tier_code text not null default 'bronze' check (tier_code in ('bronze','silver','gold','platinum','diamond_vip')),
   tier_calculated_at timestamptz,
   created_at timestamptz not null default now(),
@@ -88,6 +88,34 @@ create unique index if not exists baran_club_one_earning_per_order
 
 create index if not exists baran_club_ledger_user_created
   on baran_club_private.ledger(user_id, created_at desc);
+
+-- Signed verified profit history is separate from the spendable points ledger.
+-- One realized-profit event per completed order, including zero/negative-profit orders.
+create table if not exists baran_club_private.realized_profit_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete restrict,
+  source_order_id uuid not null references public.orders(id) on delete restrict,
+  event_key text not null unique check (length(btrim(event_key)) > 0),
+  event_type text not null check (event_type in ('realized','reversal','adjustment')),
+  profit_usd numeric(20,6) not null,
+  sale_usd numeric(20,6),
+  supplier_cost_usd numeric(20,6),
+  policy_version text references baran_club_private.policy_versions(policy_version),
+  reason_code text not null check (length(btrim(reason_code)) > 0),
+  metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata)='object'),
+  created_at timestamptz not null default now(),
+  check (
+    (event_type='realized' and sale_usd is not null and sale_usd>0
+      and supplier_cost_usd is not null and supplier_cost_usd>0
+      and profit_usd=sale_usd-supplier_cost_usd and policy_version is not null)
+    or event_type in ('reversal','adjustment')
+  )
+);
+create unique index if not exists baran_club_one_realized_profit_event_per_order
+  on baran_club_private.realized_profit_events(source_order_id)
+  where event_type='realized';
+create index if not exists baran_club_profit_events_user_created
+  on baran_club_private.realized_profit_events(user_id,created_at desc);
 
 create table if not exists baran_club_private.coupons (
   id uuid primary key default gen_random_uuid(),
@@ -372,12 +400,12 @@ security definer
 set search_path = pg_catalog, baran_club_private
 as $$
   with totals as (
-    select round(coalesce(sum(l.profit_usd), 0), 6) as profit
-      from baran_club_private.ledger l
-     where l.user_id = p_user_id
-       and l.event_type = 'earn'
-       and l.created_at >= p_as_of - interval '365 days'
-       and l.created_at <= p_as_of
+    select round(coalesce(sum(e.profit_usd), 0), 6) as profit
+      from baran_club_private.realized_profit_events e
+     where e.user_id = p_user_id
+       and e.event_type in ('realized','reversal','adjustment')
+       and e.created_at >= p_as_of - interval '365 days'
+       and e.created_at <= p_as_of
   ),
   active_policy as (
     select p.tier_reward_rates, p.tier_profit_thresholds
@@ -402,6 +430,53 @@ as $$
     (c.tier_reward_rates->>c.selected_tier)::numeric
   from tier_choice c;
 $$;
+
+create or replace function baran_club_private.validate_realized_profit_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, baran_club_private
+as $
+declare
+  v_order public.orders%rowtype;
+  v_f public.order_fulfillment%rowtype;
+  v_cost_usd numeric(20,6);
+  v_policy baran_club_private.policy_versions%rowtype;
+begin
+  if new.event_type <> 'realized' then
+    raise exception 'BARAN CLUB: reversal/adjustment profit events require a separately approved authoritative evidence workflow';
+  end if;
+  select * into v_order from public.orders where id=new.source_order_id;
+  if not found or v_order.user_id<>new.user_id or v_order.status<>'completed'
+     or v_order.total_price_usd is null or v_order.total_price_usd<=0 then
+    raise exception 'BARAN CLUB: realized-profit source order is not verified completed order';
+  end if;
+  select * into v_f from public.order_fulfillment where order_id=new.source_order_id;
+  if not found or v_f.supplier_status<>'completed' or v_f.dispatch_state<>'succeeded'
+     or v_f.refund_status<>'not_required' or v_f.supplier_total_cost is null
+     or v_f.supplier_total_cost<=0 then
+    raise exception 'BARAN CLUB: realized-profit fulfillment is not verified';
+  end if;
+  if v_f.supplier_cost_currency='USD' then
+    v_cost_usd:=v_f.supplier_total_cost;
+  elsif v_f.supplier_cost_currency='SYP' and coalesce(v_f.supplier_cost_exchange_rate,0)>0 then
+    v_cost_usd:=round(v_f.supplier_total_cost/v_f.supplier_cost_exchange_rate,6);
+  else
+    raise exception 'BARAN CLUB: realized-profit supplier currency or FX is invalid';
+  end if;
+  select * into v_policy from baran_club_private.policy_versions
+   where policy_version=new.policy_version;
+  if not found or v_policy.is_simulation_only or v_policy.effective_from>now() then
+    raise exception 'BARAN CLUB: realized-profit policy is not effective';
+  end if;
+  if round(new.sale_usd,6)<>round(v_order.total_price_usd,6)
+     or round(new.supplier_cost_usd,6)<>round(v_cost_usd,6)
+     or round(new.profit_usd,6)<>round(new.sale_usd-new.supplier_cost_usd,6) then
+    raise exception 'BARAN CLUB: signed realized-profit snapshot does not match verified order economics';
+  end if;
+  return new;
+end;
+$;
 
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
@@ -514,7 +589,7 @@ create or replace function baran_club_private.award_completed_order(p_order_id u
 returns jsonb
 language plpgsql
 security definer
-set search_path = pg_catalog, baran_club_private
+set search_path = pg_catalog, public, baran_club_private
 as $$
 declare
   v_order public.orders%rowtype;
@@ -523,126 +598,123 @@ declare
   v_category text;
   v_cost_usd numeric(20,6);
   v_profit_usd numeric(20,6);
-  v_points numeric(20,6);
+  v_points numeric(20,6) := 0;
   v_ledger_id uuid;
   v_existing_points numeric(20,6);
+  v_profit_event_id uuid;
   v_tier record;
   v_tier_after record;
 begin
-  select * into v_order
-    from public.orders
-   where id = p_order_id
-   for update;
-  if not found then
-    raise exception 'BARAN CLUB: order not found';
-  end if;
+  select * into v_order from public.orders where id=p_order_id for update;
+  if not found then raise exception 'BARAN CLUB: order not found'; end if;
 
-  select l.id, l.points_delta
-    into v_ledger_id, v_existing_points
-    from baran_club_private.ledger l
-   where l.source_order_id = p_order_id
-     and l.event_type = 'earn';
+  select e.id into v_profit_event_id
+    from baran_club_private.realized_profit_events e
+   where e.source_order_id=p_order_id and e.event_type='realized';
   if found then
-    return jsonb_build_object('status','already_processed','ledger_id',v_ledger_id,'points',v_existing_points);
+    select l.id,l.points_delta into v_ledger_id,v_existing_points
+      from baran_club_private.ledger l
+     where l.source_order_id=p_order_id and l.event_type='earn';
+    return jsonb_build_object('status','already_processed','profit_event_id',v_profit_event_id,
+      'ledger_id',v_ledger_id,'points',coalesce(v_existing_points,0));
   end if;
 
-  if v_order.status <> 'completed' or v_order.total_price_usd is null or v_order.total_price_usd <= 0 then
+  if v_order.status<>'completed' or v_order.total_price_usd is null or v_order.total_price_usd<=0 then
     raise exception 'BARAN CLUB: order is not completed with a valid sale amount';
   end if;
 
-  select * into v_f
-    from public.order_fulfillment
-   where order_id = p_order_id;
-  if not found or v_f.supplier_status <> 'completed'
-     or v_f.dispatch_state <> 'succeeded'
-     or v_f.refund_status <> 'not_required'
-     or v_f.supplier_total_cost is null or v_f.supplier_total_cost <= 0 then
+  select * into v_f from public.order_fulfillment where order_id=p_order_id;
+  if not found or v_f.supplier_status<>'completed' or v_f.dispatch_state<>'succeeded'
+     or v_f.refund_status<>'not_required' or v_f.supplier_total_cost is null
+     or v_f.supplier_total_cost<=0 then
     raise exception 'BARAN CLUB: verified completed fulfillment is required';
   end if;
 
-  select p.category into v_category
-    from public.products p
-   where p.product_code = v_order.product_code;
-  -- Category is optional analytics metadata only; future/unrecognized categories remain covered.
+  select p.category into v_category from public.products p where p.product_code=v_order.product_code;
+  -- Category is analytics only; all automatic-store categories remain covered.
 
-  if v_f.supplier_cost_currency = 'USD' then
-    v_cost_usd := v_f.supplier_total_cost;
-  elsif v_f.supplier_cost_currency = 'SYP'
-     and coalesce(v_f.supplier_cost_exchange_rate, 0) > 0 then
-    v_cost_usd := round(v_f.supplier_total_cost / v_f.supplier_cost_exchange_rate, 6);
+  if v_f.supplier_cost_currency='USD' then
+    v_cost_usd:=v_f.supplier_total_cost;
+  elsif v_f.supplier_cost_currency='SYP' and coalesce(v_f.supplier_cost_exchange_rate,0)>0 then
+    v_cost_usd:=round(v_f.supplier_total_cost/v_f.supplier_cost_exchange_rate,6);
   else
     raise exception 'BARAN CLUB: supplier cost currency or exchange rate is invalid';
   end if;
 
-  select * into v_policy
-    from baran_club_private.policy_versions
-   where not is_simulation_only
-     and effective_from <= now()
-   order by effective_from desc, created_at desc
-   limit 1;
-  if not found then
-    raise exception 'BARAN CLUB: no active production policy is effective';
+  select * into v_policy from baran_club_private.policy_versions
+   where not is_simulation_only and effective_from<=now()
+   order by effective_from desc,created_at desc limit 1;
+  if not found then raise exception 'BARAN CLUB: no active production policy is effective'; end if;
+
+  v_profit_usd:=round(v_order.total_price_usd-v_cost_usd,6);
+
+  insert into baran_club_private.accounts(user_id) values(v_order.user_id)
+  on conflict(user_id) do nothing;
+  -- Serialize all earning and loss events for this member before reading their pre-order tier.
+  perform 1 from baran_club_private.accounts a where a.user_id=v_order.user_id for update;
+
+  select * into v_tier from baran_club_private.tier_snapshot(v_order.user_id,v_policy.policy_version,now());
+
+  -- Only positive realized profit earns points. The tier rate is snapshotted before this order.
+  if v_profit_usd>0 then
+    v_points:=round(v_profit_usd*v_tier.reward_rate*v_policy.points_per_usd,6);
+    if v_points>0 then
+      insert into baran_club_private.ledger
+        (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,
+         profit_usd,policy_version,reason_code,metadata)
+      values
+        (v_order.user_id,p_order_id,'earn:'||p_order_id::text,'earn',v_points,
+         v_order.total_price_usd,v_cost_usd,v_profit_usd,v_policy.policy_version,
+         'completed_verified_order',jsonb_build_object('category',v_category,
+           'tier_code',v_tier.tier_code,'reward_rate',v_tier.reward_rate,
+           'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd))
+      on conflict(source_order_id) where event_type='earn' do nothing
+      returning id,points_delta into v_ledger_id,v_existing_points;
+      if v_ledger_id is null then
+        select l.id,l.points_delta into v_ledger_id,v_existing_points
+          from baran_club_private.ledger l where l.source_order_id=p_order_id and l.event_type='earn';
+        if v_ledger_id is null then raise exception 'BARAN CLUB: earning event conflict without matching ledger row'; end if;
+      end if;
+    end if;
   end if;
 
-  v_profit_usd := round(v_order.total_price_usd - v_cost_usd, 6);
-  if v_profit_usd <= 0 then
-    raise exception 'BARAN CLUB: realized profit must be positive';
-  end if;
-
-  insert into baran_club_private.accounts(user_id)
-  values (v_order.user_id)
-  on conflict (user_id) do nothing;
-
-  -- Serialize all earning decisions for this member before reading the rolling tier.
-  perform 1
-    from baran_club_private.accounts a
-   where a.user_id = v_order.user_id
-   for update;
-
-  select * into v_tier
-    from baran_club_private.tier_snapshot(v_order.user_id, v_policy.policy_version, now());
-
-  v_points := round(v_profit_usd * v_tier.reward_rate * v_policy.points_per_usd, 6);
-  if v_points <= 0 then
-    return jsonb_build_object('status','not_rewardable','reason','calculated_points_zero','points',0);
-  end if;
-
-  insert into baran_club_private.ledger
-    (user_id,source_order_id,event_key,event_type,points_delta,
-     sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
+  -- Record every verified signed profit, including zero and losses, separately from points.
+  insert into baran_club_private.realized_profit_events
+    (user_id,source_order_id,event_key,event_type,profit_usd,sale_usd,supplier_cost_usd,
+     policy_version,reason_code,metadata)
   values
-    (v_order.user_id,p_order_id,'earn:' || p_order_id::text,'earn',v_points,
-     v_order.total_price_usd,v_cost_usd,v_profit_usd,v_policy.policy_version,
-     'completed_verified_order',jsonb_build_object('category',v_category,
-       'tier_code',v_tier.tier_code,'reward_rate',v_tier.reward_rate,
-       'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd))
-  on conflict (source_order_id) where event_type = 'earn'
-  do nothing
-  returning id, points_delta into v_ledger_id, v_existing_points;
+    (v_order.user_id,p_order_id,'profit:'||p_order_id::text,'realized',v_profit_usd,
+     v_order.total_price_usd,v_cost_usd,v_policy.policy_version,
+     case when v_profit_usd>0 then 'verified_realized_profit'
+          when v_profit_usd<0 then 'verified_realized_loss'
+          else 'verified_zero_profit' end,
+     jsonb_build_object('category',v_category,'points_awarded',coalesce(v_points,0),
+       'tier_before_order',v_tier.tier_code))
+  on conflict(source_order_id) where event_type='realized' do nothing
+  returning id into v_profit_event_id;
 
-  if v_ledger_id is null then
-    select l.id, l.points_delta
-      into v_ledger_id, v_existing_points
-      from baran_club_private.ledger l
-     where l.source_order_id = p_order_id and l.event_type = 'earn';
-    return jsonb_build_object('status','already_processed','ledger_id',v_ledger_id,'points',v_existing_points);
+  if v_profit_event_id is null then
+    raise exception 'BARAN CLUB: realized-profit event conflict; transaction rolled back';
   end if;
 
-  select * into v_tier_after
-    from baran_club_private.tier_snapshot(v_order.user_id, v_policy.policy_version, now());
+  select * into v_tier_after from baran_club_private.tier_snapshot(v_order.user_id,v_policy.policy_version,now());
 
   update baran_club_private.accounts
-     set available_points = available_points + v_points,
-         lifetime_earned_points = lifetime_earned_points + v_points,
-         rolling_365d_eligible_profit_usd = v_tier_after.rolling_profit_usd,
-         tier_code = v_tier_after.tier_code,
-         tier_calculated_at = now(),
-         updated_at = now()
-   where user_id = v_order.user_id;
+     set available_points=available_points+coalesce(v_points,0),
+         lifetime_earned_points=lifetime_earned_points+coalesce(v_points,0),
+         rolling_365d_eligible_profit_usd=v_tier_after.rolling_profit_usd,
+         tier_code=v_tier_after.tier_code,tier_calculated_at=now(),updated_at=now()
+   where user_id=v_order.user_id;
 
-  return jsonb_build_object('status','awarded','ledger_id',v_ledger_id,'points',v_points,
-    'tier_applied',v_tier.tier_code,'reward_rate',v_tier.reward_rate,
-    'tier_after_award',v_tier_after.tier_code,
+  return jsonb_build_object(
+    'status',case when v_profit_usd>0 and coalesce(v_points,0)>0 then 'awarded' else 'not_rewardable' end,
+    'reason',case when v_profit_usd<0 then 'verified_realized_loss'
+                  when v_profit_usd=0 then 'zero_realized_profit'
+                  when coalesce(v_points,0)=0 then 'calculated_points_zero'
+                  else null end,
+    'profit_event_id',v_profit_event_id,'ledger_id',v_ledger_id,'points',coalesce(v_points,0),
+    'realized_profit_usd',v_profit_usd,'tier_applied',v_tier.tier_code,
+    'reward_rate',v_tier.reward_rate,'tier_after_award',v_tier_after.tier_code,
     'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd,
     'rolling_365d_profit_after_usd',v_tier_after.rolling_profit_usd);
 end;
@@ -714,6 +786,14 @@ begin
 end;
 $$;
 
+create trigger baran_club_profit_event_validate_insert
+  before insert on baran_club_private.realized_profit_events
+  for each row execute function baran_club_private.validate_realized_profit_event();
+
+create trigger baran_club_profit_events_append_only
+  before update or delete on baran_club_private.realized_profit_events
+  for each row execute function baran_club_private.reject_ledger_mutation();
+
 create trigger baran_club_ledger_validate_insert
   before insert on baran_club_private.ledger
   for each row execute function baran_club_private.validate_ledger_insert();
@@ -733,6 +813,7 @@ create trigger baran_club_coupon_events_append_only
 alter table baran_club_private.policy_versions enable row level security;
 alter table baran_club_private.accounts enable row level security;
 alter table baran_club_private.ledger enable row level security;
+alter table baran_club_private.realized_profit_events enable row level security;
 alter table baran_club_private.coupons enable row level security;
 alter table baran_club_private.coupon_events enable row level security;
 
@@ -741,6 +822,7 @@ revoke all on all tables in schema baran_club_private from public, anon, authent
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
 revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
+revoke all on function baran_club_private.validate_realized_profit_event() from public, anon, authenticated;
 revoke all on function baran_club_private.tier_snapshot(uuid,text,timestamptz) from public, anon, authenticated;
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
 revoke all on function public.baran_club_get_my_membership() from public, anon;
@@ -752,6 +834,7 @@ revoke all on function baran_club_private.release_coupon(uuid,uuid,uuid,uuid,tex
 revoke all on function baran_club_private.expire_coupon(uuid,text) from public, anon, authenticated;
 
 grant usage on schema baran_club_private to service_role;
+grant select,insert on baran_club_private.realized_profit_events to service_role;
 grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
 
 grant execute on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) to service_role;
