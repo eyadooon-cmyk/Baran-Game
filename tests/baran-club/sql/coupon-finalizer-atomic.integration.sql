@@ -138,8 +138,8 @@ grant execute on function public.baran_supplier_finalize_order(uuid,text,text,nu
 
 -- A production-shaped policy is installed only in this disposable CI database.
 insert into baran_club_private.policy_versions
- (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
- values ('ci-coupon-finalizer-2pct',false,0.02,1000,now());
+ (policy_version,profit_reward_rate,points_per_usd,effective_from)
+ values ('ci-coupon-finalizer-2pct',0.02,1000,now());
 
 -- Four independent orders: success, failure, unresolved, and forced coupon rejection.
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
