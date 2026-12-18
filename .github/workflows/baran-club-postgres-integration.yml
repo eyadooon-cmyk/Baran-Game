@@ -6,6 +6,13 @@ on:
       - 'prototypes/baran-club/sql/**'
       - 'tests/baran-club/sql/**'
       - '.github/workflows/baran-club-postgres-integration.yml'
+  push:
+    branches:
+      - baran-club-visual-prototype
+    paths:
+      - 'prototypes/baran-club/sql/**'
+      - 'tests/baran-club/sql/**'
+      - '.github/workflows/baran-club-postgres-integration.yml'
 permissions:
   contents: read
 
