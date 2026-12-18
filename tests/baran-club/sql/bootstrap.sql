@@ -2,9 +2,9 @@
 create schema auth;
 create function auth.uid() returns uuid
 language sql stable
-as $
+as $auth_uid$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$;
+$auth_uid$;
 create table auth.users (id uuid primary key);
 create role anon nologin;
 create role authenticated nologin;
