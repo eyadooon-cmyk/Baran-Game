@@ -38,14 +38,14 @@
 1. Simulate proposed tier thresholds against actual eligible spend for 12 months and report customer distribution.
 2. Model reward liability against realized profit by category and customer, including low-margin and refund cases.
 3. Design a unified ledger and coupon lifecycle without touching the legacy manual BARO flow.
-4. Implement server-side idempotency, concurrency protection, eligibility, and refund reversals in an isolated test environment.
+4. Extend isolated tests and implementation for reversal balance projection, coupon issuance/reservation/redemption, refund/debt handling, and concurrent redemption; earning idempotency and concurrent duplicate earning are already tested.
 5. Connect a read-only customer preview first; activate awarding/redemption only after explicit approval and passing tests.
 6. Keep existing purchase, wallet, supplier, Free Fire, and PUBG paths unchanged.
 
 
 ## Transaction contract for the isolated v2 ledger — design only
 
-These rules must be implemented as one database transaction per operation. They are not yet implemented as RPCs and have not been executed against PostgreSQL.
+These rules define the target transaction contract. The earn operation is now implemented as the isolated `award_completed_order(uuid)` SQL function and has passed disposable PostgreSQL integration tests. Reversal balance projection, redemption, coupon settlement, and refund/debt handling are not implemented as RPCs.
 
 ### Earn (one order, at most once)
 1. Accept only a server-originated order identifier; never accept customer ID, profit, supplier cost, category, or point amount from the browser.
