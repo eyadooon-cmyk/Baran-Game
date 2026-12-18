@@ -43,7 +43,7 @@ Never mark a coupon redeemed merely because checkout started or an order row was
 3. Recalculate discount and post-discount economics on the server from authoritative order/product/cost data. Reject if discount exceeds the approved cap or makes verified expected gross profit non-positive.
 4. Reserve the coupon with a deterministic event key and short reservation expiry in the same transaction as the checkout association.
 5. On authoritative settlement, lock again and transition reserved -> redeemed exactly once; record the actual applied discount, currency, and exchange-rate snapshot.
-6. If settlement is unknown or merely timed out, keep the reservation held and trigger reconciliation. Release only after a durable authoritative failure/refund or no-charge outcome is verified.
+6. If settlement is unknown or merely timed out, keep the reservation held and trigger reconciliation. The current reference RPC releases only after a durable verified supplier failure and matching full refund; no-charge cancellation remains unsupported pending an authoritative proof contract.
 7. Replays return the original result. Concurrent checkout attempts must never reserve the same coupon twice.
 
 Do not assume the current order creation flow has a final settlement event suitable for step 5; inspect and identify it before implementing the RPC.
