@@ -648,6 +648,62 @@ begin
 end;
 $$;
 
+create or replace function public.baran_club_get_my_membership()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, public, auth, baran_club_private
+as $
+declare
+  v_user_id uuid := auth.uid();
+  v_policy baran_club_private.policy_versions%rowtype;
+  v_tier record;
+  v_balance numeric(20,6) := 0;
+  v_lifetime numeric(20,6) := 0;
+  v_threshold numeric(20,6);
+begin
+  if v_user_id is null then
+    raise exception 'BARAN CLUB: authenticated customer session is required';
+  end if;
+
+  select * into v_policy
+    from baran_club_private.policy_versions
+   where not is_simulation_only
+     and effective_from <= now()
+   order by effective_from desc, created_at desc
+   limit 1;
+
+  if not found then
+    return jsonb_build_object('status','not_configured');
+  end if;
+
+  select * into v_tier
+    from baran_club_private.tier_snapshot(v_user_id, v_policy.policy_version, now());
+
+  select coalesce(a.available_points,0), coalesce(a.lifetime_earned_points,0)
+    into v_balance, v_lifetime
+    from baran_club_private.accounts a
+   where a.user_id = v_user_id;
+
+  v_balance := coalesce(v_balance,0);
+  v_lifetime := coalesce(v_lifetime,0);
+  v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;
+
+  return jsonb_build_object(
+    'status','ok',
+    'points_balance',v_balance,
+    'lifetime_earned_points',v_lifetime,
+    'rolling_365d_profit_usd',v_tier.rolling_profit_usd,
+    'tier_code',v_tier.tier_code,
+    'tier_threshold_usd',v_threshold,
+    'reward_rate',v_tier.reward_rate,
+    'policy_version',v_policy.policy_version,
+    'calculated_at',now()
+  );
+end;
+$;
+
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
 language plpgsql
@@ -687,6 +743,8 @@ revoke all on function baran_club_private.reject_ledger_mutation() from public, 
 revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
 revoke all on function baran_club_private.tier_snapshot(uuid,text,timestamptz) from public, anon, authenticated;
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
+revoke all on function public.baran_club_get_my_membership() from public, anon;
+grant execute on function public.baran_club_get_my_membership() to authenticated;
 
 revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
 revoke all on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text) from public, anon, authenticated;
