@@ -104,3 +104,17 @@ The isolated SQL draft now includes a server-side `BEFORE INSERT` guard for earn
 - The complete SQL draft was parsed by PostgreSQL inside a transaction ending in ROLLBACK. A follow-up query confirmed `baran_club_private` was not persisted and the test database still had 0 orders and 0 fulfillment rows.
 
 This is syntax and DDL-shape validation only. It does not test the trigger against inserted order fixtures, prove all runtime security properties, or authorize applying the schema. No award/reversal/redemption RPC has been exposed.
+
+
+## Disposable PostgreSQL integration harness — 2026-12-18
+
+A GitHub Actions workflow now provisions a fresh ephemeral PostgreSQL 17 service container and creates minimal production-shaped fixtures for `auth.users`, `public.orders`, `public.order_fulfillment`, and `public.products`. It applies the isolated v2 SQL draft only inside that disposable CI database.
+
+The integration assertions cover:
+- Accepted earning with verified USD cost and with SYP cost converted using the recorded exchange rate.
+- Rejection of pending orders, missing fulfillment, unresolved refunds, wrong order owner, excluded category, and forged point amount.
+- Duplicate earning rejection by the database unique constraint.
+- Partial reversals up to the original earned amount, with over-reversal rejected.
+- Append-only ledger protection, RLS enabled, and no direct private-schema/table privileges for client roles.
+
+This harness does not connect to either Supabase project and cannot change live orders, balances, coupons, or supplier state. It tests the current ledger guard and schema constraints only; it does not yet test balance projection, RPC idempotent responses, concurrent redemption, coupon settlement, or refund debt policy. Those remain separate engineering gates.
