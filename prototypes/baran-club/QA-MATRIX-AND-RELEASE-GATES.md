@@ -7,7 +7,7 @@ Status: visual prototype plus isolated earning, tier-aware calculation, coupon l
 - Production project `Baran-Game` and the existing isolated project `Baran-Restore-Test` were previously reported ACTIVE_HEALTHY by project metadata. The earlier read-only SQL connection to `Baran-Restore-Test` timed out twice; CI success below uses disposable PostgreSQL 17 and does not prove that Supabase test-project SQL connectivity is available.
 - No new Supabase branch was created because development branches can incur hourly compute charges.
 - PR #775 remains open, Draft, and unmerged.
-- On PR HEAD `ccf11ed453b24c415b1d037c808b85f01ae4ba2d`, all 9 distinct check categories completed successfully: Cloudflare Pages, full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, JavaScript/TypeScript analysis, reward-calculation unit tests, PostgreSQL ledger guards, and disposable PostgreSQL live-cost checkout tests. The PostgreSQL ledger-guards workflow also runs the BARAN CLUB isolated PostgreSQL integration scripts listed below.
+- On PR HEAD `779005d71972b2941bba51c03b30aafe1f3b8d35`, all 9 distinct check categories completed successfully: Cloudflare Pages, full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, JavaScript/TypeScript analysis, reward-calculation unit tests, PostgreSQL ledger guards, and disposable PostgreSQL live-cost checkout tests. The PostgreSQL ledger-guards workflow also runs the BARAN CLUB isolated PostgreSQL integration scripts listed below.
 - Mobile coverage: all 24 admin panels passed isolated Chromium DOM/mobile inspection and screenshot comparison against the successful main baseline; public storefront mobile smoke and responsive/accessibility audits passed. Authenticated live-admin acceptance was explicitly skipped because no protected admin session was configured. Do not claim authenticated-admin coverage.
 - No production or Supabase test-project schema/data was modified by these CI checks. The PostgreSQL integration runs use disposable CI containers.
 
@@ -139,4 +139,27 @@ Separate unresolved gates remain: reversal of points after completed-order refun
 - Reward-rate mapping: 2.0%, 2.1%, 2.2%, 2.3%, 2.4% respectively, applied using the tier before the current order's award.
 - Rolling-window cutoff, future-dated event rejection, tier boundary transitions, and next-order application of the newly reached tier must be covered. Reversal effects on qualifying profit remain blocked until an authoritative refund/cost-recovery event exists.
 - Points expiry and downgrade grace are not approved; do not write tests that imply either policy has been selected.
-- Tier-aware SQL now reads tier rates from the immutable policy version and records the tier/rate snapshot; do not mark it verified until the current PR-head disposable PostgreSQL integration run passes.
+- Tier-aware SQL reads tier rates from the immutable policy version and records the tier/rate snapshot; the current PR-head disposable PostgreSQL integration run passed.
+
+
+## I. Repository-wide engineering findings from read-only CI reports (2026-12-18)
+
+These are pre-existing repository integrity/maintainability findings, not BARAN CLUB changes and not proof of a defect in the club prototype. They must be handled as separate engineering work, with no automatic cleanup:
+
+1. **Migration version collisions — release blocker for migration work.** The read-only inventory found 5 duplicate migration version prefixes across 123 migration files:
+   - `20261117210000`: BARO player-ID/status notifications and customer account controls.
+   - `20261127000100`: HomsCard automatic game cost mappings and variable order lifecycle.
+   - `20261127000200`: HomsCard fixed order lifecycle and new SYP currency/HomsCard prices.
+   - `20261202100000`: telecom product category and HomsCard catalog purchase controls.
+   - `20261202120000`: manager-selected storefront categories and retirement of legacy supplier adapters.
+   Do not rename or reorder any migration that may already have been applied. Reconcile against authoritative production migration history first, then prepare a reviewed compatibility plan.
+
+2. **Production schema provenance is incomplete in the archived migration ledger.** The index lists 73 expected current public tables, but 18 have no literal `CREATE TABLE` in the scanned archive. Nine are classified as altered without a matching literal create; nine are mention-only. The second-pass scanner found references inside helper/dynamic/function text, but explicitly treats each hit as a lead, not proof of object creation. This archive is not a bootstrap schema and must never be used for `db push`, restore, migration repair, or production DDL.
+
+3. **Large storefront entrypoint — maintainability risk, not an instruction to refactor now.** `index.html` is 848,077 bytes and contains 56 inline style blocks and 11 inline scripts. Extract only bounded responsibilities after dependency mapping and regression coverage; no mass split or broad rewrite.
+
+4. **Visual baseline gap.** The inventory found no committed screenshot baselines under `tests/e2e`. Current CI screenshot comparisons use the available successful main baseline artifact; a durable reviewed baseline strategy still needs to be established before strict pixel-diff blocking is enabled.
+
+5. **Safety boundary.** These findings were generated by read-only scans. No source files, production data, secrets, deployment settings, Supabase projects, or migration history were changed to produce them. Resolve each item in its own reviewed workstream; do not bundle unrelated migration or storefront refactoring into BARAN CLUB.
+
+The current PR-head checks validate the isolated club SQL contracts and regression suite. They do not close these repository-wide migration-provenance findings, authenticate the live admin session, or make production coupon checkout available.
