@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-USER_ID="00000000-0000-0000-0000-000000000002"
-EARNING_ID="10000000-0000-0000-0000-000000000002"
+USER_ID="00000000-0000-0000-0000-000000000003"
+EARNING_ID="10000000-0000-0000-0000-000000000003"
 
 psql -v ON_ERROR_STOP=1 -c "
 insert into baran_club_recovery_contract.accounts(user_id,available_points)
