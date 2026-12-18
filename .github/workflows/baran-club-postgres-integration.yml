@@ -53,7 +53,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
       - name: Exercise isolated coupon lifecycle guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
-      - name: Exercise discounted checkout, wallet debit, and supplier settlement atomically
+      - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
