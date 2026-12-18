@@ -122,7 +122,7 @@ begin
     raise exception 'BARAN CLUB: invalid coupon reservation input';
   end if;
   perform 1 from public.orders o
-   where o.id=p_order_id and o.user_id=p_user_id and o.status not in ('completed','refunded')
+   where o.id=p_order_id and o.user_id=p_user_id and o.status in ('pending','awaiting_supplier')
    for update;
   if not found then raise exception 'BARAN CLUB: order owner or checkout state mismatch'; end if;
   select * into v_coupon from baran_club_private.coupons
