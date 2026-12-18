@@ -67,6 +67,20 @@ begin
   select * into v_existing from baran_club_test.checkout_requests
    where request_id=p_request_id;
   if found then
+    if exists (
+      select 1
+        from public.orders o
+        join public.order_fulfillment f on f.order_id=o.id
+       where o.id=v_existing.order_id
+         and (o.user_id is distinct from p_user_id
+           or v_existing.coupon_id is distinct from p_coupon_id
+           or v_existing.reservation_token is distinct from p_reservation_token
+           or v_existing.list_price_usd is distinct from p_list_price_usd
+           or v_existing.discount_usd is distinct from p_discount_usd
+           or f.supplier_total_cost is distinct from p_supplier_cost_usd)
+    ) then
+      raise exception 'TEST CHECKOUT: idempotency key reused with conflicting checkout payload';
+    end if;
     return jsonb_build_object('status','duplicate','order_id',v_existing.order_id,
       'net_paid_usd',v_existing.net_paid_usd);
   end if;
@@ -236,6 +250,22 @@ begin
   if v->>'status'<>'duplicate' or (select balance_usd from baran_club_test.wallets
     where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
     raise exception 'FAIL: duplicate request caused a second debit: %',v;
+  end if;
+  begin
+    perform baran_club_test.create_discounted_order(
+      '60000000-0000-0000-0000-000000000013',
+      '00000000-0000-0000-0000-000000000011',
+      '30000000-0000-0000-0000-000000000011',
+      '40000000-0000-0000-0000-000000000013',
+      6.00,1.00,3.00,false
+    );
+    raise exception 'FAIL: conflicting idempotency payload was accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL: conflicting idempotency payload was accepted' then raise; end if;
+  end;
+  if (select balance_usd from baran_club_test.wallets
+      where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
+    raise exception 'FAIL: conflicting replay changed wallet balance';
   end if;
 
   -- Unknown supplier result keeps coupon reserved and does not refund.
