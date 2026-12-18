@@ -83,3 +83,23 @@ Do not implement or activate reversals if:
 - coupon and point restoration can both occur for one economic event.
 
 No production schema, customer points, coupons, orders, wallet balances, supplier flows, or pricing are changed by this proposal.
+
+## 8. Production schema findings (read-only inspection, 2026-12-18)
+
+The current production schema was inspected read-only. These findings narrow the refund contract:
+
+- `public.order_fulfillment.refund_status` supports `not_required`, `pending`, `completed`, and `blocked`; it also stores nullable `refund_transaction_id`.
+- `refund_transaction_id` has no declared foreign key to `public.wallet_transactions(id)`; the existing refund function writes the wallet transaction id into this field.
+- The existing `public.baran_refund_failed_supplier_order(order_id, reason)` locks the order and fulfillment rows, only permits refund when supplier status is `failed`, rejects an order already `completed`, returns the full original order amount in its original payment currency to the customer wallet, creates one `wallet_transactions` row of type `order_refund`, and marks fulfillment `refund_status='completed'` and dispatch `refunded`. It is idempotent by checking for an existing `order_refund` transaction for that order.
+- `baran_supplier_finalize_order` calls that refund routine only after a supplier failure. Its successful path sets order completed and refund status to `not_required`. Its unknown path explicitly does not refund.
+- No separate authoritative partial-refund record, refund-line allocation, refunded amount, supplier cost recovery amount, or completed-order refund workflow was found in the inspected schema/functions.
+- `public.coupon_redemptions` is linked to `public.store_coupons`, not a dedicated BARAN CLUB coupon table. It records coupon, user, order, discount amount/currency and creation time, with one redemption per order. It has no reservation/expiry/settlement lifecycle columns.
+
+Consequences:
+1. The existing failed-supplier full-refund path cannot reverse BARAN CLUB points, because a qualifying earn requires a completed successful fulfillment; failed supplier orders do not qualify for earning in the first place.
+2. There is currently no verified production event from which to calculate a reversal of points already earned on a completed order. Do not invent a percentage or attach the failed-supplier refund event to an unrelated earning.
+3. Do not reuse `coupon_redemptions` as the BARAN CLUB coupon lifecycle. A dedicated isolated design is required, with reservation, expiry, consumption, cancellation and a unique settlement reference.
+4. Before implementing reversal RPCs, the business must define whether completed fulfilled orders can be refunded at all, how that refund is represented, and how any supplier cost recovery is recorded. Until then, reversal of earned points remains blocked by missing source-of-truth data.
+
+This inspection made no database changes and read no customer secrets. It did not modify any order, wallet, refund, coupon or loyalty record.
+
