@@ -560,7 +560,7 @@ grant usage on schema baran_club_private to service_role;
 grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
 
 grant execute on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) to service_role;
-grant execute on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,numeric,text,text) to service_role;
+grant execute on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text) to service_role;
 grant execute on function baran_club_private.release_coupon(uuid,uuid,uuid,uuid,text,text,text) to service_role;
 grant execute on function baran_club_private.expire_coupon(uuid,text) to service_role;
 
