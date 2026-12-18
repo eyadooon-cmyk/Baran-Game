@@ -19,7 +19,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000002','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000),
- ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -30,7 +31,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000005','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000006','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null);
+ ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -99,6 +101,18 @@ begin
     raise exception 'FAIL: pending refund was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: pending refund was accepted' then raise; end if;
+  end;
+
+  -- SYP supplier cost without a positive recorded FX rate must not earn.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000009',
+       'earn:invalid-fx','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: SYP cost without valid FX was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: SYP cost without valid FX was accepted' then raise; end if;
   end;
 
   -- Wrong owner must not earn.
