@@ -17,13 +17,15 @@
 - Existing tier multipliers/config and duplicated thresholds need a single authoritative configuration before activation.
 
 ## Draft business policy — not approved
-- Four membership levels: Bronze, Silver, Gold, Platinum.
-- Candidate thresholds discussed: $0 / $50 / $150 / $400 of eligible net spend in a rolling 12-month window. These are illustrative only and require simulation against historical orders.
-- Candidate point value: 1,000 points = up to $1 coupon. Not cash and not wallet credit.
+- Five membership levels: Bronze, Silver, Gold, Platinum, and Diamond VIP.
+- Candidate thresholds are based on verified realized positive profit from purchases in a rolling 365-day window: Bronze starts at $0; Silver at $100; Gold at $300; Platinum at $750; Diamond VIP at $1,500. These are the current study values, not an activated customer policy.
+- Candidate reward rates by the customer's tier before the current order: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4% of that order's verified realized positive profit. The tier-crossing order uses the tier held before that order; the newly reached tier applies to the next order.
+- Candidate point conversion: 1,000 points per $1 of reward value. Points are not cash or wallet credit. Thresholds, reward rates, and conversion remain proposals pending liability simulation and explicit approval.
+- The isolated SQL draft now calculates the pre-order tier from earning-ledger profit in the preceding 365 days, serializes awards with a per-account row lock, stores the tier/rate snapshot, and refreshes the account's cached tier after each award. The customer read path and scheduled expiry refresh are not connected; a tier can age down only when a future refresh/read operation is implemented.
 - Rewards cover every product sold through the BARAN automatic store, regardless of category (current or future), supplier, catalog sync/manual creation, product age, or UI entry point. No category allowlist/denylist or product-code exceptions are permitted. Rewards are based on verified realized positive gross profit; failed, cancelled, unresolved-refund, unverified-cost/FX, or non-profitable orders do not earn.
 - Coupon application must independently enforce the same universal product coverage and post-discount profitability. A newly created category/product is covered automatically; category metadata is informational only and never an eligibility gate.
-- Refund/reversal, duplicate processing, concurrent redemption, and audit-log behavior must be specified and tested.
-- Do not use the earlier proposed 3.9% reward cap or tier multipliers as approved policy. Simulate multiple scenarios first.
+- Completed-order refund evidence and supplier-cost recovery are not currently available as a verified partial-refund source. Reversal RPCs remain unimplemented; do not reduce rolling eligible profit or points by an invented refund percentage. The existing failed-supplier full-refund path does not create an earning to reverse.
+- Do not treat any candidate rate, threshold, or conversion as approved policy. Simulate multiple scenarios first.
 
 ## Visual prototype
 - Mobile-first, Arabic RTL, dark purple premium style with level-specific metallic accents.
