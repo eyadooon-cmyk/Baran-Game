@@ -1,3 +1,166 @@
-body.baran-club-prototype{color-scheme:dark;--bg:#0b0812;--panel:#171020;--panel2:#21142d;--line:#49305e;--purple:#a855f7;--lav:#d8b8ff;--gold:#e8bd68;--muted:#b9a9c8;--green:#57d6a0}body.baran-club-prototype *{box-sizing:border-box}body.baran-club-prototype{margin:0;background:radial-gradient(ellipse at 50% -10%,#38204d 0,transparent 48%),var(--bg);color:#fff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}body.baran-club-prototype .wrap{max-width:520px;margin:auto;padding:18px 15px 100px}body.baran-club-prototype .top{display:flex;align-items:center;justify-content:space-between;margin:8px 2px 20px}body.baran-club-prototype .brand{font-weight:900;letter-spacing:2px;color:#f5e8ff;font-size:19px}body.baran-club-prototype .brand small{display:block;color:var(--lav);font-size:10px;letter-spacing:4px;margin-top:3px}body.baran-club-prototype .demo{font-size:10px;color:#ffe1a3;border:1px solid #9c7437;background:#3a2a16;padding:6px 9px;border-radius:20px}body.baran-club-prototype .hero{position:relative;overflow:hidden;padding:22px;border:1px solid #9e6dcb;border-radius:25px;background:linear-gradient(135deg,#40205b,#171020 62%,#332044);box-shadow:0 16px 42px #0008,inset 0 0 28px #bd83ef18}body.baran-club-prototype .hero:after{content:"";position:absolute;width:220px;height:220px;border:1px solid #e8bd6844;border-radius:50%;left:-90px;top:-105px;box-shadow:0 0 0 18px #e8bd6810,0 0 0 38px #e8bd6808}body.baran-club-prototype .hero-head{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}body.baran-club-prototype .eyebrow{font-size:11px;color:#e3c9f8}body.baran-club-prototype .tier{border:1px solid #e8bd68;color:#ffe0a0;background:#5b3b19;border-radius:30px;padding:6px 12px;font-size:11px;font-weight:bold}body.baran-club-prototype .hero h1{font-size:35px;letter-spacing:2px;margin:18px 0 3px;color:#f4d28e;text-shadow:0 2px 20px #e8bd6866}body.baran-club-prototype .member{font-size:11px;color:#d9c7e6}body.baran-club-prototype .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}body.baran-club-prototype .stat,body.baran-club-prototype .panel{background:linear-gradient(145deg,#21152d,#140e1c);border:1px solid var(--line);border-radius:18px;padding:15px}body.baran-club-prototype .stat span{font-size:11px;color:var(--muted)}body.baran-club-prototype .stat strong{display:block;font-size:24px;margin-top:7px}body.baran-club-prototype .stat small{font-size:11px;color:#c9b8d7}body.baran-club-prototype .progress-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:#e7d8f3;margin:17px 0 9px}body.baran-club-prototype .track{height:10px;background:#392747;border-radius:20px;overflow:hidden;border:1px solid #684b7d}body.baran-club-prototype .fill{height:100%;width:68%;background:linear-gradient(90deg,#9b50e8,#f2ce7e);border-radius:20px;box-shadow:0 0 15px #bd7cf6}body.baran-club-prototype .hint{font-size:11px;color:#d2bfdc;margin-top:8px}body.baran-club-prototype .cta{width:100%;border:0;border-radius:14px;padding:14px;background:linear-gradient(100deg,#e8bd68,#f6d996);color:#25172c;font-weight:900;font-size:14px;margin-top:17px;cursor:pointer;box-shadow:0 8px 22px #e8bd6826}body.baran-club-prototype .section-title{display:flex;justify-content:space-between;align-items:center;margin:24px 2px 12px}body.baran-club-prototype .section-title h2{font-size:16px;margin:0}body.baran-club-prototype .section-title span{font-size:10px;color:var(--muted)}body.baran-club-prototype .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}body.baran-club-prototype .tier-card{padding:12px 5px;text-align:center;border:1px solid var(--line);border-radius:15px;background:#171020}body.baran-club-prototype .tier-card b{display:block;font-size:10px;margin:7px 0 4px}body.baran-club-prototype .tier-card small{font-size:9px;color:var(--muted)}body.baran-club-prototype .medal{width:38px;height:38px;margin:auto;border-radius:50%;display:grid;place-items:center;font-size:20px;background:radial-gradient(circle,#fff4,#fff0 70%);border:1px solid currentColor}body.baran-club-prototype .bronze{color:#d99a64}body.baran-club-prototype .silver{color:#d9e1ec}body.baran-club-prototype .gold{color:#f2ca70}body.baran-club-prototype .platinum{color:#c79bff}body.baran-club-prototype .tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#100b18ee;backdrop-filter:blur(16px);border-top:1px solid #49305e;display:flex;justify-content:center;padding:9px max(10px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom));gap:5px}body.baran-club-prototype .tabs button{flex:1;max-width:125px;border:0;background:transparent;color:#a997ba;padding:8px 3px;border-radius:12px;font-size:11px;cursor:pointer}body.baran-club-prototype .tabs button.active{background:#382149;color:#f1d8ff}body.baran-club-prototype .view{display:none}body.baran-club-prototype .view.active{display:block}body.baran-club-prototype .coupon{border:1px dashed #b57ae3;background:linear-gradient(120deg,#3b2050,#1a1025);border-radius:18px;padding:16px;margin:10px 0}body.baran-club-prototype .coupon strong{font-size:22px;color:#f3d28f}body.baran-club-prototype .coupon p{font-size:11px;color:#d4c2e0;line-height:1.7}body.baran-club-prototype .pill{display:inline-block;font-size:10px;padding:5px 9px;border-radius:20px;background:#2c1d3b;color:#e1c8f7}body.baran-club-prototype .row{display:flex;justify-content:space-between;gap:10px;align-items:center}body.baran-club-prototype .history{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #392747;font-size:12px}body.baran-club-prototype .history small{display:block;color:var(--muted);margin-top:5px}body.baran-club-prototype .plus{color:var(--green);font-weight:bold}body.baran-club-prototype .minus{color:#ff929e;font-weight:bold}body.baran-club-prototype .note{font-size:10px;color:#b9a9c8;line-height:1.7;text-align:center;margin:18px 8px}body.baran-club-prototype .empty{padding:25px;text-align:center;color:var(--muted);font-size:12px}body.baran-club-prototype .balance-value{color:#f3d28f}
-@media(min-width:520px){body.baran-club-prototype .wrap{padding-top:28px}body.baran-club-prototype .hero{padding:27px}body.baran-club-prototype .hero h1{font-size:42px}}
-@media(prefers-reduced-motion:no-preference){body.baran-club-prototype .hero{animation:rise .55s ease both}body.baran-club-prototype .fill{transition:width .5s ease}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}}
+body.baran-club-prototype{
+ color-scheme:dark;--bg:#0b0712;--surface:#15101d;--surface2:#1d1428;--line:#342441;--purple:#a96be8;--lav:#d9b8fa;--gold:#e9c47c;--muted:#a99bb8;--text:#f7f1fc;--green:#62d8a4;
+ margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -12%,#3b2055 0,transparent 42%),radial-gradient(ellipse at 100% 42%,#20132e 0,transparent 35%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif
+}
+body.baran-club-prototype *{box-sizing:border-box}
+body.baran-club-prototype button,body.baran-club-prototype a{-webkit-tap-highlight-color:transparent}
+body.baran-club-prototype button{font:inherit}
+body.baran-club-prototype .app-shell{max-width:560px;min-height:100vh;margin:auto;padding:0 17px 112px}
+body.baran-club-prototype .topbar{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff0d;margin-bottom:23px}
+body.baran-club-prototype .brand{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none}
+body.baran-club-prototype .brand-mark{width:37px;height:37px;display:grid;place-items:center;border:1px solid #c18cf0;border-radius:12px;background:linear-gradient(145deg,#49265f,#1c1227);color:#f3d9a0;font-size:21px;box-shadow:0 0 22px #a96be833}
+body.baran-club-prototype .brand-copy b{display:block;font-size:17px;letter-spacing:2px;line-height:1.1}
+body.baran-club-prototype .brand-copy small{display:block;margin-top:4px;color:#c7a6e2;font-size:9px;letter-spacing:3px}
+body.baran-club-prototype .brand-copy i{color:var(--gold);font-style:normal}
+body.baran-club-prototype .top-actions{display:flex;align-items:center;gap:9px}
+body.baran-club-prototype .demo-pill{display:flex;align-items:center;gap:6px;border:1px solid #6c512f;background:#302317;color:#f1d49a;border-radius:30px;padding:7px 10px;font-size:9px}
+body.baran-club-prototype .demo-pill i,body.baran-club-prototype .member-status i{width:6px;height:6px;border-radius:50%;background:#e8c477;box-shadow:0 0 9px #e8c477;display:inline-block}
+body.baran-club-prototype .avatar{width:35px;height:35px;border:1px solid #76518f;border-radius:50%;background:linear-gradient(145deg,#56316f,#21142e);color:#f4d9ff;font-weight:bold}
+body.baran-club-prototype .welcome-row{display:flex;justify-content:space-between;align-items:center;margin:0 2px 18px}
+body.baran-club-prototype .eyebrow{display:block;color:#b997d4;font-size:9px;letter-spacing:1.3px;font-weight:bold}
+body.baran-club-prototype .welcome-row h1,body.baran-club-prototype .page-intro h1{font-size:21px;line-height:1.5;margin:5px 0 2px;font-weight:800}
+body.baran-club-prototype .welcome-row h1 em,body.baran-club-prototype .page-intro h1 em{font-style:normal;color:#e7c47e}
+body.baran-club-prototype .welcome-row p,body.baran-club-prototype .page-intro p{font-size:11px;color:var(--muted);margin:0;line-height:1.8}
+body.baran-club-prototype .sparkle{font-size:30px;color:#e8c47e;text-shadow:0 0 24px #e8c47e88;padding:0 8px}
+body.baran-club-prototype .member-card{position:relative;isolation:isolate;overflow:hidden;padding:20px 19px 16px;border:1px solid #9870b8;border-radius:23px;background:linear-gradient(125deg,#49265e 0%,#281735 47%,#17101f 100%);box-shadow:0 17px 45px #0007,inset 0 1px #ffffff20}
+body.baran-club-prototype .member-card:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(circle at 85% 30%,#eac77a25,transparent 34%),linear-gradient(110deg,transparent 38%,#ffffff08 52%,transparent 65%)}
+body.baran-club-prototype .card-orbit{position:absolute;z-index:-1;border:1px solid #e8c47e26;border-radius:50%;pointer-events:none}
+body.baran-club-prototype .orbit-one{width:230px;height:230px;left:-125px;top:-112px;box-shadow:0 0 0 17px #e8c47e08,0 0 0 35px #e8c47e06}
+body.baran-club-prototype .orbit-two{width:165px;height:165px;right:-90px;bottom:-105px;box-shadow:0 0 0 16px #c18cf00a}
+body.baran-club-prototype .card-top,body.baran-club-prototype .member-bottom{display:flex;align-items:center;justify-content:space-between;position:relative}
+body.baran-club-prototype .member-brand{display:flex;align-items:center;gap:8px}
+body.baran-club-prototype .member-brand>span{font-size:24px;color:#f1d08b}
+body.baran-club-prototype .member-brand b{display:block;font-size:13px;letter-spacing:2px}
+body.baran-club-prototype .member-brand small{display:block;font-size:8px;letter-spacing:2px;color:#d4b8e4;margin-top:3px}
+body.baran-club-prototype .member-status{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #e9c47c66;border-radius:30px;color:#f3d99f;font-size:9px;background:#1a122a55}
+body.baran-club-prototype .member-main{display:flex;align-items:center;justify-content:space-between;margin:23px 0 20px;position:relative}
+body.baran-club-prototype .card-label{font-size:10px;color:#dfcbe9}
+body.baran-club-prototype .member-main h2{font-size:39px;letter-spacing:4px;color:#f1d18f;text-shadow:0 4px 24px #e8c47e55;margin:5px 0 1px}
+body.baran-club-prototype .member-caption{font-size:10px;color:#d8c6e4}
+body.baran-club-prototype .tier-emblem{width:77px;height:77px;border:1px solid #e9c47c99;border-radius:50%;display:grid;place-items:center;align-content:center;background:radial-gradient(circle,#f1d28d2a,#3a2450 70%);box-shadow:0 0 0 7px #e8c47e0c,0 0 25px #e8c47e1e;color:#f2d18b}
+body.baran-club-prototype .tier-emblem span{font-size:34px;line-height:1}
+body.baran-club-prototype .tier-emblem small{font-size:8px;letter-spacing:3px;margin-top:4px}
+body.baran-club-prototype .card-divider{height:1px;background:linear-gradient(90deg,transparent,#e9c47c77,transparent)}
+body.baran-club-prototype .member-bottom{padding-top:13px}
+body.baran-club-prototype .member-bottom small{display:block;color:#c4a9d7;font-size:7px;letter-spacing:1.4px;margin-bottom:5px}
+body.baran-club-prototype .member-bottom b{font-size:9px;letter-spacing:1px;color:#f4e5fa}
+body.baran-club-prototype .card-chip{display:flex;gap:3px;opacity:.65}
+body.baran-club-prototype .card-chip i{display:block;width:4px;height:16px;border:1px solid #e9c47c;border-radius:5px}
+body.baran-club-prototype .section-heading{display:flex;align-items:end;justify-content:space-between;margin:25px 2px 12px}
+body.baran-club-prototype .section-heading h2{font-size:15px;margin:4px 0 0}
+body.baran-club-prototype .demo-caption{font-size:9px;color:#c9ad83}
+body.baran-club-prototype .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body.baran-club-prototype .metric-card{position:relative;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:17px;padding:14px;background:linear-gradient(145deg,#21172c,#14101c);box-shadow:0 8px 20px #0003}
+body.baran-club-prototype .metric-card:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;left:-48px;bottom:-55px;background:#b17add0b}
+body.baran-club-prototype .metric-icon{width:29px;height:29px;display:grid;place-items:center;border-radius:10px;background:#58376c;color:#f0d39a;font-size:16px;margin-bottom:12px}
+body.baran-club-prototype .lifetime-card .metric-icon{background:#263c3a;color:#7ce0b1}
+body.baran-club-prototype .metric-card>span{display:block;font-size:10px;color:#c8b7d4}
+body.baran-club-prototype .metric-card strong{display:block;font-size:27px;letter-spacing:.5px;margin:5px 0;color:#fff}
+body.baran-club-prototype .metric-card small{display:block;font-size:9px;line-height:1.6;color:#9e90ad;min-height:28px}
+body.baran-club-prototype .progress-card{margin-top:11px;padding:16px;border:1px solid #57416a;border-radius:17px;background:linear-gradient(120deg,#24162f,#17101f)}
+body.baran-club-prototype .progress-top{display:flex;align-items:center;justify-content:space-between}
+body.baran-club-prototype .progress-top h3{font-size:12px;margin:5px 0 0}
+body.baran-club-prototype .progress-top h3 b{color:#e8c47e;letter-spacing:.7px}
+body.baran-club-prototype .progress-percent{font-size:25px;color:#f0d18e;font-weight:bold}
+body.baran-club-prototype .progress-percent small{font-size:11px}
+body.baran-club-prototype .progress-track{height:8px;border-radius:20px;background:#3a2a46;margin:15px 0 9px;overflow:hidden}
+body.baran-club-prototype .progress-track span{display:block;width:68%;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d5bd3,#f0d08a);box-shadow:0 0 14px #c17bec88}
+body.baran-club-prototype .progress-foot{display:flex;justify-content:space-between;gap:7px;color:#a99bb8;font-size:8px}
+body.baran-club-prototype .progress-foot span:first-child{color:#e7c47e}
+body.baran-club-prototype .progress-foot span:last-child{color:#d7b4f3}
+body.baran-club-prototype .progress-foot i{font-style:normal;font-size:7px}
+body.baran-club-prototype .shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+body.baran-club-prototype .shortcut{display:flex;align-items:center;gap:9px;text-align:right;padding:12px 10px;border:1px solid var(--line);border-radius:15px;background:#181120;color:inherit;cursor:pointer;min-width:0}
+body.baran-club-prototype .shortcut-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:12px;background:#392448;color:#e9c47c;font-size:19px}
+body.baran-club-prototype .shortcut-icon.crown{color:#e9c47c}
+body.baran-club-prototype .shortcut>span:nth-child(2){min-width:0;flex:1}
+body.baran-club-prototype .shortcut b,body.baran-club-prototype .shortcut small{display:block}
+body.baran-club-prototype .shortcut b{font-size:11px}
+body.baran-club-prototype .shortcut small{font-size:9px;color:var(--muted);margin-top:4px}
+body.baran-club-prototype .shortcut>i{font-style:normal;color:#a98aba}
+body.baran-club-prototype .benefit-strip{display:flex;align-items:center;gap:12px;margin-top:8px;padding:13px;border:1px solid #2e223a;border-radius:14px;background:#15101d}
+body.baran-club-prototype .benefit-strip>span:first-child{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#30203d;color:#e8c47e}
+body.baran-club-prototype .benefit-strip div{flex:1}
+body.baran-club-prototype .benefit-strip b,body.baran-club-prototype .benefit-strip small{display:block}
+body.baran-club-prototype .benefit-strip b{font-size:10px}
+body.baran-club-prototype .benefit-strip small{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.6}
+body.baran-club-prototype .benefit-arrow{color:#9e80b5}
+body.baran-club-prototype .page-intro{padding:7px 2px 18px}
+body.baran-club-prototype .page-intro h1{font-size:26px;margin:7px 0 3px}
+body.baran-club-prototype .balance-banner,body.baran-club-prototype .history-summary{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border:1px solid #64477b;border-radius:18px;background:linear-gradient(110deg,#3b2050,#1b1228)}
+body.baran-club-prototype .balance-banner>div>span,body.baran-club-prototype .history-summary>div>span{display:block;font-size:10px;color:#d7c1e6}
+body.baran-club-prototype .balance-banner strong,body.baran-club-prototype .history-summary b{display:block;font-size:27px;color:#f0d18e;margin-top:5px}
+body.baran-club-prototype .balance-banner strong small,body.baran-club-prototype .history-summary b small{font-size:10px;color:#e0c9ed}
+body.baran-club-prototype .balance-glyph,body.baran-club-prototype .history-summary-icon{font-size:36px;color:#e9c47e;text-shadow:0 0 24px #e9c47e55}
+body.baran-club-prototype .reward-feature{overflow:hidden;border:1px solid #5b3e70;border-radius:19px;background:#171020}
+body.baran-club-prototype .reward-art{height:142px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 50%,#8d5cae 0,#45265b 36%,#21132e 75%)}
+body.baran-club-prototype .reward-art:before,body.baran-club-prototype .reward-art:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #e9c47e66;border-radius:50%;box-shadow:0 0 0 14px #e9c47e0b,0 0 0 30px #e9c47e08}
+body.baran-club-prototype .reward-art:after{width:240px;height:240px}
+body.baran-club-prototype .reward-gift{font-size:65px;color:#f3d99f;text-shadow:0 0 32px #f4dca6aa;z-index:1}
+body.baran-club-prototype .reward-stamp{position:absolute;left:15px;bottom:13px;border:1px solid #e9c47e88;border-radius:9px;padding:6px 9px;color:#f0d18e;font-size:8px;letter-spacing:2px;text-align:center;line-height:1.5}
+body.baran-club-prototype .reward-content{padding:16px}
+body.baran-club-prototype .reward-tag{font-size:9px;color:#e8c47e}
+body.baran-club-prototype .reward-content h2{font-size:18px;margin:7px 0}
+body.baran-club-prototype .reward-content p{font-size:10px;color:var(--muted);line-height:1.8;margin:0}
+body.baran-club-prototype .outline-action{width:100%;display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding:11px 12px;border:1px solid #785b8d;border-radius:11px;background:#261831;color:#e9d8f3;font-size:10px;cursor:pointer}
+body.baran-club-prototype .outline-action b{font-size:15px;color:#e8c47e}
+body.baran-club-prototype .info-note{display:flex;gap:9px;margin:14px 0;padding:12px;border:1px solid #59462f;border-radius:13px;background:#211a17;color:#e7c98f}
+body.baran-club-prototype .info-note>span{font-size:15px}
+body.baran-club-prototype .info-note p{font-size:9px;line-height:1.8;color:#d6c3a2;margin:0}
+body.baran-club-prototype .coming-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+body.baran-club-prototype .coming-grid>div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;padding:14px 5px;border:1px solid var(--line);border-radius:13px;background:#17111f}
+body.baran-club-prototype .coming-grid span{font-size:20px;color:#e8c47e}
+body.baran-club-prototype .coming-grid b{font-size:9px}
+body.baran-club-prototype .coming-grid small{font-size:8px;color:var(--muted)}
+body.baran-club-prototype .tier-showcase{padding:0 4px}
+body.baran-club-prototype .tier-large{position:relative;overflow:hidden;padding:19px;border-radius:20px;border:1px solid #b78a4c;background:radial-gradient(circle at 80% 55%,#e9c47e30,transparent 33%),linear-gradient(120deg,#60421f,#25182b 75%);box-shadow:0 14px 35px #0005}
+body.baran-club-prototype .tier-large:after{content:"";position:absolute;width:185px;height:185px;left:-85px;top:-85px;border:1px solid #f1d18e55;border-radius:50%;box-shadow:0 0 0 15px #f1d18e0a,0 0 0 31px #f1d18e08}
+body.baran-club-prototype .tier-large-top,body.baran-club-prototype .tier-large-foot{display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#e4cfa8;position:relative}
+body.baran-club-prototype .current-label{border:1px solid #e9c47e88;border-radius:20px;padding:5px 9px;color:#f4d998;letter-spacing:1px}
+body.baran-club-prototype .tier-large-symbol{font-size:38px;color:#f2d18d;margin-top:16px;text-shadow:0 0 25px #f1d18e77}
+body.baran-club-prototype .tier-large h2{font-size:32px;letter-spacing:4px;color:#f5d99e;margin:0}
+body.baran-club-prototype .tier-large p{font-size:10px;color:#e2cda8;margin:3px 0 20px}
+body.baran-club-prototype .tier-large-foot{border-top:1px solid #f2d18e44;padding-top:12px}
+body.baran-club-prototype .tier-large-foot b{letter-spacing:2px;color:#f2d18e}
+body.baran-club-prototype .tier-list{display:grid;gap:8px}
+body.baran-club-prototype .tier-row{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#17111f}
+body.baran-club-prototype .tier-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#302237;font-size:20px}
+body.baran-club-prototype .tier-row>div{flex:1}
+body.baran-club-prototype .tier-row b,body.baran-club-prototype .tier-row small{display:block}
+body.baran-club-prototype .tier-row b{font-size:11px;letter-spacing:1px}
+body.baran-club-prototype .tier-row small{font-size:9px;color:var(--muted);margin-top:4px}
+body.baran-club-prototype .tier-state{font-size:9px;color:var(--muted)}
+body.baran-club-prototype .bronze-row .tier-icon{color:#d99a64;background:#3b281f}
+body.baran-club-prototype .silver-row .tier-icon{color:#d9e1ec;background:#29303a}
+body.baran-club-prototype .gold-row .tier-icon{color:#f2ca70;background:#44331e}
+body.baran-club-prototype .platinum-row .tier-icon{color:#c79bff;background:#342344}
+body.baran-club-prototype .gold-row.selected{border-color:#9c7440;background:linear-gradient(100deg,#38281d,#1b1420)}
+body.baran-club-prototype .gold-row .tier-state{color:#f0cf86}
+body.baran-club-prototype .history-summary{margin-bottom:22px}
+body.baran-club-prototype .activity-list{border:1px solid var(--line);border-radius:17px;padding:0 13px;background:#17111f}
+body.baran-club-prototype .activity-row{display:flex;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #302439}
+body.baran-club-prototype .activity-row:last-child{border-bottom:0}
+body.baran-club-prototype .activity-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:11px;font-size:16px}
+body.baran-club-prototype .activity-icon.earned{background:#193329;color:#69d7a4}
+body.baran-club-prototype .activity-icon.bonus{background:#382a1b;color:#e9c47e}
+body.baran-club-prototype .activity-icon.used{background:#39202b;color:#ed9ca9}
+body.baran-club-prototype .activity-copy{flex:1;min-width:0}
+body.baran-club-prototype .activity-copy b{display:block;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.baran-club-prototype .activity-copy small{display:block;font-size:8px;color:var(--muted);margin-top:5px}
+body.baran-club-prototype .activity-row>strong{font-size:11px;white-space:nowrap}
+body.baran-club-prototype .activity-row>strong small{font-size:8px;font-weight:normal}
+body.baran-club-prototype .plus{color:var(--green)}
+body.baran-club-prototype .minus{color:#ef9ca8}
+body.baran-club-prototype .bottom-nav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);display:flex;justify-content:space-around;gap:4px;padding:9px 13px calc(9px + env(safe-area-inset-bottom));border-top:1px solid #4a3558;background:#100b18ed;backdrop-filter:blur(18px);box-shadow:0 -10px 30px #0004}
+body.baran-club-prototype .bottom-nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:12px;padding:6px 3px;background:transparent;color:#9f8cab;cursor:pointer}
+body.baran-club-prototype .bottom-nav button span{font-size:19px;line-height:1.1}
+body.baran-club-prototype .bottom-nav button small{font-size:9px}
+body.baran-club-prototype .bottom-nav button.active{background:#342143;color:#f0d5ff}
+body.baran-club-prototype .bottom-nav button.active span{color:#e9c47e}
+body.baran-club-prototype .view{display:none;animation:clubFade .25s ease both}
+body.baran-club-prototype .view.active{display:block}
+body.baran-club-prototype button:focus-visible,body.baran-club-prototype a:focus-visible{outline:2px solid #f0d18e;outline-offset:3px}
+@keyframes clubFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:520px){body.baran-club-prototype .app-shell{padding-left:22px;padding-right:22px}body.baran-club-prototype .member-card{padding:23px}body.baran-club-prototype .welcome-row h1{font-size:23px}}
+@media(max-width:360px){body.baran-club-prototype .app-shell{padding-left:12px;padding-right:12px}body.baran-club-prototype .demo-pill{font-size:8px;padding:6px 7px}body.baran-club-prototype .member-card{padding:16px}body.baran-club-prototype .member-main h2{font-size:34px}body.baran-club-prototype .tier-emblem{width:65px;height:65px}body.baran-club-prototype .progress-foot{font-size:7px}}
+@media(prefers-reduced-motion:reduce){body.baran-club-prototype .view{animation:none;scroll-behavior:auto}}
