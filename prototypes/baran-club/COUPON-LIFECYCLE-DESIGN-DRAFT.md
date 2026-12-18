@@ -28,7 +28,7 @@ Do not store raw bearer secrets in logs. Coupon codes should be high entropy, sh
 ## 3. State machine
 
 - `available -> reserved`: checkout temporarily claims the coupon for one order.
-- `reserved -> available`: checkout expires or is cancelled before settlement; release is idempotent.
+- `reserved -> available`: only after an authoritative, verified failure/refund or no-charge outcome; a timer alone never releases a reservation while settlement is unresolved.
 - `reserved -> redeemed`: only after the authoritative order/payment settlement event says the coupon discount was actually applied.
 - `available -> expired`: expiry worker marks it unusable; expired coupons cannot be reserved.
 - `available/reserved -> cancelled`: authorized cancellation with an audited reason; a reserved coupon must first be detached from the order safely.
