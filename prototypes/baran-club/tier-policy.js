@@ -1,8 +1,9 @@
 /**
  * BARAN CLUB tier policy — isolated deterministic calculation.
- * Tier qualification uses verified realized profit over a rolling 365-day window.
+ * Tier qualification uses net verified realized profit over a rolling 365-day window.
  * Monetary inputs are integer USD cents; no floating-point accounting.
- * No grace-period behavior is implemented until its business rule is approved.
+ * Positive and negative verified profit events both affect tier qualification.
+ * Point earning remains a separate positive-profit-only decision.
  */
 'use strict';
 
@@ -22,15 +23,12 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
   }
 
   const cutoff = asOf.getTime() - WINDOW_MS;
-  let eligibleProfitCents = 0n;
+  let netProfitCents = 0n;
 
   for (const event of profitEvents) {
     if (!event || typeof event !== 'object' ||
         event.verified !== true ||
-        !Number.isSafeInteger(event.profitCents) || event.profitCents < 0 ||
-        !Number.isSafeInteger(event.reversedProfitCents ?? 0) ||
-        (event.reversedProfitCents ?? 0) < 0 ||
-        (event.reversedProfitCents ?? 0) > event.profitCents ||
+        !Number.isSafeInteger(event.profitCents) ||
         typeof event.settledAt !== 'string' || !Number.isFinite(Date.parse(event.settledAt))) {
       return { valid: false, reason: 'invalid_profit_event' };
     }
@@ -38,14 +36,15 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
     const settledAt = Date.parse(event.settledAt);
     if (settledAt < cutoff || settledAt > asOf.getTime()) continue;
 
-    eligibleProfitCents += BigInt(event.profitCents - (event.reversedProfitCents ?? 0));
+    netProfitCents += BigInt(event.profitCents);
   }
 
-  if (eligibleProfitCents > BigInt(Number.MAX_SAFE_INTEGER)) {
+  if (netProfitCents > BigInt(Number.MAX_SAFE_INTEGER) ||
+      netProfitCents < BigInt(Number.MIN_SAFE_INTEGER)) {
     return { valid: false, reason: 'profit_overflow' };
   }
 
-  const total = Number(eligibleProfitCents);
+  const total = Number(netProfitCents);
   let tier = TIERS[0];
   for (const candidate of TIERS) {
     if (total >= candidate.thresholdProfitCents) tier = candidate;
@@ -53,8 +52,8 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
 
   return {
     valid: true,
-    eligibleProfitCents: total,
-    eligibleProfitUsd: total / 100,
+    netProfitCents: total,
+    netProfitUsd: total / 100,
     tierCode: tier.code,
     rewardRateBps: tier.rewardRateBps,
     windowStart: new Date(cutoff).toISOString(),
