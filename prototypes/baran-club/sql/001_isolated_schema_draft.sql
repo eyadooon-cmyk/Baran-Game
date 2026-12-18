@@ -602,7 +602,9 @@ begin
   values
     (v_order.user_id,p_order_id,'earn:' || p_order_id::text,'earn',v_points,
      v_order.total_price_usd,v_cost_usd,v_profit_usd,v_policy.policy_version,
-     'completed_verified_order',jsonb_build_object('category',v_category,\n       'tier_code',v_tier.tier_code,'reward_rate',v_tier.reward_rate,\n       'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd))
+     'completed_verified_order',jsonb_build_object('category',v_category,
+       'tier_code',v_tier.tier_code,'reward_rate',v_tier.reward_rate,
+       'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd))
   on conflict (source_order_id) where event_type = 'earn'
   do nothing
   returning id, points_delta into v_ledger_id, v_existing_points;
