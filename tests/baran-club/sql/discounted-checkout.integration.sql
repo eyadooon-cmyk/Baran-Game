@@ -129,14 +129,15 @@ begin
   ) values(p_request_id,v_order_id,p_coupon_id,p_reservation_token,
     p_list_price_usd,p_discount_usd,v_net);
 
-  if p_fail_after_debit then
-    raise exception 'TEST CHECKOUT: injected failure after wallet debit';
-  end if;
-
   v_result:=baran_club_private.reserve_coupon(
     p_coupon_id,p_user_id,v_order_id,p_reservation_token,
     now()+interval '10 minutes','test-reserve:'||p_request_id::text
   );
+
+  -- Inject after reservation so rollback also proves the coupon projection and event ledger revert.
+  if p_fail_after_debit then
+    raise exception 'TEST CHECKOUT: injected failure after coupon reservation';
+  end if;
 
   return jsonb_build_object('status','created','order_id',v_order_id,
     'attempt_id',v_attempt_id,'net_paid_usd',v_net,'coupon_status',v_result->>'status');
