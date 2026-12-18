@@ -270,18 +270,18 @@ $$;
 reset role;
 
 -- Authenticated membership read is self-scoped and recalculates the rolling tier at read time.
-do $
+do $membership_test$
 begin
   if not has_function_privilege('authenticated','public.baran_club_get_my_membership()','EXECUTE')
      or has_function_privilege('anon','public.baran_club_get_my_membership()','EXECUTE') then
     raise exception 'FAIL: membership read RPC grants are incorrect';
   end if;
 end;
-$;
+$membership_test$;
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 set role authenticated;
-do $
+do $membership_test$
 declare
   v_membership jsonb;
 begin
@@ -293,12 +293,12 @@ begin
     raise exception 'FAIL: authenticated membership read returned %',v_membership;
   end if;
 end;
-$;
+$membership_test$;
 reset role;
 
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
 set role authenticated;
-do $
+do $membership_test$
 declare
   v_membership jsonb;
 begin
@@ -309,12 +309,12 @@ begin
     raise exception 'FAIL: membership read leaked another customer account: %',v_membership;
   end if;
 end;
-$;
+$membership_test$;
 reset role;
 
 select set_config('request.jwt.claim.sub','',false);
 set role authenticated;
-do $
+do $membership_test$
 begin
   begin
     perform public.baran_club_get_my_membership();
@@ -323,10 +323,10 @@ begin
     if sqlerrm = 'FAIL: unauthenticated membership read was accepted' then raise; end if;
   end;
 end;
-$;
+$membership_test$;
 reset role;
 
-do $
+do $membership_test$
 declare
   v_balance numeric;
   v_lifetime numeric;
