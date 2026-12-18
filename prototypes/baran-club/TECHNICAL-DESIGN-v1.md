@@ -140,7 +140,7 @@ This appendix records an aggregate-only, read-only query against the current pro
 | 3.6% | $0.0918 |
 | 3.9% | $0.0995 |
 
-At 1,000 points per $1 coupon face value, the 2% working simulation baseline yields **51 exact points** across the seven eligible orders for the first qualifying customer. The individual unrounded point amounts are 0.6, 7.6, 7.6, 1.6, 30.4, 2.0, and 1.2. These sum to exactly 51.0; this is a design fixture only and has not been inserted into any customer account or loyalty ledger.
+At 1,000 points per $1 coupon face value, the 2% working simulation baseline yields **51 exact points** across the seven eligible orders for the first qualifying customer. The individual unrounded point amounts are 0.6, 7.6, 7.6, 1.6, 30.4, 2.0, and 1.2. These sum to exactly 51.0; a read-only SQL arithmetic check confirmed 51.0000 exact points. Flooring each order separately would retain only 48 whole points and discard 3.0000 fractional points. This is a design fixture only and has not been inserted into any customer account or loyalty ledger.
 
 At the earlier 3% sensitivity rate, aggregating fractional points across the eligible set yields **76** whole points, while flooring each order independently yields **73**; **3.50 fractional points** would be discarded by per-order flooring.
 
