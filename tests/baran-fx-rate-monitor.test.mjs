@@ -69,3 +69,13 @@ test("A failed latest refresh cannot make old FX snapshots appear as live cost r
   assert.match(ui, /sourceUpdatedAt <= Date\.now\(\) \+ 5 \* 60 \* 1000/);
   assert.match(ui, /تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية/);
 });
+
+
+test("FX provider fetch retries transient network and server failures once without weakening two-source consensus", () => {
+  assert.match(worker, /for\(let attempt=0;attempt<2;attempt\+\+\)/);
+  assert.match(worker, /AbortSignal\.timeout\(8000\)/);
+  assert.match(worker, /if\(r\.status<500\|\|attempt===1\)throw lastError/);
+  assert.match(worker, /تعذر الاتصال بمصدر الصرف بعد محاولتين/);
+  assert.match(worker, /Promise\.allSettled\(\[liraty\(\),lirascope\(\)\]\)/);
+  assert.match(worker, /good\.length!==2/);
+});
