@@ -20,8 +20,8 @@ create table if not exists baran_club_private.accounts (
   user_id uuid primary key references auth.users(id) on delete restrict,
   available_points numeric(20,6) not null default 0 check (available_points >= 0),
   lifetime_earned_points numeric(20,6) not null default 0 check (lifetime_earned_points >= 0),
-  rolling_365d_eligible_spend_usd numeric(20,6) not null default 0 check (rolling_365d_eligible_spend_usd >= 0),
-  tier_code text not null default 'bronze' check (tier_code in ('bronze','silver','gold','platinum')),
+  rolling_365d_eligible_profit_usd numeric(20,6) not null default 0 check (rolling_365d_eligible_profit_usd >= 0),
+  tier_code text not null default 'bronze' check (tier_code in ('bronze','silver','gold','platinum','diamond_vip')),
   tier_calculated_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
