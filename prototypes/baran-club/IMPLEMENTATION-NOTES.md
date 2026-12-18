@@ -82,3 +82,25 @@ These rules must be implemented as one database transaction per operation. They 
 - The v2 SQL draft initially failed PostgreSQL parsing because its PL/pgSQL function body used invalid single-dollar delimiters. The draft was corrected to use $$ delimiters.
 - The corrected complete SQL draft was then executed inside a transaction with the final COMMIT replaced by ROLLBACK. PostgreSQL accepted the script, and a follow-up query confirmed baran_club_private did not exist after rollback. This validates syntax only; it does not install or persist the schema.
 - No test or production rows were changed. No order status was updated, no points were awarded, and no coupon was created.
+
+
+## Verified production-shaped schema mapping — 2026-12-18 (test project, read-only)
+
+The isolated test project's actual schema was inspected without reading customer-identifying values:
+
+- `orders`: `id`, `user_id`, `product_code`, `status`, `total_price_usd`.
+- `order_fulfillment`: `order_id`, `supplier_status`, `dispatch_state`, `refund_status`, `supplier_total_cost`, `supplier_cost_currency`, `supplier_cost_exchange_rate`.
+- `products`: `product_code`, `category`.
+- SYP supplier cost converts to USD as `supplier_total_cost / supplier_cost_exchange_rate`; USD cost uses `supplier_total_cost` directly. This convention is confirmed in the existing finance/fulfillment implementation, not inferred.
+- Current test project has 0 orders and 0 order_fulfillment rows, so no realistic integration or award-path test can run there without introducing synthetic order fixtures. We will not seed or update orders while the legacy order-award trigger is enabled.
+
+## Ledger insert guard — draft only
+
+The isolated SQL draft now includes a server-side `BEFORE INSERT` guard for earning and reversal events:
+
+- Earning must match the order owner, completed order, completed supplier fulfillment, succeeded dispatch, no pending refund, verified product category, active policy version, sale amount, supplier cost conversion, realized profit, and exact policy calculation.
+- Reversal must reference the same user's original earning event and cannot cumulatively exceed the original points; the original row is locked to serialize concurrent partial reversals.
+- The append-only ledger trigger remains in place. Client roles receive no schema/table/function privileges.
+- The complete SQL draft was parsed by PostgreSQL inside a transaction ending in ROLLBACK. A follow-up query confirmed `baran_club_private` was not persisted and the test database still had 0 orders and 0 fulfillment rows.
+
+This is syntax and DDL-shape validation only. It does not test the trigger against inserted order fixtures, prove all runtime security properties, or authorize applying the schema. No award/reversal/redemption RPC has been exposed.
