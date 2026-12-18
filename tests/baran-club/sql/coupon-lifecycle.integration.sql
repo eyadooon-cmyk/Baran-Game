@@ -102,6 +102,15 @@ begin
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
     1.00,3.00,1.50,'supplier-success-1','redeem:coupon-1-replay');
   if v->>'status'<>'already_redeemed' then raise exception 'FAIL: duplicate redemption %',v; end if;
+  begin
+    perform baran_club_private.redeem_coupon(
+      '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
+      1.00,3.00,1.50,'different-supplier-proof','redeem:conflicting-replay');
+    raise exception 'FAIL: conflicting settlement replay was accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL: conflicting settlement replay was accepted' then raise; end if;
+  end;
 
   begin
     perform baran_club_private.release_coupon(
@@ -117,6 +126,11 @@ begin
     '20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000002',
     'failed','supplier-failure-2','release:coupon-2');
   if v->>'status'<>'active' then raise exception 'FAIL: verified failure did not release coupon %',v; end if;
+  v:=baran_club_private.release_coupon(
+    '30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-000000000002',
+    'failed','supplier-failure-2','release:coupon-2-replay');
+  if v->>'status'<>'already_released' then raise exception 'FAIL: verified release replay %',v; end if;
 
   v:=baran_club_private.expire_coupon('30000000-0000-0000-0000-000000000003','expire:coupon-3-held');
   if v->>'status'<>'reservation_pending_settlement' then
