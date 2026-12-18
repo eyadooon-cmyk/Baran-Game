@@ -197,7 +197,7 @@ end;
 $$;
 
 -- The server-only earning RPC is callable by service_role, but not client roles.
-do $
+do $$
 declare
   v_first jsonb;
   v_second jsonb;
@@ -210,10 +210,10 @@ begin
     raise exception 'FAIL: client role can execute award function';
   end if;
 end;
-$;
+$$;
 
 set role service_role;
-do $
+do $$
 declare
   v_first jsonb;
   v_second jsonb;
@@ -227,10 +227,10 @@ begin
     raise exception 'FAIL: repeated server award was not idempotent: %',v_second;
   end if;
 end;
-$;
+$$;
 reset role;
 
-do $
+do $$
 declare
   v_balance numeric;
   v_lifetime numeric;
@@ -250,6 +250,6 @@ begin
     raise exception 'FAIL: expected one idempotent award ledger row, got %',v_count;
   end if;
 end;
-$;
+$$;
 
 select 'BARAN CLUB PostgreSQL ledger guard integration: PASS' as result;
