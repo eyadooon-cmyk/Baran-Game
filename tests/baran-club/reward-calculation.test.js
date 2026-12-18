@@ -74,6 +74,20 @@ test('covers every current and future category without an allowlist', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ category: null })).eligible, true);
 });
 
+test('supplier identity and product creation method never gate rewards', () => {
+  for (const supplier of ['HomsCard', 'future_supplier', 'local_manual']) {
+    for (const creationMethod of ['supplier_sync', 'manual_admin', 'api_import', 'created_after_launch']) {
+      const result = calculateOrderReward(eligibleOrder({
+        category: 'future_category',
+        supplier,
+        creationMethod,
+        productCreatedAfterClubLaunch: true,
+      }));
+      assert.equal(result.eligible, true, `${supplier}/${creationMethod} must remain covered`);
+    }
+  }
+});
+
 test('rejects non-USD or invalid cost', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ costCurrency: 'SYP' })).reason, 'cost_currency_not_usd');
   assert.equal(calculateOrderReward(eligibleOrder({ costCents: 0 })).reason, 'invalid_money_amount');
