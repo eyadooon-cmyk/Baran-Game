@@ -130,3 +130,37 @@ No production function, order, wallet, coupon, points balance, price, or databas
 ### 9.4 Checkout-path scope correction
 
 The repository's migration `20261202170000_remove_legacy_homscard_checkout_rpcs.sql` explicitly drops the old `baran_create_homscard_fixed_order` and `baran_create_homscard_variable_order` RPCs and states that all managed HomsCard fixed/quantity products use `baran_create_homscard_selected_order`. The selected-product function is introduced in `20261202065022_20261202100000_homscard_selected_product_checkout.sql` and later amended by subsequent checkout migrations/recovery patches. Thus the source-level contract above also covers the managed HomsCard Free Fire fixed-product checkout; it does not mean that legacy Free Fire RPC remains active. Any checkout path outside managed HomsCard still needs its own trace before store-wide coupon integration.
+
+
+## 10. Read-only production verification — 2026-12-18
+
+This section supersedes any source-only uncertainty about the selected HomsCard checkout overload. It records read-only inspection of the live production database; no rows, functions, grants, or schema were changed.
+
+### 10.1 Checkout overload and permissions
+
+The live `pg_proc` catalog contains both signatures:
+
+- `baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)`
+- `baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)`, with final argument `p_verified_supplier_unit_cost`.
+
+It also contains both `baran_supplier_prepare_order(uuid)` and the live-cost overload `baran_supplier_prepare_order(uuid,numeric)`. The seven-argument checkout and two-argument preparation overload are SECURITY DEFINER, owned by postgres, executable by `service_role`, and not executable by `anon` or `authenticated`.
+
+The production migration history includes version `20261214165425`, named `homscard_live_cost_checkout_contract_20261214`. This explains why the live database has the overload even though the original selected-checkout migration file in the main source tree still shows the six-argument version. The earlier source-only concern that the current production gateway's seventh argument had no matching function is therefore **not a live production mismatch**.
+
+### 10.2 Actual coupon integration blocker
+
+The live checkout and finalization functions were inspected by signature and function definition. The checkout function uses the supplied live HomsCard cost for sale-margin validation and passes it to the supplier-preparation overload. The finalization function records supplier success, verified cost and currency, `supplier_status='completed'`, `dispatch_state='succeeded'`, `refund_status='not_required'`, `orders.status='completed'`, and the order status event.
+
+The gateway and reconciliation worker both call `baran_supplier_finalize_order` after validating the supplier result. The successful finalization transaction is therefore the authoritative completion point for the inspected HomsCard path. The delivery text is stored separately before the finalization RPC and is not itself the settlement signal.
+
+However, production has **no coupon or discount columns** on `orders`, `order_fulfillment`, or `wallet_transactions`. The live checkout and finalization function definitions contain no coupon or discount handling. The checkout currently charges the order total produced by the existing order snapshot; the finalizer cannot retroactively change that charged amount.
+
+Consequently, a future coupon implementation must not merely redeem a coupon at finalization. It must first validate and reserve the coupon server-side during checkout, calculate the discounted sale amount and wallet debit atomically, persist an immutable discount snapshot tied to the order, then redeem the reservation exactly once during successful finalization. Confirmed failure must release/recover it only in coordination with the refund transaction; unknown supplier results must keep it reserved. This requires a dedicated schema and carefully reviewed checkout/finalization integration, with isolated concurrency, replay, failure, unknown-result, and refund tests.
+
+### 10.3 Current test coverage boundary
+
+The latest CI run passed the isolated reward unit tests, coupon state-machine unit tests, PostgreSQL ledger guards and concurrent duplicate earning, CodeQL, master engineering control, and release safety checks. The PostgreSQL integration job currently exercises the points ledger, not a coupon reservation/discount applied to the real checkout/finalization contract. Do not describe coupon checkout integration as tested.
+
+### 10.4 Release status
+
+PR #775 remains Draft and unmerged. No production schema, checkout/finalization function, order, wallet, price, coupon, or points balance was changed during this verification. Keep coupon checkout disabled until the separate integration work and its financial regression gates are complete.
