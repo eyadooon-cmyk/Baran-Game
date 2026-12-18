@@ -2,11 +2,24 @@
 set -euo pipefail
 
 ORDER_ID="10000000-0000-0000-0000-000000000012"
-SQL="set role service_role; select baran_club_private.award_completed_order('${ORDER_ID}');"
 
-psql -v ON_ERROR_STOP=1 -c "$SQL" > /tmp/baran-club-earn-a.log &
+# Session A deliberately holds the order row lock before invoking the earn RPC.
+# Session B starts while A owns that lock and must wait, then observe A's ledger row.
+psql -v ON_ERROR_STOP=1 -c "
+begin;
+select id from public.orders where id = '${ORDER_ID}' for update;
+select pg_sleep(1);
+set role service_role;
+select baran_club_private.award_completed_order('${ORDER_ID}');
+commit;
+" > /tmp/baran-club-earn-a.log &
 PID_A=$!
-psql -v ON_ERROR_STOP=1 -c "$SQL" > /tmp/baran-club-earn-b.log &
+
+sleep 0.15
+psql -v ON_ERROR_STOP=1 -c "
+set role service_role;
+select baran_club_private.award_completed_order('${ORDER_ID}');
+" > /tmp/baran-club-earn-b.log &
 PID_B=$!
 
 wait "$PID_A"
