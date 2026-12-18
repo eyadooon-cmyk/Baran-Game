@@ -11,7 +11,7 @@ insert into baran_club_private.policy_versions
         ('ci-2pct',false,array['game'],0.02,1000,now()-interval '1 day');
 
 insert into public.products(product_code,category) values
- ('GAME-USD','game'),('GAME-SYP','game'),('APP-ONLY','app');
+ ('GAME-USD','game'),('GAME-SYP','game'),('APP-ONLY','app'),('FUTURE-CATEGORY','new_future_category');
 
 insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
@@ -25,7 +25,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
  ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
- ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -40,7 +41,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000009','completed','succeeded','not_required',10000.000000,'SYP',0),
  ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000011','completed','succeeded','not_required',9000.000000,'SYP',10000.000000),
- ('10000000-0000-0000-0000-000000000012','completed','succeeded','not_required',1.000000,'USD',null);
+ ('10000000-0000-0000-0000-000000000012','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000013','completed','succeeded','not_required',1.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -135,17 +137,14 @@ begin
     if sqlerrm = 'FAIL: wrong owner was accepted' then raise; end if;
   end;
 
-  -- App category is excluded by this simulation policy.
-  begin
-    insert into baran_club_private.ledger
-      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
-    values
-      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
-       'earn:excluded-category','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
-    raise exception 'FAIL: excluded category was accepted';
-  exception when raise_exception then
-    if sqlerrm = 'FAIL: excluded category was accepted' then raise; end if;
-  end;
+  -- App and a newly introduced category are both covered even though the policy metadata lists only game.
+  insert into baran_club_private.ledger
+    (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+  values
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
+     'earn:app-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order'),
+    ('00000000-0000-0000-0000-000000000013','10000000-0000-0000-0000-000000000013',
+     'earn:future-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order');
 
   -- A simulation-only policy must never create a ledger earning.
   begin
@@ -199,7 +198,7 @@ begin
   select count(*) into v_count from baran_club_private.ledger
    where source_order_id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004')
      and event_type='earn';
-  if v_count <> 2 then raise exception 'FAIL: expected exactly two valid earn rows, got %',v_count; end if;
+  if v_count <> 4 then raise exception 'FAIL: expected four valid earn rows including app and future categories, got %',v_count; end if;
 
   if has_schema_privilege('anon','baran_club_private','USAGE')
      or has_table_privilege('authenticated','baran_club_private.ledger','SELECT') then
