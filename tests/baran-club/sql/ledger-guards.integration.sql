@@ -7,7 +7,7 @@ insert into auth.users(id) values
 
 insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,eligible_categories,profit_reward_rate,points_per_usd,effective_from)
- values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
+ values ('ci-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
         ('ci-2pct',false,array['game'],0.02,1000,now()-interval '1 day');
 
 insert into public.products(product_code,category) values
@@ -43,14 +43,14 @@ insert into baran_club_private.ledger
  (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
  values
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
-  'earn:10000000-0000-0000-0000-000000000001','earn',2.000000,1.100000,1.000000,0.100000,'sim-2pct','completed_verified_order');
+  'earn:10000000-0000-0000-0000-000000000001','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order');
 
 -- SYP cost is converted using the recorded supplier exchange rate.
 insert into baran_club_private.ledger
  (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
  values
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004',
-  'earn:10000000-0000-0000-0000-000000000004','earn',2.000000,1.100000,1.000000,0.100000,'sim-2pct','completed_verified_order');
+  'earn:10000000-0000-0000-0000-000000000004','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order');
 
 do $$
 declare
@@ -66,7 +66,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
-       'earn:duplicate-order','earn',2,1.1,1.0,0.1,'sim-2pct','duplicate');
+       'earn:duplicate-order','earn',2,1.1,1.0,0.1,'ci-2pct','duplicate');
     raise exception 'FAIL: duplicate earning was accepted';
   exception when unique_violation then null;
   end;
@@ -77,7 +77,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002',
-       'earn:pending-order','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:pending-order','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: pending order was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: pending order was accepted' then raise; end if;
@@ -89,7 +89,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003',
-       'earn:missing-fulfillment','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:missing-fulfillment','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: missing fulfillment was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: missing fulfillment was accepted' then raise; end if;
@@ -101,7 +101,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000008',
-       'earn:pending-refund','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:pending-refund','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: pending refund was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: pending refund was accepted' then raise; end if;
@@ -113,7 +113,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000009',
-       'earn:invalid-fx','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:invalid-fx','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: SYP cost without valid FX was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: SYP cost without valid FX was accepted' then raise; end if;
@@ -125,7 +125,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
-       'earn:wrong-owner','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:wrong-owner','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: wrong owner was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: wrong owner was accepted' then raise; end if;
@@ -137,10 +137,22 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
-       'earn:excluded-category','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:excluded-category','earn',2,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: excluded category was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: excluded category was accepted' then raise; end if;
+  end;
+
+  -- A simulation-only policy must never create a ledger earning.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000005',
+       'earn:simulation-policy','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: simulation-only policy was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: simulation-only policy was accepted' then raise; end if;
   end;
 
   -- Forged reward amount must not pass the database-side calculation.
@@ -149,7 +161,7 @@ begin
       (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000005',
-       'earn:forged-points','earn',200,1.1,1.0,0.1,'sim-2pct','must_reject');
+       'earn:forged-points','earn',200,1.1,1.0,0.1,'ci-2pct','must_reject');
     raise exception 'FAIL: forged points were accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: forged points were accepted' then raise; end if;
