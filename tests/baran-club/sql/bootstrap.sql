@@ -23,6 +23,7 @@ create table public.order_fulfillment (
   supplier_status text not null,
   dispatch_state text not null,
   refund_status text not null,
+  refund_transaction_id uuid,
   supplier_total_cost numeric(20,6) not null,
   supplier_cost_currency text not null,
   supplier_cost_exchange_rate numeric(20,6)
