@@ -157,7 +157,7 @@ body.baran-club-prototype .bottom-nav button span{font-size:19px;line-height:1.1
 body.baran-club-prototype .bottom-nav button small{font-size:9px}
 body.baran-club-prototype .bottom-nav button.active{background:#342143;color:#f0d5ff}
 body.baran-club-prototype .bottom-nav button.active span{color:#e9c47e}
-body.baran-club-prototype .view{display:none;animation:clubFade .25s ease both}
+body.baran-club-prototype .view{display:none}
 body.baran-club-prototype .view.active{display:block}
 body.baran-club-prototype button:focus-visible,body.baran-club-prototype a:focus-visible{outline:2px solid #f0d18e;outline-offset:3px}
 @keyframes clubFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
