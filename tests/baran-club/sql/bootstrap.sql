@@ -32,6 +32,12 @@ create table public.wallet_transactions (
   transaction_type text not null check (transaction_type in ('order_payment','order_refund'))
 );
 
+create table public.wallets (
+  user_id uuid primary key references auth.users(id),
+  balance_usd numeric(20,6) not null default 0 check (balance_usd >= 0),
+  balance_syp numeric(20,6) not null default 0 check (balance_syp >= 0)
+);
+
 create table public.order_fulfillment (
   order_id uuid primary key references public.orders(id),
   supplier_status text not null,
