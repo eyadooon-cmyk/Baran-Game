@@ -17,6 +17,7 @@ declare
  v_total_cost numeric;
  v_refund jsonb;
  v_coupon_result jsonb;
+ v_award_result jsonb;
  v_attempt_id uuid;
  v_attempt_uuid uuid;
  v_attempt_status text;
@@ -119,9 +120,13 @@ begin
     'coupon-redeem:'||p_order_id::text
    );
   end if;
+
+  -- Award only after verified completion and coupon redemption, in this same
+  -- transaction. A failed award rolls back settlement and coupon state too.
+  v_award_result:=baran_club_private.award_completed_order(p_order_id);
   return jsonb_build_object('success',true,'result','succeeded',
    'supplier_reference',p_supplier_reference,'supplier_total_cost',v_total_cost,
-   'cost_currency',p_cost_currency,'coupon',v_coupon_result);
+   'cost_currency',p_cost_currency,'coupon',v_coupon_result,'award',v_award_result);
  end if;
 end;
 $function$;
@@ -130,6 +135,11 @@ revoke all on function public.baran_supplier_finalize_order(uuid,text,text,numer
  from public,anon,authenticated;
 grant execute on function public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text)
  to service_role;
+
+-- A production-shaped policy is installed only in this disposable CI database.
+insert into baran_club_private.policy_versions
+ (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
+ values ('ci-coupon-finalizer-2pct',false,0.02,1000,now());
 
 -- Four independent orders: success, failure, unresolved, and forced coupon rejection.
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
@@ -189,6 +199,7 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
   'succeeded','SUPPLIER-5',3.00,'USD',null);
  if v->>'result'<>'succeeded' or v->'coupon'->>'status'<>'redeemed'
+  or v->'award'->>'status'<>'awarded' or (v->'award'->>'points')::numeric<>20
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009001')<>'redeemed'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1 then
   raise exception 'FAIL: success finalizer did not atomically redeem exactly once';
@@ -196,8 +207,10 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
   'succeeded','SUPPLIER-5',3.00,'USD',null);
  if v->>'duplicate'<>'true'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1 then
-  raise exception 'FAIL: duplicate success callback repeated coupon redemption';
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1
+  or (select count(*) from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000005' and event_type='earn')<>1
+  or (select available_points from baran_club_private.accounts where user_id='00000000-0000-0000-0000-000000000021')<>20 then
+  raise exception 'FAIL: duplicate success callback repeated coupon redemption or loyalty award';
  end if;
 
  -- Failure performs the exact wallet refund and releases the reservation in the same outer transaction.
@@ -213,8 +226,9 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000006',
   'failed',null,null,null,'duplicate failure callback');
  if v->>'duplicate'<>'true'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009002' and event_type='released')<>1 then
-  raise exception 'FAIL: duplicate failure callback repeated coupon release';
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009002' and event_type='released')<>1
+  or exists(select 1 from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000006' and event_type='earn') then
+  raise exception 'FAIL: duplicate failure callback repeated coupon release or failure earned points';
  end if;
 
  -- A non-positive realized margin rejects coupon redemption and rolls the entire
@@ -230,8 +244,9 @@ begin
   or (select attempt_status from private.baran_supplier_order_attempts where order_id='21000000-0000-0000-0000-000000000008')<>'sent'
   or (select dispatch_state from public.order_fulfillment where order_id='21000000-0000-0000-0000-000000000008')<>'sending'
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009004')<>'reserved'
-  or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009004' and event_type='redeemed') then
-  raise exception 'FAIL: rejected coupon settlement left partial state';
+  or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009004' and event_type='redeemed')
+  or exists(select 1 from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000008' and event_type='earn') then
+  raise exception 'FAIL: rejected coupon settlement left partial state or awarded points';
  end if;
 end;
 $$;
