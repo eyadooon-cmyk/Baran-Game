@@ -121,6 +121,12 @@ begin
      or p_reserved_until <= now() or coalesce(length(btrim(p_event_key)),0)<3 then
     raise exception 'BARAN CLUB: invalid coupon reservation input';
   end if;
+  perform 1 from public.orders o
+   where o.id=p_order_id and o.user_id=p_user_id and o.status not in ('completed','refunded')
+   for update;
+  if not found then raise exception 'BARAN CLUB: order owner or checkout state mismatch'; end if;
+  perform 1 from public.orders o where o.id=p_order_id and o.user_id=p_user_id for update;
+  if not found then raise exception 'BARAN CLUB: order owner mismatch'; end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
   if not found or v_coupon.user_id<>p_user_id then
@@ -132,9 +138,6 @@ begin
   end if;
   if v_coupon.status<>'active' or (v_coupon.expires_at is not null and v_coupon.expires_at<=now()) then
     raise exception 'BARAN CLUB: coupon is not available';
-  end if;
-  if not exists(select 1 from public.orders o where o.id=p_order_id and o.user_id=p_user_id) then
-    raise exception 'BARAN CLUB: order owner mismatch';
   end if;
   update baran_club_private.coupons set status='reserved',
     reserved_order_id=p_order_id,reservation_token=p_reservation_token,
@@ -161,6 +164,11 @@ begin
      or p_supplier_cost_usd is null then
     raise exception 'BARAN CLUB: verified settlement and monetary snapshot are required';
   end if;
+  select o.user_id into v_order_user from public.orders o
+   where o.id=p_order_id and o.status='completed' for update;
+  if v_order_user is distinct from p_user_id then
+    raise exception 'BARAN CLUB: completed order settlement is not verified';
+  end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
   if not found or v_coupon.user_id<>p_user_id then
@@ -172,11 +180,6 @@ begin
   if v_coupon.status<>'reserved' or v_coupon.reserved_order_id<>p_order_id
      or v_coupon.reservation_token<>p_reservation_token then
     raise exception 'BARAN CLUB: reservation does not match settlement';
-  end if;
-  select o.user_id into v_order_user from public.orders o
-   where o.id=p_order_id and o.status='completed';
-  if v_order_user is distinct from p_user_id then
-    raise exception 'BARAN CLUB: completed order settlement is not verified';
   end if;
   if p_actual_discount_usd<=0
      or round(p_actual_discount_usd,2)<>v_coupon.discount_amount_usd
