@@ -71,7 +71,13 @@
       Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
-    const liveMarket = liveQuotesAgree && Number.isFinite(liveFetchedAt) &&
+    const fxStateUsable = state.status === "success" || state.status === "rate_decrease_pending";
+    const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
+      const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
+      return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
+        Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+    });
+    const liveMarket = fxStateUsable && liveQuotesAgree && liveSourcesFresh && Number.isFinite(liveFetchedAt) &&
       liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 8 * 60 * 60 * 1000
       ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
       : null;
@@ -80,7 +86,7 @@
       rate_decrease_pending: "السوق انخفض — التكلفة تتحدث وسعر البيع يبقى محمياً",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
-      stale: "مصدر واحد فقط متاح — لم نعتمد سعراً جديداً",
+      stale: "تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية",
       waiting: "بانتظار أول تحديث",
       disabled: "التحديث التلقائي متوقف"
     };
@@ -168,7 +174,9 @@
       const product = byId.get(link.product_id);
       if (!product || product.is_active !== true || product.product_code === "JAWAKER_TOKENS") return null;
       const costUsd = Number(link.unit_cost || 0);
-      const saleUsd = Number((costUsd * (1 + markup / 100)).toFixed(2));
+      const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
+      const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
+      const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
       return {
         code: product.product_code,
         name: product.name,
@@ -180,6 +188,7 @@
         saleSyp: saleUsd * commercial / 100,
         fxBufferSyp: costMarketRate > 0 ? costUsd * (commercial - costMarketRate) / 100 : null,
         markupSyp: (saleUsd - costUsd) * commercial / 100,
+        markupPercent: productMarkup,
         profitUsd: saleUsd - costUsd,
         profitSyp: costMarketRate > 0 ? (saleUsd * commercial - costUsd * costMarketRate) / 100 : null,
         currency: link.currency
@@ -194,7 +203,9 @@
       box.innerHTML = '<p class="small">لم نعثر على منتجات نشطة مرتبطة بحمص كارد بتكلفة بالدولار. لم يتم تعديل أي سعر.</p>';
       return;
     }
-    box.innerHTML = '<div class="pricing-preview-wrap"><table><thead><tr>' +
+    const hasLiveCost = rows.some((row) => row.costAtMarket != null);
+    box.innerHTML = (hasLiveCost ? "" : '<p class="small" role="status">قراءة الصرف الحالية غير موثوقة أو متقادمة؛ أخفينا تكلفة الشراء المحوّلة والربح بالليرة حتى وصول قراءة مؤكدة.</p>') +
+      '<div class="pricing-preview-wrap"><table><thead><tr>' +
       '<th>المنتج</th><th>تكلفة حمص كارد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
       '<th>مخصص فرق الصرف</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +

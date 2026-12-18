@@ -332,16 +332,17 @@ Deno.serve(async (req: Request) => {
       const reportMonth = reportParams.has("finance_month") ? Number(reportParams.get("finance_month")) : damascusMonth;
       const reportYear = reportParams.has("finance_year") ? Number(reportParams.get("finance_year")) : damascusYear;
       if (!Number.isInteger(reportMonth) || reportMonth < 1 || reportMonth > 12 || !Number.isInteger(reportYear) || reportYear < 2020 || reportYear > 2100) return respond({ error: "فترة التقرير غير صحيحة." }, 400);
-      const [financeResult, treasuryResult, reportResult, settingsResult, suppliersResult, fxSnapshotsResult] = await Promise.all([
+      const [financeResult, treasuryResult, reportResult, settingsResult, suppliersResult, fxSnapshotsResult, fxStateResult] = await Promise.all([
         admin.rpc("admin_finance_data", { p_admin_id: user.id }),
         admin.rpc("admin_treasury_data", { p_admin_id: user.id }),
         admin.rpc("admin_finance_product_report", { p_admin_id: user.id, p_month: reportMonth, p_year: reportYear }),
         admin.from("store_settings").select("market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
         admin.from("suppliers").select("id,name,is_active").eq("is_active", true),
-        admin.from("fx_rate_snapshots").select("provider,city,currency,sell_old,fetched_at").eq("city", "damascus").eq("currency", "USD").order("fetched_at", { ascending: false }).limit(10),
+        admin.from("fx_rate_snapshots").select("provider,city,currency,sell_old,source_updated_at,fetched_at").eq("city", "damascus").eq("currency", "USD").order("fetched_at", { ascending: false }).limit(10),
+        admin.from("fx_rate_state").select("status,last_success_at,applied_rate_old,last_error").eq("id", "main").maybeSingle(),
       ]);
-      const financeError = financeResult.error, treasuryError = treasuryResult.error, reportError = reportResult.error, settingsError = settingsResult.error, suppliersError = suppliersResult.error, fxSnapshotsError = fxSnapshotsResult.error;
-      if (financeError || treasuryError || reportError || settingsError || suppliersError || fxSnapshotsError) {
+      const financeError = financeResult.error, treasuryError = treasuryResult.error, reportError = reportResult.error, settingsError = settingsResult.error, suppliersError = suppliersResult.error, fxSnapshotsError = fxSnapshotsResult.error, fxStateError = fxStateResult.error;
+      if (financeError || treasuryError || reportError || settingsError || suppliersError || fxSnapshotsError || fxStateError) {
         console.error("baran-admin: scoped finance load failed", financeError?.message || treasuryError?.message || reportError?.message || settingsError?.message || suppliersError?.message || fxSnapshotsError?.message);
         return respond({ error: "تعذر تحميل بيانات الحسابات المالية." }, 500);
       }
@@ -360,6 +361,7 @@ Deno.serve(async (req: Request) => {
         }
       }
       const settings = settingsResult.data;
+      const fxState = fxStateResult.data;
       const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
       const latestFxByProvider = new Map<string, Record<string, unknown>>();
       for (const snapshot of fxSnapshotsResult.data ?? []) {
@@ -368,12 +370,19 @@ Deno.serve(async (req: Request) => {
       }
       const fxQuotes = [...latestFxByProvider.values()];
       const fxFetchedAt = fxQuotes.length === 2 ? Math.min(...fxQuotes.map((quote) => new Date(String(quote.fetched_at)).getTime())) : 0;
-      const fxFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => Number(quote.sell_old) > 0) &&
+      const fxStateUsable = fxState?.status === "success" || fxState?.status === "rate_decrease_pending";
+      const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
+        const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
+        return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
+          sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+      });
+      const fxFresh = fxStateUsable && fxSourcesFresh &&
         Number.isFinite(fxFetchedAt) && fxFetchedAt <= Date.now() && Date.now() - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
         Math.abs(Number(fxQuotes[0].sell_old) - Number(fxQuotes[1].sell_old)) / ((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2) * 100 <= 2;
       const liveMarketRate = fxFresh ? Number(((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2).toFixed(2)) : null;
       return respond({
         finance: { ...(financeResult.data ?? {}), product_report: reportResult.data ?? [], product_report_month: reportMonth, product_report_year: reportYear },
+        fx_state: fxState ?? null,
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
         pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });

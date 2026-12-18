@@ -18,11 +18,28 @@ const out = (data: unknown, status=200, origin: string|null=null) =>
 const num = (v: unknown) => { const n=Number(v); return Number.isFinite(n)&&n>0?n:null; };
 const date = (v: unknown) => { if(typeof v!=="string")return null; const d=new Date(v); return Number.isFinite(d.getTime())?d.toISOString():null; };
 async function json(url:string) {
- const r=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
- const raw=await r.text(); let data:any;
- try{data=raw?JSON.parse(raw):{};}catch{throw new Error("استجابة مصدر الصرف غير مفهومة.");}
- if(!r.ok)throw new Error("مصدر الصرف HTTP "+r.status);
- return data;
+ let lastError:unknown=null;
+ for(let attempt=0;attempt<2;attempt++){
+  let r:Response;
+  try{
+   r=await fetch(url,{headers:{Accept:"application/json"},signal:AbortSignal.timeout(8000)});
+  }catch(error){
+   lastError=error;
+   if(attempt===1)break;
+   await new Promise(resolve=>setTimeout(resolve,350));
+   continue;
+  }
+  const raw=await r.text(); let data:any;
+  try{data=raw?JSON.parse(raw):{};}catch{throw new Error("استجابة مصدر الصرف غير مفهومة.");}
+  if(!r.ok){
+   lastError=new Error("مصدر الصرف HTTP "+r.status);
+   if(r.status<500||attempt===1)throw lastError;
+   await new Promise(resolve=>setTimeout(resolve,350));
+   continue;
+  }
+  return data;
+ }
+ throw lastError instanceof Error?lastError:new Error("تعذر الاتصال بمصدر الصرف بعد محاولتين.");
 }
 function normalized(provider:string,buy:number,sell:number,updated:string) {
  return {provider,city:"damascus",currency:"USD",buy_new:buy,sell_new:sell,

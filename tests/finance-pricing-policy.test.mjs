@@ -74,3 +74,23 @@ test("Finance preview is read-only and does not mutate current product prices", 
   assert.match(pricing, /لا يتم تغيير أسعار المنتجات الحالية/);
   assert.match(pricing, /لم يتم تغيير أسعار المنتجات/);
 });
+
+
+test("Finance cost conversion requires a successful FX state and fresh provider source timestamps", () => {
+  assert.match(edge, /from\("fx_rate_state"\)/);
+  assert.match(edge, /source_updated_at/);
+  assert.match(edge, /fxState\?\.status === "success" \|\| fxState\?\.status === "rate_decrease_pending"/);
+  assert.match(edge, /Date\.now\(\) - sourceUpdatedAt <= 24 \* 60 \* 60 \* 1000/);
+  assert.match(edge, /fx_state: fxState/);
+  assert.match(pricing, /state\.status === "success" \|\| state\.status === "rate_decrease_pending"/);
+  assert.match(pricing, /liveSourcesFresh/);
+  assert.match(pricing, /أخفينا تكلفة الشراء المحوّلة والربح بالليرة/);
+});
+
+
+test("Finance preview uses each product's configured markup instead of the global default", () => {
+  assert.match(pricing, /product\.markup_percent == null \? markup : Number\(product\.markup_percent\)/);
+  assert.match(pricing, /const productMarkup = Number\.isFinite\(configuredMarkup\) && configuredMarkup >= 0 \? configuredMarkup : markup/);
+  assert.match(pricing, /costUsd \* \(1 \+ productMarkup \/ 100\)/);
+  assert.doesNotMatch(pricing, /costUsd \* \(1 \+ markup \/ 100\)/);
+});
