@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { DEFAULT_POLICY, calculateOrderReward, summarizeRewards } = require('../../prototypes/baran-club/reward-calculation');
+
+function eligibleOrder(overrides = {}) {
+  return {
+    status: 'completed',
+    fulfillmentExists: true,
+    supplierStatus: 'completed',
+    dispatchState: 'succeeded',
+    refundStatus: 'not_required',
+    category: 'game',
+    costCurrency: 'USD',
+    saleCents: 103,
+    costCents: 97,
+    ...overrides,
+  };
+}
+
+test('default policy is the provisional 2% simulation baseline', () => {
+  assert.equal(DEFAULT_POLICY.rewardRateBps, 200);
+  assert.deepEqual(DEFAULT_POLICY.eligibleCategories, ['game']);
+});
+
+test('retains fractional points instead of flooring each order', () => {
+  const result = calculateOrderReward(eligibleOrder({ saleCents: 103, costCents: 97 }));
+  assert.equal(result.eligible, true);
+  assert.equal(result.pointsMilli, 600); // 0.600 points
+});
+
+test('Rahaf seven-order fixture totals exactly 51 points', () => {
+  const profits = [3, 38, 38, 8, 152, 10, 6];
+  const orders = profits.map((profitCents) => eligibleOrder({
+    saleCents: 1000 + profitCents,
+    costCents: 1000,
+  }));
+  const summary = summarizeRewards(orders);
+  assert.equal(summary.eligibleCount, 7);
+  assert.equal(summary.profitCents, 255);
+  assert.equal(summary.pointsMilli, 51000);
+});
+
+test('rejects missing fulfillment', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ fulfillmentExists: false })).reason, 'missing_fulfillment');
+});
+
+test('rejects non-completed order', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ status: 'pending' })).reason, 'order_not_completed');
+});
+
+test('rejects supplier not completed', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ supplierStatus: 'pending' })).reason, 'supplier_not_completed');
+});
+
+test('rejects dispatch not succeeded', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ dispatchState: 'queued' })).reason, 'dispatch_not_succeeded');
+});
+
+test('rejects refunded or unresolved refund state', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ refundStatus: 'refunded' })).reason, 'refund_not_cleared');
+  assert.equal(calculateOrderReward(eligibleOrder({ refundStatus: 'pending' })).reason, 'refund_not_cleared');
+});
+
+test('rejects categories outside explicit allowlist', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ category: 'telecom' })).reason, 'category_not_eligible');
+  assert.equal(calculateOrderReward(eligibleOrder({ category: 'wallet' })).reason, 'category_not_eligible');
+});
+
+test('rejects non-USD or invalid cost', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ costCurrency: 'SYP' })).reason, 'cost_currency_not_usd');
+  assert.equal(calculateOrderReward(eligibleOrder({ costCents: 0 })).reason, 'invalid_money_amount');
+});
+
+test('rejects zero or negative realized profit', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ saleCents: 100, costCents: 100 })).reason, 'non_positive_profit');
+  assert.equal(calculateOrderReward(eligibleOrder({ saleCents: 90, costCents: 100 })).reason, 'non_positive_profit');
+});
+
+test('rejects unsafe floating-point money inputs', () => {
+  assert.equal(calculateOrderReward(eligibleOrder({ saleCents: 1.25 })).reason, 'invalid_money_amount');
+});
+
+test('rejects invalid policy values', () => {
+  assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: -1, pointsPerUsd: 1000, eligibleCategories: ['game'] }).reason, 'invalid_policy');
+});
