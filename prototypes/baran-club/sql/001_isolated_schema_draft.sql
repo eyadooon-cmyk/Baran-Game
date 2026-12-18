@@ -22,6 +22,17 @@ create table if not exists baran_club_private.policy_versions (
       and (tier_reward_rates->>'platinum')::numeric between 0 and 1
       and (tier_reward_rates->>'diamond_vip')::numeric between 0 and 1
     ),
+  tier_profit_thresholds jsonb not null default '{"bronze":0,"silver":100,"gold":300,"platinum":750,"diamond_vip":1500}'::jsonb
+    check (
+      jsonb_typeof(tier_profit_thresholds) = 'object'
+      and (tier_profit_thresholds - array['bronze','silver','gold','platinum','diamond_vip']::text[]) = '{}'::jsonb
+      and tier_profit_thresholds ?& array['bronze','silver','gold','platinum','diamond_vip']
+      and (tier_profit_thresholds->>'bronze')::numeric = 0
+      and (tier_profit_thresholds->>'silver')::numeric >= 0
+      and (tier_profit_thresholds->>'gold')::numeric >= (tier_profit_thresholds->>'silver')::numeric
+      and (tier_profit_thresholds->>'platinum')::numeric >= (tier_profit_thresholds->>'gold')::numeric
+      and (tier_profit_thresholds->>'diamond_vip')::numeric >= (tier_profit_thresholds->>'platinum')::numeric
+    ),
   points_per_usd numeric(12,4) not null check (points_per_usd > 0),
   effective_from timestamptz not null,
   created_at timestamptz not null default now(),
@@ -365,31 +376,27 @@ as $$
        and l.created_at <= p_as_of
   ),
   active_policy as (
-    select p.tier_reward_rates
+    select p.tier_reward_rates, p.tier_profit_thresholds
       from baran_club_private.policy_versions p
      where p.policy_version = p_policy_version
        and not p.is_simulation_only
        and p.effective_from <= p_as_of
-  )
-  select t.profit,
-    case
-      when t.profit >= 1500 then 'diamond_vip'
-      when t.profit >= 750 then 'platinum'
-      when t.profit >= 300 then 'gold'
-      when t.profit >= 100 then 'silver'
-      else 'bronze'
-    end,
-    (p.tier_reward_rates->>
+  ),
+  tier_choice as (
+    select t.profit, p.tier_reward_rates,
       case
-        when t.profit >= 1500 then 'diamond_vip'
-        when t.profit >= 750 then 'platinum'
-        when t.profit >= 300 then 'gold'
-        when t.profit >= 100 then 'silver'
+        when t.profit >= (p.tier_profit_thresholds->>'diamond_vip')::numeric then 'diamond_vip'
+        when t.profit >= (p.tier_profit_thresholds->>'platinum')::numeric then 'platinum'
+        when t.profit >= (p.tier_profit_thresholds->>'gold')::numeric then 'gold'
+        when t.profit >= (p.tier_profit_thresholds->>'silver')::numeric then 'silver'
         else 'bronze'
-      end
-    )::numeric
-  from totals t
-  cross join active_policy p;
+      end as selected_tier
+    from totals t
+    cross join active_policy p
+  )
+  select c.profit, c.selected_tier,
+    (c.tier_reward_rates->>c.selected_tier)::numeric
+  from tier_choice c;
 $$;
 
 create or replace function baran_club_private.validate_ledger_insert()
