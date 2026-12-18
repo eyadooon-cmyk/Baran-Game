@@ -51,6 +51,20 @@ create trigger due_events_append_only before update or delete
 on baran_club_recovery_contract.recovery_due_events
 for each row execute function baran_club_recovery_contract.reject_history_mutation();
 
+-- Fault injection used only by the rollback-atomicity contract test below.
+create function baran_club_recovery_contract.inject_due_insert_failure()
+returns trigger language plpgsql as $
+begin
+  if new.event_key='due:create:refund:rollback-test' then
+    raise exception 'injected recovery-due ledger failure';
+  end if;
+  return new;
+end $;
+
+create trigger inject_due_insert_failure
+before insert on baran_club_recovery_contract.recovery_due_events
+for each row execute function baran_club_recovery_contract.inject_due_insert_failure();
+
 create function baran_club_recovery_contract.reverse_earning(
   p_user_id uuid, p_earning_id uuid, p_event_key text, p_points numeric
 ) returns jsonb language plpgsql as $$
@@ -257,5 +271,39 @@ begin
     if sqlerrm='FAIL: over-reversal was accepted' then raise; end if;
   end;
 end $$;
+
+-- Mid-operation failure must roll back the reversal event and account projection atomically.
+insert into baran_club_recovery_contract.accounts(user_id,available_points)
+values('00000000-0000-0000-0000-000000000002',10);
+insert into baran_club_recovery_contract.earnings(id,user_id,points)
+values('10000000-0000-0000-0000-000000000002',
+       '00000000-0000-0000-0000-000000000002',20);
+
+do $
+declare v_available numeric; v_due numeric; v_events integer; v_due_events integer;
+begin
+  begin
+    perform baran_club_recovery_contract.reverse_earning(
+      '00000000-0000-0000-0000-000000000002',
+      '10000000-0000-0000-0000-000000000002','refund:rollback-test',20);
+    raise exception 'FAIL: injected failure did not abort reversal';
+  exception when raise_exception then
+    if sqlerrm='FAIL: injected failure did not abort reversal' then raise; end if;
+    if sqlerrm<>'injected recovery-due ledger failure' then raise; end if;
+  end;
+
+  select available_points,recovery_due_points into v_available,v_due
+    from baran_club_recovery_contract.accounts
+   where user_id='00000000-0000-0000-0000-000000000002';
+  select count(*) into v_events from baran_club_recovery_contract.events
+   where event_key='refund:rollback-test';
+  select count(*) into v_due_events from baran_club_recovery_contract.recovery_due_events
+   where source_event_key='refund:rollback-test';
+
+  if v_available<>10 or v_due<>0 or v_events<>0 or v_due_events<>0 then
+    raise exception 'FAIL: rollback was not atomic; available %, due %, events %, due events %',
+      v_available,v_due,v_events,v_due_events;
+  end if;
+end $;
 
 select 'BARAN CLUB points recovery-due contract model: PASS' as result;
