@@ -162,3 +162,20 @@ At the earlier 3% sensitivity rate, aggregating fractional points across the eli
 - The current history is far too small to validate tier thresholds or customer-level reward liability: the candidate $50 threshold is only $3.52 above the single qualifying customer's observed spend.
 - No points were awarded, no tier was changed, and no coupon was created.
 - Re-run the same aggregate analysis over a larger history and across more customers before approving thresholds, reward rates, or multipliers.
+
+
+## Owner-confirmed tier policy direction — 2026-12-18 (supersedes earlier candidate tier rules)
+
+The owner confirmed the five-level structure and the working reward-rate schedule for isolated development:
+
+| Tier | Rolling 365-day verified realized profit threshold | Reward rate |
+|---|---:|---:|
+| Bronze | Starting tier | 2.0% |
+| Silver | $100 | 2.1% |
+| Gold | $300 | 2.2% |
+| Platinum | $750 | 2.3% |
+| Diamond VIP | $1,500 | 2.4% |
+
+This supersedes the earlier $50/$150/$400 net-spend candidate thresholds and the four-tier draft. Tier is based on BARAN realized positive profit, not customer spend or points. Thresholds are inclusive. Calculate the customer's tier before the current order's earning; the current order affects the next evaluation. No grace period or point expiry behavior is selected yet. The 1,000-points-per-$1 conversion remains a simulation assumption, not a separately approved customer promise. See POLICY-DECISIONS-AND-OPEN-GATES.md.
+
+The isolated JS tier engine and tests are now present. The disposable SQL earning function is still fixed-rate and is not yet integrated with tier calculation or rolling profit/reversal projection. Do not treat the feature as complete.
