@@ -1,0 +1,110 @@
+# BARAN CLUB — isolated database architecture (design draft)
+
+Status: engineering design only. No SQL migration is included and nothing in this document has been applied to Supabase.
+
+## 1. Verified production schema facts (read-only inspection, 2026-12-18)
+
+- `orders` contains `id`, `user_id`, `product_code`, `status`, `total_price_usd`, `exchange_rate`, and timestamps.
+- `products` contains `product_code` and `category`; category must be read from the product row, not guessed from a product-code prefix.
+- `order_fulfillment` contains `order_id`, `supplier_status`, `dispatch_state`, `supplier_total_cost`, `supplier_cost_currency`, `supplier_cost_exchange_rate`, and `refund_status`.
+- Legacy `customer_loyalty` stores integer `points_balance` and `lifetime_earned`.
+- Legacy `loyalty_transactions.points` is integer and positive-only; its transaction type carries meaning/direction.
+- Existing RLS blocks client-side writes to legacy membership and transaction tables. Customers can read only their own membership/transactions; legacy coupons deny direct client access.
+- These legacy tables and their triggers are not the BARAN CLUB v2 storage layer. Do not write to them or alter their BARO/manual behavior.
+
+## 2. Proposed isolation boundary
+
+Use a dedicated non-exposed schema named `baran_club_private` for the new ledger, account snapshots, policy versions, and coupon state. Do not expose this schema through Supabase Data API. Do not grant `anon` or `authenticated` direct table access.
+
+Only narrowly scoped server-side functions may write. Any customer-facing read endpoint must derive the customer identity from `auth.uid()`; it must never accept a caller-supplied user id as authority. If a `SECURITY DEFINER` function is necessary, pin its `search_path`, fully qualify objects, check `auth.uid()` in the body, and explicitly revoke default PUBLIC execution before granting only the intended role. Prefer a server-side Edge Function with service-role credentials held only in server secrets for award processing.
+
+## 3. Proposed entities
+
+### `baran_club_private.policy_versions`
+- `policy_version` primary key (immutable string, e.g. `v1-sim-2pct`)
+- `is_simulation_only` boolean
+- `eligible_categories` text[] (initial test fixture: `['game']` only)
+- `profit_reward_rate` numeric(9,6) (test baseline 0.02; not a live setting)
+- `points_per_usd` numeric(12,4) (test baseline 1000)
+- `effective_from`, `created_at`, `created_by`
+- Published versions are immutable; a changed rule creates a new version.
+
+### `baran_club_private.accounts`
+- `user_id` primary key / FK to auth.users
+- `available_points` numeric(20,6), non-negative
+- `lifetime_earned_points` numeric(20,6), non-negative
+- `rolling_365d_eligible_spend_usd` numeric(20,6)
+- `tier_code` constrained to bronze/silver/gold/platinum
+- `tier_calculated_at`, `created_at`, `updated_at`
+- Fractional point precision is retained; redemption may spend only whole points. Tier spend is independent of points balance.
+
+### `baran_club_private.ledger`
+- UUID primary key
+- `user_id` FK, `source_order_id` nullable FK, `event_key` unique
+- `event_type` constrained to earn / redeem / reversal / adjustment
+- `points_delta` numeric(20,6), signed; never stored as floating point
+- `profit_usd`, `sale_usd`, `supplier_cost_usd` numeric snapshots where relevant
+- `policy_version`, `reason_code`, `metadata` JSONB, `actor_id`, `created_at`
+- Append-only: no update/delete grants; reversals append a compensating event referencing the original ledger row.
+- Unique partial index for one earning event per source order; unique event key protects retries.
+
+### `baran_club_private.coupons`
+- UUID primary key, `user_id`, unique opaque code hash (store no reusable plaintext secret if not needed)
+- `points_spent` integer, `discount_amount_usd` numeric(12,2)
+- `status` active / reserved / redeemed / cancelled
+- `reserved_order_id`, `reservation_token`, `reserved_until`
+- `redeemed_order_id`, `redeemed_at`, `created_at`, `expires_at`
+- Unique order-use constraint; coupon state changes only through transactional server functions.
+
+### `baran_club_private.coupon_events`
+- Append-only event history for issued/reserved/released/redeemed/cancelled/reissued transitions.
+- Unique idempotency key per action; actor and reason required for manual cancellation.
+
+## 4. Award calculation contract
+
+For each candidate order:
+1. Join order to product by exact `product_code` and to its single authoritative fulfillment record by `order_id`.
+2. Require `orders.status='completed'`, `supplier_status='completed'`, `dispatch_state='succeeded'`, `refund_status='not_required'` (or a separately specified settled-refund state), and a positive sale amount.
+3. For v1 test scope, allow only product category `game`. Other categories earn zero until explicitly evaluated and enabled by a later policy version.
+4. Require verified positive supplier total cost. For USD costs use the stored value directly. For non-USD costs, require a valid recorded supplier-cost exchange rate and a separately tested conversion rule; otherwise mark pending/rejected, never estimate.
+5. Calculate realized gross profit = sale USD - supplier cost USD. Require strictly positive profit.
+6. Calculate exact points = profit USD × policy reward rate × points-per-USD. Store exact numeric points; never floor per order and discard fractions.
+7. Insert the ledger earning event and update the account under one transaction/row lock. Duplicate event key returns the existing award, not a second credit.
+
+No client request, checkout start, supplier retry, or status-only update may mint points without the full evidence above.
+
+## 5. Refund and coupon rules still requiring final policy
+
+- Full/partial refunds append a linked reversal proportional to the refunded net sale and associated cost; no ledger deletion.
+- Do not silently allow negative balances if previously awarded points were spent. Define hold/debt/customer-notice behavior before activation.
+- Coupon reservation expires and releases without consuming points twice.
+- Coupon redemption is atomic with a verified completed eligible order; check post-discount realized profit remains strictly positive.
+- Coupon restoration after refund must never coexist with a points restoration for the same value.
+- Coupon face value, minimum order amount, expiry, category restrictions, and partial refund handling remain not approved.
+
+## 6. Required automated tests
+
+- Award same order 10 times / concurrent workers: exactly one earning event and one account increment.
+- Missing fulfillment, missing cost, unknown currency/rate, failed dispatch, refund, non-game category: zero award with explicit reason.
+- Zero and negative profit: zero award.
+- Decimal precision: seven Rahaf fixture profits 0.03 + 0.38 + 0.38 + 0.08 + 1.52 + 0.10 + 0.06 = $2.55; at 2% and 1,000 points/USD total is exactly 51.000000 points. This remains a test fixture, not a live customer credit.
+- Redemption concurrency: two simultaneous requests cannot overspend; idempotent retry returns same coupon.
+- Coupon ownership, expiry, reservation release, one-order use, and post-discount profitability.
+- Full and partial refund before/after redemption; reversal does not create silent negative balance.
+- RLS/authorization: customer A cannot read customer B; client cannot insert/update/delete ledger, accounts, coupons, policy.
+- Verify no changes to legacy loyalty, BARO/manual flow, orders, wallet, supplier dispatch, checkout, Free Fire, PUBG, or product prices.
+
+## 7. Rollout gates
+
+1. Complete historical simulations with more customers and categories.
+2. Resolve tier thresholds and downgrade grace policy.
+3. Resolve refunds/debt and coupon lifecycle.
+4. Build a disposable isolated test project/schema; do not use production for destructive test cases.
+5. Run migrations and security advisors in that isolated environment; test RLS and concurrent transactions.
+6. Run full regression and real mobile browser smoke test.
+7. Read-only customer preview first.
+8. Only after explicit activation decision: production migration, then controlled backfill/award with dry-run report and duplicate audit.
+
+## 8. Explicit safety boundary
+
+This document does not authorize or perform any production DDL/DML, award points to Rahaf or any customer, create coupons, send notifications, or change checkout/order/wallet/supplier/pricing behavior. No production table is altered by this design.
