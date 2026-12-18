@@ -33,7 +33,8 @@ Only narrowly scoped server-side functions may write. Any customer-facing read e
 - `is_simulation_only` boolean
 - No category eligibility column or category allowlist. Category is optional product analytics metadata only; new/unknown categories are automatically covered.
 - `profit_reward_rate` numeric(9,6) (Bronze/base rate; must match the Bronze entry)
-- `tier_reward_rates` JSONB with exactly five immutable entries: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4% (simulation defaults only)
+- `tier_reward_rates` JSONB with exactly five immutable entries: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4% (simulation defaults only; nondecreasing)
+- `tier_profit_thresholds` JSONB with exactly five immutable entries: Bronze $0, Silver $100, Gold $300, Platinum $750, Diamond VIP $1,500 (simulation defaults only; nondecreasing)
 - `points_per_usd` numeric(12,4) (test baseline 1000; not a customer promise)
 - `effective_from`, `created_at`, `created_by`
 - Published versions are immutable; a changed rule creates a new version.
@@ -116,7 +117,7 @@ No client request, checkout start, supplier retry, or status-only update may min
 
 ## 8. SQL draft status
 
-The SQL draft creates the private schema, core tables, constraints, indexes, RLS enablement, client-role revokes, append-only triggers, and the server-only `award_completed_order(uuid)` function. The award function is granted only to `service_role`; it locks the source order and member account, derives eligibility and financial inputs from authoritative rows, selects the pre-order tier using verified earning profit in the rolling 365-day window, reads that tier's rate from the immutable policy version, inserts one ledger event with tier/rate snapshot, and refreshes the account's cached tier after the award. Earlier earning/ledger tests passed disposable PostgreSQL 17 CI; the latest tier-aware SQL and promotion assertions are awaiting current PR-head PostgreSQL validation. Reversal balance projection, redemption, coupon settlement, customer tier reads/expiry refresh, and refund/debt handling are not implemented. The Supabase test project was used only for a syntax check inside a transaction ending in ROLLBACK; no schema persisted there. This is not a production security approval or authorization to apply the draft. Do not copy it into production migrations.
+The SQL draft creates the private schema, core tables, constraints, indexes, RLS enablement, client-role revokes, append-only triggers, and the server-only `award_completed_order(uuid)` function. The award function is granted only to `service_role`; it locks the source order and member account, derives eligibility and financial inputs from authoritative rows, selects the pre-order tier using verified earning profit in the rolling 365-day window, reads thresholds and tier rates from the immutable policy version, inserts one ledger event with tier/rate snapshot, and refreshes the account's cached tier after the award. Earlier earning/ledger tests passed disposable PostgreSQL 17 CI; the latest tier-aware SQL and promotion assertions are awaiting current PR-head PostgreSQL validation. Reversal balance projection, redemption, coupon settlement, customer tier reads/expiry refresh, and refund/debt handling are not implemented. The Supabase test project was used only for a syntax check inside a transaction ending in ROLLBACK; no schema persisted there. This is not a production security approval or authorization to apply the draft. Do not copy it into production migrations.
 
 ## 9. Explicit safety boundary
 
