@@ -57,11 +57,11 @@ function transitionCoupon(coupon, command) {
       if (coupon.status !== 'reserved' || command.orderId !== coupon.reservedOrderId) {
         return result(false, 'reservation_mismatch', coupon);
       }
-      const reservationExpiresAt = Date.parse(coupon.reservationExpiresAt);
       if (!validNow(coupon.reservationExpiresAt)) return result(false, 'invalid_reservation', coupon);
-      if (now < reservationExpiresAt && command.reason !== 'checkout_cancelled' &&
-          command.reason !== 'settlement_failed_verified') {
-        return result(false, 'reservation_still_live', coupon);
+      if (command.settlementConfirmed !== true ||
+          !['cancelled', 'failed'].includes(command.settlementOutcome) ||
+          typeof command.proofId !== 'string' || command.proofId.trim().length < 3) {
+        return result(false, 'settlement_not_verified', coupon);
       }
       next.status = expiresAt <= now ? 'expired' : 'available';
       next.reservedOrderId = null;
@@ -77,8 +77,9 @@ function transitionCoupon(coupon, command) {
         return result(false, 'reservation_mismatch', coupon);
       }
       if (command.settlementConfirmed !== true) return result(false, 'settlement_not_confirmed', coupon);
-      if (!validNow(coupon.reservationExpiresAt) || Date.parse(coupon.reservationExpiresAt) <= now ||
-          expiresAt <= now) return result(false, 'reservation_expired', coupon);
+      // A valid reservation remains attached while the supplier result is unresolved.
+      // Its timer schedules reconciliation; it must not invalidate a later verified success.
+      if (!validNow(coupon.reservationExpiresAt)) return result(false, 'invalid_reservation', coupon);
       if (!Number.isSafeInteger(command.actualDiscountCents) || command.actualDiscountCents <= 0 ||
           command.currency !== 'USD') return result(false, 'invalid_applied_discount', coupon);
       next.status = 'redeemed';
@@ -90,22 +91,20 @@ function transitionCoupon(coupon, command) {
       return result(true, 'redeemed', next);
     }
     case 'expire': {
-      if (expiresAt > now) return result(false, 'not_yet_expired', coupon);
+      if (coupon.status === 'reserved') return result(false, 'reservation_pending_settlement', coupon);
       if (coupon.status === 'redeemed' || coupon.status === 'cancelled' || coupon.status === 'expired') {
         return result(false, 'terminal_state', coupon);
       }
+      if (expiresAt > now) return result(false, 'not_yet_expired', coupon);
       next.status = 'expired';
-      next.reservedOrderId = null;
-      next.reservationExpiresAt = null;
       return result(true, 'expired', next);
     }
     case 'cancel': {
       if (command.authorized !== true || typeof command.reason !== 'string' || command.reason.trim().length < 3) {
         return result(false, 'unauthorized_or_missing_reason', coupon);
       }
-      if (coupon.status !== 'available' && coupon.status !== 'reserved') {
-        return result(false, 'terminal_state', coupon);
-      }
+      if (coupon.status === 'reserved') return result(false, 'reservation_requires_verified_release', coupon);
+      if (coupon.status !== 'available') return result(false, 'terminal_state', coupon);
       next.status = 'cancelled';
       next.cancelReason = command.reason.trim();
       next.reservedOrderId = null;
