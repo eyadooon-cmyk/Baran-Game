@@ -67,16 +67,16 @@ Before applying a coupon:
 ## 6. Refunds, cancellations, and reversals
 
 - Before points are awarded, cancelled/failed orders earn zero.
-- If an order is refunded after earning, append a reversal event linked to the original earning event; never delete history.
+- If an order is refunded after earning, append a reversal event linked to the original earning event; never delete history. This remains a blocked implementation gate until production exposes an authoritative completed-order refund record and the matching supplier-cost recovery allocation.
 - If the customer already spent those points, do not silently make the points balance negative. Define a debt/hold policy and customer messaging before activation.
-- Partial refunds require proportional recalculation based on refunded sale amount and associated cost; do not assume full reversal.
+- Partial refunds remain blocked until the authoritative refunded-sale amount and associated supplier-cost recovery are recorded. Do not infer profit or points reversal from a simple refund percentage.
 - Coupon refunds need a separate policy: restore coupon only if it was not consumed, or issue a replacement only after validation. Never restore both coupon and points.
 
 ## 7. Tier calculation and downgrade behavior
 
 - Tier is derived from eligible net spend in a rolling 365-day window, not points balance.
 - Exclude refunded amounts and orders without verified fulfillment/cost evidence.
-- Recalculate on qualifying order completion and on a scheduled daily reconciliation.
+- The isolated award function recalculates the pre-order tier on qualifying order completion and refreshes the account cache after the award. Customer-facing reads and scheduled expiry refresh are not connected; implement one before claiming automatic downgrade when old profit ages out.
 - Downgrade grace period (candidate 30 days) must be explicit and visible to customers. The system should store the grace deadline and explain the reason; do not let client-side time determine the tier.
 - Tier thresholds and benefit definitions must come from one authoritative configuration source, not duplicated constants in triggers and frontend code.
 
@@ -85,7 +85,7 @@ Before applying a coupon:
 Do not alter production schema until these are approved:
 - Whether to extend current loyalty_transactions or introduce a new append-only ledger.
 - A dedicated order reward event key and uniqueness rule.
-- A separate rolling-spend/tier snapshot or a query-based calculation strategy.
+- A rolling-365-day realized-profit tier snapshot; current isolated SQL computes it from verified earn-ledger profit using thresholds/rates from one immutable policy version.
 - Coupon reservation and expiry columns/state machine.
 - A dedicated coupon redemption relation to automatic orders.
 - Partial refund representation and point reversal policy.
@@ -179,4 +179,4 @@ The owner confirmed the five-level structure and the working reward-rate schedul
 
 This supersedes the earlier $50/$150/$400 net-spend candidate thresholds and the four-tier draft. Tier is based on BARAN realized positive profit, not customer spend or points. Thresholds are inclusive. Calculate the customer's tier before the current order's earning; the current order affects the next evaluation. No grace period or point expiry behavior is selected yet. The 1,000-points-per-$1 conversion remains a simulation assumption, not a separately approved customer promise. See POLICY-DECISIONS-AND-OPEN-GATES.md.
 
-The isolated JS tier engine and tests are now present. The disposable SQL earning function is still fixed-rate and is not yet integrated with tier calculation or rolling profit/reversal projection. Do not treat the feature as complete.
+The isolated JS and SQL drafts now calculate tier-specific earning rates from the pre-order rolling 365-day realized-profit tier and immutable policy thresholds/rates. The SQL award test verifies a threshold-crossing order uses the previous tier and the following order uses the new tier. Completed-order reversal profit projection, customer tier reads/expiry refresh, and production checkout/finalizer integration remain open; do not treat the feature as complete.
