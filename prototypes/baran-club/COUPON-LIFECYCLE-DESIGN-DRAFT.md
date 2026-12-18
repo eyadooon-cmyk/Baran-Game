@@ -89,3 +89,39 @@ Never restore both coupon value and points. Partial refunds require authoritativ
 ## 8. Explicit non-goals
 
 This draft does not choose the points-to-dollar conversion, coupon face value, expiry period, tier benefit, product exclusions, discount cap, or refund restoration policy. Those remain configurable policy decisions and are not approved for production. No existing store coupon, order, wallet, price, customer points, or production schema is changed.
+
+
+## 9. Verified BARAN automatic-order lifecycle — 2026-12-18
+
+The current HomsCard selected-order path has now been inspected in source. This resolves the earlier open question for this specific path; it does not yet prove every other product checkout path has the same contract.
+
+### 9.1 Checkout and wallet charge
+
+In `public.baran_create_homscard_selected_order(...)` (migration `20261206203003_fix_homscard_telecom_checkout_markup_2_percent.sql`):
+
+- The function validates the authenticated caller's server-supplied identity at its caller boundary, request idempotency, product, HomsCard mapping, supplier readiness, current audited cost, price floor and input contract.
+- Within one PostgreSQL transaction it creates the order, locks and checks the customer's wallet, deducts the exact payment-currency amount, writes one `wallet_transactions` row of type `order_payment`, creates the fulfillment row, prepares the supplier attempt, and records the supplier UUID.
+- It returns the order as `awaiting_supplier`. Therefore the wallet charge happens at checkout, before supplier completion; it is not the final supplier-success event.
+- Any exception in this function rolls back the transaction, including order creation and wallet debit. A duplicate request returns the existing order and does not create another charge.
+
+### 9.2 Authoritative supplier-success event
+
+In `public.baran_supplier_finalize_order(...)` (migration `20261127190000_homscard_settlement_after_disable.sql`):
+
+- The function locks the order and fulfillment rows, then verifies that the latest recorded supplier attempt UUID exactly matches the fulfillment UUID.
+- On `p_result='succeeded'`, it records the attempt as succeeded, writes verified supplier reference/cost/currency/FX snapshot, sets fulfillment to `supplier_status='completed'`, `dispatch_state='succeeded'`, `refund_status='not_required'`, updates `orders.status='completed'`, and appends the `order_status_events` row in the same transaction.
+- Both the immediate order gateway and the read-only HomsCard reconciliation worker call this same RPC after validating the supplier's response. The reconciliation worker also checks the returned quantity against the original order before calling it.
+- Repeated calls after the order is completed return a duplicate-success result. Unknown supplier outcomes remain `awaiting_result`; they do not refund or resend. Confirmed supplier failure enters the existing failed-supplier refund routine.
+
+**Conclusion:** for this inspected HomsCard path, the authoritative CLUB coupon redemption point is the successful `baran_supplier_finalize_order` transaction that changes the order to completed and fulfillment to succeeded—not order creation, wallet debit, supplier HTTP acceptance, delivery text being stored, or a client-side status update.
+
+### 9.3 Required integration contract before implementation
+
+1. Coupon validation, discount calculation, and reservation must occur server-side in the same checkout transaction that creates the order and charges the wallet. The final discounted amount must be the amount written to the order and charged; never debit first and apply a coupon later.
+2. The coupon reservation must be tied to the exact order ID and idempotency key. A duplicate checkout replay must return the original order/reservation and must not reserve or charge again.
+3. The successful branch of `baran_supplier_finalize_order` must redeem the matching reservation atomically with the completed/succeeded transition, using the exact order ID and verified actual discount. Duplicate success callbacks must be no-ops.
+4. The confirmed-failure branch must release the reservation only as part of the confirmed refund transaction/outcome. The unknown branch must keep the reservation held while the supplier result is unresolved; elapsed time alone is not proof that payment or supplier settlement failed.
+5. The existing checkout function and finalize RPC are financially critical. Do not edit them as part of a design-only change. Any future integration requires isolated fixtures, concurrency/replay tests, failure/unknown/refund tests, and full purchase/wallet/supplier regression on every affected checkout path.
+6. This source inspection covers the selected HomsCard checkout and shared HomsCard finalizer. Fixed Free Fire and any other checkout entry points must be separately traced before claiming a universal checkout contract.
+
+No production function, order, wallet, coupon, points balance, price, or database schema was changed by this source inspection.
