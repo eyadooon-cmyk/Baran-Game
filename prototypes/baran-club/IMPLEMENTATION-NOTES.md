@@ -146,3 +146,10 @@ A second PostgreSQL CI phase starts two independent `psql` sessions against the 
 - Apply this to earning, tier-qualifying spend, coupon redemption, and all reporting. Category/supplier are dimensions for analytics, not eligibility switches.
 - Scope boundary: BARO manual remains excluded; all automatic BARAN store products are included.
 - Required release tests: previously unseen category; newly created product after deployment; manual admin-created catalog product; supplier-synced product; each must follow the same reward path when financial/fulfillment conditions pass.
+
+
+## Owner-confirmed tier direction — 2026-12-18
+
+The owner confirmed the five-level direction and working reward-rate schedule: Bronze 2.0% at start; Silver 2.1% from $100; Gold 2.2% from $300; Platinum 2.3% from $750; Diamond VIP 2.4% from $1,500. Thresholds measure BARAN verified realized positive profit during a rolling 365-day window, not customer spend. These supersede the earlier four-tier and $50/$150/$400 candidate notes above. The isolated JS tier calculator and tests now implement the schedule. The SQL earn function remains fixed-rate and must be updated and tested before any backend integration claim.
+
+Points expiry, tier downgrade grace, point-recovery debt, coupon conversion/redemption terms, and completed-order partial-refund evidence remain undecided. No assumptions are to be encoded for those policies. See POLICY-DECISIONS-AND-OPEN-GATES.md.
