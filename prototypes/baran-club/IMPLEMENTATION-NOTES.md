@@ -125,7 +125,7 @@ This harness does not connect to either Supabase project and cannot change live 
 The SQL draft now includes `baran_club_private.award_completed_order(uuid)`:
 
 - It locks the source order row, returns `already_processed` for a previously awarded order, and derives user, sale, product category, fulfillment, supplier cost, and FX from database records.
-- It accepts only a current non-simulation policy version for the verified category.
+- It accepts only a current non-simulation policy version for the verified category; the ledger insert guard also rejects simulation-only policy versions.
 - It converts SYP cost using the stored supplier exchange rate, computes positive realized profit, and derives exact six-decimal points.
 - It creates/locks the member account, inserts one deterministic earning ledger event, and updates available/lifetime-earned balances in the same transaction.
 - It is SECURITY DEFINER with a fixed search path; EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to `service_role`. Client roles have no private schema usage or table access.
