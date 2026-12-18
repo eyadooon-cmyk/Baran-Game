@@ -95,3 +95,19 @@ Do not call the suite production-RPC integration until the captured production c
 Required checks: PostgreSQL 17 disposable integration, concurrency tests, rollback/fault-injection tests, existing reward and ledger guards, full regression/syntax, JavaScript/TypeScript analysis, Master Engineering Control, and real mobile smoke if UI files change.
 
 Before any future production proposal, separately obtain an explicit owner decision and perform a read-only production migration-history reconciliation. Passing this isolated suite is not approval to merge, deploy, or enable BARAN CLUB.
+
+
+## 9. Repository source reconnaissance (read-only; not live-schema proof)
+
+Inspection of the tracked `main` branch files found these boundaries. They are repository evidence only; they do not prove the currently deployed Supabase definitions or migration-history state.
+
+- The selected HomsCard checkout RPC is `public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)`, invoked by `supabase/functions/baran-order-gateway/index.ts`. The current tracked migration `20261202170000_remove_legacy_homscard_checkout_rpcs.sql` explicitly drops the old `baran_create_homscard_fixed_order` and `baran_create_homscard_variable_order` RPCs. Do not build the new harness around those retired functions.
+- The selected-order implementation is successively replaced by later migrations, including telecom and pricing adjustments. The test must capture the final deployed function definition and its dependent helpers from the authoritative production schema before treating any migration body as current.
+- Wallet payment is recorded as `wallet_transactions.transaction_type='order_payment'`. The repository ledger audit identifies the `baran_wallet_order_payment_record` AFTER INSERT trigger on `public.wallet_transactions`, which creates the associated private payment-intent record. The harness must include this trigger behavior or explicitly mark it as a fixture divergence.
+- Supplier finalization/refund definitions appear in tracked migration-recovery archives as well as migrations. Recovery copies are historical evidence, not proof of the current live definition. The exact deployed finalizer and refund function, grants, trigger chain, and constraints must be read from production metadata through an authorized read-only channel before reusing them.
+- No production coupon reservation/finalization integration was identified in the selected HomsCard checkout path inspected so far. The coupon checkout test therefore remains a proposed future contract until the owner-approved production integration exists; do not imply coupons are currently accepted by checkout.
+- The repository contains a separate `baran_order_preflight` read-only readiness RPC. It must not be mistaken for an order-creation or wallet-debit RPC.
+
+### Test implementation gate
+
+Do not write a production-shaped checkout fixture from the old generic contract model yet. First obtain the exact current deployed definitions for the selected checkout RPC, its helpers, wallet-payment trigger, supplier preparation/finalization/refund functions, and relevant table constraints. If deployed definitions cannot be retrieved read-only, continue only with source-level contract tests and label them as such. No live order, customer wallet, supplier API, or Supabase write is permitted.
