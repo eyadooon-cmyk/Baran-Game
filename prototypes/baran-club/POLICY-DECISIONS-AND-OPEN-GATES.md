@@ -48,3 +48,9 @@ Until each item is explicitly approved, keep its behavior unimplemented or disab
 - The isolated SQL draft now selects the tier-specific rate from the immutable policy version, based on verified realized profit in the preceding 365 days; current PR-head PostgreSQL validation is pending.
 - Production schema, orders, wallets, checkout, suppliers, prices, loyalty accounts, and customer balances remain untouched.
 - The PR must stay Draft and must not merge or deploy to production as part of this work.
+
+## 7. Net realized profit decision — isolated development
+
+Tier qualification uses **net verified realized profit** over the rolling 365-day window: every verified completed automatic-store order contributes signed profit. Gains increase qualification profit; verified losses reduce it. A negative total remains Bronze. A loss-making or zero-profit order earns no points, but its verified loss still reduces tier qualification. Reward rates apply only to positive realized profit, using the tier held before the current order.
+
+The JavaScript tier calculator and unit tests now implement signed profit events. The isolated SQL draft does not yet match: it still sums positive earning-ledger rows. It must add a separate idempotent signed-profit event record per completed order, record loss orders without points, select the pre-order tier before inserting the current event, and refresh the cached tier atomically. Until SQL and integration tests implement that model, PR #775 remains Draft and the feature is not complete. Production remains untouched.
