@@ -23,7 +23,8 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   if (order.supplierStatus !== 'completed') return { eligible: false, reason: 'supplier_not_completed', pointsMilli: 0 };
   if (order.dispatchState !== 'succeeded') return { eligible: false, reason: 'dispatch_not_succeeded', pointsMilli: 0 };
   if (order.refundStatus !== 'not_required') return { eligible: false, reason: 'refund_not_cleared', pointsMilli: 0 };
-  if (!policy.eligibleCategories.includes(order.category)) return { eligible: false, reason: 'category_not_eligible', pointsMilli: 0 };
+  if (order.categoryVerified !== true || !policy.eligibleCategories.includes(order.category)) return { eligible: false, reason: 'category_not_eligible', pointsMilli: 0 };
+  if (order.costVerified !== true) return { eligible: false, reason: 'cost_not_verified', pointsMilli: 0 };
   if (order.costCurrency !== 'USD') return { eligible: false, reason: 'cost_currency_not_usd', pointsMilli: 0 };
   if (!Number.isSafeInteger(order.saleCents) || !Number.isSafeInteger(order.costCents) || order.costCents <= 0 || order.saleCents < 0) {
     return { eligible: false, reason: 'invalid_money_amount', pointsMilli: 0 };
