@@ -109,7 +109,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, baran_club_private
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_f public.order_fulfillment%rowtype;
@@ -198,7 +198,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
