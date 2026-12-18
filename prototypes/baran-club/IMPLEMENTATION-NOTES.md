@@ -20,8 +20,8 @@
 - Four membership levels: Bronze, Silver, Gold, Platinum.
 - Candidate thresholds discussed: $0 / $50 / $150 / $400 of eligible net spend in a rolling 12-month window. These are illustrative only and require simulation against historical orders.
 - Candidate point value: 1,000 points = up to $1 coupon. Not cash and not wallet credit.
-- Rewards must be based on verified realized gross profit after supplier cost is known; no reward for failed, cancelled, unverified-cost, or non-profitable orders.
-- Coupon application must independently enforce order eligibility and post-discount profitability.
+- Rewards cover every product sold through the BARAN automatic store, regardless of category (current or future), supplier, catalog sync/manual creation, product age, or UI entry point. No category allowlist/denylist or product-code exceptions are permitted. Rewards are based on verified realized positive gross profit; failed, cancelled, unresolved-refund, unverified-cost/FX, or non-profitable orders do not earn.
+- Coupon application must independently enforce the same universal product coverage and post-discount profitability. A newly created category/product is covered automatically; category metadata is informational only and never an eligibility gate.
 - Refund/reversal, duplicate processing, concurrent redemption, and audit-log behavior must be specified and tested.
 - Do not use the earlier proposed 3.9% reward cap or tier multipliers as approved policy. Simulate multiple scenarios first.
 
@@ -138,3 +138,11 @@ The function and its tests exist only in the isolated PR draft and disposable Po
 ## Concurrent earning replay test
 
 A second PostgreSQL CI phase starts two independent `psql` sessions against the same completed synthetic order at the same time. Both invoke the service-role-only earn function. The test asserts exactly one ledger earning row and a single balance increment, exercising the order-row lock plus unique-order constraint under concurrent duplicate delivery. This is a concurrent award replay test; it is not a concurrent redemption/overspend test.
+
+
+## Mandatory universal-coverage decision (2026-12-18)
+- Owner requirement: BARAN CLUB must never exclude a product because of its category or how/when it was created. This includes all existing categories and any category added in the future.
+- The reward engine must not require a category allowlist or an `eligible_categories` policy field. Resolve the BARAN order and verified fulfillment; evaluate only lifecycle, verified cost/FX, positive realized profit, refund state, and idempotency.
+- Apply this to earning, tier-qualifying spend, coupon redemption, and all reporting. Category/supplier are dimensions for analytics, not eligibility switches.
+- Scope boundary: BARO manual remains excluded; all automatic BARAN store products are included.
+- Required release tests: previously unseen category; newly created product after deployment; manual admin-created catalog product; supplier-synced product; each must follow the same reward path when financial/fulfillment conditions pass.
