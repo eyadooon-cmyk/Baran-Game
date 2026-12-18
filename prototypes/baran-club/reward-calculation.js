@@ -1,5 +1,6 @@
 /**
  * BARAN CLUB reward calculation — pure deterministic test module.
+ * Product category/supplier/creation method never gate eligibility; only verified order economics and lifecycle do.
  * Money is integer USD cents; points are integer milli-points (1 point = 1000 milli-points).
  * This is not wired to production or customer data.
  */
@@ -8,11 +9,10 @@
 const DEFAULT_POLICY = Object.freeze({
   rewardRateBps: 200,
   pointsPerUsd: 1000,
-  eligibleCategories: Object.freeze(['game']),
 });
 
 function calculateOrderReward(order, policy = DEFAULT_POLICY) {
-  if (!policy || !Array.isArray(policy.eligibleCategories) ||
+  if (!policy ||
       !Number.isSafeInteger(policy.rewardRateBps) || policy.rewardRateBps < 0 || policy.rewardRateBps > 10000 ||
       !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
     return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
@@ -23,7 +23,6 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   if (order.supplierStatus !== 'completed') return { eligible: false, reason: 'supplier_not_completed', pointsMilli: 0 };
   if (order.dispatchState !== 'succeeded') return { eligible: false, reason: 'dispatch_not_succeeded', pointsMilli: 0 };
   if (order.refundStatus !== 'not_required') return { eligible: false, reason: 'refund_not_cleared', pointsMilli: 0 };
-  if (order.categoryVerified !== true || !policy.eligibleCategories.includes(order.category)) return { eligible: false, reason: 'category_not_eligible', pointsMilli: 0 };
   if (order.costVerified !== true) return { eligible: false, reason: 'cost_not_verified', pointsMilli: 0 };
   if (order.costCurrency !== 'USD') return { eligible: false, reason: 'cost_currency_not_usd', pointsMilli: 0 };
   if (!Number.isSafeInteger(order.saleCents) || !Number.isSafeInteger(order.costCents) || order.costCents <= 0 || order.saleCents < 0) {
