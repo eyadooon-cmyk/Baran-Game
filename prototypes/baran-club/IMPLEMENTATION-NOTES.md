@@ -41,3 +41,33 @@
 4. Implement server-side idempotency, concurrency protection, eligibility, and refund reversals in an isolated test environment.
 5. Connect a read-only customer preview first; activate awarding/redemption only after explicit approval and passing tests.
 6. Keep existing purchase, wallet, supplier, Free Fire, and PUBG paths unchanged.
+
+
+## Transaction contract for the isolated v2 ledger — design only
+
+These rules must be implemented as one database transaction per operation. They are not yet implemented as RPCs and have not been executed against PostgreSQL.
+
+### Earn (one order, at most once)
+1. Accept only a server-originated order identifier; never accept customer ID, profit, supplier cost, category, or point amount from the browser.
+2. Lock/read authoritative order, product category, fulfillment, supplier status, dispatch status, refund state, and the saved USD supplier cost from database rows. Require completed order + completed fulfillment + succeeded dispatch + cleared refund + allowlisted verified category + positive verified USD cost + positive realized profit.
+3. Derive the customer from the order row. Derive the policy version from the immutable policy table. Calculate in exact numeric/integer units; retain fractional milli-points.
+4. Insert an `earn` ledger event using a deterministic `event_key = earn:<order_uuid>`. The unique event key and partial unique order index are independent duplicate barriers. On conflict, return an explicit `already_processed` result without changing balances.
+5. Lock the member account row `FOR UPDATE`; update available and lifetime-earned balances from the inserted ledger event only. Commit ledger + balance atomically. Any failure rolls back both.
+6. Do not call HomsCard, initiate fulfillment, or mutate the order or wallet.
+
+### Reversal
+- Append a new reversal event referencing the original earning row; never update/delete the original ledger entry.
+- Use one deterministic unique reversal event key per source earning/refund event.
+- A refund that would make spendable points negative must be held for a defined debt/recovery policy; do not silently clamp or create a negative available balance. This policy remains unresolved, so reversal RPC must not be enabled until decided and tested.
+
+### Redemption and coupon settlement
+- Lock the member account and coupon rows in a consistent order, re-check ownership, expiry, status, reservation token, order eligibility, and post-discount positive profit inside the same transaction.
+- Deduct points and transition coupon state atomically; unique redemption order and event keys prevent replay.
+- Starting checkout only reserves a coupon with an expiry. Final redemption occurs only at the verified settlement/completion boundary; failed/expired checkout releases the reservation without consuming points.
+- Existing `coupon_redemptions` and legacy BARO coupon functions are not reused.
+
+### Privilege and audit contract
+- No direct table grants to `anon` or `authenticated`. Customer reads, if later approved, must go through narrowly scoped own-member functions.
+- Any write RPC must be server-only, use a fixed safe `search_path`, validate its caller/service role, and expose no generic arbitrary adjustment input.
+- Manual adjustments require a separate privileged workflow, reason, actor, and audit event.
+- Do not enable triggers, schedules, or automatic award hooks until duplicate, rollback, concurrency, RLS, and refund tests pass in the isolated database.
