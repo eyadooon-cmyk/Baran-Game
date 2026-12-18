@@ -166,3 +166,21 @@ No migration history or production schema was changed during this inspection.
 ## 13. Coupon boundary confirmed against live checkout RPC (2026-12-19)
 
 A read-only inspection of the deployed seven-argument selected-checkout definition confirms it writes wallet_transactions and calls supplier preparation, but contains no reference to coupon or baran_club objects. Therefore BARAN CLUB coupon reservation/redemption is not integrated into the current production HomsCard checkout RPC. The coupon checkout model and coupon-extended finalizer remain isolated test designs only; do not describe coupon checkout as live or expose coupon redemption in the customer UI until a separately reviewed, atomic production integration is designed and approved.
+## 14. Live-cost checkout contract reproduction added (2026-12-19)
+
+Added `tests/baran-club/sql/live-cost-checkout-contract.integration.sql` and wired it into `.github/workflows/baran-club-postgres-integration.yml`. This is an explicitly labeled disposable contract reproduction, not the production RPC body and not production-RPC integration.
+
+The test models the captured deployed contract boundaries:
+- a seven-argument-style checkout input carrying the verified live supplier unit cost;
+- sale-floor calculation based on the verified live cost rather than the stored supplier mapping cost;
+- supplier-balance sufficiency based on verified live unit cost multiplied by quantity;
+- wallet debit and `order_payment` insertion;
+- an AFTER INSERT payment-intent trigger and a fulfillment guard that requires a paid intent;
+- supplier attempt creation only after the verified-cost balance check;
+- transaction rollback if supplier preparation rejects after wallet/payment/fulfillment writes;
+- exact replay without a second debit or supplier attempt;
+- rejection of missing live cost and sale price below the live-cost floor.
+
+Fixture scenarios: mapped cost USD 3.00 vs verified live cost USD 4.00, 10% sale margin, quantity 2, sale USD 4.40/unit. The exact live-cost floor succeeds; USD 4.39/unit is rejected; supplier balance USD 7.99 is rejected against USD 8.00 estimated cost and must roll back the simulated debit and all dependent rows.
+
+Limitations are intentional: the fixture does not install or execute the full deployed `baran_create_homscard_selected_order` and `baran_supplier_prepare_order` bodies or every production dependency. It does not call HomsCard, Supabase, or any production database. Passing it proves only the modeled contract invariants. It must not be renamed or reported as production RPC integration.
