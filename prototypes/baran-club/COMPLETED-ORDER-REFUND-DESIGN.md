@@ -97,13 +97,18 @@ The corrected entitlement is based on the corrected positive realized profit onl
 
 ### If the customer already spent some or all of the points
 
-This is a policy decision and must not be silently implemented. Recommended option for review:
-- never force the spendable balance below zero;
-- record any unrecovered points as a separate `points_recovery_due` liability;
-- offset future earned points against that due amount before adding new spendable points;
-- show the customer a clear, auditable explanation and allow support review for disputed refunds.
+Selected policy for the BARAN CLUB design:
+- never force the spendable points balance below zero;
+- record the unrecovered portion of the reversal in a separate append-only `points_recovery_due` ledger/projection, with a link to the original earning and refund correction;
+- offset future earned points against the due amount first; only the remainder becomes spendable;
+- do not block normal store purchases or wallet use because of a points recovery due;
+- while a due amount remains, do not allow point redemption from newly earned points until the due is cleared;
+- show the customer a clear, itemized explanation in the loyalty history and provide a support-review path for disputed or erroneous refunds;
+- do not auto-waive or silently erase a due amount. Any exceptional waiver requires a separately authorized, audited owner/support decision.
 
-Alternative options (freeze future redemptions until repaid, or waive recovery below a defined threshold) require explicit owner approval. Do not choose one implicitly. No debt/hold policy is active in the prototype until approved.
+Example: if 120 points must be reversed but only 45 remain spendable, reduce spendable points by 45 and record 75 as recovery due. If the customer later earns 30 points, all 30 offset the due, leaving 45 due and zero new spendable points. Once the due reaches zero, subsequent earned points become spendable normally.
+
+This is the selected design policy only. It does not activate debt tracking, redemption restrictions, or any production behavior until a separate implementation and release approval.
 
 ## 6. Atomicity, locking, and idempotency
 
@@ -167,7 +172,7 @@ The following must be agreed and evidenced before any production migration or RP
 - payment fees/chargebacks and their treatment in recognized sale revenue;
 - supplier recovery source, credit-note finality, and line-level allocation;
 - whether supplier cost recovery is possible after a supplier delivery;
-- point debt/hold/waiver policy when points have already been spent;
+- exact implementation and customer-support controls for the selected points-recovery-due policy, including audited exceptional waivers;
 - customer support/dispute workflow and notifications;
 - coupon restoration/replacement policy;
 - exact lock order and idempotency keys for all payment/supplier webhook paths.
