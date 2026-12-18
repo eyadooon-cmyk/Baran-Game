@@ -18,7 +18,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
  ('10000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000002','GAME-USD','completed',1.100000),
- ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000);
+ ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -28,7 +29,8 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000004','completed','succeeded','not_required',10000.000000,'SYP',10000.000000),
  ('10000000-0000-0000-0000-000000000005','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000006','completed','succeeded','not_required',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null);
+ ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000008','completed','succeeded','pending',1.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -73,6 +75,30 @@ begin
     raise exception 'FAIL: pending order was accepted';
   exception when raise_exception then
     if sqlerrm = 'FAIL: pending order was accepted' then raise; end if;
+  end;
+
+  -- Missing fulfillment must not earn.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003',
+       'earn:missing-fulfillment','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: missing fulfillment was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: missing fulfillment was accepted' then raise; end if;
+  end;
+
+  -- Unresolved refund must not earn.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000008',
+       'earn:pending-refund','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: pending refund was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: pending refund was accepted' then raise; end if;
   end;
 
   -- Wrong owner must not earn.
