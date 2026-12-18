@@ -22,11 +22,19 @@ A completed order may be considered for points only after all of these are true:
 4. Supplier total cost and its currency are valid and convertible using the recorded supplier exchange rate where required.
 5. The sale amount and verified cost are positive and comparable in USD.
 6. Realized gross profit is strictly positive.
-7. The order/category is explicitly included by the approved policy.
+7. The order is a real BARAN automatic-store order. Product category, supplier, creation method, and whether the product existed when the loyalty system was launched MUST NOT exclude it. There is no category allowlist or category-based opt-out.
 
-If any evidence is missing, do not award points. Record a diagnosable pending/rejected reason for administrative review; never estimate missing supplier cost.
+If any financial/fulfillment evidence is missing, do not award points yet. Record a diagnosable pending/rejected reason for administrative review; never estimate missing supplier cost. A missing, new, renamed, or unrecognized category is not a rejection reason: resolve the product/order identity from authoritative order data and apply the same reward rules.
 
-## 3. Idempotency and accounting
+## 3. Universal product coverage (mandatory)
+
+- Every real product sold through BARAN's automatic customer store is covered: games, apps, telecom, wallets, subscriptions, digital cards, AI, VPN, and any future category or product type.
+- Coverage is independent of supplier (HomsCard today or any future supplier), catalog sync vs manual product creation, product age, category label, and the order UI used.
+- Never implement `eligible_categories`, category allowlists/denylists, hard-coded product-code lists, or a category switch that can silently exclude a newly added product.
+- Product creation and category creation must inherit BARAN CLUB automatically without a separate opt-in step. Add regression tests that create a product/order with a previously unseen category and verify the reward path accepts it when fulfillment and positive-profit checks pass.
+- The only exclusions are lifecycle/economic/safety conditions, not product taxonomy: failed or unverified delivery, unresolved refund, missing verified cost/FX, non-positive realized profit, or a non-BARAN/manual flow. BARO manual is outside scope.
+
+## 4. Idempotency and accounting
 
 - One earning event per order, enforced by a database unique constraint on the source order and event type.
 - Processing the same completion event again must return the original result and must not add points twice.
@@ -37,7 +45,7 @@ If any evidence is missing, do not award points. Record a diagnosable pending/re
 - Concurrent redemption requests must not overspend the balance. Unique coupon code and idempotency key are required.
 - Manual adjustments require authorized admin identity, non-empty reason, and audit trail.
 
-## 4. Coupon lifecycle
+## 5. Coupon lifecycle
 
 Proposed states:
 - active: issued and unused.
@@ -55,7 +63,7 @@ Before applying a coupon:
 5. Reject if post-discount profit is zero or negative, or if discount exceeds the approved reward budget.
 6. Record the coupon-to-order relationship in a dedicated, correctly keyed table or a rigorously constrained coupon record. Do not reuse the existing store-coupon redemption table unless its foreign keys and semantics are deliberately redesigned.
 
-## 5. Refunds, cancellations, and reversals
+## 6. Refunds, cancellations, and reversals
 
 - Before points are awarded, cancelled/failed orders earn zero.
 - If an order is refunded after earning, append a reversal event linked to the original earning event; never delete history.
@@ -63,7 +71,7 @@ Before applying a coupon:
 - Partial refunds require proportional recalculation based on refunded sale amount and associated cost; do not assume full reversal.
 - Coupon refunds need a separate policy: restore coupon only if it was not consumed, or issue a replacement only after validation. Never restore both coupon and points.
 
-## 6. Tier calculation and downgrade behavior
+## 7. Tier calculation and downgrade behavior
 
 - Tier is derived from eligible net spend in a rolling 365-day window, not points balance.
 - Exclude refunded amounts and orders without verified fulfillment/cost evidence.
@@ -71,7 +79,7 @@ Before applying a coupon:
 - Downgrade grace period (candidate 30 days) must be explicit and visible to customers. The system should store the grace deadline and explain the reason; do not let client-side time determine the tier.
 - Tier thresholds and benefit definitions must come from one authoritative configuration source, not duplicated constants in triggers and frontend code.
 
-## 7. Data model decisions required before migration
+## 8. Data model decisions required before migration
 
 Do not alter production schema until these are approved:
 - Whether to extend current loyalty_transactions or introduce a new append-only ledger.
@@ -83,12 +91,14 @@ Do not alter production schema until these are approved:
 - Fractional point carry for tiny-profit orders.
 - Explicit ledger direction semantics; existing points CHECK requires positive values, so event type must carry direction.
 
-## 8. Required tests before any production activation
+## 9. Required tests before any production activation
 
 - Duplicate completion event: exactly one award.
 - Missing fulfillment/cost/rate: zero award and visible reason.
 - Zero/negative profit: zero award.
-- Each included category and excluded category.
+- Every current and future category is included without category configuration; unknown/new category fixture must earn when all financial/fulfillment checks pass.
+- Product created manually after launch and product imported by supplier sync receive identical coverage.
+- Supplier replacement or addition does not change eligibility.
 - Low-margin product and fractional-point boundary.
 - Concurrent two-device redemption of the same balance/coupon.
 - Coupon ownership, expiry, reuse, and order-link uniqueness.
@@ -99,7 +109,7 @@ Do not alter production schema until these are approved:
 - RLS: customer reads only own membership, ledger, and coupons; no client-side balance mutation.
 - No regression to purchase, wallet, supplier, Free Fire, PUBG, or existing checkout flows.
 
-## 9. Explicit non-goals
+## 10. Explicit non-goals
 
 - No production DB writes or migrations.
 - No activation of the disabled automatic award trigger.
@@ -108,7 +118,7 @@ Do not alter production schema until these are approved:
 - No live supplier calls, order creation, balance changes, pricing changes, or customer notifications.
 - No merge to main as part of this design step.
 
-## 10. Decision gates
+## 11. Decision gates
 
 1. Approve eligible categories and net-spend definition.
 2. Approve reward budget and rounding/carry behavior.
@@ -116,7 +126,7 @@ Do not alter production schema until these are approved:
 4. Approve coupon use restrictions and refund/debt behavior.
 5. Only then prepare isolated test schema and implementation PR.
 
-## 11. Read-only production-data revalidation — 2026-12-18
+## 12. Read-only production-data revalidation — 2026-12-18
 
 This appendix records an aggregate-only, read-only query against the current production database. No customer identifiers were returned, and no rows were changed. It is evidence for discussion, not approval of any policy.
 
