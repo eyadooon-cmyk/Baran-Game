@@ -28,7 +28,7 @@ test('default policy is the provisional 2% simulation baseline', () => {
 test('retains fractional points instead of flooring each order', () => {
   const result = calculateOrderReward(eligibleOrder({ saleCents: 103, costCents: 97 }));
   assert.equal(result.eligible, true);
-  assert.equal(result.pointsMilli, 600); // 0.600 points
+  assert.equal(result.pointsMilli, 1200); // 1.200 points: $0.06 profit × 2% × 1,000
 });
 
 test('Rahaf seven-order fixture totals exactly 51 points', () => {
@@ -85,4 +85,9 @@ test('rejects unsafe floating-point money inputs', () => {
 
 test('rejects invalid policy values', () => {
   assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: -1, pointsPerUsd: 1000, eligibleCategories: ['game'] }).reason, 'invalid_policy');
+});
+
+test('rejects malformed policy safely', () => {
+  assert.equal(calculateOrderReward(eligibleOrder(), null).reason, 'invalid_policy');
+  assert.equal(calculateOrderReward(eligibleOrder(), { rewardRateBps: 200, pointsPerUsd: 1000 }).reason, 'invalid_policy');
 });
