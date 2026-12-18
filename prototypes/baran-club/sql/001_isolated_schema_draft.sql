@@ -205,7 +205,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = pg_catalog, baran_club_private
-as $
+as $$
 declare
   v_order public.orders%rowtype;
   v_f public.order_fulfillment%rowtype;
