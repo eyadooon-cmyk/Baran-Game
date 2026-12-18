@@ -164,3 +164,14 @@ The latest CI run passed the isolated reward unit tests, coupon state-machine un
 ### 10.4 Release status
 
 PR #775 remains Draft and unmerged. No production schema, checkout/finalization function, order, wallet, price, coupon, or points balance was changed during this verification. Keep coupon checkout disabled until the separate integration work and its financial regression gates are complete.
+
+
+### 10.5 Existing loyalty coupon objects — additional read-only finding
+
+Production does already contain `public.loyalty_coupons`; it is not an empty schema. Its current columns are limited to owner, code, fixed `discount_amount_usd=1.00`, fixed `points_spent=1000`, status, creation time, and redeemed order metadata. It has no coupon expiry, reservation expiry, reservation token, or append-only coupon event ledger. Its current status constraint allows `active`, `reserved`, `redeemed`, and `cancelled`; the legacy `reserved` constraint is tied to a non-automatic order type and does not model the required automatic HomsCard checkout reservation.
+
+The existing `redeem_loyalty_coupon()` RPC is executable by authenticated users. It locks the caller's `customer_loyalty` row, deducts 1,000 points, creates a fixed $1 coupon, and writes a positive `redeem` transaction. `get_my_loyalty_coupons()` filters by `auth.uid()`; direct client table access to `loyalty_coupons` is denied. Separately, `coupon_redemptions.coupon_id` references `store_coupons(id)`, not `loyalty_coupons(id)`.
+
+Read-only row counts at verification time: 7 customer loyalty accounts, 0 loyalty transactions, 0 loyalty coupons, 0 coupon redemptions, and 0 accounts with nonzero points or lifetime earned. No coupon was issued and no points were spent.
+
+Conclusion: retain these existing objects untouched. They are evidence of an older fixed-value issuance flow, not a complete BARAN CLUB automatic-order coupon lifecycle. Do not reuse the existing redemption table or call the current redemption RPC as part of the new checkout design.
