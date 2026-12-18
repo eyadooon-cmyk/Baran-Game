@@ -131,3 +131,28 @@ A cross-check of the tracked main branch gateway, migrations, and recovery candi
 5. Keep the disposable test harness blocked from claiming production-RPC fidelity until the exact deployed definitions and dependency chain have been captured.
 
 No production function, migration, order, wallet, supplier state, or customer data was changed or accessed by this repository-only inspection.
+## 11. Authoritative production read-only capture (2026-12-19)
+
+The owner authorized read-only inspection of the Supabase project named Baran-Game. The following observations were captured from the active project database and deployed Edge Function metadata. No SQL writes, migrations, purchases, supplier API calls, or customer-row reads were performed.
+
+- The active project was identified by its exact Supabase project name, Baran-Game. The separate Baran-Restore-Test project was not queried.
+- The deployed Edge Function baran-order-gateway is ACTIVE at version 85, verify_jwt=true. Its deployed source obtains a live HomsCard quote from /products.php?products_id=<SKU>, validates the returned SKU, availability, product type, quantity bounds, and required Player ID parameter, then passes that live price as p_verified_supplier_unit_cost to baran_create_homscard_selected_order.
+- Production PostgreSQL contains both selected-checkout overloads: the six-argument legacy signature and the seven-argument signature with p_verified_supplier_unit_cost numeric. The seven-argument overload validates the supplied cost as positive and finite, uses it as v_cost for the sale-floor and markup calculation, and calls baran_supplier_prepare_order(order_id, p_verified_supplier_unit_cost).
+- Production PostgreSQL contains both supplier-preparation overloads: the one-argument legacy signature and the two-argument signature with p_verified_supplier_unit_cost numeric. The two-argument overload validates the live cost and uses it to calculate estimated supplier balance sufficiency.
+- The selected-checkout seven-argument overload and supplier-preparation two-argument overload are executable by service_role only; anon and authenticated have no EXECUTE privilege. The six-argument and one-argument legacy overloads are also service_role-only. Do not remove the legacy overloads until all service-role callsites and dependencies have been audited.
+- Applied migration history includes version 20261214165425 named homscard_live_cost_checkout_contract_20261214. This is the production migration corresponding to the live-cost contract that was only a recovery candidate in the tracked repository view previously inspected.
+- The wallet_transactions AFTER INSERT trigger baran_wallet_order_payment_record invokes private.baran_record_wallet_order_payment(). For order_payment rows with an order_id, it creates the private wallet payment-intent record with status paid and an idempotency key derived from the order ID.
+- The order_fulfillment BEFORE INSERT/dispatch_state UPDATE guard private.baran_require_paid_order_before_fulfillment() requires a trusted payment intent in paid/refunded status before queued/sending/awaiting_result/succeeded/failed/refunded dispatch states.
+- The deployed finalizer baran_supplier_finalize_order(...) is executable by service_role only. Its failed path calls baran_refund_failed_supplier_order(...), which is not directly executable by anon, authenticated, or service_role; it is invoked internally from the SECURITY DEFINER finalizer. The refund function rejects completed orders and requires supplier_status='failed'.
+
+### Reconciliation outcome
+
+The previously documented gateway/RPC signature mismatch is resolved by authoritative production evidence: the deployed seven-argument checkout and two-argument preparation overloads exist, the active Edge Function version 85 calls the seven-argument overload with the live API price, and the applied 20261214 migration is present. The earlier mismatch was between the tracked main migration archive and the deployed database state, not a confirmed live checkout failure.
+
+### Remaining cautions and next test gate
+
+1. Keep the legacy six-argument checkout and one-argument preparation overloads intact until all service-role callsites are inventoried; their presence is not itself proof they are used by the active gateway.
+2. A read-only schema capture proves the deployed contracts and grants, not end-to-end live purchase success. Do not perform a real purchase as a test.
+3. The disposable PostgreSQL harness may now be advanced to model the captured production signatures, wallet-payment trigger, paid-order fulfillment guard, and finalizer/refund dependency chain. It must still be labeled as a disposable reproduction unless the exact deployed function bodies and all required dependencies are installed and executed in that disposable database.
+4. The completed-order refund / loyalty correction design remains a separate, unimplemented future capability; the current failed-supplier refund explicitly rejects completed orders.
+5. No production data rows, wallet balances, orders, customer records, supplier balances, or supplier API endpoints were read or changed during this capture.
