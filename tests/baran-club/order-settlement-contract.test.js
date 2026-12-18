@@ -34,6 +34,15 @@ test('managed HomsCard checkout serializes idempotent requests before creating o
   assert.match(checkout, /supplier_order_uuid\s*=\s*v_supplier_uuid/i);
 });
 
+test('current production checkout is explicitly recognized as not coupon-discount capable', () => {
+  const signature = section(checkout, 'CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(', ')\nRETURNS jsonb');
+  assert.match(signature, /p_user_id uuid[\\s\\S]*p_request_id uuid/i);
+  assert.doesNotMatch(signature, /coupon|discount/i);
+  assert.doesNotMatch(checkout, /baran_club_private\\.coupons|reserve_coupon|discount_amount|net_paid_amount/i);
+  assert.match(checkout, /v_amount:=CASE WHEN p_payment_currency='USD' THEN v_order.total_price_usd ELSE v_order.total_price_syp END/i);
+  assert.match(checkout, /VALUES\\(p_user_id,v_amount,p_payment_currency,'order_payment'/i);
+});
+
 test('legacy fixed and variable HomsCard RPCs are removed in favor of one selected-product path', () => {
   assert.match(legacyRemoval, /drop function if exists public\.baran_create_homscard_fixed_order/i);
   assert.match(legacyRemoval, /drop function if exists public\.baran_create_homscard_variable_order/i);
