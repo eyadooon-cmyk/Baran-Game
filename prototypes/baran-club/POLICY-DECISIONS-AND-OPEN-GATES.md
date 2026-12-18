@@ -26,7 +26,7 @@ Use the order's immutable sale snapshot and the fulfillment's verified supplier-
 
 ## 4. Reward calculation direction
 
-The selected tier rate applies to verified realized positive profit, not the customer's full purchase amount. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule is the agreed working direction for isolated development and liability simulation.
+The selected tier rate applies to verified realized positive profit, not the customer's full purchase amount. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule is the agreed working direction for isolated development and liability simulation. The exact rates are stored in each immutable policy version; they are not hard-coded as a live production setting.
 
 The existing 1,000 points per $1 coupon-face-value conversion remains a test assumption only; it has not been separately approved as a customer promise. Coupon issuance/redemption must remain disabled until conversion, minimum redemption, discount caps, and atomic checkout integration are approved.
 
@@ -45,6 +45,6 @@ Until each item is explicitly approved, keep its behavior unimplemented or disab
 ## 6. Implementation status
 
 - Pure JavaScript tier calculation and reward-rate mapping are isolated prototype code.
-- Disposable SQL earning currently remains a fixed-rate draft and is not yet tier-aware.
+- The isolated SQL draft now selects the tier-specific rate from the immutable policy version, based on verified realized profit in the preceding 365 days; current PR-head PostgreSQL validation is pending.
 - Production schema, orders, wallets, checkout, suppliers, prices, loyalty accounts, and customer balances remain untouched.
 - The PR must stay Draft and must not merge or deploy to production as part of this work.
