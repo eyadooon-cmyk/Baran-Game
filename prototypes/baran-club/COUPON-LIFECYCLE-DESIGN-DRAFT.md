@@ -77,7 +77,7 @@ Never restore both coupon value and points. Partial refunds require authoritativ
 - Two concurrent checkouts for one coupon: one reservation only.
 - Expired coupon: reservation rejected.
 - Duplicate checkout/settlement events: one state transition and one redemption event.
-- Reservation timeout racing with settlement: exactly one wins under row lock.
+- Reservation timeout racing with settlement: timeout triggers reconciliation only; a verified settlement wins under row lock, and no timer-only release is allowed.
 - Failed checkout releases reservation but does not restore already-spent points.
 - Discount calculation cannot create a zero/negative verified margin.
 - Coupon belongs to one customer and cannot be used by another.
