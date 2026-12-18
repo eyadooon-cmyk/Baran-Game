@@ -28,7 +28,7 @@ If any financial/fulfillment evidence is missing, do not award points yet. Recor
 
 ## 3. Universal product coverage (mandatory)
 
-- Every real product sold through BARAN's automatic customer store is covered: games, apps, telecom, wallets, subscriptions, digital cards, AI, VPN, and any future category or product type.
+- Every product actually sold through BARAN's automatic customer store is covered, including all current categories and any future category only after it is introduced. Coverage is universal and does not depend on category name or product type.
 - Coverage is independent of supplier (HomsCard today or any future supplier), catalog sync vs manual product creation, product age, category label, and the order UI used.
 - Never implement `eligible_categories`, category allowlists/denylists, hard-coded product-code lists, or a category switch that can silently exclude a newly added product.
 - Product creation and category creation must inherit BARAN CLUB automatically without a separate opt-in step. Add regression tests that create a product/order with a previously unseen category and verify the reward path accepts it when fulfillment and positive-profit checks pass.
