@@ -104,6 +104,102 @@ create table if not exists baran_club_private.coupon_events (
   created_at timestamptz not null default now()
 );
 
+create or replace function baran_club_private.validate_ledger_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, baran_club_private
+as $
+declare
+  v_order public.orders%rowtype;
+  v_f public.order_fulfillment%rowtype;
+  v_policy baran_club_private.policy_versions%rowtype;
+  v_category text;
+  v_cost_usd numeric(20,6);
+  v_already_reversed numeric(20,6);
+begin
+  if new.event_type = 'earn' then
+    select * into v_order
+      from public.orders
+     where id = new.source_order_id;
+    if not found then
+      raise exception 'BARAN CLUB: source order not found';
+    end if;
+    if v_order.user_id <> new.user_id or v_order.status <> 'completed'
+       or v_order.total_price_usd is null or v_order.total_price_usd <= 0 then
+      raise exception 'BARAN CLUB: order owner, status, or sale amount is not eligible';
+    end if;
+
+    select * into v_f
+      from public.order_fulfillment
+     where order_id = new.source_order_id;
+    if not found or v_f.supplier_status <> 'completed'
+       or v_f.dispatch_state <> 'succeeded'
+       or v_f.refund_status <> 'not_required'
+       or v_f.supplier_total_cost is null or v_f.supplier_total_cost <= 0 then
+      raise exception 'BARAN CLUB: verified completed fulfillment is required';
+    end if;
+
+    select p.category into v_category
+      from public.products p
+     where p.product_code = v_order.product_code;
+    if v_category is null then
+      raise exception 'BARAN CLUB: verified product category is required';
+    end if;
+
+    if v_f.supplier_cost_currency = 'USD' then
+      v_cost_usd := v_f.supplier_total_cost;
+    elsif v_f.supplier_cost_currency = 'SYP'
+       and coalesce(v_f.supplier_cost_exchange_rate, 0) > 0 then
+      v_cost_usd := round(v_f.supplier_total_cost / v_f.supplier_cost_exchange_rate, 6);
+    else
+      raise exception 'BARAN CLUB: supplier cost currency or exchange rate is invalid';
+    end if;
+
+    select * into v_policy
+      from baran_club_private.policy_versions
+     where policy_version = new.policy_version;
+    if not found or v_policy.effective_from > now()
+       or not (v_category = any(v_policy.eligible_categories)) then
+      raise exception 'BARAN CLUB: policy does not permit this category or is not effective';
+    end if;
+
+    if round(new.sale_usd, 6) <> round(v_order.total_price_usd, 6)
+       or round(new.supplier_cost_usd, 6) <> v_cost_usd
+       or round(new.profit_usd, 6) <> round(new.sale_usd - new.supplier_cost_usd, 6)
+       or new.profit_usd <= 0
+       or round(new.points_delta, 6) <>
+          round(new.profit_usd * v_policy.profit_reward_rate * v_policy.points_per_usd, 6) then
+      raise exception 'BARAN CLUB: reward snapshot does not match verified order economics and policy';
+    end if;
+  elsif new.event_type = 'reversal' then
+    -- Lock the original earning row so concurrent partial reversals cannot exceed it.
+    perform 1
+      from baran_club_private.ledger l
+     where l.id = new.reverses_ledger_id
+       and l.event_type = 'earn'
+       and l.user_id = new.user_id
+     for update;
+    if not found then
+      raise exception 'BARAN CLUB: reversal must reference the same user's earning event';
+    end if;
+
+    select coalesce(sum(-l.points_delta), 0)
+      into v_already_reversed
+      from baran_club_private.ledger l
+     where l.event_type = 'reversal'
+       and l.reverses_ledger_id = new.reverses_ledger_id;
+
+    if v_already_reversed + abs(new.points_delta) >
+       (select l.points_delta from baran_club_private.ledger l where l.id = new.reverses_ledger_id) then
+      raise exception 'BARAN CLUB: reversal exceeds the unreversed earning balance';
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
 language plpgsql
@@ -113,6 +209,10 @@ begin
   raise exception 'BARAN CLUB immutable history or policy cannot be changed';
 end;
 $$;
+
+create trigger baran_club_ledger_validate_insert
+  before insert on baran_club_private.ledger
+  for each row execute function baran_club_private.validate_ledger_insert();
 
 create trigger baran_club_policy_immutable
   before update or delete on baran_club_private.policy_versions
@@ -136,5 +236,6 @@ revoke all on schema baran_club_private from public, anon, authenticated;
 revoke all on all tables in schema baran_club_private from public, anon, authenticated;
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
+revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
 
 commit;
