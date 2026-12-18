@@ -240,8 +240,7 @@ begin
    where o.id=p_order_id and o.user_id=p_user_id for update;
   if v_order_status is null then raise exception 'BARAN CLUB: order owner mismatch'; end if;
   select * into v_f from public.order_fulfillment f where f.order_id=p_order_id for update;
-  if not found or v_order_status<>'refunded'
-     or v_f.supplier_status<>'failed' or v_f.dispatch_state<>'refunded'
+  if not found or v_f.supplier_status<>'failed' or v_f.dispatch_state<>'refunded'
      or v_f.refund_status<>'completed' or v_f.refund_transaction_id is null
      or v_f.refund_transaction_id::text<>p_settlement_proof_id then
     raise exception 'BARAN CLUB: matching supplier refund transaction is not verified';
