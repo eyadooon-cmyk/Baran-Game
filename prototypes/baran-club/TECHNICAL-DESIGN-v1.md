@@ -8,8 +8,9 @@ Status: design artifact only. Not approved for production implementation.
 - Candidate spend thresholds are $0 / $50 / $150 / $400. They are not approved.
 - Points balance is spendable; lifetime earned points are historical and never reduced by redemption.
 - A separate 365-day eligible-spend aggregate drives tier assignment. Spending points must not affect tier.
-- Candidate reward budget: 3% of realized positive gross profit per eligible order, converted to integer points at 1,000 points = $1 coupon face value. This is a simulation candidate only, not a live rule.
-- Tier multipliers are deliberately omitted from v1 until the reward budget is simulated across customers and categories. A multiplier must never bypass the per-order reward cap.
+- **Working conservative simulation rate: 2% of verified realized positive gross profit**, converted at 1,000 points per $1 coupon face value. This is the current design baseline for tests only; it is not a production setting or an authorization to award points.
+- Fractional points must be retained at customer level (or as exact ledger decimals) and carried forward. Never floor each order independently and discard fractions. Redemption remains limited to whole points.
+- Tier multipliers are omitted until reward liability is simulated across more customers and categories. A multiplier must never bypass the reward budget.
 - Coupons are discounts, not cash, not wallet balance, and not withdrawable.
 
 ## 2. Eligible order lifecycle
@@ -29,9 +30,10 @@ If any evidence is missing, do not award points. Record a diagnosable pending/re
 
 - One earning event per order, enforced by a database unique constraint on the source order and event type.
 - Processing the same completion event again must return the original result and must not add points twice.
-- Keep an append-only reward ledger. Each row has a stable event key, customer, order reference where applicable, event type, positive integer points, reason, actor/source, and timestamp.
+- Keep an append-only reward ledger. Each row has a stable event key, customer, order reference where applicable, event type, exact points amount, reason, actor/source, policy version, and timestamp.
+- Preserve exact fractional points in a numeric/decimal representation; do not use binary floating-point for financial or point accounting.
 - Do not infer the balance by summing mixed transaction types unless direction is explicit. Prefer explicit event types and a deterministic balance update under row lock.
-- Redemption must lock the customer balance, verify sufficient points, create one unique coupon, append one redemption ledger event, and commit atomically.
+- Redemption must lock the customer balance, verify sufficient whole points, create one unique coupon, append one redemption ledger event, and commit atomically.
 - Concurrent redemption requests must not overspend the balance. Unique coupon code and idempotency key are required.
 - Manual adjustments require authorized admin identity, non-empty reason, and audit trail.
 
@@ -78,7 +80,7 @@ Do not alter production schema until these are approved:
 - Coupon reservation and expiry columns/state machine.
 - A dedicated coupon redemption relation to automatic orders.
 - Partial refund representation and point reversal policy.
-- Fractional point carry for tiny-profit orders (current points are integer).
+- Fractional point carry for tiny-profit orders.
 - Explicit ledger direction semantics; existing points CHECK requires positive values, so event type must carry direction.
 
 ## 8. Required tests before any production activation
@@ -114,7 +116,6 @@ Do not alter production schema until these are approved:
 4. Approve coupon use restrictions and refund/debt behavior.
 5. Only then prepare isolated test schema and implementation PR.
 
-
 ## 11. Read-only production-data revalidation — 2026-12-18
 
 This appendix records an aggregate-only, read-only query against the current production database. No customer identifiers were returned, and no rows were changed. It is evidence for discussion, not approval of any policy.
@@ -128,7 +129,7 @@ This appendix records an aggregate-only, read-only query against the current pro
 - Qualifying game orders: sales **$46.48**, supplier cost **$43.93**, realized gross profit **$2.55** across **1** customer.
 - There are **7 existing customer_loyalty accounts**. When the candidate rolling-365-day game spend is applied to those accounts, all 7 remain below $50; the highest eligible spend is **$46.48**. Candidate tier distribution: Bronze 7, Silver 0, Gold 0, Platinum 0.
 
-### Reward-budget sensitivity (game orders only)
+### Reward-budget sensitivity
 
 | Candidate share of realized profit | Budget equivalent |
 |---|---:|
@@ -139,17 +140,15 @@ This appendix records an aggregate-only, read-only query against the current pro
 | 3.6% | $0.0918 |
 | 3.9% | $0.0995 |
 
-At the candidate 3% rate and 1,000 points per $1 coupon face value:
-- Aggregating fractional points across the eligible set yields **76** whole points.
-- Flooring each order independently yields **73** points.
-- **3.50 fractional points** are discarded by per-order flooring in this small sample.
+At 1,000 points per $1 coupon face value, the 2% working simulation baseline yields **51 exact points** across the seven eligible orders for the first qualifying customer. The individual unrounded point amounts are 0.6, 7.6, 7.6, 1.6, 30.4, 2.0, and 1.2. These sum to exactly 51.0; this is a design fixture only and has not been inserted into any customer account or loyalty ledger.
 
-This confirms fractional-point carry is a real implementation decision, not a cosmetic detail. It also shows the current history is far too small to validate tier thresholds or customer-level reward liability: the candidate $50 threshold is only $3.52 above the single qualifying customer's observed spend.
+At the earlier 3% sensitivity rate, aggregating fractional points across the eligible set yields **76** whole points, while flooring each order independently yields **73**; **3.50 fractional points** would be discarded by per-order flooring.
 
 ### Interpretation and limits
 
 - These figures are a small historical sample, not a forecast and not evidence that any customer should receive points now.
 - Telecom remains excluded from the current simulation because its only observed completed order was not profitable; category inclusion still requires an explicit policy decision.
-- The 3%–3.9% figures are sensitivity cases only. None is approved.
+- The 2% rate is a conservative working baseline for implementation tests only. It is not a live rule or approved production policy.
+- The current history is far too small to validate tier thresholds or customer-level reward liability: the candidate $50 threshold is only $3.52 above the single qualifying customer's observed spend.
 - No points were awarded, no tier was changed, and no coupon was created.
 - Re-run the same aggregate analysis over a larger history and across more customers before approving thresholds, reward rates, or multipliers.
