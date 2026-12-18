@@ -1,13 +1,13 @@
 # BARAN CLUB — QA matrix and release gates
 
-Status: prototype plus isolated earning and tier-aware calculation draft. The visual prototype is not connected to customer accounts. Earlier server-only earning integration passed disposable PostgreSQL 17 CI; the latest tier-aware SQL and promotion assertions are awaiting current PR-head PostgreSQL validation. Reversal balance projection, redemption, coupon settlement, customer tier reads/expiry refresh, and refund/debt behavior remain unimplemented.
+Status: visual prototype plus isolated earning, tier-aware calculation, coupon lifecycle, and checkout-contract test drafts. The visual prototype is not connected to customer accounts. Current PR-head disposable PostgreSQL validation passed. The checkout test is an isolated contract model, not integration with the live production checkout RPC. Reversal balance projection, production coupon checkout integration, customer tier reads/expiry refresh, and completed-order refund/debt behavior remain unimplemented.
 
 ## A. Current environment checks (2026-12-18; latest PR-head verification)
 
 - Production project `Baran-Game` and the existing isolated project `Baran-Restore-Test` were previously reported ACTIVE_HEALTHY by project metadata. The earlier read-only SQL connection to `Baran-Restore-Test` timed out twice; CI success below uses disposable PostgreSQL 17 and does not prove that Supabase test-project SQL connectivity is available.
 - No new Supabase branch was created because development branches can incur hourly compute charges.
 - PR #775 remains open, Draft, and unmerged.
-- On PR HEAD `3db1e124f9470f0b21721d1176cdca295e448755`, all 9 reported checks completed successfully: Cloudflare Pages, full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, reward-calculation unit tests, PostgreSQL ledger guards, disposable PostgreSQL live-cost checkout tests, and BARAN CLUB PostgreSQL integration.
+- On PR HEAD `ccf11ed453b24c415b1d037c808b85f01ae4ba2d`, all 9 distinct check categories completed successfully: Cloudflare Pages, full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, JavaScript/TypeScript analysis, reward-calculation unit tests, PostgreSQL ledger guards, and disposable PostgreSQL live-cost checkout tests. The PostgreSQL ledger-guards workflow also runs the BARAN CLUB isolated PostgreSQL integration scripts listed below.
 - Mobile coverage: all 24 admin panels passed isolated Chromium DOM/mobile inspection and screenshot comparison against the successful main baseline; public storefront mobile smoke and responsive/accessibility audits passed. Authenticated live-admin acceptance was explicitly skipped because no protected admin session was configured. Do not claim authenticated-admin coverage.
 - No production or Supabase test-project schema/data was modified by these CI checks. The PostgreSQL integration runs use disposable CI containers.
 
