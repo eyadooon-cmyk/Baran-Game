@@ -136,7 +136,7 @@ This appendix records an aggregate-only, read-only query against the current pro
 - Completed orders observed: **8** across **2** customers.
 - All 8 had a matching fulfillment record, supplier status `completed`, dispatch state `succeeded`, USD supplier cost, and no refund flag.
 - **7 game orders** qualified under the current candidate eligibility checks: verified positive USD cost and strictly positive realized gross profit.
-- **1 telecom order** did not qualify because realized gross profit was not positive. It must not earn points even if the category is later approved.
+- **1 telecom order** did not qualify because its realized gross profit was not positive. Telecom remains covered by the universal automatic-store rule; the order earns zero solely because its verified realized profit was non-positive, not because of its category.
 - Qualifying game orders: sales **$46.48**, supplier cost **$43.93**, realized gross profit **$2.55** across **1** customer.
 - There are **7 existing customer_loyalty accounts**. When the candidate rolling-365-day game spend is applied to those accounts, all 7 remain below $50; the highest eligible spend is **$46.48**. Candidate tier distribution: Bronze 7, Silver 0, Gold 0, Platinum 0.
 
