@@ -56,6 +56,7 @@ create function baran_club_recovery_contract.reverse_earning(
 ) returns jsonb language plpgsql as $$
 declare
   v_earning baran_club_recovery_contract.earnings%rowtype;
+  v_existing baran_club_recovery_contract.events%rowtype;
   v_available numeric(20,6);
   v_due numeric(20,6);
   v_reversed numeric(20,6);
@@ -73,7 +74,12 @@ begin
    where id=p_earning_id and user_id=p_user_id for update;
   if not found then raise exception 'earning ownership mismatch'; end if;
 
-  if exists(select 1 from baran_club_recovery_contract.events where event_key=p_event_key) then
+  select * into v_existing from baran_club_recovery_contract.events where event_key=p_event_key;
+  if found then
+    if v_existing.user_id<>p_user_id or v_existing.event_type<>'reversal'
+       or v_existing.points_delta<>-p_points or v_existing.earning_id<>p_earning_id then
+      raise exception 'idempotency key payload mismatch';
+    end if;
     return jsonb_build_object('status','already_processed');
   end if;
 
@@ -107,13 +113,19 @@ create function baran_club_recovery_contract.earn_points(
   p_user_id uuid,p_event_key text,p_points numeric
 ) returns jsonb language plpgsql as $$
 declare v_due numeric(20,6); v_settle numeric(20,6); v_available numeric(20,6);
+  v_existing baran_club_recovery_contract.events%rowtype;
 begin
   if p_points is null or p_points<=0 or coalesce(length(btrim(p_event_key)),0)<3 then
     raise exception 'invalid earning input';
   end if;
   perform 1 from baran_club_recovery_contract.accounts where user_id=p_user_id for update;
   if not found then raise exception 'account missing'; end if;
-  if exists(select 1 from baran_club_recovery_contract.events where event_key=p_event_key) then
+  select * into v_existing from baran_club_recovery_contract.events where event_key=p_event_key;
+  if found then
+    if v_existing.user_id<>p_user_id or v_existing.event_type<>'earn'
+       or v_existing.points_delta<>p_points then
+      raise exception 'idempotency key payload mismatch';
+    end if;
     return jsonb_build_object('status','already_processed');
   end if;
   select recovery_due_points into v_due from baran_club_recovery_contract.accounts where user_id=p_user_id;
@@ -182,6 +194,25 @@ begin
     '00000000-0000-0000-0000-000000000001',
     '10000000-0000-0000-0000-000000000001','refund:partial-1',120);
   if v->>'status'<>'already_processed' then raise exception 'FAIL: reversal replay %',v; end if;
+
+  -- Reusing the same key with a different amount or operation must fail closed.
+  begin
+    perform baran_club_recovery_contract.reverse_earning(
+      '00000000-0000-0000-0000-000000000001',
+      '10000000-0000-0000-0000-000000000001','refund:partial-1',119);
+    raise exception 'FAIL: idempotency key accepted changed reversal amount';
+  exception when raise_exception then
+    if sqlerrm='FAIL: idempotency key accepted changed reversal amount' then raise; end if;
+    if sqlerrm<>'idempotency key payload mismatch' then raise; end if;
+  end;
+  begin
+    perform baran_club_recovery_contract.earn_points(
+      '00000000-0000-0000-0000-000000000001','refund:partial-1',120);
+    raise exception 'FAIL: reversal key accepted as earning key';
+  exception when raise_exception then
+    if sqlerrm='FAIL: reversal key accepted as earning key' then raise; end if;
+    if sqlerrm<>'idempotency key payload mismatch' then raise; end if;
+  end;
 
   -- A later earning of 30 is fully applied to recovery due, not made spendable.
   v:=baran_club_recovery_contract.earn_points(
