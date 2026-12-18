@@ -55,6 +55,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
       - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
+      - name: Exercise live production settlement and refund RPC definitions in isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
       - name: Verify concurrent coupon reservation has exactly one winner
