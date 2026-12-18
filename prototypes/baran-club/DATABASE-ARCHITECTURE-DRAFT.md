@@ -10,7 +10,15 @@ Status: engineering design only. A review-only SQL schema draft now exists at `p
 - Legacy `customer_loyalty` stores integer `points_balance` and `lifetime_earned`.
 - Legacy `loyalty_transactions.points` is integer and positive-only; its transaction type carries meaning/direction.
 - Existing RLS blocks client-side writes to legacy membership and transaction tables. Customers can read only their own membership/transactions; legacy coupons deny direct client access.
-- These legacy tables and their triggers are not the BARAN CLUB v2 storage layer. Do not write to them or alter their BARO/manual behavior.
+- These legacy tables and triggers are not the BARAN CLUB v2 storage layer. Do not write to them or alter their existing behavior.
+
+## 1A. Isolated test-project audit — 2026-12-18 (read-only)
+
+The separate Baran-Restore-Test project is not a blank database. It contains legacy customer_loyalty, loyalty_transactions, loyalty_tiers, store_coupons, and coupon_redemptions objects. loyalty_coupons does not exist.
+
+The test project's public.orders table has an ENABLED trigger named baran_award_order_loyalty_points. Its legacy function awards floor(total_price_usd * 10) points for categories game, ai, vpn, and app after its own fulfillment/cost checks. This is not the v2 profit-share rule. Do not update order status or perform order writes in this test project while that trigger remains enabled. No trigger change is part of this design step.
+
+The test project was rechecked: SELECT 1 succeeded, health checks completed with no findings, and migration history was readable. The v2 SQL draft's PL/pgSQL dollar-quoting syntax was corrected and the full script parsed successfully inside a transaction that was rolled back. A follow-up check confirmed that no baran_club_private schema persisted. This is syntax validation only, not a schema installation or integration test.
 
 ## 2. Proposed isolation boundary
 
@@ -107,7 +115,7 @@ No client request, checkout start, supplier retry, or status-only update may min
 
 ## 8. SQL draft status
 
-The separate SQL draft creates only the private schema, core tables, constraints, indexes, RLS enablement, client-role revokes, and append-only triggers for ledger, coupon events, and policy versions. It intentionally does not create award/redemption functions, seed policies, import customers, grant service-role writes, or modify public/legacy tables. It has not been executed or syntax-validated against PostgreSQL because the isolated test project's SQL connection is timing out. Do not copy it into production migrations or apply it until the test database is reachable and the schema has been reviewed.
+The separate SQL draft creates only the private schema, core tables, constraints, indexes, RLS enablement, client-role revokes, and append-only triggers for ledger, coupon events, and policy versions. It intentionally does not create award/redemption functions, seed policies, import customers, grant service-role writes, or modify public/legacy tables. On 2026-12-18, its syntax was validated by executing the full script in the isolated test project inside a transaction and rolling it back; a follow-up query confirmed the schema was not persisted. This does not constitute a schema installation, security-advisor pass, integration test, or approval to apply it. Do not copy it into production migrations.
 
 ## 9. Explicit safety boundary
 
