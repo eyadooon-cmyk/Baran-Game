@@ -159,7 +159,7 @@ begin
     select * into v_policy
       from baran_club_private.policy_versions
      where policy_version = new.policy_version;
-    if not found or v_policy.effective_from > now()
+    if not found or v_policy.is_simulation_only or v_policy.effective_from > now()
        or not (v_category = any(v_policy.eligible_categories)) then
       raise exception 'BARAN CLUB: policy does not permit this category or is not effective';
     end if;
