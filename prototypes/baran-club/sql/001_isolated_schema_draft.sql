@@ -108,6 +108,7 @@ create table if not exists baran_club_private.coupon_events (
 -- Coupon lifecycle RPCs below are disposable-test design code only.
 -- Reservation timeout never releases a coupon while supplier settlement is unresolved.
 
+-- Reservation is allowed only while the order is pending or awaiting supplier.
 create or replace function baran_club_private.reserve_coupon(
   p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
   p_reserved_until timestamptz,p_event_key text
