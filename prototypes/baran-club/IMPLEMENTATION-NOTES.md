@@ -37,7 +37,7 @@
 - See `TECHNICAL-DESIGN-v1.md` for the proposed earning, ledger, coupon, refund, tier, security, and test contracts. It is design-only and does not authorize schema changes.
 
 ## Next engineering gates
-1. Simulate proposed tier thresholds against actual eligible spend for 12 months and report customer distribution.
+1. Simulate the candidate rolling-365-day realized-profit thresholds against historical verified completed orders and report customer distribution.
 2. Model reward liability against realized profit by category and customer, including low-margin and refund cases.
 3. Design a unified ledger and coupon lifecycle without touching the legacy manual BARO flow.
 4. Extend isolated tests and implementation for reversal balance projection, coupon issuance/reservation/redemption, refund/debt handling, and concurrent redemption; earning idempotency and concurrent duplicate earning are already tested.
@@ -127,19 +127,19 @@ This harness does not connect to either Supabase project and cannot change live 
 The SQL draft now includes `baran_club_private.award_completed_order(uuid)`:
 
 - It locks the source order row, returns `already_processed` for a previously awarded order, and derives user, sale, product category, fulfillment, supplier cost, and FX from database records.
-- It accepts only a current non-simulation policy version for the verified category; the ledger insert guard also rejects simulation-only policy versions.
+- It accepts only a current non-simulation policy version; category is optional analytics metadata and never an eligibility gate. The ledger insert guard also rejects simulation-only policy versions.
 - It converts SYP cost using the stored supplier exchange rate, computes positive realized profit, and derives exact six-decimal points.
 - It creates/locks the member account, inserts one deterministic earning ledger event, and updates available/lifetime-earned balances in the same transaction.
 - It is SECURITY DEFINER with a fixed search path; EXECUTE is revoked from PUBLIC/anon/authenticated and granted only to `service_role`. Client roles have no private schema usage or table access.
 
-The PostgreSQL integration test now exercises first award + repeated award and asserts the account balance and ledger remain exactly one award. It also checks client roles cannot execute the function. This function does not implement refund reversal balance projection, tier spend calculation, redemption, coupons, or concurrent redemption. Those are deliberately not exposed yet.
+The PostgreSQL integration now exercises verified USD/SYP economics, universal category coverage, first award + replay, five-tier threshold crossing, next-order tier rate, account projection, client-role denial, coupon lifecycle, discounted-checkout contract fixtures, and production-shaped settlement/refund RPC definitions in isolated containers. Completed-order reversal profit projection, customer tier-read/expiry refresh, and actual production checkout integration remain unimplemented.
 
 The function and its tests exist only in the isolated PR draft and disposable PostgreSQL CI; they have not been installed in Supabase or production.
 
 
 ## Concurrent earning replay test
 
-A second PostgreSQL CI phase starts two independent `psql` sessions against the same completed synthetic order at the same time. Both invoke the service-role-only earn function. The test asserts exactly one ledger earning row and a single balance increment, exercising the order-row lock plus unique-order constraint under concurrent duplicate delivery. This is a concurrent award replay test; it is not a concurrent redemption/overspend test.
+A second PostgreSQL CI phase starts two independent `psql` sessions against the same completed synthetic order. Both invoke the service-role-only earn function. The test asserts exactly one ledger earning row and exactly one tier-aware balance increment, exercising the order-row lock plus unique-order constraint under concurrent duplicate delivery. The current tier-aware test now derives its expected balance increment from the pre-order tier; the latest CI rerun is pending. This is not a concurrent redemption/overspend test.
 
 
 ## Mandatory universal-coverage decision (2026-12-18)
@@ -152,6 +152,6 @@ A second PostgreSQL CI phase starts two independent `psql` sessions against the 
 
 ## Owner-confirmed tier direction — 2026-12-18
 
-The owner confirmed the five-level direction and working reward-rate schedule: Bronze 2.0% at start; Silver 2.1% from $100; Gold 2.2% from $300; Platinum 2.3% from $750; Diamond VIP 2.4% from $1,500. Thresholds measure BARAN verified realized positive profit during a rolling 365-day window, not customer spend. These supersede the earlier four-tier and $50/$150/$400 candidate notes above. The isolated JS tier calculator and tests now implement the schedule. The SQL earn function remains fixed-rate and must be updated and tested before any backend integration claim.
+The owner confirmed the five-level direction and working reward-rate schedule: Bronze 2.0% at start; Silver 2.1% from $100; Gold 2.2% from $300; Platinum 2.3% from $750; Diamond VIP 2.4% from $1,500. Thresholds measure BARAN verified realized positive profit during a rolling 365-day window, not customer spend. These supersede the earlier four-tier and $50/$150/$400 candidate notes above. The isolated JS and SQL drafts now calculate the pre-order tier, read versioned thresholds/rates, record the tier/rate snapshot, and refresh the cached account tier after each award. Customer read/expiry refresh and completed-order reversal profit projection are not implemented.
 
 Points expiry, tier downgrade grace, point-recovery debt, coupon conversion/redemption terms, and completed-order partial-refund evidence remain undecided. No assumptions are to be encoded for those policies. See POLICY-DECISIONS-AND-OPEN-GATES.md.
