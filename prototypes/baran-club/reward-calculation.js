@@ -29,6 +29,19 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   if (!Number.isSafeInteger(order.saleCents) || !Number.isSafeInteger(order.costCents) || order.costCents <= 0 || order.saleCents < 0) {
     return { eligible: false, reason: 'invalid_money_amount', pointsMilli: 0 };
   }
+  // saleCents is net realized revenue after every discount, including a club coupon.
+  // When list/discount snapshots are supplied, require them to reconcile exactly.
+  const hasListPrice = Object.hasOwn(order, 'listPriceCents');
+  const hasDiscount = Object.hasOwn(order, 'discountCents');
+  if (hasListPrice || hasDiscount) {
+    if (!hasListPrice || !hasDiscount ||
+        !Number.isSafeInteger(order.listPriceCents) || order.listPriceCents < 0 ||
+        !Number.isSafeInteger(order.discountCents) || order.discountCents < 0 ||
+        order.discountCents > order.listPriceCents ||
+        order.saleCents !== order.listPriceCents - order.discountCents) {
+      return { eligible: false, reason: 'sale_discount_mismatch', pointsMilli: 0 };
+    }
+  }
   const profitCents = order.saleCents - order.costCents;
   if (profitCents <= 0) return { eligible: false, reason: 'non_positive_profit', pointsMilli: 0 };
   // milli-points = profit cents × rate basis points × points/USD ÷ 1000
