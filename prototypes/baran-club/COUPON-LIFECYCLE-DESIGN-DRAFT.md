@@ -159,7 +159,7 @@ Consequently, a future coupon implementation must not merely redeem a coupon at 
 
 ### 10.3 Current test coverage boundary
 
-The latest CI run passed the isolated reward unit tests, coupon state-machine unit tests, PostgreSQL ledger guards and concurrent duplicate earning, CodeQL, master engineering control, and release safety checks. The PostgreSQL integration job currently exercises the points ledger, not a coupon reservation/discount applied to the real checkout/finalization contract. Do not describe coupon checkout integration as tested.
+The current PostgreSQL suite uses disposable production-shaped fixtures and isolated BARAN CLUB reference RPCs. In particular, `tests/baran-club/sql/discounted-checkout.integration.sql` defines its own `baran_club_test.create_discounted_order` and synthetic supplier-attempt table; it does **not** call the live `baran_create_homscard_selected_order` or `baran_supplier_finalize_order` functions. It validates the intended atomicity contract only. Do not describe it as an end-to-end integration with production checkout/finalization. The separate HomsCard live-cost workflow tests the actual checkout/prepare functions, but does not yet include the finalizer/refund functions in its captured production-function fixture.
 
 ### 10.4 Release status
 
