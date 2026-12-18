@@ -100,7 +100,8 @@ reset role;
 select pg_sleep(1.1);
 update public.orders set status='completed'
  where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000004');
-update public.orders set status='refunded'
+-- Production's failed-supplier refund routine sets orders.status='rejected'.
+update public.orders set status='rejected'
  where id='20000000-0000-0000-0000-000000000002';
 update public.orders set status='cancelled'
  where id='20000000-0000-0000-0000-000000000003';
