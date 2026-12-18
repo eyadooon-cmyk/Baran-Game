@@ -56,6 +56,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
       - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
+      - name: Exercise live-cost checkout contract reproduction (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/live-cost-checkout-contract.integration.sql
       - name: Exercise live production settlement and refund RPC definitions in isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
