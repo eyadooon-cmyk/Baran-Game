@@ -6,9 +6,9 @@ insert into auth.users(id) values
  ('00000000-0000-0000-0000-000000000002');
 
 insert into baran_club_private.policy_versions
- (policy_version,is_simulation_only,eligible_categories,profit_reward_rate,points_per_usd,effective_from)
- values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
-        ('ci-2pct',false,array['game'],0.02,1000,now()-interval '1 day');
+ (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
+ values ('sim-2pct',true,0.02,1000,now()-interval '1 day'),
+        ('ci-2pct',false,0.02,1000,now()-interval '1 day');
 
 insert into public.products(product_code,category) values
  ('GAME-USD','game'),('GAME-SYP','game'),('APP-ONLY','app'),('FUTURE-CATEGORY','new_future_category');
