@@ -33,7 +33,7 @@ create table if not exists baran_club_private.ledger (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
   source_order_id uuid references public.orders(id) on delete restrict,
-  event_key text not null unique,
+  event_key text not null unique check (length(btrim(event_key)) > 0),
   event_type text not null check (event_type in ('earn','redeem','reversal','adjustment')),
   points_delta numeric(20,6) not null check (points_delta <> 0),
   sale_usd numeric(20,6),
@@ -42,7 +42,7 @@ create table if not exists baran_club_private.ledger (
   policy_version text references baran_club_private.policy_versions(policy_version),
   reverses_ledger_id uuid references baran_club_private.ledger(id),
   reason_code text not null check (length(btrim(reason_code)) > 0),
-  metadata jsonb not null default '{}'::jsonb,
+  metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
   actor_id uuid references auth.users(id),
   created_at timestamptz not null default now(),
   check (
@@ -53,7 +53,7 @@ create table if not exists baran_club_private.ledger (
       and profit_usd = sale_usd - supplier_cost_usd)
     or (event_type = 'redeem' and points_delta < 0)
     or (event_type = 'reversal' and points_delta < 0 and reverses_ledger_id is not null)
-    or (event_type = 'adjustment')
+    or (event_type = 'adjustment' and actor_id is not null)
   )
 );
 
@@ -96,11 +96,11 @@ create unique index if not exists baran_club_one_active_reservation_per_order
 create table if not exists baran_club_private.coupon_events (
   id uuid primary key default gen_random_uuid(),
   coupon_id uuid not null references baran_club_private.coupons(id) on delete restrict,
-  event_key text not null unique,
+  event_key text not null unique check (length(btrim(event_key)) > 0),
   event_type text not null check (event_type in ('issued','reserved','released','redeemed','cancelled')),
   actor_id uuid references auth.users(id),
-  reason_code text not null,
-  metadata jsonb not null default '{}'::jsonb,
+  reason_code text not null check (length(btrim(reason_code)) > 0),
+  metadata jsonb not null default '{}'::jsonb check (jsonb_typeof(metadata) = 'object'),
   created_at timestamptz not null default now()
 );
 
