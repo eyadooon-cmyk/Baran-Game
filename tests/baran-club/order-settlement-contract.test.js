@@ -40,7 +40,7 @@ test('current production checkout is explicitly recognized as not coupon-discoun
   assert.doesNotMatch(signature, /coupon|discount/i);
   assert.doesNotMatch(checkout, /baran_club_private\.coupons|reserve_coupon|discount_amount|net_paid_amount/i);
   assert.match(checkout, /v_amount:=CASE WHEN p_payment_currency='USD' THEN v_order.total_price_usd ELSE v_order.total_price_syp END/i);
-  assert.match(checkout, /VALUES\(p_user_id,v_amount,p_payment_currency,'order_payment'/i);
+    assert.ok(checkout.includes("VALUES(p_user_id,v_amount,p_payment_currency,'order_payment'"));
 });
 
 test('legacy fixed and variable HomsCard RPCs are removed in favor of one selected-product path', () => {
