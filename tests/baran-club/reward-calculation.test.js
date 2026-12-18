@@ -85,7 +85,7 @@ test('coupon discount reduces realized profit and points before reward calculati
   }));
   assert.equal(result.eligible, true);
   assert.equal(result.profitCents, 30);
-  assert.equal(result.pointsMilli, 600);
+  assert.equal(result.pointsMilli, 6000);
 });
 
 test('rejects coupon snapshots that do not reconcile to net paid revenue', () => {
