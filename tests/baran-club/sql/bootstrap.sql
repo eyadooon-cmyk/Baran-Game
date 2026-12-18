@@ -18,6 +18,15 @@ create table public.products (
   category text not null
 );
 
+create table public.wallet_transactions (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id),
+  order_id uuid not null references public.orders(id),
+  amount numeric(20,6) not null check (amount > 0),
+  currency text not null check (currency in ('USD','SYP')),
+  transaction_type text not null check (transaction_type in ('order_payment','order_refund'))
+);
+
 create table public.order_fulfillment (
   order_id uuid primary key references public.orders(id),
   supplier_status text not null,
