@@ -181,7 +181,7 @@ begin
        and l.user_id = new.user_id
      for update;
     if not found then
-      raise exception 'BARAN CLUB: reversal must reference the same user's earning event';
+      raise exception 'BARAN CLUB: reversal must reference the same user''s earning event';
     end if;
 
     select coalesce(sum(-l.points_delta), 0)
