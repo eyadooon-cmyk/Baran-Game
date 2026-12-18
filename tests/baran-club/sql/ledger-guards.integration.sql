@@ -26,7 +26,9 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
  ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
  ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
- ('10000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.100000);
+  ('10000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',101.000000),
+ ('10000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -42,21 +44,23 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000010','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000011','completed','succeeded','not_required',9000.000000,'SYP',10000.000000),
  ('10000000-0000-0000-0000-000000000012','completed','succeeded','not_required',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000013','completed','succeeded','not_required',1.000000,'USD',null);
+  ('10000000-0000-0000-0000-000000000013','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000014','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000015','completed','succeeded','not_required',1.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
- (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+ (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
  values
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
-  'earn:10000000-0000-0000-0000-000000000001','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order');
+  'earn:10000000-0000-0000-0000-000000000001','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
 
 -- SYP cost is converted using the recorded supplier exchange rate.
 insert into baran_club_private.ledger
- (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+ (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
  values
  ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004',
-  'earn:10000000-0000-0000-0000-000000000004','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order');
+  'earn:10000000-0000-0000-0000-000000000004','earn',2.000000,1.100000,1.000000,0.100000,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
 
 do $$
 declare
@@ -69,10 +73,10 @@ begin
   -- Duplicate award for the same order must be rejected by the unique order index.
   begin
     insert into baran_club_private.ledger
-      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
     values
       ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
-       'earn:duplicate-order','earn',2,1.1,1.0,0.1,'ci-2pct','duplicate');
+       'earn:duplicate-order','earn',2,1.1,1.0,0.1,'ci-2pct','duplicate',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
     raise exception 'FAIL: duplicate earning was accepted';
   exception when unique_violation then null;
   end;
@@ -139,12 +143,12 @@ begin
 
   -- App and a newly introduced category are both covered even though the policy metadata lists only game.
   insert into baran_club_private.ledger
-    (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code,metadata)
   values
     ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
-     'earn:app-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order'),
-    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000013',
-     'earn:future-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order');
+     'earn:app-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000)),
+    ('00000000-0000-0000-0000-000000000013','10000000-0000-0000-0000-000000000013',
+     'earn:future-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
 
   -- A simulation-only policy must never create a ledger earning.
   begin
@@ -234,10 +238,14 @@ declare
   v_first jsonb;
   v_second jsonb;
   v_syp jsonb;
+  v_silver_entry jsonb;
+  v_silver_rate jsonb;
 begin
   v_first := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
   v_second := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000010');
   v_syp := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000011');
+  v_silver_entry := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000014');
+  v_silver_rate := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000015');
   if v_first->>'status' <> 'awarded' or (v_first->>'points')::numeric <> 2 then
     raise exception 'FAIL: first server award returned %',v_first;
   end if;
@@ -246,6 +254,16 @@ begin
   end if;
   if v_syp->>'status' <> 'awarded' or (v_syp->>'points')::numeric <> 4 then
     raise exception 'FAIL: SYP-converted server award returned %',v_syp;
+  end if;
+  if v_silver_entry->>'tier_applied' <> 'bronze'
+     or v_silver_entry->>'tier_after_award' <> 'silver'
+     or (v_silver_entry->>'points')::numeric <> 2000 then
+    raise exception 'FAIL: threshold-crossing order must earn at Bronze rate then promote to Silver: %',v_silver_entry;
+  end if;
+  if v_silver_rate->>'tier_applied' <> 'silver'
+     or (v_silver_rate->>'reward_rate')::numeric <> 0.021
+     or (v_silver_rate->>'points')::numeric <> 21 then
+    raise exception 'FAIL: following order did not use Silver reward rate: %',v_silver_rate;
   end if;
 end;
 $$;
@@ -261,15 +279,23 @@ begin
     into v_balance,v_lifetime
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000001';
-  if v_balance <> 6 or v_lifetime <> 6 then
+  if v_balance <> 2027 or v_lifetime <> 2027 then
     raise exception 'FAIL: account balance projection mismatch: %, %',v_balance,v_lifetime;
   end if;
   select count(*) into v_count
     from baran_club_private.ledger
    where source_order_id in ('10000000-0000-0000-0000-000000000010','10000000-0000-0000-0000-000000000011')
      and event_type='earn';
-  if v_count <> 2 then
+  if v_count <> 4 then
     raise exception 'FAIL: expected one award per server-processed order, got %',v_count;
+  end if;
+  if not exists (
+    select 1 from baran_club_private.accounts
+     where user_id='00000000-0000-0000-0000-000000000001'
+       and tier_code='silver'
+       and rolling_365d_eligible_profit_usd=101.700000
+  ) then
+    raise exception 'FAIL: account tier/profit projection did not refresh after awards';
   end if;
 end;
 $$;
