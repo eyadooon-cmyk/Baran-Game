@@ -99,11 +99,11 @@ create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, baran_club_private
-as $
+as $$
 begin
   raise exception 'BARAN CLUB immutable history or policy cannot be changed';
 end;
-$;
+$$;
 
 create trigger baran_club_policy_immutable
   before update or delete on baran_club_private.policy_versions
