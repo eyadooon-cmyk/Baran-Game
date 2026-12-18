@@ -228,3 +228,19 @@ The coupon must remain **reserved**, not consumed, while supplier execution is p
 No customer cancellation release is supported by current production evidence. Do not release a coupon merely because a timer elapsed, a client reports checkout cancellation, or a request failed at the edge. A durable, authoritative no-charge/refund outcome is required.
 
 **Release gate:** do not connect these draft RPCs to production until the checkout SQL and success/failure finalizer are integrated in an isolated branch, all existing purchase-path regression tests pass, and concurrent checkout/reservation/refund tests prove exactly-once wallet debit, exactly-once coupon state transition, and correct refund amount. No production schema, prices, wallet balances, orders, points, or coupons were changed during this inspection.
+
+
+### 10.9 Discount accounting and reward basis
+
+The current production checkout RPC has no coupon parameter or coupon-table integration. It creates the order snapshot, reads the amount from `orders.total_price_usd` / `total_price_syp`, debits exactly that amount, and writes the matching `order_payment` transaction. Therefore the current coupon RPC draft is not a usable production checkout discount.
+
+A future checkout extension must persist three distinct USD values (and corresponding payment-currency values where applicable):
+- `list_amount`: the undiscounted catalog amount at checkout;
+- `discount_amount`: the exact coupon discount granted and snapshotted;
+- `net_paid_amount`: the amount actually debited from the customer's wallet, with the invariant `net_paid_amount = list_amount - discount_amount`.
+
+Do not overwrite product catalog price, supplier cost, or supplier settlement snapshots to represent a coupon. The wallet debit and `order_payment` ledger row must both equal `net_paid_amount`. The order and coupon reservation must commit atomically.
+
+For BARAN CLUB reward calculation, revenue means `net_paid_amount`, not list amount. Realized profit is `net_paid_amount_usd - verified_supplier_cost_usd`. Points are calculated only from positive realized profit after discount. A coupon that reduces profit to zero or below must be rejected before checkout; no points are awarded on such an order. The pure reward calculator now validates that list amount less discount exactly equals net sale revenue when those snapshots are provided.
+
+The existing isolated reward calculator tests include a discounted sale and reject mismatched snapshots and discounts that consume all margin. This is a calculation-level guard only; it does not mean production order rows or checkout currently store coupon discounts.
