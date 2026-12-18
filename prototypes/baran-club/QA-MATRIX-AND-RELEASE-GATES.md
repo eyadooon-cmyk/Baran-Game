@@ -1,6 +1,6 @@
 # BARAN CLUB — QA matrix and release gates
 
-Status: prototype plus isolated earning implementation. The visual prototype is not connected to customer accounts. The server-only earning function has passed disposable PostgreSQL 17 integration tests in CI; reversal balance projection, redemption, coupon settlement, tier calculation, and refund/debt behavior remain unimplemented.
+Status: prototype plus isolated earning and tier-aware calculation draft. The visual prototype is not connected to customer accounts. Earlier server-only earning integration passed disposable PostgreSQL 17 CI; the latest tier-aware SQL and promotion assertions are awaiting current PR-head PostgreSQL validation. Reversal balance projection, redemption, coupon settlement, customer tier reads/expiry refresh, and refund/debt behavior remain unimplemented.
 
 ## A. Current environment checks (2026-12-18; latest PR-head verification)
 
@@ -46,10 +46,10 @@ The current prototype is a static mock with hard-coded sample values. It must no
 | Unknown non-USD currency or missing recorded rate | No award; no guessed conversion |
 | Sale equals cost | Zero points |
 | Sale below cost | Zero points |
-| Category not enabled in policy | Zero points |
+| New, missing, or unrecognized category | Included automatically when verified order economics/fulfillment pass |
 | Tiny profit with fractional points | Fraction retained in numeric ledger/account |
-| Full refund after earning | Append linked reversal; never delete earning row |
-| Partial refund | Proportional reversal under approved formula |
+| Full refund after earning | No automatic reversal until an authoritative completed-order refund record and approved recovery rule exist |
+| Partial refund | Blocked until authoritative refunded sale and supplier-cost recovery allocation exist; never guess a proportion |
 | Redemption with insufficient points | Reject without writes |
 | Two concurrent redemptions | Cannot overspend; at most one successful reservation |
 | Replayed redemption request | Return original coupon; no second deduction |
@@ -64,7 +64,7 @@ The current prototype is a static mock with hard-coded sample values. It must no
 - Every reversal points to an existing original earning event and is itself unique/idempotent.
 - Account available points equal the sum of ledger deltas, subject to explicit holds/reservations; reconcile on every test run.
 - Lifetime earned is gross earned, not current available balance.
-- Tier spend is computed independently of point balance and redemption.
+- Rolling 365-day realized profit is computed independently of point balance and redemption; the order's pre-award tier determines its reward rate.
 - Every event records policy version and auditable source.
 - No binary floating-point types for point or monetary accounting.
 - No direct table exposure or client-side write grants.
@@ -89,7 +89,7 @@ Before any production rollout, run the repository's required checks plus:
 1. Confirm isolated test project SQL connectivity and migration baseline.
 2. Run only the v2 schema migration in the isolated project.
 3. Validate constraints, indexes, RLS, and service-only write boundary.
-4. Extend the isolated implementation for reversal balance projection, redemption, coupon settlement, tier calculation, and refund/debt behavior.
+4. Extend the isolated implementation for reversal balance projection, redemption, coupon settlement, and refund/debt behavior; wire a read-only tier refresh path and scheduled expiry refresh before customer display.
 5. Compare dry-run earning results to independent fixtures, including Rahaf's 51-point arithmetic fixture; do not credit her in production during this stage.
 6. Run concurrent redemption, coupon lifecycle, full/partial refund, and reconciliation tests.
 7. Run all regression checks and mobile browser smoke, including authenticated-admin coverage when a protected test session is available.
@@ -121,7 +121,7 @@ Required next isolated-only work:
 4. Assert exactly one wallet debit, one reservation, and one redemption/release event; assert the wallet debit and `order_payment` equal net paid amount, and post-discount realized profit remains positive.
 5. Keep the fixture and proposed SQL isolated under `prototypes/` and `tests/`. Do not modify production checkout/finalizer migrations or any Supabase project as part of this stage.
 
-Separate unresolved gates remain: reversal of points after completed-order refunds, point redemption/issuance, tier calculation from a single authoritative policy, and a verified authenticated-admin mobile acceptance session. No points have been awarded to customers; Rahaf's historical 51-point figure remains a calculation fixture only.
+Separate unresolved gates remain: reversal of points after completed-order refunds, point redemption/issuance, a customer-facing tier read/expiry-refresh path, current PR-head PostgreSQL validation of tier-aware SQL, and a verified authenticated-admin mobile acceptance session. No points have been awarded to customers; Rahaf's historical 51-point figure remains a calculation fixture only.
 
 
 ## Universal product coverage gate (mandatory)
@@ -137,6 +137,6 @@ Separate unresolved gates remain: reversal of points after completed-order refun
 
 - Exact tier boundaries: $0 Bronze, $100 Silver, $300 Gold, $750 Platinum, $1,500 Diamond VIP; thresholds are inclusive and based on rolling 365-day verified realized profit.
 - Reward-rate mapping: 2.0%, 2.1%, 2.2%, 2.3%, 2.4% respectively, applied using the tier before the current order's award.
-- Rolling-window cutoff, future-dated event rejection, full/partial reversal effects on qualifying profit, and tier boundary transitions must be covered.
+- Rolling-window cutoff, future-dated event rejection, tier boundary transitions, and next-order application of the newly reached tier must be covered. Reversal effects on qualifying profit remain blocked until an authoritative refund/cost-recovery event exists.
 - Points expiry and downgrade grace are not approved; do not write tests that imply either policy has been selected.
-- SQL earning remains fixed-rate until a separate tier-aware database implementation and disposable PostgreSQL integration tests pass.
+- Tier-aware SQL now reads tier rates from the immutable policy version and records the tier/rate snapshot; do not mark it verified until the current PR-head disposable PostgreSQL integration run passes.
