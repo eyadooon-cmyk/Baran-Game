@@ -45,7 +45,7 @@ Proposed states:
 - redeemed: successfully applied to one eligible completed order.
 - cancelled: invalidated by an authorized system/admin action, with reason.
 
-A coupon must never be considered redeemed merely because a checkout started. A reservation timer triggers reconciliation only; it must not release a coupon while supplier/payment outcome is unresolved. Release requires an authoritative, verified failure/refund or no-charge outcome. Final redemption occurs atomically with the authoritative successful settlement, only once.
+A coupon must never be considered redeemed merely because a checkout started. A reservation timer triggers reconciliation only; it must not release a coupon while supplier/payment outcome is unresolved. The current isolated RPC supports release only after a verified supplier failure and matching full wallet refund; pre-dispatch no-charge cancellation is not implemented because no durable authoritative proof contract has been established. Final redemption occurs atomically with the authoritative successful settlement, only once.
 
 Before applying a coupon:
 1. Verify ownership and active/reserved state.
