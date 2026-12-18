@@ -196,7 +196,8 @@ begin
   end;
 
   select count(*) into v_count from baran_club_private.ledger
-   where source_order_id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004')
+   where source_order_id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004',
+                             '10000000-0000-0000-0000-000000000007','10000000-0000-0000-0000-000000000013')
      and event_type='earn';
   if v_count <> 4 then raise exception 'FAIL: expected four valid earn rows including app and future categories, got %',v_count; end if;
 
