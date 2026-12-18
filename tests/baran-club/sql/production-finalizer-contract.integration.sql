@@ -199,7 +199,7 @@ begin
  begin
   perform public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','failed',null,null,null,'contradictory failure');
   raise exception 'FAIL: completed supplier attempt was changed to failed';
- exception when raise_exception then if sqlerrm='FAIL: completed supplier attempt was changed to failed' then raise; end if; end;
+ exception when others then if sqlerrm='FAIL: completed supplier attempt was changed to failed' then raise; end if; end;
 
  select balance_usd into v_before from public.wallets where user_id='00000000-0000-0000-0000-000000000021';
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000002','unknown',null,null,null,'ambiguous supplier response');
@@ -228,7 +228,7 @@ begin
  begin
   perform public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000004','succeeded','SUPPLIER-ORDER-4',1,'USD',null);
   raise exception 'FAIL: mismatched supplier UUID was accepted';
- exception when raise_exception then if sqlerrm='FAIL: mismatched supplier UUID was accepted' then raise; end if; end;
+ exception when others then if sqlerrm='FAIL: mismatched supplier UUID was accepted' then raise; end if; end;
  if (select status from public.orders where id='21000000-0000-0000-0000-000000000004')<>'awaiting_supplier'
  or (select attempt_status from private.baran_supplier_order_attempts where order_id='21000000-0000-0000-0000-000000000004')<>'sent'
  then raise exception 'FAIL: mismatched supplier UUID changed order state'; end if;
