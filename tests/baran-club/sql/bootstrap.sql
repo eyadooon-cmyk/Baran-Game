@@ -27,3 +27,6 @@ create table public.order_fulfillment (
   supplier_cost_currency text not null,
   supplier_cost_exchange_rate numeric(20,6)
 );
+
+-- Test-only server role may adjust fixture order snapshots during lifecycle assertions.
+grant update on public.orders to service_role;
