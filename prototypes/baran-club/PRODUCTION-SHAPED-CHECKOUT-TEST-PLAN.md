@@ -156,3 +156,10 @@ The previously documented gateway/RPC signature mismatch is resolved by authorit
 3. The disposable PostgreSQL harness may now be advanced to model the captured production signatures, wallet-payment trigger, paid-order fulfillment guard, and finalizer/refund dependency chain. It must still be labeled as a disposable reproduction unless the exact deployed function bodies and all required dependencies are installed and executed in that disposable database.
 4. The completed-order refund / loyalty correction design remains a separate, unimplemented future capability; the current failed-supplier refund explicitly rejects completed orders.
 5. No production data rows, wallet balances, orders, customer records, supplier balances, or supplier API endpoints were read or changed during this capture.
+## 12. Migration provenance qualification (2026-12-19)
+
+The live database migration ledger reports version 20261214165425 with name homscard_live_cost_checkout_contract_20261214. A repository-wide GitHub code search for both the exact version and migration name returned no tracked file under supabase/migrations. The repository contains the matching transformation only at supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql, whose header labels it candidate-only.
+
+Therefore, the production function signatures and bodies are authoritative and confirmed by pg_get_functiondef, and the live Edge Function call is confirmed. The migration-ledger row is authoritative evidence that a migration with that name/version is recorded as applied. However, the exact applied SQL artifact and its commit provenance are not yet reconciled to a tracked migration file. Do not state that the recovery candidate itself was proven to be the exact applied artifact. Preserve this as a migration-provenance gap and resolve it from the original migration artifact/backup or deployment record before any migration-history repair, rename, replay, or db push.
+
+No migration history or production schema was changed during this inspection.
