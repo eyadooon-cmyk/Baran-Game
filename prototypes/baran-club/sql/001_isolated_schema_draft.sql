@@ -95,6 +95,24 @@ create table if not exists baran_club_private.coupon_events (
   created_at timestamptz not null default now()
 );
 
+create or replace function baran_club_private.reject_ledger_mutation()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, baran_club_private
+as $
+begin
+  raise exception 'BARAN CLUB ledger history is append-only';
+end;
+$;
+
+create trigger baran_club_ledger_append_only
+  before update or delete on baran_club_private.ledger
+  for each row execute function baran_club_private.reject_ledger_mutation();
+
+create trigger baran_club_coupon_events_append_only
+  before update or delete on baran_club_private.coupon_events
+  for each row execute function baran_club_private.reject_ledger_mutation();
+
 alter table baran_club_private.policy_versions enable row level security;
 alter table baran_club_private.accounts enable row level security;
 alter table baran_club_private.ledger enable row level security;
@@ -104,5 +122,6 @@ alter table baran_club_private.coupon_events enable row level security;
 revoke all on schema baran_club_private from public, anon, authenticated;
 revoke all on all tables in schema baran_club_private from public, anon, authenticated;
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
+revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
 
 commit;
