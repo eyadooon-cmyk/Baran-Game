@@ -330,6 +330,45 @@ begin
 end;
 $function$;
 
+create or replace function baran_club_private.tier_snapshot(
+  p_user_id uuid,
+  p_as_of timestamptz default now()
+) returns table (
+  rolling_profit_usd numeric(20,6),
+  tier_code text,
+  reward_rate numeric(9,6)
+)
+language sql
+stable
+security definer
+set search_path = pg_catalog, baran_club_private
+as $
+  with totals as (
+    select round(coalesce(sum(l.profit_usd), 0), 6) as profit
+      from baran_club_private.ledger l
+     where l.user_id = p_user_id
+       and l.event_type = 'earn'
+       and l.created_at >= p_as_of - interval '365 days'
+       and l.created_at <= p_as_of
+  )
+  select t.profit,
+    case
+      when t.profit >= 1500 then 'diamond_vip'
+      when t.profit >= 750 then 'platinum'
+      when t.profit >= 300 then 'gold'
+      when t.profit >= 100 then 'silver'
+      else 'bronze'
+    end,
+    case
+      when t.profit >= 1500 then 0.024::numeric
+      when t.profit >= 750 then 0.023::numeric
+      when t.profit >= 300 then 0.022::numeric
+      when t.profit >= 100 then 0.021::numeric
+      else 0.020::numeric
+    end
+  from totals t;
+$;
+
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
 language plpgsql
@@ -343,6 +382,7 @@ declare
   v_category text;
   v_cost_usd numeric(20,6);
   v_already_reversed numeric(20,6);
+  v_tier record;
 begin
   if new.event_type = 'earn' then
     select * into v_order
@@ -390,10 +430,23 @@ begin
     if round(new.sale_usd, 6) <> round(v_order.total_price_usd, 6)
        or round(new.supplier_cost_usd, 6) <> v_cost_usd
        or round(new.profit_usd, 6) <> round(new.sale_usd - new.supplier_cost_usd, 6)
-       or new.profit_usd <= 0
+       or new.profit_usd <= 0 then
+      raise exception 'BARAN CLUB: reward snapshot does not match verified order economics';
+    end if;
+
+    insert into baran_club_private.accounts(user_id)
+    values (new.user_id)
+    on conflict (user_id) do nothing;
+    perform 1 from baran_club_private.accounts a
+     where a.user_id = new.user_id for update;
+    select * into v_tier
+      from baran_club_private.tier_snapshot(new.user_id, now());
+
+    if new.metadata->>'tier_code' is distinct from v_tier.tier_code
+       or coalesce((new.metadata->>'reward_rate')::numeric, -1) <> v_tier.reward_rate
        or round(new.points_delta, 6) <>
-          round(new.profit_usd * v_policy.profit_reward_rate * v_policy.points_per_usd, 6) then
-      raise exception 'BARAN CLUB: reward snapshot does not match verified order economics and policy';
+          round(new.profit_usd * v_tier.reward_rate * v_policy.points_per_usd, 6) then
+      raise exception 'BARAN CLUB: reward tier snapshot does not match rolling 365-day profit and policy';
     end if;
   elsif new.event_type = 'reversal' then
     -- Lock the original earning row so concurrent partial reversals cannot exceed it.
@@ -439,6 +492,8 @@ declare
   v_points numeric(20,6);
   v_ledger_id uuid;
   v_existing_points numeric(20,6);
+  v_tier record;
+  v_tier_after record;
 begin
   select * into v_order
     from public.orders
@@ -500,19 +555,23 @@ begin
     raise exception 'BARAN CLUB: realized profit must be positive';
   end if;
 
-  v_points := round(v_profit_usd * v_policy.profit_reward_rate * v_policy.points_per_usd, 6);
-  if v_points <= 0 then
-    return jsonb_build_object('status','not_rewardable','reason','calculated_points_zero','points',0);
-  end if;
-
   insert into baran_club_private.accounts(user_id)
   values (v_order.user_id)
   on conflict (user_id) do nothing;
 
+  -- Serialize all earning decisions for this member before reading the rolling tier.
   perform 1
     from baran_club_private.accounts a
    where a.user_id = v_order.user_id
    for update;
+
+  select * into v_tier
+    from baran_club_private.tier_snapshot(v_order.user_id, now());
+
+  v_points := round(v_profit_usd * v_tier.reward_rate * v_policy.points_per_usd, 6);
+  if v_points <= 0 then
+    return jsonb_build_object('status','not_rewardable','reason','calculated_points_zero','points',0);
+  end if;
 
   insert into baran_club_private.ledger
     (user_id,source_order_id,event_key,event_type,points_delta,
@@ -520,7 +579,7 @@ begin
   values
     (v_order.user_id,p_order_id,'earn:' || p_order_id::text,'earn',v_points,
      v_order.total_price_usd,v_cost_usd,v_profit_usd,v_policy.policy_version,
-     'completed_verified_order',jsonb_build_object('category',v_category))
+     'completed_verified_order',jsonb_build_object('category',v_category,\n       'tier_code',v_tier.tier_code,'reward_rate',v_tier.reward_rate,\n       'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd))
   on conflict (source_order_id) where event_type = 'earn'
   do nothing
   returning id, points_delta into v_ledger_id, v_existing_points;
@@ -533,13 +592,23 @@ begin
     return jsonb_build_object('status','already_processed','ledger_id',v_ledger_id,'points',v_existing_points);
   end if;
 
+  select * into v_tier_after
+    from baran_club_private.tier_snapshot(v_order.user_id, now());
+
   update baran_club_private.accounts
      set available_points = available_points + v_points,
          lifetime_earned_points = lifetime_earned_points + v_points,
+         rolling_365d_eligible_profit_usd = v_tier_after.rolling_profit_usd,
+         tier_code = v_tier_after.tier_code,
+         tier_calculated_at = now(),
          updated_at = now()
    where user_id = v_order.user_id;
 
-  return jsonb_build_object('status','awarded','ledger_id',v_ledger_id,'points',v_points);
+  return jsonb_build_object('status','awarded','ledger_id',v_ledger_id,'points',v_points,
+    'tier_applied',v_tier.tier_code,'reward_rate',v_tier.reward_rate,
+    'tier_after_award',v_tier_after.tier_code,
+    'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd,
+    'rolling_365d_profit_after_usd',v_tier_after.rolling_profit_usd);
 end;
 $$;
 
@@ -579,7 +648,7 @@ revoke all on schema baran_club_private from public, anon, authenticated;
 revoke all on all tables in schema baran_club_private from public, anon, authenticated;
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
-revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
+revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;\nrevoke all on function baran_club_private.tier_snapshot(uuid,timestamptz) from public, anon, authenticated;
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
 
 revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
