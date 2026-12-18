@@ -76,6 +76,39 @@ test('rejects non-USD or invalid cost', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ costCents: 0 })).reason, 'invalid_money_amount');
 });
 
+test('coupon discount reduces realized profit and points before reward calculation', () => {
+  const result = calculateOrderReward(eligibleOrder({
+    listPriceCents: 150,
+    discountCents: 20,
+    saleCents: 130,
+    costCents: 100,
+  }));
+  assert.equal(result.eligible, true);
+  assert.equal(result.profitCents, 30);
+  assert.equal(result.pointsMilli, 600);
+});
+
+test('rejects coupon snapshots that do not reconcile to net paid revenue', () => {
+  const result = calculateOrderReward(eligibleOrder({
+    listPriceCents: 150,
+    discountCents: 20,
+    saleCents: 150,
+    costCents: 100,
+  }));
+  assert.equal(result.eligible, false);
+  assert.equal(result.reason, 'sale_discount_mismatch');
+});
+
+test('rejects a coupon discount that consumes all positive product margin', () => {
+  const result = calculateOrderReward(eligibleOrder({
+    listPriceCents: 150,
+    discountCents: 50,
+    saleCents: 100,
+    costCents: 100,
+  }));
+  assert.equal(result.reason, 'non_positive_profit');
+});
+
 test('rejects zero or negative realized profit', () => {
   assert.equal(calculateOrderReward(eligibleOrder({ saleCents: 100, costCents: 100 })).reason, 'non_positive_profit');
   assert.equal(calculateOrderReward(eligibleOrder({ saleCents: 90, costCents: 100 })).reason, 'non_positive_profit');
