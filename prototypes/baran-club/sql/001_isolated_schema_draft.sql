@@ -9,14 +9,11 @@ create schema if not exists baran_club_private;
 create table if not exists baran_club_private.policy_versions (
   policy_version text primary key,
   is_simulation_only boolean not null default true,
-  -- Deprecated analytics metadata only. Never used as an earning/redemption gate.
-  eligible_categories text[] not null default array['*']::text[],
   profit_reward_rate numeric(9,6) not null check (profit_reward_rate >= 0 and profit_reward_rate <= 1),
   points_per_usd numeric(12,4) not null check (points_per_usd > 0),
   effective_from timestamptz not null,
   created_at timestamptz not null default now(),
-  created_by uuid null references auth.users(id),
-  check (cardinality(eligible_categories) > 0)
+  created_by uuid null references auth.users(id)
 );
 
 create table if not exists baran_club_private.accounts (
