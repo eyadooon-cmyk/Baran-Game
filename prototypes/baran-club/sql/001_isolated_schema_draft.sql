@@ -10,6 +10,18 @@ create table if not exists baran_club_private.policy_versions (
   policy_version text primary key,
   is_simulation_only boolean not null default true,
   profit_reward_rate numeric(9,6) not null check (profit_reward_rate >= 0 and profit_reward_rate <= 1),
+  tier_reward_rates jsonb not null default '{"bronze":0.020000,"silver":0.021000,"gold":0.022000,"platinum":0.023000,"diamond_vip":0.024000}'::jsonb
+    check (
+      jsonb_typeof(tier_reward_rates) = 'object'
+      and jsonb_object_length(tier_reward_rates) = 5
+      and tier_reward_rates ?& array['bronze','silver','gold','platinum','diamond_vip']
+      and (tier_reward_rates->>'bronze')::numeric = profit_reward_rate
+      and (tier_reward_rates->>'bronze')::numeric between 0 and 1
+      and (tier_reward_rates->>'silver')::numeric between 0 and 1
+      and (tier_reward_rates->>'gold')::numeric between 0 and 1
+      and (tier_reward_rates->>'platinum')::numeric between 0 and 1
+      and (tier_reward_rates->>'diamond_vip')::numeric between 0 and 1
+    ),
   points_per_usd numeric(12,4) not null check (points_per_usd > 0),
   effective_from timestamptz not null,
   created_at timestamptz not null default now(),
@@ -332,6 +344,7 @@ $function$;
 
 create or replace function baran_club_private.tier_snapshot(
   p_user_id uuid,
+  p_policy_version text,
   p_as_of timestamptz default now()
 ) returns table (
   rolling_profit_usd numeric(20,6),
@@ -342,7 +355,7 @@ language sql
 stable
 security definer
 set search_path = pg_catalog, baran_club_private
-as $
+as $$
   with totals as (
     select round(coalesce(sum(l.profit_usd), 0), 6) as profit
       from baran_club_private.ledger l
@@ -350,6 +363,13 @@ as $
        and l.event_type = 'earn'
        and l.created_at >= p_as_of - interval '365 days'
        and l.created_at <= p_as_of
+  ),
+  active_policy as (
+    select p.tier_reward_rates
+      from baran_club_private.policy_versions p
+     where p.policy_version = p_policy_version
+       and not p.is_simulation_only
+       and p.effective_from <= p_as_of
   )
   select t.profit,
     case
@@ -359,15 +379,18 @@ as $
       when t.profit >= 100 then 'silver'
       else 'bronze'
     end,
-    case
-      when t.profit >= 1500 then 0.024::numeric
-      when t.profit >= 750 then 0.023::numeric
-      when t.profit >= 300 then 0.022::numeric
-      when t.profit >= 100 then 0.021::numeric
-      else 0.020::numeric
-    end
-  from totals t;
-$;
+    (p.tier_reward_rates->>
+      case
+        when t.profit >= 1500 then 'diamond_vip'
+        when t.profit >= 750 then 'platinum'
+        when t.profit >= 300 then 'gold'
+        when t.profit >= 100 then 'silver'
+        else 'bronze'
+      end
+    )::numeric
+  from totals t
+  cross join active_policy p;
+$$;
 
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
@@ -440,7 +463,7 @@ begin
     perform 1 from baran_club_private.accounts a
      where a.user_id = new.user_id for update;
     select * into v_tier
-      from baran_club_private.tier_snapshot(new.user_id, now());
+      from baran_club_private.tier_snapshot(new.user_id, v_policy.policy_version, now());
 
     if new.metadata->>'tier_code' is distinct from v_tier.tier_code
        or coalesce((new.metadata->>'reward_rate')::numeric, -1) <> v_tier.reward_rate
@@ -566,7 +589,7 @@ begin
    for update;
 
   select * into v_tier
-    from baran_club_private.tier_snapshot(v_order.user_id, now());
+    from baran_club_private.tier_snapshot(v_order.user_id, v_policy.policy_version, now());
 
   v_points := round(v_profit_usd * v_tier.reward_rate * v_policy.points_per_usd, 6);
   if v_points <= 0 then
@@ -593,7 +616,7 @@ begin
   end if;
 
   select * into v_tier_after
-    from baran_club_private.tier_snapshot(v_order.user_id, now());
+    from baran_club_private.tier_snapshot(v_order.user_id, v_policy.policy_version, now());
 
   update baran_club_private.accounts
      set available_points = available_points + v_points,
@@ -648,7 +671,8 @@ revoke all on schema baran_club_private from public, anon, authenticated;
 revoke all on all tables in schema baran_club_private from public, anon, authenticated;
 revoke all on all sequences in schema baran_club_private from public, anon, authenticated;
 revoke all on function baran_club_private.reject_ledger_mutation() from public, anon, authenticated;
-revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;\nrevoke all on function baran_club_private.tier_snapshot(uuid,timestamptz) from public, anon, authenticated;
+revoke all on function baran_club_private.validate_ledger_insert() from public, anon, authenticated;
+revoke all on function baran_club_private.tier_snapshot(uuid,text,timestamptz) from public, anon, authenticated;
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
 
 revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
