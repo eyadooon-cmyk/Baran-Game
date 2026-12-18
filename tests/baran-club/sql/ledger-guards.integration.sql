@@ -28,7 +28,10 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
   ('10000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.100000),
  ('10000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',101.000000),
- ('10000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000);
+ ('10000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000),
+ ('10000000-0000-0000-0000-000000000016','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.000000),
+ ('10000000-0000-0000-0000-000000000017','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000),
+ ('10000000-0000-0000-0000-000000000018','00000000-0000-0000-0000-000000000002','FUTURE-CATEGORY','completed',1.000000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -46,7 +49,10 @@ insert into public.order_fulfillment
  ('10000000-0000-0000-0000-000000000012','completed','succeeded','not_required',1.000000,'USD',null),
   ('10000000-0000-0000-0000-000000000013','completed','succeeded','not_required',1.000000,'USD',null),
  ('10000000-0000-0000-0000-000000000014','completed','succeeded','not_required',1.000000,'USD',null),
- ('10000000-0000-0000-0000-000000000015','completed','succeeded','not_required',1.000000,'USD',null);
+ ('10000000-0000-0000-0000-000000000015','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000016','completed','succeeded','not_required',3.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000017','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000018','completed','succeeded','not_required',3.000000,'USD',null);
 
 -- A normal USD-cost earning is accepted and calculated from realized profit.
 insert into baran_club_private.ledger
@@ -149,6 +155,15 @@ begin
      'earn:app-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000)),
     ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000013',
      'earn:future-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
+
+  -- Keep the tier qualification history separate from points; seed signed profit for manual guard fixtures.
+  insert into baran_club_private.realized_profit_events
+    (user_id,source_order_id,event_key,event_type,profit_usd,sale_usd,supplier_cost_usd,policy_version,reason_code)
+  values
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','profit:fixture-1','realized',0.1,1.1,1.0,'ci-2pct','verified_fixture'),
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004','profit:fixture-4','realized',0.1,1.1,1.0,'ci-2pct','verified_fixture'),
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007','profit:fixture-7','realized',0.1,1.1,1.0,'ci-2pct','verified_fixture'),
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000013','profit:fixture-13','realized',0.1,1.1,1.0,'ci-2pct','verified_fixture');
 
   -- A simulation-only policy must never create a ledger earning.
   begin
@@ -265,6 +280,33 @@ begin
      or (v_silver_rate->>'points')::numeric <> 21 then
     raise exception 'FAIL: following order did not use Silver reward rate: %',v_silver_rate;
   end if;
+  -- A verified $2 loss reduces rolling tier profit, creates no points, and demotes Silver to Bronze.
+  v_silver_entry := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000016');
+  if v_silver_entry->>'status'<>'not_rewardable'
+     or v_silver_entry->>'reason'<>'verified_realized_loss'
+     or (v_silver_entry->>'realized_profit_usd')::numeric<>-2
+     or v_silver_entry->>'tier_applied'<>'silver'
+     or v_silver_entry->>'tier_after_award'<>'bronze'
+     or (v_silver_entry->>'points')::numeric<>0 then
+    raise exception 'FAIL: verified loss did not reduce tier without awarding points: %',v_silver_entry;
+  end if;
+
+  -- The next profitable order uses the pre-order Bronze rate, then restores Silver after its profit event.
+  v_silver_rate := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000017');
+  if v_silver_rate->>'status'<>'awarded'
+     or v_silver_rate->>'tier_applied'<>'bronze'
+     or (v_silver_rate->>'tier_after_award')<>'silver'
+     or (v_silver_rate->>'points')::numeric<>20 then
+    raise exception 'FAIL: order after loss did not use Bronze pre-order rate: %',v_silver_rate;
+  end if;
+
+  -- A fully verified loss can produce a negative rolling total without violating the account projection.
+  v_silver_entry := baran_club_private.award_completed_order('10000000-0000-0000-0000-000000000018');
+  if v_silver_entry->>'status'<>'not_rewardable'
+     or (v_silver_entry->>'rolling_365d_profit_after_usd')::numeric<>-2
+     or v_silver_entry->>'tier_after_award'<>'bronze' then
+    raise exception 'FAIL: negative rolling net profit was not preserved: %',v_silver_entry;
+  end if;
 end;
 $$;
 reset role;
@@ -288,8 +330,8 @@ begin
   v_membership := public.baran_club_get_my_membership();
   if v_membership->>'status' <> 'ok'
      or v_membership->>'tier_code' <> 'silver'
-     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 101.700000
-     or (v_membership->>'points_balance')::numeric <> 2027 then
+     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 100.700000
+     or (v_membership->>'points_balance')::numeric <> 2047 then
     raise exception 'FAIL: authenticated membership read returned %',v_membership;
   end if;
 end;
@@ -304,7 +346,7 @@ declare
 begin
   v_membership := public.baran_club_get_my_membership();
   if v_membership->>'tier_code' <> 'bronze'
-     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 0
+     or (v_membership->>'rolling_365d_profit_usd')::numeric <> -2
      or (v_membership->>'points_balance')::numeric <> 0 then
     raise exception 'FAIL: membership read leaked another customer account: %',v_membership;
   end if;
@@ -336,13 +378,14 @@ begin
     into v_balance,v_lifetime
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000001';
-  if v_balance <> 2027 or v_lifetime <> 2027 then
+  if v_balance <> 2047 or v_lifetime <> 2047 then
     raise exception 'FAIL: account balance projection mismatch: %, %',v_balance,v_lifetime;
   end if;
   select count(*) into v_count
     from baran_club_private.ledger
    where source_order_id in ('10000000-0000-0000-0000-000000000010','10000000-0000-0000-0000-000000000011',
-                             '10000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000015')
+                             '10000000-0000-0000-0000-000000000014','10000000-0000-0000-0000-000000000015',
+                             '10000000-0000-0000-0000-000000000017')
      and event_type='earn';
   if v_count <> 4 then
     raise exception 'FAIL: expected one award per server-processed order, got %',v_count;
@@ -351,7 +394,7 @@ begin
     select 1 from baran_club_private.accounts
      where user_id='00000000-0000-0000-0000-000000000001'
        and tier_code='silver'
-       and rolling_365d_eligible_profit_usd=101.700000
+       and rolling_365d_eligible_profit_usd=100.700000
   ) then
     raise exception 'FAIL: account tier/profit projection did not refresh after awards';
   end if;
