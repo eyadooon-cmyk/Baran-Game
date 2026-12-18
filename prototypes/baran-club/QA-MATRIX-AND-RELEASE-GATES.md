@@ -131,3 +131,12 @@ Separate unresolved gates remain: reversal of points after completed-order refun
 - Tests must include an unknown category value and a product created after the loyalty policy version was published. Both must be covered without policy edits.
 - Only order lifecycle and verified economics can prevent earning: not completed, fulfillment not succeeded, unresolved/settled refund state, missing verified supplier cost/FX, or non-positive realized profit.
 - BARO manual orders remain outside scope; this does not exclude any automatic BARAN-store product.
+
+
+## Owner-confirmed five-tier QA additions — 2026-12-18
+
+- Exact tier boundaries: $0 Bronze, $100 Silver, $300 Gold, $750 Platinum, $1,500 Diamond VIP; thresholds are inclusive and based on rolling 365-day verified realized profit.
+- Reward-rate mapping: 2.0%, 2.1%, 2.2%, 2.3%, 2.4% respectively, applied using the tier before the current order's award.
+- Rolling-window cutoff, future-dated event rejection, full/partial reversal effects on qualifying profit, and tier boundary transitions must be covered.
+- Points expiry and downgrade grace are not approved; do not write tests that imply either policy has been selected.
+- SQL earning remains fixed-rate until a separate tier-aware database implementation and disposable PostgreSQL integration tests pass.
