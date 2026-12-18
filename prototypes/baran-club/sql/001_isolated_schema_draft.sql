@@ -21,6 +21,10 @@ create table if not exists baran_club_private.policy_versions (
       and (tier_reward_rates->>'gold')::numeric between 0 and 1
       and (tier_reward_rates->>'platinum')::numeric between 0 and 1
       and (tier_reward_rates->>'diamond_vip')::numeric between 0 and 1
+      and (tier_reward_rates->>'silver')::numeric >= (tier_reward_rates->>'bronze')::numeric
+      and (tier_reward_rates->>'gold')::numeric >= (tier_reward_rates->>'silver')::numeric
+      and (tier_reward_rates->>'platinum')::numeric >= (tier_reward_rates->>'gold')::numeric
+      and (tier_reward_rates->>'diamond_vip')::numeric >= (tier_reward_rates->>'platinum')::numeric
     ),
   tier_profit_thresholds jsonb not null default '{"bronze":0,"silver":100,"gold":300,"platinum":750,"diamond_vip":1500}'::jsonb
     check (
