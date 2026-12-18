@@ -190,3 +190,19 @@ The isolated reference model now enforces:
 - An unused coupon may expire normally once its own expiry date passes.
 
 The updated GitHub Actions unit suite passed **39/39 tests** on commit `369d45f4ff4a0793c207ffb4e9b0cbaa045bb611`. This is still a pure isolated state-machine test, not a live checkout integration. No production coupon, order, wallet, or points data was changed.
+
+
+### 10.7 Disposable PostgreSQL coupon RPC model — 2026-12-18
+
+Added isolated SECURITY DEFINER reference RPCs to `prototypes/baran-club/sql/001_isolated_schema_draft.sql`:
+
+- `reserve_coupon`: locks the order before the coupon, verifies owner and checkout state, and reserves one coupon to one order/token.
+- `redeem_coupon`: locks order → fulfillment → coupon, requires completed order plus `supplier_status=completed`, `dispatch_state=succeeded`, and `refund_status=not_required`; derives supplier cost from the authoritative fulfillment USD cost or recorded SYP/FX conversion; checks that the discounted sale snapshot matches the order total and leaves strictly positive realized profit; requires a settlement proof identifier.
+- `release_coupon`: requires verified order outcome and proof. Supplier failure release requires the refunded order and completed refund state; pre-dispatch cancellation requires cancelled order and `not_queued` dispatch. A reservation timeout alone cannot release a coupon.
+- `expire_coupon`: never expires a reserved coupon while settlement remains unresolved.
+
+All four RPCs are granted to `service_role` only. Coupon events remain append-only. Lock ordering is order → fulfillment → coupon for settlement/release to match the production finalizer's lock direction and reduce deadlock risk. Conflicting replay proofs are rejected; matching retries are idempotent.
+
+Added `tests/baran-club/sql/coupon-lifecycle.integration.sql` and wired it into the disposable PostgreSQL 17 workflow. Its assertions cover same-order reservation replay, a second order being blocked, timeout hold, non-positive post-discount profit rejection, verified redemption and matching replay, conflicting settlement replay rejection, release without proof rejection, verified supplier-failure refund release, verified pre-dispatch cancellation release, expired coupon handling, append-only event protection, and service-role-only RPC access.
+
+**Verification status:** the PostgreSQL 17 workflow has started on the current branch head; at the last poll it was still initializing its container. These new SQL RPCs and assertions are therefore **not yet marked passed**. Do not treat this reference model as production checkout integration: the production checkout RPC still has no coupon reservation, discount snapshot, or discounted wallet-debit contract. No production or Supabase test project was modified.
