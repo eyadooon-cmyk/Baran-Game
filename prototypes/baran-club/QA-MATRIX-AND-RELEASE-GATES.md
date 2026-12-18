@@ -1,0 +1,102 @@
+# BARAN CLUB — QA matrix and release gates
+
+Status: test plan only. No test cases in this file have been executed against a live loyalty implementation because there is no v2 implementation yet.
+
+## A. Current environment checks (2026-12-18)
+
+- Production project `Baran-Game` is ACTIVE_HEALTHY.
+- Existing isolated project `Baran-Restore-Test` is ACTIVE_HEALTHY according to project metadata.
+- Read-only SQL connection to `Baran-Restore-Test` timed out twice during this review. Do not treat metadata health as proof that SQL execution works.
+- No new Supabase branch was created: development branches can incur hourly compute charges, so do not create one without explicit cost agreement.
+- GitHub PR #775 remains draft. Current branch has no reported status checks in the combined-status response for the latest design commit. This is not a passing CI result.
+
+## B. Visual/mobile acceptance (prototype only)
+
+Test on a real Android Chrome device at narrow mobile width and at 200% text zoom:
+- RTL direction is consistent on every view.
+- Bottom navigation switches exactly one view and marks the active item.
+- Header and bottom navigation do not cover content or device safe areas.
+- No horizontal overflow, clipped labels, overlapping cards, or unreadable small text.
+- Each view has a clear page title and a visible demo-only disclaimer.
+- Buttons have keyboard focus styles and meaningful accessible names.
+- Reduced-motion preference disables smooth scrolling.
+- Refreshing the page returns to a safe default view; no state is implied to be persisted.
+- Verify all four views: home, rewards, tiers, history.
+- Verify the rewards terms action clearly says no points are deducted and no coupon is issued.
+
+The current prototype is a static mock with hard-coded sample values. It must not be presented as a connected customer account or as proof of the final production design.
+
+## C. Financial correctness tests (future implementation)
+
+| Case | Expected result |
+|---|---|
+| Eligible completed profitable game order | One earning event, exact fractional points |
+| Same order processed repeatedly | Same event returned; no duplicate credit |
+| Missing fulfillment | No award; explicit rejection reason |
+| Supplier status not completed | No award |
+| Dispatch not succeeded | No award |
+| Refund not settled / refund flag present | No award until refund policy explicitly resolves it |
+| Missing/zero/negative supplier cost | No award |
+| Unknown non-USD currency or missing recorded rate | No award; no guessed conversion |
+| Sale equals cost | Zero points |
+| Sale below cost | Zero points |
+| Category not enabled in policy | Zero points |
+| Tiny profit with fractional points | Fraction retained in numeric ledger/account |
+| Full refund after earning | Append linked reversal; never delete earning row |
+| Partial refund | Proportional reversal under approved formula |
+| Redemption with insufficient points | Reject without writes |
+| Two concurrent redemptions | Cannot overspend; at most one successful reservation |
+| Replayed redemption request | Return original coupon; no second deduction |
+| Coupon expired or reserved by another order | Reject |
+| Coupon applied to order with non-positive post-discount profit | Reject |
+| Customer A requests customer B data | Denied |
+| Client tries to write account/ledger/coupon | Denied |
+
+## D. Data integrity assertions
+
+- Exactly one earning event per eligible source order and policy version.
+- Every reversal points to an existing original earning event and is itself unique/idempotent.
+- Account available points equal the sum of ledger deltas, subject to explicit holds/reservations; reconcile on every test run.
+- Lifetime earned is gross earned, not current available balance.
+- Tier spend is computed independently of point balance and redemption.
+- Every event records policy version and auditable source.
+- No binary floating-point types for point or monetary accounting.
+- No direct table exposure or client-side write grants.
+
+## E. Regression protection
+
+Before any production rollout, run the repository's required checks plus:
+- Existing full regression suite.
+- Syntax/lint/type checks for changed files.
+- Real mobile browser smoke test.
+- Purchase and checkout regression.
+- Wallet and payment regression.
+- Supplier fulfillment and retry regression.
+- Free Fire and PUBG delivery regression.
+- FX/pricing regression.
+- Existing legacy loyalty/BARO isolation regression.
+- RLS and authorization tests.
+- Database migration drift review.
+
+## F. Activation sequence
+
+1. Confirm isolated test project SQL connectivity and migration baseline.
+2. Run only the v2 schema migration in the isolated project.
+3. Validate constraints, indexes, RLS, and service-only write boundary.
+4. Implement award calculation as a dry-run first; no customer writes.
+5. Compare dry-run results to independently computed fixtures, including Rahaf's 51-point arithmetic fixture.
+6. Run duplicate, concurrency, refund, and coupon tests.
+7. Run all regression checks and mobile browser smoke.
+8. Enable read-only customer preview.
+9. Obtain explicit activation authorization before any production migration, backfill, points award, coupon issuance, or notification.
+
+## G. Stop conditions
+
+Stop and do not proceed if:
+- Isolated database cannot be reached or its migration baseline is uncertain.
+- Any test can mint duplicate points or overspend.
+- Supplier cost conversion is ambiguous.
+- Refund reversal can create an unapproved negative balance.
+- Customer isolation/RLS is not proven.
+- Any unrelated purchase, wallet, supplier, pricing, Free Fire, PUBG, or BARO test regresses.
+- Required CI or mobile smoke evidence is missing.
