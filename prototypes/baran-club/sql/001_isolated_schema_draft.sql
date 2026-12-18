@@ -13,7 +13,7 @@ create table if not exists baran_club_private.policy_versions (
   tier_reward_rates jsonb not null default '{"bronze":0.020000,"silver":0.021000,"gold":0.022000,"platinum":0.023000,"diamond_vip":0.024000}'::jsonb
     check (
       jsonb_typeof(tier_reward_rates) = 'object'
-      and jsonb_object_length(tier_reward_rates) = 5
+      and (tier_reward_rates - array['bronze','silver','gold','platinum','diamond_vip']::text[]) = '{}'::jsonb
       and tier_reward_rates ?& array['bronze','silver','gold','platinum','diamond_vip']
       and (tier_reward_rates->>'bronze')::numeric = profit_reward_rate
       and (tier_reward_rates->>'bronze')::numeric between 0 and 1
