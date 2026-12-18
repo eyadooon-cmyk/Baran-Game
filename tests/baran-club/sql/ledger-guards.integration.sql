@@ -147,7 +147,7 @@ begin
   values
     ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
      'earn:app-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000)),
-    ('00000000-0000-0000-0000-000000000013','10000000-0000-0000-0000-000000000013',
+    ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000013',
      'earn:future-category','earn',2,1.1,1.0,0.1,'ci-2pct','completed_verified_order',jsonb_build_object('tier_code','bronze','reward_rate',0.020000));
 
   -- A simulation-only policy must never create a ledger earning.
