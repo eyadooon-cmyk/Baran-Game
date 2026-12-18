@@ -29,7 +29,7 @@ select round(
      limit 1
   ) p
   cross join lateral baran_club_private.tier_snapshot(o.user_id, p.policy_version, now()) t
- where o.id = '\${ORDER_ID}';
+ where o.id = '${ORDER_ID}';
 ")"
 
 # Session A deliberately holds the order row lock before invoking the earn RPC.
@@ -60,8 +60,8 @@ select
      from baran_club_private.ledger
     where source_order_id = '${ORDER_ID}' and event_type = 'earn')
   and
-  (select abs(available_points - (\${BEFORE_BALANCE} + \${EXPECTED_POINTS})) < 0.000001
-          and abs(lifetime_earned_points - (\${BEFORE_LIFETIME} + \${EXPECTED_POINTS})) < 0.000001
+  (select abs(available_points - (${BEFORE_BALANCE} + ${EXPECTED_POINTS})) < 0.000001
+          and abs(lifetime_earned_points - (${BEFORE_LIFETIME} + ${EXPECTED_POINTS})) < 0.000001
      from baran_club_private.accounts
     where user_id = '00000000-0000-0000-0000-000000000001');
 ")"
