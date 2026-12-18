@@ -1,0 +1,155 @@
+\set ON_ERROR_STOP on
+
+insert into auth.users(id) values
+ ('00000000-0000-0000-0000-000000000001'),
+ ('00000000-0000-0000-0000-000000000002');
+
+insert into baran_club_private.policy_versions
+ (policy_version,is_simulation_only,eligible_categories,profit_reward_rate,points_per_usd,effective_from)
+ values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day');
+
+insert into public.products(product_code,category) values
+ ('GAME-USD','game'),('GAME-SYP','game'),('APP-ONLY','app');
+
+insert into public.orders(id,user_id,product_code,status,total_price_usd) values
+ ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','GAME-USD','pending',1.100000),
+ ('10000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000002','GAME-USD','completed',1.100000),
+ ('10000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000001','APP-ONLY','completed',1.100000);
+
+insert into public.order_fulfillment
+ (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
+ values
+ ('10000000-0000-0000-0000-000000000001','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000002','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000004','completed','succeeded','not_required',10000.000000,'SYP',10000.000000),
+ ('10000000-0000-0000-0000-000000000005','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000006','completed','succeeded','not_required',1.000000,'USD',null),
+ ('10000000-0000-0000-0000-000000000007','completed','succeeded','not_required',1.000000,'USD',null);
+
+-- A normal USD-cost earning is accepted and calculated from realized profit.
+insert into baran_club_private.ledger
+ (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+ values
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
+  'earn:10000000-0000-0000-0000-000000000001','earn',2.000000,1.100000,1.000000,0.100000,'sim-2pct','completed_verified_order');
+
+-- SYP cost is converted using the recorded supplier exchange rate.
+insert into baran_club_private.ledger
+ (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+ values
+ ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004',
+  'earn:10000000-0000-0000-0000-000000000004','earn',2.000000,1.100000,1.000000,0.100000,'sim-2pct','completed_verified_order');
+
+do $$
+declare
+  v_earn_id uuid;
+  v_count integer;
+begin
+  select id into v_earn_id from baran_club_private.ledger
+   where source_order_id='10000000-0000-0000-0000-000000000001' and event_type='earn';
+
+  -- Duplicate award for the same order must be rejected by the unique order index.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',
+       'earn:duplicate-order','earn',2,1.1,1.0,0.1,'sim-2pct','duplicate');
+    raise exception 'FAIL: duplicate earning was accepted';
+  exception when unique_violation then null;
+  end;
+
+  -- Pending order must not earn.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002',
+       'earn:pending-order','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: pending order was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: pending order was accepted' then raise; end if;
+  end;
+
+  -- Wrong owner must not earn.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000001',
+       'earn:wrong-owner','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: wrong owner was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: wrong owner was accepted' then raise; end if;
+  end;
+
+  -- App category is excluded by this simulation policy.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000007',
+       'earn:excluded-category','earn',2,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: excluded category was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: excluded category was accepted' then raise; end if;
+  end;
+
+  -- Forged reward amount must not pass the database-side calculation.
+  begin
+    insert into baran_club_private.ledger
+      (user_id,source_order_id,event_key,event_type,points_delta,sale_usd,supplier_cost_usd,profit_usd,policy_version,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000005',
+       'earn:forged-points','earn',200,1.1,1.0,0.1,'sim-2pct','must_reject');
+    raise exception 'FAIL: forged points were accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: forged points were accepted' then raise; end if;
+  end;
+
+  -- Partial reversals may total the original earning, but never exceed it.
+  insert into baran_club_private.ledger
+    (user_id,event_key,event_type,points_delta,reverses_ledger_id,reason_code)
+  values
+    ('00000000-0000-0000-0000-000000000001','reverse:part-1','reversal',-1,v_earn_id,'partial_refund'),
+    ('00000000-0000-0000-0000-000000000001','reverse:part-2','reversal',-1,v_earn_id,'partial_refund');
+
+  begin
+    insert into baran_club_private.ledger
+      (user_id,event_key,event_type,points_delta,reverses_ledger_id,reason_code)
+    values
+      ('00000000-0000-0000-0000-000000000001','reverse:over','reversal',-0.01,v_earn_id,'over_refund');
+    raise exception 'FAIL: excessive reversal was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: excessive reversal was accepted' then raise; end if;
+  end;
+
+  -- Append-only ledger rejects updates.
+  begin
+    update baran_club_private.ledger set reason_code='tampered' where id=v_earn_id;
+    raise exception 'FAIL: ledger update was accepted';
+  exception when raise_exception then
+    if sqlerrm = 'FAIL: ledger update was accepted' then raise; end if;
+  end;
+
+  select count(*) into v_count from baran_club_private.ledger
+   where source_order_id in ('10000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000004')
+     and event_type='earn';
+  if v_count <> 2 then raise exception 'FAIL: expected exactly two valid earn rows, got %',v_count; end if;
+
+  if has_schema_privilege('anon','baran_club_private','USAGE')
+     or has_table_privilege('authenticated','baran_club_private.ledger','SELECT') then
+    raise exception 'FAIL: client role has private schema/table access';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid='baran_club_private.ledger'::regclass) then
+    raise exception 'FAIL: RLS is not enabled on ledger';
+  end if;
+end;
+$$;
+
+select 'BARAN CLUB PostgreSQL ledger guard integration: PASS' as result;
