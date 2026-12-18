@@ -230,6 +230,7 @@ language plpgsql security definer set search_path = ''
 as $function$
 declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
   v_order_status text; v_f public.order_fulfillment%rowtype;
+  v_unmatched_payment_count integer;
 begin
   if p_verified_outcome is distinct from 'failed'
      or coalesce(length(btrim(p_settlement_proof_id)),0)<3
@@ -238,12 +239,37 @@ begin
   end if;
   select o.status into v_order_status from public.orders o
    where o.id=p_order_id and o.user_id=p_user_id for update;
-  if v_order_status is null then raise exception 'BARAN CLUB: order owner mismatch'; end if;
+  if v_order_status is distinct from 'refunded' then
+    raise exception 'BARAN CLUB: order is not marked refunded';
+  end if;
   select * into v_f from public.order_fulfillment f where f.order_id=p_order_id for update;
   if not found or v_f.supplier_status<>'failed' or v_f.dispatch_state<>'refunded'
      or v_f.refund_status<>'completed' or v_f.refund_transaction_id is null
      or v_f.refund_transaction_id::text<>p_settlement_proof_id then
     raise exception 'BARAN CLUB: matching supplier refund transaction is not verified';
+  end if;
+  if not exists (
+    select 1 from public.wallet_transactions r
+     where r.id=v_f.refund_transaction_id and r.order_id=p_order_id
+       and r.user_id=p_user_id and r.transaction_type='order_refund'
+  ) then
+    raise exception 'BARAN CLUB: refund transaction row is missing or does not match order';
+  end if;
+  select count(*) into v_unmatched_payment_count
+    from (
+      select p.currency,sum(p.amount) as paid_amount
+        from public.wallet_transactions p
+       where p.order_id=p_order_id and p.user_id=p_user_id
+         and p.transaction_type='order_payment'
+       group by p.currency
+    ) paid
+   where paid.paid_amount<>coalesce((
+     select sum(r.amount) from public.wallet_transactions r
+      where r.order_id=p_order_id and r.user_id=p_user_id
+        and r.transaction_type='order_refund' and r.currency=paid.currency
+   ),0);
+  if v_unmatched_payment_count<>0 then
+    raise exception 'BARAN CLUB: full wallet refund amount is not verified';
   end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
