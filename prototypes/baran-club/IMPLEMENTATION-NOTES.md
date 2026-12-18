@@ -12,7 +12,7 @@
 - Current tier display is based on `lifetime_earned` and `loyalty_tiers.min_lifetime_points`, not rolling 12-month eligible spend.
 - Existing coupon UI explicitly says the coupon is usable for eligible BARO orders only. This is incompatible with the intended BARAN CLUB direction and must not be reused as an automatic-order redemption path.
 - Existing redeem RPC is tied to a 1,000-point / $1 coupon model. Coupon application to ordinary automatic orders has not been verified as a safe, complete flow.
-- Existing order-award trigger for automatic orders was found disabled in the prior read-only audit. The BARO manual path is out of scope and must remain untouched.
+- Production read-only audit previously found the automatic-order award trigger disabled. A separate audit of Baran-Restore-Test on 2026-12-18 found baran_award_order_loyalty_points ENABLED on public.orders. It awards floor(total_price_usd * 10) points (not a share of realized profit) for game, ai, vpn, and app categories when its legacy checks pass. Treat the test-project trigger as hazardous legacy behavior: never update order status or create/modify orders during BARAN CLUB tests. Do not enable, disable, or rewrite this trigger as part of the v2 design.
 - The current points schema stores integer points; fractional carry for very low-margin items requires a separate design decision.
 - Existing tier multipliers/config and duplicated thresholds need a single authoritative configuration before activation.
 
@@ -71,3 +71,14 @@ These rules must be implemented as one database transaction per operation. They 
 - Any write RPC must be server-only, use a fixed safe `search_path`, validate its caller/service role, and expose no generic arbitrary adjustment input.
 - Manual adjustments require a separate privileged workflow, reason, actor, and audit event.
 - Do not enable triggers, schedules, or automatic award hooks until duplicate, rollback, concurrency, RLS, and refund tests pass in the isolated database.
+
+
+## Isolated test database revalidation — 2026-12-18
+
+- Supabase metadata reported the test project as ACTIVE_HEALTHY; a read-only SELECT 1 succeeded and the health check completed with no reported issues.
+- The test project's existing loyalty tables are legacy: customer_loyalty (0 rows), loyalty_transactions (0 rows), loyalty_tiers (4 rows), and store_coupons. There is no loyalty_coupons table.
+- The legacy baran_award_order_loyalty_points trigger is enabled on public.orders. Its function calculates points from sale value and permits legacy categories; it is not the profit-based v2 calculator.
+- RLS is enabled on the inspected legacy loyalty/coupon tables. Customer direct writes are denied by policies; the test project's current ACL inspection also showed no direct table privileges for anon or authenticated. This does not replace endpoint-level authorization tests.
+- The v2 SQL draft initially failed PostgreSQL parsing because its PL/pgSQL function body used invalid single-dollar delimiters. The draft was corrected to use $$ delimiters.
+- The corrected complete SQL draft was then executed inside a transaction with the final COMMIT replaced by ROLLBACK. PostgreSQL accepted the script, and a follow-up query confirmed baran_club_private did not exist after rollback. This validates syntax only; it does not install or persist the schema.
+- No test or production rows were changed. No order status was updated, no points were awarded, and no coupon was created.
