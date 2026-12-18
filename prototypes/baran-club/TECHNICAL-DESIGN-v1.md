@@ -113,3 +113,43 @@ Do not alter production schema until these are approved:
 3. Approve tier thresholds and downgrade grace policy after real-data simulation.
 4. Approve coupon use restrictions and refund/debt behavior.
 5. Only then prepare isolated test schema and implementation PR.
+
+
+## 11. Read-only production-data revalidation — 2026-12-18
+
+This appendix records an aggregate-only, read-only query against the current production database. No customer identifiers were returned, and no rows were changed. It is evidence for discussion, not approval of any policy.
+
+### 365-day order evidence
+
+- Completed orders observed: **8** across **2** customers.
+- All 8 had a matching fulfillment record, supplier status `completed`, dispatch state `succeeded`, USD supplier cost, and no refund flag.
+- **7 game orders** qualified under the current candidate eligibility checks: verified positive USD cost and strictly positive realized gross profit.
+- **1 telecom order** did not qualify because realized gross profit was not positive. It must not earn points even if the category is later approved.
+- Qualifying game orders: sales **$46.48**, supplier cost **$43.93**, realized gross profit **$2.55** across **1** customer.
+- There are **7 existing customer_loyalty accounts**. When the candidate rolling-365-day game spend is applied to those accounts, all 7 remain below $50; the highest eligible spend is **$46.48**. Candidate tier distribution: Bronze 7, Silver 0, Gold 0, Platinum 0.
+
+### Reward-budget sensitivity (game orders only)
+
+| Candidate share of realized profit | Budget equivalent |
+|---|---:|
+| 1.0% | $0.0255 |
+| 2.0% | $0.0510 |
+| 3.0% | $0.0765 |
+| 3.3% | $0.0842 |
+| 3.6% | $0.0918 |
+| 3.9% | $0.0995 |
+
+At the candidate 3% rate and 1,000 points per $1 coupon face value:
+- Aggregating fractional points across the eligible set yields **76** whole points.
+- Flooring each order independently yields **73** points.
+- **3.50 fractional points** are discarded by per-order flooring in this small sample.
+
+This confirms fractional-point carry is a real implementation decision, not a cosmetic detail. It also shows the current history is far too small to validate tier thresholds or customer-level reward liability: the candidate $50 threshold is only $3.52 above the single qualifying customer's observed spend.
+
+### Interpretation and limits
+
+- These figures are a small historical sample, not a forecast and not evidence that any customer should receive points now.
+- Telecom remains excluded from the current simulation because its only observed completed order was not profitable; category inclusion still requires an explicit policy decision.
+- The 3%–3.9% figures are sensitivity cases only. None is approved.
+- No points were awarded, no tier was changed, and no coupon was created.
+- Re-run the same aggregate analysis over a larger history and across more customers before approving thresholds, reward rates, or multipliers.
