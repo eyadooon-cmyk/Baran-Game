@@ -7,7 +7,7 @@ insert into auth.users(id) values
 
 insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,eligible_categories,profit_reward_rate,points_per_usd,effective_from)
- values ('ci-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
+ values ('sim-2pct',true,array['game'],0.02,1000,now()-interval '1 day'),
         ('ci-2pct',false,array['game'],0.02,1000,now()-interval '1 day');
 
 insert into public.products(product_code,category) values
