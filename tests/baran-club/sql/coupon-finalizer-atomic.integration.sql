@@ -136,6 +136,21 @@ revoke all on function public.baran_supplier_finalize_order(uuid,text,text,numer
 grant execute on function public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text)
  to service_role;
 
+-- Test-only, narrowly scoped read helper: service_role can assert ledger
+-- idempotency without granting itself direct SELECT on the protected ledger.
+create or replace function baran_club_private.ci_earn_count(p_order_id uuid)
+returns integer
+language sql
+security definer
+set search_path=''
+as $ci$
+ select count(*)::integer
+ from baran_club_private.ledger
+ where source_order_id=p_order_id and event_type='earn';
+$ci$;
+revoke all on function baran_club_private.ci_earn_count(uuid) from public,anon,authenticated;
+grant execute on function baran_club_private.ci_earn_count(uuid) to service_role;
+
 -- A production-shaped policy is installed only in this disposable CI database.
 insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
@@ -208,7 +223,7 @@ begin
   'succeeded','SUPPLIER-5',3.00,'USD',null);
  if v->>'duplicate'<>'true'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1
-  or (select count(*) from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000005' and event_type='earn')<>1
+  or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000005')<>1
   or (select available_points from baran_club_private.accounts where user_id='00000000-0000-0000-0000-000000000021')<>20 then
   raise exception 'FAIL: duplicate success callback repeated coupon redemption or loyalty award';
  end if;
@@ -227,7 +242,7 @@ begin
   'failed',null,null,null,'duplicate failure callback');
  if v->>'duplicate'<>'true'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009002' and event_type='released')<>1
-  or exists(select 1 from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000006' and event_type='earn') then
+  or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000006')<>0 then
   raise exception 'FAIL: duplicate failure callback repeated coupon release or failure earned points';
  end if;
 
@@ -245,7 +260,7 @@ begin
   or (select dispatch_state from public.order_fulfillment where order_id='21000000-0000-0000-0000-000000000008')<>'sending'
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009004')<>'reserved'
   or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009004' and event_type='redeemed')
-  or exists(select 1 from baran_club_private.ledger where source_order_id='21000000-0000-0000-0000-000000000008' and event_type='earn') then
+  or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000008')<>0 then
   raise exception 'FAIL: rejected coupon settlement left partial state or awarded points';
  end if;
 end;
