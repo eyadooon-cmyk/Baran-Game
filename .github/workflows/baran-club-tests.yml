@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'prototypes/baran-club/reward-calculation.js'
+      - 'prototypes/baran-club/coupon-lifecycle.js'
       - 'tests/baran-club/**'
       - '.github/workflows/baran-club-tests.yml'
   push:
@@ -27,5 +28,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run isolated reward calculation tests
-        run: node --test tests/baran-club/reward-calculation.test.js
+      - name: Run isolated BARAN CLUB unit tests
+        run: node --test tests/baran-club/*.test.js
