@@ -175,3 +175,18 @@ The existing `redeem_loyalty_coupon()` RPC is executable by authenticated users.
 Read-only row counts at verification time: 7 customer loyalty accounts, 0 loyalty transactions, 0 loyalty coupons, 0 coupon redemptions, and 0 accounts with nonzero points or lifetime earned. No coupon was issued and no points were spent.
 
 Conclusion: retain these existing objects untouched. They are evidence of an older fixed-value issuance flow, not a complete BARAN CLUB automatic-order coupon lifecycle. Do not reuse the existing redemption table or call the current redemption RPC as part of the new checkout design.
+
+
+### 10.6 Reservation timeout hardening — 2026-12-18
+
+A state-machine review found that the earlier prototype could expire or cancel a reserved coupon solely because its timer elapsed, even while the supplier result remained unknown. That could detach a discount from an order that later completes successfully.
+
+The isolated reference model now enforces:
+
+- Reservation timeout triggers reconciliation only; it does not release or expire a coupon while its order outcome is unresolved.
+- A matching verified successful settlement may redeem the reservation even if the reservation timer elapsed while the supplier result was pending.
+- Release requires a verified `cancelled` or `failed` outcome and a non-empty proof reference.
+- An authorized manual cancellation cannot clear a reserved coupon; it must pass through the verified release path.
+- An unused coupon may expire normally once its own expiry date passes.
+
+The updated GitHub Actions unit suite passed **39/39 tests** on commit `369d45f4ff4a0793c207ffb4e9b0cbaa045bb611`. This is still a pure isolated state-machine test, not a live checkout integration. No production coupon, order, wallet, or points data was changed.
