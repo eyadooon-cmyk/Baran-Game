@@ -151,6 +151,19 @@ $ci$;
 revoke all on function baran_club_private.ci_earn_count(uuid) from public,anon,authenticated;
 grant execute on function baran_club_private.ci_earn_count(uuid) to service_role;
 
+create or replace function baran_club_private.ci_available_points(p_user_id uuid)
+returns numeric
+language sql
+security definer
+set search_path=''
+as $ci$
+ select available_points
+ from baran_club_private.accounts
+ where user_id=p_user_id;
+$ci$;
+revoke all on function baran_club_private.ci_available_points(uuid) from public,anon,authenticated;
+grant execute on function baran_club_private.ci_available_points(uuid) to service_role;
+
 -- A production-shaped policy is installed only in this disposable CI database.
 insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
@@ -224,7 +237,7 @@ begin
  if v->>'duplicate'<>'true'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1
   or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000005')<>1
-  or (select available_points from baran_club_private.accounts where user_id='00000000-0000-0000-0000-000000000021')<>20 then
+  or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>20 then
   raise exception 'FAIL: duplicate success callback repeated coupon redemption or loyalty award';
  end if;
 
