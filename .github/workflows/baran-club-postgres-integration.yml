@@ -1,0 +1,54 @@
+name: BARAN CLUB PostgreSQL integration
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/baran-club/sql/**'
+      - 'tests/baran-club/sql/**'
+      - '.github/workflows/baran-club-postgres-integration.yml'
+  push:
+    branches:
+      - baran-club-visual-prototype
+    paths:
+      - 'prototypes/baran-club/sql/**'
+      - 'tests/baran-club/sql/**'
+      - '.github/workflows/baran-club-postgres-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-ledger-guards:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baran_club_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d baran_club_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: baran_club_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create isolated production-shaped fixtures
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/bootstrap.sql
+      - name: Apply isolated BARAN CLUB draft schema
+        run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
+      - name: Exercise database ledger guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
