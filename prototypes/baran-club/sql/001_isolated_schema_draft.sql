@@ -113,8 +113,7 @@ create or replace function baran_club_private.reserve_coupon(
   p_reserved_until timestamptz,p_event_key text
 ) returns jsonb
 language plpgsql security definer set search_path = ''
-as $
-declare v_coupon baran_club_private.coupons%rowtype;
+as $function$1declare v_coupon baran_club_private.coupons%rowtype;
 begin
   if p_coupon_id is null or p_user_id is null or p_order_id is null
      or p_reservation_token is null or p_reserved_until is null
@@ -147,7 +146,7 @@ begin
     jsonb_build_object('order_id',p_order_id,'reserved_until',p_reserved_until));
   return jsonb_build_object('status','reserved','coupon_id',p_coupon_id,'order_id',p_order_id);
 end;
-$;
+$function$;
 
 create or replace function baran_club_private.redeem_coupon(
   p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
@@ -155,8 +154,7 @@ create or replace function baran_club_private.redeem_coupon(
   p_settlement_proof_id text,p_event_key text
 ) returns jsonb
 language plpgsql security definer set search_path = ''
-as $
-declare v_coupon baran_club_private.coupons%rowtype; v_order_user uuid;
+as $function$1declare v_coupon baran_club_private.coupons%rowtype; v_order_user uuid;
   v_f public.order_fulfillment%rowtype; v_cost_usd numeric(20,6);
 begin
   if coalesce(length(btrim(p_settlement_proof_id)),0)<3
@@ -222,15 +220,14 @@ begin
       'settlement_proof_id',p_settlement_proof_id));
   return jsonb_build_object('status','redeemed','coupon_id',p_coupon_id,'order_id',p_order_id);
 end;
-$;
+$function$;
 
 create or replace function baran_club_private.release_coupon(
   p_coupon_id uuid,p_user_id uuid,p_order_id uuid,p_reservation_token uuid,
   p_verified_outcome text,p_settlement_proof_id text,p_event_key text
 ) returns jsonb
 language plpgsql security definer set search_path = ''
-as $
-declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
+as $function$1declare v_coupon baran_club_private.coupons%rowtype; v_next_status text;
 begin
   if p_verified_outcome is null or p_verified_outcome not in ('cancelled','failed')
      or coalesce(length(btrim(p_settlement_proof_id)),0)<3
@@ -268,13 +265,12 @@ begin
       'settlement_proof_id',p_settlement_proof_id));
   return jsonb_build_object('status',v_next_status,'coupon_id',p_coupon_id);
 end;
-$;
+$function$;
 
 create or replace function baran_club_private.expire_coupon(p_coupon_id uuid,p_event_key text)
 returns jsonb
 language plpgsql security definer set search_path = ''
-as $
-declare v_coupon baran_club_private.coupons%rowtype;
+as $function$1declare v_coupon baran_club_private.coupons%rowtype;
 begin
   select * into v_coupon from baran_club_private.coupons where id=p_coupon_id for update;
   if not found then raise exception 'BARAN CLUB: coupon not found'; end if;
@@ -295,7 +291,7 @@ begin
   values(p_coupon_id,p_event_key,'expired','coupon_expiry_reached');
   return jsonb_build_object('status','expired','coupon_id',p_coupon_id);
 end;
-$;
+$function$;
 
 create or replace function baran_club_private.validate_ledger_insert()
 returns trigger
