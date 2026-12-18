@@ -9,21 +9,24 @@ on conflict do nothing;
 insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
- ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000);
+ ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
+ ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',1.000000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
 values
  ('20000000-0000-0000-0000-000000000001','completed','succeeded','not_required',1.500000,'USD',null),
  ('20000000-0000-0000-0000-000000000002','failed','refunded','completed',1.500000,'USD',null),
- ('20000000-0000-0000-0000-000000000003','not_sent','not_queued','not_required',1.500000,'USD',null);
+ ('20000000-0000-0000-0000-000000000003','not_sent','not_queued','not_required',1.500000,'USD',null),
+ ('20000000-0000-0000-0000-000000000004','completed','succeeded','not_required',1.500000,'USD',null);
 
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
  ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',decode('01','hex'),1000,1.00,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',decode('02','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,1.00,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,1.00,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,1.00,'active',now()+interval '30 days');
 
 do $$
 begin
@@ -70,13 +73,17 @@ begin
     '30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000003','40000000-0000-0000-0000-000000000003',
     now()+interval '5 minutes','reserve:coupon-3');
+  perform baran_club_private.reserve_coupon(
+    '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',
+    '20000000-0000-0000-0000-000000000004','40000000-0000-0000-0000-000000000004',
+    now()+interval '5 minutes','reserve:coupon-4');
 end;
 $$;
 reset role;
 
 select pg_sleep(1.1);
 update public.orders set status='completed'
- where id='20000000-0000-0000-0000-000000000001';
+ where id in ('20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000004');
 update public.orders set status='refunded'
  where id='20000000-0000-0000-0000-000000000002';
 update public.orders set status='cancelled'
@@ -93,20 +100,15 @@ begin
     raise exception 'FAIL: reservation timer released coupon: %',v;
   end if;
 
-  update public.orders set total_price_usd=1.000000
-   where id='20000000-0000-0000-0000-000000000001';
   begin
     perform baran_club_private.redeem_coupon(
-      '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
-      '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-      1.00,2.00,'supplier-success-1','redeem:bad-margin');
+      '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000004','40000000-0000-0000-0000-000000000004',
+      1.00,2.00,'supplier-success-4','redeem:bad-margin');
     raise exception 'FAIL: non-positive post-discount profit was accepted';
   exception when raise_exception then
     if sqlerrm='FAIL: non-positive post-discount profit was accepted' then raise; end if;
   end;
-  update public.orders set total_price_usd=2.000000
-   where id='20000000-0000-0000-0000-000000000001';
-
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
