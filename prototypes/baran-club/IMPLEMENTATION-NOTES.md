@@ -49,7 +49,7 @@ These rules define the target transaction contract. The earn operation is now im
 
 ### Earn (one order, at most once)
 1. Accept only a server-originated order identifier; never accept customer ID, profit, supplier cost, category, or point amount from the browser.
-2. Lock/read authoritative order, product category, fulfillment, supplier status, dispatch status, refund state, and the saved USD supplier cost from database rows. Require completed order + completed fulfillment + succeeded dispatch + cleared refund + allowlisted verified category + positive verified USD cost + positive realized profit.
+2. Lock/read authoritative order, optional category metadata, fulfillment, supplier status, dispatch status, refund state, and the saved supplier cost/FX from database rows. Require completed order + completed fulfillment + succeeded dispatch + cleared refund + positive verified USD cost + positive realized profit. Category is never an eligibility condition.
 3. Derive the customer from the order row. Derive the policy version from the immutable policy table. Calculate in exact numeric/integer units; retain fractional milli-points.
 4. Insert an `earn` ledger event using a deterministic `event_key = earn:<order_uuid>`. The unique event key and partial unique order index are independent duplicate barriers. On conflict, return an explicit `already_processed` result without changing balances.
 5. Lock the member account row `FOR UPDATE`; update available and lifetime-earned balances from the inserted ledger event only. Commit ledger + balance atomically. Any failure rolls back both.
