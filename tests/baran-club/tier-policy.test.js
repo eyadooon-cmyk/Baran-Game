@@ -80,3 +80,33 @@ test('unverified or malformed profit events fail closed', () => {
 test('does not silently use floating-point monetary amounts', () => {
   assert.equal(calculateRollingTier([event(100.5)], asOf).reason, 'invalid_profit_event');
 });
+
+test('tier downgrades after qualifying profit ages out without any new order', () => {
+  const realizedAt = new Date(asOf.getTime() - 300 * 24 * 60 * 60 * 1000).toISOString();
+  const onlyEvent = [event(40000, realizedAt)];
+
+  const beforeExpiry = calculateRollingTier(onlyEvent, asOf);
+  assert.equal(beforeExpiry.netProfitCents, 40000);
+  assert.equal(beforeExpiry.tierCode, 'gold');
+
+  // Advance time beyond the event's 365-day eligibility window; do not add an order.
+  const afterExpiry = new Date(Date.parse(realizedAt) + WINDOW_MS + 1);
+  const after = calculateRollingTier(onlyEvent, afterExpiry);
+  assert.equal(after.netProfitCents, 0);
+  assert.equal(after.tierCode, 'bronze');
+  assert.equal(after.rewardRateBps, 200);
+});
+
+test('tier and reward rate are recalculated from the same as-of instant', () => {
+  const realizedAt = new Date(asOf.getTime() - 364 * 24 * 60 * 60 * 1000).toISOString();
+  const onlyEvent = [event(80000, realizedAt)];
+
+  const beforeExpiry = calculateRollingTier(onlyEvent, asOf);
+  const afterExpiry = calculateRollingTier(onlyEvent, new Date(asOf.getTime() + 2 * 24 * 60 * 60 * 1000));
+
+  assert.equal(beforeExpiry.tierCode, 'platinum');
+  assert.equal(beforeExpiry.rewardRateBps, 230);
+  assert.equal(afterExpiry.tierCode, 'bronze');
+  assert.equal(afterExpiry.rewardRateBps, 200);
+});
+
