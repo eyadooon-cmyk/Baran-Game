@@ -10,7 +10,8 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',2.000000),
  ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
  ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',3.000000),
- ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',1.000000);
+ ('20000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001','GAME-USD','awaiting_supplier',1.000000),
+ ('20000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001','GAME-USD','cancelled',3.000000);
 
 insert into public.order_fulfillment
  (order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate)
@@ -31,7 +32,8 @@ values
  ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',decode('01','hex'),1000,1.00,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',decode('02','hex'),1000,1.00,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,1.00,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,1.00,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001',decode('05','hex'),1000,1.00,'active',now()+interval '30 days');
 
 do $$
 begin
@@ -82,6 +84,15 @@ begin
     '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000004','40000000-0000-0000-0000-000000000004',
     now()+interval '5 minutes','reserve:coupon-4');
+  begin
+    perform baran_club_private.reserve_coupon(
+      '30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001',
+      '20000000-0000-0000-0000-000000000005','40000000-0000-0000-0000-000000000005',
+      now()+interval '5 minutes','reserve:cancelled-order');
+    raise exception 'FAIL: coupon reservation on cancelled order was accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL: coupon reservation on cancelled order was accepted' then raise; end if;
+  end;
 end;
 $$;
 reset role;
