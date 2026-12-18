@@ -240,8 +240,8 @@ begin
   end if;
   select o.status into v_order_status from public.orders o
    where o.id=p_order_id and o.user_id=p_user_id for update;
-  if v_order_status is distinct from 'refunded' then
-    raise exception 'BARAN CLUB: order is not marked refunded';
+  if v_order_status is distinct from 'rejected' then
+    raise exception 'BARAN CLUB: order is not in the production failed-refund state';
   end if;
   select * into v_f from public.order_fulfillment f where f.order_id=p_order_id for update;
   if not found or v_f.supplier_status<>'failed' or v_f.dispatch_state<>'refunded'
