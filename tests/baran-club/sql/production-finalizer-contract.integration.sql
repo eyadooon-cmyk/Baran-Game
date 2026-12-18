@@ -11,6 +11,8 @@ alter table public.order_fulfillment add column if not exists supplier_id uuid,
  add column if not exists supplier_order_uuid uuid, add column if not exists supplier_reference text,
  add column if not exists supplier_unit_cost numeric(20,8), add column if not exists next_retry_at timestamptz,
  add column if not exists failure_reason text, add column if not exists updated_at timestamptz not null default now();
+alter table public.order_fulfillment alter column supplier_total_cost type numeric(20,8)
+ using supplier_total_cost::numeric(20,8);
 alter table public.wallet_transactions alter column id set default gen_random_uuid(),
  add column if not exists description text not null default '';
 create table if not exists public.wallets(user_id uuid primary key references auth.users(id),
