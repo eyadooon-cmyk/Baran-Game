@@ -153,26 +153,26 @@ insert into public.wallet_transactions(id,user_id,order_id,amount,currency,trans
  ('52000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000021','21000000-0000-0000-0000-000000000006',4,'USD','order_payment');
 
 insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at) values
- ('30000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000021',decode('15','hex'),1000,1,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000010','00000000-0000-0000-0000-000000000021',decode('16','hex'),1000,1,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000021',decode('17','hex'),1000,1,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000021',decode('18','hex'),1000,1,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000009001','00000000-0000-0000-0000-000000000021',decode('15','hex'),1000,1,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000009002','00000000-0000-0000-0000-000000000021',decode('16','hex'),1000,1,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000009003','00000000-0000-0000-0000-000000000021',decode('17','hex'),1000,1,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000009004','00000000-0000-0000-0000-000000000021',decode('18','hex'),1000,1,'active',now()+interval '30 days');
 
 set role service_role;
 do $$
 declare v jsonb; v_token uuid;
 begin
  -- Reserve all coupons against their exact order and stable reservation token.
- perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000000009',
+ perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000009001',
   '00000000-0000-0000-0000-000000000021','21000000-0000-0000-0000-000000000005',
   '61000000-0000-0000-0000-000000000005',now()+interval '5 minutes','coupon-finalizer-reserve-5');
- perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000000010',
+ perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000009002',
   '00000000-0000-0000-0000-000000000021','21000000-0000-0000-0000-000000000006',
   '61000000-0000-0000-0000-000000000006',now()+interval '5 minutes','coupon-finalizer-reserve-6');
- perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000000011',
+ perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000009003',
   '00000000-0000-0000-0000-000000000021','21000000-0000-0000-0000-000000000007',
   '61000000-0000-0000-0000-000000000007',now()+interval '5 minutes','coupon-finalizer-reserve-7');
- perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000000012',
+ perform baran_club_private.reserve_coupon('30000000-0000-0000-0000-000000009004',
   '00000000-0000-0000-0000-000000000021','21000000-0000-0000-0000-000000000008',
   '61000000-0000-0000-0000-000000000008',now()+interval '5 minutes','coupon-finalizer-reserve-8');
 
@@ -180,7 +180,7 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000007',
   'unknown',null,null,null,'ambiguous supplier response');
  if v->>'result'<>'unknown'
-  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000011')<>'reserved'
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009003')<>'reserved'
   or exists(select 1 from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000007' and transaction_type='order_refund') then
   raise exception 'FAIL: unknown finalizer result changed coupon or refunded wallet';
  end if;
@@ -189,14 +189,14 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
   'succeeded','SUPPLIER-5',3.00,'USD',null);
  if v->>'result'<>'succeeded' or v->'coupon'->>'status'<>'redeemed'
-  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000009')<>'redeemed'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000000009' and event_type='redeemed')<>1 then
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009001')<>'redeemed'
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1 then
   raise exception 'FAIL: success finalizer did not atomically redeem exactly once';
  end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
   'succeeded','SUPPLIER-5',3.00,'USD',null);
  if v->>'duplicate'<>'true'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000000009' and event_type='redeemed')<>1 then
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1 then
   raise exception 'FAIL: duplicate success callback repeated coupon redemption';
  end if;
 
@@ -205,7 +205,7 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000006',
   'failed',null,null,null,'supplier confirmed failure');
  if v->>'result'<>'failed' or v->'coupon'->>'status'<>'active'
-  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000010')<>'active'
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009002')<>'active'
   or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021')<>5
   or (select count(*) from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>1 then
   raise exception 'FAIL: failure finalizer did not atomically refund and release coupon';
@@ -213,7 +213,7 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000006',
   'failed',null,null,null,'duplicate failure callback');
  if v->>'duplicate'<>'true'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000000010' and event_type='released')<>1 then
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009002' and event_type='released')<>1 then
   raise exception 'FAIL: duplicate failure callback repeated coupon release';
  end if;
 
@@ -229,8 +229,8 @@ begin
  if (select status from public.orders where id='21000000-0000-0000-0000-000000000008')<>'awaiting_supplier'
   or (select attempt_status from private.baran_supplier_order_attempts where order_id='21000000-0000-0000-0000-000000000008')<>'sent'
   or (select dispatch_state from public.order_fulfillment where order_id='21000000-0000-0000-0000-000000000008')<>'sending'
-  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000000012')<>'reserved'
-  or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000000012' and event_type='redeemed') then
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009004')<>'reserved'
+  or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009004' and event_type='redeemed') then
   raise exception 'FAIL: rejected coupon settlement left partial state';
  end if;
 end;
