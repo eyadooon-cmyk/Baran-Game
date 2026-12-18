@@ -2,13 +2,14 @@
 
 Status: prototype plus isolated earning implementation. The visual prototype is not connected to customer accounts. The server-only earning function has passed disposable PostgreSQL 17 integration tests in CI; reversal balance projection, redemption, coupon settlement, tier calculation, and refund/debt behavior remain unimplemented.
 
-## A. Current environment checks (2026-12-18)
+## A. Current environment checks (2026-12-18; latest PR-head verification)
 
-- Production project `Baran-Game` is ACTIVE_HEALTHY.
-- Existing isolated project `Baran-Restore-Test` is ACTIVE_HEALTHY according to project metadata.
-- Read-only SQL connection to `Baran-Restore-Test` timed out twice during this review. Do not treat metadata health as proof that SQL execution works.
-- No new Supabase branch was created: development branches can incur hourly compute charges, so do not create one without explicit cost agreement.
-- GitHub PR #775 remains draft. Current branch has no reported status checks in the combined-status response for the latest design commit. This is not a passing CI result.
+- Production project `Baran-Game` and the existing isolated project `Baran-Restore-Test` were previously reported ACTIVE_HEALTHY by project metadata. The earlier read-only SQL connection to `Baran-Restore-Test` timed out twice; CI success below uses disposable PostgreSQL 17 and does not prove that Supabase test-project SQL connectivity is available.
+- No new Supabase branch was created because development branches can incur hourly compute charges.
+- PR #775 remains open, Draft, and unmerged.
+- On PR HEAD `3db1e124f9470f0b21721d1176cdca295e448755`, all 9 reported checks completed successfully: Cloudflare Pages, full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, reward-calculation unit tests, PostgreSQL ledger guards, disposable PostgreSQL live-cost checkout tests, and BARAN CLUB PostgreSQL integration.
+- Mobile coverage: all 24 admin panels passed isolated Chromium DOM/mobile inspection and screenshot comparison against the successful main baseline; public storefront mobile smoke and responsive/accessibility audits passed. Authenticated live-admin acceptance was explicitly skipped because no protected admin session was configured. Do not claim authenticated-admin coverage.
+- No production or Supabase test-project schema/data was modified by these CI checks. The PostgreSQL integration runs use disposable CI containers.
 
 ## B. Visual/mobile acceptance (prototype only)
 
@@ -100,3 +101,19 @@ Stop and do not proceed if:
 - Customer isolation/RLS is not proven.
 - Any unrelated purchase, wallet, supplier, pricing, Free Fire, PUBG, or BARO test regresses.
 - Required CI or mobile smoke evidence is missing.
+
+
+## H. Latest verification boundary and next implementation gate (2026-12-18)
+
+The successful checks above validate the isolated earning/ledger model, coupon state-machine reference RPCs, source-level checkout/settlement contracts, and existing purchase regression suites. They do **not** prove that a BARAN CLUB coupon can discount a real checkout.
+
+The current production HomsCard selected-order checkout still has no coupon parameter, discount snapshot, or discounted wallet-debit logic. The isolated `reserve_coupon` reference RPC expects an already-created order, so it is not yet atomic with production order creation and wallet debit. Coupon redemption in the reference model is not wired into the production settlement finalizer.
+
+Required next isolated-only work:
+1. Build a disposable PostgreSQL fixture that models the actual checkout transaction boundary: order snapshot, wallet lock/debit, `order_payment`, fulfillment, and supplier-attempt creation.
+2. Add a proposed discounted checkout contract that reserves the coupon and snapshots list amount, discount amount, and net paid amount in the same transaction as order creation and wallet debit.
+3. Exercise duplicate checkout replay, concurrent use of one coupon, insufficient wallet balance, rollback at every failure point, unknown supplier result, verified supplier failure/full refund, and successful finalization/replay.
+4. Assert exactly one wallet debit, one reservation, and one redemption/release event; assert the wallet debit and `order_payment` equal net paid amount, and post-discount realized profit remains positive.
+5. Keep the fixture and proposed SQL isolated under `prototypes/` and `tests/`. Do not modify production checkout/finalizer migrations or any Supabase project as part of this stage.
+
+Separate unresolved gates remain: reversal of points after completed-order refunds, point redemption/issuance, tier calculation from a single authoritative policy, and a verified authenticated-admin mobile acceptance session. No points have been awarded to customers; Rahaf's historical 51-point figure remains a calculation fixture only.
