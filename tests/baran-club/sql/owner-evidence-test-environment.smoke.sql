@@ -162,11 +162,23 @@ BEGIN
 END
 $audit_tests$;
 
+SET LOCAL ROLE authenticated;
+SELECT pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
 DO $auth_acl$
 BEGIN
-  SET LOCAL ROLE authenticated;
-EXCEPTION WHEN OTHERS THEN
-  NULL;
+  BEGIN
+    PERFORM public.baran_owner_evidence_read_gateway(
+      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-AUTHENTICATED',
+      'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000007'
+    );
+    RAISE EXCEPTION 'TEST FAIL: authenticated role invoked owner RPC';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM private.baran_owner_supplier_evidence;
+    RAISE EXCEPTION 'TEST FAIL: authenticated role read private evidence';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END
 $auth_acl$;
 
