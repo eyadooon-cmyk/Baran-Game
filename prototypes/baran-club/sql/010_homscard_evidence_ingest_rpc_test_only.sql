@@ -276,4 +276,3 @@ REVOKE ALL ON FUNCTION public.baran_homscard_evidence_ingest(jsonb)
   FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.baran_homscard_evidence_ingest(jsonb)
   TO service_role;
-)
