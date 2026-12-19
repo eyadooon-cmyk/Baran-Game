@@ -1,0 +1,82 @@
+# HomsCard Evidence Integration Boundary Audit
+
+Status: isolated design/audit only. This document does not authorize or implement production wiring.
+
+## Scope reviewed
+
+Reviewed the stacked isolated evidence work through PR #785 against the current HomsCard dispatch contract:
+
+- `supabase/functions/_shared/homscard-dispatch.mjs`
+- `supabase/functions/baran-order-gateway/index.ts`
+- transport response capture, exact attempt identity, evidence pipeline, credential fingerprinting, and idempotency tests.
+
+## Verified dispatch behavior
+
+1. A non-duplicate request sends exactly one `POST /order.php`.
+2. On confirmed supplier success, the parsed payload is normalized and passed to `settleOrder`.
+3. On uncertain transport outcomes, the dispatcher checks the same supplier UUID using `GET /check.php`; it does not resend `/order.php`.
+4. A duplicate create result skips `/order.php` and checks the existing supplier UUID only.
+5. The dispatcher currently consumes only `http_status` and parsed `payload`. Any optional `response_bytes` fields returned by the gateway are ignored by this orchestration.
+6. The evidence pipeline remains unimported by the live dispatcher/gateway. No evidence persistence occurs.
+
+## Integration blockers
+
+### A. Attempt identity must be available before evidence binding
+
+- New selected-order RPC responses include an `attempt_id`; the duplicate response path historically omits it.
+- The isolated exact resolver can resolve by the full tuple `(order_id, supplier_id, supplier_order_uuid)`, and rejects zero or multiple matches.
+- Its candidate SQL is not deployed. Until a separately approved and reviewed migration grants the narrow read access, the live gateway cannot call that resolver.
+- Never substitute "latest attempt", `MAX(created_at)`, or a guessed attempt ID.
+
+### B. Supplier ID must be read from the exact order fulfillment relation
+
+The current gateway has `orderId` and `supplierUuid` at dispatch time, but the reviewed dispatcher signature does not itself carry a verified `supplierId`. A future integration must obtain the supplier ID through an exact order-scoped relation and fail closed if absent or inconsistent. Do not infer it from a supplier name, SKU, or global current supplier setting.
+
+### C. Capture must remain observational
+
+The transport reader currently preserves the parsed `http_status` and `payload` contract while optionally attaching raw bytes for allow-listed order/check routes. The dispatcher ignores those extra fields today.
+
+A future change must prove all of the following before any live wiring:
+- no second supplier request is introduced;
+- no additional `/order.php` retry is introduced;
+- parsed payload and dispatch branch decisions are byte-for-byte/behaviorally unchanged;
+- the evidence observer cannot throw into or replace a dispatch result;
+- no raw bytes, delivery content, player IDs, request headers, tokens, or HMAC signatures are logged or returned;
+- observation failure cannot change settlement, refund, wallet, order, or customer response behavior.
+
+Do not await database identity lookup, hashing, or persistence before a supplier dispatch/settlement decision. If evidence processing is ever added after dispatch, its latency, failure isolation, and Edge Function lifecycle must be explicitly tested; detached background promises must not be assumed to complete.
+
+### D. Request/response pairing and multiple observations
+
+A single dispatch may produce:
+- one `POST /order.php` response;
+- followed by one `GET /check.php` response after an uncertain result.
+
+These are distinct evidence events and must retain their own method, normalized path, response bytes, HTTP status, content type, and receipt timestamp. The check request's query string must not be stored in `request_path`; the supplier UUID belongs in its dedicated identity field.
+
+Duplicate dispatches may produce only a check response. Do not fabricate a missing create response or associate a check response with a different attempt.
+
+### E. Credential fingerprint lifecycle
+
+The isolated helper fingerprints the exact API token and optional HMAC secret, and correctly labels the custom `api-token` scheme as `unknown` unless HMAC is configured. Before production use, define how credential rotation is represented: a changed fingerprint is a new credential version, not evidence that a previous request was signed with the current secret. Never retain or log raw credentials.
+
+### F. Persistence semantics
+
+The isolated SQL test validates append-only and idempotency behavior in disposable PostgreSQL only. A future writer must:
+- prove the exact composite FK tuple for the attempt/order/supplier;
+- use insert-ignore semantics (`ON CONFLICT DO NOTHING`) for duplicate event delivery;
+- never use an upsert that attempts UPDATE against the append-only evidence table;
+- treat a new response digest for the same attempt as a distinct immutable event;
+- keep evidence persistence separate from financial decisions.
+
+## Safe next sequence
+
+1. Complete a separate, read-only review of the exact supplier-ID lookup and resolver candidate grants against the live schema; no deployment.
+2. Add isolated dispatcher contract tests with a recording request stub to assert the exact supplier call sequence and unchanged dispatch outputs when optional evidence observation is present or fails.
+3. Add a request-local observation collector test for multiple responses (POST then GET, duplicate GET only) without database or supplier access.
+4. Review whether the Edge Function lifecycle can safely finish post-dispatch evidence work without delaying or affecting the shipping result.
+5. Only after these gates pass, present a narrowly scoped production-wiring proposal for explicit approval. Do not merge this stack or deploy SQL as part of this audit.
+
+## Explicit non-actions
+
+No production gateway or dispatcher changes, no database DDL/DML, no migrations deployed, no supplier calls, no orders, no wallet/refund/finance/loyalty changes, and no PR merges.
