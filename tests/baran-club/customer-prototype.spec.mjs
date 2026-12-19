@@ -65,3 +65,41 @@ test.describe('BARAN CLUB customer prototype', () => {
     await expect(page.locator('#rewards button, #rewards [role="button"]')).toHaveCount(0);
   });
 });
+
+
+test.describe('BARAN CLUB customer read-state handling (fixture-only)', () => {
+  for (const [state, expected] of [
+    ['loading', 'جارٍ تحميل بيانات النقاط'],
+    ['empty', 'لا توجد حركات نقاط بعد'],
+    ['unavailable', 'بيانات النقاط غير متاحة حالياً'],
+    ['partial', 'عرض جزئي للبيانات']
+  ]) {
+    test('renders the '+state+' state without presenting fixture balances as live', async ({ page }) => {
+      await page.goto(baseURL + '?demoState=' + state);
+      for (const view of ['home', 'rewards', 'history']) {
+        const panel=page.locator('#'+view+' [data-customer-state="'+state+'"]');
+        await expect(panel).toBeVisible();
+        await expect(panel).toContainText(expected);
+      }
+      await expect(page.locator('#home .stats-grid')).toBeHidden();
+      await expect(page.locator('#rewards .balance-banner')).toBeHidden();
+      await expect(page.locator('#history .activity-list')).toBeHidden();
+      await expect(page.locator('#tiers .tier-list')).toBeVisible();
+      await expect(page.locator('.demo-pill')).toContainText('معاينة حالات الواجهة');
+    });
+  }
+
+  test('keeps unavailable distinct from a genuine zero balance', async ({ page }) => {
+    await page.goto(baseURL + '?demoState=unavailable');
+    await expect(page.locator('#rewards [data-customer-state]')).toContainText('لم نعتبر تعذر القراءة رصيداً صفرياً');
+    await expect(page.locator('#rewards .balance-banner')).toBeHidden();
+  });
+
+  test('defaults to the existing approved visual fixture when no state is requested', async ({ page }) => {
+    await page.goto(baseURL);
+    await expect(page.locator('#home .stats-grid')).toBeVisible();
+    await expect(page.locator('#rewards .balance-banner')).toBeVisible();
+    await expect(page.locator('#history .activity-list')).toBeVisible();
+    await expect(page.locator('[data-customer-state]')).toHaveCount(0);
+  });
+});
