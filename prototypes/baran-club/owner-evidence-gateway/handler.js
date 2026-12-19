@@ -159,11 +159,11 @@ function projectEvidenceResult(result, caseReference) {
       throw new TypeError("Invalid provider error code");
     }
     projected.provider_error_code = event.provider_error_code ?? null;
-    if (event.provider_error_message_redacted !== undefined && event.provider_error_message_redacted !== null &&
-        (typeof event.provider_error_message_redacted !== "string" || event.provider_error_message_redacted.length > 240)) {
-      throw new TypeError("Invalid redacted provider error message");
+    // Free-form provider error text is never trusted as redacted. Keep it null until a reviewed sanitizer exists.
+    if (event.provider_error_message_redacted !== undefined && event.provider_error_message_redacted !== null) {
+      throw new TypeError("Provider error text is not accepted");
     }
-    projected.provider_error_message_redacted = event.provider_error_message_redacted ?? null;
+    projected.provider_error_message_redacted = null;
     if (event.provider_amount !== undefined && event.provider_amount !== null) {
       if (typeof event.provider_amount !== "string" || !/^\d+(?:\.\d{1,8})?$/.test(event.provider_amount)) {
         throw new TypeError("Invalid provider amount");
