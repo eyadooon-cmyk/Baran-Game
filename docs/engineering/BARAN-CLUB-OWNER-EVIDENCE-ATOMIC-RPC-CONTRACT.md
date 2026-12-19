@@ -41,6 +41,8 @@ The `p_request_id` must be generated once per invocation by the Edge Function us
 
 The database function must never return raw provider payloads, player/delivery values, customer contact details, credentials, wallet/balance data, profit, points, or inferred recovery conclusions.
 
+**Current disposable SQL fixture limitation:** `owner-evidence-atomic-rpc.contract.integration.sql` currently verifies the atomic read/audit decision boundary using a synthetic row count; it does not implement or validate the final SQL event projection/field allowlist. The JavaScript handler tests validate response masking separately. A production SQL projection test remains a release blocker and must be added before any deployment.
+
 ## 3. Transaction and exception handling
 
 The database function should isolate the evidence SELECT in a PL/pgSQL exception sub-block:
