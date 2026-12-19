@@ -140,7 +140,8 @@ test("uncertain create captures the exact POST and follow-up GET responses witho
     ["GET", "/check.php?uuid=1&orders=" + encodeURIComponent(base.supplierUuid)],
   ]);
   assert.deepEqual(events.map(event => event.response.http_status), [503, 200]);
-  assert.strictEqual(events[0].response.response_bytes, postResponseBytes);
+  assert.notStrictEqual(events[0].response.response_bytes, postResponseBytes);
+  assert.deepEqual(events[0].response.response_bytes, postResponseBytes);
   assert.deepEqual(result, { status: "awaiting_supplier", checked: true });
 });
 
@@ -167,6 +168,7 @@ test("duplicate dispatch observation captures only the existing-UUID GET", async
   assert.deepEqual(events.map(({ method, path }) => [method, path]), [
     ["GET", "/check.php?uuid=1&orders=" + encodeURIComponent(base.supplierUuid)],
   ]);
-  assert.strictEqual(events[0].response, response);
+  assert.notStrictEqual(events[0].response, response);
+  assert.deepEqual(events[0].response, response);
   assert.deepEqual(result, { duplicate: true, status: "awaiting_supplier", checked: true });
 });
