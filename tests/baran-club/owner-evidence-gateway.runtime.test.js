@@ -183,6 +183,12 @@ test("invalid provider amount, currency, status, or unbounded event list fails c
     { ...SAFE_EVENT, provider_amount: "1.2 USD" },
     { ...SAFE_EVENT, provider_currency: "US" },
     { ...SAFE_EVENT, provider_status: "supplier_confirmed_recovery" },
+    { ...SAFE_EVENT, request_path: "/check.php?token=secret" },
+    { ...SAFE_EVENT, response_http_status: 99 },
+    { ...SAFE_EVENT, credential_key_fingerprint: "secret" },
+    { ...SAFE_EVENT, request_body_fingerprint: "not-a-sha256" },
+    { ...SAFE_EVENT, response_signature_status: "supplier_verified" },
+    { ...SAFE_EVENT, provider_quantity: 0 },
   ]) {
     const { handler } = setup({ transactionResult: { outcome: "success", audit_persisted: true, events: [event] } });
     assert.equal((await handler(makeRequest())).status, 500);
