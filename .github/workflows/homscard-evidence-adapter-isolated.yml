@@ -1,0 +1,25 @@
+name: HomsCard isolated evidence adapter
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
+      - "tests/baran-club/homscard-evidence-adapter.test.mjs"
+      - ".github/workflows/homscard-evidence-adapter-isolated.yml"
+  push:
+    branches:
+      - "baran-homscard-evidence-adapter-isolated"
+    paths:
+      - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
+      - "tests/baran-club/homscard-evidence-adapter.test.mjs"
+      - ".github/workflows/homscard-evidence-adapter-isolated.yml"
+permissions:
+  contents: read
+jobs:
+  isolated-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/baran-club/homscard-evidence-adapter.test.mjs
