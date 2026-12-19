@@ -180,3 +180,6 @@ body.baran-club-prototype .customer-data-state.loading{border-color:#8066a0}
 body.baran-club-prototype .customer-data-state.empty{border-color:#526b61}
 body.baran-club-prototype .customer-data-state.unavailable{border-color:#8a5a55;background:linear-gradient(120deg,#30201f,#1b1418)}
 body.baran-club-prototype .customer-data-state.partial{border-color:#806c45}
+
+/* Respect the native hidden attribute when fixture values are suppressed. */
+body.baran-club-prototype [hidden]{display:none}
