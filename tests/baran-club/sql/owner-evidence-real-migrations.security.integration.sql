@@ -1,9 +1,6 @@
 \set ON_ERROR_STOP on
 -- Disposable PostgreSQL integration test for the ACTUAL prototype migrations 003-008.
 -- This does not connect to or modify either Supabase project.
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE service_role NOLOGIN;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
