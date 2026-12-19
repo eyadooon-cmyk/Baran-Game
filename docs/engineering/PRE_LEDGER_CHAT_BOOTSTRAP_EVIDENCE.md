@@ -1,0 +1,127 @@
+# BARAN pre-ledger bootstrap — recovered conversation evidence
+
+**Status:** Historical conversation evidence; partial reconstruction only; not executable DDL.  
+**Relevant date:** 2026-11-04 UTC.  
+**Database project:** `Baran-Game` (Supabase project ref `yabpmdzsiuyxxkcqakfs`).
+
+## Why this record exists
+
+A review of the operator's prior ChatGPT conversations surfaced evidence that the four original core tables were created manually in Supabase on 2026-11-04, before the first tracked migration on 2026-11-05. This changes the earlier conclusion that their origin was wholly unknown.
+
+The conversation record is a summarized assistant output and follow-up user confirmations, not the verbatim SQL editor transcript. Therefore, it is useful historical evidence, but it does not authorize reconstruction of unrecorded SQL details.
+
+## Timeline
+
+| UTC timestamp | Evidence |
+|---|---|
+| 2026-11-04 15:02:01 | Supabase project metadata reports the Baran-Game project was created. |
+| 2026-11-04 15:44:34 | Operator approved creating the initial Baran-Game database schema. |
+| 2026-11-04 15:44:42 | Conversation record describes successful SQL creating `profiles`, `wallets`, `orders`, `wallet_transactions`, RLS policies, and the auth-user trigger. |
+| 2026-11-04 15:46:45 | Operator confirmed `Success. No rows returned`; a subsequent `information_schema` check showed the initial tables. |
+| 2026-11-04 16:52:09 | Operator reported `permission denied for table wallets` while the app loaded the wallet. |
+| 2026-11-04 16:52:10 | Follow-up SQL granted SELECT to `authenticated`, enabled RLS, dropped/recreated the wallet SELECT policy. |
+| 2026-11-04 16:54:18 | Operator confirmed `Success. No rows returned`. |
+| 2026-11-05 00:45:11 | First tracked migration `20261105004511_tighten_barangame_security_and_indexes_20261105.sql` ran later. |
+
+## Initial schema details recovered from the conversation
+
+The following details were explicitly present in the recovered conversation summary. Any omitted type, default, constraint, or SQL expression remains unknown.
+
+### `public.profiles`
+
+- `id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE`
+- `full_name text`
+- `created_at` (column present; exact type/default not recovered)
+
+### `public.wallets`
+
+- `user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE`
+- `balance_usd numeric(12,2) DEFAULT 0`
+- `balance_syp numeric(14,2) DEFAULT 0`
+
+### `public.orders`
+
+- `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`
+- `user_id uuid` with a foreign key to the user
+- `product_code` (exact type not recovered)
+- `player_id` (exact type not recovered)
+- `quantity` with `DEFAULT 1` and a positive-value check
+- `status` with `DEFAULT 'pending'`
+- `created_at` (exact type/default not recovered)
+
+### `public.wallet_transactions`
+
+- `id uuid PRIMARY KEY DEFAULT gen_random_uuid()`
+- `user_id uuid` with a foreign key to the user
+- `amount` (exact type not recovered)
+- `currency` constrained to `USD` or `SYP`
+- `transaction_type` (exact type not recovered)
+- `description` (exact type not recovered)
+- `created_at` (exact type/default not recovered)
+
+## Auth trigger and RLS evidence
+
+The initial SQL is described as creating:
+
+- Trigger function `handle_new_user()`, inserting a profile and wallet when a row is inserted into `auth.users`.
+- Trigger `on_auth_user_created` on `auth.users`.
+- RLS enabled on all four initial tables.
+
+The following initial policy names and predicates were recovered:
+
+| Table | Policy | Command / predicate |
+|---|---|---|
+| `profiles` | `Read own profile` | SELECT; `(select auth.uid()) = id` |
+| `profiles` | `Update own profile` | UPDATE; `(select auth.uid()) = id`, including matching WITH CHECK |
+| `orders` | `Read own orders` | SELECT; `(select auth.uid()) = user_id` |
+| `orders` | `Create own orders` | INSERT; WITH CHECK `(select auth.uid()) = user_id` |
+| `wallet_transactions` | `Read own transactions` | SELECT; `(select auth.uid()) = user_id` |
+
+### Later wallet policy correction — still 2026-11-04
+
+The wallet-load permission error led to a second SQL operation:
+
+- `GRANT SELECT ON TABLE public.wallets TO authenticated`
+- RLS enabled on `public.wallets`
+- Existing policy `Users can view their own wallet` dropped if present, then recreated:
+  - `FOR SELECT TO authenticated`
+  - `USING (auth.uid() = user_id)`
+
+This is direct evidence that the wallet policy targeted by the first migration's later `DROP POLICY IF EXISTS` was added on 2026-11-04. The first migration's drop statement therefore should not be treated as an unexplained historical policy.
+
+## Evidence classes after this discovery
+
+| Object / detail | Classification | Notes |
+|---|---|---|
+| Existence of `profiles`, `wallets`, `orders`, `wallet_transactions` before first migration | Conversation-proven | Initial schema SQL approved and confirmed successful on Nov 4. |
+| Listed columns and attributes above | Conversation-proven, partial | Only the explicitly summarized details are supported; missing details remain unknown. |
+| Initial RLS enablement on the four tables | Conversation-proven | Exact full SQL and all initial ACLs not recovered. |
+| Five initial policies listed above | Conversation-proven | Predicates are recorded in summarized form. |
+| Wallet SELECT grant and `Users can view their own wallet` policy | Conversation-proven, later Nov 4 change | The exact correction is recorded in the follow-up conversation. |
+| `handle_new_user()` behavior and `on_auth_user_created` trigger | Conversation-proven, partial | Original complete function body and trigger DDL are not recovered. |
+| `rls_auto_enable()` and `ensure_rls` event trigger | Unknown at Nov 4 bootstrap | The first migration proves the function existed by Nov 5; do not assume it was part of the initial SQL. |
+| `deposit_requests` | Unknown at Nov 4 bootstrap | Do not fold it into the four-table initial schema without dated evidence. |
+| Exact original DDL for all four tables | Partially recovered | Do not generate deployable SQL from this summary. |
+
+## Sham Cash history — operator-confirmed
+
+- Customer deposits started as a manual request-and-admin-review workflow.
+- Sham Cash API was added only as a one-day trial.
+- The service required a USD 2 monthly subscription.
+- Because the store had no customers at that stage, the operator decided not to subscribe yet and to reconsider later when customers exist.
+- The current operating mode remains manual. The existence of API code or an API trial must not be interpreted as an active subscription or permanent switch to automatic deposits.
+
+Current production read-only inspection is consistent with this: `auto_credit_enabled=false`. Do not enable it as part of this investigation.
+
+## Reconstruction and safety rules
+
+1. Preserve this conversation evidence separately from repository/migration evidence.
+2. Do not copy today's catalog definitions and label them as the original Nov 4 schema.
+3. Do not invent missing column types, defaults, constraints, indexes, policies, grants, or function bodies.
+4. Keep any candidate non-deployable and outside `supabase/migrations/`.
+5. No production DDL/DML, migration repair/replay, restore, wallet/order/deposit changes, supplier calls, purchases, or pricing changes.
+6. Continue reviewing prior conversations for historical decisions before concluding that an object or behavior was absent.
+
+## Correction to the earlier repository-only conclusion
+
+The repository history contains no committed bootstrap SQL before the first migration, but the prior conversation now proves that an initial schema was manually created in Supabase on 2026-11-04. Therefore, the earlier statement that the creation method was unknown is superseded. What remains missing is the verbatim SQL and complete definitions, not evidence that the initial schema was created.
