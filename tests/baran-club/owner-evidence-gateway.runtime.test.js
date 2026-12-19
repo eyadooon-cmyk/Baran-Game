@@ -194,6 +194,7 @@ test("invalid provider amount, currency, status, or unbounded event list fails c
     { ...SAFE_EVENT, provider_quantity: 0 },
     { ...SAFE_EVENT, provider_order_uuid: "not-a-uuid" },
     { ...SAFE_EVENT, provider_error_code: "error code with spaces" },
+    { ...SAFE_EVENT, provider_error_message_redacted: "token=secret" },
     { ...SAFE_EVENT, provider_error_message_redacted: "x".repeat(241) },
   ]) {
     const { handler } = setup({ transactionResult: { outcome: "success", audit_persisted: true, events: [event] } });
