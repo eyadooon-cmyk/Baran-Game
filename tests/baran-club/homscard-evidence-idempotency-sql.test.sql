@@ -2,7 +2,7 @@
 -- Verifies exact evidence FK constraints, append-only behavior, and
 -- idempotent INSERT ... ON CONFLICT DO NOTHING semantics.
 
-CREATE SCHEMA private;
+CREATE SCHEMA IF NOT EXISTS private;
 
 CREATE TABLE public.orders (
   id uuid PRIMARY KEY
