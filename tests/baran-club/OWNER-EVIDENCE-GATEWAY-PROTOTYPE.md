@@ -35,9 +35,15 @@ The disposable PostgreSQL fixture covers atomic read/audit, duplicate request ID
 
 The actual Baran-Restore-Test database was also exercised using rollback-only transactions. It verified the successful allowlisted projection before linkage FKs were added, then verified orphan evidence rejection by the order and exact attempt/order/supplier foreign keys, zero-row reads, the test-only 3-per-60-second limit, duplicate request rejection, authenticated-role denial, no direct service_role table access, append-only audit, and audit-failure rollback.
 
+## Free mobile smoke test page
+
+A temporary manual page is available at `prototypes/baran-club/owner-evidence-gateway/manual-smoke.html` for the Cloudflare branch preview only. It uses the test project's public publishable key (not a secret key), sends credentials directly to Supabase Auth over HTTPS, keeps the access token in page memory only, does not use localStorage/cookies, and clears the password field immediately after sign-in. The page can invoke the deployed test Edge Function with a random nonexistent order UUID, expecting an audited `zero_rows` result for the exact owner. It also offers a deliberately invalid-token check.
+
+The test project's fixed owner Auth user was confirmed to have a confirmed email and a password credential configured; no email address or credential material is included in this repository. A successful owner HTTP invocation is still pending until the user signs in through Chrome. Do not enter a production password unless it is also intentionally valid for the isolated test project. The branch preview origin is explicitly allowlisted by the test Edge Function; production origin remains separately allowlisted for compatibility, but this page is not part of the production site.
+
 ## Explicit limitations
 
-- The test Edge Function compiled and is ACTIVE in Baran-Restore-Test with verify_jwt=true. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available during this run.
+- The test Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true. The free Chrome smoke page is now prepared on the branch preview, but a valid owner-session HTTP invocation remains pending until the user runs it.
 - The deployed function has not yet been exercised with real owner, admin, customer, or expired JWTs over HTTP. Isolated Node tests are not a substitute for that test.
 - No trusted HomsCard evidence-ingestion function exists yet. The evidence table is not populated by this prototype.
 - The test-only rate threshold is not approved for production. Pagination/cursor behavior, operational monitoring, retention, legal hold, privacy erasure, and dual-approved disposal remain open.
