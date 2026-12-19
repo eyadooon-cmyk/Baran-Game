@@ -172,11 +172,31 @@ declare n integer;
 begin
  select count(*) into n from baran_evidence_acl.read_admin_events('CASE-TEST-1');
  if n<>1 then raise exception 'FAIL owner read expected one sanitized event, got %',n; end if;
+end $;
+reset role;
+
+-- Verify the audit record as the disposable database owner, not as the admin reader.
+do $
+declare n integer;
+begin
  select count(*) into n from baran_evidence_acl.read_audit
   where actor_id='c6900000-0000-4000-8000-000000000101'
     and case_reference='CASE-TEST-1' and evidence_event_id=1;
  if n<>1 then raise exception 'FAIL owner evidence read was not audited'; end if;
-end $$;
-reset role;
+ begin
+  update baran_evidence_acl.events set provider_price_usd=9 where event_id=1;
+  raise exception 'FAIL evidence update unexpectedly succeeded';
+ exception when raise_exception then
+  if sqlerrm='FAIL evidence update unexpectedly succeeded' then raise; end if;
+  if sqlerrm<>'append-only audit record' then raise; end if;
+ end;
+ begin
+  delete from baran_evidence_acl.read_audit where audit_id=1;
+  raise exception 'FAIL audit delete unexpectedly succeeded';
+ exception when raise_exception then
+  if sqlerrm='FAIL audit delete unexpectedly succeeded' then raise; end if;
+  if sqlerrm<>'append-only audit record' then raise; end if;
+ end;
+end $;
 
 select 'PASS isolated supplier evidence access-control contract' as result;
