@@ -193,3 +193,5 @@ The legacy source files `baro.js` and `baro-management.js` remain in the reposit
 
 - Updated the BARAN CLUB admin copy to state accurately that coupon issuance remains available, but coupon application has no supported purchase path after BARO retirement. Existing points and coupon records remain untouched; no automatic-checkout discount was enabled.
 - Updated the isolated admin panel registry and browser inspection to use the current registered panel list (21 panels after retiring the three BARO panels), rather than a hard-coded count of 24.
+
+- Fixed one pre-existing malformed empty `prefers-reduced-motion` CSS rule in `baran-ai-assistants-readable.css`; shared BARAN assistant styling was preserved. The next CSS audit must confirm zero parse errors.
