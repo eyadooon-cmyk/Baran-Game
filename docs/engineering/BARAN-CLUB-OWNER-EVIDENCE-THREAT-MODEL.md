@@ -21,7 +21,7 @@ The general admin gateway proves administrator membership, not owner status. The
 ## 3. Database boundary in Baran-Restore-Test
 
 Private tables:
-- private.baran_owner_supplier_evidence
+- private.baran_owner_supplier_evidence (foreign keys to public.orders and the exact supplier-attempt ID/order ID/supplier ID tuple)
 - private.baran_owner_evidence_access_audit
 - private.baran_owner_evidence_rate_state
 
@@ -59,7 +59,7 @@ The test schema stores only allowlisted parsed fields and fingerprints:
 
 Raw response bytes/JSON, raw headers, player/delivery identifiers, customer contact data, API credentials, HMAC secrets, wallet/balance data, profit, points, and inferred supplier recovery are not stored or returned. The provider amount/status is evidence only; it is not a financial posting. In particular, HomsCard error 114 must not be assigned an invented amount, currency, or provider transaction reference when the response does not supply them.
 
-No HomsCard ingestion function exists yet and no supplier evidence rows have been ingested. A future trusted ingestion adapter must validate the exact supplier-attempt/order/supplier linkage and sanitize provider error messages before append. It must not infer positive recovery from aggregate supplier balance or undocumented response fields.
+No HomsCard ingestion function exists yet and no supplier evidence rows have been ingested. The database foreign keys now enforce the exact order and supplier-attempt/order/supplier tuple. A future trusted ingestion adapter must still verify that the provider response belongs to that attempt and sanitize provider error messages before append. It must not infer positive recovery from aggregate supplier balance or undocumented response fields.
 
 ## 6. Resource and response limits
 
@@ -80,8 +80,9 @@ There is no pagination/cursor contract yet. A request returns at most 25 events 
 ## 7. Verification completed
 
 The rollback-only test script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It was executed against the actual Baran-Restore-Test database and passed. It verifies:
-- owner actor and allowlisted evidence projection;
-- provider error 114 represented without invented amount/currency;
+- orphan evidence rejection by the order and attempt/supplier foreign keys;
+- owner actor and zero-row audit;
+- provider error 114 was represented without invented amount/currency in a separate successful-projection transaction before the linkage foreign keys were added;
 - zero-row audit, duplicate request rejection, and the test-only rate threshold;
 - non-owner actor and wrong role rejection;
 - authenticated cannot execute the RPC or read the private table;
