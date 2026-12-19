@@ -69,7 +69,7 @@ On the actual Baran-Restore-Test database, synthetic evidence and audit operatio
 - Third allowed request succeeds and the next request is rate-limited with no evidence.
 - Duplicate request ID is rejected.
 - Non-owner actor and wrong JWT role are rejected.
-- authenticated cannot execute the RPC or read the private table.
+- authenticated can execute the RPC only with the exact owner JWT subject; non-owner authenticated users are rejected by the function. Direct private-table reads remain denied.
 - service_role cannot directly read the evidence table.
 - Evidence update and audit delete are rejected.
 - Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
