@@ -71,13 +71,16 @@ function projectEvidenceResult(result, caseReference) {
   }
 
   const stringFields = {
-    event_reference: 100,
-    order_reference: 100,
+    event_reference: 36,
+    order_reference: 36,
     supplier: 40,
-    attempt_reference: 100,
-    provider_order_reference: 100,
-    provider_event_id: 100,
-    evidence_fingerprint: 100,
+    attempt_reference: 36,
+    request_method: 4,
+    request_path: 200,
+    credential_key_fingerprint: 71,
+    request_auth_scheme: 30,
+    response_signature_status: 30,
+    evidence_fingerprint: 71,
     evidence_classification: 100,
     assurance_note: 240,
   };
@@ -85,36 +88,93 @@ function projectEvidenceResult(result, caseReference) {
     if (!isPlainObject(event)) throw new TypeError("Invalid evidence event");
     const projected = {};
     for (const [field, maxLength] of Object.entries(stringFields)) {
-      if (event[field] === undefined || event[field] === null) continue;
-      if (typeof event[field] !== "string" || event[field].length > maxLength) {
+      if (typeof event[field] !== "string" || event[field].length === 0 || event[field].length > maxLength) {
         throw new TypeError("Invalid evidence field");
       }
       projected[field] = event[field];
     }
 
-    if (event.provider_status !== undefined && event.provider_status !== null) {
-      const allowedStatuses = new Set(["cancelled", "rejected", "pending", "unclassified"]);
-      if (!allowedStatuses.has(event.provider_status)) throw new TypeError("Invalid provider status");
-      projected.provider_status = event.provider_status;
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    for (const field of ["event_reference", "order_reference", "attempt_reference"]) {
+      if (!uuidPattern.test(projected[field])) throw new TypeError("Invalid evidence reference");
+    }
+    if (!/^[a-z][a-z0-9_-]{1,39}$/.test(projected.supplier)) throw new TypeError("Invalid supplier");
+    if (projected.request_method !== "GET" && projected.request_method !== "POST") {
+      throw new TypeError("Invalid request method");
+    }
+    if (!projected.request_path.startsWith("/") || projected.request_path.includes("?")) {
+      throw new TypeError("Request path must be redacted");
+    }
+    const fingerprintPattern = /^sha256:[0-9a-f]{64}$/i;
+    if (!fingerprintPattern.test(projected.evidence_fingerprint) ||
+        !fingerprintPattern.test(projected.credential_key_fingerprint)) {
+      throw new TypeError("Invalid evidence fingerprint");
+    }
+    if (!new Set(["hmac-sha256", "bearer", "basic", "none", "unknown"]).has(projected.request_auth_scheme)) {
+      throw new TypeError("Invalid request authentication scheme");
+    }
+    if (!new Set(["not_documented", "absent", "verified", "invalid", "not_checked"]).has(projected.response_signature_status)) {
+      throw new TypeError("Invalid response signature status");
+    }
+
+    if (!Number.isInteger(event.response_http_status) || event.response_http_status < 100 || event.response_http_status > 599) {
+      throw new TypeError("Invalid response HTTP status");
+    }
+    projected.response_http_status = event.response_http_status;
+
+    for (const field of ["response_content_type", "request_body_fingerprint", "request_hmac_key_fingerprint"]) {
+      const item = event[field];
+      if (item !== undefined && item !== null && typeof item !== "string") {
+        throw new TypeError("Invalid evidence metadata");
+      }
+      if (field === "response_content_type" && typeof item === "string" && item.length > 120) {
+        throw new TypeError("Invalid content type");
+      }
+      if (field !== "response_content_type" && typeof item === "string" && !fingerprintPattern.test(item)) {
+        throw new TypeError("Invalid request fingerprint");
+      }
+      projected[field] = item ?? null;
+    }
+
+    if (!new Set(["cancelled", "rejected", "pending", "unclassified"]).has(event.provider_status)) {
+      throw new TypeError("Invalid provider status");
+    }
+    projected.provider_status = event.provider_status;
+
+    for (const field of ["provider_order_reference", "provider_event_id"]) {
+      const item = event[field];
+      if (item !== undefined && item !== null && (typeof item !== "string" || item.length > 100)) {
+        throw new TypeError("Invalid provider reference");
+      }
+      projected[field] = item ?? null;
     }
     if (event.provider_amount !== undefined && event.provider_amount !== null) {
       if (typeof event.provider_amount !== "string" || !/^\d+(?:\.\d{1,8})?$/.test(event.provider_amount)) {
         throw new TypeError("Invalid provider amount");
       }
       projected.provider_amount = event.provider_amount;
-    }
+    } else projected.provider_amount = null;
+
     if (event.provider_currency !== undefined && event.provider_currency !== null) {
       if (typeof event.provider_currency !== "string" || !/^[A-Z]{3}$/.test(event.provider_currency)) {
         throw new TypeError("Invalid provider currency");
       }
       projected.provider_currency = event.provider_currency;
-    }
-    for (const field of ["received_at", "recorded_at"]) {
-      if (event[field] === undefined || event[field] === null) continue;
-      if (typeof event[field] !== "string" || !Number.isFinite(Date.parse(event[field]))) {
+    } else projected.provider_currency = null;
+
+    if (event.provider_quantity !== undefined && event.provider_quantity !== null) {
+      if (!Number.isInteger(event.provider_quantity) || event.provider_quantity < 1) {
+        throw new TypeError("Invalid provider quantity");
+      }
+      projected.provider_quantity = event.provider_quantity;
+    } else projected.provider_quantity = null;
+
+    for (const field of ["provider_created_at", "received_at", "recorded_at"]) {
+      const item = event[field];
+      if (item !== undefined && item !== null && (typeof item !== "string" || !Number.isFinite(Date.parse(item)))) {
         throw new TypeError("Invalid evidence timestamp");
       }
-      projected[field] = event[field];
+      projected[field] = item ?? null;
     }
     return projected;
   });
