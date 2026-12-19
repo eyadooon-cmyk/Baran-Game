@@ -129,7 +129,7 @@ BEGIN
     'provider_currency',NULL,
     'provider_quantity',NULL,
     'provider_created_at',NULL,
-    'response_sha256','\\x'||pg_catalog.repeat('a',64),
+    'response_sha256',pg_catalog.chr(92)||'x'||pg_catalog.repeat('a',64),
     'evidence_classification','homscard_cancelled_response',
     'assurance_note','Exact supplier UUID matched a cancelled status; evidence only.',
     'received_at','2026-12-19T18:00:00Z',
@@ -153,7 +153,7 @@ BEGIN
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'duplicate' THEN RAISE EXCEPTION 'same attempt+digest replay must be a no-op'; END IF;
 
-  v_candidate := pg_catalog.jsonb_set(v_candidate,'{response_sha256}',pg_catalog.to_jsonb('\\x'||pg_catalog.repeat('c',64)));
+  v_candidate := pg_catalog.jsonb_set(v_candidate,'{response_sha256}',pg_catalog.to_jsonb(pg_catalog.chr(92)||'x'||pg_catalog.repeat('c',64)));
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'inserted' THEN RAISE EXCEPTION 'different response digest should append another event'; END IF;
 
