@@ -45,6 +45,13 @@ test("responses require a committed audit and bounded allowlisted projection", (
   assert.match(source, /rpcData\.outcome === "rate_limited"/);
   assert.match(source, /rpcData\.outcome === "failed"/);
   assert.match(source, /function projectEvent/);
+  assert.match(source, /request_path/);
+  assert.match(source, /credential_key_fingerprint/);
+  assert.match(source, /request_body_fingerprint/);
+  assert.match(source, /request_hmac_key_fingerprint/);
+  assert.match(source, /response_signature_status/);
+  assert.match(source, /provider_event_id/);
+  assert.match(source, /provider_created_at/);
   assert.doesNotMatch(source, /raw_response|player_id|service_role_key/i);
   assert.match(source, /Cache-Control/);
 });
