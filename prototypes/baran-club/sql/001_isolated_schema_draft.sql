@@ -776,6 +776,10 @@ declare
   v_recovery_due numeric(20,6) := 0;
   v_lifetime numeric(20,6) := 0;
   v_threshold numeric(20,6);
+  v_next_tier_code text;
+  v_next_threshold numeric(20,6);
+  v_remaining numeric(20,6);
+  v_progress numeric(9,4);
 begin
   if v_user_id is null then
     raise exception 'BARAN CLUB: authenticated customer session is required';
@@ -805,6 +809,23 @@ begin
   v_recovery_due := coalesce(v_recovery_due,0);
   v_lifetime := coalesce(v_lifetime,0);
   v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;
+  v_next_tier_code := case v_tier.tier_code
+    when 'bronze' then 'silver'
+    when 'silver' then 'gold'
+    when 'gold' then 'platinum'
+    when 'platinum' then 'diamond_vip'
+    else null
+  end;
+  if v_next_tier_code is not null then
+    v_next_threshold := (v_policy.tier_profit_thresholds->>v_next_tier_code)::numeric;
+    v_remaining := greatest(v_next_threshold-v_tier.rolling_profit_usd,0);
+    v_progress := greatest(0,least(100,
+      round(((v_tier.rolling_profit_usd-v_threshold)
+        / nullif(v_next_threshold-v_threshold,0))*100,4)));
+  else
+    v_remaining := 0;
+    v_progress := 100;
+  end if;
 
   return jsonb_build_object(
     'status','ok',
@@ -815,6 +836,10 @@ begin
     'rolling_365d_profit_usd',v_tier.rolling_profit_usd,
     'tier_code',v_tier.tier_code,
     'tier_threshold_usd',v_threshold,
+    'next_tier_code',v_next_tier_code,
+    'next_tier_threshold_usd',v_next_threshold,
+    'profit_to_next_tier_usd',v_remaining,
+    'tier_progress_percent',v_progress,
     'reward_rate',v_tier.reward_rate,
     'policy_version',v_policy.policy_version,
     'calculated_at',now()
