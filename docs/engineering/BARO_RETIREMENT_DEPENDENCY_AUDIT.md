@@ -82,11 +82,22 @@ Regression coverage is in `tests/baran-assistant-no-baro.test.mjs`, including au
 
 ### BARO-only Edge Functions
 
-The live Supabase project currently reports these functions ACTIVE:
+The live Supabase project currently reports these BARO-only functions ACTIVE:
 
 - `baran-baro-manual` — deployed version 25, `verify_jwt=false`.
 - `baro-ai` — deployed version 16, `verify_jwt=true`.
 - `baro-ai-admin` — deployed version 9, `verify_jwt=true`.
+
+The following shared Edge Functions are also ACTIVE in production and their deployed versions still read BARO manual tables. Their updated source on this branch removes those reads, but it has not been deployed:
+
+| Shared function | Live version | Current deployed source reads BARO? | Branch source reads BARO? |
+|---|---:|---|---|
+| `baran-assistant` | 37 | Yes | No |
+| `baran-admin-assistant` | 49 | Yes | No |
+| `baran-admin-offline` | 24 | Yes | No |
+| `baran-finance-report` | 2 | Yes | No |
+
+These four shared functions must be redeployed from the reviewed branch and smoke-tested before any migration drops the BARO tables. Keep their generic automatic-order, finance, support, deposit, wallet, and monitoring behavior; do not delete these shared functions.
 
 The public `baran-baro-manual` endpoint still accepts unauthenticated catalog GET requests. Its live manual-products table currently has zero rows and the settings row is disabled, but the endpoint remains deployed and must be retired before dropping the tables it queries. This is a pending exposure, not a reason to perform an unreviewed production change.
 
@@ -113,7 +124,7 @@ The new UI regression test checks the removed routes, the absence of BARO-only C
 
 ### BARO AI functions
 
-`baro-ai` and `baro-ai-admin` read BARO catalog/orders/settings and are BARO-only. Current production inventory still reports `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` as ACTIVE. The audited active frontend entry points no longer call these functions; the old calls survive only in dormant legacy source files retained for rollback and historical tests. Retire the deployed functions only after the frontend smoke-test stage and a separate explicit deployment approval. Do not touch `baran-assistant`, `baran-admin-assistant`, or any unrelated assistant.
+`baro-ai` and `baro-ai-admin` read BARO catalog/orders/settings and are BARO-only. Current production inventory still reports `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` as ACTIVE. The audited active frontend entry points no longer call these functions; the old calls survive only in dormant legacy source files retained for rollback and historical tests. Retire the deployed functions only after the frontend smoke-test stage and a separate explicit deployment approval. Preserve the general behavior of `baran-assistant` and `baran-admin-assistant`; remove only their BARO-specific data reads. These are shared active functions, not functions to delete.
 
 ## 4. Database functions / triggers classified
 
@@ -150,7 +161,7 @@ Shared functions that must remain:
 ## 5. Safe release order
 
 1. **Completed in PR #795 — frontend route/caller removal:** remove BARO customer/admin UI routes and notification links, remove BARO data reads from `baran-assistant`, remove obsolete BARO CSS, and add guards. The dormant historical source files remain unreferenced and retained temporarily.
-2. **Pending — deploy and smoke-test:** verify storefront, automatic catalog, Free Fire/PUBG checkout entry, customer assistant, admin login, finance center, support, and HomsCard workspace. No real purchases or balance changes.
+2. **Pending — deploy and smoke-test:** deploy the reviewed BARO-free source for the four shared functions (`baran-assistant`, `baran-admin-assistant`, `baran-admin-offline`, `baran-finance-report`), then verify storefront, automatic catalog, Free Fire/PUBG checkout entry, customer/admin assistants, finance center, support, and HomsCard workspace. No real purchases or balance changes.
 3. **Pending — Edge Functions:** retire only `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` after confirming no active callers and after separate deployment approval.
 4. **Pending — forward-only DB migration:** unschedule BARO backup cron; remove BARO-only triggers/functions/FKs/tables; remove internal Lio row/settings; preserve 19 snapshots as read-only archive; strip only the BARO branch from the shared health monitor.
 5. **Pending — read-only verification:** confirm no BARO runtime tables/functions/jobs except the intentionally retained archive, no BARO references in active app code, and unchanged HomsCard/automatic order/treasury/loyalty/deposit paths.
