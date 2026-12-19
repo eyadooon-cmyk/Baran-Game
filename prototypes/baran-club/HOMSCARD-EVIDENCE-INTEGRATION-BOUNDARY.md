@@ -43,6 +43,8 @@ The dispatcher signature does not itself carry a verified `supplierId`. A future
 
 The transport reader currently preserves the parsed `http_status` and `payload` contract while optionally attaching raw bytes for allow-listed order/check routes. The dispatcher ignores those extra fields today.
 
+A new isolated helper, `homscard-evidence-observation-seam.mjs`, now tests a synchronous, best-effort observation wrapper: it preserves the exact supplier response object, keeps POST and GET as separate events, swallows observer exceptions, and still propagates supplier transport failures unchanged. It is not imported by the live gateway or dispatcher. The observer contract deliberately forbids database/network work; it is only a seam test, not a persistence implementation.
+
 A future change must prove all of the following before any live wiring:
 - no second supplier request is introduced;
 - no additional `/order.php` retry is introduced;
@@ -79,7 +81,7 @@ The isolated SQL test validates append-only and idempotency behavior in disposab
 ## Safe next sequence
 
 1. Complete a separate, read-only review of the exact supplier-ID lookup and resolver candidate grants against the live schema; no deployment.
-2. Add isolated dispatcher contract tests with a recording request stub to assert the exact supplier call sequence and unchanged dispatch outputs when optional evidence observation is present or fails.
+2. Extend isolated dispatcher/observation contract tests to assert exact supplier call sequences, unchanged dispatch outputs, distinct POST/GET event capture, and observer-failure isolation.
 3. Add a request-local observation collector test for multiple responses (POST then GET, duplicate GET only) without database or supplier access.
 4. Review whether the Edge Function lifecycle can safely finish post-dispatch evidence work without delaying or affecting the shipping result.
 5. Only after these gates pass, present a narrowly scoped production-wiring proposal for explicit approval. Do not merge this stack or deploy SQL as part of this audit.
