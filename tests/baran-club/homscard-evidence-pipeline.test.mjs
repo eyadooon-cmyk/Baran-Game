@@ -65,7 +65,8 @@ test("composes exact read-only identity, byte binding, adapter and mapper withou
   assert.equal(row.provider_status, "cancelled");
   assert.equal(row.request_path, "/check.php");
   assert.equal(row.request_auth_scheme, "unknown");
-  assert.equal(row.response_sha256.startsWith("\\\\x"), true);
+  assert.equal(row.response_sha256.charCodeAt(0), 92);
+  assert.equal(row.response_sha256.charCodeAt(1), 120);
   assert.match(row.response_sha256.slice(2), /^[a-f0-9]{64}$/);
   assert.equal(JSON.stringify(result).includes("PRIVATE-DELIVERY-MUST-NOT-ESCAPE"), false);
   assert.equal(Object.hasOwn(row, "response_bytes"), false);
