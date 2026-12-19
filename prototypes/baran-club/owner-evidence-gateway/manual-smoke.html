@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src https://tjvuqgcyvbowyfenrpau.supabase.co; img-src 'self' data:">
+  <title>BARAN CLUB — اختبار بوابة أدلة المالك</title>
+  <link rel="stylesheet" href="./manual-smoke.css">
+</head>
+<body class="baran-owner-evidence-smoke">
+  <h1>BARAN CLUB — اختبار بوابة أدلة المالك</h1>
+  <p>صفحة اختبار مؤقتة لبيئة Baran-Restore-Test فقط. لا تعرض أدلة حقيقية ولا تنفذ أي تعديل مالي.</p>
+  <section class="panel warning">
+    <strong>تنبيه أمني</strong>
+    <p>استخدم حسابات بيئة الاختبار فقط؛ حساب المالك لاختبار السماح وحساب العميل لاختبار الرفض. لا ترسل كلمة المرور أو رمز الجلسة لأي شخص. كلمة المرور تُرسل مباشرة إلى Supabase عبر HTTPS، ولا تُحفظ في الصفحة أو المتصفح. لا تستخدم كلمة مرورك إذا لم تكن متأكداً أن هذا حساب بيئة الاختبار.</p>
+  </section>
+  <section class="panel">
+    <h2>1. تسجيل الدخول</h2>
+    <label for="email">البريد الإلكتروني لحساب الاختبار</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">كلمة مرور حساب الاختبار</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="login">تسجيل الدخول إلى بيئة الاختبار</button>
+    <button id="recover" class="secondary">إرسال رابط تعيين كلمة مرور حساب الاختبار</button>
+    <button id="setPassword" class="secondary" hidden>حفظ كلمة المرور الجديدة</button>
+    <button id="logout" class="secondary" disabled>إنهاء الجلسة</button>
+    <p id="recoveryStatus" class="muted">استعادة كلمة المرور تخص حساب Baran-Restore-Test فقط، ولا تغيّر كلمة مرور BARAN الإنتاجية.</p>
+    <p id="session" class="status">لا توجد جلسة نشطة.</p>
+  </section>
+  <section class="panel">
+    <h2>2. اختبار قراءة آمنة</h2>
+    <p>ينشئ الاختبار معرّف طلب عشوائياً غير موجود، لذلك النتيجة المتوقعة للمالك هي zero_rows مع تسجيل عملية التدقيق. لا تدخل رقم طلب حقيقي.</p>
+    <button id="ownerTest" disabled>اختبار صلاحية الحساب الحالي</button>
+    <button id="invalidTest" class="secondary">اختبار رفض رمز غير صالح</button>
+    <pre id="result">بانتظار الاختبار…</pre>
+  </section>
+  <p class="muted">لا تخزّن الصفحة الجلسة في localStorage أو cookies. رمز الوصول يبقى في ذاكرة الصفحة فقط ويُمسح عند إعادة تحميلها أو إنهائها.</p>
+<script src="./manual-smoke.js" defer></script>
+</body>
+</html>
