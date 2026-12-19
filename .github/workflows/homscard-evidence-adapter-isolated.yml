@@ -13,6 +13,7 @@ on:
       - "tests/baran-club/homscard-readonly-attempt-identity-sql.test.sql"
       - "supabase/migration-recovery/candidates/20261219193000_homscard_readonly_attempt_identity.sql"
       - "prototypes/baran-club/HOMSCARD-READONLY-ATTEMPT-IDENTITY.md"
+      - "prototypes/baran-club/HOMSCARD-EVIDENCE-PIPELINE.md"
       - "supabase/functions/baran-order-gateway/index.ts"
       - "tests/baran-club/homscard-transport-response.test.mjs"
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
