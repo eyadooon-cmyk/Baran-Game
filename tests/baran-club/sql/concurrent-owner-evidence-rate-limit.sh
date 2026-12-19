@@ -7,7 +7,7 @@ OUT_DIR="$(mktemp -d)"
 trap 'rm -rf "$OUT_DIR"' EXIT
 
 # Reset only the disposable fixture's per-owner test window.
-psql -v ON_ERROR_STOP=1 -c "UPDATE baran_atomic_evidence.rate_state SET window_started_at=clock_timestamp(), request_count=0 WHERE actor_id='\${OWNER_ID}'::uuid;"
+psql -v ON_ERROR_STOP=1 -c "UPDATE baran_atomic_evidence.rate_state SET window_started_at=clock_timestamp(), request_count=0 WHERE actor_id='${OWNER_ID}'::uuid;"
 
 # Eight independent sessions race for a test-only limit of three reads per window.
 for i in $(seq 1 8); do
@@ -18,25 +18,25 @@ for i in $(seq 1 8); do
       SELECT set_config('request.jwt.claim.role','service_role',false);
       SELECT outcome
       FROM baran_atomic_evidence.read_owner_evidence(
-        '\${OWNER_ID}'::uuid,
-        'CASE-CONCURRENT-\${i}',
-        '\${ORDER_ID}'::uuid,
-        '\${request_id}'::uuid
+        '${OWNER_ID}'::uuid,
+        'CASE-CONCURRENT-${i}',
+        '${ORDER_ID}'::uuid,
+        '${request_id}'::uuid
       );
-    " | grep -E '^(success|rate_limited)$' > "\${OUT_DIR}/\${i}.out"
+    " | grep -E '^(success|rate_limited)$' > "${OUT_DIR}/${i}.out"
   ) &
 done
 wait
 
 success_count=0
 limited_count=0
-for f in "\${OUT_DIR}"/*.out; do
+for f in "${OUT_DIR}"/*.out; do
   success_count=$((success_count + $(grep -c '^success$' "$f" || true)))
   limited_count=$((limited_count + $(grep -c '^rate_limited$' "$f" || true)))
 done
 
 if [[ "$success_count" -ne 3 || "$limited_count" -ne 5 ]]; then
-  echo "FAIL concurrent rate limit: success=\${success_count}, limited=\${limited_count}, expected 3/5" >&2
+  echo "FAIL concurrent rate limit: success=${success_count}, limited=${limited_count}, expected 3/5" >&2
   exit 1
 fi
 
@@ -45,7 +45,7 @@ audit_count=$(psql -X -A -t -v ON_ERROR_STOP=1 -c "
   WHERE case_reference LIKE 'CASE-CONCURRENT-%';
 ")
 if [[ "$audit_count" -ne 8 ]]; then
-  echo "FAIL concurrent audit count: \${audit_count}, expected 8" >&2
+  echo "FAIL concurrent audit count: ${audit_count}, expected 8" >&2
   exit 1
 fi
 
