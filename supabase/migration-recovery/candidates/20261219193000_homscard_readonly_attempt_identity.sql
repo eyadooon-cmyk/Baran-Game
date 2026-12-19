@@ -10,7 +10,7 @@ CREATE OR REPLACE FUNCTION public.baran_resolve_homscard_attempt_identity(
 RETURNS TABLE(attempt_id uuid, order_id uuid, supplier_id uuid, supplier_order_uuid uuid)
 LANGUAGE sql
 STABLE
-SECURITY DEFINER
+SECURITY INVOKER
 SET search_path TO ''
 AS $function$
   SELECT
@@ -31,3 +31,4 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid) TO service_role;
+GRANT SELECT (id, order_id, supplier_id, supplier_order_uuid) ON private.baran_supplier_order_attempts TO service_role;
