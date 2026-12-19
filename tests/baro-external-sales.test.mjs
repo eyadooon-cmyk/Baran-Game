@@ -36,7 +36,7 @@ test("External sales retain supplier and both original currencies with USD equiv
   assert.match(ui,/baroExternalSupplier/);
   assert.match(ui,/baroExternalSaleRate/);
   assert.match(ui,/baroExternalCostRate/);
-  assert.match(adminLoader,/baro-management\.js\?v=20261119-external-sales-2/);
+  assert.doesNotMatch(adminLoader,/baro-management\.js|baro\.js/);
   assert.doesNotMatch(index,/baro-management\.js\?v=/);
 });
 

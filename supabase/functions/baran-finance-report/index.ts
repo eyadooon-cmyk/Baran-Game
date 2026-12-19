@@ -73,32 +73,24 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "طلب تقرير مالي غير صالح." }, 400);
     }
 
-    const [ordersQ, manualQ, fulfillmentQ, expensesQ, baroLedgerQ] = await Promise.all([
+    const [ordersQ, fulfillmentQ, expensesQ] = await Promise.all([
       admin.from("orders").select("id,status,created_at,total_price_usd,total_price_syp,payment_currency").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("leo_manual_orders").select("id,status,payment_status,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
       admin.from("order_fulfillment").select("order_id,supplier_total_cost,supplier_cost_currency,supplier_status,dispatch_state").limit(MAX_ROWS),
-      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS),
-      admin.from("baro_manual_finance_entries").select("entry_type,amount,currency,amount_usd_equivalent,status,created_at").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS)
+      admin.from("admin_finance_entries").select("entry_type,amount,cost_amount,currency,created_at,order_id,actor_type").gte("created_at", REPORT_START).order("created_at", { ascending: false }).limit(MAX_ROWS)
     ]);
 
     const reads = [
-      { name: "orders", q: ordersQ }, { name: "BARO manual orders", q: manualQ },
-      { name: "supplier fulfillment costs", q: fulfillmentQ }, { name: "admin finance entries", q: expensesQ },
-      { name: "BARO finance ledger", q: baroLedgerQ },
+      { name: "orders", q: ordersQ }, { name: "supplier fulfillment costs", q: fulfillmentQ },
+      { name: "admin finance entries", q: expensesQ },
     ];
     const unavailable = reads.filter(x => x.q.error).map(x => x.name);
     if (ordersQ.error) return reply({ error: "تعذرت قراءة سجل الطلبات؛ لا يمكن إعداد تحليل مالي موثوق. لم يتم أي تعديل." }, 502);
 
     const orders = ordersQ.data ?? [];
-    const manual = manualQ.data ?? [];
     const fulfillment = fulfillmentQ.data ?? [];
     const finance = expensesQ.data ?? [];
-    const baroLedger = baroLedgerQ.data ?? [];
     const completedOrders = orders.filter((o: any) => isComplete(o.status));
     const pendingOrders = orders.filter((o: any) => !isComplete(o.status));
-    const completedManual = manual.filter((o: any) =>
-      isComplete(o.status) && String(o.payment_status ?? "").toLowerCase() === "paid");
-    const pendingManual = manual.filter((o: any) => !completedManual.includes(o));
 
     const bookedSales = emptyTotals(), confirmedSales = emptyTotals();
     for (const o of orders) {
@@ -137,27 +129,14 @@ Deno.serve(async (req: Request) => {
       SYP: grossRecorded.SYP - recordedExpenses.SYP,
     };
 
-    const baroSales = emptyTotals(), baroCosts = emptyTotals();
-    for (const o of completedManual) {
-      add(baroSales, "USD", o.customer_price_usd);
-      add(baroSales, "SYP", o.customer_price_syp);
-      add(baroCosts, "USD", o.supplier_cost_usd_snapshot ?? o.supplier_cost_usd);
-    }
-    const baroLedgerByStatus: Record<string, number> = {};
-    for (const e of baroLedger) {
-      const key = String(e.status ?? "غير محدد");
-      baroLedgerByStatus[key] = (baroLedgerByStatus[key] ?? 0) + 1;
-    }
-
     const missingOrderPrices = orders.filter((o: any) => o.total_price_usd == null && o.total_price_syp == null).length;
-    const missingBaroCosts = completedManual.filter((o: any) => o.supplier_cost_usd_snapshot == null && o.supplier_cost_usd == null).length;
     const truncated = reads.filter(x => !x.q.error && (x.q.data ?? []).length >= MAX_ROWS).map(x => x.name);
     const canEstimateMainResidual = !unavailable.length && !completedOrdersMissingCost && !truncated.length;
     const lines = [
       "🟣 التقرير المالي الداخلي — قراءة فقط",
       "وقت القراءة: " + new Date().toLocaleString("ar"),
       "",
-      "1) المبيعات العامة (orders) — دون BARO",
+      "1) المبيعات المسجلة (orders)",
       "قيمة الطلبات المسجلة بكل الحالات: " + money(bookedSales.USD, "USD") + " | " + money(bookedSales.SYP, "SYP"),
       "المبيعات المؤكدة حسب حالة الطلب المكتملة: " + money(confirmedSales.USD, "USD") + " | " + money(confirmedSales.SYP, "SYP"),
       "عدد الطلبات المكتملة: " + completedOrders.length + " | غير المكتملة: " + pendingOrders.length,
@@ -175,22 +154,14 @@ Deno.serve(async (req: Request) => {
       "المتبقي بعد المصاريف المسجلة فقط: " + money(afterRecordedExpenses.USD, "USD") + " | " + money(afterRecordedExpenses.SYP, "SYP"),
       "هذا المتبقي ليس صافي ربح نهائي؛ هو تقدير من السجلات المحملة فقط.",
       "",
-      "4) BARO اليدوي — حساب منفصل لا يدخل في إجمالي المتجر العام",
-      "مبيعات BARO المكتملة والمدفوعة: " + money(baroSales.USD, "USD") + " | " + money(baroSales.SYP, "SYP"),
-      "تكلفة مورد BARO المسجلة بالدولار: " + money(baroCosts.USD, "USD"),
-      "طلبات BARO المكتملة والمدفوعة: " + completedManual.length + " | غير المكتملة/غير المدفوعة: " + pendingManual.length,
-      "تكاليف BARO الناقصة ضمن المكتمل: " + missingBaroCosts,
-      "دفتر BARO المالي: " + baroLedger.length + " قيداً | الحالات: " + (Object.keys(baroLedgerByStatus).length ? JSON.stringify(baroLedgerByStatus) : "لا توجد قيود"),
-      "",
-      "5) نطاق التقرير",
+      "4) نطاق التقرير",
       "يعرض هذا التقرير العمليات المسجلة ابتداءً من 30-11-2026 الساعة 00:00 بتوقيت سوريا فقط. كل ما قبل بداية الدورة مستبعد من الحسابات.",
       "لا تُعامل موافقات الإيداع أو الأرصدة الافتتاحية كإيرادات أو مبيعات.",
       "",
-      "6) ما ينقص للدقة",
+      "5) ما ينقص للدقة",
       "• تأكيد اكتمال كل السجلات والفترة الزمنية؛ بعض الاستعلامات محدودة بآخر " + MAX_ROWS + " سجل.",
       "• ربط كل طلب مكتمل بتكلفة المورد الفعلية وبعملة التكلفة الصحيحة.",
       "• تسجيل كل المصاريف التشغيلية والرسوم والعمولات والمرتجعات والتعويضات.",
-      "• مراجعة قيود البيع اليدوية غير المربوطة بطلب، وعدم جمعها مع الطلبات قبل منع التكرار.",
       "• التأكد من تسجيل كل عمليات الدورة الجديدة منذ تاريخ البداية، ومطابقة الطلبات مع تكاليف المورد والدفاتر.",
       "• لا يوجد تحويل بين USD وSYP في هذا التقرير؛ المقارنة والطرح داخل العملة نفسها فقط.",
       "",
@@ -203,7 +174,7 @@ Deno.serve(async (req: Request) => {
       success: true, read_only: true, engine: "baran-finance-report-v2",
       checked_at: new Date().toISOString(),
       summary: { orders: orders.length, completed_orders: completedOrders.length, missing_costs: completedOrdersMissingCost,
-        expenses: expenseRows.length, baro_orders: manual.length, baro_completed: completedManual.length,
+        expenses: expenseRows.length,
         unavailable, truncated, after_recorded_expenses: afterRecordedExpenses },
       reply: lines.join("\n"),
     });

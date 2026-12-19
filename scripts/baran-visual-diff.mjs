@@ -81,6 +81,24 @@ const baselineByName = new Map(baselineFiles.map(path => [path.split(/[\\/]/).at
 const currentByName = new Map(currentFiles.map(path => [path.split(/[\\/]/).at(-1), path]));
 const missingCurrent = [...baselineByName.keys()].filter(name => !currentByName.has(name));
 const missingBaseline = [...currentByName.keys()].filter(name => !baselineByName.has(name));
+const retirementAllowlistPath = resolve(root, "tests/e2e/visual-baseline-retirements.json");
+let retirementAllowlist = [];
+try {
+  const config = JSON.parse(await readFile(retirementAllowlistPath, "utf8"));
+  retirementAllowlist = Array.isArray(config.approvedMissingCurrent)
+    ? config.approvedMissingCurrent
+    : [];
+} catch (error) {
+  // A baseline comparison with no missing screenshots does not require an
+  // allowlist (also keeps isolated unit-test fixtures self-contained).
+  // Any missing current screenshot remains unapproved and fails below.
+  console.warn("Visual baseline retirement allowlist unavailable; no removals will be approved:", String(error.message || error));
+}
+const approvedRetirementNames = retirementAllowlist.map(item => item.file);
+const duplicateRetirementNames = approvedRetirementNames.filter((name, index) => approvedRetirementNames.indexOf(name) !== index);
+const approvedMissingCurrent = missingCurrent.filter(name => approvedRetirementNames.includes(name));
+const unexpectedMissingCurrent = missingCurrent.filter(name => !approvedRetirementNames.includes(name));
+const staleApprovedRetirements = approvedRetirementNames.filter(name => !missingCurrent.includes(name));
 const results = [];
 const errors = [];
 const dimensionChanges = [];
@@ -150,7 +168,10 @@ for (const name of [...baselineByName.keys()].sort()) {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  status: errors.length || missingCurrent.length || missingBaseline.length ? "incomplete" : dimensionChanges.length ? "compared-with-layout-changes" : "compared",
+  status: errors.length || unexpectedMissingCurrent.length || missingBaseline.length || duplicateRetirementNames.length
+    ? "incomplete"
+    : approvedMissingCurrent.length ? "compared-with-approved-retirements"
+    : dimensionChanges.length ? "compared-with-layout-changes" : "compared",
   comparisonMode: "pixelmatch-review-only",
   baselineSourceCommit,
   threshold: { pixelmatchColorThreshold: 0.1, includeAntiAliasing: false },
@@ -160,6 +181,10 @@ const report = {
   totalChangedPixels: results.reduce((sum, item) => sum + item.changedPixels, 0),
   changedScreenshots: results.filter(item => item.changedPixels > 0).length,
   missingCurrent,
+  approvedMissingCurrent,
+  unexpectedMissingCurrent,
+  staleApprovedRetirements,
+  duplicateRetirementNames,
   missingBaseline,
   dimensionChanges,
   errors,
@@ -176,6 +201,9 @@ const summary = [
   "- Screenshots with pixel differences: **" + report.changedScreenshots + "**",
   "- Total changed pixels: **" + report.totalChangedPixels.toLocaleString("en-US") + "**",
   "- Missing current screenshots: **" + missingCurrent.length + "**",
+  "- Approved retired-panel screenshots: **" + approvedMissingCurrent.length + "** (" + approvedMissingCurrent.join(", ") + ")",
+  "- Unapproved missing current screenshots: **" + unexpectedMissingCurrent.length + "**",
+  "- Stale retirement allowlist entries: **" + staleApprovedRetirements.length + "**",
   "- Missing baseline screenshots: **" + missingBaseline.length + "**",
   "- Layout dimension changes (compared, not discarded): **" + dimensionChanges.length + "**",
   "- Invalid PNG errors: **" + errors.length + "**",
@@ -187,7 +215,10 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import("node:fs/promises");
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
-if (errors.length || missingCurrent.length || missingBaseline.length) process.exitCode = 1;
+if (errors.length || unexpectedMissingCurrent.length || missingBaseline.length || duplicateRetirementNames.length) {
+  console.error("::error::Visual baseline comparison found unapproved screenshot removals or duplicate retirement entries.");
+  process.exitCode = 1;
+}
 if (process.env.BARAN_VISUAL_EXPECT_IDENTICAL === "true" && report.totalChangedPixels > 0) {
   console.error("::error::Visual diff self-test expected identical screenshots but detected changed pixels.");
   process.exitCode = 1;

@@ -19,11 +19,10 @@ test("financial report is read-only and has no wallet, order, supplier or financ
   assert.doesNotMatch(edge, /create_order|\/order\.php|wallet.*(charge|debit)|refund/i);
 });
 
-test("financial report keeps USD and SYP separate and isolates BARO", () => {
+test("financial report keeps USD and SYP separate without retired BARO sources", () => {
   assert.match(edge, /const bookedSales = emptyTotals\(\), confirmedSales = emptyTotals\(\)/);
   assert.match(edge, /const supplierCosts = emptyTotals\(\)/);
   assert.match(edge, /const recordedExpenses = emptyTotals\(\)/);
-  assert.match(edge, /BARO اليدوي — حساب منفصل لا يدخل في إجمالي المتجر العام/);
   assert.match(edge, /لا يوجد تحويل بين USD وSYP/);
 });
 
@@ -37,9 +36,8 @@ test("financial analysis bypasses the legacy action classifier and calls its ded
 test("financial report includes only the new financial cycle and excludes legacy audit history", () => {
   assert.match(edge, /const REPORT_START = "2026-11-30T00:00:00\+03:00"/);
   assert.match(edge, /admin\.from\("orders"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
-  assert.match(edge, /admin\.from\("leo_manual_orders"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
   assert.match(edge, /admin\.from\("admin_finance_entries"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
-  assert.match(edge, /admin\.from\("baro_manual_finance_entries"\)[^\n]*\.gte\("created_at", REPORT_START\)/);
+  assert.doesNotMatch(edge, /leo_manual_|baro_manual_/);
   assert.doesNotMatch(edge, /admin\.from\("admin_audit_log"\)/);
   assert.match(edge, /كل ما قبل بداية الدورة مستبعد من الحسابات/);
 });

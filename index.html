@@ -1254,10 +1254,6 @@ footer{color:#9f91aa}
 .shamcash-control-warning{padding:12px;border:1px solid #795a37;border-radius:12px;background:#302318;color:#f0d7b5;line-height:1.8}
 @media(max-width:380px){.shamcash-control-status-grid,.shamcash-control-facts{grid-template-columns:1fr}.shamcash-control-status strong,.shamcash-control-facts strong{font-size:15px}}
 
-/* BARO AI — assistant isolated to manual top-up */
-.baro-ai-widget{margin:16px 0;padding:14px;border:1px solid #8b6ba8;border-radius:16px;background:linear-gradient(145deg,#21182b,#110d16);box-shadow:0 8px 24px #0005}
-.baro-ai-title{display:flex;align-items:center;gap:10px;color:#e9def2}.baro-ai-title>span:first-child{font-size:26px}.baro-ai-title>div{display:flex;flex-direction:column;flex:1}.baro-ai-title strong{font-size:17px;color:#d7c4e8}.baro-ai-title small{font-size:11px;color:#b9a9c9}.baro-ai-live{font-size:10px;color:#b9f0d6;border:1px solid #326c56;border-radius:20px;padding:4px 8px}.baro-ai-messages{height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;margin:10px 0;background:#0d0a11;border:1px solid #40334b;border-radius:12px}.baro-ai-bubble{max-width:90%;padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}.baro-ai-bubble.bot{align-self:flex-start;background:#292033;color:#f1eaf7;border:1px solid #493b55}.baro-ai-bubble.user{align-self:flex-end;background:#57436a;color:white}.baro-ai-bubble.error{border-color:#8b4c62;color:#ffd9e1}.baro-ai-form{display:flex;gap:7px}.baro-ai-form input{flex:1;min-width:0;margin:0;font-size:14px}.baro-ai-form button{padding:10px 14px;white-space:nowrap}.baro-ai-form button:disabled{opacity:.55}.baro-ai-status{min-height:18px;padding-top:5px;font-size:11px;color:#b9a9c9}.baro-ai-quick{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 10px}.baro-ai-chip{padding:8px 11px;border:1px solid #73558a;border-radius:999px;background:#21182b;color:#eadcf5;font-size:11px;font-weight:800}.baro-ai-chip:active{transform:scale(.97)}.baro-ai-chip.ticket{border-color:#a979cb;background:#382448;color:#f5eaff}@media(max-width:420px){.baro-ai-messages{height:205px}.baro-ai-chip{font-size:10px;padding:8px 9px}}
-
 /* Notification layout is defined once in baran-notifications-premium-20261119. */
 /* Premium branded login — existing authentication actions and IDs remain unchanged */
 #authScreen:not(.hidden){position:relative;isolation:isolate;display:flex;justify-content:center;align-items:flex-start;min-height:480px;padding:clamp(22px,6vw,54px) 14px 36px;overflow:hidden;background:radial-gradient(ellipse at 50% 8%,rgba(139,91,177,.20),transparent 48%),linear-gradient(180deg,#0b0810 0%,#100b17 100%)}
@@ -2176,7 +2172,6 @@ html[data-baran-theme="day"] .drawer-title,html[data-baran-theme="day"] .drawer-
 html[data-baran-theme="day"] .drawer-profile-card,html[data-baran-theme="day"] .hero,html[data-baran-theme="day"] .deposit-request-card,html[data-baran-theme="day"] .ai-assistant-panel,html[data-baran-theme="day"] .ai-assistant-head{background:linear-gradient(145deg,#fff,#f1eaf7)!important;color:#30263a!important;border-color:#d8c9e4!important}
 html[data-baran-theme="day"] .ai-chat-message.bot{background:#eee7f4!important;color:#30263a!important}
 html[data-baran-theme="day"] .ai-chat-message.user{background:#76509a!important;color:#fff!important}
-html[data-baran-theme="day"] .baro-catalog-product-card,html[data-baran-theme="day"] [class*="baro-"][class*="card"],html[data-baran-theme="day"] [class*="baro-"][class*="group"],html[data-baran-theme="day"] [class*="baro-"][class*="section"]{color:#30263a!important}
 html[data-baran-theme="day"] .baran-theme-toggle-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 20px;padding:15px;border:1px solid #d8c9e4;border-radius:16px;background:linear-gradient(120deg,#fff,#f4eef9);color:#30263a}
 html[data-baran-theme="day"] .baran-theme-copy{display:grid;gap:4px}.baran-theme-copy strong{font-size:15px}.baran-theme-copy span{font-size:12px;color:#786b83}
 .baran-theme-toggle{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 13px;border:1px solid #76509a;border-radius:12px;background:#76509a;color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
@@ -2313,7 +2308,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 @media(prefers-reduced-motion:reduce){#jawakerProductCatalog .baran-jawaker-product-card{transition:none!important}}
 </style>
 
-<style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual{display:none!important}</style>
+
 <style id="baran-home-discover-catalog">
 .baran-home-discover{margin:20px 0;padding:17px;border:1px solid #59436b;border-radius:19px;background:linear-gradient(145deg,#1d1626,#100d15 82%);box-shadow:0 12px 28px #0004}
 .baran-ref-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
@@ -2708,50 +2703,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
     </section>
 
-        <section id="manualGames" class="hidden">
-  <button class="secondary games-back-button baran-back-button" type="button" onclick="showSection('home',null)">← العودة إلى الأقسام الرئيسية</button>
-  <div class="hero"><h2>الشحن اليدوي · الألعاب</h2><p>اختر اللعبة التي تريد استعراض منتجاتها.</p></div>
-  <div class="grid baran-manual-games-grid">
-    <button class="item" type="button" onclick="openBaroManualGame('freefire')">
-      <img src="https://prod.assets.earlygamecdn.com/images/Free-Fire-Codes_2025-11-20-093139_akqi.jpg?transform=Banner+Webp" alt="FREE FIRE" loading="lazy" decoding="async" fetchpriority="low">
-      <span class="item-content"><strong>FREE FIRE</strong><span>جواهر وعضويات فري فاير</span></span>
-    </button>
-    <button class="item" type="button" onclick="openBaroManualGame('pubg')">
-      <img src="https://pbs.twimg.com/media/EZrVgJ_XkAQX9jX.jpg" alt="PUBG MOBILE" loading="lazy" decoding="async" fetchpriority="low">
-      <span class="item-content"><strong>PUBG MOBILE</strong><span>شدات UC وباقات ببجي</span></span>
-    </button>
-    <button class="item" type="button" onclick="openBaroManualGame('jawaker')">
-      <span class="baran-auto-game-art baran-jawaker-art"><span>J</span><small>JAWAKER</small></span>
-      <span class="item-content"><strong>جواكر · JAWAKER</strong><span>توكنز السيرفرات ومسرّعات جواكر</span></span>
-    </button>
-  </div>
-</section>
-<section id="baroManual" class="hidden">
-      <button class="secondary games-back-button baran-back-button" type="button" onclick="showSection('manualGames',null)">← العودة إلى ألعاب الشحن اليدوي</button>
-      <div class="hero"><h2>BARO · الشحن اليدوي المستقل</h2><p id="baroCustomerIntro">كتالوج منتجات BARO وأسعار البيع المعتمدة بالدولار والليرة. يتم تحديث حالة الاستقبال تلقائياً.</p></div>
-      <div class="deposit-card"><strong>حالة استقبال BARO</strong><p id="baroCustomerAvailability" class="small">يتم التحقق من حالة الاستقبال والمنتجات المفعّلة...</p></div>
-      <div id="baroCustomerCatalog" class="deposit-card" aria-live="polite">جاري تحميل كتالوج BARO...</div>
-      <div class="game-checkout"><h3>بيانات طلب الشحن اليدوي</h3>
-        <div id="baroWalletBalance" class="small" role="status">جاري تحميل رصيد المحفظة...</div><label for="baroWalletCurrency">عملة الدفع من المحفظة</label><select id="baroWalletCurrency"><option value="SYP">الليرة السورية (SYP)</option><option value="USD">الدولار (USD)</option></select><label for="baroProductSelect">المنتج</label><select id="baroProductSelect"><option value="">جاري تحميل المنتجات...</option></select>
-        <label for="baroPlayerId">معرّف اللاعب / الحساب</label><input id="baroPlayerId" maxlength="80" autocomplete="off" placeholder="أدخل رقم ID الخاص بحسابك" dir="ltr"><label for="baroPlayerIdRepeat">أعد كتابة Player ID للتأكيد</label><input id="baroPlayerIdRepeat" maxlength="80" autocomplete="off" placeholder="أعد إدخال نفس رقم ID" dir="ltr">
-        <label class="baro-id-confirm" for="baroPlayerIdConfirmed"><input id="baroPlayerIdConfirmed" type="checkbox"> أؤكد أن رقم ID صحيح ويخص الحساب الذي أريد شحنه.</label>
-        <div id="baroQuantityWrap" class="hidden"><label for="baroQuantity">كمية جواكر (10,000 إلى 1,000,000)</label><input id="baroQuantity" type="number" min="10000" max="1000000" step="1000" value="10000"></div>
-        <label for="baroCouponCode">قسيمة خصم BARAN (اختياري)</label><input id="baroCouponCode" maxlength="40" autocomplete="off" placeholder="BARAN-XXXXXXXXXXXX" dir="ltr"><p class="small">قسيمة BARAN CLUB الجديدة تمنح خصماً حتى 1$ حسب هامش ربح الباقة. القسائم القديمة بقيمة 0.10$ تحتفظ بقيمتها.</p><p id="baroCouponQuote" class="small" role="status" aria-live="polite">أدخل رمز القسيمة لعرض الخصم المتوقع قبل تأكيد الطلب.</p>
-        <label for="baroCustomerNote">ملاحظة إضافية (اختياري)</label><textarea id="baroCustomerNote" rows="2" maxlength="500" placeholder="أي تفاصيل تساعدنا على تنفيذ طلبك"></textarea>
-        <button id="baroSubmitOrder" class="full" type="button" hidden onclick="submitBaroOrder()">إرسال طلب الشحن اليدوي</button>
-        <div id="baroOrderMessage" class="small" role="status" aria-live="polite"></div>
-      </div>
-      <div class="deposit-card"><h3>طلباتي في BARO</h3><button class="secondary" type="button" onclick="loadBaroCustomer()">↻ تحديث الطلبات</button><div id="baroCustomerOrders" class="ops-list">جاري تحميل طلباتك...</div></div>
-      <div id="baroAiWidget" class="baro-ai-widget" aria-label="BARO NAVI — دليل الشحن اليدوي الذكي">
-        <div class="baro-ai-title"><span>🤖</span><div><strong>BARO NAVI</strong><small>دليلك الذكي للشحن اليدوي</small></div><span class="baro-ai-live">مساعدك متاح</span></div>
-        <p class="small">اسأل عن الأسعار والباقات وتوفر الشحن ومتابعة طلباتك. لا ينفّذ أي إجراء مالي، ويمكنه تسجيل تذكرة دعم عند وجود مشكلة.</p>
-        <div id="baroAiMessages" class="baro-ai-messages" role="log" aria-live="polite"><div class="baro-ai-bubble bot">أهلاً فيك! أنا BARO NAVI 👋 بعرضلك الأسعار المسجلة، بتأكد من توفر الباقات، وبساعدك بمتابعة طلباتك. وإذا واجهتك مشكلة بقدر سجّل تذكرة للدعم.</div></div>
-        <div id="baroAiQuickActions" class="baro-ai-quick" aria-label="أسئلة سريعة"><button class="baro-ai-chip" type="button" data-prompt="شو أسعار فري فاير؟">أسعار فري فاير</button><button class="baro-ai-chip" type="button" data-prompt="شو أسعار ببجي؟">أسعار ببجي</button><button class="baro-ai-chip" type="button" data-prompt="شو حالة طلباتي؟">متابعة طلباتي</button><button class="baro-ai-chip ticket" type="button" data-prompt="عندي مشكلة وبدي افتح تذكرة دعم">فتح تذكرة دعم</button></div>
-        <form id="baroAiForm" class="baro-ai-form"><input id="baroAiInput" type="text" maxlength="1000" autocomplete="off" placeholder="اسأل BARO NAVI عن باقة أو طلب..." aria-label="رسالتك إلى BARO NAVI"><button id="baroAiSend" type="submit">إرسال</button></form>
-        <div id="baroAiStatus" class="baro-ai-status" role="status"></div>
-      </div>
-    </section>
-
+        <!-- BARO manual storefront retired; automatic game stores remain below. -->
 <section id="pubgStore" class="hidden game-store-page" data-game-store="PUBG">
       <button class="secondary baran-back-button" type="button" onclick="showSection('automaticGames',null)">← العودة إلى الألعاب</button>
       <div class="hero"><h2>PUBG MOBILE</h2><p>اختر باقة UC، أدخل معرّف اللاعب، وراجع التفاصيل قبل الانتقال للخطوة التالية.</p></div>
@@ -3219,8 +3171,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>02</span><div><strong>المنتجات والتجارة</strong><small>إدارة ما نبيعه، جاهزية الكتالوج، العروض، وبرامج الولاء.</small></div><em>CATALOG & SALES</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="HomsCard حمص كارد المورد الاتصال الكتالوج التدقيق" onclick="showAdminPanel('homscard').then(()=>document.getElementById('homscardHubSection')?.scrollIntoView({behavior:'smooth',block:'start'}))"><span class="admin-hub-icon">🏛️</span><strong>حمص كارد · المورد المعتمد</strong><small>بطاقة مستقلة للاتصال والكتالوج والتدقيق وتقرير الجاهزية، دون شراء أو شحن.</small><span class="admin-hub-open">فتح مركز حمص كارد <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="الموردون المنتجات الاسعار التكلفة الربط api catalog suppliers" onclick="showAdminPanel('suppliers')"><span class="admin-hub-icon">🤝</span><strong>الموردون والكتالوج</strong><small>تابع الموردين، أسعار التكلفة، ربط المنتجات، وجاهزية البيع.</small><span class="admin-hub-open">إدارة المنتجات والموردين <b>←</b></span></button>
-            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="baro بَارو الشحن اليدوي كتالوج ليو طلبات يدوية عروض اسعار" onclick="showAdminPanel('baro')"><span class="admin-hub-icon">🟣</span><strong>BARO · الشحن اليدوي</strong><small>مساحة مستقلة لكتالوج BARO وطلباته اليدوية وعروض الأسعار، بعيداً عن الشحن الآلي.</small><span class="admin-hub-open">الدخول إلى BARO <b>←</b></span></button>
-            <button type="button" class="admin-hub-card" data-admin-search="baro طلبات الشحن اليدوي متابعة التنفيذ player id" onclick="showAdminPanel('baro-orders')"><span class="admin-hub-icon">📦</span><strong>طلبات BARO اليدوية</strong><small>متابعة الطلبات والوصول المباشر إلى الطلب من الإشعار.</small><span class="admin-hub-open">فتح الطلبات <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-primary baran-club-admin-hub-card" data-admin-search="BARAN CLUB نقاط الولاء المكافآت القسائم الكوبونات VIP rewards loyalty coupons" onclick="showAdminPanel('loyalty')"><span class="admin-hub-icon">🎁</span><strong>BARAN CLUB · إدارة الولاء</strong><small>أرصدة النقاط، مستويات VIP، سجل المكافآت، ومتابعة قسائم الخصم.</small><span class="admin-hub-open">فتح مركز BARAN CLUB <b>←</b></span></button>
           </div></section>
@@ -3233,8 +3183,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card" data-admin-search="استعادة الحساب كلمة المرور recovery" onclick="showAdminPanel('recovery')"><span class="admin-hub-icon">🔐</span><strong>استعادة الحسابات</strong><small>راجع طلبات الاستعادة وتحقق من الملكية قبل أي إجراء.</small><span class="admin-hub-open">مراجعة الاستعادة <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>04</span><div><strong>المال والتحصيل</strong><small>الأرباح، المحافظ، الحوالات، والتكاملات المالية الحساسة.</small></div><em>FINANCE</em></div><div class="admin-hub-grid">
-            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الحسابات المالية الارباح رأس المال المصاريف سجل الحركات finance" onclick="showAdminPanel('finance')"><span class="admin-hub-icon">📈</span><strong>مالية BARAN العامة</strong><small>رأس مال المتجر، المصاريف، الحركات العامة، والحسابات — دون خلط مالية BARO اليدوي.</small><span class="admin-hub-open">عرض الحسابات المالية <b>←</b></span></button>
-            <button type="button" class="admin-hub-card admin-hub-card-primary" id="baroFinanceHubCard" data-admin-search="مالية بارو BARO حسابات الشحن اليدوي تكلفة ليو مبيعات مصاريف ارباح دفتر الحركات" onclick="showAdminPanel('baro-finance')"><span class="admin-hub-icon">🟣</span><strong>مالية BARO المستقلة</strong><small>دفتر الشحن اليدوي، تكلفة المورد، المبيعات، المصاريف، الأرباح، وسعر الصرف.</small><span class="admin-hub-open">فتح مالية BARO <b>←</b></span></button>
+            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الحسابات المالية الارباح رأس المال المصاريف سجل الحركات finance" onclick="showAdminPanel('finance')"><span class="admin-hub-icon">📈</span><strong>مالية BARAN العامة</strong><small>رأس مال المتجر، المصاريف، الحركات العامة، والحسابات.</small><span class="admin-hub-open">عرض الحسابات المالية <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-sensitive" data-admin-search="التذاكر المالية حوالات أرصدة شحن مالي financial support" onclick="showAdminPanel('financial-support')"><span class="admin-hub-icon">💰</span><strong>مراجعة التذاكر المالية</strong><small>حوالات وأرصدة تحتاج تدقيقاً ومراجعة قبل اعتماد أي معالجة.</small><span class="admin-hub-open">فتح المراجعة المالية <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="بوابة الدفع شام كاش shamcash api webhook تحصيل payment" onclick="showAdminPanel('payment-gateway')"><span class="admin-hub-icon">💳</span><strong>بوابة الدفع والتحصيل</strong><small>إعداد استقبال إشعارات ShamCash ومتابعة تكامل الدفع.</small><span class="admin-hub-open">إعداد بوابة الدفع <b>←</b></span></button>
             <button id="shamCashAutoControlCard" type="button" class="admin-hub-card hidden admin-hub-card-sensitive" data-admin-search="تحكم الشحن التلقائي shamcash حدود الإيداع اختبار" onclick="showAdminPanel('shamcash-control')"><span class="admin-hub-icon">⚡</span><strong>تحكم الشحن التلقائي</strong><small>حالة التكامل وحدود الحماية ونطاق الاختبار — للمالك فقط.</small><span class="admin-hub-open">لوحة تحكم المالك <b>←</b></span></button>
@@ -3448,23 +3397,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       
       </div>
 
-      <div class="admin-subpanel hidden" data-admin-panel="baro">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>BARO – إدارة الكتالوج</h2></div>
-        <div class="deposit-card"><strong>BARO · الشحن اليدوي</strong><p class="small">مسار مستقل لإدارة كتالوج ليو وإتاحة المنتجات. الطلبات اليدوية موجودة في قسم مستقل، ولا يوجد خلط مع الشحن الآلي.</p><button id="baroManualToggle" class="secondary" type="button" onclick="toggleBaroManualEnabled()" aria-pressed="false">تحميل حالة BARO...</button><p id="baroManualToggleStatus" class="small" role="status" aria-live="polite">جاري التحقق من حالة استقبال الطلبات.</p><button class="secondary" type="button" onclick="loadBaroAdmin()">↻ تحديث BARO</button><div id="baroAdminMessage" class="small" role="status" aria-live="polite"></div></div>
-        <h3>كتالوج BARO والمنتجات المتاحة للزبائن</h3><p class="small">راجع تكلفة المورد وسعر البيع قبل إظهار المنتج والسماح باستقبال الطلبات.</p><div id="baroAdminProducts" class="ops-list">جاري تحميل المنتجات...</div>
-      </div>
-      <div class="admin-subpanel hidden" data-admin-panel="baro-orders">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>طلبات BARO اليدوية 📦</h2></div>
-        <p class="small">متابعة طلبات الشحن اليدوي وتفاصيل الزبون وPlayer ID وحالة التنفيذ. لا تعتمد اكتمال الشحن إلا بعد التحقق الفعلي من وصوله.</p>
-        <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadBaroAdmin()">↻ تحديث الطلبات</button><span class="small">هذا القسم خاص بطلبات BARO اليدوية فقط.</span></div>
-        <div id="baroAdminOrders" class="ops-list">جاري تحميل الطلبات...</div>
-      </div>
-      <div class="admin-subpanel hidden" data-admin-panel="baro-finance">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مالية BARO المستقلة 🟣</h2></div>
-        <p class="small">هذا المركز خاص بالشحن اليدوي BARO فقط. لا يخلط حسابات الشحن الآلي أو محافظ الزبائن أو الحسابات العامة للمتجر.</p>
-        <div id="baroFinanceStandaloneMount"></div>
-      </div>
-      
       <div class="admin-subpanel hidden" data-admin-panel="homscard">
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مركز حمص كارد المستقل</h2></div>
 <section id="homscardHubSection" class="homscard-hub-standalone" aria-label="حمص كارد · المورد المعتمد" style="margin:18px 0 28px;padding:14px;border:1px solid #7652a8;border-radius:18px;background:linear-gradient(145deg,rgba(65,38,91,.18),rgba(16,13,24,.72));">
@@ -3728,9 +3660,9 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="baran-club-admin-coupon-grid">
             <article><strong>1,000 نقطة</strong><span>تكلفة استبدال القسيمة</span></article>
             <article><strong>حتى $1</strong><span>الحد الأعلى لقيمة الخصم</span></article>
-            <article><strong>BARO فقط</strong><span>للطلبات المؤهلة وبعد تحقق الخادم</span></article>
+            <article><strong>الاستخدام الحالي</strong><span>لا يوجد مسار شراء مدعوم للقسائم حالياً</span></article>
           </div>
-          <p>القسيمة ليست رصيداً نقدياً ولا يمكن سحبها. يصدرها الزبون من حسابه عند استيفاء النقاط، ويحدد الخادم الخصم الفعلي وفق هامش ربح المنتج. لا توجد هنا أداة لتغيير قيمة القسيمة يدوياً.</p>
+          <p>استبدال 1,000 نقطة يصدر قسيمة حتى 1$. القسيمة ليست رصيداً نقدياً ولا يمكن سحبها. لم يتم ربط القسائم بمسار الشحن الآلي؛ لذلك لا نعرضها كخصم متاح حالياً. تبقى أرصدة النقاط والقسائم محفوظة دون تغيير إلى حين دراسة ربط آمن.</p>
         </section>
         <section class="baran-club-admin-section">
           <div class="baran-club-admin-section-title"><div><span>MEMBER ACCOUNTS</span><h3>أرصدة أعضاء BARAN CLUB</h3><p>عرض نقاط كل زبون وإجمالي ما جمعه خلال عضويته.</p></div><b>👥</b></div>
@@ -3876,11 +3808,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="admin-subpanel-head finance-admin-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مالية BARAN العامة</h2></div>
         <div class="finance-hero">
           <div class="finance-hero-icon">📊</div>
-          <div><span class="finance-eyebrow">BARAN GAME · GENERAL FINANCE</span><h2>مالية المتجر العامة</h2><p>هذا القسم خاص بحسابات BARAN العامة. مالية BARO اليدوي لها دفتر مستقل ولا تدخل ضمن أرقام هذا القسم.</p></div>
-        </div>
-        <div class="finance-section" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:#76518f;background:linear-gradient(110deg,#241a30,#15111c)">
-          <div><strong style="display:block;color:#ead8fa">مالية BARO اليدوي منفصلة</strong><span class="small">مبيعات BARO وتكاليف الموردين وأرباح الشحن اليدوي موجودة في دفتر مستقل.</span></div>
-          <button type="button" class="secondary" onclick="showAdminPanel('baro-finance')">فتح مالية BARO ←</button>
+          <div><span class="finance-eyebrow">BARAN GAME · GENERAL FINANCE</span><h2>مالية المتجر العامة</h2><p>هذا القسم خاص بحسابات BARAN العامة.</p></div>
         </div>
         <section class="finance-section finance-overview">
           <div class="finance-section-heading"><div><span class="finance-kicker">OVERVIEW</span><h3>ملخص الحسابات</h3><p class="small">الأرقام المسجلة في النظام، دون احتساب أرصدة الزبائن ضمن أموال المتجر.</p></div><span class="finance-section-icon">💼</span></div>
@@ -3890,7 +3818,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="financePricingPolicyMount"><p class="small">جاري تحميل سياسة التسعير...</p></div>
         </section>
         <section class="finance-section finance-treasury-section">
-          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر. الرصيد بالدولار منفصل عن الليرة، ومحافظ الزبائن ومالية BARO غير داخلة هنا.</p></div><span class="finance-section-icon">🏦</span></div>
+          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر. الرصيد بالدولار منفصل عن الليرة، ومحافظ الزبائن غير داخلة هنا.</p></div><span class="finance-section-icon">🏦</span></div>
           <div id="treasurySummary" class="finance-grid">جاري تحميل الخزينة...</div>
           <div class="finance-form finance-form-grid" style="margin-top:14px">
             <div class="finance-field"><label for="treasuryType">نوع حركة الخزينة</label><select id="treasuryType">
@@ -4527,13 +4455,6 @@ async function loadMyOrders(){
   renderMyOrders();
 }
 
-function openBaroManualGame(category){
-  const allowed=["pubg","freefire","jawaker"];
-  if(!allowed.includes(category))return;
-  window.baroManualSelectedCategory=category;
-  showSection("baroManual",null);
-}
-
 function showTelecomProviders(){
   document.getElementById("baranTelecomProviders")?.classList.remove("hidden");
   document.getElementById("baranSyriatelPackages")?.classList.add("hidden");
@@ -4547,7 +4468,7 @@ function showTelecomProvider(provider){
   document.getElementById("baranMtnPackages")?.classList.toggle("hidden",provider!=="mtn");
 }
 function showSection(id,button,options){
-  const publicSections=new Set(["home","games","automaticGames","manualGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","baroManual","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
+  const publicSections=new Set(["home","games","automaticGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
   const requestedSection=document.getElementById(id);
   if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
   if(id==="admin"&&!baranAdminPanelAuthorized){alert("لوحة الإدارة غير متاحة لهذا الحساب.");return;}
@@ -4579,7 +4500,7 @@ function showSection(id,button,options){
     if(active)link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
+  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
@@ -4589,7 +4510,6 @@ function showSection(id,button,options){
   if(id==="giftCardsStore")loadBaranServiceCatalog("gift_card","giftCardProductCatalog","بطاقات الهدايا","🎁");
   
   if(id==="subscriptionStore")loadBaranServiceCatalog("subscription","subscriptionProductCatalog","اشتراكات الترفيه والمشاهدة","📺");
-  if(id==="baroManual"){const box=document.getElementById("baroCustomerCatalog"),orders=document.getElementById("baroCustomerOrders");if(typeof loadBaroCustomer!=="function"){const msg="تعذر تشغيل BARO: ملف baro.js لم يحمّل أو يحتوي خطأ JavaScript. أعد تحميل الصفحة، وإذا استمرت المشكلة أبلغ الدعم.";if(box)box.textContent=msg;if(orders)orders.textContent=msg;console.error("[BARO] loadBaroCustomer is unavailable");}else{try{const task=loadBaroCustomer();if(task&&typeof task.catch==="function")task.catch(error=>{const msg="تعذر تشغيل BARO: "+(error?.message||"خطأ غير معروف");if(box)box.textContent=msg;if(orders)orders.textContent=msg;console.error("[BARO] customer loader rejected",error);});}catch(error){const msg="تعذر تشغيل BARO: "+(error?.message||"خطأ غير معروف");if(box)box.textContent=msg;if(orders)orders.textContent=msg;console.error("[BARO] customer loader threw",error);}}}
   if(id==="orders"&&typeof loadMyOrders==="function")loadMyOrders();
   if(id==="staffTasks")loadStaffTasks();
   if(id==="rewards"&&typeof loadMyRewards==="function")loadMyRewards();
@@ -8684,300 +8604,7 @@ button.baran-back-button:focus-visible{
 </style>
 
 
-<style id="baro-catalog-premium-20261117">
-/* BARO — premium, mobile-first collapsible game catalog */
-#baroCustomerCatalog{padding:14px!important;background:linear-gradient(155deg,#17111f 0%,#100d16 58%,#191122 100%)!important;border:1px solid #5a426b!important;border-radius:20px!important;overflow:hidden}
-#baroCustomerCatalog .baro-catalog-intro{display:flex;align-items:center;gap:12px;padding:15px;margin:0 0 13px;border:1px solid #6d5084;border-radius:16px;background:linear-gradient(115deg,#38234b,#21172d 65%,#191321);box-shadow:0 8px 20px #0004}
-#baroCustomerCatalog .baro-catalog-intro-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #c49ce0;border-radius:14px;background:linear-gradient(145deg,#9a6bbb,#503365);color:#fff;font-size:23px;box-shadow:0 5px 14px #0005}
-#baroCustomerCatalog .baro-catalog-intro strong{display:block;color:#f5eafa;font-size:16px;font-weight:900}
-#baroCustomerCatalog .baro-catalog-intro p{margin:4px 0 0;color:#cbb9d8;font-size:12px;line-height:1.8}
-#baroCustomerCatalog .baro-catalog-total{margin:0 2px 12px;color:#bca6cb;font-size:11px;font-weight:800}
-#baroCustomerCatalog .baro-catalog-category{margin:0 0 12px;border:1px solid #594267;border-radius:17px;background:linear-gradient(150deg,#21182b,#15111b);overflow:hidden;box-shadow:0 7px 18px #0004}
-#baroCustomerCatalog .baro-catalog-category[open]{border-color:#9870b2;box-shadow:0 8px 22px #0005,0 0 0 1px #a879c91a}
-#baroCustomerCatalog .baro-catalog-category-head{display:flex;align-items:center;gap:11px;min-height:82px;padding:12px;list-style:none;cursor:pointer;direction:rtl;-webkit-tap-highlight-color:transparent}
-#baroCustomerCatalog .baro-catalog-category-head::-webkit-details-marker{display:none}
-#baroCustomerCatalog .baro-catalog-game-mark{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border:1px solid #a879c977;border-radius:16px;background:radial-gradient(circle at 30% 20%,#b88bd344,transparent 65%),linear-gradient(145deg,#382449,#21172c);font-size:27px;box-shadow:inset 0 1px 0 #ffffff1a,0 5px 12px #0005}
-#baroCustomerCatalog .baro-catalog-category-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
-#baroCustomerCatalog .baro-catalog-category-copy small{color:#b99bd1;font-size:9px;font-weight:900;letter-spacing:1.2px}
-#baroCustomerCatalog .baro-catalog-category-copy strong{color:#f5eafa;font-size:15px;font-weight:1000;line-height:1.5}
-#baroCustomerCatalog .baro-catalog-category-copy>span{color:#bcaec7;font-size:10px;line-height:1.6}
-#baroCustomerCatalog .baro-catalog-count{flex:0 0 auto;padding:5px 8px;border:1px solid #8e6ba6;border-radius:999px;background:#a879c91c;color:#e6d4f1;font-size:10px;font-weight:800;white-space:nowrap}
-#baroCustomerCatalog .baro-catalog-chevron{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#a879c922;color:#e6c9f8;font-size:19px;transition:transform .2s ease}
-#baroCustomerCatalog .baro-catalog-category[open] .baro-catalog-chevron{transform:rotate(180deg)}
-#baroCustomerCatalog .baro-catalog-category-content{padding:0 12px 13px;border-top:1px solid #493653}
-#baroCustomerCatalog .baro-catalog-product-group{padding-top:13px}
-#baroCustomerCatalog .baro-catalog-group-head{display:flex;align-items:center;gap:9px;margin:0 0 9px}
-#baroCustomerCatalog .baro-catalog-group-icon{display:grid;place-items:center;flex:0 0 33px;width:33px;height:33px;border:1px solid #785b8e;border-radius:11px;background:#a879c91c;font-size:17px}
-#baroCustomerCatalog .baro-catalog-group-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:1px}
-#baroCustomerCatalog .baro-catalog-group-copy strong{color:#eadcf4;font-size:12px;font-weight:900}
-#baroCustomerCatalog .baro-catalog-group-copy small{color:#a997b6;font-size:10px}
-#baroCustomerCatalog .baro-catalog-group-count{color:#bda8cb;font-size:10px;white-space:nowrap}
-#baroCustomerCatalog .baro-catalog-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-#baroCustomerCatalog .baro-catalog-product-card{position:relative;display:flex;min-width:0;min-height:158px;flex-direction:column;gap:9px;padding:10px;border:1px solid #574263;border-radius:16px;background:linear-gradient(150deg,#2a2035 0%,#1c1624 72%,#17121d 100%);box-shadow:0 7px 16px #0004;overflow:hidden;isolation:isolate}
-#baroCustomerCatalog .baro-catalog-product-card:after{content:"";position:absolute;inset:auto -20px -36px auto;width:90px;height:90px;border-radius:50%;background:var(--baro-art-glow,#a879c9);filter:blur(42px);opacity:.22;z-index:-1}
-#baroCustomerCatalog .baro-catalog-product-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-height:64px}
-#baroCustomerCatalog .baro-catalog-product-art{position:relative;display:flex;align-items:center;gap:8px;flex:1;min-width:0;height:62px;padding:7px 9px;border:1px solid var(--baro-art-border,#9870b2);border-radius:13px;background:radial-gradient(circle at 25% 20%,#ffffff30,transparent 36%),linear-gradient(125deg,var(--baro-art-a,#55356c),var(--baro-art-b,#21182d) 78%);box-shadow:inset 0 1px 0 #ffffff30,0 5px 12px #0004;overflow:hidden}
-#baroCustomerCatalog .baro-catalog-product-art:after{content:"";position:absolute;inset:-24px -12px auto auto;width:70px;height:70px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 8px #ffffff08,0 0 0 17px #ffffff05}
-#baroCustomerCatalog .baro-catalog-product-art-icon{position:relative;z-index:1;display:grid;place-items:center;flex:0 0 39px;width:39px;height:39px;border:1px solid #ffffff40;border-radius:12px;background:#ffffff18;font-size:24px;text-shadow:0 3px 8px #0008}
-#baroCustomerCatalog .baro-catalog-product-art-label{position:relative;z-index:1;color:#fff;font-size:8px;font-weight:1000;letter-spacing:.65px;line-height:1.4;text-shadow:0 2px 5px #0009;overflow-wrap:anywhere}
-#baroCustomerCatalog .baro-catalog-preview-tag{flex:0 0 auto;padding:4px 7px;border:1px solid #8c70a0;border-radius:999px;background:#a879c92b;color:#eadcf4;font-size:8px;font-weight:900}
-#baroCustomerCatalog .baro-card-pubg{--baro-art-a:#73512d;--baro-art-b:#241b19;--baro-art-border:#b58b51;--baro-art-glow:#d9a44d}
-#baroCustomerCatalog .baro-card-freefire{--baro-art-a:#9a4c27;--baro-art-b:#29161b;--baro-art-border:#d77a43;--baro-art-glow:#ff713d}
-#baroCustomerCatalog .baro-card-jawaker{--baro-art-a:#315f69;--baro-art-b:#171b2d;--baro-art-border:#609aa0;--baro-art-glow:#54c3cb}
-#baroCustomerCatalog .baro-card-uc{--baro-art-a:#75572c;--baro-art-b:#282018}
-#baroCustomerCatalog .baro-card-growth{--baro-art-a:#684c85;--baro-art-b:#21172f}
-#baroCustomerCatalog .baro-card-diamonds{--baro-art-a:#a14b48;--baro-art-b:#281722}
-#baroCustomerCatalog .baro-card-memberships{--baro-art-a:#80612b;--baro-art-b:#282017}
-#baroCustomerCatalog .baro-card-tokens{--baro-art-a:#3b6970;--baro-art-b:#17232a}
-#baroCustomerCatalog .baro-card-boosters{--baro-art-a:#68509a;--baro-art-b:#21172f}
-#baroCustomerCatalog .baro-catalog-product-name{color:#f4eafa;font-size:12px;font-weight:900;line-height:1.7;overflow-wrap:anywhere}
-#baroCustomerCatalog .baro-catalog-product-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto;padding-top:7px;border-top:1px solid #ffffff12;color:#a997b6;font-size:9px;line-height:1.5}
-#baroCustomerCatalog .baro-catalog-product-index{color:#9e7ab7;font-size:10px;font-weight:900;direction:ltr}
-#baroCustomerCatalog .baro-catalog-footnote{margin:13px 2px 2px;padding:10px;border:1px dashed #594267;border-radius:12px;background:#a879c90c;color:#bba9c8;font-size:10px;line-height:1.8;text-align:center}
-#baroCustomerCatalog .baro-catalog-empty{padding:18px;border:1px dashed #705487;border-radius:14px;color:#d5c3e1;text-align:center;line-height:1.8}
-@media(max-width:360px){
- #baroCustomerCatalog{padding:10px!important}
- #baroCustomerCatalog .baro-catalog-category-head{gap:8px;padding:10px}
- #baroCustomerCatalog .baro-catalog-game-mark{flex-basis:45px;width:45px;height:45px}
- #baroCustomerCatalog .baro-catalog-category-copy strong{font-size:13px}
- #baroCustomerCatalog .baro-catalog-count{font-size:9px;padding:4px 6px}
- #baroCustomerCatalog .baro-catalog-category-content{padding-right:9px;padding-left:9px}
- #baroCustomerCatalog .baro-catalog-product-grid{gap:7px}
- #baroCustomerCatalog .baro-catalog-product-card{padding:9px;min-height:120px}
-}
-@media(prefers-reduced-motion:reduce){#baroCustomerCatalog .baro-catalog-chevron{transition:none}}
 
-/* BARO artwork: keep labels horizontal and give long Jawaker names enough room. */
-#baroCustomerCatalog .baro-catalog-product-card-top{
- display:flex;flex-direction:column-reverse;align-items:stretch;justify-content:flex-start;gap:6px;min-height:0
-}
-#baroCustomerCatalog .baro-catalog-product-art{
- display:flex;flex:0 0 62px;width:100%;min-width:0;height:62px;box-sizing:border-box
-}
-#baroCustomerCatalog .baro-catalog-preview-tag{align-self:flex-end;line-height:1.2}
-#baroCustomerCatalog .baro-catalog-product-art-label{
- display:block;flex:1 1 auto;min-width:0;max-width:100%;
- direction:ltr;text-align:left;writing-mode:horizontal-tb;
- white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
- font-size:clamp(6px,1.8vw,8px);letter-spacing:.2px;line-height:1.2;
- overflow:hidden;text-overflow:clip
-}
-@media(max-width:380px){
- #baroCustomerCatalog .baro-catalog-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- #baroCustomerCatalog .baro-catalog-product-card{padding:8px;min-height:158px}
- #baroCustomerCatalog .baro-catalog-product-art{gap:6px;padding:7px}
- #baroCustomerCatalog .baro-catalog-product-art-icon{flex-basis:34px;width:34px;height:34px;font-size:21px}
- #baroCustomerCatalog .baro-catalog-product-art-label{font-size:6px;letter-spacing:0}
-}
- .baro-id-confirm{display:flex;align-items:flex-start;gap:10px;margin:12px 0;padding:12px;border:1px solid #665078;border-radius:11px;background:#21182b;color:#eadcf4;line-height:1.6;font-size:13px}
-.baro-id-confirm input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0;accent-color:#a878cf}
-.baro-order-quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.baro-order-quick-actions button{flex:1 1 180px}
-
-/* Customer experience suite — refined purple glass admin dashboard */
-.baran-experience{margin:18px 0 22px;padding:16px;border:1px solid #514064;border-radius:22px;background:radial-gradient(ellipse at 8% 0%,#49305e66,transparent 48%),linear-gradient(145deg,#1c1725,#100e16);box-shadow:0 16px 38px #0003;color:#f5effb;overflow:hidden}
-.baran-experience-hero{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 2px 15px}
-.baran-experience-kicker{display:block;color:#c7a5e8;font-size:10px;font-weight:900;letter-spacing:1.5px}
-.baran-experience-hero h3{margin:6px 0;font-size:20px;color:#fff}
-.baran-experience-hero p{margin:0;color:#c3b7ce;font-size:12px;line-height:1.7}
-.baran-experience-mark{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#7953a1,#38254d);font-size:24px;box-shadow:0 8px 22px #0004}
-.baran-experience-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.baran-experience-stat{display:grid;grid-template-columns:auto 1fr;column-gap:9px;align-items:center;padding:12px;border:1px solid #473654;border-radius:15px;background:#211a2b}
-.baran-experience-stat-icon{grid-row:span 2;font-size:20px}
-.baran-experience-stat small{color:#c0b1cf;font-size:10px}
-.baran-experience-stat strong{font-size:20px;color:#fff}
-.baran-experience-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
-.baran-experience-card{padding:13px;border:1px solid #44334f;border-radius:16px;background:#17131e}
-.baran-experience-card h4{margin:0 0 12px;font-size:14px;color:#f2e9fb}
-.baran-experience-segment{display:grid;grid-template-columns:68px 1fr 24px;gap:8px;align-items:center;margin:10px 0;font-size:11px;color:#d9cde4}
-.baran-experience-track{height:7px;border-radius:99px;background:#33283d;overflow:hidden}
-.baran-experience-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8056a8,#c69ce9)}
-.baran-experience-segment b{text-align:left;color:#fff}
-.baran-experience-top{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #382c42;font-size:11px}
-.baran-experience-top:last-child{border:0}
-.baran-experience-top small,.baran-experience-muted{display:block;color:#aa9bb8;font-size:11px;margin-top:3px}
-.baran-experience-rank{color:#c69ce9}
-.baran-experience-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.baran-experience-shortcut{display:flex;align-items:center;gap:8px;width:100%;padding:10px;border:1px solid #40314a;border-radius:13px;background:#1a1521;color:#eee5f5;text-align:right;font:inherit;cursor:pointer;touch-action:manipulation;transition:border-color .18s,background .18s,transform .18s}.baran-experience-shortcut:not(:disabled):active,.baran-experience-shortcut:not(:disabled):focus-visible{border-color:#b99acb;background:#292033;outline:2px solid #8b6ba866;outline-offset:1px}.baran-experience-shortcut:disabled{opacity:.55;cursor:not-allowed}.baran-experience-shortcut-copy{display:block;min-width:0;flex:1}
-.baran-experience-shortcut>span{font-size:19px}
-.baran-experience-shortcut strong{display:block;font-size:11px;color:#eee5f5}
-.baran-experience-shortcut small{display:block;font-size:9px;color:#a99bb4;margin-top:3px}
-.baran-experience-footnote{margin:12px 2px 0;color:#a99bb4;font-size:10px;line-height:1.7}
-.baran-open-full-profile{width:100%;margin-top:12px;padding:11px;border:1px solid #8b68a8;border-radius:12px;background:linear-gradient(100deg,#49305e,#30203f);color:#fff;font-weight:800}
-.baran-profile-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:flex-end;justify-content:center;padding:12px;background:#08060bd9;backdrop-filter:blur(8px)}
-.baran-profile-dialog{width:min(100%,620px);max-height:92dvh;overflow:auto;padding:16px;border:1px solid #604b70;border-radius:22px 22px 14px 14px;background:linear-gradient(150deg,#21192b,#100e16);color:#f7f1fb;box-shadow:0 22px 70px #0009}
-.baran-profile-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.baran-profile-head h3{margin:5px 0;font-size:19px}
-.baran-profile-head p{margin:0;color:#b9a9c8;font-size:11px}
-.baran-profile-close{width:38px;height:38px;border:1px solid #594667;border-radius:12px;background:#30233b;color:#fff;font-size:24px}
-.baran-profile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
-.baran-profile-metric{padding:10px;border:1px solid #44344f;border-radius:13px;background:#1a1521}
-.baran-profile-metric small{display:block;color:#b9a9c8;font-size:10px}
-.baran-profile-metric strong{display:block;margin-top:5px;font-size:15px}
-.baran-profile-section{margin-top:12px;padding:12px;border:1px solid #40314a;border-radius:15px;background:#17131e}
-.baran-profile-section h4{margin:0 0 9px;font-size:13px}
-.baran-profile-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #33283d;font-size:11px}
-.baran-profile-row:last-child{border:0}
-.baran-profile-row span{color:#b7a9c5}
-.baran-profile-row strong{text-align:left;overflow-wrap:anywhere}
-.baran-profile-record{padding:9px 0;border-bottom:1px solid #33283d}
-.baran-profile-record strong,.baran-profile-record span,.baran-profile-record small{display:block;font-size:11px}
-.baran-profile-record span{color:#d2b3ed;margin:4px 0}
-.baran-profile-record small{color:#a99bb4;line-height:1.6}
-.baran-profile-safety{padding:10px;border-radius:12px;background:#282033;color:#cbb8dd;font-size:10px;line-height:1.7}
-@media(min-width:650px){.baran-experience-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.baran-experience-grid{grid-template-columns:1fr 1fr}.baran-experience-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}.baran-profile-overlay{align-items:center}.baran-profile-dialog{border-radius:22px}}
-
-
-.baran-account-banned{padding:10px;border:1px solid #9d454f;border-radius:11px;background:#401e28;color:#ffb9c1;font-weight:800;font-size:12px}
-.baran-account-active{padding:10px;border:1px solid #3f765b;border-radius:11px;background:#173528;color:#a9ebc5;font-weight:800;font-size:12px}
-.baran-ban-reason,.baran-ban-duration{display:block;width:100%;margin:8px 0;padding:11px;border:1px solid #574568;border-radius:11px;background:#110e17;color:#fff;font:inherit;font-size:12px}
-.baran-ban-action{width:100%;margin-top:8px;padding:12px;border:1px solid #8d668f;border-radius:12px;background:linear-gradient(100deg,#694080,#42274f);color:#fff;font-weight:900}
-.baran-unban{border-color:#548d70;background:linear-gradient(100deg,#286447,#1c4936)}
-
-
-/* BARAN LOGIN V3 — redesigned premium gaming entrance */
-body:has(#authScreen:not(.hidden)){background:#07050c!important;min-height:100vh}
-body:has(#authScreen:not(.hidden))>header{display:none!important}
-#authScreen:not(.hidden){
- min-height:100svh!important;width:100%;margin:0!important;padding:34px 18px!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
- position:relative;isolation:isolate;overflow:hidden!important;
- background:
-  radial-gradient(ellipse at 50% 0%,rgba(139,65,202,.28),transparent 42%),
-  radial-gradient(ellipse at 8% 88%,rgba(75,42,140,.22),transparent 34%),
-  linear-gradient(145deg,#08060d 0%,#120b1d 52%,#08060d 100%)!important;
-}
-#authScreen:not(.hidden)::before{
- content:"";position:absolute;z-index:-1;width:min(86vw,660px);aspect-ratio:1;left:50%;top:48%;
- transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(206,164,239,.13);
- box-shadow:0 0 0 28px rgba(183,126,223,.035),0 0 0 70px rgba(183,126,223,.025),0 0 130px rgba(143,72,199,.19);
-}
-#authScreen:not(.hidden)::after{
- content:"GAMING  /  DIGITAL  /  REWARDS";position:absolute;bottom:13px;left:0;right:0;
- text-align:center;color:rgba(213,186,234,.34);font:800 9px/1.5 Arial,sans-serif;letter-spacing:4px;pointer-events:none;
-}
-#authScreen .auth-card{
- width:min(100%,430px)!important;max-width:430px!important;margin:0!important;
- padding:34px 30px 27px!important;position:relative;overflow:hidden!important;
- border:1px solid rgba(193,145,225,.35)!important;border-radius:28px!important;
- background:linear-gradient(155deg,rgba(37,25,51,.98),rgba(13,9,19,.99) 66%,rgba(22,13,31,.98))!important;
- box-shadow:0 35px 100px rgba(0,0,0,.72),0 0 60px rgba(137,75,190,.18),inset 0 1px rgba(255,255,255,.1)!important;
- backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
-}
-#authScreen .auth-card::before{
- content:"";position:absolute;inset:0 16% auto;height:2px;
- background:linear-gradient(90deg,transparent,#f0d9ff 50%,transparent);box-shadow:0 0 22px #bd8bdf;
-}
-#authScreen .auth-logo{
- display:flex!important;align-items:center;justify-content:center;gap:12px;
- margin:0 auto 25px!important;color:#fff!important;
- font-family:Orbitron,Cairo,Arial,sans-serif!important;font-size:25px!important;
- font-weight:900!important;letter-spacing:2px!important;text-shadow:0 5px 28px rgba(202,151,239,.42)!important;
-}
-#authScreen .auth-logo::before{
- content:"B";display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;
- border-radius:17px;border:1px solid rgba(239,214,255,.8);
- background:linear-gradient(145deg,#c184ed 0%,#7742a5 48%,#321c48 100%);
- color:#fff;font:900 27px Orbitron,Arial,sans-serif;
- box-shadow:0 10px 26px rgba(132,65,180,.42),inset 0 1px rgba(255,255,255,.5);
-}
-#authScreen .auth-logo::after{
- content:"DIGITAL STORE";display:block;position:absolute;top:111px;right:0;left:0;
- color:#a98abb;font:800 9px/1 Arial,sans-serif;letter-spacing:3px;text-align:center;
-}
-#authScreen .auth-card h2{
- margin:27px 0 7px!important;color:#fff!important;text-align:center!important;
- font-size:25px!important;font-weight:900!important;letter-spacing:-.4px;
-}
-#authScreen .auth-card>p.small{
- margin:0 0 22px!important;color:#bbaacb!important;text-align:center!important;
- font-size:13px!important;line-height:1.9!important;
-}
-#authScreen #email,#authScreen #password{
- display:block;width:100%;min-height:57px!important;box-sizing:border-box;
- margin:12px 0!important;padding:15px 17px!important;
- border:1px solid #4d385d!important;border-radius:15px!important;
- background:rgba(5,4,9,.78)!important;color:#fff!important;font-size:15px!important;
- box-shadow:inset 0 2px 8px rgba(0,0,0,.28);transition:.2s!important;
-}
-#authScreen #email:focus,#authScreen #password:focus{
- outline:none!important;border-color:#ce9cf0!important;
- box-shadow:0 0 0 4px rgba(174,112,218,.15),0 0 25px rgba(174,112,218,.16)!important;
-}
-#authScreen #email::placeholder,#authScreen #password::placeholder{color:#8f7e9e!important}
-#authScreen #loginButton{
- width:100%;min-height:57px!important;margin:17px 0 11px!important;
- border:1px solid #f0d9ff!important;border-radius:15px!important;
- background:linear-gradient(105deg,#e8c9ff 0%,#c18be7 48%,#965bc2 100%)!important;
- color:#1b1024!important;font-size:16px!important;font-weight:900!important;
- box-shadow:0 12px 30px rgba(148,82,193,.34),inset 0 1px rgba(255,255,255,.65)!important;
-}
-#authScreen #googleLoginButton{
- width:100%;min-height:53px!important;margin:0 0 11px!important;
- border:1px solid #e7deed!important;border-radius:15px!important;
- background:linear-gradient(180deg,#fff,#eee8f3)!important;color:#24182d!important;
- font-size:14px!important;font-weight:900!important;box-shadow:0 7px 20px #0004!important;
-}
-#authScreen #signupButton,#authScreen #forgotPasswordButton{
- width:100%;min-height:48px!important;margin:0 0 8px!important;
- border:1px solid #65477a!important;border-radius:14px!important;
- background:linear-gradient(110deg,rgba(76,48,96,.72),rgba(37,25,49,.88))!important;
- color:#f0e4f8!important;font-size:13px!important;font-weight:850!important;
-}
-#authScreen #forgotPasswordButton{background:transparent!important;border-color:transparent!important;color:#c3a7d7!important;min-height:40px!important}
-#authScreen .auth-card>p.small:last-of-type{
- margin:13px 0 4px!important;color:#9585a1!important;font-size:11px!important;line-height:1.9!important;
-}
-#authScreen #message{
- margin-top:10px!important;padding:11px 13px!important;border:1px solid rgba(177,130,207,.23)!important;
- border-radius:12px!important;background:rgba(5,4,9,.48)!important;color:#d9c4e8!important;
- text-align:center!important;font-size:12px!important;
-}
-@media(max-width:520px){
- #authScreen:not(.hidden){min-height:100svh!important;padding:22px 14px 35px!important;align-items:center!important}
- #authScreen .auth-card{padding:30px 21px 23px!important;border-radius:24px!important}
- #authScreen .auth-logo{font-size:22px!important;margin-bottom:23px!important}
- #authScreen .auth-logo::after{top:104px}
- #authScreen .auth-card h2{font-size:23px!important;margin-top:26px!important}
-}
-@media(prefers-reduced-motion:no-preference){
- #authScreen .auth-card{animation:baranLoginEnter .55s cubic-bezier(.2,.8,.2,1) both}
- @keyframes baranLoginEnter{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-}
-
-
-/* Login logo lockup spacing correction */
-#authScreen .auth-logo{flex-direction:column!important;gap:7px!important}
-#authScreen .auth-logo::after{position:static!important;display:block!important;margin:0!important;font-size:9px!important;line-height:1.4!important}
-@media(max-width:520px){#authScreen .auth-logo::after{position:static!important}}
-
-/* BARAN LOGIN V4 — Google brand button + refined welcome details */
-#authScreen .auth-benefits{
- display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;
- margin:-8px 0 19px;padding:10px 9px;border:1px solid rgba(190,145,220,.16);
- border-radius:13px;background:linear-gradient(90deg,rgba(106,66,133,.10),rgba(255,255,255,.025),rgba(106,66,133,.10));
- color:#c9b5d8;font-size:10px;font-weight:800;letter-spacing:.1px;
-}
-#authScreen .auth-benefits i{width:3px;height:3px;border-radius:50%;background:#9c70b7;opacity:.8}
-#authScreen #googleLoginButton{
- display:flex!important;align-items:center;justify-content:center;gap:12px;
- direction:rtl;padding:0 16px!important;position:relative;overflow:hidden;
-}
-#authScreen #googleLoginButton .google-brand-icon{width:21px;height:21px;flex:0 0 21px;display:block}
-#authScreen #googleLoginButton .google-brand-letter{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:22px!important;height:22px!important;min-width:22px!important;max-width:22px!important;min-height:22px!important;max-height:22px!important;flex:0 0 22px!important;overflow:hidden!important;font-family:Arial,sans-serif!important;font-size:22px!important;font-weight:900!important;line-height:22px!important;letter-spacing:-1.5px!important;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75% 100%)!important;background-clip:text!important;-webkit-background-clip:text!important;color:transparent!important}
-#authScreen #googleLoginButton span{line-height:1.4}
-#authScreen #googleLoginButton:active{transform:translateY(1px);filter:brightness(.97)}
-@media(max-width:520px){
- #authScreen .auth-benefits{gap:7px;font-size:9px;padding:9px 5px;margin-bottom:16px}
- #authScreen #googleLoginButton{min-height:55px!important}
-}
-
-.baran-manual-games-grid .item{min-height:100%;display:flex;flex-direction:column;justify-content:stretch}
-.baran-manual-games-grid .item img,.baran-manual-games-grid .baran-auto-game-art{width:100%;height:155px;object-fit:cover;display:flex;align-items:center;justify-content:center}
-.baran-manual-games-grid .item-content{display:grid;gap:5px}
-.baran-manual-games-grid .item strong{margin:0}
-@media(max-width:430px){.baran-manual-games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.baran-manual-games-grid .item img,.baran-manual-games-grid .baran-auto-game-art{height:125px}}
-</style>
 
 <style id="baran-admin-workspace-polish-20261119">
 /* BARAN ADMIN — unified workspace layout for every management section */
@@ -9972,10 +9599,6 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
   position:absolute;top:17px;left:18px;color:#fff9;font:900 30px Orbitron,Arial,sans-serif;
   text-shadow:0 2px 12px #000;
 }
-#home .baran-baro-status{
-  position:absolute;top:18px;right:18px;padding:6px 10px;border:1px solid #ffffff44;
-  border-radius:999px;background:#100b18bb;color:#f4eafa;font-size:10px;font-weight:800;
-}
 #home .baran-home-account{margin:0 0 23px;padding:19px;border:1px solid #493653;border-radius:19px;background:linear-gradient(145deg,#20172a,#15101c)}
 #home .baran-home-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 #home .baran-home-account-grid>button{
@@ -10110,7 +9733,7 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 
 
 <style id="baran-home-games-manual-only-20261127">
-/* Keep the Games entry and BARO manual top-up visible; temporarily remove other storefront categories and their contents from the customer UI. */
+/* Keep the approved Games entry visible while unapproved storefront categories remain hidden. */
 #appShell>main>section:is(#services,#chatgptStore,#vpnStore,#giftCardsStore,#subscriptionStore){
   display:none!important;
 }
@@ -10122,8 +9745,7 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 #sideDrawer [data-section="subscriptionStore"]{
   display:none!important;
 }
-#home .baran-shipping-auto,
-#home .baran-shipping-manual{
+#home .baran-shipping-auto{
   display:flex!important;
 }
 
@@ -10209,18 +9831,6 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 }
 </style>
 
-<style id="baro-customer-hidden-final">
-/* Final customer-only BARO lock: outranks legacy #home !important display rules. */
-html body #home .baran-shipping-card.baran-shipping-manual,
-html body #manualGames,
-html body #baroManual,
-html body #manualGames .baro-ai-widget,
-html body #baroManual .baro-ai-widget {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-</style>
 
 
 <style id="baran-notifications-footer-final-20261203">

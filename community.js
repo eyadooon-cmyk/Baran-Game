@@ -188,8 +188,7 @@ async function openBaranNotificationTarget(item,audience){
     /deposit|wallet|payment|transfer|إيداع|محفظة|حوالة|دفع|رصيد/.test(notificationText);
   const isOrderTarget=["order","orders"].includes(entityType)||/order|top.?up|purchase|طلب|شحن|شراء/.test(notificationText);
   const section=isAdmin?"admin":
-    (isSupportTarget?"support":isOrderTarget?"orders":isDepositTarget?"wallet":
-     entityType==="leo_manual_order"?"baroManual":"account");
+    (isSupportTarget?"support":isOrderTarget?"orders":isDepositTarget?"wallet":"account");
   // Some legacy ticket-status notifications contain the ticket code but no entity UUID.
   // Resolve only within the signed-in customer's own tickets before opening the conversation.
   let supportTicketId=isSupportTarget?entityId:null;
@@ -291,24 +290,6 @@ async function openBaranNotificationTarget(item,audience){
     const destination=exact||requests||document.getElementById("securityDepositsView");
     if(destination){
       destination.scrollIntoView({behavior:"smooth",block:"start"});
-      destination.classList.add("notification-target-highlight");
-    }
-    return;
-  }
-
-  // Dedicated admin BARO route: load the manual-order workspace and focus the exact order.
-  if(isAdmin&&entityType==="leo_manual_order"){
-    if(typeof showSection==="function")showSection("admin",null);
-    const adminRoot=document.getElementById("admin");
-    if(adminRoot)adminRoot.classList.remove("hidden");
-    if(typeof showAdminPanel==="function")await showAdminPanel("baro-orders");
-    const ordersList=document.getElementById("baroAdminOrders");
-    const exact=entityId&&ordersList
-      ?ordersList.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]')
-      :null;
-    const destination=exact||ordersList;
-    if(destination){
-      destination.scrollIntoView({behavior:"smooth",block:"center"});
       destination.classList.add("notification-target-highlight");
     }
     return;

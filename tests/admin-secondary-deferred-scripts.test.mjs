@@ -154,19 +154,12 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
   assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
   assert.ok(loadedScripts[11].includes("homscard-admin-workspace.js"));
-  const beforeBaro = loadedScripts.length;
-  const [baro, orders] = await Promise.all([
-    window.loadBaranAdminSectionModules("baro"),
-    window.loadBaranAdminSectionModules("baro-orders")
-  ]);
-  assert.equal(baro, true);
-  assert.equal(orders, true);
-  assert.equal(loadedScripts.length - beforeBaro, 2, "shared BARO files load once despite concurrent navigation");
-  assert.ok(loadedScripts.at(-2).includes("baro.js"));
-  assert.ok(loadedScripts.at(-1).includes("baro-management.js"));
+  const beforeRetired = loadedScripts.length;
+  assert.equal(await window.loadBaranAdminSectionModules("baro"), true);
+  assert.equal(await window.loadBaranAdminSectionModules("baro-orders"), true);
   assert.equal(await window.loadBaranAdminSectionModules("baro-finance"), true);
-  assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
+  assert.equal(loadedScripts.length, beforeRetired, "retired BARO routes must not load legacy scripts");
   assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
   assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
-  assert.equal(loadedScripts.length, 17, "HomsCard diagnostics shortcut is included in the lazy module set");
+  assert.equal(loadedScripts.length, 15, "HomsCard diagnostics shortcut is included; retired BARO modules are absent");
 });

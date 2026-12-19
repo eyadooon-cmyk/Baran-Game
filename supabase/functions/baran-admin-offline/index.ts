@@ -47,7 +47,6 @@ Deno.serve(async(req:Request)=>{
   const specs=await Promise.all([
    db.from("products").select("id,product_code,name,category,price_usd,price_syp,is_active,sort_order,updated_at").order("sort_order").limit(200),
    db.from("orders").select("id,product_code,quantity,status,created_at,total_price_usd,total_price_syp,payment_currency").order("created_at",{ascending:false}).limit(200),
-   db.from("leo_manual_orders").select("id,product_code,product_name_snapshot,quantity,status,payment_status,payment_method,created_at,completed_at,customer_price_usd,customer_price_syp,supplier_cost_usd,supplier_cost_usd_snapshot").order("created_at",{ascending:false}).limit(200),
    db.from("order_fulfillment").select("order_id,supplier_id,supplier_status,dispatch_state,refund_status,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,failure_reason,updated_at").order("updated_at",{ascending:false}).limit(200),
    db.from("suppliers").select("id,name,is_active,updated_at").order("created_at",{ascending:false}).limit(100),
    db.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,updated_at").order("updated_at",{ascending:false}).limit(200),
@@ -65,17 +64,13 @@ Deno.serve(async(req:Request)=>{
    db.from("customer_security_events").select("event_type,severity,created_at").order("created_at",{ascending:false}).limit(200),
    db.from("baran_push_delivery_logs").select("status,http_status,error_code,created_at,sent_at").order("created_at",{ascending:false}).limit(200),
    db.from("baran_admin_work_plan").select("task_code,title,area,priority,evidence,impact,next_step,success_criteria,status,requires_approval,updated_at").order("updated_at",{ascending:false}).limit(100),
-   db.from("baro_manual_finance_entries").select("entry_type,title,amount,currency,amount_usd_equivalent,status,created_at").order("created_at",{ascending:false}).limit(200),
    db.from("admin_finance_entries").select("entry_type,title,amount,cost_amount,currency,created_at").order("created_at",{ascending:false}).limit(200)
   ]);
-  const labels=["products","orders","manual_orders","fulfillment","suppliers","supplier_products","feedback","guest_support","deposits","wallet_transactions","audit","announcements","memory","support_queue","loyalty","loyalty_coupons","loyalty_transactions","security_events","push_logs","work_plan","baro_finance","admin_finance"],data:Record<string,any[]>={},unavailable:string[]=[];
+  const labels=["products","orders","fulfillment","suppliers","supplier_products","feedback","guest_support","deposits","wallet_transactions","audit","announcements","memory","support_queue","loyalty","loyalty_coupons","loyalty_transactions","security_events","push_logs","work_plan","admin_finance"],data:Record<string,any[]>={},unavailable:string[]=[];
   specs.forEach((r:any,i:number)=>{if(r.error){data[labels[i]]=[];unavailable.push(labels[i]);}else data[labels[i]]=r.data||[];});
-  const products=data.products,baseOrders=data.orders,manualOrders=data.manual_orders,fulfillment=data.fulfillment,suppliers=data.suppliers,links=data.supplier_products,feedback=data.feedback,guestSupport=data.guest_support,deposits=data.deposits,walletTransactions=data.wallet_transactions,audit=data.audit,announcements=data.announcements,memories=data.memory;
-  const supportQueue=data.support_queue,loyalty=data.loyalty,loyaltyCoupons=data.loyalty_coupons,loyaltyTransactions=data.loyalty_transactions,securityEvents=data.security_events,pushLogs=data.push_logs,workPlan=data.work_plan,baroFinance=data.baro_finance,adminFinance=data.admin_finance;
-  const mergedOrderMap=new Map<string,any>();
-  for(const o of baseOrders)mergedOrderMap.set(String(o.id),{...o,source:"orders"});
-  for(const o of manualOrders)if(!mergedOrderMap.has(String(o.id)))mergedOrderMap.set(String(o.id),{...o,total_price_usd:o.customer_price_usd,total_price_syp:o.customer_price_syp,supplier_total_cost:o.supplier_cost_usd_snapshot??o.supplier_cost_usd,source:"leo_manual_orders"});
-  const orders=[...mergedOrderMap.values()].sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
+  const products=data.products,baseOrders=data.orders,fulfillment=data.fulfillment,suppliers=data.suppliers,links=data.supplier_products,feedback=data.feedback,guestSupport=data.guest_support,deposits=data.deposits,walletTransactions=data.wallet_transactions,audit=data.audit,announcements=data.announcements,memories=data.memory;
+  const supportQueue=data.support_queue,loyalty=data.loyalty,loyaltyCoupons=data.loyalty_coupons,loyaltyTransactions=data.loyalty_transactions,securityEvents=data.security_events,pushLogs=data.push_logs,workPlan=data.work_plan,adminFinance=data.admin_finance;
+  const orders=[...baseOrders].sort((a,b)=>new Date(b.created_at||0).getTime()-new Date(a.created_at||0).getTime());
   const openTickets=[...feedback.filter(x=>x.feedback_type==="support"&&["pending","in_progress"].includes(x.status)),...guestSupport.filter(x=>["pending","in_progress"].includes(x.status)).map(x=>({...x,feedback_type:"support",message:x.initial_message,source:"guest"}))];
   const reviews=feedback.filter(x=>x.feedback_type==="review"),failed=orders.filter(x=>["failed","error"].includes(String(x.status).toLowerCase()));
   const waiting=orders.filter(x=>["pending","processing","in_progress"].includes(String(x.status).toLowerCase()));
@@ -92,7 +87,7 @@ Deno.serve(async(req:Request)=>{
   const general=has(q,["تقرير شامل","ملخص تنفيذي","حالة المتجر","وضع المتجر","كل الأقسام","كل شي عن المتجر","داشبورد","dashboard"]);
   if(!special||general){
    lines.push("📊 الملخص التنفيذي","المنتجات: "+products.length+" (نشطة "+products.filter(x=>x.is_active===true).length+"، غير نشطة "+inactive.length+")",
-    "الطلبات الموحّدة دون تكرار: "+orders.length+" (orders: "+baseOrders.length+"، BARO اليدوي: "+manualOrders.length+") — "+fmt(statusCounts),
+    "الطلبات المسجلة: "+orders.length+" — "+fmt(statusCounts),
     "الموردون: "+suppliers.length+" (نشط "+suppliers.filter(x=>x.is_active===true).length+")",
     "روابط المورد/المنتج: "+links.length,"تذاكر الدعم المفتوحة: "+openTickets.length,
     "الإيداعات المعلقة: "+pendingDeposits.length+" (عدد فقط؛ لا مراجعة أو اعتماد)",
@@ -120,13 +115,13 @@ Deno.serve(async(req:Request)=>{
    lines.push(products.slice(0,30).map(p=>p.product_code+" — "+p.name+" | "+p.category+" | "+(p.is_active?"نشط":"غير نشط")+" | USD "+(p.price_usd??"—")+" | SYP "+(p.price_syp??"—")).join("\n")||"لا توجد منتجات.");
   }
   if(wo){
-   lines.push("\n📦 متابعة الطلبات — دمج المصدرين دون تكرار","orders: "+baseOrders.length+" | leo_manual_orders (BARO): "+manualOrders.length+" | الإجمالي: "+orders.length,"توزيع الحالات: "+fmt(statusCounts));
+   lines.push("\n📦 متابعة الطلبات — المصدر التلقائي","عدد الطلبات: "+orders.length,"توزيع الحالات: "+fmt(statusCounts));
    for(const o of orders.slice(0,25)){
-    const f=fulfillment.find(x=>x.order_id===o.id),manual=o.source==="leo_manual_orders";
+    const f=fulfillment.find(x=>x.order_id===o.id);
     const amount=o.total_price_usd!=null?money(n(o.total_price_usd),"USD"):o.total_price_syp!=null?money(n(o.total_price_syp),"SYP"):"السعر غير مسجل";
-    lines.push((manual?"BARO":"عام")+" | "+String(o.id).slice(0,8)+" | "+(o.product_name_snapshot||o.product_code||"طلب")+" × "+(o.quantity??1)+" | "+o.status+" | الدفع: "+(o.payment_status||"غير محدد")+" | "+amount+(manual?" | تكلفة المورد: "+money(n(o.supplier_total_cost),"USD"):" | تنفيذ المورد: "+(f?.dispatch_state||f?.supplier_status||"لا يوجد سجل تنفيذ")));
+    lines.push("عام | "+String(o.id).slice(0,8)+" | "+(o.product_name_snapshot||o.product_code||"طلب")+" × "+(o.quantity??1)+" | "+o.status+" | "+amount+" | تنفيذ المورد: "+(f?.dispatch_state||f?.supplier_status||"لا يوجد سجل تنفيذ"));
    }
-   if(!orders.length)lines.push("لا توجد سجلات في المصدرين اللذين تمكنا من قراءتهما.");
+   if(!orders.length)lines.push("لا توجد طلبات مسجلة ضمن العينة.");
   }
   if(ws){
    lines.push("\n🎧 تذاكر الدعم المفتوحة","عدد التذاكر المفتوحة: "+openTickets.length);
@@ -151,12 +146,10 @@ Deno.serve(async(req:Request)=>{
    lines.push("\n💰 قراءة مالية أولية — لا حركة مالية");
    const usd=orders.reduce((sum,o)=>sum+n(o.total_price_usd),0),syp=orders.reduce((sum,o)=>sum+n(o.total_price_syp),0);
    const generalSupplierUsd=fulfillment.filter(f=>f.supplier_cost_currency==="USD").reduce((sum,f)=>sum+n(f.supplier_total_cost),0);
-   const manualSupplierUsd=manualOrders.reduce((sum,o)=>sum+n(o.supplier_cost_usd_snapshot??o.supplier_cost_usd),0);
    const supplierSyp=fulfillment.filter(f=>f.supplier_cost_currency==="SYP").reduce((sum,f)=>sum+n(f.supplier_total_cost),0);
-   lines.push("مبيعات الطلبات من المصدرين: "+money(usd,"USD")+"، "+money(syp,"SYP"));
+   lines.push("مبيعات الطلبات المسجلة: "+money(usd,"USD")+"، "+money(syp,"SYP"));
    lines.push("تكاليف المورد لطلبات orders: "+money(generalSupplierUsd,"USD")+"، "+money(supplierSyp,"SYP"));
-   lines.push("تكاليف مورد BARO اليدوي: "+money(manualSupplierUsd,"USD")+" (مسجلة بالدولار فقط)");
-   lines.push("قيود مالية BARO المسجلة: "+baroFinance.length+" | قيود الإدارة المالية: "+adminFinance.length);
+   lines.push("قيود الإدارة المالية: "+adminFinance.length);
    lines.push("لا أدمج العملات ولا أصف الفرق بأنه صافي ربح؛ راجع نوع وحالة القيود والمصاريف والمرتجعات قبل اعتماد أي نتيجة.");
    lines.push("لا أصف الفرق بأنه صافي ربح: العينة آخر 200 سجل وقد لا تشمل المصاريف أو المرتجعات أو كل التكاليف.");
    lines.push("الطلبات حسب الحالة: "+fmt(statusCounts));
@@ -208,6 +201,6 @@ Deno.serve(async(req:Request)=>{
    details:{route:"offline",units:1}
   });
   if(usageLogError)console.error("baran-admin-offline usage counter insert failed",usageLogError.message);
-  return reply({success:true,mode:"offline_readonly",engine:"baran-internal-rules-v2",reply:lines.join("\n"),data_updated_at:now,counts:{products:products.length,orders:orders.length,general_orders:baseOrders.length,baro_manual_orders:manualOrders.length,suppliers:suppliers.length,supplier_links:links.length,open_tickets:openTickets.length,pending_deposits:pendingDeposits.length,reviews:reviews.length,loyalty_accounts:loyalty.length},unavailable});
+  return reply({success:true,mode:"offline_readonly",engine:"baran-internal-rules-v2",reply:lines.join("\n"),data_updated_at:now,counts:{products:products.length,orders:orders.length,suppliers:suppliers.length,supplier_links:links.length,open_tickets:openTickets.length,pending_deposits:pendingDeposits.length,reviews:reviews.length,loyalty_accounts:loyalty.length},unavailable});
  }catch(e){console.error("baran-admin-offline error",e instanceof Error?e.message:"unknown");return reply({error:"تعذر تجهيز التقرير الاحتياطي. تحقق من سجل الدالة ثم أعد المحاولة."},500);}
 });

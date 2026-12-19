@@ -22,11 +22,11 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 - JavaScript and MJS syntax checks across the repository.
 - Node regression suite.
 - Supabase Edge Function type checks.
-- Isolated Chromium inspection of all 24 admin panels using real HTML and local CSS, without scripts or production data; every visible admin interactive target must be at least 44px in both dimensions where applicable, with mobile CSS using a 48px safety floor.
+- Isolated Chromium inspection of all registered admin panels using real HTML and local CSS, without scripts or production data; every visible admin interactive target must be at least 44px in both dimensions where applicable, with mobile CSS using a 48px safety floor.
 - Public mobile browser smoke test against the exact Cloudflare Pages preview.
 - Public storefront layout and accessibility checks on mobile and desktop, including keyboard navigation and focus management for the side drawer.
 - Web Vitals and resource-size telemetry (LCP, CLS, long tasks, navigation timing, JS/CSS/image/font transfer sizes) at mobile and desktop widths; CLS is gated at 0.1, while other budgets remain report-only.
-- Main-branch screenshot baseline capture for all 24 admin panels, exact-production-commit smoke tests after automatic merges, and dimension-aware pixel-diff reports on pull requests; legitimate height/width changes are compared on a common canvas with uncovered space marked visibly and recorded for review rather than misclassified as corrupt screenshots.
+- Main-branch screenshot baseline capture for all registered admin panels, exact-production-commit smoke tests after automatic merges, and dimension-aware pixel-diff reports on pull requests; legitimate height/width changes are compared on a common canvas with uncovered space marked visibly and recorded for review rather than misclassified as corrupt screenshots.
 - Migration freeze guard: PRs cannot modify Supabase migration files until production/local migration history is reconciled.
 - Inline-markup debt guard: PRs may keep or reduce existing inline event handlers, style attributes, style blocks, and inline scripts, but may not increase their aggregate count across HTML files.
 - CodeQL security analysis for JavaScript and TypeScript.
