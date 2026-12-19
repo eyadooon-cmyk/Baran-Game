@@ -11,6 +11,7 @@ import { resolveHomsCardAttemptIdentity } from "./homscard-readonly-attempt-iden
 import { bindHomsCardTransportEvidence } from "./homscard-evidence-binding.mjs";
 import { buildHomsCardEvidenceEnvelope } from "./homscard-evidence-adapter.mjs";
 import { mapHomsCardEvidenceToPersistence } from "./homscard-evidence-persistence-mapper.mjs";
+import { buildHomsCardCredentialMetadata } from "./homscard-credential-fingerprint.mjs";
 
 export async function prepareHomsCardEvidencePersistenceCandidate(input) {
   if (!input || typeof input !== "object") {
@@ -39,14 +40,21 @@ export async function prepareHomsCardEvidencePersistenceCandidate(input) {
     return { ok: false, stage: "binding", reason: binding.reason };
   }
 
+  const credentials = await buildHomsCardCredentialMetadata({
+    apiToken: input.apiToken,
+    hmacSecret: input.hmacSecret ?? null,
+  });
+  if (!credentials.ok) {
+    return { ok: false, stage: "credentials", reason: credentials.reason };
+  }
+
   let envelope;
   try {
     envelope = await buildHomsCardEvidenceEnvelope({
       ...binding.adapterInput,
-      credentialKeyFingerprint: input.credentialKeyFingerprint,
-      // HomsCard's api-token header is not assumed to be Bearer. Unless the
-      // caller has separately verified the scheme, preserve it as unknown.
-      requestAuthScheme: input.requestAuthScheme ?? "unknown",
+      credentialKeyFingerprint: credentials.metadata.credentialKeyFingerprint,
+      requestHmacKeyFingerprint: credentials.metadata.requestHmacKeyFingerprint,
+      requestAuthScheme: credentials.metadata.requestAuthScheme,
       requestBodyBytes: input.requestBodyBytes ?? null,
     });
   } catch {
