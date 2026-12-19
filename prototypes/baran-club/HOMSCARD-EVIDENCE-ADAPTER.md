@@ -16,11 +16,11 @@ Existing work is intentionally reused:
 ## Prototype boundary
 
 `buildHomsCardEvidenceEnvelope()` is a pure transformation:
-- accepts exact response bytes, bounded request metadata, and validated order/supplier/attempt identifiers;
-- computes SHA-256 over the exact supplied bytes and returns the digest as `response_sha256_hex`; the future persistence boundary must explicitly encode it as PostgreSQL `bytea`;
+- accepts exact response bytes, bounded request metadata, validated order/supplier/attempt identifiers, and a one-way credential fingerprint (never the credential);
+- computes SHA-256 over the exact supplied response bytes and optional request-body bytes; the future persistence boundary must explicitly decode the hex digests into PostgreSQL `bytea`;
 - extracts only allow-listed provider metadata;
 - maps provider states to the existing test-only evidence enum: `cancelled`, `rejected`, `pending`, or `unclassified`;
-- returns a record-shaped object but performs no insert or RPC.
+- conforms to the isolated table's required credential fingerprint and request-auth enum constraints, but returns a record-shaped object only and performs no insert or RPC.
 
 It does not:
 - call HomsCard or Supabase;
