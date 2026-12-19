@@ -92,8 +92,8 @@ test("raw response bytes are fingerprinted and malformed JSON remains unclassifi
   const first = await build("{not-json");
   const second = await build("{not-json ");
   assert.equal(first.provider_status, "unclassified");
-  assert.match(first.response_sha256, /^[a-f0-9]{64}$/);
-  assert.notEqual(first.response_sha256, second.response_sha256);
+  assert.match(first.response_sha256_hex, /^[a-f0-9]{64}$/);
+  assert.notEqual(first.response_sha256_hex, second.response_sha256_hex);
 });
 
 test("rejects invalid identifiers, request paths, and response metadata", async () => {
