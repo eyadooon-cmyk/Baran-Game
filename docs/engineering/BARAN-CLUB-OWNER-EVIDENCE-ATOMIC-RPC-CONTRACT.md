@@ -32,7 +32,7 @@ Evidence and audit rows have update/delete rejection triggers. The rate-state ro
 The RPC, in one transaction:
 
 1. Requires the trusted service_role JWT role claim and exact fixed owner actor ID.
-2. Locks the owner's rate-state row.
+2. Locks the owner's rate-state row, then refreshes the clock after acquiring the lock so queued requests do not evaluate the window using stale time.
 3. Applies a test-only limit of 3 allowed read attempts per 60 seconds. This is not a production policy.
 4. Reads at most 25 evidence rows for the required order scope.
 5. Appends one audit result: success, zero_rows, rate_limited, or failed.
