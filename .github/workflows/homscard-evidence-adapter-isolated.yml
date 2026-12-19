@@ -166,7 +166,7 @@ jobs:
           test "$migration_files" = "$EXPECTED_PRODUCTION_MIGRATIONS"
           supabase db reset --no-seed
           status_env="$(supabase status -o env)"
-          db_url="$(printf '%s\\n' "$status_env" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          db_url="$(printf '%s\n' "$status_env" | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$db_url"
           applied_migrations="$(psql "$db_url" -Atqc 'select count(*) from supabase_migrations.schema_migrations')"
           echo "Applied migration records: $applied_migrations"
@@ -175,7 +175,7 @@ jobs:
         run: |
           set -euo pipefail
           status_env="$(supabase status -o env)"
-          db_url="$(printf '%s\\n' "$status_env" | sed -n 's/^DB_URL=//p' | tr -d '"')"
+          db_url="$(printf '%s\n' "$status_env" | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$db_url"
           psql "$db_url" -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/009a_homscard_evidence_storage_schema_candidate_test_only.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql
