@@ -34,3 +34,15 @@ test("legacy adjustment endpoint is rejected and historical migration records re
   assert.match(source, /تم إيقاف إدارة نقاط برنامج الولاء السابق/);
   assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.redeem_loyalty_coupon\(\)/);
 });
+
+
+test("BARO manual orders remain outside the automatic-store reward source", () => {
+  const sql = read("../../prototypes/baran-club/sql/001_isolated_schema_draft.sql");
+  const awardStart = sql.indexOf("create or replace function baran_club_private.award_completed_order");
+  assert.notEqual(awardStart, -1, "server-side award function must exist");
+  const awardEnd = sql.indexOf("\n$$;", awardStart);
+  assert.notEqual(awardEnd, -1, "award function must have a bounded body");
+  const awardFunction = sql.slice(awardStart, awardEnd);
+  assert.match(awardFunction, /public\.orders/);
+  assert.doesNotMatch(awardFunction, /leo_manual_orders|leo_manual_products|baro_manual_create_customer_order/i);
+});
