@@ -157,3 +157,29 @@ Additional conversation searches clarified the earlier manual workflow:
 - The Git commit adding the manual Sham Cash customer request UI is dated 2026-11-05 01:41:20 UTC, and the admin review panel commit is dated 01:44:24 UTC. These prove UI code was committed then, not when the underlying `deposit_requests` relation was created.
 
 This chronology distinguishes the original wallet display, the later manual-admin-reviewed deposit product decision, the manual request UI, the unresolved database-table creation, and the later one-day API trial.
+
+
+## Policy lineage cross-check against the applied migration ledger and live catalog
+
+The conversation-recovered policy names can now be matched to later applied migrations and the current production `pg_policies` catalog:
+
+| Policy | Nov 4 conversation evidence | Later applied migration | Current live catalog |
+|---|---|---|---|
+| `Read own profile` | Created for SELECT, predicate `(select auth.uid()) = id` | A Nov 5 migration separately creates `profiles_select_own` under a different name | `Read own profile` is present |
+| `Update own profile` | Created for UPDATE, owner predicate and matching WITH CHECK | A Nov 5 migration separately creates `profiles_update_own` under a different name | `Update own profile` is present |
+| `Read own orders` | Created for SELECT, predicate `(select auth.uid()) = user_id` | No exact-name drop found in reviewed migrations | Present |
+| `Create own orders` | Created for INSERT, WITH CHECK `(select auth.uid()) = user_id` | `20261105004527` drops it and creates `Create own pending orders`, requiring the same owner check plus `status = 'pending'` | Not present; the replacement policy is not in the current SELECT-only policy listing |
+| `Read own transactions` | Created for SELECT, predicate `(select auth.uid()) = user_id` | No exact-name drop found in reviewed migrations | Present |
+| `Users can view their own wallet` | Added after the 16:52 wallet permission error on Nov 4 | `20261105004511` drops it with `DROP POLICY IF EXISTS` | Not present; current policy is named `Read own wallet` |
+
+### Confirmed migration sequence
+
+- `20261105004511`: removes the Nov 4 wallet policy and creates user-id indexes on orders and wallet_transactions.
+- `20261105004527`: replaces `Create own orders` with `Create own pending orders`; the latter requires `status = 'pending'`.
+- `20261105004548`: adds nonnegative checks to `wallets.balance_usd` and `wallets.balance_syp`.
+- `20261105201020`: adds exchange-rate and price-snapshot columns to orders.
+- `20261105204716`: adds `profiles.phone`, name/phone length checks, grants, and policies named `profiles_select_own` / `profiles_update_own`.
+
+The live read-only `pg_policies` query returns the five current policies named `Read own orders`, `Read own profile`, `Update own profile`, `Read own transactions`, and `Read own wallet`. It does not show `profiles_select_own`, `profiles_update_own`, or `Create own pending orders`, despite the corresponding Nov 5 migrations being present in the production migration ledger.
+
+**Unresolved drift:** the available tracked migration archive does not yet explain why the two profile policies created by `20261105204716` and the pending-order INSERT policy created by `20261105004527` are absent from the current catalog. Nor does it explain the current wallet policy's rename to `Read own wallet`. Treat these as historical policy-provenance gaps, not proof of a specific manual change. Do not alter policies during this investigation.
