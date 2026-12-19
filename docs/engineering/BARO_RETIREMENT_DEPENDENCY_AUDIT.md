@@ -140,7 +140,7 @@ Shared functions that must remain:
 
 ## 5. Safe release order
 
-1. <badge>Completed in PR #795</badge> **Frontend route/caller removal:** remove BARO customer/admin UI routes and notification links, remove BARO data reads from `baran-assistant`, remove obsolete BARO CSS, and add guards. The dormant historical source files remain unreferenced and retained temporarily.
+1. **Completed in PR #795 — frontend route/caller removal:** remove BARO customer/admin UI routes and notification links, remove BARO data reads from `baran-assistant`, remove obsolete BARO CSS, and add guards. The dormant historical source files remain unreferenced and retained temporarily.
 2. **Pending — deploy and smoke-test:** verify storefront, automatic catalog, Free Fire/PUBG checkout entry, customer assistant, admin login, finance center, support, and HomsCard workspace. No real purchases or balance changes.
 3. **Pending — Edge Functions:** retire only `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` after confirming no active callers and after separate deployment approval.
 4. **Pending — forward-only DB migration:** unschedule BARO backup cron; remove BARO-only triggers/functions/FKs/tables; remove internal Lio row/settings; preserve 19 snapshots as read-only archive; strip only the BARO branch from the shared health monitor.
