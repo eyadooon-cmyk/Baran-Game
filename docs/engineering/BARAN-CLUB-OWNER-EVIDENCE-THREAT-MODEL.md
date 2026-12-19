@@ -36,7 +36,7 @@ The public wrapper is SECURITY DEFINER with a fixed empty search_path and fully 
 
 Within one database transaction, the RPC:
 1. Validates trusted service role, owner actor, required order scope, case reference, and server-generated request UUID.
-2. Locks the per-owner rate-state row.
+2. Locks the per-owner rate-state row and refreshes the clock after the lock is acquired, avoiding stale pre-lock time in queued requests.
 3. Applies a test-only limit of 3 allowed read attempts per rolling 60 seconds. This is not a production policy.
 4. Reads at most 25 evidence rows for the required order.
 5. Appends one audit event with actor, request ID, case reference, order ID, fixed purpose, outcome, event count, and timestamp.
