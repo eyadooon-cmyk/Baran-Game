@@ -67,7 +67,7 @@ The deployed test Edge Function accepts the production storefront origin and the
 
 The deployed test Edge Function:
 - accepts POST and OPTIONS only;
-- rejects any supplied Origin not in the exact allowlist: https://baran-game.pages.dev and the temporary branch-preview origin;
+- rejects any supplied Origin not in the exact allowlist: https://baran-club-refund-evidence-v.baran-game.pages.dev and the temporary branch-preview origin;
 - validates preflight method and allowed request headers;
 - enforces a 4,096-byte streamed JSON body ceiling;
 - accepts only case_reference and order_id;
