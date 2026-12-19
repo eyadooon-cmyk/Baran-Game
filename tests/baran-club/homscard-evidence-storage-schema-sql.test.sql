@@ -38,6 +38,22 @@ VALUES
 
 \i /tmp/homscard-evidence-storage-schema-candidate.sql
 
+INSERT INTO private.baran_owner_supplier_evidence (
+  order_id,supplier_id,supplier_attempt_id,supplier,provider_status,
+  response_sha256,evidence_classification,assurance_note,received_at,
+  request_method,request_path,response_http_status,credential_key_fingerprint,
+  request_auth_scheme,response_signature_status,provider_order_uuid
+) VALUES (
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222',
+  '33333333-3333-4333-8333-333333333333',
+  'homscard','cancelled',decode(repeat('a',64),'hex'),
+  'homscard_cancelled_response',
+  'Exact supplier UUID matched a cancelled status; evidence only.',
+  now(),'GET','/check.php',200,'sha256:'||repeat('b',64),
+  'unknown','not_documented','44444444-4444-4444-8444-444444444444'
+);
+
 DO $assertions$
 DECLARE
   v_login boolean;
