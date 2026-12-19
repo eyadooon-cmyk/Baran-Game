@@ -4,17 +4,36 @@ import { createOwnerEvidenceReadHandler, OWNER_ID } from "../../prototypes/baran
 
 const OTHER_ID = "a1b2c3d4-e5f6-4789-8abc-1234567890ab";
 const ORDER_ID = "123e4567-e89b-42d3-a456-426614174000";
+const SAFE_EVENT = {
+  event_reference: "event-mask-01",
+  order_reference: "order-mask-01",
+  supplier: "homscard",
+  attempt_reference: "attempt-mask-01",
+  provider_order_reference: "provider-mask-01",
+  provider_status: "cancelled",
+  provider_amount: "19.04803220",
+  provider_currency: "USD",
+  evidence_fingerprint: "sha256:abc123",
+  received_at: "2026-12-19T10:00:00Z",
+  recorded_at: "2026-12-19T10:00:01Z",
+  evidence_classification: "provider_cancelled_order_return_signal",
+  assurance_note: "Authenticated HTTPS API response; provider response signature not documented",
+};
 
-function makeRequest({ method = "POST", token = "valid-token", body = { case_reference: "CASE-123" } } = {}) {
-  const headers = token === null ? {} : { Authorization: token === "" ? "Bearer " : `Bearer ${token}` };
+function makeRequest({ method = "POST", token = "valid-token", body = { case_reference: "CASE-123" }, headers = {} } = {}) {
+  const requestHeaders = {
+    ...(token === null ? {} : { Authorization: token === "" ? "Bearer " : `Bearer ${token}` }),
+    ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+    ...headers,
+  };
   return new Request("https://prototype.invalid/owner-evidence", {
     method,
-    headers,
-    body: method === "POST" ? JSON.stringify(body) : undefined,
+    headers: requestHeaders,
+    body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined,
   });
 }
 
-function setup({ authResult, authThrows = false } = {}) {
+function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EVENT] }, readThrows = false } = {}) {
   const calls = { auth: [], reads: [] };
   const auth = {
     async getUser(token) {
@@ -25,7 +44,8 @@ function setup({ authResult, authThrows = false } = {}) {
   };
   const readEvidence = async (args) => {
     calls.reads.push(args);
-    return [{ event_id: "synthetic-event-1" }];
+    if (readThrows) throw new Error("private SQL details");
+    return readResult;
   };
   return { handler: createOwnerEvidenceReadHandler({ auth, readEvidence }), calls };
 }
@@ -69,6 +89,8 @@ test("exact owner can invoke only the read adapter with Auth-derived actor id", 
     p_case_reference: "CASE-123",
     p_order_id: ORDER_ID,
   }]);
+  assert.deepEqual(await response.json(), { data: { case_reference: "CASE-123", events: [SAFE_EVENT] } });
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
 test("caller cannot inject actor, role, or authorization fields", async () => {
@@ -93,11 +115,7 @@ test("invalid scope is rejected and no read is attempted", async () => {
 });
 
 test("read adapter failure returns a generic error without leaking details", async () => {
-  const auth = { async getUser() { return { data: { user: { id: OWNER_ID } }, error: null }; } };
-  const handler = createOwnerEvidenceReadHandler({
-    auth,
-    async readEvidence() { throw new Error("private SQL details"); },
-  });
+  const { handler } = setup({ readThrows: true });
   const response = await handler(makeRequest());
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: "Evidence read failed" });
@@ -109,4 +127,52 @@ test("non-POST methods are rejected and preflight is side-effect free", async ()
   assert.equal((await handler(makeRequest({ method: "OPTIONS" }))).status, 200);
   assert.equal(calls.auth.length, 0);
   assert.equal(calls.reads.length, 0);
+});
+
+test("oversized request is rejected before JSON parsing and evidence RPC", async () => {
+  const { handler, calls } = setup();
+  const body = JSON.stringify({ case_reference: "CASE-123", extra: "x".repeat(5000) });
+  const response = await handler(makeRequest({ body }));
+  assert.equal(response.status, 413);
+  assert.equal(calls.reads.length, 0);
+});
+
+test("non-JSON content type is rejected", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(makeRequest({ headers: { "Content-Type": "text/plain" } }));
+  assert.equal(response.status, 415);
+  assert.equal(calls.reads.length, 0);
+});
+
+test("response projection strips raw payload, credentials, player data and unknown fields", async () => {
+  const { handler } = setup({
+    readResult: {
+      events: [{
+        ...SAFE_EVENT,
+        raw_response: { api_token: "do-not-return" },
+        player_id: "do-not-return",
+        wallet_balance: "999",
+        internal_sql: "do-not-return",
+      }],
+      service_role_key: "do-not-return",
+    },
+  });
+  const response = await handler(makeRequest());
+  const output = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(output, { data: { case_reference: "CASE-123", events: [SAFE_EVENT] } });
+  assert.doesNotMatch(JSON.stringify(output), /do-not-return|player_id|wallet_balance|service_role_key/);
+});
+
+test("invalid provider amount, currency, status, or unbounded event list fails closed", async () => {
+  for (const event of [
+    { ...SAFE_EVENT, provider_amount: "1.2 USD" },
+    { ...SAFE_EVENT, provider_currency: "US" },
+    { ...SAFE_EVENT, provider_status: "supplier_confirmed_recovery" },
+  ]) {
+    const { handler } = setup({ readResult: { events: [event] } });
+    assert.equal((await handler(makeRequest())).status, 500);
+  }
+  const { handler } = setup({ readResult: { events: Array.from({ length: 101 }, () => SAFE_EVENT) } });
+  assert.equal((await handler(makeRequest())).status, 500);
 });
