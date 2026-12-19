@@ -26,7 +26,7 @@ Reviewed the stacked isolated evidence work through PR #785 against the current 
 - New selected-order RPC responses include an `attempt_id`; the duplicate response path historically omits it.
 - The isolated exact resolver can resolve by the full tuple `(order_id, supplier_id, supplier_order_uuid)`, and rejects zero or multiple matches.
 - A fresh live read confirmed that the candidate function `baran_resolve_homscard_attempt_identity` is absent; the existing `baran_get_homscard_reconcile_attempt(uuid)` is SECURITY DEFINER and is not a substitute for the exact resolver contract.
-- The live `service_role` already has table-level SELECT, INSERT, UPDATE, and DELETE on `private.baran_supplier_order_attempts`; authenticated and anon do not have the relevant column access. Consequently, the candidate's four-column SELECT grant is redundant in this project and must not be described as a new least-privilege boundary. The candidate RPC's service_role-only EXECUTE restriction still needs review, but deploying it is not approved.
+- The live `service_role` already has table-level SELECT, INSERT, UPDATE, and DELETE on `private.baran_supplier_order_attempts`; it also has USAGE on `auth` and `private`, plus SELECT on the exact `order_fulfillment` fields needed for identity. Authenticated and anon do not have the relevant attempt-table access. Consequently, the candidate's four-column SELECT grant is redundant in this project and must not be described as a new least-privilege boundary. The candidate RPC's service_role-only EXECUTE restriction still needs review, but deploying it is not approved.
 - Never substitute "latest attempt", `MAX(created_at)`, or a guessed attempt ID.
 
 ### B. Supplier ID must be read from the exact order fulfillment relation
