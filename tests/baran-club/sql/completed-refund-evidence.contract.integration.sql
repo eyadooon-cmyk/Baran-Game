@@ -287,7 +287,7 @@ begin
   v:=baran_refund_evidence_contract.record_customer_refund(
    'a2900000-0000-4000-8000-000000000103','a1900000-0000-4000-8000-000000000103',
    'a3900000-0000-4000-8000-000000000103','wallet-event-103b','idem-refund-103b',
-   'a4900000-0000-4000-8000-000000000103b',20,'confirmed_wallet_credit');
+   'a4900000-0000-4000-8000-000000000104',20,'confirmed_wallet_credit');
   if v<>35 then raise exception 'FAIL recovery-first order independence %',v; end if;
 
   -- Evidence and correction history cannot be edited or deleted.
