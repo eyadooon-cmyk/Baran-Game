@@ -74,3 +74,27 @@ test("no candidate means no insert", async () => {
   });
   assert.equal(result, expectedResult);
 });
+
+test("asynchronous candidate preparation is awaited before insert", async () => {
+  const events = [];
+  const expectedResult = { status: "completed", orderId: "order-6" };
+  const candidate = { order_id: "order-6" };
+
+  const result = await dispatchThenPersistHomsCardEvidence({
+    dispatch: async () => expectedResult,
+    getPersistenceCandidate: async (value) => {
+      events.push("candidate:start");
+      assert.equal(value, expectedResult);
+      await Promise.resolve();
+      events.push("candidate:done");
+      return candidate;
+    },
+    insertEvidence: async (row) => {
+      events.push("insert");
+      assert.equal(row, candidate);
+    },
+  });
+
+  assert.deepEqual(events, ["candidate:start", "candidate:done", "insert"]);
+  assert.equal(result, expectedResult);
+});
