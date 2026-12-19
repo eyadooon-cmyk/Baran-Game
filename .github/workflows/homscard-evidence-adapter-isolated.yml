@@ -119,4 +119,5 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-readonly-attempt-identity-sql.test.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-evidence-idempotency-sql.test.sql
+          sed -e 's/private\\./homscard_ingest_test./g' -e 's/SCHEMA private/SCHEMA homscard_ingest_test/g' prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql > /tmp/homscard-evidence-ingest-rpc.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-evidence-ingest-rpc-sql.test.sql
