@@ -84,9 +84,11 @@ Regression coverage is in `tests/baran-assistant-no-baro.test.mjs`, including au
 
 The live Supabase project currently reports these functions ACTIVE:
 
-- `baran-baro-manual` (verify_jwt=false)
-- `baro-ai` (verify_jwt=true)
-- `baro-ai-admin` (verify_jwt=true)
+- `baran-baro-manual` — deployed version 25, `verify_jwt=false`.
+- `baro-ai` — deployed version 16, `verify_jwt=true`.
+- `baro-ai-admin` — deployed version 9, `verify_jwt=true`.
+
+The public `baran-baro-manual` endpoint still accepts unauthenticated catalog GET requests. Its live manual-products table currently has zero rows and the settings row is disabled, but the endpoint remains deployed and must be retired before dropping the tables it queries. This is a pending exposure, not a reason to perform an unreviewed production change.
 
 They are BARO-specific and must be retired only after the customer/admin UI and all callers are removed. A staged release is required: remove callers and UI first; deploy and verify the frontend; then retire these Edge Functions; only then apply the DB migration that removes their dependencies. Do not disable or alter any other Edge Function.
 
