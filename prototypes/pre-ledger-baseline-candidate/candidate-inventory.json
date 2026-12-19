@@ -1,0 +1,136 @@
+{
+  "artifact": "BARAN pre-ledger baseline candidate inventory",
+  "status": "NON-DEPLOYABLE CANDIDATE ONLY",
+  "created_from": "repository evidence review",
+  "baseline_cutoff": "before 2026-11-05T00:45:11Z",
+  "historical_backup_found": false,
+  "purpose": "Machine-readable inventory of what can and cannot be reconstructed before the first tracked migration. This is not SQL and must never be passed to Supabase migration, db push, restore, or production tooling.",
+  "evidence_classes": {
+    "direct-precondition": "The first tracked migration requires the object or property to resolve before it runs.",
+    "later-ledger-delta": "A later archived migration explicitly adds or changes the object/property.",
+    "current-only": "Observed in the current production catalog, but historical presence/definition before the ledger is not proven.",
+    "inferred": "A tentative candidate derived by subtracting explicit later changes from current catalog columns; not historical proof.",
+    "unknown": "Insufficient evidence; do not invent a definition."
+  },
+  "first_tracked_migration": {
+    "version": "20261105004511",
+    "path": "supabase/migration-recovery/production/20261105004511_tighten_barangame_security_and_indexes_20261105.sql",
+    "direct_preconditions": [
+      {"object": "public.orders", "fact": "relation exists; user_id is suitable for a B-tree index", "evidence_class": "direct-precondition"},
+      {"object": "public.profiles", "fact": "relation exists and resolves in table-level REVOKE", "evidence_class": "direct-precondition"},
+      {"object": "public.wallet_transactions", "fact": "relation exists; user_id is suitable for a B-tree index", "evidence_class": "direct-precondition"},
+      {"object": "public.wallets", "fact": "relation exists and resolves in table-level REVOKE", "evidence_class": "direct-precondition"},
+      {"object": "public.handle_new_user()", "fact": "zero-argument function signature resolves for EXECUTE privilege revocation", "evidence_class": "direct-precondition"},
+      {"object": "public.rls_auto_enable()", "fact": "zero-argument function signature resolves for EXECUTE privilege revocation", "evidence_class": "direct-precondition"}
+    ],
+    "not_proven": [
+      "Whether the wallet policy named Users can view their own wallet existed; DROP POLICY IF EXISTS does not prove existence.",
+      "Whether either user_id index existed before the migration; CREATE INDEX IF NOT EXISTS does not prove prior existence.",
+      "Any original column types, nullability, defaults, keys, constraints, RLS state, policies, grants, trigger definitions, or function bodies."
+    ]
+  },
+  "core_tables": [
+    {
+      "table": "public.orders",
+      "current_catalog_columns": ["id", "user_id", "product_code", "player_id", "quantity", "status", "created_at", "exchange_rate", "unit_price_usd", "unit_price_syp", "total_price_usd", "total_price_syp", "payment_currency", "client_request_id"],
+      "candidate_preledger_columns": [
+        {"name": "id", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "user_id", "evidence_class": "direct-precondition", "type": "unknown"},
+        {"name": "product_code", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "player_id", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "quantity", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "status", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "created_at", "evidence_class": "inferred", "type": "unknown"}
+      ],
+      "later_ledger_deltas": [
+        {"version": "20261105201020", "change": "adds exchange_rate numeric(18,4), unit_price_usd numeric(18,4), unit_price_syp numeric(18,2), total_price_usd numeric(18,4), total_price_syp numeric(18,2)", "evidence_class": "later-ledger-delta"},
+        {"version": "20261108125936", "change": "adds payment_currency text and client_request_id uuid, plus payment-currency check and request-id unique index", "evidence_class": "later-ledger-delta"},
+        {"version": "20261202065218", "change": "widens total_price_usd precision to numeric(20,8)", "evidence_class": "later-ledger-delta"}
+      ],
+      "unknown": ["All original types/defaults/nullability/keys/FKs/checks/policies/triggers/grants."]
+    },
+    {
+      "table": "public.profiles",
+      "current_catalog_columns": ["id", "full_name", "created_at", "phone", "member_code"],
+      "candidate_preledger_columns": [
+        {"name": "id", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "full_name", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "created_at", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "member_code", "evidence_class": "current-only", "type": "unknown", "note": "Later referral logic references it, but no migration adding it was identified; historical presence is unproven."}
+      ],
+      "later_ledger_deltas": [
+        {"version": "20261105204716", "change": "adds phone text, refreshes full-name/phone length checks, and creates own-profile policies/grants", "evidence_class": "later-ledger-delta"}
+      ],
+      "unknown": ["member_code original type/default/sequence ownership; all original keys, constraints, policies, triggers, and grants."]
+    },
+    {
+      "table": "public.wallet_transactions",
+      "current_catalog_columns": ["id", "user_id", "amount", "currency", "transaction_type", "description", "created_at", "order_id", "deposit_request_id", "baro_manual_order_id"],
+      "candidate_preledger_columns": [
+        {"name": "id", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "user_id", "evidence_class": "direct-precondition", "type": "unknown"},
+        {"name": "amount", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "currency", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "transaction_type", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "description", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "created_at", "evidence_class": "inferred", "type": "unknown"}
+      ],
+      "later_ledger_deltas": [
+        {"version": "20261108125936", "change": "adds order_id uuid referencing orders(id), with unique payment index", "evidence_class": "later-ledger-delta"},
+        {"version": "20261108212245", "change": "adds deposit_request_id uuid, FK, unique request/type index, and before-insert linking trigger", "evidence_class": "later-ledger-delta"},
+        {"version": "20261120013903", "change": "adds baro_manual_order_id uuid and related unique charge index", "evidence_class": "later-ledger-delta"},
+        {"version": "20261202065218", "change": "widens amount precision to numeric(20,8)", "evidence_class": "later-ledger-delta"}
+      ],
+      "unknown": ["Original amount/currency/type definitions, transaction semantics, keys, policies, triggers, grants."]
+    },
+    {
+      "table": "public.wallets",
+      "current_catalog_columns": ["user_id", "balance_usd", "balance_syp", "created_at"],
+      "candidate_preledger_columns": [
+        {"name": "user_id", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "balance_usd", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "balance_syp", "evidence_class": "inferred", "type": "unknown"},
+        {"name": "created_at", "evidence_class": "inferred", "type": "unknown"}
+      ],
+      "later_ledger_deltas": [
+        {"version": "20261105004548", "change": "adds nonnegative checks for balance_usd and balance_syp", "evidence_class": "later-ledger-delta"},
+        {"version": "20261202065218", "change": "widens balance_usd precision to numeric(20,8)", "evidence_class": "later-ledger-delta"}
+      ],
+      "unknown": ["Original column types/defaults/nullability/keys/FKs/RLS/policies/triggers/grants."]
+    }
+  ],
+  "functions": [
+    {"name": "public.handle_new_user()", "signature_evidence": "direct-precondition", "body": "unknown", "trigger_binding": "unknown"},
+    {"name": "public.rls_auto_enable()", "signature_evidence": "direct-precondition", "body": "unknown", "event_trigger_binding": "unknown"}
+  ],
+  "manual_sham_cash_contract_to_preserve": {
+    "classification": "later operational behavior; not part of recovered pre-ledger DDL",
+    "evidence_path": "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
+    "observed_customer_deposit_behavior": [
+      "A deposit request is pending until reviewed by an authorized admin.",
+      "For an ordinary customer request, wallet credit and wallet_transactions deposit entry occur only in the approved branch.",
+      "A rejected request is marked rejected and audited; it does not credit the wallet.",
+      "The request is then marked reviewed with reviewer_id and reviewed_at."
+    ],
+    "preservation_rule": "Keep Sham Cash customer deposits manual and admin-approved. Never auto-credit on request creation, receipt upload, or transfer-reference submission. This is a behavioral guardrail only; it authorizes no code or database change."
+  },
+  "reconstruction_decision": {
+    "deployable": false,
+    "sql_ddl_emitted": false,
+    "production_or_restore_test_changes": false,
+    "reason": "The first migration proves only a small set of relation/function preconditions. Current catalog and reverse-subtracted columns do not establish historical DDL. Exact types, defaults, constraints, keys, policies, triggers, grants, and function bodies remain unknown.",
+    "next_gate": "Only add exact DDL to a future candidate when a dated artifact or an explicit migration precondition proves the full definition. Otherwise keep the field UNKNOWN; do not invent it."
+  },
+  "sources_reviewed": [
+    "supabase/migration-recovery/production/20261105004511_tighten_barangame_security_and_indexes_20261105.sql",
+    "supabase/migration-recovery/production/20261105004548_prevent_negative_wallet_balances_20261105.sql",
+    "supabase/migration-recovery/production/20261105201020_add_store_exchange_rate_and_order_price_snapshots.sql",
+    "supabase/migration-recovery/production/20261105204716_add_profile_editing_fields_and_own_policy.sql",
+    "supabase/migration-recovery/production/20261108125936_create_secure_idempotent_wallet_order_flow.sql",
+    "supabase/migration-recovery/production/20261108212245_add_deposit_wallet_transaction_idempotency.sql",
+    "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
+    "docs/engineering/CORE_SCHEMA_DELTA_MAP.md",
+    "docs/engineering/PRE_LEDGER_BASELINE_REQUIREMENTS.md",
+    "docs/engineering/PRE_LEDGER_CANDIDATE_EVIDENCE_MATRIX.md"
+  ]
+}
