@@ -30,7 +30,7 @@ create table baran_atomic_evidence.audit (
   request_id uuid not null,
   case_reference text not null,
   order_id uuid not null,
-  outcome text not null check (outcome in ('success','zero_rows','rate_limited','failed')),
+  result_kind text not null check (result_kind in ('success','zero_rows','rate_limited','failed')),
   event_count integer not null check (event_count >= 0),
   created_at timestamptz not null default now(),
   unique(actor_id, request_id)
@@ -168,7 +168,7 @@ begin
   -- The audit insert is outside the read exception block but inside this same transaction.
   -- If it fails, PostgreSQL aborts the statement and returns no evidence/result row.
   insert into baran_atomic_evidence.audit
-    (actor_id,request_id,case_reference,order_id,outcome,event_count)
+    (actor_id,request_id,case_reference,order_id,result_kind,event_count)
   values(p_actor_id,p_request_id,p_case_reference,p_order_id,v_outcome,v_count);
 
   return query select v_outcome,true,v_count,v_events;
