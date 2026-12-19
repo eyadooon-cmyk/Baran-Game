@@ -174,9 +174,18 @@ export async function buildHomsCardEvidenceEnvelope(input) {
     payload = null;
   }
 
-  const classified = classify(payload, supplierUuid);
   const contentType = String(input.responseContentType ?? "").split(";")[0].trim().toLowerCase();
+  const isJson = contentType === "application/json" || contentType.endsWith("+json");
   const allowedContentType = contentType.length <= 120 && /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(contentType) ? contentType : null;
+  const classified = httpStatus >= 200 && httpStatus < 300 && isJson
+    ? classify(payload, supplierUuid)
+    : {
+        provider_status: "unclassified",
+        evidence_classification: "homscard_unclassified_response",
+        assurance_note: httpStatus < 200 || httpStatus >= 300
+          ? "Non-success HTTP status; provider payload is not treated as definitive evidence."
+          : "Response content type is not JSON; provider payload is not classified.",
+      };
 
   return Object.freeze({
     order_id: orderId,
