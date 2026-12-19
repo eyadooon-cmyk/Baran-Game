@@ -64,10 +64,8 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
     assert.ok(loader.includes(asset), "Missing gated admin module: "+asset);
   }
-  for (const asset of ["baro.js?v=20261123-selected-game-view", "baro-management.js?v=20261119-external-sales-2"]) {
-    assert.ok(loader.includes(asset), "Missing gated BARO admin module: "+asset);
-    assert.ok(!html.includes(asset), "BARO admin script leaked into visitor HTML: "+asset);
-  }
+  assert.doesNotMatch(loader, /baro\.js|baro-management\.js/, "Retired BARO assets must not be registered for lazy loading.");
+  assert.doesNotMatch(html, /baro\.js|baro-management\.js/, "Retired BARO assets must not load for visitors.");
   assert.ok(!html.includes("baro-ai.js?v=20261121-navi-v3"), "Hidden customer BARO assistant must not load for visitors.");
   assert.ok(mainScript.includes("restoreSession();"));
   assert.ok(mainScript.includes("await callAdminApi"));
