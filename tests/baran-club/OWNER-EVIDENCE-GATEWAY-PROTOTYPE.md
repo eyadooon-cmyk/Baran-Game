@@ -44,7 +44,7 @@ The test project's fixed owner Auth user was confirmed to have a confirmed email
 ## Explicit limitations
 
 - The test Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true. The free Chrome smoke page is now prepared on the branch preview, but a valid owner-session HTTP invocation remains pending until the user runs it.
-- The deployed function has not yet been exercised with real owner, admin, customer, or expired JWTs over HTTP. Isolated Node tests are not a substitute for that test.
+- The deployed test Edge Function was exercised with a real owner session (HTTP 200) and a real customer session (HTTP 403). Invalid JWT rejection returned HTTP 401 at the Supabase platform gate. A valid but expired signed JWT and a separate live admin-account rejection remain outstanding; isolated Node tests are not substitutes for those live checks.
 - No trusted HomsCard evidence-ingestion function exists yet. The evidence table is not populated by this prototype.
 - The test-only rate threshold is not approved for production. Pagination/cursor behavior, operational monitoring, retention, legal hold, privacy erasure, and dual-approved disposal remain open.
 - No HomsCard response signature is documented in the provider material reviewed so far; a provider status/amount is recorded as evidence, not proof of supplier recovery or a financial posting.
