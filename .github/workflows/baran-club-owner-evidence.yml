@@ -64,5 +64,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE service_role NOLOGIN;"
       - name: Verify atomic owner-evidence read and audit contract
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/owner-evidence-atomic-rpc.contract.integration.sql
+      - name: Execute actual owner-evidence migrations and verify final RPC ACLs
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/owner-evidence-real-migrations.security.integration.sql
       - name: Verify concurrent owner-evidence rate limiting
         run: bash tests/baran-club/sql/concurrent-owner-evidence-rate-limit.sh
