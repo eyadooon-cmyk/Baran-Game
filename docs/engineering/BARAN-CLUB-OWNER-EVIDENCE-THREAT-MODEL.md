@@ -103,9 +103,11 @@ This is an illustrative schema, not a claim that these fields currently exist in
 
 ## 5. Request and resource limits
 
-The existing dependency-injected prototype currently validates method, bearer presence, owner identity, allowed JSON keys, case-reference length, and optional order UUID. It is not a deployed endpoint and does not yet enforce a request byte ceiling, rate limit, pagination contract, or bounded result count.
+The current dependency-injected prototype (test-only; not deployed) now enforces a 4,096-byte request-body ceiling while streaming the body, requires JSON content, accepts only POST/OPTIONS, checks the exact owner identity before parsing the request, allows only the case reference and optional canonical order UUID, and rejects unknown request keys. Its response projection accepts at most 100 events, constructs new event objects from an explicit field allowlist, validates provider status/decimal amount/currency/timestamps, and strips unknown or sensitive fields. It also sets `Cache-Control: no-store`.
 
-A production design must set explicit, tested limits before implementation:
+These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype still has no rate limiter, pagination/cursor contract, durable audit write, server-generated correlation ID, or operational monitoring. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
+
+A production design must independently review and set explicit, tested limits before implementation:
 
 - Maximum request body bytes, enforced before JSON parsing.
 - Only `POST` and `OPTIONS`; no GET query-string scope.
