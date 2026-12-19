@@ -183,3 +183,16 @@ The conversation-recovered policy names can now be matched to later applied migr
 The live read-only `pg_policies` query returns the five current policies named `Read own orders`, `Read own profile`, `Update own profile`, `Read own transactions`, and `Read own wallet`. It does not show `profiles_select_own` or `profiles_update_own`, despite the Nov 5 migration that creates them being present in the production migration ledger. The absence of `Create own pending orders` is explained by migration `20261108125319`, which explicitly drops it.
 
 **Unresolved drift:** the available tracked migration archive does not yet explain why the two profile policies created by `20261105204716` are absent from the current catalog. Nor does it explain the current wallet policy's name `Read own wallet` (different from the Nov 4 name `Users can view their own wallet`). Treat these as historical policy-provenance gaps, not proof of a specific manual change. Do not alter policies during this investigation.
+
+
+## `rls_auto_enable()` / automatic-RLS setup clue — unresolved
+
+Conversation retrieval found a possible setup clue but not enough to establish provenance:
+
+- One prior assistant message described an automatic-RLS option in the Supabase project-creation flow and recommended enabling it.
+- Another recovered user message says the screen being viewed was only organization creation and did not show that option.
+- No recovered user confirmation proves that the automatic-RLS option was selected or enabled.
+- The first tracked migration `20261105004511` directly proves that `public.rls_auto_enable()` existed by the time that migration ran on 2026-11-05, because it revokes EXECUTE on the function.
+- Current production catalog shows an `ensure_rls` event trigger calling the current `rls_auto_enable()` implementation, but current definitions do not prove historical creation source.
+
+**Classification:** function existence by first migration = direct; original creation method, date, and event-trigger binding = unresolved. Do not attribute it to a Supabase project toggle or the Nov 4 SQL bootstrap without stronger evidence.
