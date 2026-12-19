@@ -47,7 +47,7 @@ begin
   v_second:=public.baran_club_get_my_activity(2,v_cursor,v_cursor_id);
   if jsonb_array_length(v_second->'items')<>1
      or (v_second->>'has_more')::boolean is not false
-     or v_second->'next_cursor' is not null then
+     or jsonb_typeof(v_second->'next_cursor')<>'null' then
     raise exception 'FAIL: second customer activity page is invalid: %',v_second;
   end if;
 
