@@ -33,7 +33,7 @@ test("admin order summaries count states without changing order or fulfillment d
 });
 
 test("admin orders panel keeps refresh read-only and exposes compact controls", () => {
-  const panel = index.slice(index.indexOf('data-admin-panel="orders"'), index.indexOf('data-admin-panel="baro"'));
+  const panel = index.slice(index.indexOf('data-admin-panel="orders"'), index.indexOf('data-admin-panel="homscard"'));
   assert.match(panel, /opsOrdersMetrics/);
   assert.match(panel, /opsOrdersSearch/);
   assert.match(panel, /opsOrdersStatus/);
