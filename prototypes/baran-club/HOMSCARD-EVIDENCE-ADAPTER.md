@@ -62,7 +62,6 @@ The existing isolated table's `provider_status` check permits only `cancelled`, 
 6. Review data retention, redaction, and owner-gateway exposure.
 7. Only after separate approval, consider any production integration. This prototype does not authorize migration, deployment, or changes to shipping/refund behavior.
 
-
 ## Read-only live transport feasibility audit (2026-12-19)
 
 The current production gateway was inspected without modification:
@@ -73,7 +72,6 @@ The current production gateway was inspected without modification:
 - The production dispatcher currently passes the parsed payload into settlement and the settlement path can update fulfillment/finalize financial state. Evidence capture must remain observational and must not intercept, replace, delay, or alter those existing decisions.
 
 These are integration blockers, not permission to change the live gateway. No production transport, checkout RPC, reconciliation, or settlement code was changed by this audit.
-
 
 ## Read-only trigger and fixture-safety audit (Baran-Restore-Test, 2026-12-19)
 
@@ -89,3 +87,36 @@ A second read-only inspection retrieved trigger definitions and enabled states f
 The evidence table's append-only trigger alone does not make an INSERT harmless: foreign keys still require a matching parent tuple, and those parents must not be manufactured here. The next safe database-validation environment must be a disposable isolated database/schema with deliberately controlled trigger-free fixture tables (or a reviewed clone where all side-effecting triggers and helper paths are proven inert), while preserving the exact evidence-table constraints being tested.
 
 No INSERT, UPDATE, DELETE, DDL, trigger disablement, migration, or deployment was performed during this audit.
+
+## Proposed two-phase integration architecture (design only; no runtime changes)
+
+This section defines a safe future sequence. It is not an implementation request, approval to write evidence, or permission to change the live order path.
+
+### Phase A — transport observation, no persistence
+
+1. Keep the existing HomsCard request, response parsing, dispatch decisions, and settlement result authoritative and behaviorally unchanged.
+2. At the single response-consumption boundary, read the response body once as bytes. Derive the parser input from those same bytes using an explicitly tested text decoder; do not clone/read the stream a second time and do not reserialize parsed JSON to calculate the digest.
+3. Produce an immutable, bounded observation snapshot containing the exact response bytes (only in memory), HTTP status, content type, normalized path, method, and allow-listed correlation metadata. Do not include credentials, player identifiers, delivery payloads, or raw arbitrary provider messages.
+4. Bind the observation to an attempt only when an authoritative attempt record is available and the exact `order_id + supplier_id + supplier_attempt_id` relationship is verified. For a duplicate checkout response that omits `attempt_id`, treat correlation as unresolved until a trusted server-side lookup proves one unique matching attempt. Zero or multiple matches means no evidence record.
+5. Keep this phase side-effect free: no Supabase insert, RPC, queue write, migration, or new network call. The observation must not become an input to settlement and must not change its timing, retry rules, or response contract.
+
+**Phase A exit criteria:** byte-for-byte digest tests; parser-equivalence tests against existing fixtures; proof that the original dispatch/settlement output and call order are unchanged; and explicit tests for missing, duplicate, stale, and mismatched attempt correlation. Any failure discards the observation and leaves the existing shipping path untouched.
+
+### Phase B — isolated persistence experiment, separately approved
+
+1. Use a disposable database/schema with deliberately inert fixture behavior, or a reviewed clone where every relevant trigger and transitive helper is proven safe. Do not use the current `Baran-Restore-Test` project to manufacture `public.orders` parents while its order triggers are enabled.
+2. Preserve the real evidence-table constraints, including the composite attempt/order/supplier foreign key, digest length checks, status allowlist, and unique `(supplier_attempt_id, response_sha256)` key.
+3. Test duplicate delivery of the same observation, concurrent inserts, unique-conflict handling, FK mismatch, and idempotent retry behavior. A unique conflict must be classified as already-recorded only after reading back the exact matching row; it must never cause a different attempt to be selected.
+4. Keep evidence-write failure isolated from fulfillment: no rollback of an order, no wallet adjustment, no refund, no settlement retry, and no customer-visible state change. Define operational handling for failed evidence persistence before any production proposal.
+5. Recheck owner-only read access, redaction, retention, and auditability against the actual stored fields.
+
+**Phase B exit criteria:** reproducible isolated tests and a reviewed side-effect inventory. Only then may a separate proposal describe production integration for explicit approval.
+
+### Non-negotiable invariants
+
+- HomsCard fulfillment and existing settlement remain the source of truth for shipping.
+- Evidence is observational recovery context only; it cannot authorize a refund, wallet credit, order completion, or financial correction.
+- Unknown, incomplete, ambiguous, or contradictory data fails closed to `unclassified` or is not persisted.
+- Never guess or synthesize an attempt ID.
+- No evidence operation may block, delay, replace, or roll back the customer purchase/shipping flow.
+- No production write, migration, deployment, or supplier API change is part of this design.
