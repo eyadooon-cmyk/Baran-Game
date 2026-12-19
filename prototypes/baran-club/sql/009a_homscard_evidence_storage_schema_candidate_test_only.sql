@@ -187,6 +187,30 @@ CREATE TRIGGER baran_owner_supplier_evidence_append_only
   BEFORE UPDATE OR DELETE ON private.baran_owner_supplier_evidence
   FOR EACH ROW EXECUTE FUNCTION private.baran_supplier_evidence_reject_mutation();
 
+CREATE OR REPLACE FUNCTION private.baran_evidence_require_homscard_supplier()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $supplier_check$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.suppliers s
+    WHERE s.id=NEW.supplier_id
+      AND pg_catalog.lower(pg_catalog.btrim(s.name))='homscard'
+  ) THEN
+    RAISE EXCEPTION 'Evidence supplier identity is not HomsCard';
+  END IF;
+  RETURN NEW;
+END
+$supplier_check$;
+REVOKE ALL ON FUNCTION private.baran_evidence_require_homscard_supplier()
+  FROM PUBLIC, anon, authenticated, service_role;
+
+CREATE TRIGGER baran_owner_evidence_homscard_supplier_only
+  BEFORE INSERT ON private.baran_owner_supplier_evidence
+  FOR EACH ROW EXECUTE FUNCTION private.baran_evidence_require_homscard_supplier();
+
 CREATE INDEX baran_owner_supplier_evidence_order_received_idx
   ON private.baran_owner_supplier_evidence(order_id,received_at DESC,id DESC);
 
