@@ -61,6 +61,6 @@ test("production transport wrapper currently returns parsed payload, not a retai
     "utf8",
   );
   assert.match(gateway, /response\.text\(\)/);
-  assert.match(gateway, /JSON\.parse\(text\)/);
-  assert.doesNotMatch(gateway, /response\.headers\.get\(/);
+  assert.match(gateway, /JSON\.parse\(raw\)/);
+  assert.match(gateway, /return \{ http_status: response\.status, payload \};/);
 });
