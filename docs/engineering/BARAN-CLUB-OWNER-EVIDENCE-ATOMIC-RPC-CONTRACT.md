@@ -51,7 +51,7 @@ The test schema stores only allowlisted parsed fields and fingerprints:
 - Optional outbound request-body SHA-256 fingerprint.
 - Request authentication scheme and optional HMAC-key fingerprint only; never the HMAC secret or signature secret.
 - Response-signature status. HomsCard is currently marked not_documented because the provider documentation does not specify response signing.
-- Provider order/event references, status, amount/currency/quantity/created-at when actually present and validated.
+- Provider order reference and UUID, provider event reference, documented error code plus a redacted bounded error message, status, amount/currency/quantity/created-at when actually present and validated. For HomsCard code 114, do not invent amount, currency, or provider transaction reference when the response does not supply them.
 - SHA-256 fingerprint of the exact response bytes, server-observed receive time, and server record time.
 - A bounded classification and assurance note. A cancelled status is recorded as a provider return signal, not as a posted supplier recovery.
 
