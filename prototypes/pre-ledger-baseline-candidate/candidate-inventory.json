@@ -325,12 +325,17 @@
       {
         "version": "20261107141959",
         "path": "supabase/migration-recovery/production/20261107141959_owner_wallet_funding_requests.sql",
-        "fact": "Customer insert policy requires request_source='customer', payment_method='sham_cash', positive amount, pending status, transfer reference, and receipt path."
+        "fact": "Adds customer deposit-source handling; later archived SQL retains the customer request as pending pending review."
       },
       {
         "version": "20261107143757",
         "path": "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
-        "fact": "admin_review_deposit() checks reviewer authorization and pending state; for ordinary customer requests it credits the wallet and inserts a deposit transaction only when p_decision='approved'; rejection records status/audit without wallet credit."
+        "fact": "admin_review_deposit() checks reviewer authorization and pending state; for customer requests it credits the wallet and inserts a deposit transaction only when p_decision='approved'; rejection records status/audit without wallet credit."
+      },
+      {
+        "version": "live-catalog-2026-12-19",
+        "path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+        "fact": "Production control row currently has integration_enabled=true, auto_credit_enabled=false, environment=live. Current verified-deposit function's auto branch requires auto_credit_enabled=true and live environment; current state therefore uses manual_fallback."
       }
     ]
   },
@@ -390,5 +395,76 @@
         "Original CREATE TABLE statement, original columns/types/defaults/constraints/FKs/indexes/RLS/policies/triggers/grants; current reviewer_type provenance."
       ]
     }
-  ]
+  ],
+  "production_evidence_update": {
+    "read_only_verified_at": "2026-12-19",
+    "migration_ledger": {
+      "count": 282,
+      "first_version": "20261105004511",
+      "last_version": "20261214165425",
+      "evidence_class": "direct-live-catalog"
+    },
+    "live_catalog_snapshot_path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+    "live_catalog_snapshot_note": "Contains only schema metadata (columns, constraints, indexes, policies, triggers, RLS flags and Sham Cash provider control state); no customer rows or secrets. This describes the current production catalog, not the pre-ledger baseline.",
+    "core_table_current_catalog_column_counts": {
+      "orders": 14,
+      "profiles": 5,
+      "wallets": 4,
+      "wallet_transactions": 10,
+      "deposit_requests": 13
+    },
+    "deposit_requests_provenance": {
+      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor",
+      "create_table_statement_found_in_archived_ledger": false,
+      "historical_conclusion": "The relation existed by the first archived reference on 2026-11-06. The tracked ledger contains no CREATE TABLE statement for it. This does not prove whether it existed before the first migration on 2026-11-05 or was created manually between the first migration and 2026-11-06.",
+      "evidence_class": "unknown-before-first-ledger-cutoff"
+    },
+    "sham_cash_current_operational_state": {
+      "source": "read-only SELECT from private.baran_payment_provider_controls and pg_get_functiondef on public.baran_process_verified_shamcash_deposit and public.admin_review_deposit",
+      "integration_enabled": true,
+      "auto_credit_enabled": false,
+      "environment": "live",
+      "last_verified_at": null,
+      "effective_behavior": "manual_fallback",
+      "wallet_credit_on_verified_ingest": false,
+      "manual_approval_behavior": "admin_review_deposit checks that reviewer exists in admin_users, locks the pending request, and only on approved increments the matching wallet balance and inserts a deposit wallet_transactions row. Rejection changes request status and writes an audit record without wallet credit.",
+      "auto_credit_code_present": true,
+      "auto_credit_activation_condition": "auto_credit_enabled=true AND environment='live'",
+      "safety_conclusion": "Current setting disables the automatic credit branch. Do not enable this flag or alter provider controls as part of baseline reconstruction. If enabled, current function code has a live all-customer auto-approval branch; the earlier test-account restriction is not present in the current function body.",
+      "treasury_trigger_distinction": "A separate AFTER UPDATE OF status trigger posts a treasury cash-in entry only when a customer Sham Cash request transitions to approved. It does not itself credit the customer's wallet.",
+      "evidence_class": "direct-live-catalog-and-function-definition"
+    },
+    "current_core_catalog_objects": {
+      "orders": {
+        "current_columns": 14,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "profiles": {
+        "current_columns": 5,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "wallets": {
+        "current_columns": 4,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "wallet_transactions": {
+        "current_columns": 10,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "deposit_requests": {
+        "current_columns": 13,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      }
+    },
+    "reconstruction_status": {
+      "candidate_ddl_created": false,
+      "reason": "The original CREATE TABLE statements for core pre-ledger relations have not been found in the tracked migration archive. Current catalog metadata is now preserved separately, but cannot be mislabeled as historical DDL.",
+      "next_action": "Continue searching dated source artifacts and migration deltas for exact first definitions; keep unknown properties unknown. No user backup is required or to be requested."
+    }
+  }
 }
