@@ -49,7 +49,6 @@ test("composes exact read-only identity, byte binding, adapter and mapper withou
     status: "cancelled", price: "2.75", currency: "USD", quantity: 1,
     delivery: "PRIVATE-DELIVERY-MUST-NOT-ESCAPE",
   }] });
-  let inserts = 0;
   const result = await prepareHomsCardEvidencePersistenceCandidate(fixture.value);
   assert.equal(result.ok, true);
   assert.equal(fixture.calls.length, 1);
@@ -70,7 +69,6 @@ test("composes exact read-only identity, byte binding, adapter and mapper withou
   assert.equal(JSON.stringify(result).includes("PRIVATE-DELIVERY-MUST-NOT-ESCAPE"), false);
   assert.equal(Object.hasOwn(row, "response_bytes"), false);
   assert.equal(Object.hasOwn(row, "delivery"), false);
-  assert.equal(inserts, 0);
 });
 
 test("status-check ERROR never becomes definitive rejection evidence", async () => {
