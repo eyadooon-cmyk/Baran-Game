@@ -12,7 +12,7 @@ BEGIN
 END
 $role$;
 
-GRANT USAGE ON SCHEMA public, private TO baran_homscard_evidence_ingest_exec;
+GRANT USAGE ON SCHEMA private TO baran_homscard_evidence_ingest_exec;
 GRANT SELECT (id, order_id, supplier_id, supplier_order_uuid)
   ON private.baran_supplier_order_attempts
   TO baran_homscard_evidence_ingest_exec;
@@ -40,10 +40,10 @@ CREATE POLICY baran_homscard_evidence_ingest_append
 
 -- Temporarily allow the no-login executor to own this narrowly scoped public RPC.
 GRANT baran_homscard_evidence_ingest_exec TO postgres;
-GRANT CREATE ON SCHEMA public TO baran_homscard_evidence_ingest_exec;
+GRANT CREATE ON SCHEMA private TO baran_homscard_evidence_ingest_exec;
 SET ROLE baran_homscard_evidence_ingest_exec;
 
-CREATE FUNCTION public.baran_homscard_evidence_ingest(p_candidate jsonb)
+CREATE FUNCTION private.baran_homscard_evidence_ingest_internal(p_candidate jsonb)
 RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -216,8 +216,25 @@ END
 $ingest$;
 
 RESET ROLE;
-REVOKE CREATE ON SCHEMA public FROM baran_homscard_evidence_ingest_exec;
+REVOKE CREATE ON SCHEMA private FROM baran_homscard_evidence_ingest_exec;
 REVOKE baran_homscard_evidence_ingest_exec FROM postgres;
+
+-- The SECURITY DEFINER implementation remains in the non-exposed private schema.
+-- PostgREST sees only this SECURITY INVOKER wrapper in public.
+GRANT USAGE ON SCHEMA private TO service_role;
+REVOKE ALL ON FUNCTION private.baran_homscard_evidence_ingest_internal(jsonb)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION private.baran_homscard_evidence_ingest_internal(jsonb)
+  TO service_role;
+
+CREATE FUNCTION public.baran_homscard_evidence_ingest(p_candidate jsonb)
+RETURNS text
+LANGUAGE sql
+SECURITY INVOKER
+SET search_path = ''
+AS $wrapper$
+  SELECT private.baran_homscard_evidence_ingest_internal(p_candidate)
+$wrapper$;
 
 REVOKE ALL ON FUNCTION public.baran_homscard_evidence_ingest(jsonb)
   FROM PUBLIC, anon, authenticated, service_role;
