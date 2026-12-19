@@ -55,10 +55,10 @@ create table baran_refund_evidence_contract.profit_corrections (
 );
 
 create function baran_refund_evidence_contract.reject_history_mutation()
-returns trigger language plpgsql as $
+returns trigger language plpgsql as $body$
 begin
   raise exception 'refund evidence history is append-only';
-end $;
+end $body$;
 
 create trigger customer_refunds_append_only
 before update or delete on baran_refund_evidence_contract.customer_refunds
