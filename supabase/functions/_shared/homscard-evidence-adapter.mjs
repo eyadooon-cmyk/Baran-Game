@@ -176,7 +176,7 @@ export async function buildHomsCardEvidenceEnvelope(input) {
 
   const classified = classify(payload, supplierUuid);
   const contentType = String(input.responseContentType ?? "").split(";")[0].trim().toLowerCase();
-  const allowedContentType = /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(contentType) ? contentType : null;
+  const allowedContentType = contentType.length <= 120 && /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(contentType) ? contentType : null;
 
   return Object.freeze({
     order_id: orderId,
