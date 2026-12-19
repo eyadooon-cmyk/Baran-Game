@@ -4,6 +4,7 @@ CREATE ROLE authenticated;
 CREATE ROLE service_role;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
+GRANT USAGE ON SCHEMA auth, private TO service_role;
 CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"role":"service_role"}'::jsonb $$;
 CREATE TABLE private.baran_supplier_order_attempts (
   id uuid, order_id uuid, supplier_id uuid, supplier_order_uuid uuid
