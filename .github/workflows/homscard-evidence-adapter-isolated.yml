@@ -42,6 +42,7 @@ on:
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
+      - "supabase/functions/_shared/homscard-evidence-observation-seam.mjs"
       - "supabase/functions/_shared/homscard-credential-fingerprint.mjs"
       - "supabase/functions/_shared/homscard-transport-response.mjs"
       - "supabase/functions/_shared/homscard-evidence-binding.mjs"
@@ -49,6 +50,9 @@ on:
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "supabase/functions/baran-order-gateway/index.ts"
       - "tests/baran-club/homscard-evidence-pipeline.test.mjs"
+      - "tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs"
+      - "tests/baran-club/homscard-evidence-observation-seam.test.mjs"
+      - "prototypes/baran-club/HOMSCARD-EVIDENCE-INTEGRATION-BOUNDARY.md"
       - "tests/baran-club/homscard-credential-fingerprint.test.mjs"
       - "tests/baran-club/homscard-evidence-binding.test.mjs"
       - "tests/baran-club/homscard-readonly-attempt-identity.test.mjs"
