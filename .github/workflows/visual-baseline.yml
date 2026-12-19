@@ -48,7 +48,7 @@ jobs:
       - name: Install Chromium browser when not cached
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
-      - name: Capture all 24 admin panels from main HTML and CSS
+      - name: Capture all registered admin panels from main HTML and CSS
         run: npx playwright test tests/e2e/admin-panels-dom-mobile.spec.mjs --reporter=line
       - name: Set expected production build identity
         shell: bash
