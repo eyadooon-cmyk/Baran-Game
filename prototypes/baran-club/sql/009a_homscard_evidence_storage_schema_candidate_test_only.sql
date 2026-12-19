@@ -152,16 +152,6 @@ CREATE POLICY baran_owner_evidence_executor_read
   ON private.baran_owner_supplier_evidence
   FOR SELECT TO baran_owner_evidence_exec USING (true);
 
-CREATE POLICY baran_homscard_evidence_ingest_append
-  ON private.baran_owner_supplier_evidence
-  FOR INSERT TO baran_homscard_evidence_ingest_exec
-  WITH CHECK (true);
-
-CREATE POLICY baran_homscard_evidence_ingest_conflict_key_read
-  ON private.baran_owner_supplier_evidence
-  FOR SELECT TO baran_homscard_evidence_ingest_exec
-  USING (true);
-
 GRANT SELECT ON private.baran_owner_supplier_evidence TO baran_owner_evidence_exec;
 GRANT INSERT (
   order_id,supplier_id,supplier_attempt_id,supplier,
@@ -177,11 +167,6 @@ GRANT SELECT (supplier_attempt_id,response_sha256)
   ON private.baran_owner_supplier_evidence TO baran_homscard_evidence_ingest_exec;
 GRANT SELECT (id,order_id,supplier_id,supplier_order_uuid)
   ON private.baran_supplier_order_attempts TO baran_homscard_evidence_ingest_exec;
-
-CREATE POLICY baran_homscard_evidence_ingest_attempt_read
-  ON private.baran_supplier_order_attempts
-  FOR SELECT TO baran_homscard_evidence_ingest_exec
-  USING (true);
 
 REVOKE ALL ON private.baran_owner_supplier_evidence
   FROM PUBLIC, anon, authenticated, service_role;
@@ -205,5 +190,6 @@ CREATE TRIGGER baran_owner_supplier_evidence_append_only
 CREATE INDEX baran_owner_supplier_evidence_order_received_idx
   ON private.baran_owner_supplier_evidence(order_id,received_at DESC,id DESC);
 
--- service_role receives no direct table privileges. The only write surface remains
--- the separately reviewed narrow RPC in candidate 010.
+-- The narrow ingest policies are intentionally added only by candidate 010,
+-- avoiding duplicate policy creation when the schema and RPC candidates are composed.
+-- service_role receives no direct table privileges; the only write surface is the RPC.
