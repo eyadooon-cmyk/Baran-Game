@@ -91,3 +91,45 @@ The isolated SQL test validates append-only and idempotency behavior in disposab
 ## Explicit non-actions
 
 No production gateway or dispatcher changes, no database DDL/DML, no migrations deployed, no supplier calls, no orders, no wallet/refund/finance/loyalty changes, and no PR merges.
+
+
+## G. Existing queue pattern review and persistence choice
+
+The repository has an existing baran_auto_support_queue with a pg_cron schedule that invokes an Edge Function through pg_net. Its migration and worker were inspected as an architectural reference only.
+
+That queue is **not reusable as-is** for supplier evidence:
+- it is coupled to customer_feedback through a feedback_id foreign key and an enqueue trigger;
+- it is a public-schema support workflow with its own RLS/privilege and ticket-state semantics;
+- its worker sends customer-facing support replies and creates support notifications;
+- its processing recovery is based on an age threshold and does not provide the lease/claim-token contract needed for safe concurrent evidence ingestion.
+
+Do not add HomsCard evidence rows to the support queue, reuse its worker, or broaden its trigger.
+
+### Preferred first implementation: direct append-only evidence insert after dispatch
+
+For the first production-wiring proposal, prefer one direct, awaited insert into the existing private append-only evidence table after the existing dispatch/settlement decision has completed:
+1. keep all supplier calls, status checks, and settlement branches unchanged;
+2. build the evidence candidate using the exact order-scoped supplier identity and exact captured response;
+3. perform the insert only after the dispatcher has produced its existing result;
+4. use ON CONFLICT DO NOTHING against the existing (supplier_attempt_id, response_sha256) uniqueness contract;
+5. swallow and safely log persistence errors so they cannot replace the dispatch result, cause a second supplier call, or trigger wallet/refund/order mutations;
+6. measure the added database round-trip and total Edge Function duration before deciding whether a separate queue is justified.
+
+This is not zero-latency: awaiting the insert can add a database round-trip before the HTTP response returns. It does, however, avoid detached work that may be terminated with the Edge Function and avoids introducing another queue/worker subsystem prematurely. A persistence failure means that evidence event may be missing; it must be reported as an evidence-capture failure, never disguised as successful persistence.
+
+### If a durable queue is later justified
+
+A separate evidence-only outbox would need its own reviewed contract:
+- private schema/table, RLS enabled, no anon/authenticated access, narrow service-role RPCs;
+- no raw response body, delivery payload, player ID, API token, HMAC secret, or request headers in the queue; enqueue only the already-sanitized immutable persistence candidate and digest;
+- unique event key (supplier_attempt_id, response_sha256) and insert-ignore enqueue;
+- atomic claim with FOR UPDATE SKIP LOCKED, lease expiry, per-claim token, bounded attempts, retry/backoff, and terminal/dead-letter state;
+- worker inserts into the append-only evidence table and marks the outbox row complete in one database transaction;
+- concurrent workers, crash-after-claim, crash-after-insert, duplicate delivery, lease expiry, poison rows, and retry exhaustion tested in disposable PostgreSQL;
+- scheduler/worker authentication, observability, retention, and operational recovery reviewed separately.
+
+Even with an outbox, the enqueue operation itself must be awaited to guarantee that the event is durably handed off. If enqueue fails, there is no guarantee of later recovery. Do not promise zero added latency or guaranteed evidence capture during a database outage.
+
+### Decision
+
+Do not build the queue yet. The evidence table already provides append-only storage and an idempotency key. First prove a narrowly scoped, post-dispatch direct insert with latency measurement and failure isolation. Only introduce an outbox if measured production constraints justify its extra state machine and operational burden. This remains a design recommendation only; no migration, queue, worker, trigger, or production wiring is included in this PR.
