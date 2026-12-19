@@ -125,3 +125,21 @@ Current production read-only inspection is consistent with this: `auto_credit_en
 ## Correction to the earlier repository-only conclusion
 
 The repository history contains no committed bootstrap SQL before the first migration, but the prior conversation now proves that an initial schema was manually created in Supabase on 2026-11-04. Therefore, the earlier statement that the creation method was unknown is superseded. What remains missing is the verbatim SQL and complete definitions, not evidence that the initial schema was created.
+
+
+## Sham Cash API trial — recovered conversation dates
+
+A second review of the trial conversations adds a more precise timeline:
+
+| UTC timestamp | Recovered fact |
+|---|---|
+| 2026-11-12 20:55:47 | Before the trial, the subscription was not active; the offer showed USD 2 per 30 days/month with a one-day trial. |
+| 2026-11-12 20:57:18 | Sham Cash account `N12` was linked successfully; trial status was active until 2026-11-13 (24 hours). |
+| 2026-11-12 20:57:52 | The test page exposed only `fetch balance` and `fetch transactions`; this is not evidence of automatic customer deposits or commercial collection. |
+| 2026-11-12 22:24 | The deployed Webhook was reported working (version 6), notifications enabled, automatic credit disabled, and recorded transfers count was zero. An old rejected GET request did not prove a real incoming transfer notification. |
+| 2026-11-12 22:27 | A one-day trial was available to the eligible account; the proposed real-transfer/Webhook test was not evidence that such a transfer actually occurred. |
+| 2026-11-13 12:39 | Admin page still showed the account as trial-active on that date and displayed USD 2 monthly renewal. No paid renewal is evidenced. |
+
+**Interpretation:** the one-day trial was a temporary account integration/read-capability test. It did not establish a paid subscription, real customer deposit processing, or automatic wallet credit. The operator's later decision was to defer the USD 2/month subscription because BARAN had no customers and to keep customer deposits manual. Current production control state (`auto_credit_enabled=false`) remains consistent with that decision.
+
+Do not state that no trial was ever activated: the N12 one-day trial is conversation-proven. Equally, do not state that the trial became a paid subscription or that an actual incoming transfer was verified.
