@@ -11,6 +11,7 @@ const SAFE_EVENT = {
   supplier: "homscard",
   attempt_reference: "attempt-mask-01",
   provider_order_reference: "provider-mask-01",
+  provider_event_id: "HC-EVENT-01",
   provider_status: "cancelled",
   provider_amount: "19.04803220",
   provider_currency: "USD",
@@ -176,7 +177,7 @@ test("invalid provider amount, currency, status, or unbounded event list fails c
     assert.equal((await handler(makeRequest())).status, 500);
   }
   const { handler } = setup({
-    transactionResult: { outcome: "success", audit_persisted: true, events: Array.from({ length: 101 }, () => SAFE_EVENT) },
+    transactionResult: { outcome: "success", audit_persisted: true, events: Array.from({ length: 26 }, () => SAFE_EVENT) },
   });
   assert.equal((await handler(makeRequest())).status, 500);
 });
