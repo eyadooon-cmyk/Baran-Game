@@ -7,6 +7,7 @@ on:
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
       - "tests/baran-club/homscard-duplicate-attempt-contract.test.mjs"
+      - "tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql"
       - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - ".github/workflows/homscard-evidence-adapter-isolated.yml"
   push:
@@ -17,15 +18,37 @@ on:
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
+      - "tests/baran-club/homscard-duplicate-attempt-contract.test.mjs"
+      - "tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql"
+      - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - ".github/workflows/homscard-evidence-adapter-isolated.yml"
 permissions:
   contents: read
 jobs:
   isolated-unit-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: node --test tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
+      - name: Execute candidate SQL in disposable PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql
