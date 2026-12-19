@@ -29,6 +29,14 @@ A supplier promise, support conversation, balance estimate, or unconfirmed credi
 
 Do not create a callable correction function that accepts arbitrary `customer_refund_usd` or `supplier_recovery_usd` values from an admin/client and treats them as proof.
 
+## Repository evidence review: what the existing supplier `refund` event means
+
+The historical supplier failure-refund implementation was inspected. Its `private.baran_supplier_events.event_type='refund'` event is written after the BARAN wallet refund transaction is created. Its `details` contain the BARAN wallet `transaction_id`, currency, and amount. The event message explicitly describes returning the customer's order amount after confirmed supplier failure.
+
+That event is therefore evidence of a **customer wallet refund**, not evidence that HomsCard credited BARAN or returned supplier cost. Reusing this event as supplier recovery would double-count an unproven amount.
+
+The repository search also found no supplier-credit/credit-note ledger, no order-linked supplier recovery reference, and no documented HomsCard supplier-refund endpoint. Supplier balance snapshots are aggregate account balances, not order-level recovery evidence. Keep supplier recovery unknown/zero until an authoritative provider-side transaction/credit record and unique reference are available.
+
 ## Required safe sequence
 
 1. Identify and document the authoritative customer refund settlement source for completed orders.
