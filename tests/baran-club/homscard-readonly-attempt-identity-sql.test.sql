@@ -19,6 +19,7 @@ DECLARE
   v_uuid uuid := '44444444-4444-4444-8444-444444444444';
   v_secdef boolean;
   v_config text[];
+  v_function_oid oid := to_regprocedure('public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid)');
 BEGIN
   SELECT count(*) INTO v_rows FROM public.baran_resolve_homscard_attempt_identity(v_order,v_supplier,v_uuid);
   IF v_rows <> 0 THEN RAISE EXCEPTION 'Expected zero matches before fixture insert'; END IF;
@@ -33,10 +34,22 @@ BEGIN
   IF v_rows <> 0 THEN RAISE EXCEPTION 'Multiple matches must return no identity'; END IF;
 
   SELECT p.prosecdef,p.proconfig INTO v_secdef,v_config
-  FROM pg_proc p WHERE p.oid=to_regprocedure('public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid)');
+  FROM pg_proc p WHERE p.oid=v_function_oid;
   IF v_secdef IS DISTINCT FROM false OR NOT coalesce(v_config @> ARRAY['search_path=""']::text[],false) THEN
     RAISE EXCEPTION 'SECURITY INVOKER or pinned search_path contract missing';
   END IF;
-  RAISE NOTICE 'PASS: read-only resolver returns identity only for exactly one match';
+  IF has_function_privilege('anon',v_function_oid,'EXECUTE') OR
+     has_function_privilege('authenticated',v_function_oid,'EXECUTE') OR
+     NOT has_function_privilege('service_role',v_function_oid,'EXECUTE') THEN
+    RAISE EXCEPTION 'Function EXECUTE grants are not least-privilege';
+  END IF;
+  IF NOT has_column_privilege('service_role','private.baran_supplier_order_attempts','id','SELECT') OR
+     NOT has_column_privilege('service_role','private.baran_supplier_order_attempts','order_id','SELECT') OR
+     NOT has_column_privilege('service_role','private.baran_supplier_order_attempts','supplier_id','SELECT') OR
+     NOT has_column_privilege('service_role','private.baran_supplier_order_attempts','supplier_order_uuid','SELECT') OR
+     has_column_privilege('service_role','private.baran_supplier_order_attempts','response_summary','SELECT') THEN
+    RAISE EXCEPTION 'Column-scoped SELECT grants are not least-privilege';
+  END IF;
+  RAISE NOTICE 'PASS: exact identity, invoker security, and least-privilege grants verified';
 END;
 $verify$;
