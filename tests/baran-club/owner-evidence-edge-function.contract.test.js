@@ -7,7 +7,7 @@ const source = readFileSync(
   "utf8",
 );
 const rpcSql = readFileSync(
-  new URL("../../prototypes/baran-club/sql/008_owner_evidence_service_role_claim_compat_test_only.sql", import.meta.url),
+  new URL("../../prototypes/baran-club/sql/009_owner_evidence_owner_jwt_hardening_test_only.sql", import.meta.url),
   "utf8",
 );
 
