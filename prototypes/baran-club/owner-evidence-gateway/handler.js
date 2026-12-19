@@ -148,6 +148,22 @@ function projectEvidenceResult(result, caseReference) {
       }
       projected[field] = item ?? null;
     }
+    const uuidPatternForProvider = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (event.provider_order_uuid !== undefined && event.provider_order_uuid !== null &&
+        (typeof event.provider_order_uuid !== "string" || !uuidPatternForProvider.test(event.provider_order_uuid))) {
+      throw new TypeError("Invalid provider order UUID");
+    }
+    projected.provider_order_uuid = event.provider_order_uuid ?? null;
+    if (event.provider_error_code !== undefined && event.provider_error_code !== null &&
+        (typeof event.provider_error_code !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(event.provider_error_code))) {
+      throw new TypeError("Invalid provider error code");
+    }
+    projected.provider_error_code = event.provider_error_code ?? null;
+    if (event.provider_error_message_redacted !== undefined && event.provider_error_message_redacted !== null &&
+        (typeof event.provider_error_message_redacted !== "string" || event.provider_error_message_redacted.length > 240)) {
+      throw new TypeError("Invalid redacted provider error message");
+    }
+    projected.provider_error_message_redacted = event.provider_error_message_redacted ?? null;
     if (event.provider_amount !== undefined && event.provider_amount !== null) {
       if (typeof event.provider_amount !== "string" || !/^\d+(?:\.\d{1,8})?$/.test(event.provider_amount)) {
         throw new TypeError("Invalid provider amount");
