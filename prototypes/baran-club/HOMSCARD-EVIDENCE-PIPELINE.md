@@ -20,7 +20,7 @@ A documented HomsCard rejection code is accepted as `rejected` only from `POST /
 
 ## Authentication metadata
 
-The current HomsCard request uses an `api-token` header and may optionally include HMAC headers. The adapter does not infer that this is Bearer authentication. The composition helper defaults to `unknown` unless a caller has separately verified the scheme. It accepts only a precomputed one-way credential fingerprint; it never accepts or stores the raw token or HMAC secret. Fingerprint generation and credential-rotation semantics remain a separate security review item.
+The current HomsCard request uses an `api-token` header and may optionally include HMAC headers. The isolated credential helper computes SHA-256 fingerprints of the exact API token and, when present, the HMAC secret in memory. The API token is not mislabeled as Bearer: auth scheme is `unknown` without HMAC and `hmac-sha256` when the HMAC signature is also used. The output contains fingerprints only; raw secrets are never returned or logged. Production use still requires review of secret source, rotation behavior, and whether the fingerprint retention policy is appropriate.
 
 ## Data boundary
 
