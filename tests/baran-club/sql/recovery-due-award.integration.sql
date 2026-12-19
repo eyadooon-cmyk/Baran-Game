@@ -42,7 +42,7 @@ values
   '50000000-0000-0000-0000-000000000041',now()+interval '10 minutes');
 
 set role service_role;
-do $$
+do $recovery$
 declare
   v_first jsonb;
   v_replay jsonb;
