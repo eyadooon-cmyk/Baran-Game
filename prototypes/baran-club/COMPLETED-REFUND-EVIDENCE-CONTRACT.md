@@ -238,6 +238,23 @@ Before any supplier-recovery posting is considered, a separately reviewed implem
 - Ensure the existing failed-customer-refund transaction remains behaviorally unchanged, and do not infer supplier recovery from its wallet row or aggregate balance changes.
 - Add contract tests against captured, redacted official response fixtures and an adapter-level test using the real parser/dispatcher code before any production migration/RPC is proposed.
 
+### Proposed minimal evidence envelope — design only
+
+For a future server-side adapter, retain an allowlisted evidence envelope rather than logging the full supplier response:
+
+- BARAN order ID, immutable supplier-attempt ID, exact persisted supplier UUID, supplier ID.
+- HTTP method and exact endpoint path/query (with secrets and sensitive query values removed), response HTTP status, content type, and server-received timestamp.
+- HomsCard API credential key identifier/fingerprint only; never API token, HMAC secret, or signature secret.
+- Outbound request-body hash and request HMAC timestamp/signature metadata only if useful for audit; never persist player IDs or raw request bodies in the evidence record.
+- For a final `check.php cancelled` row: exact provider `order_id`, `order_uuid`, `status`, `price`, `quantity`, and `created_at`, after strict schema/type validation.
+- For immediate `114`: code and message classification, plus amount/currency/provider transaction reference only if HomsCard actually returns them in a documented, verifiable response. With the currently documented generic error shape, this means **no positive K amount**.
+- SHA-256 hash of the exact raw response bytes as received, plus a separately stored redacted/allowlisted parsed projection. Do not retain `delivery` values, player identifiers, full raw payloads, or unrelated response headers.
+- A stable internal event key derived from the exact supplier-attempt ID and the raw-response fingerprint; provider event ID remains null unless the provider supplies one. Exact replay is idempotent; a different fingerprint for the same attempt is an anomaly requiring review, not a second credit.
+
+Assurance statement: this would be a server-observed response over HTTPS from an API call authenticated with the HomsCard credential. Since the current documentation does not describe a HomsCard response signature, it is **not cryptographic provider non-repudiation**. The audit record must say so explicitly. Request-side HMAC metadata cannot upgrade the response into a signed provider statement.
+
+This envelope is a proposed design contract only. It is not implemented, does not call HomsCard, and does not change logging or data retention in production.
+
 This is a read-only implementation finding and a release blocker, not a request to change the gateway. No production code, database, grants, supplier calls, wallet, order, or refund path was changed.
 
 ### Transport-layer evidence limitation
