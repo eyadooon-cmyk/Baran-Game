@@ -78,6 +78,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/failed-supplier-recovery-evidence.contract.integration.sql
       - name: Verify concurrent failed-supplier recovery replay is idempotent (isolated model)
         run: bash tests/baran-club/sql/concurrent-failed-supplier-recovery-replay.sh
+      - name: Verify failed-supplier evidence ACL boundaries (isolated role simulation)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/failed-supplier-evidence-access.contract.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
       - name: Verify concurrent partial refunds enforce cumulative cap (isolated contract model)
