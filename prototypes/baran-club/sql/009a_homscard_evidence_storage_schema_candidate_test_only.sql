@@ -73,7 +73,7 @@ CREATE TABLE private.baran_owner_supplier_evidence (
   order_id uuid NOT NULL,
   supplier_id uuid NOT NULL,
   supplier_attempt_id uuid NOT NULL,
-  supplier text NOT NULL CHECK (supplier ~ '^[a-z][a-z0-9_-]{1,39}$'),
+  supplier text NOT NULL CHECK (supplier='homscard'),
   provider_order_reference text CHECK (
     provider_order_reference IS NULL OR provider_order_reference ~* '^HC-[A-Za-z0-9-]{1,140}$'
   ),
@@ -119,7 +119,7 @@ CREATE TABLE private.baran_owner_supplier_evidence (
   response_signature_status text NOT NULL CHECK (
     response_signature_status='not_documented'
   ),
-  provider_order_uuid uuid,
+  provider_order_uuid uuid NOT NULL,
   provider_error_code text CHECK (
     provider_error_code IS NULL OR provider_error_code IN ('100','103','109','110','112','113','114')
   ),
