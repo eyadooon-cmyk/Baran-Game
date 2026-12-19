@@ -195,6 +195,27 @@ function projectEvent(value: unknown): Record<string, unknown> {
     output[field] = item ?? null;
   }
 
+  const providerOrderUuid = value.provider_order_uuid;
+  if (providerOrderUuid !== null && providerOrderUuid !== undefined &&
+      (typeof providerOrderUuid !== "string" || !UUID_RE.test(providerOrderUuid))) {
+    throw new TypeError("Invalid provider order UUID");
+  }
+  output.provider_order_uuid = providerOrderUuid ?? null;
+
+  const providerErrorCode = value.provider_error_code;
+  if (providerErrorCode !== null && providerErrorCode !== undefined &&
+      (typeof providerErrorCode !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(providerErrorCode))) {
+    throw new TypeError("Invalid provider error code");
+  }
+  output.provider_error_code = providerErrorCode ?? null;
+
+  const redactedErrorMessage = value.provider_error_message_redacted;
+  if (redactedErrorMessage !== null && redactedErrorMessage !== undefined &&
+      (typeof redactedErrorMessage !== "string" || redactedErrorMessage.length > 240)) {
+    throw new TypeError("Invalid redacted provider error message");
+  }
+  output.provider_error_message_redacted = redactedErrorMessage ?? null;
+
   const amount = value.provider_amount;
   if (amount !== null && amount !== undefined &&
       (typeof amount !== "string" || !/^\d+(?:\.\d{1,8})?$/.test(amount))) {
