@@ -217,6 +217,22 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'service_role direct INSERT must be denied'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM 1 FROM private.baran_supplier_order_attempts;
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'service_role direct attempt SELECT must be denied'; END IF;
+
+  PERFORM pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
+  v_failed := false;
+  BEGIN
+    PERFORM public.baran_homscard_evidence_ingest(v_candidate);
+  EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'non-service JWT claim must be rejected'; END IF;
+  PERFORM pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 END
 $ingest$;
 
