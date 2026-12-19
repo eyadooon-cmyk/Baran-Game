@@ -33,8 +33,8 @@ function makeRequest({ method = "POST", token = "valid-token", body = { case_ref
   });
 }
 
-function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EVENT] }, readThrows = false, auditThrows = false } = {}) {
-  const calls = { auth: [], reads: [], audits: [] };
+function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EVENT] }, readThrows = false, auditThrows = false, rateLimitAllowed = true, rateLimitThrows = false } = {}) {
+  const calls = { auth: [], reads: [], audits: [], rateLimits: [] };
   const auth = {
     async getUser(token) {
       calls.auth.push(token);
@@ -52,7 +52,12 @@ function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EV
     if (auditThrows) throw new Error("audit storage unavailable");
     return { persisted: true };
   };
-  return { handler: createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit }), calls };
+  const checkRateLimit = async (args) => {
+    calls.rateLimits.push(args);
+    if (rateLimitThrows) throw new Error("rate limit store unavailable");
+    return rateLimitAllowed;
+  };
+  return { handler: createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit, checkRateLimit }), calls };
 }
 
 test("missing bearer token is rejected before Auth and evidence RPC", async () => {
@@ -269,4 +274,30 @@ test("JSON content type is matched exactly and rejects JSONP-like media types", 
   const response = await handler(makeRequest({ headers: { "Content-Type": "application/jsonp" } }));
   assert.equal(response.status, 415);
   assert.equal(calls.reads.length, 0);
+});
+
+
+test("per-owner rate limit is checked before evidence read and records denied attempts", async () => {
+  const { handler, calls } = setup({ rateLimitAllowed: false });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 429);
+  assert.deepEqual(await response.json(), { error: "Too many requests" });
+  assert.deepEqual(calls.rateLimits, [{ actor_id: OWNER_ID }]);
+  assert.equal(calls.reads.length, 0);
+  assert.deepEqual(calls.audits, [{
+    actor_id: OWNER_ID,
+    case_reference: "CASE-123",
+    order_id: null,
+    outcome: "rate_limited",
+    rows_returned: 0,
+    projection_version: "owner-evidence-v1",
+  }]);
+});
+
+test("rate limit store failure fails closed and never reads evidence", async () => {
+  const { handler, calls } = setup({ rateLimitThrows: true });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 500);
+  assert.equal(calls.reads.length, 0);
+  assert.equal(calls.audits[0].outcome, "failed");
 });
