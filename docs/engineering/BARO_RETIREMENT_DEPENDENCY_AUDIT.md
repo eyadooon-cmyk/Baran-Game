@@ -304,3 +304,15 @@ Use explicit `DROP TABLE IF EXISTS ... RESTRICT` statements in the reviewed migr
 Production currently reports 282 applied migration versions. The evidence-recovery PR #793 and accepted-forward-baseline decision PR #794 are both still Draft/unmerged. The current `scripts/check-migration-freeze.mjs` fails any PR that changes `supabase/migrations/`. Therefore this BARO PR intentionally contains no migration file and does not bypass or weaken that guard. The next database step requires the separate baseline-decision/reconciliation workflow and a reviewed update to the migration gate before any forward migration can be added.
 
 No production DDL/DML, cron change, Edge Function deployment/deletion, or data mutation has been performed.
+
+## Follow-up audit — shared offline admin report
+
+A deeper full-repository caller scan found an additional dependency that was not in the initial storefront/UI list:
+
+- The shared `baran-admin-offline` Edge Function still queried `leo_manual_orders` and `baro_manual_finance_entries`, merged manual orders into the admin report, and emitted BARO-specific finance/order summaries.
+- This function is **not BARO-only**. It also serves general admin reporting for automatic orders, fulfillment, suppliers, support tickets, deposits, wallet transactions, finance, loyalty, security events, push delivery, and admin work-plan data.
+- The retirement branch now removes only the two BARO data reads and BARO-only merge/summary fields. Automatic `orders` and `order_fulfillment` reporting remain; support, deposits, wallet, generic finance, loyalty, security, push, and work-plan reads remain intact.
+- Added `tests/baran-admin-offline-no-baro.test.mjs` to guard the no-BARO boundary and preserve the shared report's important read-only data sources.
+- Updated `tests/communication-center-wiring.test.mjs`: the ban-guard assertion now covers ShamCash and automatic order preflight without requiring the retired BARO function. Separate existing assertions continue to cover the customer assistant, push registration, customer center, and support center.
+
+This is a source-only branch change. The deployed `baran-admin-offline` function has **not** been deployed or changed in production. Its updated source must pass the full Edge Function and release gates before any deployment is considered.
