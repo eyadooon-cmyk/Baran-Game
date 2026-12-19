@@ -194,7 +194,7 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction, 
     if (
       typeof body.case_reference !== "string" ||
       body.case_reference.trim().length < 3 ||
-      body.case_reference.length > 120
+      body.case_reference.length > 100
     ) {
       return json({ error: "A valid case_reference is required" }, 400);
     }
