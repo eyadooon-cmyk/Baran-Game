@@ -16,7 +16,9 @@ The approved conservative design says that when a points reversal is required bu
 - Expose the due amount and its settlements separately in the customer loyalty history.
 - Any exceptional waiver requires an authorized, documented support/owner decision.
 
-**Current SQL draft finding:** `prototypes/baran-club/sql/001_isolated_schema_draft.sql` has the spendable `available_points` account and immutable points ledger, but no `points_recovery_due` table, balance, settlement event, or redemption guard for outstanding recovery due. Therefore the recovery-due design is not yet implemented in SQL and must not be described as production-ready.
+**Previous gap:** the original SQL draft had no recovery-due balance or settlement path. This has now been partially addressed on the isolated branch: `accounts.recovery_due_points` and append-only `recovery_due_events` exist; `award_completed_order()` settles future positive earnings against due before crediting spendable points; the membership read exposes due separately; and coupon redemption rejects accounts with due. A dedicated disposable PostgreSQL integration test now exercises the actual draft award function, full settlement, replay idempotency, membership exposure, and the redemption guard.
+
+**Still not implemented:** no authoritative completed/partial-refund correction RPC creates a recovery due from confirmed customer refund and supplier recovery evidence. The separate contract-model tests still do not substitute for that missing authoritative refund workflow. Thus the due settlement path is an isolated draft capability, not a production-ready refund/reversal system.
 
 ## 2. Required isolated implementation contract (future work only)
 
@@ -67,3 +69,11 @@ A daily refresh is currently only a documented proposal, not an approved policy 
 - Do not run migrations against the production Supabase project.
 - Do not enable coupon redemption, points reversal for completed refunds, or points recovery due in production.
 - Completed/partial refund corrections remain blocked until authoritative customer-refund settlement and supplier-recovery evidence workflows exist.
+
+
+## 6. Current isolated integration evidence
+
+- `tests/baran-club/sql/recovery-due-award.integration.sql` runs after the isolated ledger-guard setup and tests the actual `baran_club_private.award_completed_order(uuid)` function.
+- It verifies 30 points settle 30 of 75 due with zero spendable points, then 60 points settle the remaining 45 and credit 15 spendable points.
+- It verifies same-order replay creates no second settlement, recovery-due events are append-only, the membership read exposes the outstanding due separately, and coupon redemption is blocked while due remains.
+- The test runs only in the disposable PostgreSQL CI service. It is not a production RPC integration or authorization to deploy.
