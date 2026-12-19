@@ -136,6 +136,14 @@ export async function buildHomsCardEvidenceEnvelope(input) {
   const supplierUuid = requireUuid(input.supplierUuid, "supplierUuid");
   const method = String(input.requestMethod ?? "").toUpperCase();
   const path = String(input.requestPath ?? "");
+  const credentialFingerprint = String(input.credentialKeyFingerprint ?? "");
+  if (!/^sha256:[a-f0-9]{64}$/.test(credentialFingerprint)) {
+    throw new TypeError("Invalid credentialKeyFingerprint");
+  }
+  const authScheme = String(input.requestAuthScheme ?? "unknown");
+  if (!["hmac-sha256", "bearer", "basic", "none", "unknown"].includes(authScheme)) {
+    throw new TypeError("Invalid requestAuthScheme");
+  }
   if (!((method === "POST" && path === "/order.php") || (method === "GET" && path === "/check.php"))) {
     throw new TypeError("Unsupported HomsCard evidence request path");
   }
@@ -147,6 +155,14 @@ export async function buildHomsCardEvidenceEnvelope(input) {
   if (!receivedAt) throw new TypeError("Invalid receivedAt timestamp");
 
   const digest = await crypto.subtle.digest("SHA-256", input.responseBytes);
+  let requestBodySha256Hex = null;
+  if (input.requestBodyBytes !== undefined && input.requestBodyBytes !== null) {
+    if (!(input.requestBodyBytes instanceof Uint8Array)) throw new TypeError("requestBodyBytes must be Uint8Array");
+    const requestDigest = await crypto.subtle.digest("SHA-256", input.requestBodyBytes);
+    requestBodySha256Hex = Array.from(new Uint8Array(requestDigest), byte =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+  }
   const responseSha256 = Array.from(new Uint8Array(digest), byte =>
     byte.toString(16).padStart(2, "0")
   ).join("");
@@ -170,12 +186,14 @@ export async function buildHomsCardEvidenceEnvelope(input) {
     ...classified,
     provider_order_uuid: supplierUuid,
     response_sha256_hex: responseSha256,
+    credential_key_fingerprint: credentialFingerprint,
+    request_body_sha256_hex: requestBodySha256Hex,
     received_at: receivedAt,
     request_method: method,
     request_path: path,
     response_http_status: httpStatus,
     response_content_type: allowedContentType,
-    request_auth_scheme: "api-token+hmac-sha256",
+    request_auth_scheme: authScheme,
     response_signature_status: "not_documented",
   });
 }
