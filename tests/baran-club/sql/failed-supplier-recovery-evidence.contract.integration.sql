@@ -88,9 +88,9 @@ begin
      or p_provider_price_usd<>v_attempt.attempted_price_usd then
     raise exception 'provider price missing or does not match attempted debit';
   end if;
-  if p_currency<>'USD' then raise exception 'unexpected supplier recovery currency'; end if;
+  if p_currency is distinct from 'USD' then raise exception 'unexpected supplier recovery currency'; end if;
   if p_authenticated_source is not true then raise exception 'provider evidence is not authenticated'; end if;
-  if p_finality<>'confirmed_final' then raise exception 'supplier outcome is not final'; end if;
+  if p_finality is distinct from 'confirmed_final' then raise exception 'supplier outcome is not final'; end if;
   if coalesce(length(btrim(p_provider_event_id)),0)=0
      or coalesce(length(btrim(p_idempotency_key)),0)=0 then
     raise exception 'provider event and idempotency keys required';
