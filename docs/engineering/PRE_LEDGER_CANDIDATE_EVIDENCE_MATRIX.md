@@ -145,7 +145,7 @@ See `docs/engineering/PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the detailed ti
 
 ## Additional evidence from recovered deleted backups — 2026-12-19
 
-Git cleanup on 2026-12-06 deleted 16 dated storefront backups and two pre-supplier-integration backend backups. All were recovered from their immediate parent commits. The snapshots prove early application-level use of `deposit_requests` and the owner exchange tables, but contain no literal `CREATE TABLE` or `CREATE POLICY` DDL.
+Git cleanup on 2026-12-06 deleted 19 dated storefront backups and two pre-supplier-integration backend backups. All were recovered from their immediate parent commits. The snapshots prove early application-level use of `deposit_requests` and the owner exchange tables, but contain no literal `CREATE TABLE` or `CREATE POLICY` DDL.
 
 The first customer Sham Cash UI commit (`33a9ed5710a13ef513ee2fc70ba12201a2a2a399`, 2026-11-05 01:41:20 UTC) already inserts into and queries `deposit_requests`; this moves the proven existence bound earlier than the first 2026-11-06 migration reference. The table's actual CREATE SQL/time remains unknown.
 
