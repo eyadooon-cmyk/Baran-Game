@@ -260,6 +260,21 @@ Implementation constraints for a future production design:
 - Require two-person review for any future transition from evidence to financial correction. Evidence ingestion alone never posts K, corrects profit, or changes points.
 - The ACL integration test is a disposable PostgreSQL role simulation. It proves intended grants/function boundaries only; it does not prove production Supabase JWT claims, RLS configuration, or deployment correctness.
 
+### Retention, privacy, and legal-hold policy — open gate
+
+No fixed retention duration is approved in this project. The applicable business/legal jurisdiction and accounting-record schedule have not been established here, so do not hardcode a number of years or assume that a general supplier API log is itself the statutory accounting record.
+
+Conservative design requirements:
+- Retain only the allowlisted evidence fields needed to connect one supplier attempt to one final provider event and support an audit. Do not retain full response bodies, player IDs, delivery results, API credentials, signatures/secrets, or unrelated headers.
+- Keep the evidence event and access-audit event append-only during the approved retention period. Normal admin controls must not edit, delete, or shorten retention.
+- Before implementation, the owner/accounting and privacy/legal reviewer must approve a written retention schedule covering evidence events, access-audit events, backups, legal holds, and dispute windows for the actual operating jurisdiction(s).
+- A legal hold suspends scheduled disposal for the affected records and must itself be recorded as an append-only event with actor, reason/case reference, scope, and timestamp.
+- When an approved retention period expires and no legal hold applies, disposal must be a separate privileged, dual-approved, audited maintenance process. It must not be callable by the normal admin UI or evidence-ingestion function.
+- If a privacy/erasure request applies, evaluate the exact legal basis and accounting-retention obligations first. Prefer minimization or redaction of unnecessary personal data while preserving the minimum legally required financial evidence; do not promise blanket deletion or indefinite retention without that review.
+- Record the assurance level accurately: a SHA-256 digest proves later byte equality against a retained digest, not who authored the response. The current HomsCard API docs do not specify response signing.
+
+**Release gate:** do not implement production storage, retention jobs, purge functions, or admin evidence screens until the jurisdiction-specific schedule, legal-hold workflow, and two-person disposal approval are signed off. This section is a proposal, not legal advice or an approved retention period.
+
 ### Proposed minimal evidence envelope — design only
 
 For a future server-side adapter, retain an allowlisted evidence envelope rather than logging the full supplier response:
