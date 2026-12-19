@@ -277,4 +277,3 @@ REVOKE ALL ON FUNCTION public.baran_homscard_evidence_ingest(jsonb)
 GRANT EXECUTE ON FUNCTION public.baran_homscard_evidence_ingest(jsonb)
   TO service_role;
 )
-     OR p_candidate->>'provider_event_id' IS NOT NULL
