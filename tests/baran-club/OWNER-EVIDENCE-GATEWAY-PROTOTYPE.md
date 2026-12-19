@@ -33,7 +33,7 @@ The Node runtime tests cover missing bearer, invalid session, Auth exception, no
 
 The disposable PostgreSQL fixture covers atomic read/audit, duplicate request IDs, private projection masking, audit failure rollback, role ACL, and concurrent rate limiting.
 
-The actual Baran-Restore-Test database was also exercised using synthetic evidence inside rollback-only transactions. It verified owner actor checks, allowlisted projection, zero rows, the test-only 3-per-60-second limit, duplicate request rejection, authenticated-role denial, no direct service_role table access, append-only evidence/audit, and audit-failure rollback.
+The actual Baran-Restore-Test database was also exercised using rollback-only transactions. It verified the successful allowlisted projection before linkage FKs were added, then verified orphan evidence rejection by the order and exact attempt/order/supplier foreign keys, zero-row reads, the test-only 3-per-60-second limit, duplicate request rejection, authenticated-role denial, no direct service_role table access, append-only audit, and audit-failure rollback.
 
 ## Explicit limitations
 
