@@ -6,7 +6,6 @@ function copyResponse(response) {
   if (!response || typeof response !== "object") return null;
   return {
     http_status: response.http_status,
-    payload: response.payload === undefined ? undefined : structuredClone(response.payload),
     json_parse_ok: response.json_parse_ok,
     raw_length: response.raw_length,
     response_bytes: response.response_bytes instanceof Uint8Array
@@ -27,7 +26,6 @@ function copyEvent(event) {
     response_content_type: event.response_content_type,
     response_received_at: event.response_received_at,
     response_bytes: event.response_bytes?.slice() ?? null,
-    payload: event.payload === undefined ? undefined : structuredClone(event.payload),
   };
 }
 
@@ -56,7 +54,6 @@ export function createHomsCardRequestLocalEvidenceCollector() {
       response_content_type: copied.response_content_type,
       response_received_at: copied.response_received_at,
       response_bytes: copied.response_bytes,
-      ...(copied.payload === undefined ? {} : { payload: copied.payload }),
     };
     events.push(event);
     return true;
