@@ -4,7 +4,7 @@ Status: design artifact only. Not approved for production implementation.
 
 ## 1. Product rules under evaluation
 
-- Membership tier is calculated from verified realized positive profit in a rolling 365-day window, not customer spend or points balance.
+- Membership tier is calculated from signed, verified net realized profit across all BARAN automatic-store purchases in a rolling 365-day window. Verified losses reduce the tier total; customer spend and points balance do not determine membership.
 - Candidate thresholds: Bronze $0, Silver $100, Gold $300, Platinum $750, Diamond VIP $1,500. These are study values, not approved customer policy.
 - Candidate reward rates applied to the current order's verified realized positive profit using the tier held before that order: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4%. A threshold-crossing order earns at its pre-order tier; the new tier applies to the next order.
 - Candidate conversion: 1,000 points per $1 of reward value. Rates, thresholds, and conversion are simulation-only and are not an authorization to award points.
@@ -74,10 +74,10 @@ Before applying a coupon:
 
 ## 7. Tier calculation and downgrade behavior
 
-- Tier is derived from eligible net spend in a rolling 365-day window, not points balance.
+- Tier is derived from signed, verified net realized profit in a rolling 365-day window, not customer spend or points balance. Gains increase the total; verified losses reduce it.
 - Exclude refunded amounts and orders without verified fulfillment/cost evidence.
 - The isolated award function recalculates the pre-order tier on qualifying order completion and refreshes the account cache after the award. Customer-facing reads and scheduled expiry refresh are not connected; implement one before claiming automatic downgrade when old profit ages out.
-- Downgrade grace period (candidate 30 days) must be explicit and visible to customers. The system should store the grace deadline and explain the reason; do not let client-side time determine the tier.
+- Downgrade grace period is undecided. Do not implement a grace period or imply one exists. Recalculate from the rolling 365-day signed-profit window only after the owner explicitly approves the downgrade policy.
 - Tier thresholds and benefit definitions must come from one authoritative configuration source, not duplicated constants in triggers and frontend code.
 
 ## 8. Data model decisions required before migration
@@ -121,11 +121,13 @@ Do not alter production schema until these are approved:
 
 ## 11. Decision gates
 
-1. Approve eligible categories and net-spend definition.
-2. Approve reward budget and rounding/carry behavior.
-3. Approve tier thresholds and downgrade grace policy after real-data simulation.
-4. Approve coupon use restrictions and refund/debt behavior.
-5. Only then prepare isolated test schema and implementation PR.
+1. Confirm the authoritative evidence and signed net-realized-profit calculation across all automatic-store categories.
+2. Finalize reward budget and exact fractional-point carry behavior.
+3. Confirm the already selected tier thresholds and rates for isolated development; decide separately whether/when to authorize them for production.
+4. Decide points expiry and downgrade grace policy; both remain open and must not be guessed.
+5. Approve coupon conversion, restrictions, and atomic checkout/refund behavior.
+6. Establish authoritative completed/partial-refund and supplier-cost recovery evidence.
+7. Only then prepare a separately reviewed production implementation and release plan.
 
 ## 12. Read-only production-data revalidation — 2026-12-18
 
@@ -158,9 +160,9 @@ At the earlier 3% sensitivity rate, aggregating fractional points across the eli
 ### Interpretation and limits
 
 - These figures are a small historical sample, not a forecast and not evidence that any customer should receive points now.
-- Telecom remains excluded from the current simulation because its only observed completed order was not profitable; category inclusion still requires an explicit policy decision.
-- The 2% rate is a conservative working baseline for implementation tests only. It is not a live rule or approved production policy.
-- The current history is far too small to validate tier thresholds or customer-level reward liability: the candidate $50 threshold is only $3.52 above the single qualifying customer's observed spend.
+- Historical simulation note only: the observed telecom order had non-positive profit and therefore earned no points under the earlier test fixture. This does not exclude telecom or any other category from BARAN CLUB; all automatic-store categories are covered universally when the order has verified positive profit for earning.
+- The 2.0%–2.4% tier schedule below is the owner-confirmed working direction for isolated development. It is not activated in production and does not authorize awarding points.
+- This 2026-12-18 aggregate sample used earlier candidate spend thresholds and is historical context only. It must not be used to validate or replace the later owner-confirmed $100/$300/$750/$1,500 signed-profit thresholds.
 - No points were awarded, no tier was changed, and no coupon was created.
 - Re-run the same aggregate analysis over a larger history and across more customers before approving thresholds, reward rates, or multipliers.
 
@@ -177,7 +179,7 @@ The owner confirmed the five-level structure and the working reward-rate schedul
 | Platinum | $750 | 2.3% |
 | Diamond VIP | $1,500 | 2.4% |
 
-This supersedes the earlier $50/$150/$400 net-spend candidate thresholds and the four-tier draft. Tier is based on BARAN realized positive profit, not customer spend or points. Thresholds are inclusive. Calculate the customer's tier before the current order's earning; the current order affects the next evaluation. No grace period or point expiry behavior is selected yet. The 1,000-points-per-$1 conversion remains a simulation assumption, not a separately approved customer promise. See POLICY-DECISIONS-AND-OPEN-GATES.md.
+This supersedes the earlier $50/$150/$400 net-spend candidate thresholds and the four-tier draft. Tier is based on BARAN's signed net realized profit from customer purchases, not customer spend or points. Verified losses reduce the rolling total. Thresholds are inclusive. Calculate the customer's tier before the current order's earning; the current order affects the next evaluation. No grace period or point expiry behavior is selected yet. The 1,000-points-per-$1 conversion remains a simulation assumption, not a separately approved customer promise. See POLICY-DECISIONS-AND-OPEN-GATES.md.
 
 The isolated JS and SQL drafts now calculate tier-specific earning rates from the pre-order rolling 365-day realized-profit tier and immutable policy thresholds/rates. The SQL award test verifies a threshold-crossing order uses the previous tier and the following order uses the new tier. Completed-order reversal profit projection, customer tier reads/expiry refresh, and production checkout/finalizer integration remain open; do not treat the feature as complete.
 
