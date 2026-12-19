@@ -17,7 +17,7 @@ Existing work is intentionally reused:
 
 `buildHomsCardEvidenceEnvelope()` is a pure transformation:
 - accepts exact response bytes, bounded request metadata, and validated order/supplier/attempt identifiers;
-- computes SHA-256 over the exact supplied bytes;
+- computes SHA-256 over the exact supplied bytes and returns the digest as `response_sha256_hex`; the future persistence boundary must explicitly encode it as PostgreSQL `bytea`;
 - extracts only allow-listed provider metadata;
 - maps provider states to the existing test-only evidence enum: `cancelled`, `rejected`, `pending`, or `unclassified`;
 - returns a record-shaped object but performs no insert or RPC.
