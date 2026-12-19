@@ -746,7 +746,7 @@ Deno.serve(async (req: Request) => {
           admin.from("suppliers").select("id,name,contact_name,contact_phone,contact_email,notes,is_active,created_at,updated_at").order("name"),
           admin.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at"),
           admin.from("orders").select("id,user_id,product_code,player_id,quantity,status,created_at,exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp").order("created_at",{ascending:false}).limit(100),
-          admin.from("order_fulfillment").select("order_id,supplier_id,supplier_reference,supplier_status,internal_notes,supplier_unit_cost,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,updated_at"),
+          admin.from("order_fulfillment").select("order_id,supplier_id,supplier_reference,supplier_status,internal_notes,supplier_unit_cost,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_cost_fx_provider,supplier_cost_fx_fetched_at,finance_conversion_status,updated_at"),
           admin.from("customer_loyalty").select("user_id,points_balance,lifetime_earned,updated_at").order("updated_at",{ascending:false}).limit(100),
           admin.from("profiles").select("id",{count:"exact",head:true}),
           admin.from("orders").select("id",{count:"exact",head:true}),
