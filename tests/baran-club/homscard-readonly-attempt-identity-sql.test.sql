@@ -55,3 +55,31 @@ BEGIN
   RAISE NOTICE 'PASS: exact identity, invoker security, and least-privilege grants verified';
 END;
 $verify$;
+
+-- Execute the resolver as the actual service_role, not only as the fixture owner.
+INSERT INTO private.baran_supplier_order_attempts VALUES(
+  '66666666-6666-4666-8666-666666666666',
+  '77777777-7777-4777-8777-777777777777',
+  '88888888-8888-4888-8888-888888888888',
+  '99999999-9999-4999-8999-999999999999',
+  '{"private":"must not be selectable"}'::jsonb
+);
+SET ROLE service_role;
+DO $service_role_check$
+DECLARE
+  v_rows integer;
+  v_attempt uuid;
+BEGIN
+  SELECT count(*), max(attempt_id)
+    INTO v_rows, v_attempt
+  FROM public.baran_resolve_homscard_attempt_identity(
+    '77777777-7777-4777-8777-777777777777',
+    '88888888-8888-4888-8888-888888888888',
+    '99999999-9999-4999-8999-999999999999'
+  );
+  IF v_rows <> 1 OR v_attempt <> '66666666-6666-4666-8666-666666666666' THEN
+    RAISE EXCEPTION 'service_role could not resolve one exact attempt using its granted columns';
+  END IF;
+END;
+$service_role_check$;
+RESET ROLE;
