@@ -182,7 +182,7 @@ Shared functions that must remain:
 - No production DDL/DML or cron changes.
 - No migration applied, replayed, or repaired.
 - No Edge Function deployed or deleted.
-- No Cloudflare deployment.
+- No production Cloudflare deployment was initiated; the PR may still receive an automatic Pages preview build.
 - No product, order, wallet, deposit, loyalty, or finance data changed.
 - No external Lio account/provider contacted.
 - No HomsCard API call or purchase test.
@@ -208,7 +208,7 @@ The legacy source files `baro.js` and `baro-management.js` remain in the reposit
 
 **Verification performed:** branch-level source checks confirm the customer/admin BARO panels, route handlers, lazy module mappings, and notification deep-links are absent; automatic PUBG/Free Fire storefront sections, HomsCard admin module, and general finance panel remain present. No new GitHub Actions run was available for the latest branch commits at the time of this update; the new tests are committed but must still pass CI before any deployment.
 
-**Still not performed:** no merge, Cloudflare deployment, Supabase production DDL/DML, cron change, Edge Function deletion, wallet/order/finance change, or HomsCard operation.
+**Still not performed:** no merge or production Cloudflare deployment, Supabase production DDL/DML, cron change, Edge Function deletion, wallet/order/finance change, or HomsCard operation.
 
 
 - Updated the BARAN CLUB admin copy to state accurately that coupon issuance remains available, but coupon application has no supported purchase path after BARO retirement. Existing points and coupon records remain untouched; no automatic-checkout discount was enabled.
