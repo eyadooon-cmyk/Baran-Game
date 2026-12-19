@@ -41,7 +41,7 @@ The `p_request_id` must be generated once per invocation by the Edge Function us
 
 The database function must never return raw provider payloads, player/delivery values, customer contact details, credentials, wallet/balance data, profit, points, or inferred recovery conclusions.
 
-**Current disposable SQL fixture limitation:** `owner-evidence-atomic-rpc.contract.integration.sql` currently verifies the atomic read/audit decision boundary using a synthetic row count; it does not implement or validate the final SQL event projection/field allowlist. The JavaScript handler tests validate response masking separately. A production SQL projection test remains a release blocker and must be added before any deployment.
+**Disposable SQL fixture boundary:** `owner-evidence-atomic-rpc.contract.integration.sql` now verifies the atomic read/audit boundary and a synthetic SQL JSON projection built from an explicit allowlist. Its fixture deliberately includes private `raw_response` and `player_id` values and asserts they are absent from returned JSON. This validates the prototype projection shape only; it is not the final production schema/RPC, does not prove live Supabase ACL/JWT behavior, and must be repeated against the actual deployed SQL implementation before release.
 
 ## 3. Transaction and exception handling
 
