@@ -1,9 +1,9 @@
 {
   "generated_from": "production Supabase supabase_migrations.schema_migrations",
   "project_id": "yabpmdzsiuyxxkcqakfs",
-  "snapshot_date": "2026-12-12",
+  "snapshot_date": "2026-12-19",
   "purpose": "Read-only inventory for migration-history reconciliation. Not a migration replay bundle and not authorization to apply SQL.",
-  "count": 279,
+  "count": 282,
   "checksum_method": "MD5 of statements joined with newline + '-- statement boundary --' + newline; inventory fingerprint only, not a security signature.",
   "entries": [
     {
@@ -1958,6 +1958,27 @@
       "statement_count": 1,
       "sql_chars": 1487,
       "sql_md5": "74609d900824f465a04f7c24dfd3d53e"
+    },
+    {
+      "version": "20261214163646",
+      "name": "homscard_balance_poll_fenced_contract_20261213210000",
+      "statement_count": 1,
+      "sql_chars": 15010,
+      "sql_md5": "89abaffa2138c02f5c95b3983f8bd6e9"
+    },
+    {
+      "version": "20261214163659",
+      "name": "homscard_balance_poll_scheduler_inactive_20261213210500",
+      "statement_count": 1,
+      "sql_chars": 2774,
+      "sql_md5": "a87ad2c53fd25104c6c8b308fd6e05bc"
+    },
+    {
+      "version": "20261214165425",
+      "name": "homscard_live_cost_checkout_contract_20261214",
+      "statement_count": 1,
+      "sql_chars": 5817,
+      "sql_md5": "a89f9ab75908ad7feeeebcc03d34fbe9"
     }
   ]
 }
