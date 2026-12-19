@@ -48,7 +48,7 @@ RETURNS text
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $ingest$
+AS $ingest_fn$
 DECLARE
   v_allowed_keys constant text[] := ARRAY[
     'order_id','supplier_id','supplier_attempt_id','supplier',
@@ -213,7 +213,7 @@ BEGIN
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
   RETURN CASE WHEN v_inserted=1 THEN 'inserted' ELSE 'duplicate' END;
 END
-$ingest$;
+$ingest_fn$;
 
 RESET ROLE;
 REVOKE CREATE ON SCHEMA private FROM baran_homscard_evidence_ingest_exec;
