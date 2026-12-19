@@ -31,14 +31,14 @@ The same migration drops wallet policy `Users can view their own wallet` with `I
 
 ## Core-table evidence status
 
-All nine current core purchase/finance tables lack a literal static `CREATE TABLE` match in the 279 archived production migrations. This is not proof that they predate the ledger; dynamic SQL, manual/dashboard DDL, restore, or external automation remain possible.
+All nine current core purchase/finance tables lack a literal static `CREATE TABLE` match in the 282 archived production migrations. Separate prior-conversation evidence now proves that four core tables (`profiles`, `wallets`, `orders`, `wallet_transactions`) were manually created on 2026-11-04 before the first tracked migration. The remaining tables still require independent historical evidence.
 
 | Table | Current live catalog snapshot | Historical baseline status | Reconstruction rule |
 |---|---|---|---|
-| `orders` | 14 columns, 9 constraints, 5 indexes, RLS, 9 non-internal triggers | Unresolved; first migration proves relation and indexed `user_id` only | Never copy current definition as baseline; preserve all order/checkout behavior |
-| `profiles` | 5 columns, 4 constraints, 2 indexes, RLS, 2 triggers | Unresolved; first migration proves relation only | Treat member-code sequence/default and trigger history as unresolved until dated evidence |
-| `wallets` | 4 columns, 4 constraints, 1 index, RLS, 1 trigger | Unresolved; first migration proves relation only | Do not infer original balances, constraints, or wallet policy |
-| `wallet_transactions` | 10 columns, 6 constraints, 6 indexes, RLS, 3 triggers | Unresolved; first migration proves relation and indexed `user_id` only | Preserve finance links and idempotency behavior; no synthetic baseline |
+| `orders` | 14 columns, 9 constraints, 5 indexes, RLS, 9 non-internal triggers | Conversation-proven partial: initial table and core columns; only some types/defaults/checks recovered | Preserve all order/checkout behavior; leave unrecorded DDL unknown |
+| `profiles` | 5 columns, 4 constraints, 2 indexes, RLS, 2 triggers | Conversation-proven partial: `id`, `full_name`, `created_at`; `id` UUID PK/FK to `auth.users` with cascade | Treat member-code sequence/default and trigger history as unresolved until dated evidence |
+| `wallets` | 4 columns, 4 constraints, 1 index, RLS, 1 trigger | Conversation-proven partial: `user_id` UUID PK/FK to `auth.users` with cascade; original USD/SYP balances and numeric types/defaults recovered | Do not infer unrecorded original constraints, indexes, or ACLs |
+| `wallet_transactions` | 10 columns, 6 constraints, 6 indexes, RLS, 3 triggers | Conversation-proven partial: initial columns and USD/SYP currency check; several exact types/constraints remain unknown | Preserve finance links and idempotency behavior; no synthetic baseline |
 | `deposit_requests` | 13 columns, 10 constraints, 4 indexes, RLS, 5 triggers | Unresolved; only later references/ALTER evidence | `reviewer_type` has no exact match in the 279 migration bodies; investigate separately |
 | `suppliers` | 9 columns, 3 constraints, 1 index, RLS | Unresolved; mention-only ledger evidence | Do not infer supplier baseline or touch supplier execution |
 | `supplier_products` | 12 columns, 9 constraints, 5 indexes, RLS, 1 trigger | Unresolved; ALTER-only ledger evidence | Current `input_schema` is live-state evidence, not proof of original shape |
@@ -71,7 +71,7 @@ The first replay is allowed to fail. Its purpose is to expose missing dependenci
 - No production DDL/DML, `db push`, migration repair, or production restore.
 - No applying a candidate bootstrap to production or the Baran-Restore-Test project.
 - No changing orders, checkout, fulfillment, wallets, deposits, supplier state, prices, or balances.
-- Do not claim historical recovery until corroborated by a dated pre-ledger backup/export or original bootstrap artifact.
+- Do not claim **complete DDL recovery** until the verbatim original SQL or an equivalent dated schema artifact is available. The recovered conversation proves the initial bootstrap and partial schema only.
 - A successful replay from a guessed baseline is not proof that the guessed baseline is historically correct.
 
 ## Next evidence-first actions
