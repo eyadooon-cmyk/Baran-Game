@@ -1937,16 +1937,9 @@ Deno.serve(async (req: Request) => {
       }
 
       if (body.action === "loyalty_adjust") {
-        if (typeof body.target_user_id !== "string" || typeof body.points_delta !== "number" ||
-            !Number.isInteger(body.points_delta) || typeof body.description !== "string") {
-          return respond({ error:"بيانات تعديل النقاط غير صحيحة." },400);
-        }
-        const { data, error } = await admin.rpc("admin_adjust_loyalty",{
-          p_admin_id:user.id,p_user_id:body.target_user_id,p_points:body.points_delta,
-          p_description:body.description.trim()
-        });
-        if(error) return respond({ error:error.message },400);
-        return respond({ loyalty:data });
+        return respond({
+          error:"تم إيقاف إدارة نقاط برنامج الولاء السابق. استخدم BARAN CLUB بعد اعتماده وإطلاقه."
+        },410);
       }
 
       if (body.action === "treasury_add") {
