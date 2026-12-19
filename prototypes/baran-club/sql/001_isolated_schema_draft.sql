@@ -822,6 +822,109 @@ begin
 end;
 $baran_club_membership$;
 
+
+-- Customer-safe, paginated activity read. Identity is always taken from auth.uid();
+-- no customer identifier, supplier data, order UUID, or internal metadata is accepted/exposed.
+create or replace function public.baran_club_get_my_activity(
+  p_limit integer default 20,
+  p_before_at timestamptz default null,
+  p_before_event_id uuid default null
+) returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = pg_catalog, auth, baran_club_private
+as $baran_club_activity$
+declare
+  v_user_id uuid := auth.uid();
+  v_limit integer := least(greatest(coalesce(p_limit,20),1),50);
+  v_items jsonb;
+  v_has_more boolean := false;
+  v_next_at timestamptz;
+  v_next_id uuid;
+begin
+  if v_user_id is null then
+    raise exception 'BARAN CLUB: authenticated customer session is required';
+  end if;
+  if (p_before_at is null) <> (p_before_event_id is null) then
+    raise exception 'BARAN CLUB: both activity cursor fields must be supplied together';
+  end if;
+
+  with activity as (
+    select l.id as event_id,l.created_at as occurred_at,
+      case l.event_type
+        when 'earn' then 'earned'
+        when 'redeem' then 'spent'
+        when 'reversal' then 'reversal'
+        else 'adjustment'
+      end as event_type,
+      l.points_delta,
+      case l.reason_code
+        when 'completed_verified_order' then 'نقاط من طلب مكتمل ومتحقق'
+        when 'verified_realized_profit' then 'نقاط من ربح محقق وموثق'
+        when 'verified_realized_loss' then 'تصحيح ربح موثق'
+        when 'verified_zero_profit' then 'طلب دون ربح محقق'
+        else 'حركة نقاط موثقة'
+      end as display_reason
+    from baran_club_private.ledger l
+    where l.user_id=v_user_id
+
+    union all
+
+    select r.id,r.created_at,
+      case r.event_type
+        when 'created' then 'recovery_due'
+        else 'recovery_offset'
+      end,
+      r.points_delta,
+      case r.event_type
+        when 'created' then 'رصيد نقاط قيد التسوية بعد تصحيح موثق'
+        else 'تسوية من نقاط مكتسبة لاحقاً'
+      end
+    from baran_club_private.recovery_due_events r
+    where r.user_id=v_user_id
+  ),
+  page as (
+    select * from activity
+    where p_before_at is null
+       or (occurred_at,event_id)<(p_before_at,p_before_event_id)
+    order by occurred_at desc,event_id desc
+    limit v_limit+1
+  ),
+  visible as (
+    select * from page
+    order by occurred_at desc,event_id desc
+    limit v_limit
+  ),
+  last_visible as (
+    select occurred_at,event_id from visible
+    order by occurred_at asc,event_id asc
+    limit 1
+  )
+  select
+    (select coalesce(jsonb_agg(jsonb_build_object(
+      'event_id',v.event_id,
+      'occurred_at',v.occurred_at,
+      'event_type',v.event_type,
+      'points_delta',v.points_delta,
+      'display_reason',v.display_reason
+    ) order by v.occurred_at desc,v.event_id desc),'[]'::jsonb) from visible v),
+    (select count(*)>v_limit from page),
+    (select occurred_at from last_visible),
+    (select event_id from last_visible)
+  into v_items,v_has_more,v_next_at,v_next_id;
+
+  return jsonb_build_object(
+    'status','ok',
+    'items',coalesce(v_items,'[]'::jsonb),
+    'has_more',v_has_more,
+    'next_cursor',case when v_has_more then
+      jsonb_build_object('occurred_at',v_next_at,'event_id',v_next_id)
+      else null end
+  );
+end;
+$baran_club_activity$;
+
 create or replace function baran_club_private.reject_ledger_mutation()
 returns trigger
 language plpgsql
@@ -878,6 +981,8 @@ revoke all on function baran_club_private.tier_snapshot(uuid,text,timestamptz) f
 revoke all on function baran_club_private.award_completed_order(uuid) from public, anon, authenticated;
 revoke all on function public.baran_club_get_my_membership() from public, anon;
 grant execute on function public.baran_club_get_my_membership() to authenticated;
+revoke all on function public.baran_club_get_my_activity(integer,timestamptz,uuid) from public, anon;
+grant execute on function public.baran_club_get_my_activity(integer,timestamptz,uuid) to authenticated;
 
 revoke all on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) from public, anon, authenticated;
 revoke all on function baran_club_private.redeem_coupon(uuid,uuid,uuid,uuid,numeric,numeric,text,text) from public, anon, authenticated;
