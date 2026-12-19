@@ -188,3 +188,7 @@ The legacy source files `baro.js` and `baro-management.js` remain in the reposit
 **Verification performed:** branch-level source checks confirm the customer/admin BARO panels, route handlers, lazy module mappings, and notification deep-links are absent; automatic PUBG/Free Fire storefront sections, HomsCard admin module, and general finance panel remain present. No new GitHub Actions run was available for the latest branch commits at the time of this update; the new tests are committed but must still pass CI before any deployment.
 
 **Still not performed:** no merge, Cloudflare deployment, Supabase production DDL/DML, cron change, Edge Function deletion, wallet/order/finance change, or HomsCard operation.
+
+
+- Updated the BARAN CLUB admin copy to state accurately that coupon issuance remains available, but coupon application has no supported purchase path after BARO retirement. Existing points and coupon records remain untouched; no automatic-checkout discount was enabled.
+- Updated the isolated admin panel registry and browser inspection to use the current registered panel list (21 panels after retiring the three BARO panels), rather than a hard-coded count of 24.
