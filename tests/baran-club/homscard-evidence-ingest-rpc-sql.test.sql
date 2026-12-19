@@ -103,6 +103,14 @@ BEGIN
   IF pg_catalog.pg_has_role('service_role','baran_homscard_evidence_ingest_exec','MEMBER') THEN
     RAISE EXCEPTION 'service_role must not be a member of the ingest executor role';
   END IF;
+  IF NOT has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','supplier_attempt_id','SELECT')
+     OR NOT has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','response_sha256','SELECT')
+     OR has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','provider_status','SELECT')
+     OR NOT has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','order_id','INSERT')
+     OR has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','id','INSERT')
+     OR has_column_privilege('baran_homscard_evidence_ingest_exec','homscard_ingest_test.baran_owner_supplier_evidence','provider_status','UPDATE') THEN
+    RAISE EXCEPTION 'executor table privileges exceed the minimal insert/conflict-key contract';
+  END IF;
   IF NOT has_function_privilege('service_role','homscard_ingest_test.baran_homscard_evidence_ingest_internal(jsonb)','EXECUTE')
      OR NOT has_schema_privilege('service_role','private','USAGE')
      OR NOT has_function_privilege('service_role','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
