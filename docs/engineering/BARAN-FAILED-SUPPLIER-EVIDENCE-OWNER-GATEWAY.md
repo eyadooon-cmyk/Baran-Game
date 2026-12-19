@@ -1,0 +1,53 @@
+# BARAN failed-supplier evidence — owner read gateway
+
+**Status:** implemented and tested only in Baran-Restore-Test. The Edge Function test slug is baran-owner-evidence-read-test (ACTIVE, verify_jwt=true). No production Edge Function, RPC, migration, grant, or evidence storage has been deployed.
+
+## Owner authentication boundary
+
+The initial isolated ACL test treated request.jwt.claim.app_role = owner as an owner credential. That was incorrect because the test set the claim manually.
+
+The implemented test Edge Function now follows the established BARAN owner pattern:
+
+1. Supabase platform JWT verification remains enabled.
+2. Extract the bearer token.
+3. Validate it through Supabase Auth auth.getUser(token).
+4. Compare the returned immutable user ID to the fixed BARAN OWNER_ID: 7c6f69ed-7786-43ce-b340-78c4c1f9a4d7.
+5. Only after that comparison, parse the request and call the narrow read RPC through a server-side service-role client.
+6. Never accept actor ID, role, app_role, sub, purpose, or request ID from the request body or caller-controlled user metadata.
+
+The existing production implementation in supabase/functions/baran-owner-wallet/index.ts establishes the bearer-token getUser(token) plus exact OWNER_ID comparison pattern. The general admin gateway establishes administrator membership, not owner status.
+
+## Database boundary
+
+The test database uses private evidence, audit, and rate-state tables with RLS enabled and forced. A dedicated NOLOGIN NOBYPASSRLS executor role owns the read function and has only the required table privileges. service_role can execute the narrow public RPC wrapper but cannot directly select evidence, audit, or rate-state tables. authenticated and anon cannot execute the RPC or read the private tables. The private schema is not exposed through the Data API.
+
+The RPC requires the trusted service_role claim and the fixed owner actor ID, then performs rate limiting, a bounded evidence read, and append-only audit in one transaction. The function uses a fixed empty search path and fully qualified references. Evidence and audit rows reject update/delete. The test-only limit is 3 allowed reads per 60 seconds; it is not approved for production.
+
+The Edge Function derives the RPC actor ID only from the user returned by Supabase Auth. The request accepts only case_reference and a required order_id. The request UUID is generated server-side. The returned evidence projection is allowlisted and bounded to 25 rows.
+
+## What has been tested
+
+- Disposable PostgreSQL integration and concurrency tests pass in GitHub CI.
+- The actual Baran-Restore-Test database smoke script tests owner actor, evidence projection, zero rows, duplicate request IDs, rate limiting, wrong role, non-owner actor, authenticated/service_role ACL, append-only evidence/audit, and audit-insert failure rollback.
+- The smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. All synthetic rows and DDL are rolled back.
+- The Edge Function compiled and deployed as version 3 with verify_jwt=true.
+- Isolated Node tests verify Auth-before-owner-before-RPC ordering, request allowlisting, server-generated request ID, response masking, and fail-closed behavior.
+
+A valid owner-session HTTP invocation against the deployed Edge Function has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. The Edge Function deployment being ACTIVE is not proof of a successful owner-authenticated request.
+
+## Evidence integrity limitations
+
+No HomsCard ingestion function exists yet and no supplier evidence rows have been ingested. The test schema stores only allowlisted parsed fields, request/response fingerprints, credential/HMAC-key fingerprints, provider status/error fields, and server timestamps. It does not store raw response bytes/JSON, player/delivery identifiers, API credentials, HMAC secrets, customer contact data, wallet/balance, profit, points, or inferred recovery.
+
+HomsCard's documented cancelled status and price are a provider return signal, not a financial posting. For immediate error 114, do not invent an amount, currency, or provider transaction reference when the response does not supply them. No evidence read or ingest operation may post supplier recovery, change profit, adjust points, or modify customer balances.
+
+## Release blockers
+
+- Perform a real owner JWT HTTP invocation against the deployed test Edge Function, and verify admin, customer, expired, and invalid tokens are rejected.
+- Build a trusted HomsCard ingestion adapter that validates the exact supplier attempt/order/supplier linkage and sanitizes provider error messages before storage.
+- Test concurrent rate limiting against the deployed Supabase database.
+- Approve production rate thresholds, pagination/cursor behavior, monitoring, retention, legal hold, privacy erasure, and dual-approved disposal.
+- Implement a two-person financial correction path. Evidence ingestion or reading alone must never post supplier recovery or adjust profit/points.
+- Require separate owner authorization and review before any production migration, function, grant, or deployment.
+
+No production rollout is authorized by this document.
