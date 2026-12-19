@@ -28,6 +28,15 @@ test.describe('BARAN CLUB customer prototype', () => {
     expect(externalRequests).toEqual([]);
   });
 
+  test('shows mathematically correct progress from $420 toward the $750 Platinum threshold', async ({ page }) => {
+    await page.goto(baseURL);
+    await expect(page.locator('.progress-percent')).toContainText('56');
+    const fillWidth = await page.locator('.progress-fill-demo').evaluate(el => getComputedStyle(el).width);
+    const trackWidth = await page.locator('.progress-track').evaluate(el => getComputedStyle(el).width);
+    expect(Number.parseFloat(fillWidth) / Number.parseFloat(trackWidth)).toBeCloseTo(0.56, 2);
+    await expect(page.locator('.progress-top h3')).toContainText('$330');
+  });
+
   test('keeps every view within common mobile widths', async ({ page }) => {
     for (const width of [360, 390, 430]) {
       await page.setViewportSize({ width, height: 844 });
