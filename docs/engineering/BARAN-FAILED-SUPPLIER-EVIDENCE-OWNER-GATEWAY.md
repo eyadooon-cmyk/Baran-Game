@@ -28,12 +28,12 @@ The Edge Function derives the RPC actor ID only from the user returned by Supaba
 ## What has been tested
 
 - Disposable PostgreSQL integration and concurrency tests pass in GitHub CI.
-- The actual Baran-Restore-Test database smoke script tests owner actor, evidence projection, zero rows, duplicate request IDs, rate limiting, wrong role, non-owner actor, authenticated/service_role ACL, append-only evidence/audit, and audit-insert failure rollback.
+- The rollback-only manual SQL smoke script now follows the hardened ACL: exact owner JWT claims with authenticated EXECUTE, non-owner authenticated rejection, service_role/anon denial, private-table denial, zero-row audit, duplicate request rejection, rate limiting, and audit-insert failure rollback.
 - The smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. All synthetic rows and DDL are rolled back.
-- The Edge Function compiled and deployed as version 3 with verify_jwt=true.
+- The hardened Edge Function is deployed to Baran-Restore-Test as version 7 with verify_jwt=true; Supabase logs confirm a real owner-session HTTP 200 on version 7.
 - Isolated Node tests verify Auth-before-owner-before-RPC ordering, request allowlisting, server-generated request ID, response masking, and fail-closed behavior.
 
-Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC source has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
+Earlier customer/admin/invalid/expired-token rejection checks were against version 6 and do not validate version 7. The version 7 owner-session HTTP 200 is confirmed in Supabase logs. Negative-path checks must be repeated against version 7 before any release decision.
 
 ## Evidence integrity limitations
 
@@ -43,7 +43,7 @@ HomsCard's documented cancelled status and price are a provider return signal, n
 
 ## Release blockers
 
-- Perform a real owner JWT HTTP invocation against the deployed test Edge Function, and verify admin, customer, expired, and invalid tokens are rejected.
+- Repeat admin, customer, expired-token, and invalid-token rejection checks against deployed version 7.
 - Build a trusted HomsCard ingestion adapter that validates the exact supplier attempt/order/supplier linkage and sanitizes provider error messages before storage.
 - Test concurrent rate limiting against the deployed Supabase database.
 - Approve production rate thresholds, pagination/cursor behavior, monitoring, retention, legal hold, privacy erasure, and dual-approved disposal.
