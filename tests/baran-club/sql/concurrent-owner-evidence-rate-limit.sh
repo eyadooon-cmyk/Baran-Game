@@ -7,7 +7,7 @@ OUT_DIR="$(mktemp -d)"
 trap 'rm -rf "$OUT_DIR"' EXIT
 
 # Reset only the disposable fixture's per-owner test window.
-psql -v ON_ERROR_STOP=1 -c "UPDATE baran_atomic_evidence.rate_state SET window_started_at=clock_timestamp(), request_count=0 WHERE actor_id='${OWNER_ID}'::uuid;"
+psql -v ON_ERROR_STOP=1 -c "UPDATE baran_atomic_evidence.rate_state SET window_started_at=clock_timestamp(), request_count=0 WHERE actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid;"
 
 # Eight independent sessions race for a test-only limit of three reads per window.
 for i in $(seq 1 8); do
