@@ -90,6 +90,12 @@ The live Supabase project currently reports these functions ACTIVE:
 
 The public `baran-baro-manual` endpoint still accepts unauthenticated catalog GET requests. Its live manual-products table currently has zero rows and the settings row is disabled, but the endpoint remains deployed and must be retired before dropping the tables it queries. This is a pending exposure, not a reason to perform an unreviewed production change.
 
+A read-only source parity comparison was also performed between the deployed Edge Function bundles and the tracked branch files:
+- `baran-baro-manual` v25: exact match with tracked `index.ts`.
+- `baro-ai-admin` v9: exact match with tracked `index.ts`.
+- `baro-ai` v16: differs only by a TypeScript type annotation on `productNumbers` (`string[]` in Git, inferred type in the deployed bundle); after normalizing that annotation, the source text matches exactly. No behavioral difference was found in that comparison.
+
+
 They are BARO-specific and must be retired only after the customer/admin UI and all callers are removed. A staged release is required: remove callers and UI first; deploy and verify the frontend; then retire these Edge Functions; only then apply the DB migration that removes their dependencies. Do not disable or alter any other Edge Function.
 
 ### Admin UI
