@@ -148,10 +148,13 @@ BEGIN
     RAISE EXCEPTION 'expected one evidence row after duplicate replay, got %', v_count;
   END IF;
 
+  -- The live BARAN migration history already grants service_role access to the
+  -- supplier-attempt table. This candidate must not grant direct access to the
+  -- newly created evidence table; the existing attempt-table grants are checked
+  -- for before/after equality by the workflow.
   IF has_table_privilege('service_role', 'private.baran_owner_supplier_evidence', 'SELECT')
-     OR has_table_privilege('service_role', 'private.baran_owner_supplier_evidence', 'INSERT')
-     OR has_table_privilege('service_role', 'private.baran_supplier_order_attempts', 'SELECT') THEN
-    RAISE EXCEPTION 'service_role has direct table access outside the RPC boundary';
+     OR has_table_privilege('service_role', 'private.baran_owner_supplier_evidence', 'INSERT') THEN
+    RAISE EXCEPTION 'service_role has direct evidence-table access outside the RPC boundary';
   END IF;
 
   IF NOT has_function_privilege(
