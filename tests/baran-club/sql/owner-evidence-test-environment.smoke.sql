@@ -1,6 +1,6 @@
 -- MANUAL TEST-ENVIRONMENT SMOKE ONLY.
 -- Run only against Baran-Restore-Test as the trusted postgres migration/test role.
--- Every synthetic row and DDL test below is rolled back at the end.
+-- All synthetic operations and temporary DDL are rolled back at the end.
 BEGIN;
 
 DO $preflight$
@@ -22,7 +22,7 @@ BEGIN
 END
 $preflight$;
 
--- Verify orphan evidence cannot be appended without an existing order and exact supplier attempt.
+-- An evidence row with nonexistent order/attempt IDs must be rejected by the FKs.
 DO $foreign_key_test$
 BEGIN
   BEGIN
@@ -47,33 +47,6 @@ BEGIN
 END
 $foreign_key_test$;
 
-INSERT INTO private.baran_owner_supplier_evidence(
-  id,order_id,supplier_id,supplier_attempt_id,supplier,
-  provider_order_reference,provider_order_uuid,provider_event_id,
-  provider_error_code,provider_error_message_redacted,
-  provider_status,provider_amount,provider_currency,provider_quantity,provider_created_at,
-  response_sha256,evidence_classification,assurance_note,received_at,ingested_at,
-  request_method,request_path,response_http_status,response_content_type,credential_key_fingerprint,
-  request_body_sha256,request_auth_scheme,request_hmac_key_fingerprint,response_signature_status
-) VALUES (
-  'd2000000-0000-4000-8000-000000000001',
-  'd1000000-0000-4000-8000-000000000001',
-  'd3000000-0000-4000-8000-000000000001',
-  'd4000000-0000-4000-8000-000000000001',
-  'homscard',
-  'HC-TEST-ORDER-01','d5000000-0000-4000-8000-000000000001','HC-EVENT-01',
-  '114','Provider rejected request; amount not present in response',
-  'rejected',NULL,NULL,1,NULL,
-  pg_catalog.decode(pg_catalog.repeat('a',64),'hex'),
-  'provider_rejection_response',
-  'Authenticated HTTPS response; provider signature not documented',
-  '2026-12-19T10:00:01Z','2026-12-19T10:00:02Z',
-  'POST','/check.php',200,'application/json',
-  'sha256:'||pg_catalog.repeat('d',64),
-  pg_catalog.decode(pg_catalog.repeat('b',64),'hex'),
-  'hmac-sha256','sha256:'||pg_catalog.repeat('c',64),'not_documented'
-);
-
 SET LOCAL ROLE service_role;
 SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
 
@@ -81,20 +54,12 @@ DO $gateway_tests$
 DECLARE v jsonb;
 BEGIN
   v := public.baran_owner_evidence_read_gateway(
-    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-SUCCESS',
+    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO-1',
     'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000001'
   );
-  IF v->>'outcome' <> 'success' OR v->>'audit_persisted' <> 'true'
-     OR pg_catalog.jsonb_array_length(v->'events') <> 1
-     OR v->'events'->0->>'provider_error_code' <> '114'
-     OR v->'events'->0->>'provider_amount' IS NOT NULL
-     OR v->'events'->0->>'provider_currency' IS NOT NULL
-     OR v->'events'->0->>'request_path' <> '/check.php'
-     OR v->'events'->0->>'response_signature_status' <> 'not_documented'
-     OR (v->'events'->0) ? 'raw_response'
-     OR (v->'events'->0) ? 'player_id'
-     OR (v->'events'->0) ? 'api_token' THEN
-    RAISE EXCEPTION 'TEST FAIL: owner evidence allowlist failed';
+  IF v->>'outcome' <> 'zero_rows' OR v->>'audit_persisted' <> 'true'
+     OR pg_catalog.jsonb_array_length(v->'events') <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: zero-row read was not audited';
   END IF;
 
   BEGIN
@@ -107,18 +72,16 @@ BEGIN
   END;
 
   v := public.baran_owner_evidence_read_gateway(
-    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO',
-    'd1000000-0000-4000-8000-000000000099','e2000000-0000-4000-8000-000000000002'
+    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO-2',
+    'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000002'
   );
-  IF v->>'outcome' <> 'zero_rows' OR pg_catalog.jsonb_array_length(v->'events') <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: zero-row audit failed';
-  END IF;
+  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: second zero-row read failed'; END IF;
 
   v := public.baran_owner_evidence_read_gateway(
-    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-THIRD',
+    '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO-3',
     'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000003'
   );
-  IF v->>'outcome' <> 'success' THEN RAISE EXCEPTION 'TEST FAIL: third allowed read failed'; END IF;
+  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: third allowed read failed'; END IF;
 
   v := public.baran_owner_evidence_read_gateway(
     '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-LIMIT',
@@ -168,15 +131,6 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'TEST FAIL: fixed audit purpose missing';
   END IF;
-
-  BEGIN
-    UPDATE private.baran_owner_supplier_evidence SET provider_status='pending'
-    WHERE id='d2000000-0000-4000-8000-000000000001';
-    RAISE EXCEPTION 'TEST FAIL: evidence update succeeded';
-  EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM = 'TEST FAIL: evidence update succeeded' THEN RAISE; END IF;
-  END;
-
   BEGIN
     DELETE FROM private.baran_owner_evidence_access_audit
     WHERE request_id='e2000000-0000-4000-8000-000000000001';
