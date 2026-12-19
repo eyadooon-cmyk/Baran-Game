@@ -275,6 +275,20 @@ The live catalog lists these BARO-only functions for removal after their trigger
 
 Use the exact identity argument signatures from the production catalog when preparing individual `DROP FUNCTION` statements. Do not use `CASCADE` as a substitute for dependency review.
 
+### 7.4a BARO table drop order
+
+After the shared foreign keys are detached, BARO triggers are removed, the shared health-monitor function is replaced, and BARO-only RPCs are dropped, remove the BARO child tables before their parents. The verified internal FK graph supports this order:
+
+1. `baro_manual_finance_entries` (self-reference plus references to external sales and manual orders).
+2. `baro_manual_supplier_events`, `baro_manual_supplier_products`, `baro_manual_product_price_history`, and `baro_manual_wallet_holds` (references to manual orders/products/suppliers and shared wallet transactions).
+3. `leo_manual_order_events` and `baro_manual_external_sales`.
+4. `leo_manual_orders` (references manual products and shared loyalty coupons).
+5. `leo_manual_products`.
+6. `baro_staff_permissions` and `baro_manual_settings`.
+7. `baro_manual_suppliers` last, after all BARO child references are gone.
+
+Use explicit `DROP TABLE IF EXISTS ... RESTRICT` statements in the reviewed migration rather than `CASCADE`. Keep `baro_manual_backup_snapshots` outside this drop list. This order intentionally does not delete or alter any shared parent table.
+
 ### 7.5 Shared objects and historical evidence to preserve
 
 - Preserve `private.run_baran_service_health_monitor()` and `private.run_baran_monitor_all()`. Replace only the BARO-specific `UNION ALL` branch in the service-health monitor (the `leo_manual_orders` / `baro_manual_suppliers` query); keep automatic supplier attempts, automatic order failures, supplier events, alert upserts, notifications, and run persistence.
