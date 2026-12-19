@@ -5,7 +5,7 @@ import { dispatchHomsCardOrder } from "../../supabase/functions/_shared/homscard
 const base = {
   created: { duplicate: false },
   orderId: "10000000-0000-4000-8000-000000000001",
-  supplierSku: "SKU-110",
+  supplierSku: "110",
   supplierUuid: "20000000-0000-4000-8000-000000000002",
   quantity: 1,
   playerId: "PLAYER-123",
@@ -39,7 +39,7 @@ test("optional transport evidence fields do not change the confirmed create disp
 
   assert.deepEqual(calls.map(call => [call.method, call.path]), [["POST", "/order.php"]]);
   assert.deepEqual(calls[0].data, {
-    product_id: 0,
+    product_id: 110,
     order_uuid: base.supplierUuid,
     qty: 1,
     player_id: base.playerId,
