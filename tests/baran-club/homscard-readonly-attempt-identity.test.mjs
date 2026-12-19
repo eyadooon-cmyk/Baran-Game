@@ -31,7 +31,7 @@ test("RPC errors and mismatched returned identities fail closed", async () => {
     { rpc: async () => ({ data: null, error: new Error("db") }) }, { orderId, supplierId, supplierUuid }),
   { ok: false, reason: "identity_lookup_failed" });
   assert.deepEqual(await resolveHomsCardAttemptIdentity(
-    { rpc: async () => ({ data: [{ ...row, supplier_uuid: supplierId }], error: null }) },
+    { rpc: async () => ({ data: [{ ...row, supplier_order_uuid: supplierId }], error: null }) },
     { orderId, supplierId, supplierUuid }), { ok: false, reason: "lookup_identity_mismatch" });
 });
 
