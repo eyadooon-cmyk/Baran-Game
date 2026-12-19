@@ -31,7 +31,9 @@ test("rejects absent, empty, or oversized api-token values without exposing inpu
   for (const apiToken of [null, "", "x".repeat(8193)]) {
     const result = await buildHomsCardCredentialMetadata({ apiToken });
     assert.deepEqual(result, { ok: false, reason: "invalid_credential_material" });
-    assert.equal(JSON.stringify(result).includes(String(apiToken)), false);
+    if (typeof apiToken === "string" && apiToken.length > 0) {
+      assert.equal(JSON.stringify(result).includes(apiToken), false);
+    }
   }
 });
 
