@@ -134,7 +134,7 @@
         }
       ],
       "unknown": [
-        "All original types/defaults/nullability/keys/FKs/checks/policies/triggers/grants."
+        "Types of product_code, player_id, quantity, status, created_at; nullability and user foreign-key target; other original constraints, indexes, policies, triggers, and grants not recorded."
       ]
     },
     {
@@ -178,7 +178,7 @@
         }
       ],
       "unknown": [
-        "member_code original type/default/sequence ownership; all original keys, constraints, policies, triggers, and grants."
+        "created_at type/default; original grants, indexes, and any constraints not recorded; later phone/member_code history must remain separate."
       ]
     },
     {
@@ -262,7 +262,7 @@
         }
       ],
       "unknown": [
-        "Original amount/currency/type definitions, transaction semantics, keys, policies, triggers, grants."
+        "amount/currency/transaction_type/description/created_at exact types and defaults; user foreign-key target and delete action; other original constraints, indexes, policies, triggers, and grants not recorded."
       ]
     },
     {
@@ -311,7 +311,7 @@
         }
       ],
       "unknown": [
-        "Original column types/defaults/nullability/keys/FKs/RLS/policies/triggers/grants."
+        "created_at presence/type/default in the original bootstrap is not established by the recovered summary; other original constraints, indexes, policies, and grants not recorded."
       ]
     }
   ],
