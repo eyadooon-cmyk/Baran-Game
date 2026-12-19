@@ -4,9 +4,9 @@
 DO $role$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'baran_owner_evidence_exec') THEN
-    CREATE ROLE baran_owner_evidence_exec NOLOGIN BYPASSRLS;
+    CREATE ROLE baran_owner_evidence_exec NOLOGIN NOBYPASSRLS;
   ELSE
-    ALTER ROLE baran_owner_evidence_exec NOLOGIN BYPASSRLS;
+    ALTER ROLE baran_owner_evidence_exec NOLOGIN NOBYPASSRLS;
   END IF;
 END
 $role$;
