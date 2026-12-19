@@ -15,7 +15,8 @@ create table baran_evidence_acl.read_audit (
   audit_id bigint generated always as identity primary key,
   actor_id uuid not null,
   case_reference text not null check(length(btrim(case_reference)) between 1 and 100),
-  evidence_event_id bigint not null references baran_evidence_acl.events(event_id),
+  target_order_id uuid not null,
+  returned_event_count integer not null check(returned_event_count>=0),
   read_at timestamptz not null default now()
 );
 
@@ -82,14 +83,14 @@ begin
  return v_id;
 end $acl$;
 
-create function baran_evidence_acl.read_admin_events(p_case_reference text)
+create function baran_evidence_acl.read_admin_events(p_case_reference text,p_order_id uuid)
 returns table(event_id bigint,order_id uuid,supplier_attempt_id uuid,
               evidence_kind text,provider_order_id text,provider_price_usd numeric,
               received_at timestamptz)
 language plpgsql security definer
 set search_path=pg_catalog,baran_evidence_acl
 as $acl$
-declare v_actor uuid;
+declare v_actor uuid; v_count integer;
 begin
  if current_setting('request.jwt.claim.role',true) is distinct from 'authenticated'
     or current_setting('request.jwt.claim.app_role',true) is distinct from 'owner'
@@ -97,29 +98,33 @@ begin
    raise exception 'owner read permission required';
  end if;
  if nullif(current_setting('request.jwt.claim.sub',true),'') is null
-    or coalesce(length(btrim(p_case_reference)),0) not between 1 and 100 then
-   raise exception 'actor and case reference required';
+    or coalesce(length(btrim(p_case_reference)),0) not between 1 and 100
+    or p_order_id is null then
+   raise exception 'actor, case reference and order required';
  end if;
  v_actor := current_setting('request.jwt.claim.sub',true)::uuid;
- insert into baran_evidence_acl.read_audit(actor_id,case_reference,evidence_event_id)
- select v_actor,p_case_reference,e.event_id
- from baran_evidence_acl.events e;
+ select count(*) into v_count from baran_evidence_acl.events e
+  where e.order_id=p_order_id;
+ -- One immutable audit row per read request, including requests returning zero rows.
+ insert into baran_evidence_acl.read_audit(actor_id,case_reference,target_order_id,returned_event_count)
+ values(v_actor,p_case_reference,p_order_id,v_count);
  return query
  select e.event_id,e.order_id,e.supplier_attempt_id,e.evidence_kind,
         e.provider_order_id,e.provider_price_usd,e.received_at
  from baran_evidence_acl.events e
+ where e.order_id=p_order_id
  order by e.event_id;
 end $acl$;
 
 revoke all on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) from public,anon,authenticated,service_role;
-revoke all on function baran_evidence_acl.read_admin_events(text) from public,anon,authenticated,service_role;
+revoke all on function baran_evidence_acl.read_admin_events(text,uuid) from public,anon,authenticated,service_role;
 grant usage on schema baran_evidence_acl to service_role,authenticated;
 grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
 alter function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) owner to baran_evidence_acl_owner;
-alter function baran_evidence_acl.read_admin_events(text) owner to baran_evidence_acl_owner;
+alter function baran_evidence_acl.read_admin_events(text,uuid) owner to baran_evidence_acl_owner;
 revoke create on schema baran_evidence_acl from baran_evidence_acl_owner;
 grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
-grant execute on function baran_evidence_acl.read_admin_events(text) to authenticated;
+grant execute on function baran_evidence_acl.read_admin_events(text,uuid) to authenticated;
 
 -- Trusted server can append via the narrow function, but cannot query or mutate tables directly.
 set role service_role;
@@ -167,7 +172,7 @@ select set_config('request.jwt.claim.app_role','customer',false);
 do $acl$
 begin
  begin
-  perform * from baran_evidence_acl.read_admin_events('CASE-TEST-1');
+  perform * from baran_evidence_acl.read_admin_events('CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
   raise exception 'FAIL customer read unexpectedly succeeded';
  exception when raise_exception then
   if sqlerrm='FAIL customer read unexpectedly succeeded' then raise; end if;
@@ -189,8 +194,10 @@ select set_config('request.jwt.claim.sub','c6900000-0000-4000-8000-000000000101'
 do $acl$
 declare n integer;
 begin
- select count(*) into n from baran_evidence_acl.read_admin_events('CASE-TEST-1');
+ select count(*) into n from baran_evidence_acl.read_admin_events('CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
  if n<>1 then raise exception 'FAIL owner read expected one sanitized event, got %',n; end if;
+ select count(*) into n from baran_evidence_acl.read_admin_events('CASE-EMPTY-1','c4900000-0000-4000-8000-000000000999');
+ if n<>0 then raise exception 'FAIL empty owner read should return zero rows'; end if;
 end $acl$;
 reset role;
 
@@ -200,8 +207,16 @@ declare n integer;
 begin
  select count(*) into n from baran_evidence_acl.read_audit
   where actor_id='c6900000-0000-4000-8000-000000000101'
-    and case_reference='CASE-TEST-1' and evidence_event_id=1;
- if n<>1 then raise exception 'FAIL owner evidence read was not audited'; end if;
+    and case_reference='CASE-TEST-1'
+    and target_order_id='c4900000-0000-4000-8000-000000000101'
+    and returned_event_count=1;
+ if n<>1 then raise exception 'FAIL owner read request was not audited'; end if;
+ select count(*) into n from baran_evidence_acl.read_audit
+  where actor_id='c6900000-0000-4000-8000-000000000101'
+    and case_reference='CASE-EMPTY-1'
+    and target_order_id='c4900000-0000-4000-8000-000000000999'
+    and returned_event_count=0;
+ if n<>1 then raise exception 'FAIL empty read request was not audited'; end if;
  begin
   update baran_evidence_acl.events set provider_price_usd=9 where event_id=1;
   raise exception 'FAIL evidence update unexpectedly succeeded';
