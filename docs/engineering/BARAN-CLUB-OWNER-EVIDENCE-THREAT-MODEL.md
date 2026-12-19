@@ -91,7 +91,7 @@ The rollback-only test script is tests/baran-club/sql/owner-evidence-test-enviro
 
 All synthetic rows, audit events, rate-state rows, and temporary failure-injection DDL were rolled back. After the smoke test, orders, supplier attempts, evidence rows, audit rows, and rate-state rows remained at zero.
 
-The Edge Function was deployed to the test project as version 2 with verify_jwt=true and compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. An ACTIVE deployment is not proof of a successful owner-authenticated HTTP request.
+The Edge Function was deployed to the test project as version 3 with verify_jwt=true and compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. An ACTIVE deployment is not proof of a successful owner-authenticated HTTP request.
 
 GitHub CI additionally runs isolated Node tests and disposable PostgreSQL integration/concurrency tests. Those are not substitutes for the remaining live JWT and deployed-database concurrency tests.
 
