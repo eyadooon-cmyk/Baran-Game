@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { parseHomsCardCheck } from "../../supabase/functions/_shared/homscard-validation.mjs";
+import { parseHomsCardCheck, normalizeHomsCardCreate } from "../../supabase/functions/_shared/homscard-validation.mjs";
 import { dispatchHomsCardOrder } from "../../supabase/functions/_shared/homscard-dispatch.mjs";
 
 const uuid = "123e4567-e89b-12d3-a456-426614174000";
@@ -37,7 +37,7 @@ test("real dispatch sends immediate rejection to the existing customer-failure c
     playerId: "synthetic-player",
     requestSupplier: async () => ({
       http_status: 200,
-      payload: { status: "ERROR", error: { code: 114, message: "returned" } },
+      payload: { status: "ERROR", error: { code: 114, message: "returned" }, data: { order_id: "HC-REJECT-114", price: "7.25", currency: "USD" } },
     }),
     settleOrder: async () => { throw new Error("unexpected settle"); },
     finalizeUnknown: async () => { throw new Error("unexpected unknown"); },
@@ -136,4 +136,20 @@ test("completed parser output requires positive cost, quantity, and non-placehol
     const invalid = parseHomsCardCheck({ status: "OK", data: [{ ...base, ...patch }] }, uuid);
     assert.equal(invalid.kind, "unknown");
   }
+});
+
+
+test("create-response cancelled normalization still does not produce supplier recovery amount", () => {
+  const normalized = normalizeHomsCardCreate({
+    status: "OK",
+    data: { status: "cancelled", order_id: "HC-CREATE-CANCELLED-7", price: "7.25000000" },
+  }, uuid, 1);
+
+  assert.equal(normalized.data[0].order_uuid, uuid);
+  assert.equal(normalized.data[0].status, "cancelled");
+  assert.equal(Object.hasOwn(normalized.data[0], "price"), false);
+
+  const parsed = parseHomsCardCheck(normalized, uuid);
+  assert.equal(parsed.kind, "failed");
+  assert.equal(Object.hasOwn(parsed, "totalCost"), false);
 });
