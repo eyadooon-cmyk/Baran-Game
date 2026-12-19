@@ -83,7 +83,7 @@ begin
  return v_id;
 end $acl$;
 
-create function baran_evidence_acl.read_admin_events(p_case_reference text,p_order_id uuid)
+create function baran_evidence_acl.read_admin_events(p_actor_id uuid,p_case_reference text,p_order_id uuid)
 returns table(event_id bigint,order_id uuid,supplier_attempt_id uuid,
               evidence_kind text,provider_order_id text,provider_price_usd numeric,
               received_at timestamptz)
@@ -92,17 +92,17 @@ set search_path=pg_catalog,baran_evidence_acl
 as $acl$
 declare v_actor uuid; v_count integer;
 begin
- if current_setting('request.jwt.claim.role',true) is distinct from 'authenticated'
-    or current_setting('request.jwt.claim.app_role',true) is distinct from 'owner'
- then
-   raise exception 'owner read permission required';
+ if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
+   raise exception 'trusted server gateway required';
  end if;
- if nullif(current_setting('request.jwt.claim.sub',true),'') is null
+ if p_actor_id is distinct from '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid
     or coalesce(length(btrim(p_case_reference)),0) not between 1 and 100
     or p_order_id is null then
-   raise exception 'actor, case reference and order required';
+   raise exception 'verified owner actor, case reference and order required';
  end if;
- v_actor := current_setting('request.jwt.claim.sub',true)::uuid;
+ -- p_actor_id is supplied only by the trusted Edge Function after auth.getUser(token)
+ -- and an exact OWNER_ID comparison. It is not read from caller-controlled JWT metadata.
+ v_actor := p_actor_id;
  select count(*) into v_count from baran_evidence_acl.events e
   where e.order_id=p_order_id;
  -- One immutable audit row per read request, including requests returning zero rows.
@@ -117,14 +117,14 @@ begin
 end $acl$;
 
 revoke all on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) from public,anon,authenticated,service_role;
-revoke all on function baran_evidence_acl.read_admin_events(text,uuid) from public,anon,authenticated,service_role;
+revoke all on function baran_evidence_acl.read_admin_events(uuid,text,uuid) from public,anon,authenticated,service_role;
 grant usage on schema baran_evidence_acl to service_role,authenticated;
 grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
 alter function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) owner to baran_evidence_acl_owner;
-alter function baran_evidence_acl.read_admin_events(text,uuid) owner to baran_evidence_acl_owner;
+alter function baran_evidence_acl.read_admin_events(uuid,text,uuid) owner to baran_evidence_acl_owner;
 revoke create on schema baran_evidence_acl from baran_evidence_acl_owner;
 grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
-grant execute on function baran_evidence_acl.read_admin_events(text,uuid) to authenticated;
+grant execute on function baran_evidence_acl.read_admin_events(uuid,text,uuid) to service_role;
 
 -- Trusted server can append via the narrow function, but cannot query or mutate tables directly.
 set role service_role;
@@ -165,18 +165,17 @@ begin
 end $acl$;
 reset role;
 
--- Authenticated customer cannot read evidence, even when they know the order.
+-- Authenticated users cannot invoke the read RPC, regardless of app_role/sub claims.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
-select set_config('request.jwt.claim.app_role','customer',false);
+select set_config('request.jwt.claim.app_role','owner',false);
+select set_config('request.jwt.claim.sub','7c6f69ed-7786-43ce-b340-78c4c1f9a4d7',false);
 do $acl$
 begin
  begin
-  perform * from baran_evidence_acl.read_admin_events('CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
-  raise exception 'FAIL customer read unexpectedly succeeded';
- exception when raise_exception then
-  if sqlerrm='FAIL customer read unexpectedly succeeded' then raise; end if;
-  if sqlerrm<>'owner read permission required' then raise; end if;
+  perform * from baran_evidence_acl.read_admin_events('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
+  raise exception 'FAIL authenticated direct RPC call unexpectedly succeeded';
+ exception when insufficient_privilege then null;
  end;
  begin
   perform 1 from baran_evidence_acl.events;
@@ -186,18 +185,24 @@ begin
 end $acl$;
 reset role;
 
--- Owner admin can use the narrow read function; every read is append-audited.
-set role authenticated;
-select set_config('request.jwt.claim.role','authenticated',false);
-select set_config('request.jwt.claim.app_role','owner',false);
-select set_config('request.jwt.claim.sub','c6900000-0000-4000-8000-000000000101',false);
+-- Trusted service gateway passes the actor ID only after independently validating
+-- the bearer token with auth.getUser(token) and exact OWNER_ID equality.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
 do $acl$
 declare n integer;
 begin
- select count(*) into n from baran_evidence_acl.read_admin_events('CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
- if n<>1 then raise exception 'FAIL owner read expected one sanitized event, got %',n; end if;
- select count(*) into n from baran_evidence_acl.read_admin_events('CASE-EMPTY-1','c4900000-0000-4000-8000-000000000999');
- if n<>0 then raise exception 'FAIL empty owner read should return zero rows'; end if;
+ select count(*) into n from baran_evidence_acl.read_admin_events('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
+ if n<>1 then raise exception 'FAIL verified owner read expected one sanitized event, got %',n; end if;
+ select count(*) into n from baran_evidence_acl.read_admin_events('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-EMPTY-1','c4900000-0000-4000-8000-000000000999');
+ if n<>0 then raise exception 'FAIL empty verified owner read should return zero rows'; end if;
+ begin
+  perform * from baran_evidence_acl.read_admin_events('c6900000-0000-4000-8000-000000000101','CASE-TEST-1','c4900000-0000-4000-8000-000000000101');
+  raise exception 'FAIL non-owner actor was accepted';
+ exception when raise_exception then
+  if sqlerrm='FAIL non-owner actor was accepted' then raise; end if;
+  if sqlerrm<>'verified owner actor, case reference and order required' then raise; end if;
+ end;
 end $acl$;
 reset role;
 
@@ -206,13 +211,13 @@ do $acl$
 declare n integer;
 begin
  select count(*) into n from baran_evidence_acl.read_audit
-  where actor_id='c6900000-0000-4000-8000-000000000101'
+  where actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'
     and case_reference='CASE-TEST-1'
     and target_order_id='c4900000-0000-4000-8000-000000000101'
     and returned_event_count=1;
  if n<>1 then raise exception 'FAIL owner read request was not audited'; end if;
  select count(*) into n from baran_evidence_acl.read_audit
-  where actor_id='c6900000-0000-4000-8000-000000000101'
+  where actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'
     and case_reference='CASE-EMPTY-1'
     and target_order_id='c4900000-0000-4000-8000-000000000999'
     and returned_event_count=0;
