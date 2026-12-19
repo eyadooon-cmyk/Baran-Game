@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "approvedMissingCurrent": [
+    {
+      "file": "baro.png",
+      "panelId": "baro",
+      "pr": 795,
+      "reason": "BARO manual admin panel retired under the explicitly approved BARO manual-system retirement; not to be restored."
+    },
+    {
+      "file": "baro-orders.png",
+      "panelId": "baro-orders",
+      "pr": 795,
+      "reason": "BARO manual orders admin panel retired under the explicitly approved BARO manual-system retirement; not to be restored."
+    },
+    {
+      "file": "baro-finance.png",
+      "panelId": "baro-finance",
+      "pr": 795,
+      "reason": "BARO manual finance admin panel retired under the explicitly approved BARO manual-system retirement; not to be restored."
+    }
+  ]
+}
