@@ -222,4 +222,3 @@ REVOKE ALL ON FUNCTION private.baran_owner_evidence_reject_mutation() FROM PUBLI
 REVOKE ALL ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid) TO service_role;
 
-REVOKE baran_owner_evidence_exec FROM postgres;
