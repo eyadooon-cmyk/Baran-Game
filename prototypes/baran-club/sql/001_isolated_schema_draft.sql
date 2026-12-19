@@ -46,6 +46,7 @@ create table if not exists baran_club_private.policy_versions (
 create table if not exists baran_club_private.accounts (
   user_id uuid primary key references auth.users(id) on delete restrict,
   available_points numeric(20,6) not null default 0 check (available_points >= 0),
+  recovery_due_points numeric(20,6) not null default 0 check (recovery_due_points >= 0),
   lifetime_earned_points numeric(20,6) not null default 0 check (lifetime_earned_points >= 0),
   rolling_365d_eligible_profit_usd numeric(20,6) not null default 0,
   tier_code text not null default 'bronze' check (tier_code in ('bronze','silver','gold','platinum','diamond_vip')),
@@ -88,6 +89,21 @@ create unique index if not exists baran_club_one_earning_per_order
 
 create index if not exists baran_club_ledger_user_created
   on baran_club_private.ledger(user_id, created_at desc);
+
+-- Append-only recovery-due history; only confirmed reversal workflows may create due.
+create table if not exists baran_club_private.recovery_due_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete restrict,
+  event_key text not null unique check (length(btrim(event_key)) > 0),
+  event_type text not null check (event_type in ('created','settled')),
+  points_delta numeric(20,6) not null check (
+    (event_type='created' and points_delta>0) or (event_type='settled' and points_delta<0)
+  ),
+  source_event_key text not null check (length(btrim(source_event_key)) > 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists baran_club_recovery_due_user_created
+  on baran_club_private.recovery_due_events(user_id,created_at desc);
 
 -- Signed verified profit history is separate from the spendable points ledger.
 -- One realized-profit event per completed order, including zero/negative-profit orders.
@@ -210,6 +226,7 @@ language plpgsql security definer set search_path = ''
 as $function$
 declare v_coupon baran_club_private.coupons%rowtype; v_order_user uuid;
   v_f public.order_fulfillment%rowtype; v_cost_usd numeric(20,6);
+  v_recovery_due numeric(20,6);
 begin
   if coalesce(length(btrim(p_settlement_proof_id)),0)<3
      or coalesce(length(btrim(p_event_key)),0)<3
@@ -237,6 +254,11 @@ begin
     v_cost_usd:=round(v_f.supplier_total_cost/v_f.supplier_cost_exchange_rate,6);
   else
     raise exception 'BARAN CLUB: verified supplier cost currency or FX is invalid';
+  end if;
+  select recovery_due_points into v_recovery_due
+    from baran_club_private.accounts where user_id=p_user_id for update;
+  if coalesce(v_recovery_due,0)>0 then
+    raise exception 'BARAN CLUB: coupon redemption is blocked while points recovery due remains';
   end if;
   select * into v_coupon from baran_club_private.coupons
    where id=p_coupon_id for update;
@@ -599,6 +621,9 @@ declare
   v_cost_usd numeric(20,6);
   v_profit_usd numeric(20,6);
   v_points numeric(20,6) := 0;
+  v_recovery_due numeric(20,6) := 0;
+  v_recovery_settled numeric(20,6) := 0;
+  v_points_available numeric(20,6) := 0;
   v_ledger_id uuid;
   v_existing_points numeric(20,6);
   v_profit_event_id uuid;
@@ -699,12 +724,25 @@ begin
 
   select * into v_tier_after from baran_club_private.tier_snapshot(v_order.user_id,v_policy.policy_version,now());
 
+  select recovery_due_points into v_recovery_due
+    from baran_club_private.accounts where user_id=v_order.user_id;
+  v_recovery_settled:=least(coalesce(v_recovery_due,0),coalesce(v_points,0));
+  v_points_available:=coalesce(v_points,0)-v_recovery_settled;
+
   update baran_club_private.accounts
-     set available_points=available_points+coalesce(v_points,0),
+     set recovery_due_points=recovery_due_points-v_recovery_settled,
+         available_points=available_points+v_points_available,
          lifetime_earned_points=lifetime_earned_points+coalesce(v_points,0),
          rolling_365d_eligible_profit_usd=v_tier_after.rolling_profit_usd,
          tier_code=v_tier_after.tier_code,tier_calculated_at=now(),updated_at=now()
    where user_id=v_order.user_id;
+
+  if v_recovery_settled>0 then
+    insert into baran_club_private.recovery_due_events
+      (user_id,event_key,event_type,points_delta,source_event_key)
+    values(v_order.user_id,'settle:earn:'||p_order_id::text,'settled',-v_recovery_settled,
+      'earn:'||p_order_id::text);
+  end if;
 
   return jsonb_build_object(
     'status',case when v_profit_usd>0 and coalesce(v_points,0)>0 then 'awarded' else 'not_rewardable' end,
@@ -713,6 +751,8 @@ begin
                   when coalesce(v_points,0)=0 then 'calculated_points_zero'
                   else null end,
     'profit_event_id',v_profit_event_id,'ledger_id',v_ledger_id,'points',coalesce(v_points,0),
+    'points_to_recovery_due',v_recovery_settled,'points_available',v_points_available,
+    'recovery_due_remaining',coalesce(v_recovery_due,0)-v_recovery_settled,
     'realized_profit_usd',v_profit_usd,'tier_applied',v_tier.tier_code,
     'reward_rate',v_tier.reward_rate,'tier_after_award',v_tier_after.tier_code,
     'rolling_365d_profit_before_usd',v_tier.rolling_profit_usd,
@@ -732,6 +772,7 @@ declare
   v_policy baran_club_private.policy_versions%rowtype;
   v_tier record;
   v_balance numeric(20,6) := 0;
+  v_recovery_due numeric(20,6) := 0;
   v_lifetime numeric(20,6) := 0;
   v_threshold numeric(20,6);
 begin
@@ -753,18 +794,22 @@ begin
   select * into v_tier
     from baran_club_private.tier_snapshot(v_user_id, v_policy.policy_version, now());
 
-  select coalesce(a.available_points,0), coalesce(a.lifetime_earned_points,0)
-    into v_balance, v_lifetime
+  select coalesce(a.available_points,0), coalesce(a.recovery_due_points,0),
+         coalesce(a.lifetime_earned_points,0)
+    into v_balance, v_recovery_due, v_lifetime
     from baran_club_private.accounts a
    where a.user_id = v_user_id;
 
   v_balance := coalesce(v_balance,0);
+  v_recovery_due := coalesce(v_recovery_due,0);
   v_lifetime := coalesce(v_lifetime,0);
   v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;
 
   return jsonb_build_object(
     'status','ok',
     'points_balance',v_balance,
+    'points_recovery_due',v_recovery_due,
+    'redemption_allowed',v_recovery_due=0,
     'lifetime_earned_points',v_lifetime,
     'rolling_365d_profit_usd',v_tier.rolling_profit_usd,
     'tier_code',v_tier.tier_code,
@@ -806,6 +851,10 @@ create trigger baran_club_ledger_append_only
   before update or delete on baran_club_private.ledger
   for each row execute function baran_club_private.reject_ledger_mutation();
 
+create trigger baran_club_recovery_due_events_append_only
+  before update or delete on baran_club_private.recovery_due_events
+  for each row execute function baran_club_private.reject_ledger_mutation();
+
 create trigger baran_club_coupon_events_append_only
   before update or delete on baran_club_private.coupon_events
   for each row execute function baran_club_private.reject_ledger_mutation();
@@ -813,6 +862,7 @@ create trigger baran_club_coupon_events_append_only
 alter table baran_club_private.policy_versions enable row level security;
 alter table baran_club_private.accounts enable row level security;
 alter table baran_club_private.ledger enable row level security;
+alter table baran_club_private.recovery_due_events enable row level security;
 alter table baran_club_private.realized_profit_events enable row level security;
 alter table baran_club_private.coupons enable row level security;
 alter table baran_club_private.coupon_events enable row level security;
@@ -835,6 +885,7 @@ revoke all on function baran_club_private.expire_coupon(uuid,text) from public, 
 
 grant usage on schema baran_club_private to service_role;
 grant select,insert on baran_club_private.realized_profit_events to service_role;
+grant select,insert on baran_club_private.recovery_due_events to service_role;
 grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
 
 grant execute on function baran_club_private.reserve_coupon(uuid,uuid,uuid,uuid,timestamptz,text) to service_role;
