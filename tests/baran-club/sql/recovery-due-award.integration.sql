@@ -76,22 +76,6 @@ begin
     raise exception 'FAIL: final earning did not clear due and credit only the remainder: %',v_second;
   end if;
 
-  select recovery_due_points,available_points,lifetime_earned_points
-    into v_due,v_available,v_lifetime
-    from baran_club_private.accounts
-   where user_id='00000000-0000-0000-0000-000000000003';
-  if v_due<>0 or v_available<>15 or v_lifetime<>90 then
-    raise exception 'FAIL: recovery account projection mismatch: due %, available %, lifetime %',
-      v_due,v_available,v_lifetime;
-  end if;
-
-  select count(*) into v_settlements
-    from baran_club_private.recovery_due_events
-   where user_id='00000000-0000-0000-0000-000000000003' and event_type='settled';
-  if v_settlements<>2 then
-    raise exception 'FAIL: expected exactly two append-only due settlement events, got %',v_settlements;
-  end if;
-
   -- A member with outstanding due cannot redeem a coupon, even with a reserved coupon.
   begin
     perform baran_club_private.redeem_coupon(
@@ -106,8 +90,33 @@ begin
     if sqlerrm not like '%coupon redemption is blocked while points recovery due remains%' then raise; end if;
   end;
 end;
-$$;
+$;
 reset role;
+
+-- Verify the private projections as the database owner, not by broadening service-role table grants.
+do $
+declare
+  v_due numeric(20,6);
+  v_available numeric(20,6);
+  v_lifetime numeric(20,6);
+  v_settlements integer;
+begin
+  select recovery_due_points,available_points,lifetime_earned_points
+    into v_due,v_available,v_lifetime
+    from baran_club_private.accounts
+   where user_id='00000000-0000-0000-0000-000000000003';
+  if v_due<>0 or v_available<>15 or v_lifetime<>90 then
+    raise exception 'FAIL: recovery account projection mismatch: due %, available %, lifetime %',
+      v_due,v_available,v_lifetime;
+  end if;
+  select count(*) into v_settlements
+    from baran_club_private.recovery_due_events
+   where user_id='00000000-0000-0000-0000-000000000003' and event_type='settled';
+  if v_settlements<>2 then
+    raise exception 'FAIL: expected exactly two append-only due settlement events, got %',v_settlements;
+  end if;
+end;
+$;
 
 -- Customer membership read exposes due separately and flags redemption as blocked.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
