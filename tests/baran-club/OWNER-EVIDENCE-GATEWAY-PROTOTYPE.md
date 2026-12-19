@@ -14,7 +14,7 @@ The dependency-injected handler in prototypes/baran-club/owner-evidence-gateway/
 2. Require POST and a Bearer token.
 3. Validate the token through Supabase Auth getUser(token).
 4. Compare the returned immutable user ID to the fixed BARAN owner ID.
-5. Reject every other authenticated user, including admins and customers; reject any supplied Origin except the exact production storefront origin.
+5. Reject every other authenticated user, including admins and customers; reject any supplied Origin except the exact isolated branch-preview origin.
 6. Only after owner verification, parse bounded JSON and accept exactly case_reference and required canonical order_id.
 7. Generate the request UUID server-side; never accept actor, role, purpose, or request ID from the browser.
 8. Call one service-role-only RPC that atomically rate-limits, reads at most 25 allowlisted rows, and appends the audit event.
@@ -39,7 +39,7 @@ The actual Baran-Restore-Test database was also exercised using rollback-only tr
 
 A temporary manual page is available at `prototypes/baran-club/owner-evidence-gateway/manual-smoke.html` for the Cloudflare branch preview only. It uses the test project's public publishable key (not a secret key), sends credentials directly to Supabase Auth over HTTPS, keeps the access token in page memory only, does not use localStorage/cookies, and clears the password field immediately after sign-in. The page can invoke the deployed test Edge Function with a random nonexistent order UUID, expecting an audited `zero_rows` result for the exact owner. It also offers a deliberately invalid-token check.
 
-The test project's fixed owner Auth user was confirmed to have a confirmed email and a password credential configured; no email address or credential material is included in this repository. A successful owner HTTP invocation is still pending until the user signs in through Chrome. Do not enter a production password unless it is also intentionally valid for the isolated test project. The branch preview origin is explicitly allowlisted by the test Edge Function; production origin remains separately allowlisted for compatibility, but this page is not part of the production site.
+The test project's fixed owner Auth user was confirmed to have a confirmed email and a password credential configured; no email address or credential material is included in this repository. A successful owner HTTP invocation was confirmed in the isolated test project using the owner account. Do not enter a production password unless it is also intentionally valid for the isolated test project. Only the isolated branch-preview origin is allowlisted by the test Edge Function and local handler. The production storefront origin is explicitly rejected.
 
 ## Explicit limitations
 
