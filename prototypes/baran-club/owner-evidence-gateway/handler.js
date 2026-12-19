@@ -1,12 +1,16 @@
 // Prototype only. Not deployed as a Supabase Edge Function.
 // Dependencies are injected so auth/RPC boundaries can be tested without secrets or a database.
 export const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
+const MAX_REQUEST_BYTES = 4096;
+const MAX_RESPONSE_EVENTS = 100;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://baran-game.pages.dev",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+  "Vary": "Origin",
 };
 
 function json(body, status = 200) {
@@ -15,6 +19,102 @@ function json(body, status = 200) {
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+async function readBoundedJson(request) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > MAX_REQUEST_BYTES)) {
+    return { error: "Request body too large", status: 413 };
+  }
+  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+    return { error: "Content-Type must be application/json", status: 415 };
+  }
+  if (!request.body) return { error: "Invalid JSON body", status: 400 };
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return { error: "Request body too large", status: 413 };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { error: "Invalid JSON body", status: 400 };
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { body: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) };
+  } catch {
+    return { error: "Invalid JSON body", status: 400 };
+  }
+}
+
+function projectEvidenceResult(result, caseReference) {
+  if (!isPlainObject(result) || !Array.isArray(result.events) || result.events.length > MAX_RESPONSE_EVENTS) {
+    throw new TypeError("Invalid evidence projection");
+  }
+
+  const stringFields = {
+    event_reference: 100,
+    order_reference: 100,
+    supplier: 40,
+    attempt_reference: 100,
+    provider_order_reference: 100,
+    evidence_fingerprint: 100,
+    evidence_classification: 100,
+    assurance_note: 240,
+  };
+  const projectedEvents = result.events.map((event) => {
+    if (!isPlainObject(event)) throw new TypeError("Invalid evidence event");
+    const projected = {};
+    for (const [field, maxLength] of Object.entries(stringFields)) {
+      if (event[field] === undefined || event[field] === null) continue;
+      if (typeof event[field] !== "string" || event[field].length > maxLength) {
+        throw new TypeError("Invalid evidence field");
+      }
+      projected[field] = event[field];
+    }
+
+    if (event.provider_status !== undefined && event.provider_status !== null) {
+      const allowedStatuses = new Set(["cancelled", "rejected", "pending", "unclassified"]);
+      if (!allowedStatuses.has(event.provider_status)) throw new TypeError("Invalid provider status");
+      projected.provider_status = event.provider_status;
+    }
+    if (event.provider_amount !== undefined && event.provider_amount !== null) {
+      if (typeof event.provider_amount !== "string" || !/^\d+(?:\.\d{1,8})?$/.test(event.provider_amount)) {
+        throw new TypeError("Invalid provider amount");
+      }
+      projected.provider_amount = event.provider_amount;
+    }
+    if (event.provider_currency !== undefined && event.provider_currency !== null) {
+      if (typeof event.provider_currency !== "string" || !/^[A-Z]{3}$/.test(event.provider_currency)) {
+        throw new TypeError("Invalid provider currency");
+      }
+      projected.provider_currency = event.provider_currency;
+    }
+    for (const field of ["received_at", "recorded_at"]) {
+      if (event[field] === undefined || event[field] === null) continue;
+      if (typeof event[field] !== "string" || !Number.isFinite(Date.parse(event[field]))) {
+        throw new TypeError("Invalid evidence timestamp");
+      }
+      projected[field] = event[field];
+    }
+    return projected;
+  });
+
+  return { case_reference: caseReference, events: projectedEvents };
 }
 
 /**
@@ -61,12 +161,9 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence }) {
       return json({ error: "Owner access required" }, 403);
     }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "Invalid JSON body" }, 400);
-    }
+    const parsed = await readBoundedJson(request);
+    if (parsed.error) return json({ error: parsed.error }, parsed.status);
+    const body = parsed.body;
     if (!isPlainObject(body)) return json({ error: "Invalid request" }, 400);
 
     const allowedKeys = new Set(["case_reference", "order_id"]);
@@ -95,7 +192,7 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence }) {
         p_case_reference: body.case_reference.trim(),
         p_order_id: body.order_id ?? null,
       });
-      return json({ data: result });
+      return json({ data: projectEvidenceResult(result, body.case_reference.trim()) });
     } catch {
       return json({ error: "Evidence read failed" }, 500);
     }
