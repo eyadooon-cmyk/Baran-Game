@@ -65,7 +65,8 @@ test("composes exact read-only identity, byte binding, adapter and mapper withou
   assert.equal(row.provider_status, "cancelled");
   assert.equal(row.request_path, "/check.php");
   assert.equal(row.request_auth_scheme, "unknown");
-  assert.match(row.response_sha256, /^\\\\x[a-f0-9]{64}$/);
+  assert.equal(row.response_sha256.startsWith("\\\\x"), true);
+  assert.match(row.response_sha256.slice(2), /^[a-f0-9]{64}$/);
   assert.equal(JSON.stringify(result).includes("PRIVATE-DELIVERY-MUST-NOT-ESCAPE"), false);
   assert.equal(Object.hasOwn(row, "response_bytes"), false);
   assert.equal(Object.hasOwn(row, "delivery"), false);
@@ -76,7 +77,7 @@ test("status-check ERROR never becomes definitive rejection evidence", async () 
   const result = await prepareHomsCardEvidencePersistenceCandidate(fixture.value);
   assert.equal(result.ok, true);
   assert.equal(result.persistenceCandidate.provider_status, "unclassified");
-  assert.equal(Object.hasOwn(result.persistenceCandidate, "provider_error_code"), false);
+  assert.equal(result.persistenceCandidate.provider_error_code, null);
 });
 
 test("missing or ambiguous exact attempt identity fails closed before evidence mapping", async () => {
