@@ -96,6 +96,7 @@ BEGIN
        'homscard_confirmed_rejection','homscard_unclassified_response',
        'homscard_cancelled_response','homscard_pending_response'
      )
+     OR p_candidate->>'assurance_note' IS NULL
      OR p_candidate->>'assurance_note' NOT IN (
        'Exact supplier UUID matched a cancelled status; this is evidence only, not an automatic refund command.',
        'Exact supplier UUID matched a pending status; no success or refund is inferred.',
@@ -132,7 +133,12 @@ BEGIN
      OR (p_candidate->>'response_content_type' IS NOT NULL
          AND pg_catalog.char_length(p_candidate->>'response_content_type') NOT BETWEEN 1 AND 120)
      OR (p_candidate->>'provider_order_reference' IS NOT NULL
-         AND p_candidate->>'provider_order_reference' !~ '^HC-[A-Za-z0-9-]{1,140}
+         AND p_candidate->>'provider_order_reference' !~ '^HC-[A-Za-z0-9-]{1,140}$')
+     OR p_candidate->>'provider_event_id' IS NOT NULL
+     OR (p_candidate->>'provider_currency' IS NOT NULL
+         AND p_candidate->>'provider_currency' IS DISTINCT FROM 'USD')
+     OR (p_candidate->>'provider_error_code' IS NOT NULL
+         AND p_candidate->>'provider_error_code' NOT IN ('100','103','109','110','112','113','114'))
      OR (p_candidate->>'provider_error_message_redacted' IS NOT NULL
          AND p_candidate->>'provider_error_message_redacted' IS DISTINCT FROM
              'Documented HomsCard rejection; original message intentionally omitted.') THEN
