@@ -3,7 +3,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
-const ALLOWED_ORIGIN = "https://baran-game.pages.dev";
+const ALLOWED_ORIGINS = new Set([
+  "https://baran-game.pages.dev",
+  "https://baran-club-refund-evidence-verified.baran-game.pages.dev",
+]);
 const MAX_BODY_BYTES = 4096;
 const MAX_EVENTS = 25;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -27,8 +30,8 @@ function responseHeaders(origin: string | null): Headers {
     "Cache-Control": "no-store",
     "Vary": "Origin",
   });
-  if (origin === ALLOWED_ORIGIN) {
-    headers.set("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  if (origin !== null && ALLOWED_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Headers", "authorization, apikey, content-type, x-client-info");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
@@ -242,7 +245,7 @@ function projectEvent(value: unknown): Record<string, unknown> {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
-  if (origin !== null && origin !== ALLOWED_ORIGIN) {
+  if (origin !== null && !ALLOWED_ORIGINS.has(origin)) {
     return json(req, { error: "Origin not allowed" }, 403);
   }
 
