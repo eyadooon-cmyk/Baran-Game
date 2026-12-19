@@ -23,7 +23,7 @@ The test project contains:
 - private.baran_owner_evidence_rate_state: serialized per-owner rate state.
 - public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid): the narrow RPC wrapper. It is executable only by service_role.
 
-The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN BYPASSRLS, owns the read gateway and has only the required table privileges. service_role has no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
+The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the read gateway and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. service_role has no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
 
 Evidence and audit rows have update/delete rejection triggers. The rate-state row is mutable only by the narrow function owner.
 
