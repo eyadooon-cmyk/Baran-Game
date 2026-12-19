@@ -202,7 +202,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const userClient = createClient(url, publishableKey, {
-    global: { headers: { Authorization: \`Bearer \${token}\` } },
+    global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
@@ -244,7 +244,7 @@ Deno.serve(async (req: Request) => {
   // Never accept actor_id, role, or request_id from the browser.
   const requestId = crypto.randomUUID();
   const adminClient = createClient(url, secretKey ?? serviceRoleJwt, {
-    global: { headers: { Authorization: \`Bearer \${serviceRoleJwt}\` } },
+    global: { headers: { Authorization: `Bearer ${serviceRoleJwt}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
