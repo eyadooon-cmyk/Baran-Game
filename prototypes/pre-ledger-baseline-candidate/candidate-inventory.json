@@ -379,7 +379,7 @@
   "additional_relations": [
     {
       "table": "public.deposit_requests",
-      "historical_status": "unknown whether created before the first tracked migration",
+      "historical_status": "unknown whether created manually between Nov 5 and Nov 6 or at another time; not part of recovered Nov 4 four-table bootstrap evidence",
       "first_observed_in_archived_ledger": {
         "version": "20261106144257",
         "evidence": "private.run_baran_monitor() reads pending deposit_requests; this proves the relation existed by that migration, not when/how it was created."
@@ -413,7 +413,8 @@
         "Original CREATE TABLE statement, original columns/types/defaults/constraints/FKs/indexes/RLS/policies/triggers/grants; current reviewer_type provenance."
       ],
       "first_observed_ledger_version": "20261106144257",
-      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor"
+      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor",
+      "conversation_search_result": "Prior conversation searches covering 2026-11-04 through 2026-11-06 found no approved SQL creating deposit_requests and no original column/RLS/function definition."
     }
   ],
   "production_evidence_update": {
@@ -764,6 +765,44 @@
       "deposit_requests creation date and original DDL",
       "any omitted column types/defaults/constraints/indexes/grants"
     ],
-    "sham_cash_history": "Customer deposits started manually. Sham Cash API was trialled for one day only; USD 2/month subscription was deferred because there were no customers. Current operation remains manual; do not enable auto-credit."
+    "sham_cash_history": "Customer deposits started manually. Sham Cash API was trialled for one day only; USD 2/month subscription was deferred because there were no customers. Current operation remains manual; do not enable auto-credit.",
+    "manual_deposit_history": [
+      {
+        "at_utc": "2026-11-04T14:34:20Z",
+        "fact": "Customer wallet top-up button displayed coming soon; no Sham Cash payment or automatic credit was active."
+      },
+      {
+        "at_utc": "2026-11-04T16:30:06Z",
+        "fact": "Wallet UI only read wallets(balance_usd,balance_syp); top-up/withdrawal not enabled and no automatic balance addition."
+      },
+      {
+        "at_utc": "2026-11-04T16:59:20Z",
+        "fact": "Operator accepted manual USD/SYP Sham Cash top-ups with admin review."
+      },
+      {
+        "at_utc": "2026-11-05T21:07:01Z",
+        "fact": "Operator deferred a Sham Cash API request pending Flow1st/Cary1st response; no payment-system change until then."
+      },
+      {
+        "at_utc": "2026-11-12T20:55:47Z",
+        "fact": "Before the N12 trial, subscription was inactive; price shown was USD 2 per 30 days/month with a one-day trial."
+      },
+      {
+        "at_utc": "2026-11-12T20:57:18Z",
+        "fact": "Sham Cash N12 linked; one-day trial active through 2026-11-13."
+      },
+      {
+        "at_utc": "2026-11-12T20:57:52Z",
+        "fact": "Trial page offered balance and transaction reads only; not evidence of automatic customer deposits."
+      },
+      {
+        "at_utc": "2026-11-12T22:24:15Z",
+        "fact": "Webhook v6 reported deployed, notifications enabled, automatic credit disabled, recorded transfers count zero; old rejected GET was not proof of a real incoming transfer."
+      },
+      {
+        "at_utc": "2026-11-13T12:39:19Z",
+        "fact": "Admin page still showed trial-active and USD 2 monthly renewal; no paid renewal is evidenced."
+      }
+    ]
   }
 }
