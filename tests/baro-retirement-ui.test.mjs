@@ -29,6 +29,8 @@ test("automatic game stores, HomsCard workspace, and generic finance remain", ()
   assert.match(html, /id="freeFireStore"/);
   assert.match(html, /id="homscardHubSection"/);
   assert.match(html, /data-admin-panel="finance"/);
+  assert.match(html, /لم يتم ربط القسائم بمسار الشحن الآلي/);
+  assert.match(html, /أرصدة النقاط والقسائم محفوظة دون تغيير/);
   assert.match(moduleLoader, /homscard:/);
   assert.match(lazyTools, /if\(id==="homscard"\)/);
 });
