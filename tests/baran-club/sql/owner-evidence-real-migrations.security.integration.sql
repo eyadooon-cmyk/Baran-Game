@@ -18,6 +18,7 @@ CREATE TABLE private.baran_supplier_order_attempts (
 \ir ../../../prototypes/baran-club/sql/006_owner_evidence_rate_clock_test_only.sql
 \ir ../../../prototypes/baran-club/sql/007_owner_evidence_order_attempt_linkage_test_only.sql
 \ir ../../../prototypes/baran-club/sql/008_owner_evidence_service_role_claim_compat_test_only.sql
+\ir ../../../prototypes/baran-club/sql/009_owner_evidence_owner_jwt_hardening_test_only.sql
 
 INSERT INTO auth.users(id) VALUES
  ('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'),
