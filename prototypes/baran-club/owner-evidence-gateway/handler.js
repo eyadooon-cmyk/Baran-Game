@@ -122,14 +122,18 @@ function projectEvidenceResult(result, caseReference) {
  *
  * auth.getUser(token) must be backed by Supabase Auth in a future Edge Function.
  * readEvidence must be a server-only, narrow RPC adapter in a future Edge Function.
- * Neither dependency is supplied by browser input.
+ * appendAudit must durably append a minimal access event before any evidence is returned.
+ * These dependencies are never supplied by browser input.
  */
-export function createOwnerEvidenceReadHandler({ auth, readEvidence }) {
+export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit }) {
   if (!auth || typeof auth.getUser !== "function") {
     throw new TypeError("An Auth getUser(token) dependency is required");
   }
   if (typeof readEvidence !== "function") {
     throw new TypeError("A server-only readEvidence dependency is required");
+  }
+  if (typeof appendAudit !== "function") {
+    throw new TypeError("A durable appendAudit dependency is required");
   }
 
   return async function handle(request) {
@@ -187,12 +191,25 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence }) {
 
     try {
       // Actor identity is always derived from the Auth-verified user, never request JSON.
+      const caseReference = body.case_reference.trim();
+      const orderId = body.order_id ?? null;
       const result = await readEvidence({
         p_actor_id: user.id,
-        p_case_reference: body.case_reference.trim(),
-        p_order_id: body.order_id ?? null,
+        p_case_reference: caseReference,
+        p_order_id: orderId,
       });
-      return json({ data: projectEvidenceResult(result, body.case_reference.trim()) });
+      const data = projectEvidenceResult(result, caseReference);
+      // Do not return evidence unless the minimal access event is durably appended.
+      // The production implementation must make the read and audit atomic in one trusted transaction.
+      await appendAudit({
+        actor_id: user.id,
+        case_reference: caseReference,
+        order_id: orderId,
+        outcome: data.events.length === 0 ? "zero_rows" : "success",
+        rows_returned: data.events.length,
+        projection_version: "owner-evidence-v1",
+      });
+      return json({ data });
     } catch {
       return json({ error: "Evidence read failed" }, 500);
     }
