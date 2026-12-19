@@ -126,3 +126,18 @@ For every candidate object/attribute, record one evidence class: `direct-precond
 The next deliverable is an **experimental, non-deployable baseline candidate** and a disposable replay harness. Its purpose is to expose missing assumptions and dependencies, not to certify historical fidelity. The candidate must remain outside `supabase/migrations/`, must not be applied to production or Baran-Restore-Test, and must not be used for `db push` or migration repair. Compare its post-replay schema to production only as a diagnostic; any mismatch in safety-critical order, wallet, fulfillment, supplier, notification, or trigger behavior is a stop condition.
 
 The migration freeze remains active. No production DDL/DML, schema changes, ledger writes, supplier calls, purchases, wallet changes, refunds, points, or price changes are authorized by this decision.
+
+
+## Correction — recovered 2026-11-04 bootstrap conversation evidence
+
+A review of prior conversations recovered a successful manual schema bootstrap on 2026-11-04 at 15:44 UTC. This is separate from the Git/migration evidence above and **supersedes the earlier "unresolved" historical status for the existence and partial shape** of the four original tables.
+
+- `profiles`, `wallets`, `orders`, and `wallet_transactions` were created by the approved initial SQL operation; the operator confirmed success and an `information_schema` check shortly afterward.
+- The conversation summary records partial columns and attributes: `profiles(id uuid PK → auth.users ON DELETE CASCADE, full_name text, created_at)`; `wallets(user_id uuid PK → auth.users ON DELETE CASCADE, balance_usd numeric(12,2) DEFAULT 0, balance_syp numeric(14,2) DEFAULT 0)`; `orders(id uuid PK DEFAULT gen_random_uuid(), user_id FK, product_code, player_id, quantity DEFAULT 1 with positive-value check, status DEFAULT 'pending', created_at)`; `wallet_transactions(id uuid PK DEFAULT gen_random_uuid(), user_id FK, amount, currency constrained to USD/SYP, transaction_type, description, created_at)`.
+- The same conversation records RLS enabled on all four tables; initial policies `Read own profile`, `Update own profile`, `Read own orders`, `Create own orders`, and `Read own transactions`; and `handle_new_user()` invoked by `on_auth_user_created` to insert a profile and wallet.
+- At 16:52 UTC the user reported `permission denied for table wallets`. A follow-up SQL operation granted SELECT to `authenticated`, enabled RLS, and created `Users can view their own wallet` for SELECT with `auth.uid() = user_id`; success was confirmed at 16:54 UTC. This explains why the first tracked migration later drops that named policy.
+- Exact types/defaults/constraints not listed above, complete original SQL, full function body, trigger DDL, indexes, and original ACLs remain unrecovered. Do not fill these from the current catalog.
+- `rls_auto_enable()` is proven by the first migration to exist by 2026-11-05, but its presence in the 2026-11-04 bootstrap conversation is not established.
+- `deposit_requests` is not part of the recovered four-table bootstrap evidence; its creation date remains unresolved.
+
+See `docs/engineering/PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the detailed timeline and evidence classifications. The recovered conversation is a summarized record, not a verbatim SQL editor export, so the candidate remains non-deployable.
