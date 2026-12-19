@@ -1,5 +1,6 @@
 name: BARAN CLUB PostgreSQL integration
 # Keep isolated settlement contract checks in the same disposable PostgreSQL gate.
+# Owner-evidence RPC fixture uses a test-only rate threshold; production policy remains undecided.
 
 on:
   pull_request:
