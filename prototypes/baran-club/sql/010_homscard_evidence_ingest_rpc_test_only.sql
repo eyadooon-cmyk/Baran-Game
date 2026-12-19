@@ -89,12 +89,17 @@ BEGIN
      OR p_candidate->>'supplier_attempt_id' IS NULL
      OR p_candidate->>'provider_order_uuid' IS NULL
      OR p_candidate->>'supplier' IS DISTINCT FROM 'homscard'
+     OR p_candidate->>'provider_status' IS NULL
      OR p_candidate->>'provider_status' NOT IN ('cancelled','rejected','pending','unclassified')
      OR p_candidate->>'evidence_classification' IS NULL
      OR pg_catalog.char_length(pg_catalog.btrim(p_candidate->>'evidence_classification')) NOT BETWEEN 1 AND 100
      OR p_candidate->>'assurance_note' IS NULL
      OR pg_catalog.char_length(pg_catalog.btrim(p_candidate->>'assurance_note')) NOT BETWEEN 1 AND 240
      OR p_candidate->>'received_at' IS NULL
+     OR p_candidate->>'request_method' IS NULL
+     OR p_candidate->>'request_path' IS NULL
+     OR p_candidate->>'request_auth_scheme' IS NULL
+     OR p_candidate->>'response_signature_status' IS NULL
      OR p_candidate->>'request_method' NOT IN ('GET','POST')
      OR p_candidate->>'request_path' NOT IN ('/order.php','/check.php')
      OR NOT (
@@ -106,7 +111,8 @@ BEGIN
     RAISE EXCEPTION 'Evidence identity or classification is invalid' USING ERRCODE='22023';
   END IF;
 
-  IF p_candidate->>'credential_key_fingerprint' !~ '^sha256:[0-9a-f]{64}$'
+  IF p_candidate->>'credential_key_fingerprint' IS NULL
+     OR p_candidate->>'credential_key_fingerprint' !~ '^sha256:[0-9a-f]{64}$'
      OR (p_candidate->>'request_hmac_key_fingerprint' IS NOT NULL
          AND p_candidate->>'request_hmac_key_fingerprint' !~ '^sha256:[0-9a-f]{64}$')
      OR (p_candidate->>'response_content_type' IS NOT NULL
@@ -125,7 +131,8 @@ BEGIN
     RAISE EXCEPTION 'Evidence metadata is invalid or not safely redacted' USING ERRCODE='22023';
   END IF;
 
-  IF (p_candidate->>'response_http_status') !~ '^[1-5][0-9][0-9]$'
+  IF p_candidate->>'response_http_status' IS NULL
+     OR (p_candidate->>'response_http_status') !~ '^[1-5][0-9][0-9]$'
      OR pg_catalog.length(p_candidate->>'response_http_status') <> 3 THEN
     RAISE EXCEPTION 'HTTP status is invalid' USING ERRCODE='22023';
   END IF;
