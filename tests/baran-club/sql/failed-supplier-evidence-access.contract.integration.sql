@@ -22,10 +22,10 @@ create table baran_evidence_acl.read_audit (
 create function baran_evidence_acl.reject_mutation()
 returns trigger language plpgsql
 set search_path=pg_catalog
-as $$
+as $acl$
 begin
  raise exception 'append-only audit record';
-end $$;
+end $acl$;
 create trigger evidence_events_immutable
 before update or delete on baran_evidence_acl.events
 for each row execute function baran_evidence_acl.reject_mutation();
@@ -48,7 +48,7 @@ create function baran_evidence_acl.ingest_event(
 ) returns bigint
 language plpgsql security definer
 set search_path=pg_catalog,baran_evidence_acl
-as $$
+as $acl$
 declare v_id bigint;
 begin
  if current_setting('request.jwt.claim.role',true) is distinct from 'service_role' then
@@ -65,7 +65,7 @@ begin
  values(p_order_id,p_attempt_id,'check_cancelled',p_provider_order_id,p_price,p_hash)
  returning event_id into v_id;
  return v_id;
-end $$;
+end $acl$;
 
 create function baran_evidence_acl.read_admin_events(p_case_reference text)
 returns table(event_id bigint,order_id uuid,supplier_attempt_id uuid,
@@ -73,7 +73,7 @@ returns table(event_id bigint,order_id uuid,supplier_attempt_id uuid,
               received_at timestamptz)
 language plpgsql security definer
 set search_path=pg_catalog,baran_evidence_acl
-as $$
+as $acl$
 declare v_actor uuid;
 begin
  if current_setting('request.jwt.claim.role',true) is distinct from 'authenticated'
@@ -94,7 +94,7 @@ begin
         e.provider_order_id,e.provider_price_usd,e.received_at
  from baran_evidence_acl.events e
  order by e.event_id;
-end $$;
+end $acl$;
 
 revoke all on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) from public,anon,authenticated,service_role;
 revoke all on function baran_evidence_acl.read_admin_events(text) from public,anon,authenticated,service_role;
@@ -109,7 +109,7 @@ select baran_evidence_acl.ingest_event(
  'c4900000-0000-4000-8000-000000000101',
  'c5900000-0000-4000-8000-000000000101',
  'HC-ACL-101',3.25000000,repeat('a',64));
-do $$
+do $acl$
 begin
  begin
   perform 1 from baran_evidence_acl.events;
@@ -126,26 +126,26 @@ begin
   raise exception 'FAIL service_role direct update unexpectedly succeeded';
  exception when insufficient_privilege then null;
  end;
-end $$;
+end $acl$;
 reset role;
 
 -- Anonymous users have no schema/table/function access.
 set role anon;
-do $$
+do $acl$
 begin
  begin
   perform 1 from baran_evidence_acl.events;
   raise exception 'FAIL anon direct read unexpectedly succeeded';
  exception when insufficient_privilege then null;
  end;
-end $$;
+end $acl$;
 reset role;
 
 -- Authenticated customer cannot read evidence, even when they know the order.
 set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.app_role','customer',false);
-do $$
+do $acl$
 begin
  begin
   perform * from baran_evidence_acl.read_admin_events('CASE-TEST-1');
@@ -159,7 +159,7 @@ begin
   raise exception 'FAIL customer direct read unexpectedly succeeded';
  exception when insufficient_privilege then null;
  end;
-end $$;
+end $acl$;
 reset role;
 
 -- Owner admin can use the narrow read function; every read is append-audited.
@@ -167,16 +167,16 @@ set role authenticated;
 select set_config('request.jwt.claim.role','authenticated',false);
 select set_config('request.jwt.claim.app_role','owner',false);
 select set_config('request.jwt.claim.sub','c6900000-0000-4000-8000-000000000101',false);
-do $$
+do $acl$
 declare n integer;
 begin
  select count(*) into n from baran_evidence_acl.read_admin_events('CASE-TEST-1');
  if n<>1 then raise exception 'FAIL owner read expected one sanitized event, got %',n; end if;
-end $;
+end $acl$;
 reset role;
 
 -- Verify the audit record as the disposable database owner, not as the admin reader.
-do $
+do $acl$
 declare n integer;
 begin
  select count(*) into n from baran_evidence_acl.read_audit
@@ -197,6 +197,6 @@ begin
   if sqlerrm='FAIL audit delete unexpectedly succeeded' then raise; end if;
   if sqlerrm<>'append-only audit record' then raise; end if;
  end;
-end $;
+end $acl$;
 
 select 'PASS isolated supplier evidence access-control contract' as result;
