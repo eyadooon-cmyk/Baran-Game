@@ -147,6 +147,12 @@ test("legacy loyalty UI and customer actions are retired from the active branch"
   assert.doesNotMatch(operations, /from\("customer_loyalty"\)|from\("loyalty_transactions"\)|from\("loyalty_tiers"\)/);
   assert.doesNotMatch(operations, /action:"loyalty_adjust"/);
   assert.doesNotMatch(operations, /function renderOpsLoyalty\(/);
+  const mutationStart = admin.indexOf('if (body.action === "loyalty_adjust")');
+  const mutationEnd = admin.indexOf('if (body.action === "treasury_add")', mutationStart + 1);
+  assert.ok(mutationStart >= 0 && mutationEnd > mutationStart);
+  const retiredAction = admin.slice(mutationStart, mutationEnd);
+  assert.match(retiredAction, /return respond\([\s\S]*?\},410\)/);
+  assert.doesNotMatch(retiredAction, /admin_adjust_loyalty/);
 });
 
 test("customer experience loads only the dedicated data scopes it needs", () => {
