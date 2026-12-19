@@ -17,19 +17,20 @@ The handler in `prototypes/baran-club/owner-evidence-gateway/handler.js` is depe
 5. Accept only the allowlisted case reference and optional order UUID.
 6. Build the RPC actor ID from the Auth-verified user; reject caller-supplied actor/role fields.
 7. Invoke only an injected read adapter. No write, wallet, order, points, supplier, or settlement action exists.
-8. Return generic errors without leaking database details.
+8. Build an allowlisted response projection and durably append a minimal access audit event, including zero-row reads.
+9. Return evidence only after the audit adapter confirms persistence; audit failure fails closed.
 
 ## Test coverage
 
-The Node test suite covers missing bearer, invalid session, Auth exception, non-owner rejection, exact owner read, caller-supplied actor/role injection, invalid scope, generic adapter failure, and method/preflight behavior.
+The Node test suite covers missing bearer, invalid session, Auth exception, non-owner rejection, exact owner read, caller-supplied actor/role injection, invalid scope, generic adapter failure, method/preflight behavior, response projection, zero-row audit, and audit-append failure.
 
 ## Explicit limitations
 
 - This does not prove a deployed Supabase Edge Function validates real JWTs.
-- It does not create an RPC, evidence table, RLS policy, grant, or audit stream.
+- It does not create an RPC, evidence table, RLS policy, grant, or durable audit stream. The injected audit adapter is only a test seam.
 - It does not authenticate HomsCard responses or read provider evidence.
 - The injected read adapter is a test seam, not a service-role implementation.
-- Response projection, audited read persistence, request rate limiting, and operational monitoring remain design/review gates.
+- The prototype verifies ordering against a fake audit adapter only. Production must implement the read and audit in one trusted database transaction; an Edge Function's sequential calls alone cannot guarantee atomicity. Request rate limiting, correlation IDs, and operational monitoring remain design/review gates.
 - Do not copy this prototype into `supabase/functions`, deploy it, or connect it to production without a separate implementation review, runtime tests against Supabase Auth, private-RPC/ACL verification, and explicit production authorization.
 
 This prototype is solely a branch-isolated security contract exercise.
