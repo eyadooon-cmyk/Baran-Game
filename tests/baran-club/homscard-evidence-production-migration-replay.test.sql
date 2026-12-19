@@ -65,7 +65,6 @@ SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claim.role = 'service_role';
 
 INSERT INTO pg_temp._homscard_ingest_results
-INSERT INTO pg_temp._homscard_ingest_results
 SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'order_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
   'supplier_id', :'homscard_supplier_id'::uuid,
@@ -96,6 +95,7 @@ SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'provider_error_message_redacted', NULL
 ));
 
+INSERT INTO pg_temp._homscard_ingest_results
 SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'order_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
   'supplier_id', :'homscard_supplier_id'::uuid,
