@@ -74,7 +74,7 @@ On the actual Baran-Restore-Test database, synthetic evidence and audit operatio
 - Evidence update and audit delete are rejected.
 - Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
 
-The synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
+The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. The synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
 
 The Edge Function was deployed to the test project and is ACTIVE with verify_jwt=true. Its bundle compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available to this run. The handler's Auth ordering and rejection behavior are covered by isolated runtime tests; this is not a substitute for the live owner-token test.
 
