@@ -211,12 +211,11 @@ function projectEvent(value: unknown): Record<string, unknown> {
   }
   output.provider_error_code = providerErrorCode ?? null;
 
-  const redactedErrorMessage = value.provider_error_message_redacted;
-  if (redactedErrorMessage !== null && redactedErrorMessage !== undefined &&
-      (typeof redactedErrorMessage !== "string" || redactedErrorMessage.length > 240)) {
-    throw new TypeError("Invalid redacted provider error message");
+  // Free-form provider error text is never trusted as redacted. Keep this field null until a reviewed sanitizer exists.
+  if (value.provider_error_message_redacted !== null && value.provider_error_message_redacted !== undefined) {
+    throw new TypeError("Provider error text is not accepted");
   }
-  output.provider_error_message_redacted = redactedErrorMessage ?? null;
+  output.provider_error_message_redacted = null;
 
   const amount = value.provider_amount;
   if (amount !== null && amount !== undefined &&
@@ -273,9 +272,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const publishableKey = Deno.env.get("SUPABASE_ANON_KEY") ??
     readKeyObject("SUPABASE_PUBLISHABLE_KEYS");
-  const serviceRoleJwt = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const secretKey = readKeyObject("SUPABASE_SECRET_KEYS");
-  if (!url || !publishableKey || !serviceRoleJwt) {
+  if (!url || !publishableKey) {
     return json(req, { error: "Server configuration is incomplete" }, 500);
   }
 
@@ -321,14 +318,9 @@ Deno.serve(async (req: Request) => {
 
   // Never accept actor_id, role, or request_id from the browser.
   const requestId = crypto.randomUUID();
-  const adminClient = createClient(url, secretKey ?? serviceRoleJwt, {
-    global: { headers: { Authorization: `Bearer ${serviceRoleJwt}` } },
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
   let rpcData: unknown;
   try {
-    const result = await adminClient.rpc("baran_owner_evidence_read_gateway", {
+    const result = await userClient.rpc("baran_owner_evidence_read_gateway", {
       p_actor_id: user.id,
       p_case_reference: caseReference.trim(),
       p_order_id: orderId,
