@@ -31,7 +31,7 @@ test("active customer/admin entry points no longer call BARO-only Edge Functions
     ["customer assistant", assistant],
     ["offline admin report", adminOffline]
   ]) {
-    assert.doesNotMatch(source, /baran-baro-manual|baro-ai-admin|baro-ai\\b|leo_manual_|baro_manual_/, name);
+    assert.doesNotMatch(source, /baran-baro-manual|baro-ai-admin|baro-ai\b|leo_manual_|baro_manual_/, name);
   }
 });
 
