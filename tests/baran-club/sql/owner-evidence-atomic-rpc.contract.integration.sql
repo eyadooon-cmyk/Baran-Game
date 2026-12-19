@@ -183,6 +183,16 @@ begin
     raise exception 'FAIL rate-limited request returned evidence or missed audit';
   end if;
 
+  -- Reusing an actor/request UUID is rejected by the unique audit key; retries need a new UUID.
+  begin
+    perform * from baran_atomic_evidence.read_owner_evidence(
+      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-DUPLICATE-REQUEST',
+      'd1000000-0000-4000-8000-000000000001',
+      'e1000000-0000-4000-8000-000000000001');
+    raise exception 'FAIL duplicate request ID unexpectedly returned a result';
+  exception when unique_violation then null;
+  end;
+
   begin
     perform * from baran_atomic_evidence.read_owner_evidence(
       '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-AUDIT-FAIL',
