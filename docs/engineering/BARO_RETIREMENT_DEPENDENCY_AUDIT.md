@@ -99,6 +99,7 @@ They are BARO-specific and must be retired only after the customer/admin UI and 
 - `index.html` no longer contains BARO customer/manual or admin panel sections and cards.
 - `baran-admin-module-loader.js` and `baran-admin-lazy-tools.js` no longer expose BARO routes or lazy modules.
 - `community.js` no longer routes legacy BARO notifications to a removed panel.
+- `supabase/functions/baran-admin-offline/index.ts` no longer reads manual BARO orders or BARO finance entries; its generic automatic-order and admin-finance reporting remains.
 - Dormant `baro.js` and `baro-management.js` source files remain in the repository temporarily because legacy regression tests still inspect their historical safety behavior. They are no longer loaded by the application; keep them until the Edge Function/source retirement stage is ready.
 - Removed the obsolete BARO catalog, manual checkout, and BARO AI CSS from `index.html` and the shared assistant stylesheet. Shared BARAN assistant styles remain.
 
