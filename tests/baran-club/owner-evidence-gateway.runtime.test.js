@@ -241,10 +241,12 @@ test("failed outcome is never represented as a successful evidence read", async 
   assert.deepEqual(await response.json(), { error: "Evidence read failed" });
 });
 
-test("CORS rejects foreign origins before authentication or transaction", async () => {
+test("CORS rejects production and foreign origins before authentication or transaction", async () => {
   const { handler, calls } = setup();
-  const response = await handler(makeRequest({ headers: { Origin: "https://evil.example" } }));
-  assert.equal(response.status, 403);
+  for (const origin of ["https://baran-game.pages.dev", "https://evil.example"]) {
+    const response = await handler(makeRequest({ headers: { Origin: origin } }));
+    assert.equal(response.status, 403);
+  }
   assert.equal(calls.auth.length, 0);
   assert.equal(calls.transactions.length, 0);
 });
