@@ -310,7 +310,7 @@ jobs:
             echo "BARAN_VISUAL_BASELINE_AVAILABLE=false" >> "$GITHUB_ENV"
             echo "::warning::The latest successful main baseline artifact could not be downloaded; no pixel comparison was performed."
           fi
-      - name: Compare 24 admin screenshots with main baseline
+      - name: Compare registered admin screenshots with main baseline
         if: github.event_name == 'pull_request' && env.BARAN_VISUAL_BASELINE_AVAILABLE == 'true'
         run: node scripts/baran-visual-diff.mjs
       - name: Self-test pixel comparison when no main baseline exists
