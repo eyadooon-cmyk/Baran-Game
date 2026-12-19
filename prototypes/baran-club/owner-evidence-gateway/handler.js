@@ -3,7 +3,7 @@
 export const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
 const MAX_REQUEST_BYTES = 4096;
 const MAX_RESPONSE_EVENTS = 25;
-const ALLOWED_ORIGIN = "https://baran-game.pages.dev";
+const ALLOWED_ORIGIN = "https://baran-club-refund-evidence-v.baran-game.pages.dev";
 const ALLOWED_PREFLIGHT_HEADERS = new Set(["authorization", "apikey", "content-type", "x-client-info"]);
 
 const corsHeaders = {
