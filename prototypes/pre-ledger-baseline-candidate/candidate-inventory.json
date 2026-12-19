@@ -379,10 +379,10 @@
   "additional_relations": [
     {
       "table": "public.deposit_requests",
-      "historical_status": "unknown whether created manually between Nov 5 and Nov 6 or at another time; not part of recovered Nov 4 four-table bootstrap evidence",
+      "historical_status": "proven to exist by 2026-11-05T01:41:20Z from the first customer Sham Cash UI commit; exact creation time/method unknown; membership in the Nov 4 four-table bootstrap is not proven.",
       "first_observed_in_archived_ledger": {
         "version": "20261106144257",
-        "evidence": "private.run_baran_monitor() reads pending deposit_requests; this proves the relation existed by that migration, not when/how it was created."
+        "evidence": "First archived migration reference is 20261106144257; however, Git commit 33a9ed5710 proves application use earlier on 2026-11-05 01:41:20 UTC."
       },
       "current_catalog_summary": {
         "columns": 13,
@@ -414,7 +414,45 @@
       ],
       "first_observed_ledger_version": "20261106144257",
       "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor",
-      "conversation_search_result": "Prior conversation searches covering 2026-11-04 through 2026-11-06 found no approved SQL creating deposit_requests and no original column/RLS/function definition."
+      "conversation_search_result": "Prior conversation searches covering 2026-11-04 through 2026-11-06 found no approved SQL creating deposit_requests. Git history proves the table was used by the customer UI by 2026-11-05T01:41:20Z; original CREATE SQL and exact creation time remain unknown.",
+      "first_proven_application_use": {
+        "at_utc": "2026-11-05T01:41:20Z",
+        "commit": "33a9ed5710a13ef513ee2fc70ba12201a2a2a399",
+        "message": "Add manual Sham Cash wallet top-up requests",
+        "evidence": "index.html inserts into deposit_requests and selects its history",
+        "inserted_columns": [
+          "user_id",
+          "payment_method",
+          "amount",
+          "currency",
+          "transfer_reference",
+          "status"
+        ],
+        "selected_columns": [
+          "id",
+          "amount",
+          "currency",
+          "transfer_reference",
+          "status",
+          "created_at"
+        ]
+      },
+      "first_proven_backend_admin_review_commit": {
+        "at_utc": "2026-11-05T01:44:24Z",
+        "commit": "62fb17e9d7a12f4df3e1c6e9ecdb70fe4bad22f8",
+        "message": "Add secure admin deposit review panel"
+      },
+      "known_pre_request_source_columns_by_2026_11_07": [
+        "user_id",
+        "payment_method",
+        "amount",
+        "currency",
+        "transfer_reference",
+        "receipt_path",
+        "status",
+        "reviewed_at",
+        "reviewer_id"
+      ]
     }
   ],
   "production_evidence_update": {
