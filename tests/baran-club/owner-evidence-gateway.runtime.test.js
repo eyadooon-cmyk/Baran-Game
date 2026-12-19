@@ -222,3 +222,51 @@ test("audit append failure fails closed and never returns evidence", async () =>
   assert.equal(calls.reads.length, 1);
   assert.equal(calls.audits.length, 1);
 });
+
+
+test("CORS rejects foreign origins before authentication or evidence access", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(makeRequest({ headers: { Origin: "https://evil.example" } }));
+  assert.equal(response.status, 403);
+  assert.equal(calls.auth.length, 0);
+  assert.equal(calls.reads.length, 0);
+});
+
+test("CORS preflight permits only the production origin and approved request headers", async () => {
+  const { handler, calls } = setup();
+  const allowed = await handler(new Request("https://prototype.invalid/owner-evidence", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://baran-game.pages.dev",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, content-type",
+    },
+  }));
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://baran-game.pages.dev");
+
+  const badMethod = await handler(new Request("https://prototype.invalid/owner-evidence", {
+    method: "OPTIONS",
+    headers: { Origin: "https://baran-game.pages.dev", "Access-Control-Request-Method": "DELETE" },
+  }));
+  assert.equal(badMethod.status, 403);
+
+  const badHeader = await handler(new Request("https://prototype.invalid/owner-evidence", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://baran-game.pages.dev",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "authorization, x-unapproved-secret",
+    },
+  }));
+  assert.equal(badHeader.status, 403);
+  assert.equal(calls.auth.length, 0);
+  assert.equal(calls.reads.length, 0);
+});
+
+test("JSON content type is matched exactly and rejects JSONP-like media types", async () => {
+  const { handler, calls } = setup();
+  const response = await handler(makeRequest({ headers: { "Content-Type": "application/jsonp" } }));
+  assert.equal(response.status, 415);
+  assert.equal(calls.reads.length, 0);
+});
