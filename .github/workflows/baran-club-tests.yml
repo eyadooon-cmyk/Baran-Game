@@ -1,0 +1,33 @@
+name: BARAN CLUB isolated unit tests
+# Keep the isolated reward, coupon, and checkout-contract tests in one Node 22 run.
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/baran-club/reward-calculation.js'
+      - 'prototypes/baran-club/coupon-lifecycle.js'
+      - 'tests/baran-club/**'
+      - '.github/workflows/baran-club-tests.yml'
+  push:
+    branches:
+      - baran-club-visual-prototype
+    paths:
+      - 'prototypes/baran-club/reward-calculation.js'
+      - 'tests/baran-club/**'
+      - '.github/workflows/baran-club-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  reward-calculation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated BARAN CLUB unit tests
+        run: node --test tests/baran-club/*.test.js
