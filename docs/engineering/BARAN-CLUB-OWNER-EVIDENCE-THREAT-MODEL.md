@@ -105,7 +105,7 @@ This is an illustrative schema, not a claim that these fields currently exist in
 
 The current dependency-injected prototype (test-only; not deployed) enforces a 4,096-byte request-body ceiling while streaming the body, matches the JSON media type exactly, accepts only POST/OPTIONS, rejects any supplied Origin except the exact production storefront origin, validates preflight method and requested headers, checks the exact owner identity before parsing the request, allows only the case reference and optional canonical order UUID, and rejects unknown request keys. Its response projection accepts at most 100 events, constructs new event objects from an explicit field allowlist, validates provider status/decimal amount/currency/timestamps, and strips unknown or sensitive fields. It also sets `Cache-Control: no-store`.
 
-These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype still has no rate limiter, pagination/cursor contract, durable audit store, server-generated correlation ID, or operational monitoring. Its injected audit adapter is a test seam and sequential adapter calls are not an atomic production transaction. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
+These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype now calls an injected rate-limit decision seam and tests allow/deny/failure behavior, but it does not implement a real limiter or choose a numeric threshold. It still has no pagination/cursor contract, durable audit store, server-generated correlation ID, or operational monitoring. Its injected audit adapter is a test seam and sequential adapter calls are not an atomic production transaction. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
 
 A production design must independently review and set explicit, tested limits before implementation:
 
@@ -115,7 +115,7 @@ A production design must independently review and set explicit, tested limits be
 - Bounded case-reference length and strict format once the case-reference format is finalized.
 - Optional order UUID must be a canonical UUID.
 - Bounded page size and maximum total rows; no unbounded evidence scan.
-- Per-owner rate limit and abuse alert threshold, with no reliance on client IP as identity. Enforce this in a trusted server/database boundary, not in process memory or a client-supplied key. Do not choose a numeric threshold until expected owner usage and operational telemetry are reviewed.
+- Per-owner rate limit and abuse alert threshold, with no reliance on client IP as identity. Enforce this in a trusted, concurrency-safe server/database boundary, not in process memory or a client-supplied key. The current injected check is only a seam, not enforcement. Do not choose a numeric threshold until expected owner usage and operational telemetry are reviewed.
 - Short response cache lifetime or `Cache-Control: no-store`; evidence responses must not be stored in shared caches.
 - Request correlation ID generated server-side; never trust a caller-provided ID as the audit identity.
 
@@ -157,7 +157,7 @@ If durable audit append fails, return a generic failure and do not return eviden
 - Request body at byte limit and one byte over.
 - Oversized nested JSON and repeated keys.
 - Result set at maximum and one over; stable pagination and no duplicate/omitted events.
-- Rate-limit threshold and reset behavior.
+- Rate-limit threshold, reset behavior, concurrent requests, and store outage; verify that no request bypasses a durable per-owner counter.
 
 ### Projection and privacy
 - Exact response key set.
