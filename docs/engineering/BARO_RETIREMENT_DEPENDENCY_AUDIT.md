@@ -195,3 +195,95 @@ The legacy source files `baro.js` and `baro-management.js` remain in the reposit
 - Updated the isolated admin panel registry and browser inspection to use the current registered panel list (21 panels after retiring the three BARO panels), rather than a hard-coded count of 24.
 
 - Fixed one pre-existing malformed empty `prefers-reduced-motion` CSS rule in `baran-ai-assistants-readable.css`; shared BARAN assistant styling was preserved. The next CSS audit must confirm zero parse errors.
+
+
+## 7. Exact forward-migration dependency plan — read-only catalog refresh
+
+The following object names were checked directly against the live PostgreSQL catalogs on 2026-12-20. This section is a migration design checklist only; it is not executable SQL and no production DDL has been run.
+
+### 7.1 Cron
+
+- Active job: `baro-manual-daily-backup`, job id `3`, schedule `30 2 * * *`.
+- Its command calls `public.baro_manual_create_backup_snapshot()`.
+- Planned action: unschedule by the stable job name with `cron.unschedule('baro-manual-daily-backup')`.
+- Keep the `pg_cron` extension and every unrelated scheduled job. The unschedule operation removes the job row; historical run records remain in `cron.job_run_details`. See the [Supabase Cron guide](https://supabase.com/docs/guides/cron/quickstart).
+
+### 7.2 BARO-only triggers
+
+Remove only these triggers after the dependent Edge Function callers have been retired:
+
+| Table | Trigger |
+|---|---|
+| `wallet_transactions` | `baran_treasury_allocate_baro_wallet_charge` |
+| `leo_manual_orders` | `baro_coupon_completion_margin_guard` |
+| `leo_manual_orders` | `baro_manual_award_loyalty_points` |
+| `leo_manual_orders` | `baro_manual_capture_payment_fx_trigger` |
+| `leo_manual_orders` | `baro_manual_order_finance_notification_trigger` |
+| `leo_manual_orders` | `baro_manual_wallet_settlement_after_status` |
+| `leo_manual_orders` | `baro_manual_wallet_settlement_guard` |
+| `leo_manual_orders` | `baro_release_coupon_on_failed_order` |
+| `leo_manual_orders` | `block_banned_customer_baro_orders` |
+| `leo_manual_products` | `baro_manual_product_price_history_trigger` |
+
+The `block_banned_customer_baro_orders` trigger uses the shared `public.block_banned_customer_writes()` function. Drop the BARO trigger only; keep the shared function. On `wallet_transactions`, preserve `baran_wallet_order_payment_record` and `wallet_transactions_link_deposit_request` unchanged.
+
+### 7.3 Shared-table foreign keys — detach only BARO references
+
+The live catalog confirmed two BARO foreign keys on shared tables:
+
+- `wallet_transactions_baro_manual_order_id_fkey` → `leo_manual_orders`.
+- `loyalty_transactions_manual_order_id_fkey` → `leo_manual_orders`.
+
+The first retirement migration should drop those two foreign keys but leave the nullable `wallet_transactions.baro_manual_order_id` and `loyalty_transactions.manual_order_id` columns in place. Both currently have zero non-null references. Keeping the columns avoids unnecessary changes to shared financial/loyalty table shape. Preserve all wallet transactions, loyalty transactions, balances, coupons, deposits, orders, and treasury rows.
+
+Other BARO-internal foreign keys were catalogued across the BARO tables. Drop child BARO tables before their referenced BARO parent tables; do not use broad `CASCADE` against shared tables.
+
+### 7.4 BARO-only database functions
+
+The live catalog lists these BARO-only functions for removal after their triggers and callers are gone:
+
+- `public.baran_allocate_baro_wallet_charge_to_treasury()`
+- `public.baro_award_manual_order_loyalty_points()`
+- `public.baro_coupon_completion_margin_guard()`
+- `public.baro_manual_add_supplier_event_atomic(...)`
+- `public.baro_manual_capture_payment_fx()`
+- `public.baro_manual_capture_price_history()`
+- `public.baro_manual_create_backup_snapshot()`
+- `public.baro_manual_create_customer_order(...)`
+- `public.baro_manual_create_customer_order_intake(...)`
+- `public.baro_manual_create_customer_order_on_completion(...)`
+- `public.baro_manual_create_customer_order_with_coupon(...)`
+- `public.baro_manual_create_customer_order_without_global_gate(...)`
+- `public.baro_manual_external_sale_create_atomic(...)`
+- `public.baro_manual_finance_entry_atomic(...)`
+- `public.baro_manual_has_permission(...)`
+- `public.baro_manual_order_admin_update_atomic(...)`
+- `public.baro_manual_order_admin_update_wallet_aware(...)`
+- `public.baro_manual_post_finance_and_notify()`
+- `public.baro_manual_product_configure_atomic(...)`
+- `public.baro_manual_product_save_atomic(...)`
+- `public.baro_manual_product_save_complete_atomic(...)`
+- `public.baro_manual_product_update_atomic(...)`
+- `public.baro_manual_set_enabled_atomic(...)`
+- `public.baro_manual_settings_save_atomic(...)`
+- `public.baro_manual_staff_permission_save_atomic(...)`
+- `public.baro_manual_supplier_product_save_atomic(...)`
+- `public.baro_manual_wallet_settle_after_status()`
+- `public.baro_manual_wallet_settlement_guard()`
+- `public.baro_release_coupon_on_failed_baro_order()`
+- `public.get_my_baro_coupon_quote(...)`
+
+Use the exact identity argument signatures from the production catalog when preparing individual `DROP FUNCTION` statements. Do not use `CASCADE` as a substitute for dependency review.
+
+### 7.5 Shared objects and historical evidence to preserve
+
+- Preserve `private.run_baran_service_health_monitor()` and `private.run_baran_monitor_all()`. Replace only the BARO-specific `UNION ALL` branch in the service-health monitor (the `leo_manual_orders` / `baro_manual_suppliers` query); keep automatic supplier attempts, automatic order failures, supplier events, alert upserts, notifications, and run persistence.
+- Preserve `public.baran_award_order_loyalty_points()`, generic coupon redemption, all customer loyalty tables/balances, all generic wallet/treasury/deposit functions, and `public.block_banned_customer_writes()`.
+- Drop BARO runtime tables only after all BARO-only triggers/functions and internal foreign keys are handled. Remove the internal Lio row/settings by retiring their BARO-only tables; do not contact or modify the external Lio provider.
+- Preserve `baro_manual_backup_snapshots` and all 19 historical rows as a read-only archive. Stop future snapshots by unscheduling the cron; do not drop the archive table.
+
+### 7.6 Migration gate is still fail-closed
+
+Production currently reports 282 applied migration versions. The evidence-recovery PR #793 and accepted-forward-baseline decision PR #794 are both still Draft/unmerged. The current `scripts/check-migration-freeze.mjs` fails any PR that changes `supabase/migrations/`. Therefore this BARO PR intentionally contains no migration file and does not bypass or weaken that guard. The next database step requires the separate baseline-decision/reconciliation workflow and a reviewed update to the migration gate before any forward migration can be added.
+
+No production DDL/DML, cron change, Edge Function deployment/deletion, or data mutation has been performed.
