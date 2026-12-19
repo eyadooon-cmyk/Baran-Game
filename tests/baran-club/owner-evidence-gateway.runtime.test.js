@@ -249,7 +249,7 @@ test("CORS rejects foreign origins before authentication or transaction", async 
   assert.equal(calls.transactions.length, 0);
 });
 
-test("CORS preflight permits only production origin and approved request headers", async () => {
+test("CORS preflight permits only isolated preview origin and approved request headers", async () => {
   const { handler, calls } = setup();
   const allowed = await handler(new Request("https://prototype.invalid/owner-evidence", {
     method: "OPTIONS",
