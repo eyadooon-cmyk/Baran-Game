@@ -56,6 +56,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
       - name: Exercise recovery-due settlement in the actual isolated award SQL
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/recovery-due-award.integration.sql
+      - name: Exercise customer-safe paginated activity read
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/customer-activity-read.integration.sql
       - name: Exercise bounded daily tier snapshot refresh
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/tier-snapshot-refresh.integration.sql
       - name: Exercise isolated coupon lifecycle guards
