@@ -61,26 +61,22 @@ The evidence table currently has no ingestion function. No HomsCard response has
 
 ## 5. Verification completed
 
-On the actual Baran-Restore-Test database, synthetic evidence and audit operations were run inside rollback-only transactions. Verified:
+The current hardened implementation was deployed only to Baran-Restore-Test:
 
-- Owner actor can read a synthetic allowlisted evidence row.
-- Raw payload/player/API-token fields are not in the projection.
-- Zero-row reads are audited.
-- Third allowed request succeeds and the next request is rate-limited with no evidence.
-- Duplicate request ID is rejected.
-- Non-owner actor and wrong JWT role are rejected.
-- authenticated can execute the RPC only with the exact owner JWT subject; non-owner authenticated users are rejected by the function. Direct private-table reads remain denied.
-- service_role cannot directly read the evidence table.
-- Evidence update and audit delete are rejected.
-- Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
+- Migration `baran_owner_evidence_owner_jwt_hardening_test_only` is applied.
+- The RPC owner is `baran_owner_evidence_exec`, NOLOGIN and NOBYPASSRLS.
+- Final ACL: authenticated can EXECUTE the RPC; service_role and anon cannot. The function independently requires the exact owner JWT subject and matching actor ID. Direct private-table reads remain denied.
+- Edge Function `baran-owner-evidence-read-test` is ACTIVE as version 7 with `verify_jwt=true`.
+- The real owner-session HTTP smoke reached version 7 and returned HTTP 200 with an empty event list for a generated nonexistent order UUID. Supabase logs recorded the fixed owner subject and version 7 deployment.
+- Previous customer/admin/invalid/expired-token HTTP rejection checks were run against version 6. They are historical evidence only and do not establish those rejection cases for version 7.
+- Current-head GitHub Actions passed: isolated Node and disposable PostgreSQL checks, Master Engineering Control, Full regression and syntax, real mobile browser smoke, and CodeQL.
+- The manual SQL smoke script was aligned with the current owner-JWT ACL. It is rollback-only and must be run only against Baran-Restore-Test by its trusted database role.
 
-The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It now verifies orphan evidence rejection by the new foreign keys, zero-row reads, audit, ACL, rate limiting, and audit-failure rollback. A successful synthetic evidence projection and evidence append-only behavior were separately verified in earlier rollback-only transactions before the linkage foreign keys were added. The rollback-only smoke script left no synthetic test order, evidence, audit event, or rate-state row behind. After the subsequent real browser smoke test, the test database was independently verified to contain exactly one expected owner-read audit row and one owner rate-state row, with zero evidence rows; the audit/rate rows correspond to the single successful live owner read and are not synthetic fixtures.
-
-The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; request logs identify deployed version 5. The manual browser page completed a real owner-session HTTP request and received HTTP 200 with an empty event list for a generated nonexistent order ID. Supabase request logs identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request received HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the platform JWT gate, before Edge Function execution (no execution ID). The page holds the token in memory only, does not use cookies or localStorage, and sends requests with credentials omitted. The test database contains one expected owner-read audit row, one rate-state row, and zero evidence rows. Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC implementation has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
+No supplier evidence ingestion adapter exists, and the live version 7 smoke returned zero evidence rows. No production system was changed.
 
 ## 6. Remaining release gates
 
-- Admin/customer/expired-token rejection through the deployed endpoint.
+- Re-run customer, administrator, invalid-token, and expired-token rejection against deployed version 7 (the historical HTTP denials were against version 6).
 - Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
 - Concurrent rate-limit testing against the deployed Supabase database, not only disposable PostgreSQL.
 - Approved production rate thresholds and alerting.
