@@ -169,7 +169,7 @@
     panel.append(securityPanel);
     const shortcuts = node("div", "baran-experience-shortcuts");
     [
-      ["⭐", "الولاء والنقاط", "فتح إدارة نقاط الولاء", "loyalty"],
+      ["⭐", "BARAN CLUB", "نظام العضوية الجديد قيد التجهيز", ""],
       ["🎁", "الدعوات والإحالات", "برنامج الدعوات الحالي", ""],
       ["💬", "الدعم والشكاوى", "فتح تذاكر العملاء", "support"],
       ["📣", "الإعلانات والعروض", "فتح إدارة العروض والكوبونات", "promotions"],
@@ -271,7 +271,6 @@
   function openProfile(customer) {
     const orders = (current?.orders || []).filter(o => o.user_id === customer.id);
     const tickets = (current?.feedback || []).filter(f => f.user_id === customer.id);
-    const loyalty = (current?.loyalty_customers || []).find(x => x.user_id === customer.id);
     let modal = $("baranCustomerProfileModal");
     if (modal) modal.remove();
     modal = node("div", "baran-profile-overlay");
@@ -319,7 +318,7 @@
     head.style.cssText = "display:flex;align-items:center;gap:14px";
     head.append(avatar, title, close); dialog.append(head);
     const metrics = node("div", "baran-profile-metrics");
-    [["📦","كل الطلبات",customer.order_count||0],["⭐","النقاط",loyalty?.points_balance ?? customer.loyalty_points ?? 0],["💵","مشتريات USD",money(customer.lifetime_spend_usd,"USD")],["💰","مشتريات SYP",money(customer.lifetime_spend_syp,"SYP")]].forEach(([i,l,v])=>{
+    [["📦","كل الطلبات",customer.order_count||0],["⭐","BARAN CLUB","قيد الإطلاق"],["💵","مشتريات USD",money(customer.lifetime_spend_usd,"USD")],["💰","مشتريات SYP",money(customer.lifetime_spend_syp,"SYP")]].forEach(([i,l,v])=>{
       const m=node("div","baran-profile-metric");m.append(node("small","",i+" "+l),node("strong","",v));metrics.append(m);
     });
     dialog.append(metrics);
