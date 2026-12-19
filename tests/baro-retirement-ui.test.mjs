@@ -8,6 +8,7 @@ const moduleLoader = read("baran-admin-module-loader.js");
 const lazyTools = read("baran-admin-lazy-tools.js");
 const community = read("community.js");
 const assistantCss = read("baran-ai-assistants-readable.css");
+const assistant = read("supabase/functions/baran-assistant/index.ts");
 
 test("retired BARO customer and admin panels are absent from active HTML", () => {
   assert.doesNotMatch(html, /id="manualGames"|id="baroManual"|data-admin-panel="baro(?:-orders|-finance)?"/);
@@ -18,6 +19,18 @@ test("retired BARO customer and admin panels are absent from active HTML", () =>
 test("BARO lazy modules and panel handlers are no longer reachable", () => {
   assert.doesNotMatch(moduleLoader, /baro\.js|baro-management\.js|baro-orders|baro-finance/);
   assert.doesNotMatch(lazyTools, /baro-finance|baro-orders|loadBaroAdmin|loadBaroFinanceWorkspace/);
+});
+
+test("active customer/admin entry points no longer call BARO-only Edge Functions", () => {
+  for (const [name, source] of [
+    ["storefront HTML", html],
+    ["admin module loader", moduleLoader],
+    ["admin lazy tools", lazyTools],
+    ["customer notifications", community],
+    ["customer assistant", assistant]
+  ]) {
+    assert.doesNotMatch(source, /baran-baro-manual|baro-ai-admin|baro-ai\\b|leo_manual_|baro_manual_/, name);
+  }
 });
 
 test("legacy BARO notifications no longer navigate to removed panels", () => {
