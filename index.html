@@ -3188,7 +3188,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card" data-admin-search="استعادة الحساب كلمة المرور recovery" onclick="showAdminPanel('recovery')"><span class="admin-hub-icon">🔐</span><strong>استعادة الحسابات</strong><small>راجع طلبات الاستعادة وتحقق من الملكية قبل أي إجراء.</small><span class="admin-hub-open">مراجعة الاستعادة <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>04</span><div><strong>المال والتحصيل</strong><small>الأرباح، المحافظ، الحوالات، والتكاملات المالية الحساسة.</small></div><em>FINANCE</em></div><div class="admin-hub-grid">
-            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الحسابات المالية الارباح رأس المال المصاريف سجل الحركات finance" onclick="showAdminPanel('finance')"><span class="admin-hub-icon">📈</span><strong>مالية BARAN العامة</strong><small>رأس مال المتجر، المصاريف، الحركات العامة، والحسابات — دون خلط مالية BARO اليدوي.</small><span class="admin-hub-open">عرض الحسابات المالية <b>←</b></span></button>
+            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="الحسابات المالية الارباح رأس المال المصاريف سجل الحركات finance" onclick="showAdminPanel('finance')"><span class="admin-hub-icon">📈</span><strong>مالية BARAN العامة</strong><small>رأس مال المتجر، المصاريف، الحركات العامة، والحسابات.</small><span class="admin-hub-open">عرض الحسابات المالية <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-sensitive" data-admin-search="التذاكر المالية حوالات أرصدة شحن مالي financial support" onclick="showAdminPanel('financial-support')"><span class="admin-hub-icon">💰</span><strong>مراجعة التذاكر المالية</strong><small>حوالات وأرصدة تحتاج تدقيقاً ومراجعة قبل اعتماد أي معالجة.</small><span class="admin-hub-open">فتح المراجعة المالية <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="بوابة الدفع شام كاش shamcash api webhook تحصيل payment" onclick="showAdminPanel('payment-gateway')"><span class="admin-hub-icon">💳</span><strong>بوابة الدفع والتحصيل</strong><small>إعداد استقبال إشعارات ShamCash ومتابعة تكامل الدفع.</small><span class="admin-hub-open">إعداد بوابة الدفع <b>←</b></span></button>
             <button id="shamCashAutoControlCard" type="button" class="admin-hub-card hidden admin-hub-card-sensitive" data-admin-search="تحكم الشحن التلقائي shamcash حدود الإيداع اختبار" onclick="showAdminPanel('shamcash-control')"><span class="admin-hub-icon">⚡</span><strong>تحكم الشحن التلقائي</strong><small>حالة التكامل وحدود الحماية ونطاق الاختبار — للمالك فقط.</small><span class="admin-hub-open">لوحة تحكم المالك <b>←</b></span></button>
@@ -3823,7 +3823,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="financePricingPolicyMount"><p class="small">جاري تحميل سياسة التسعير...</p></div>
         </section>
         <section class="finance-section finance-treasury-section">
-          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر. الرصيد بالدولار منفصل عن الليرة، ومحافظ الزبائن ومالية BARO غير داخلة هنا.</p></div><span class="finance-section-icon">🏦</span></div>
+          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر. الرصيد بالدولار منفصل عن الليرة، ومحافظ الزبائن غير داخلة هنا.</p></div><span class="finance-section-icon">🏦</span></div>
           <div id="treasurySummary" class="finance-grid">جاري تحميل الخزينة...</div>
           <div class="finance-form finance-form-grid" style="margin-top:14px">
             <div class="finance-field"><label for="treasuryType">نوع حركة الخزينة</label><select id="treasuryType">
@@ -10134,18 +10134,6 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 }
 </style>
 
-<style id="baro-customer-hidden-final">
-/* Final customer-only BARO lock: outranks legacy #home !important display rules. */
-html body #home .baran-shipping-card.baran-shipping-manual,
-html body #manualGames,
-html body #baroManual,
-html body #manualGames .baro-ai-widget,
-html body #baroManual .baro-ai-widget {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-</style>
 
 
 <style id="baran-notifications-footer-final-20261203">
