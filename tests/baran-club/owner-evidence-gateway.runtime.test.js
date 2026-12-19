@@ -33,8 +33,8 @@ function makeRequest({ method = "POST", token = "valid-token", body = { case_ref
   });
 }
 
-function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EVENT] }, readThrows = false } = {}) {
-  const calls = { auth: [], reads: [] };
+function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EVENT] }, readThrows = false, auditThrows = false } = {}) {
+  const calls = { auth: [], reads: [], audits: [] };
   const auth = {
     async getUser(token) {
       calls.auth.push(token);
@@ -47,7 +47,12 @@ function setup({ authResult, authThrows = false, readResult = { events: [SAFE_EV
     if (readThrows) throw new Error("private SQL details");
     return readResult;
   };
-  return { handler: createOwnerEvidenceReadHandler({ auth, readEvidence }), calls };
+  const appendAudit = async (event) => {
+    calls.audits.push(event);
+    if (auditThrows) throw new Error("audit storage unavailable");
+    return { persisted: true };
+  };
+  return { handler: createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit }), calls };
 }
 
 test("missing bearer token is rejected before Auth and evidence RPC", async () => {
@@ -91,6 +96,14 @@ test("exact owner can invoke only the read adapter with Auth-derived actor id", 
   }]);
   assert.deepEqual(await response.json(), { data: { case_reference: "CASE-123", events: [SAFE_EVENT] } });
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(calls.audits, [{
+    actor_id: OWNER_ID,
+    case_reference: "CASE-123",
+    order_id: ORDER_ID,
+    outcome: "success",
+    rows_returned: 1,
+    projection_version: "owner-evidence-v1",
+  }]);
 });
 
 test("caller cannot inject actor, role, or authorization fields", async () => {
@@ -175,4 +188,29 @@ test("invalid provider amount, currency, status, or unbounded event list fails c
   }
   const { handler } = setup({ readResult: { events: Array.from({ length: 101 }, () => SAFE_EVENT) } });
   assert.equal((await handler(makeRequest())).status, 500);
+});
+
+
+test("zero-result reads are audited before an empty result is returned", async () => {
+  const { handler, calls } = setup({ readResult: { events: [] } });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { data: { case_reference: "CASE-123", events: [] } });
+  assert.deepEqual(calls.audits, [{
+    actor_id: OWNER_ID,
+    case_reference: "CASE-123",
+    order_id: null,
+    outcome: "zero_rows",
+    rows_returned: 0,
+    projection_version: "owner-evidence-v1",
+  }]);
+});
+
+test("audit append failure fails closed and never returns evidence", async () => {
+  const { handler, calls } = setup({ auditThrows: true });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "Evidence read failed" });
+  assert.equal(calls.reads.length, 1);
+  assert.equal(calls.audits.length, 1);
 });
