@@ -14,7 +14,7 @@ export async function dispatchThenPersistHomsCardEvidence({
 
   try {
     const candidate = typeof getPersistenceCandidate === "function"
-      ? getPersistenceCandidate(dispatchResult)
+      ? await getPersistenceCandidate(dispatchResult)
       : null;
 
     if (candidate != null) {
