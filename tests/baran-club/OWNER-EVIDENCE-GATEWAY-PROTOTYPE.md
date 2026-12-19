@@ -33,7 +33,7 @@ The Node runtime tests cover missing bearer, invalid session, Auth exception, no
 
 The disposable PostgreSQL fixture covers atomic read/audit, duplicate request IDs, private projection masking, audit failure rollback, role ACL, and concurrent rate limiting.
 
-The actual Baran-Restore-Test database was also exercised using rollback-only transactions. It verified the successful allowlisted projection before linkage FKs were added, then verified orphan evidence rejection by the order and exact attempt/order/supplier foreign keys, zero-row reads, the test-only 3-per-60-second limit, duplicate request rejection, authenticated-role denial, no direct service_role table access, append-only audit, and audit-failure rollback. The test project's admin_users membership was then assigned to the existing test identity for الجارح (test Auth user a6178669-26c0-42cb-a475-2369649d880e); production membership was not changed.
+The current disposable PostgreSQL integration applies migrations 003–009 and verifies the hardened RPC owner/ACL, owner JWT success, non-owner authenticated rejection, service_role/anon denial, private-table denial, and audit persistence. The corrected rollback-only manual SQL smoke script now follows the same owner-JWT contract and tests zero-row audit, duplicate request rejection, rate limiting, non-owner denial, service_role/anon denial, and audit-failure rollback. Earlier test-project customer/admin membership checks were performed in the isolated project only; production membership was not changed.
 
 ## Free mobile smoke test page
 
@@ -43,7 +43,7 @@ The test project's fixed owner Auth user was confirmed to have a confirmed email
 
 ## Explicit limitations
 
-- The test Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true. The free Chrome smoke page is available on the branch preview.
+- The test Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true as version 7. The free Chrome smoke page is available on the branch preview.
 - Live test-project checks: owner session HTTP 200; customer session HTTP 403; invalid JWT HTTP 401 at the Supabase platform gate. For the expiry check, the test project's Access token expiry was temporarily set to 60 seconds; the same customer session first returned HTTP 403 and, after waiting beyond the configured lifetime, returned HTTP 401 with UNAUTHORIZED_ASYMMETRIC_JWT. The setting was then restored to 3600 seconds. This is strong runtime evidence that the expired session is rejected at the platform gate; the response message is generic and does not explicitly identify expiration.
 - Live admin isolation check: the existing الجارح test identity was added to public.admin_users in Baran-Restore-Test only, signed in, and invoked the owner gateway; it returned HTTP 403 Owner access required. This confirms admin membership alone does not grant the fixed owner-only evidence access. Production admin membership was not changed.
 - No trusted HomsCard evidence-ingestion function exists yet. The evidence table is not populated by this prototype.
