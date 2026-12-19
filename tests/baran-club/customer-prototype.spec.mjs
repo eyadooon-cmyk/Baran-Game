@@ -76,14 +76,16 @@ test.describe('BARAN CLUB customer read-state handling (fixture-only)', () => {
   ]) {
     test('renders the '+state+' state without presenting fixture balances as live', async ({ page }) => {
       await page.goto(baseURL + '?demoState=' + state);
-      for (const view of ['home', 'rewards', 'history']) {
+      for (const [view, label] of [['home', 'الرئيسية'], ['rewards', 'النقاط'], ['history', 'السجل']]) {
+        if (view !== 'home') await page.locator('.bottom-nav').getByRole('button', { name: label }).click();
         const panel=page.locator('#'+view+' [data-customer-state="'+state+'"]');
         await expect(panel).toBeVisible();
         await expect(panel).toContainText(expected);
       }
-      await expect(page.locator('#home .stats-grid')).toBeHidden();
-      await expect(page.locator('#rewards .balance-banner')).toBeHidden();
-      await expect(page.locator('#history .activity-list')).toBeHidden();
+      await expect(page.locator('#home .stats-grid')).toHaveAttribute('hidden', '');
+      await expect(page.locator('#rewards .balance-banner')).toHaveAttribute('hidden', '');
+      await expect(page.locator('#history .activity-list')).toHaveAttribute('hidden', '');
+      await page.locator('.bottom-nav').getByRole('button', { name: 'المستويات' }).click();
       await expect(page.locator('#tiers .tier-list')).toBeVisible();
       await expect(page.locator('.demo-pill')).toContainText('معاينة حالات الواجهة');
     });
@@ -92,14 +94,16 @@ test.describe('BARAN CLUB customer read-state handling (fixture-only)', () => {
   test('keeps unavailable distinct from a genuine zero balance', async ({ page }) => {
     await page.goto(baseURL + '?demoState=unavailable');
     await expect(page.locator('#rewards [data-customer-state]')).toContainText('لم نعتبر تعذر القراءة رصيداً صفرياً');
-    await expect(page.locator('#rewards .balance-banner')).toBeHidden();
+    await expect(page.locator('#rewards .balance-banner')).toHaveAttribute('hidden', '');
   });
 
   test('defaults to the existing approved visual fixture when no state is requested', async ({ page }) => {
     await page.goto(baseURL);
-    await expect(page.locator('#home .stats-grid')).toBeVisible();
-    await expect(page.locator('#rewards .balance-banner')).toBeVisible();
-    await expect(page.locator('#history .activity-list')).toBeVisible();
+    await expect(page.locator('#home .stats-grid')).not.toHaveAttribute('hidden');
+    await page.locator('.bottom-nav').getByRole('button', { name: 'النقاط' }).click();
+    await expect(page.locator('#rewards .balance-banner')).not.toHaveAttribute('hidden');
+    await page.locator('.bottom-nav').getByRole('button', { name: 'السجل' }).click();
+    await expect(page.locator('#history .activity-list')).not.toHaveAttribute('hidden');
     await expect(page.locator('[data-customer-state]')).toHaveCount(0);
   });
 });
