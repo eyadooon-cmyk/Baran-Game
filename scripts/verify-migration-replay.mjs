@@ -13,7 +13,7 @@ const manifest = JSON.parse(await readFile(
   "utf8",
 ));
 assert.equal(manifest.status, "read_only_recovery_snapshot_not_deployable");
-assert.equal(manifest.migration_count, 279);
+assert.equal(manifest.migration_count, 282);
 
 const client = new Client({
   connectionString: databaseUrl,

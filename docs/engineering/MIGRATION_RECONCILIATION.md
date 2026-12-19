@@ -374,3 +374,20 @@ Verification performed against the Git object database:
 The companion inventory is `docs/engineering/production-migration-ledger-manifest.json`. It records each production version/name, statement count, character count, and MD5 inventory fingerprint.
 
 **Important limitation:** this archive recovers the SQL bodies for the 279 recorded migrations. It does not recover the pre-migration bootstrap schema that existed before the first recorded migration, and it does not prove a clean-room replay can start from an empty database. The migration freeze remains active. Do not move these archive files into `supabase/migrations/`, run them, use `migration repair`, or change the production ledger as part of this recovery step.
+
+
+---
+
+## Production migration ledger refresh — 2026-12-19
+
+A new read-only query of the live production migration ledger returned 282 applied rows, including three versions absent from the 2026-12-12 recovery snapshot. The exact stored SQL text for those three one-statement rows was retrieved read-only and archived in both evidence directories. No SQL was executed.
+
+| Version | Production migration name | SQL characters |
+| --- | --- | ---: |
+| `20261214163646` | `homscard_balance_poll_fenced_contract_20261213210000` | 15010 |
+| `20261214163659` | `homscard_balance_poll_scheduler_inactive_20261213210500` | 2774 |
+| `20261214165425` | `homscard_live_cost_checkout_contract_20261214` | 5817 |
+
+The recovery manifest now contains 282 version/name/body entries and 1,003,152 SQL characters. Each newly archived file uses the SHA-256 digest calculated by PostgreSQL over the exact stored UTF-8 SQL body. The matching MD5 inventory entries were also refreshed. Both archive directories remain evidence-only; the active `supabase/migrations/` directory is unchanged. The migration replay workflow and recovery tests now expect 282 archived rows.
+
+**Important:** this refresh closes the 279-versus-282 archive gap only. It does not recover the pre-ledger bootstrap schema, does not make the 282 migrations a valid empty-database bootstrap, and does not authorize migration replay, production DDL, `db push`, or ledger repair. The migration freeze remains active.
