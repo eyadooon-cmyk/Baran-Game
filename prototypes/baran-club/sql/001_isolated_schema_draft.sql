@@ -1,6 +1,7 @@
 -- BARAN CLUB v2 isolated test schema — NOT FOR PRODUCTION.
 -- Apply only to a disposable, verified test database after reviewing the release gates.
--- This draft includes the server-only award_completed_order(uuid) function; redemption and refund-balance RPCs are not implemented. It grants no client access.
+-- This draft includes server-only award and coupon-lifecycle functions; coupon policy is not approved,
+-- and no authoritative completed/partial-refund point-correction RPC is implemented. No client mutation access is granted.
 
 begin;
 
