@@ -6,6 +6,8 @@ on:
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
+      - "tests/baran-club/homscard-duplicate-attempt-contract.test.mjs"
+      - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - ".github/workflows/homscard-evidence-adapter-isolated.yml"
   push:
     branches:
@@ -26,4 +28,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs
+      - run: node --test tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
