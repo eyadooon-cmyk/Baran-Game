@@ -25,12 +25,19 @@ Reviewed the stacked isolated evidence work through PR #785 against the current 
 
 - New selected-order RPC responses include an `attempt_id`; the duplicate response path historically omits it.
 - The isolated exact resolver can resolve by the full tuple `(order_id, supplier_id, supplier_order_uuid)`, and rejects zero or multiple matches.
-- Its candidate SQL is not deployed. Until a separately approved and reviewed migration grants the narrow read access, the live gateway cannot call that resolver.
+- A fresh live read confirmed that the candidate function `baran_resolve_homscard_attempt_identity` is absent; the existing `baran_get_homscard_reconcile_attempt(uuid)` is SECURITY DEFINER and is not a substitute for the exact resolver contract.
+- The live `service_role` already has table-level SELECT, INSERT, UPDATE, and DELETE on `private.baran_supplier_order_attempts`; authenticated and anon do not have the relevant column access. Consequently, the candidate's four-column SELECT grant is redundant in this project and must not be described as a new least-privilege boundary. The candidate RPC's service_role-only EXECUTE restriction still needs review, but deploying it is not approved.
 - Never substitute "latest attempt", `MAX(created_at)`, or a guessed attempt ID.
 
 ### B. Supplier ID must be read from the exact order fulfillment relation
 
-The current gateway has `orderId` and `supplierUuid` at dispatch time, but the reviewed dispatcher signature does not itself carry a verified `supplierId`. A future integration must obtain the supplier ID through an exact order-scoped relation and fail closed if absent or inconsistent. Do not infer it from a supplier name, SKU, or global current supplier setting.
+A read-only live-schema inspection confirmed:
+- `public.order_fulfillment` has primary key `order_id`;
+- `order_fulfillment.supplier_id` is nullable but has a foreign key to `public.suppliers(id)`;
+- `order_fulfillment.supplier_order_uuid` is nullable;
+- the exact order-scoped row is therefore the correct source for supplier ID and supplier UUID.
+
+The dispatcher signature does not itself carry a verified `supplierId`. A future integration must read `order_fulfillment` by the exact `order_id`, require both `supplier_id` and `supplier_order_uuid`, and compare the UUID with the dispatch UUID before resolving the attempt. Missing or inconsistent values must fail closed. Do not infer identity from supplier name, SKU, or a global current supplier setting.
 
 ### C. Capture must remain observational
 
