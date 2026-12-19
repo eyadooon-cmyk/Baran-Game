@@ -187,3 +187,17 @@ The current production gateway's grouped rejection predicate and finalizer were 
 
 Source: official HomsCard API docs, order response, check response, lifecycle and error-code sections: https://homscard.com/api-docs.php
 
+## Failed-order finalizer implementation cross-check (2026-12-19)
+
+The current repository migration for `baran_supplier_finalize_order` confirms the production failure path:
+
+- It locks the BARAN order and `order_fulfillment`, then verifies the latest supplier attempt UUID matches the saved `supplier_order_uuid`.
+- For `p_result='failed'`, it marks the attempt and fulfillment failed, sets customer `refund_status='pending'`, and calls `baran_refund_failed_supplier_order(order_id, reason)`.
+- The failure branch does not persist the HomsCard `order_id`, provider `price`, cancelled-state response, or a supplier-balance credit event. For immediate rejection the gateway passes the reason string, not a supplier credit receipt.
+- For `p_result='unknown'`, it leaves the order awaiting supplier and explicitly returns `refunded=false`; this behavior must remain unchanged.
+- For successful settlement, the finalizer stores supplier reference, actual supplier cost, currency, and exchange-rate snapshot. Those success fields are not evidence of a later supplier credit.
+
+This confirms the existing finalizer is a **customer refund/failure finalizer**, not a supplier-recovery ledger. Do not overload `supplier_reference` or `failure_reason` as proof of returned supplier funds. Any future evidence adapter must store the authenticated HomsCard response as a separate immutable supplier event, linked to the exact BARAN order/attempt UUID and the provider order/price when available.
+
+The source was reviewed in `supabase/migrations/20261128010000_homscard_supplier_cost_precision.sql`; no migration or production function was changed.
+
