@@ -169,12 +169,19 @@ BEGIN
   END IF;
 
   IF (p_candidate->>'provider_status'='cancelled'
-        AND p_candidate->>'evidence_classification' <> 'homscard_cancelled_response')
+        AND (p_candidate->>'evidence_classification' <> 'homscard_cancelled_response'
+             OR p_candidate->>'assurance_note' <> 'Exact supplier UUID matched a cancelled status; this is evidence only, not an automatic refund command.'))
      OR (p_candidate->>'provider_status'='pending'
-        AND p_candidate->>'evidence_classification' <> 'homscard_pending_response')
+        AND (p_candidate->>'evidence_classification' <> 'homscard_pending_response'
+             OR p_candidate->>'assurance_note' <> 'Exact supplier UUID matched a pending status; no success or refund is inferred.'))
      OR (p_candidate->>'provider_status'='rejected'
         AND (p_candidate->>'evidence_classification' <> 'homscard_confirmed_rejection'
-             OR p_candidate->>'provider_error_code' IS NULL))
+             OR p_candidate->>'provider_error_code' IS NULL
+             OR p_candidate->>'provider_error_message_redacted' IS DISTINCT FROM
+                'Documented HomsCard rejection; original message intentionally omitted.'
+             OR p_candidate->>'assurance_note' <> 'HTTP response parsed; documented rejection code allow-listed; no financial action performed.'
+             OR p_candidate->>'request_method' <> 'POST'
+             OR p_candidate->>'request_path' <> '/order.php'))
      OR (p_candidate->>'provider_status'='unclassified'
         AND p_candidate->>'evidence_classification' <> 'homscard_unclassified_response')
      OR (p_candidate->>'provider_status' <> 'rejected'
