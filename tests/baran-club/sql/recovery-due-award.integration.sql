@@ -90,11 +90,10 @@ begin
     if sqlerrm not like '%coupon redemption is blocked while points recovery due remains%' then raise; end if;
   end;
 end;
-$;
+$recovery$;
 reset role;
 
--- Verify the private projections as the database owner, not by broadening service-role table grants.
-do $
+-- Verify the private projections as the database owner, not by broadening service-role table grants.do $recovery$
 declare
   v_due numeric(20,6);
   v_available numeric(20,6);
@@ -116,7 +115,7 @@ begin
     raise exception 'FAIL: expected exactly two append-only due settlement events, got %',v_settlements;
   end if;
 end;
-$;
+$recovery$;
 
 -- Customer membership read exposes due separately and flags redemption as blocked.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
