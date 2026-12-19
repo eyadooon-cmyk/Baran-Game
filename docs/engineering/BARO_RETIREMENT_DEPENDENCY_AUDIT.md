@@ -99,6 +99,8 @@ The following shared Edge Functions are also ACTIVE in production and their depl
 
 These four shared functions must be redeployed from the reviewed branch and smoke-tested before any migration drops the BARO tables. Keep their generic automatic-order, finance, support, deposit, wallet, and monitoring behavior; do not delete these shared functions.
 
+A read-only line-level comparison of each deployed bundle with its branch source was completed. The differences in all four files are confined to BARO manual reads, joins, combined-order counts, and BARO-only financial summaries/assistant context. The branch retains the generic automatic-order, fulfillment, official finance RPC/ledger, support, deposit, wallet, loyalty, and monitoring paths described by the regression tests. This is a source review only; it does not prove runtime deployment or replace the required smoke tests.
+
 The public `baran-baro-manual` endpoint still accepts unauthenticated catalog GET requests. Its live manual-products table currently has zero rows and the settings row is disabled, but the endpoint remains deployed and must be retired before dropping the tables it queries. This is a pending exposure, not a reason to perform an unreviewed production change.
 
 A read-only source parity comparison was also performed between the deployed Edge Function bundles and the tracked branch files:
