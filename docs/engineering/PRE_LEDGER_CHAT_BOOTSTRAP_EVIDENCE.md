@@ -143,3 +143,17 @@ A second review of the trial conversations adds a more precise timeline:
 **Interpretation:** the one-day trial was a temporary account integration/read-capability test. It did not establish a paid subscription, real customer deposit processing, or automatic wallet credit. The operator's later decision was to defer the USD 2/month subscription because BARAN had no customers and to keep customer deposits manual. Current production control state (`auto_credit_enabled=false`) remains consistent with that decision.
 
 Do not state that no trial was ever activated: the N12 one-day trial is conversation-proven. Equally, do not state that the trial became a paid subscription or that an actual incoming transfer was verified.
+
+
+## Manual Sham Cash setup before the API trial — earlier conversation evidence
+
+Additional conversation searches clarified the earlier manual workflow:
+
+- On 2026-11-04 at 14:34 UTC, the customer page still showed the wallet top-up button as coming soon; no payment or automatic wallet credit was active.
+- At 16:30 UTC, the wallet UI only read `wallets(balance_usd,balance_syp)`; the conversation explicitly described top-up/withdrawal as not enabled and no Sham Cash payment or automatic balance addition.
+- At 16:59 UTC, the operator accepted the product direction of supporting manual wallet top-ups in both USD and SYP via Sham Cash, with admin review.
+- On 2026-11-05 at 21:07 UTC, the operator explicitly deferred a Sham Cash API request until a response from Flow1st/Cary1st was received, and required waiting before changing the payment system.
+- Conversation searches for 2026-11-04 through 2026-11-06 did **not** recover an approved SQL statement creating `deposit_requests`, its columns, or its RLS/functions. The first archived migration reference remains 2026-11-06 (`20261106144257_create_baran_24x7_monitor`). The table's actual creation time and method therefore remain unknown; do not assume it was part of the Nov 4 four-table bootstrap.
+- The Git commit adding the manual Sham Cash customer request UI is dated 2026-11-05 01:41:20 UTC, and the admin review panel commit is dated 01:44:24 UTC. These prove UI code was committed then, not when the underlying `deposit_requests` relation was created.
+
+This chronology distinguishes the original wallet display, the later manual-admin-reviewed deposit product decision, the manual request UI, the unresolved database-table creation, and the later one-day API trial.
