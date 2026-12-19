@@ -64,3 +64,76 @@ test("production transport wrapper currently returns parsed payload, not a retai
   assert.match(gateway, /JSON\.parse\(raw\)/);
   assert.match(gateway, /return \{ http_status: response\.status, payload \};/);
 });
+
+
+test("real HomsCard parser rejects pending, missing UUID, mismatched UUID, and duplicate UUID rows as recovery evidence", () => {
+  const pending = parseHomsCardCheck({
+    status: "OK",
+    data: [{ order_uuid: uuid, order_id: "HC-PENDING-1", status: "pending", price: "7.25" }],
+  }, uuid);
+  assert.equal(pending.kind, "pending");
+  assert.equal(Object.hasOwn(pending, "totalCost"), false);
+
+  const missingUuid = parseHomsCardCheck({
+    status: "OK",
+    data: [{ order_id: "HC-CANCELLED-2", status: "cancelled", price: "7.25" }],
+  }, uuid);
+  assert.equal(missingUuid.kind, "unknown");
+
+  const mismatch = parseHomsCardCheck({
+    status: "OK",
+    data: [{ order_uuid: "123e4567-e89b-12d3-a456-426614174001", order_id: "HC-CANCELLED-3", status: "cancelled", price: "7.25" }],
+  }, uuid);
+  assert.equal(mismatch.kind, "unknown");
+
+  const duplicate = parseHomsCardCheck({
+    status: "OK",
+    data: [
+      { order_uuid: uuid, order_id: "HC-CANCELLED-4", status: "cancelled", price: "7.25" },
+      { order_uuid: uuid, order_id: "HC-CANCELLED-4", status: "cancelled", price: "7.25" },
+    ],
+  }, uuid);
+  assert.equal(duplicate.kind, "unknown");
+});
+
+test("cancelled parser result is not supplier recovery evidence even when order ID and price exist", () => {
+  const cancelled = parseHomsCardCheck({
+    status: "OK",
+    data: [{
+      order_uuid: uuid,
+      order_id: "HC-CANCELLED-5",
+      status: "cancelled",
+      price: "7.25000000",
+      quantity: 1,
+    }],
+  }, uuid);
+  assert.deepEqual(
+    Object.keys(cancelled).sort(),
+    ["kind", "reason", "supplierOrderId"].sort(),
+  );
+  assert.equal(cancelled.kind, "failed");
+});
+
+test("completed parser output requires positive cost, quantity, and non-placeholder delivery", () => {
+  const base = {
+    order_uuid: uuid,
+    order_id: "HC-COMPLETED-6",
+    status: "completed",
+    price: "7.25000000",
+    quantity: 1,
+    delivery: "Delivered successfully",
+  };
+  const valid = parseHomsCardCheck({ status: "OK", data: [base] }, uuid);
+  assert.equal(valid.kind, "completed");
+  assert.equal(valid.totalCost, 7.25);
+
+  for (const patch of [
+    { price: "0" },
+    { price: "-1" },
+    { quantity: 0 },
+    { delivery: "processing" },
+  ]) {
+    const invalid = parseHomsCardCheck({ status: "OK", data: [{ ...base, ...patch }] }, uuid);
+    assert.equal(invalid.kind, "unknown");
+  }
+});
