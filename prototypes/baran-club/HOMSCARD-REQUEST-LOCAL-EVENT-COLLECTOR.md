@@ -18,7 +18,7 @@ Close the testable boundary between the existing response-observation seam and t
 
 ## Deliberate limits
 
-This collector does not choose an event, resolve supplier attempt identity, classify a supplier response, create a persistence row, or write evidence. It is not wired to the live gateway. The next isolated step must explicitly assemble the per-request dispatch context and selected response event(s) for the existing candidate pipeline, while preserving the original dispatch result on any evidence failure.
+The isolated `dispatchAndCaptureHomsCardEvidence` orchestrator now composes the observer seam, request-local collector, caller-supplied candidate-input builder, exact-identity evidence pipeline, and injected insert function. It runs candidate preparation and inserts only after dispatch resolves, processes POST/GET events independently, and swallows evidence/diagnostic failures without replacing the dispatch result. The builder must supply exact order, supplier, supplier UUID and credential context; the existing pipeline still performs the exact attempt resolver and fails closed if identity cannot be uniquely established. The collector retains response bytes and transport metadata only; it deliberately does not retain parsed supplier payloads. Nothing is imported by the live gateway.
 
 ## Tests
 
