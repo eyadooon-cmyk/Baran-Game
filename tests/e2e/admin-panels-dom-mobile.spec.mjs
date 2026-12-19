@@ -16,7 +16,7 @@ test.use({
   hasTouch: true
 });
 
-test("all 24 admin panel DOM sections render in a free isolated mobile Chromium inspection", async ({ page }, testInfo) => {
+test("all registered admin panel DOM sections render in a free isolated mobile Chromium inspection", async ({ page }, testInfo) => {
   const original = await readFile(sourcePath, "utf8");
   // Inline the repository's real local CSS while disabling scripts and remote styles.
   const stylesheetLinks = [...original.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)];
@@ -56,8 +56,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
   const actual = await root.locator(".admin-subpanel[data-admin-panel]").evaluateAll(nodes =>
     nodes.map(node => node.getAttribute("data-admin-panel"))
   );
-  expect(actual.length, "The source must contain exactly 24 admin panels").toBe(24);
-  expect(new Set(actual).size, "Admin panel identifiers must be unique").toBe(24);
+  expect(actual.length, "The source panel count must match the reviewed registry").toBe(panels.length);
+  expect(new Set(actual).size, "Admin panel identifiers must be unique").toBe(panels.length);
   expect([...actual].sort()).toEqual([...panels].sort());
 
   const checkedSections = [];
@@ -179,8 +179,8 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
   }
 
   const uniqueScreenshotHashes = new Set(screenshotEvidence.map(item => item.sha256));
-  expect(screenshotEvidence.length, "Exactly one screenshot must be recorded for every admin panel").toBe(24);
-  expect(uniqueScreenshotHashes.size, "Every admin panel screenshot must be unique; duplicate captures invalidate visual evidence").toBe(24);
+  expect(screenshotEvidence.length, "Exactly one screenshot must be recorded for every admin panel").toBe(panels.length);
+  expect(uniqueScreenshotHashes.size, "Every admin panel screenshot must be unique; duplicate captures invalidate visual evidence").toBe(panels.length);
 
   const reportDir = resolve(process.cwd(), "artifacts");
   await mkdir(reportDir, { recursive: true });
@@ -202,7 +202,7 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
     screenshotEvidence,
     accessibilityEvidence,
     uniqueScreenshotCount: uniqueScreenshotHashes.size,
-    visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all 24 panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, possible clipping by overflow containers, and axe-core accessibility violations.",
+    visualEvidence: "One element-scoped 390x844 Chromium PNG per admin panel is saved under artifacts/admin-panels-mobile/. Every image is validated as PNG, its pixel dimensions are matched to the selected panel element, and SHA-256 uniqueness is enforced across all registered panels. Per-panel metrics include horizontal overflow, zero-size interactive controls, undersized tap targets, broken images, possible clipping by overflow containers, and axe-core accessibility violations.",
     note: "Chromium inspected the real index.html admin panel markup and all local CSS files at 390x844. Application scripts, authentication, Supabase, live admin data, and all mutations were intentionally disabled. This verifies static DOM and mobile visual layout only; it is not an authenticated live-admin acceptance test."
   }, null, 2));
 
@@ -213,5 +213,5 @@ test("all 24 admin panel DOM sections render in a free isolated mobile Chromium 
   const accessibilityFailures = accessibilityEvidence
     .filter(item => item.seriousOrCritical > 0)
     .map(item => ({ id: item.id, seriousOrCritical: item.seriousOrCritical, rules: item.rules }));
-  expect(accessibilityFailures, "All 24 admin panels must have zero serious or critical axe-core violations; full evidence is saved in admin-structure-report.json").toEqual([]);
+  expect(accessibilityFailures, "All registered admin panels must have zero serious or critical axe-core violations; full evidence is saved in admin-structure-report.json").toEqual([]);
 });
