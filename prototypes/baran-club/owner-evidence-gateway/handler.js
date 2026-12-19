@@ -189,18 +189,37 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
       return json({ error: "Invalid order_id" }, 400);
     }
 
+    // Actor identity is always derived from the Auth-verified user, never request JSON.
+    const caseReference = body.case_reference.trim();
+    const orderId = body.order_id ?? null;
+    let data;
     try {
-      // Actor identity is always derived from the Auth-verified user, never request JSON.
-      const caseReference = body.case_reference.trim();
-      const orderId = body.order_id ?? null;
       const result = await readEvidence({
         p_actor_id: user.id,
         p_case_reference: caseReference,
         p_order_id: orderId,
       });
-      const data = projectEvidenceResult(result, caseReference);
-      // Do not return evidence unless the minimal access event is durably appended.
-      // The production implementation must make the read and audit atomic in one trusted transaction.
+      data = projectEvidenceResult(result, caseReference);
+    } catch {
+      // A valid, authenticated read attempt is audited even when the adapter/projection fails.
+      try {
+        await appendAudit({
+          actor_id: user.id,
+          case_reference: caseReference,
+          order_id: orderId,
+          outcome: "failed",
+          rows_returned: 0,
+          projection_version: "owner-evidence-v1",
+        });
+      } catch {
+        // Fail closed; do not disclose whether evidence or audit storage failed.
+      }
+      return json({ error: "Evidence read failed" }, 500);
+    }
+
+    // Do not return evidence unless the minimal access event is durably appended.
+    // The production implementation must make the read and audit atomic in one trusted transaction.
+    try {
       await appendAudit({
         actor_id: user.id,
         case_reference: caseReference,
@@ -209,9 +228,9 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
         rows_returned: data.events.length,
         projection_version: "owner-evidence-v1",
       });
-      return json({ data });
     } catch {
       return json({ error: "Evidence read failed" }, 500);
     }
+    return json({ data });
   };
 }
