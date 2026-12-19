@@ -2,7 +2,7 @@
 // Dependencies are injected so auth/RPC boundaries can be tested without secrets or a database.
 export const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
 const MAX_REQUEST_BYTES = 4096;
-const MAX_RESPONSE_EVENTS = 100;
+const MAX_RESPONSE_EVENTS = 25;
 const ALLOWED_ORIGIN = "https://baran-game.pages.dev";
 const ALLOWED_PREFLIGHT_HEADERS = new Set(["authorization", "apikey", "content-type", "x-client-info"]);
 
@@ -76,6 +76,7 @@ function projectEvidenceResult(result, caseReference) {
     supplier: 40,
     attempt_reference: 100,
     provider_order_reference: 100,
+    provider_event_id: 100,
     evidence_fingerprint: 100,
     evidence_classification: 100,
     assurance_note: 240,
