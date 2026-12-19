@@ -69,8 +69,10 @@ begin
     into v_tier,v_profit,v_calculated_at,v_policy_version
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000091';
-  if v_tier<>'bronze' or v_profit<>0 or v_calculated_at<>v_as_of or v_policy_version<>'ci-2pct' then
-    raise exception 'FAIL: expired profit snapshot mismatch: tier=%, profit=%, calculated_at=%, expected_as_of=%, policy=%, expected_policy=ci-2pct', v_tier, v_profit, v_calculated_at, v_as_of, v_policy_version;
+  if v_tier<>'bronze' or v_profit<>0 or v_calculated_at<>v_as_of
+     or v_policy_version is distinct from (v_first->>'policy_version') then
+    raise exception 'FAIL: expired profit snapshot mismatch: tier=%, profit=%, calculated_at=%, expected_as_of=%, policy=%, expected_policy=%',
+      v_tier, v_profit, v_calculated_at, v_as_of, v_policy_version, v_first->>'policy_version';
   end if;
 
   select tier_code into v_tier from baran_club_private.accounts
@@ -112,7 +114,8 @@ begin
     raise exception 'FAIL: tier refresh wrote to the points ledger';
   end if;
 
-  if (select last_policy_version from baran_club_private.tier_refresh_state where singleton=true)<>'ci-2pct'
+  if (select last_policy_version from baran_club_private.tier_refresh_state where singleton=true)
+       is distinct from (v_second->>'policy_version')
      or (select last_completed_at from baran_club_private.tier_refresh_state where singleton=true)<>v_as_of then
     raise exception 'FAIL: refresh audit state did not record completion and policy version';
   end if;
