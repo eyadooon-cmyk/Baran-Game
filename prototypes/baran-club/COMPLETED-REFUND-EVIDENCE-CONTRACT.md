@@ -238,6 +238,28 @@ Before any supplier-recovery posting is considered, a separately reviewed implem
 - Ensure the existing failed-customer-refund transaction remains behaviorally unchanged, and do not infer supplier recovery from its wallet row or aggregate balance changes.
 - Add contract tests against captured, redacted official response fixtures and an adapter-level test using the real parser/dispatcher code before any production migration/RPC is proposed.
 
+### Evidence-store access-control contract — design only
+
+The evidence record is a restricted security/audit object, not a general admin data source.
+
+| Principal | Allowed | Explicitly denied |
+|---|---|---|
+| Trusted server ingestion | Invoke one narrow validation/append function after matching the persisted supplier attempt and provider response | Direct table writes, updates/deletes, arbitrary amount input, profit/points posting |
+| BARAN owner/admin | Read a narrow, audited projection needed for investigation | Raw response bodies, API credentials, player IDs, delivery values, editing/deleting evidence, manually confirming supplier recovery |
+| Customer/authenticated non-admin | No access | Any evidence read/write |
+| anon/public | No access | Any evidence read/write |
+| Browser/client bundle | No endpoint, table, or service-role key | All evidence ingestion and evidence queries |
+
+Implementation constraints for a future production design:
+- Put the evidence table in a private schema, enable and force RLS, and revoke default PUBLIC/anon/authenticated privileges. Do not expose it through PostgREST.
+- Prefer no direct table privileges even for the application service role. Expose a narrowly scoped `SECURITY DEFINER` ingestion function owned by a non-login migration owner; fix its `search_path`, fully qualify objects, validate caller context, and grant EXECUTE only to the trusted server role.
+- The ingestion function may append evidence only. It must not write wallet transactions, supplier balances, realized-profit events, points, tiers, or recovery-due rows.
+- Expose admin investigation through a separate read-only function that checks the authenticated server-verified owner/admin claim. Return only allowlisted metadata and masked references; never raw body, API token, HMAC secret, player ID, or delivery result.
+- Record every admin read through a separate append-only access-audit stream (actor, timestamp, purpose/case reference, evidence event ID). Do not let the reader function change evidence.
+- Keep retention and deletion policy explicit. Financial audit evidence must not be silently edited or deleted; any legally required purge must be a separately authorized, audited retention operation, not a normal admin control.
+- Require two-person review for any future transition from evidence to financial correction. Evidence ingestion alone never posts K, corrects profit, or changes points.
+- The ACL integration test is a disposable PostgreSQL role simulation. It proves intended grants/function boundaries only; it does not prove production Supabase JWT claims, RLS configuration, or deployment correctness.
+
 ### Proposed minimal evidence envelope — design only
 
 For a future server-side adapter, retain an allowlisted evidence envelope rather than logging the full supplier response:
