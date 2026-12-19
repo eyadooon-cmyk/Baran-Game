@@ -41,6 +41,21 @@ revoke all on schema baran_evidence_acl from public,anon,authenticated,service_r
 revoke all on all tables in schema baran_evidence_acl from public,anon,authenticated,service_role;
 revoke all on all sequences in schema baran_evidence_acl from public,anon,authenticated,service_role;
 
+-- Dedicated non-login owner models a narrowly privileged SECURITY DEFINER boundary.
+create role baran_evidence_acl_owner nologin;
+grant usage,create on schema baran_evidence_acl to baran_evidence_acl_owner;
+grant select,insert on baran_evidence_acl.events to baran_evidence_acl_owner;
+grant insert on baran_evidence_acl.read_audit to baran_evidence_acl_owner;
+grant usage on sequence baran_evidence_acl.events_event_id_seq,
+                         baran_evidence_acl.read_audit_audit_id_seq
+to baran_evidence_acl_owner;
+create policy evidence_owner_select on baran_evidence_acl.events
+ for select to baran_evidence_acl_owner using (true);
+create policy evidence_owner_insert on baran_evidence_acl.events
+ for insert to baran_evidence_acl_owner with check (true);
+create policy audit_owner_insert on baran_evidence_acl.read_audit
+ for insert to baran_evidence_acl_owner with check (true);
+
 -- Security-definer owner functions are the only supported access path.
 create function baran_evidence_acl.ingest_event(
  p_order_id uuid,p_attempt_id uuid,p_provider_order_id text,
@@ -99,6 +114,10 @@ end $acl$;
 revoke all on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) from public,anon,authenticated,service_role;
 revoke all on function baran_evidence_acl.read_admin_events(text) from public,anon,authenticated,service_role;
 grant usage on schema baran_evidence_acl to service_role,authenticated;
+grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
+alter function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) owner to baran_evidence_acl_owner;
+alter function baran_evidence_acl.read_admin_events(text) owner to baran_evidence_acl_owner;
+revoke create on schema baran_evidence_acl from baran_evidence_acl_owner;
 grant execute on function baran_evidence_acl.ingest_event(uuid,uuid,text,numeric,text) to service_role;
 grant execute on function baran_evidence_acl.read_admin_events(text) to authenticated;
 
