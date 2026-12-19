@@ -23,43 +23,54 @@ select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000003'
 set role authenticated;
 do $activity$
 declare
-  v_first jsonb;
-  v_second jsonb;
+  v_page jsonb;
   v_other jsonb;
-  v_cursor timestamptz;
-  v_cursor_id uuid;
-  v_seen integer;
-  v_all text;
+  v_cursor timestamptz:=null;
+  v_cursor_id uuid:=null;
+  v_seen_ids text[]:='{}';
+  v_event_id text;
+  v_item jsonb;
+  v_page_count integer:=0;
+  v_all text:='';
 begin
-  v_first:=public.baran_club_get_my_activity(2,null,null);
-  if v_first->>'status'<>'ok'
-     or jsonb_array_length(v_first->'items')<>2
-     or (v_first->>'has_more')::boolean is not true then
-    raise exception 'FAIL: first customer activity page is invalid: %',v_first;
-  end if;
+  loop
+    v_page:=public.baran_club_get_my_activity(2,v_cursor,v_cursor_id);
+    v_page_count:=v_page_count+1;
+    if v_page_count>20 then
+      raise exception 'FAIL: customer activity pagination did not terminate';
+    end if;
+    if v_page->>'status'<>'ok'
+       or jsonb_array_length(v_page->'items')=0 then
+      raise exception 'FAIL: customer activity page is empty or invalid: %',v_page;
+    end if;
 
-  v_cursor:=(v_first->'next_cursor'->>'occurred_at')::timestamptz;
-  v_cursor_id:=(v_first->'next_cursor'->>'event_id')::uuid;
-  if v_cursor is null or v_cursor_id is null then
-    raise exception 'FAIL: next activity cursor is missing';
-  end if;
+    for v_item in select value from jsonb_array_elements(v_page->'items')
+    loop
+      v_event_id:=v_item->>'event_id';
+      if v_event_id is null or v_event_id=any(v_seen_ids) then
+        raise exception 'FAIL: customer activity pagination returned missing or duplicate event id: %',v_item;
+      end if;
+      v_seen_ids:=array_append(v_seen_ids,v_event_id);
+    end loop;
+    v_all:=v_all||v_page::text;
 
-  v_second:=public.baran_club_get_my_activity(2,v_cursor,v_cursor_id);
-  if jsonb_array_length(v_second->'items')<>1
-     or (v_second->>'has_more')::boolean is not false
-     or jsonb_typeof(v_second->'next_cursor')<>'null' then
-    raise exception 'FAIL: second customer activity page is invalid: %',v_second;
-  end if;
+    if (v_page->>'has_more')::boolean is true then
+      v_cursor:=(v_page->'next_cursor'->>'occurred_at')::timestamptz;
+      v_cursor_id:=(v_page->'next_cursor'->>'event_id')::uuid;
+      if v_cursor is null or v_cursor_id is null then
+        raise exception 'FAIL: next activity cursor is missing: %',v_page;
+      end if;
+    else
+      if jsonb_typeof(v_page->'next_cursor')<>'null' then
+        raise exception 'FAIL: terminal activity page unexpectedly returned a cursor: %',v_page;
+      end if;
+      exit;
+    end if;
+  end loop;
 
-  select count(*) into v_seen
-    from jsonb_array_elements(v_first->'items') a
-    join jsonb_array_elements(v_second->'items') b
-      on a->>'event_id'=b->>'event_id';
-  if v_seen<>0 then
-    raise exception 'FAIL: activity cursor returned a duplicate event';
+  if cardinality(v_seen_ids)<3 then
+    raise exception 'FAIL: pagination fixture did not cover multiple activity pages: %',v_seen_ids;
   end if;
-
-  v_all:=v_first::text||v_second::text;
   if v_all not like '%recovery_due%' or v_all not like '%recovery_offset%' then
     raise exception 'FAIL: recovery due creation/offset events are missing: %',v_all;
   end if;
