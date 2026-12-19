@@ -4,6 +4,7 @@ import { createOwnerEvidenceReadHandler, OWNER_ID } from "../../prototypes/baran
 
 const OTHER_ID = "a1b2c3d4-e5f6-4789-8abc-1234567890ab";
 const ORDER_ID = "123e4567-e89b-42d3-a456-426614174000";
+const REQUEST_ID = "e1000000-0000-4000-8000-000000000099";
 const SAFE_EVENT = {
   event_reference: "event-mask-01",
   order_reference: "order-mask-01",
@@ -20,7 +21,7 @@ const SAFE_EVENT = {
   assurance_note: "Authenticated HTTPS API response; provider response signature not documented",
 };
 
-function makeRequest({ method = "POST", token = "valid-token", body = { case_reference: "CASE-123" }, headers = {} } = {}) {
+function makeRequest({ method = "POST", token = "valid-token", body = { case_reference: "CASE-123", order_id: ORDER_ID }, headers = {} } = {}) {
   const requestHeaders = {
     ...(token === null ? {} : { Authorization: token === "" ? "Bearer " : `Bearer ${token}` }),
     ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
@@ -38,6 +39,7 @@ function setup({
   authThrows = false,
   transactionResult = { outcome: "success", events: [SAFE_EVENT], audit_persisted: true },
   transactionThrows = false,
+  requestIdFactory = () => REQUEST_ID,
 } = {}) {
   const calls = { auth: [], transactions: [] };
   const auth = {
@@ -53,7 +55,7 @@ function setup({
     return transactionResult;
   };
   return {
-    handler: createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction }),
+    handler: createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction, requestIdFactory }),
     calls,
   };
 }
@@ -94,6 +96,7 @@ test("exact owner calls one atomic transaction with Auth-derived actor id", asyn
     p_actor_id: OWNER_ID,
     p_case_reference: "CASE-123",
     p_order_id: ORDER_ID,
+    p_request_id: REQUEST_ID,
   }]);
   assert.deepEqual(await response.json(), { data: { case_reference: "CASE-123", events: [SAFE_EVENT] } });
   assert.equal(response.headers.get("Cache-Control"), "no-store");
@@ -106,15 +109,17 @@ test("caller cannot inject actor, role, or authorization fields", async () => {
     { case_reference: "CASE-123", p_actor_id: OWNER_ID },
     { case_reference: "CASE-123", role: "owner" },
     { case_reference: "CASE-123", app_role: "owner" },
+    { case_reference: "CASE-123", order_id: ORDER_ID, request_id: REQUEST_ID },
   ]) {
     assert.equal((await handler(makeRequest({ body }))).status, 400);
   }
   assert.equal(calls.transactions.length, 0);
 });
 
-test("invalid scope is rejected and no transaction is attempted", async () => {
+test("order scope is mandatory and invalid scope is rejected", async () => {
   const { handler, calls } = setup();
-  assert.equal((await handler(makeRequest({ body: { case_reference: "x", order_id: "not-a-uuid" } }))).status, 400);
+  assert.equal((await handler(makeRequest({ body: { case_reference: "CASE-123" } }))).status, 400);
+  assert.equal((await handler(makeRequest({ body: { case_reference: "CASE-123", order_id: "not-a-uuid" } }))).status, 400);
   assert.equal(calls.transactions.length, 0);
 });
 
@@ -254,5 +259,27 @@ test("CORS preflight permits only production origin and approved request headers
 test("JSON content type is matched exactly and rejects JSONP-like media types", async () => {
   const { handler, calls } = setup();
   assert.equal((await handler(makeRequest({ headers: { "Content-Type": "application/jsonp" } }))).status, 415);
+  assert.equal(calls.transactions.length, 0);
+});
+
+
+test("request ID is generated server-side and passed to the single transaction", async () => {
+  let generated = 0;
+  const { handler, calls } = setup({ requestIdFactory: () => { generated += 1; return REQUEST_ID; } });
+  const response = await handler(makeRequest());
+  assert.equal(response.status, 200);
+  assert.equal(generated, 1);
+  assert.equal(calls.transactions[0].p_request_id, REQUEST_ID);
+});
+
+test("invalid server-generated request ID fails closed before database call", async () => {
+  const { handler, calls } = setup({ requestIdFactory: () => "not-a-uuid" });
+  assert.equal((await handler(makeRequest())).status, 500);
+  assert.equal(calls.transactions.length, 0);
+});
+
+test("request ID generation failure fails closed before database call", async () => {
+  const { handler, calls } = setup({ requestIdFactory: () => { throw new Error("no secure UUID"); } });
+  assert.equal((await handler(makeRequest())).status, 500);
   assert.equal(calls.transactions.length, 0);
 });
