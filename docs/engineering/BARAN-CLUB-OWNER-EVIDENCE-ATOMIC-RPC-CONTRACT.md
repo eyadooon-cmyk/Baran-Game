@@ -74,13 +74,13 @@ On the actual Baran-Restore-Test database, synthetic evidence and audit operatio
 - Evidence update and audit delete are rejected.
 - Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
 
-The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It now verifies orphan evidence rejection by the new foreign keys, zero-row reads, audit, ACL, rate limiting, and audit-failure rollback. A successful synthetic evidence projection and evidence append-only behavior were separately verified in earlier rollback-only transactions before the linkage foreign keys were added. All synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
+The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It now verifies orphan evidence rejection by the new foreign keys, zero-row reads, audit, ACL, rate limiting, and audit-failure rollback. A successful synthetic evidence projection and evidence append-only behavior were separately verified in earlier rollback-only transactions before the linkage foreign keys were added. The rollback-only smoke script left no synthetic test order, evidence, audit event, or rate-state row behind. After the subsequent real browser smoke test, the test database was independently verified to contain exactly one expected owner-read audit row and one owner rate-state row, with zero evidence rows; the audit/rate rows correspond to the single successful live owner read and are not synthetic fixtures.
 
-The Edge Function was deployed to the test project and is ACTIVE with verify_jwt=true. Its bundle compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available to this run. The handler's Auth ordering and rejection behavior are covered by isolated runtime tests; this is not a substitute for the live owner-token test.
+The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; request logs identify deployed version 5. The manual browser page completed a real owner-session HTTP request and received HTTP 200 with an empty event list for a generated nonexistent order ID. Supabase request logs identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request received HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the platform JWT gate, before Edge Function execution (no execution ID). The page holds the token in memory only, does not use cookies or localStorage, and sends requests with credentials omitted. The test database contains one expected owner-read audit row, one rate-state row, and zero evidence rows. This proves the valid-owner and invalid-JWT cases only; it does not yet prove admin/customer/expired-token rejection.
 
 ## 6. Remaining release gates
 
-- Real owner JWT invocation against the test Edge Function, plus admin/customer/expired-token rejection through the deployed endpoint.
+- Admin/customer/expired-token rejection through the deployed endpoint.
 - Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
 - Concurrent rate-limit testing against the deployed Supabase database, not only disposable PostgreSQL.
 - Approved production rate thresholds and alerting.
