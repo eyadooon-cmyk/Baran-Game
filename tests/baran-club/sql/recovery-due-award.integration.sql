@@ -118,6 +118,21 @@ begin
 end;
 $recovery$;
 
+-- Disposable active-policy fixture exercises customer-facing tier progress.
+-- This policy exists only inside this throwaway CI database.
+insert into baran_club_private.policy_versions
+  (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
+values
+  ('customer-tier-progress-ci-v1',false,0.020000,1000,now());
+
+insert into baran_club_private.realized_profit_events
+  (user_id,source_order_id,event_key,event_type,profit_usd,sale_usd,supplier_cost_usd,policy_version,reason_code)
+values
+  ('00000000-0000-0000-0000-000000000004',
+   '30000000-0000-0000-0000-000000000041',
+   'fixture:customer-tier-progress:user4','realized',3.000000,4.000000,1.000000,
+   'customer-tier-progress-ci-v1','verified_realized_profit');
+
 -- Customer membership read exposes due separately and flags redemption as blocked.
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000004',false);
 set role authenticated;
@@ -129,6 +144,13 @@ begin
      or (v_membership->>'points_recovery_due')::numeric<>10
      or (v_membership->>'redemption_allowed')::boolean is distinct from false then
     raise exception 'FAIL: customer membership did not expose due and redemption guard: %',v_membership;
+  end if;
+  if v_membership->>'tier_code'<>'bronze'
+     or v_membership->>'next_tier_code'<>'silver'
+     or (v_membership->>'next_tier_threshold_usd')::numeric<>100
+     or (v_membership->>'profit_to_next_tier_usd')::numeric<>97
+     or (v_membership->>'tier_progress_percent')::numeric<>3 then
+    raise exception 'FAIL: customer membership tier progress is incorrect: %',v_membership;
   end if;
 end;
 $$;
