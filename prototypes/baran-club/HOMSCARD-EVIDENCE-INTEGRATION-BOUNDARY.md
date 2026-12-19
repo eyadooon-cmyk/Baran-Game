@@ -45,6 +45,8 @@ The transport reader currently preserves the parsed `http_status` and `payload` 
 
 A new isolated helper, `homscard-evidence-observation-seam.mjs`, now tests a synchronous, best-effort observation wrapper: it preserves the exact supplier response object, keeps POST and GET as separate events, swallows observer exceptions, and still propagates supplier transport failures unchanged. It is not imported by the live gateway or dispatcher. The observer contract deliberately forbids database/network work; it is only a seam test, not a persistence implementation.
 
+A follow-up hardening also consumes a rejected Promise if a callback accidentally returns a thenable, without awaiting it or changing the supplier response. This only prevents an unhandled rejection from the observer callback; it does **not** make detached asynchronous work durable, guarantee that it finishes before the Edge Function exits, or authorize database/network work. The observer must remain synchronous. Any future persistence must be explicitly awaited in a separately reviewed post-dispatch stage (with its latency and failure isolation tested), or be handed to a separately proven durable queue/outbox.
+
 A future change must prove all of the following before any live wiring:
 - no second supplier request is introduced;
 - no additional `/order.php` retry is introduced;
