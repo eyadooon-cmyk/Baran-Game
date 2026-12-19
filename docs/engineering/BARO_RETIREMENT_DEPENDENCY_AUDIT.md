@@ -345,3 +345,11 @@ A broader repository-wide scan identified two more shared Edge Functions that st
 - Added `tests/shared-admin-paths-no-baro.test.mjs` to assert that both shared functions no longer depend on BARO manual tables and that the generic finance, order, support, deposit, and wallet paths remain.
 
 These are shared functions, not BARO-only functions. They must be deployed with their updated source before the database retirement migration can drop the referenced BARO tables. No production Edge Function has been deployed or disabled.
+
+## Release-gate follow-up — approved visual retirement evidence
+
+The first release-gate run for this branch passed the complete regression/syntax job and CodeQL, but the mobile smoke job stopped in the visual-baseline comparison because the main baseline still contained three retired admin panel screenshots (`baro.png`, `baro-orders.png`, `baro-finance.png`). The current isolated Chromium report correctly inspected 21/21 panels; it also reported zero horizontal overflow, zero-size controls, small tap targets, broken images, or clipped elements in the inspected sections. The failure was the comparison script treating the three expected removals as unapproved missing screenshots.
+
+Added `tests/e2e/visual-baseline-retirements.json` with the exact three explicitly retired BARO panels and PR #795 as the audit reference, plus `tests/visual-baseline-retirements.test.mjs` to assert that these IDs are absent from the current admin panel registry. `scripts/baran-visual-diff.mjs` now distinguishes these approved retirements from unexpected missing screenshots. Any other missing current screenshot, any new screenshot without a baseline, invalid image, or duplicate allowlist entry still fails the gate. Pixel differences remain review evidence and are not silently waived. Stale allowlist entries after the main baseline is regenerated are reported but do not block unrelated later changes.
+
+This change only corrects release-test accounting for the already-approved removal of BARO panels. It does not alter application behavior, production data, or deployment configuration.
