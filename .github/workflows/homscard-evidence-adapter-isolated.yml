@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/homscard-post-dispatch-evidence.mjs"
+      - "supabase/functions/_shared/homscard-dispatch-evidence-orchestrator.mjs"
       - "supabase/functions/_shared/homscard-request-local-evidence-collector.mjs"
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
@@ -15,6 +16,7 @@ on:
       - "supabase/functions/baran-order-gateway/index.ts"
       - "tests/baran-club/homscard-evidence-pipeline.test.mjs"
       - "tests/baran-club/homscard-post-dispatch-evidence.test.mjs"
+      - "tests/baran-club/homscard-dispatch-evidence-orchestrator.test.mjs"
       - "tests/baran-club/homscard-request-local-evidence-collector.test.mjs"
       - "tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs"
       - "tests/baran-club/homscard-evidence-observation-seam.test.mjs"
@@ -98,7 +100,7 @@ jobs:
         with:
           node-version: "22"
       - name: Run isolated HomsCard Node tests
-        run: node --test tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs tests/baran-club/homscard-evidence-observation-seam.test.mjs tests/baran-club/homscard-credential-fingerprint.test.mjs tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs tests/baran-club/homscard-post-dispatch-evidence.test.mjs tests/baran-club/homscard-request-local-evidence-collector.test.mjs
+        run: node --test tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs tests/baran-club/homscard-evidence-observation-seam.test.mjs tests/baran-club/homscard-credential-fingerprint.test.mjs tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs tests/baran-club/homscard-post-dispatch-evidence.test.mjs tests/baran-club/homscard-request-local-evidence-collector.test.mjs tests/baran-club/homscard-dispatch-evidence-orchestrator.test.mjs
       - name: Execute candidate SQL in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
