@@ -163,4 +163,3 @@ $gateway$;
 
 RESET ROLE;
 REVOKE CREATE ON SCHEMA public FROM baran_owner_evidence_exec;
-REVOKE baran_owner_evidence_exec FROM postgres;
