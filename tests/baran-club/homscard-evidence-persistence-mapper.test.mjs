@@ -15,7 +15,7 @@ const envelope = {
   provider_created_at: "2026-12-19T14:59:00.000Z",
   response_sha256_hex: "a".repeat(64),
   evidence_classification: "homscard_cancelled_response",
-  assurance_note: "Evidence only; no automatic financial action.",
+  assurance_note: "Exact supplier UUID matched a cancelled status; this is evidence only, not an automatic refund command.",
   received_at: "2026-12-19T15:00:00.000Z",
   request_method: "GET",
   request_path: "/check.php",
@@ -23,7 +23,7 @@ const envelope = {
   response_content_type: "application/json",
   credential_key_fingerprint: "sha256:" + "b".repeat(64),
   request_body_sha256_hex: "c".repeat(64),
-  request_auth_scheme: "hmac-sha256",
+  request_auth_scheme: "unknown",
   response_signature_status: "not_documented",
   provider_order_uuid: "40000000-0000-4000-8000-000000000004",
   provider_error_code: null,
@@ -45,10 +45,18 @@ test("maps SHA-256 hex to PostgreSQL bytea hex input and exact table columns", (
 
 test("optional HMAC key fingerprint is preserved and validated", () => {
   const fingerprint = "sha256:" + "d".repeat(64);
-  const row = mapHomsCardEvidenceToPersistence({ ...envelope, request_hmac_key_fingerprint: fingerprint });
+  const row = mapHomsCardEvidenceToPersistence({
+    ...envelope, request_auth_scheme: "hmac-sha256", request_hmac_key_fingerprint: fingerprint,
+  });
   assert.equal(row.request_hmac_key_fingerprint, fingerprint);
   assert.throws(() => mapHomsCardEvidenceToPersistence({
-    ...envelope, request_hmac_key_fingerprint: "raw-secret",
+    ...envelope, request_auth_scheme: "hmac-sha256",
+  }), /request_auth_scheme/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, request_auth_scheme: "unknown", request_hmac_key_fingerprint: fingerprint,
+  }), /request_auth_scheme/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, request_auth_scheme: "hmac-sha256", request_hmac_key_fingerprint: "raw-secret",
   }), /request_hmac_key_fingerprint/);
 });
 
@@ -65,4 +73,23 @@ test("rejects malformed or absent SHA-256 digests", () => {
 test("rejects invalid foreign-key identifiers and missing required metadata", () => {
   assert.throws(() => mapHomsCardEvidenceToPersistence({ ...envelope, supplier_attempt_id: "missing" }), /supplier_attempt_id/);
   assert.throws(() => mapHomsCardEvidenceToPersistence({ ...envelope, assurance_note: "" }), /assurance_note/);
+});
+
+
+test("rejects candidates that do not match the SQL RPC allowlist", () => {
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, assurance_note: "Evidence only; no automatic financial action.",
+  }), /assurance_note/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, provider_order_uuid: null,
+  }), /provider_order_uuid/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, request_auth_scheme: "bearer",
+  }), /request_auth_scheme/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, request_method: "POST",
+  }), /request method or path/);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, provider_currency: "EUR",
+  }), /provider_currency/);
 });
