@@ -5,13 +5,13 @@ BEGIN;
 
 CREATE SCHEMA homscard_ingest_test;
 
-CREATE TABLE public.orders (
+CREATE TABLE homscard_ingest_test.orders (
   id uuid PRIMARY KEY
 );
 
 CREATE TABLE homscard_ingest_test.baran_supplier_order_attempts (
   id uuid PRIMARY KEY,
-  order_id uuid NOT NULL REFERENCES public.orders(id),
+  order_id uuid NOT NULL REFERENCES homscard_ingest_test.orders(id),
   supplier_id uuid NOT NULL,
   supplier_order_uuid uuid NOT NULL,
   UNIQUE (id,order_id,supplier_id)
@@ -21,7 +21,7 @@ ALTER TABLE homscard_ingest_test.baran_supplier_order_attempts FORCE ROW LEVEL S
 
 CREATE TABLE homscard_ingest_test.baran_owner_supplier_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
+  order_id uuid NOT NULL REFERENCES homscard_ingest_test.orders(id) ON DELETE RESTRICT,
   supplier_id uuid NOT NULL,
   supplier_attempt_id uuid NOT NULL,
   supplier text NOT NULL CHECK (supplier ~ '^[a-z][a-z0-9_-]{1,39}$'),
@@ -71,7 +71,7 @@ FOR EACH ROW EXECUTE FUNCTION homscard_ingest_test.reject_evidence_mutation();
 
 DO $fixtures$
 BEGIN
-  INSERT INTO public.orders(id)
+  INSERT INTO homscard_ingest_test.orders(id)
   VALUES ('11111111-1111-4111-8111-111111111111');
   INSERT INTO homscard_ingest_test.baran_supplier_order_attempts(id,order_id,supplier_id,supplier_order_uuid)
   VALUES (
