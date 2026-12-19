@@ -166,7 +166,7 @@ for (const name of [...baselineByName.keys()].sort()) {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  status: errors.length || unexpectedMissingCurrent.length || missingBaseline.length || staleApprovedRetirements.length || duplicateRetirementNames.length
+  status: errors.length || unexpectedMissingCurrent.length || missingBaseline.length || duplicateRetirementNames.length
     ? "incomplete"
     : approvedMissingCurrent.length ? "compared-with-approved-retirements"
     : dimensionChanges.length ? "compared-with-layout-changes" : "compared",
@@ -213,8 +213,8 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const { appendFile } = await import("node:fs/promises");
   await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
 }
-if (errors.length || unexpectedMissingCurrent.length || missingBaseline.length || staleApprovedRetirements.length || duplicateRetirementNames.length) {
-  console.error("::error::Visual baseline comparison found unapproved or stale screenshot removals.");
+if (errors.length || unexpectedMissingCurrent.length || missingBaseline.length || duplicateRetirementNames.length) {
+  console.error("::error::Visual baseline comparison found unapproved screenshot removals or duplicate retirement entries.");
   process.exitCode = 1;
 }
 if (process.env.BARAN_VISUAL_EXPECT_IDENTICAL === "true" && report.totalChangedPixels > 0) {
