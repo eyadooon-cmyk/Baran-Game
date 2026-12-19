@@ -3703,38 +3703,16 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden baran-club-admin-panel" data-admin-panel="loyalty">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>BARAN CLUB · إدارة النقاط والقسائم 🎁</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>BARAN CLUB · إدارة العضوية</h2></div>
         <section class="baran-club-admin-hero">
-          <div><span class="baran-club-admin-kicker">BARAN GAME · LOYALTY CONTROL</span><h2>مركز الولاء والمكافآت</h2><p>تابع نشاط برنامج BARAN CLUB وأرصدة الزبائن، وسجّل أي تعديل يدوي للنقاط بسبب واضح. بيانات النقاط تُقرأ من قاعدة البيانات مباشرة.</p></div>
+          <div><span class="baran-club-admin-kicker">BARAN GAME · NEW LOYALTY</span><h2>مركز BARAN CLUB الجديد</h2><p>هذه مساحة انتقالية آمنة. سيُربط المركز الجديد بعد اكتمال اعتماد السياسات وربط سجل الأرباح والنقاط والتحقق من الصلاحيات.</p></div>
           <span class="baran-club-admin-mark" aria-hidden="true">♛</span>
         </section>
-        <div class="baran-club-admin-section-title"><div><span>OVERVIEW</span><h3>ملخص برنامج الولاء</h3><p>إحصائيات الحسابات والنقاط الحالية.</p></div><button type="button" class="secondary" onclick="loadAdminPanel('loyalty')">↻ تحديث البيانات</button></div>
-        <div id="opsLoyaltyStats" class="baran-club-admin-stats"><div class="ops-card">جاري تحميل إحصائيات الولاء...</div></div>
         <section class="baran-club-admin-section">
-          <div class="baran-club-admin-section-title"><div><span>POINTS CONTROL</span><h3>تعديل نقاط زبون</h3><p>كل تعديل يُرسل إلى الخادم ويُسجّل في سجل التدقيق.</p></div><b>✦</b></div>
-          <div class="baran-club-admin-form ops-form">
-            <label for="opsLoyaltyCustomer">اختر الزبون</label>
-            <select id="opsLoyaltyCustomer"><option value="">اختر الزبون</option></select>
-            <label for="opsPointsDelta">عدد النقاط</label>
-            <input id="opsPointsDelta" type="number" step="1" inputmode="numeric" placeholder="مثلاً 50 للإضافة أو -20 للخصم">
-            <label for="opsPointsReason">سبب التعديل (إلزامي)</label>
-            <input id="opsPointsReason" maxlength="300" placeholder="اكتب سبباً واضحاً للتعديل">
-            <button class="full" type="button" onclick="opsAdjustLoyalty()">حفظ تعديل النقاط</button>
-            <div id="opsLoyaltyMessage" class="ops-muted" role="status" aria-live="polite"></div>
-          </div>
-        </section>
-        <section class="baran-club-admin-coupon">
-          <div class="baran-club-admin-section-title"><div><span>REWARD COUPONS</span><h3>قواعد قسائم BARAN CLUB</h3><p>إعدادات المكافآت المعتمدة حالياً.</p></div><b>🎟️</b></div>
-          <div class="baran-club-admin-coupon-grid">
-            <article><strong>1,000 نقطة</strong><span>تكلفة استبدال القسيمة</span></article>
-            <article><strong>حتى $1</strong><span>الحد الأعلى لقيمة الخصم</span></article>
-            <article><strong>BARO فقط</strong><span>للطلبات المؤهلة وبعد تحقق الخادم</span></article>
-          </div>
-          <p>القسيمة ليست رصيداً نقدياً ولا يمكن سحبها. يصدرها الزبون من حسابه عند استيفاء النقاط، ويحدد الخادم الخصم الفعلي وفق هامش ربح المنتج. لا توجد هنا أداة لتغيير قيمة القسيمة يدوياً.</p>
-        </section>
-        <section class="baran-club-admin-section">
-          <div class="baran-club-admin-section-title"><div><span>MEMBER ACCOUNTS</span><h3>أرصدة أعضاء BARAN CLUB</h3><p>عرض نقاط كل زبون وإجمالي ما جمعه خلال عضويته.</p></div><b>👥</b></div>
-          <div id="opsLoyaltyCustomers" class="ops-list">جاري تحميل أرصدة النقاط...</div>
+          <h3>حالة الإطلاق</h3>
+          <p>نظام الولاء القديم متوقف عن العرض والإدارة من هذه الواجهة.</p>
+          <p class="small">لا توجد حالياً أدوات لتعديل النقاط أو إصدار القسائم أو تغيير مستويات العملاء. السجلات القديمة محفوظة للتدقيق ولا تُستخدم في احتساب BARAN CLUB.</p>
+          <p class="small">لن يتم تفعيل أي عملية مالية أو تغيير في أرصدة العملاء من هذه الصفحة.</p>
         </section>
       </div>
 
@@ -3967,39 +3945,21 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <header class="baran-club-hero">
         <div class="baran-club-hero-top">
           <span class="baran-club-wordmark">BARAN CLUB</span>
-          <span class="baran-club-chip">REWARDS · VIP</span>
+          <span class="baran-club-chip">MEMBERSHIP · VIP</span>
         </div>
         <div class="baran-club-hero-copy">
-          <p class="baran-club-kicker">YOUR LOYALTY, YOUR REWARDS</p>
-          <h2 id="baranClubTitle">كل طلب مؤهل بيقرّبك من مكافأتك</h2>
-          <p>اجمع نقاطك مع مشترياتك المؤهلة، تابع مستواك، واكتشف مزايا BARAN CLUB من مكان واحد.</p>
+          <p class="baran-club-kicker">THE NEW BARAN CLUB</p>
+          <h2 id="baranClubTitle">نظام الولاء الجديد قيد التجهيز</h2>
+          <p>نعمل على إطلاق BARAN CLUB بنظام موحّد يعتمد على صافي الربح المحقق ومستويات العضوية الجديدة.</p>
         </div>
         <div class="baran-club-hero-mark" aria-hidden="true">✦</div>
-        <div class="baran-club-hero-tags">
-          <span>✧ نقاط الولاء</span><span>♛ مستويات VIP</span><span>🎟️ قسائم حصرية</span>
-        </div>
       </header>
-
-      <div class="baran-club-summary-grid">
-        <article id="customerLoyaltyBalance" class="baran-club-panel baran-club-balance" aria-live="polite">
-          جاري تحميل رصيد النقاط...
-        </article>
-        <article id="customerLoyaltyTier" class="baran-club-panel baran-club-tier" aria-live="polite">
-          جاري تحميل مستوى عضويتك...
-        </article>
-      </div>
-
-      <section id="customerRewardCatalog" class="baran-club-panel baran-club-reward-panel" aria-live="polite">
-        <div class="baran-club-panel-heading"><span>🎁</span><div><h3>مكافآتك وقسائمك</h3><p>مكافآت واضحة، واستبدال آمن يحافظ على قيمة نقاطك.</p></div></div>
-        <p class="small">يجري تحديث قيمة الاستبدال قبل تفعيل إصدار قسائم جديدة.</p>
+      <section class="baran-club-panel" aria-live="polite">
+        <h3>قريباً ضمن BARAN CLUB</h3>
+        <p>سيظهر هنا مستوى عضويتك ونقاطك وسجل الحركات بعد اكتمال الربط الآمن والتحقق من جميع شروط البرنامج.</p>
+        <p class="small">تم إيقاف عرض نظام النقاط والقسائم السابق. لا يوجد حالياً استبدال نقاط أو إصدار قسائم من هذه الصفحة.</p>
       </section>
-
-      <section class="baran-club-panel baran-club-history-panel">
-        <div class="baran-club-panel-heading"><span>✧</span><div><h3>سجل نقاطك</h3><p>كل نقطة مكتسبة أو مستخدمة تظهر هنا.</p></div></div>
-        <div id="customerLoyaltyHistory" class="baran-club-history-list" aria-live="polite">جاري تحميل سجل النقاط...</div>
-      </section>
-
-      <p class="baran-club-footnote">رصيد نقاطك منفصل تماماً عن رصيد الدولار والليرة في المحفظة، ولا يمكن سحب النقاط نقداً.</p>
+      <p class="baran-club-footnote">بيانات المحفظة والطلبات مستقلة تماماً عن برنامج الولاء.</p>
       <button class="full secondary baran-back-button baran-club-back" onclick="showSection('account',document.querySelectorAll('nav button')[4])">العودة إلى حسابي</button>
     </section>
 
@@ -9130,7 +9090,6 @@ body:has(#authScreen:not(.hidden))>header{display:none!important}
 </style>
 <script defer src="./notification-enhancements.js?v=20261212-inbox-refresh-v1"></script>
 <script defer src="./android-back-navigation.js?v=20261204-final-nav-v1"></script>
-<script defer src="./loyalty-coupons.js?v=20261121-club-v4"></script>
 
 
 <script>
