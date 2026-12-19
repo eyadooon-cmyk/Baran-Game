@@ -153,3 +153,31 @@ test("create-response cancelled normalization still does not produce supplier re
   assert.equal(parsed.kind, "failed");
   assert.equal(Object.hasOwn(parsed, "totalCost"), false);
 });
+
+
+test("gateway cancellation and immediate-114 adapters only invoke the existing failed-order finalizer", async () => {
+  const gateway = await readFile(
+    new URL("../../supabase/functions/baran-order-gateway/index.ts", import.meta.url),
+    "utf8",
+  );
+
+  const settleStart = gateway.indexOf("async function homscardSettleOrder");
+  const dispatchStart = gateway.indexOf("async function homscardDispatchOrder", settleStart);
+  assert.ok(settleStart >= 0 && dispatchStart > settleStart);
+  const settleAdapter = gateway.slice(settleStart, dispatchStart);
+  const cancelledBranch = settleAdapter.slice(
+    settleAdapter.indexOf('if(parsed.kind==="failed")'),
+    settleAdapter.indexOf("const {error}=await admin.rpc", settleAdapter.indexOf('if(parsed.kind==="failed")')),
+  );
+  assert.match(settleAdapter, /p_result:"failed",p_supplier_reference:parsed\.supplierOrderId/);
+  assert.match(settleAdapter, /تم تأكيد إلغاء الطلب/);
+  assert.doesNotMatch(settleAdapter, /supplier_recovery|supplier_credit|provider_price|recovery_amount/i);
+
+  const rejectedStart = settleAdapter.indexOf("if(parsed.kind===");
+  assert.ok(rejectedStart >= 0);
+  const dispatchAdapter = gateway.slice(dispatchStart, gateway.indexOf("\\n}", dispatchStart) + 2);
+  assert.match(dispatchAdapter, /finalizeRejected:async\\(code:number,reason:string\\)/);
+  assert.match(dispatchAdapter, /p_result:"failed"/);
+  assert.match(dispatchAdapter, /code \\+\\"): \\+reason/);
+  assert.doesNotMatch(dispatchAdapter, /payload\\.data|providerPrice|supplier_credit|recovery_amount/i);
+});
