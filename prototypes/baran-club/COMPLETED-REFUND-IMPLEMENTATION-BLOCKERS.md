@@ -37,9 +37,31 @@ That event is therefore evidence of a **customer wallet refund**, not evidence t
 
 The repository search also found no supplier-credit/credit-note ledger, no order-linked supplier recovery reference, and no documented HomsCard supplier-refund endpoint. Supplier balance snapshots are aggregate account balances, not order-level recovery evidence. Keep supplier recovery unknown/zero until an authoritative provider-side transaction/credit record and unique reference are available.
 
+## Production read-only trace: customer refund source and its limits
+
+The live `public.baran_refund_failed_supplier_order(uuid,text)` function was inspected through a read-only database definition query.
+
+What it does in the existing failed-supplier path:
+- locks the order and its `order_fulfillment` row;
+- requires the fulfillment status to be `failed` and rejects an order already marked `completed`;
+- calculates a full refund from `orders.total_price_usd` or `orders.total_price_syp`, selected by `orders.payment_currency`;
+- credits the corresponding customer wallet currency;
+- inserts one `wallet_transactions` row with `transaction_type='order_refund'` and the same `order_id`;
+- records `order_fulfillment.refund_transaction_id` and a supplier event whose details reference that BARAN wallet transaction.
+
+This establishes an internal BARAN wallet-credit record for the existing failed-supplier refund flow. It is not a provider-side cash settlement record and it does not prove supplier recovery.
+
+Important limitations before reusing this as a general customer-refund evidence contract:
+1. The function derives the refund amount from the order snapshot; it does not first load and verify the original `order_payment` wallet transaction, its amount, currency, and user as the source-of-funds record.
+2. It supports a full failed-supplier refund only; it rejects completed orders and has no partial-refund event identity.
+3. The current unique index permits only one `order_refund` row per order.
+4. The supplier event written by this function references the customer wallet refund transaction only; it contains no supplier credit receipt or supplier-side settlement reference.
+
+Therefore, the current `order_refund` row can be used as evidence that BARAN credited the customer's internal wallet in this narrow existing path, but it must not be promoted into a generic completed-order refund API without stronger linkage to the original payment and a separate append-only event model. Do not modify this existing function or its caller as part of this design-only work.
+
 ## Required safe sequence
 
-1. Identify and document the authoritative customer refund settlement source for completed orders.
+1. Identify and document the authoritative customer refund settlement source for completed orders, starting with exact linkage to the original `order_payment` row and the actual wallet credit/debit currency.
 2. Identify an authoritative supplier credit/recovery source, including currency, finality, reference uniqueness, and order/line allocation.
 3. Add a dedicated append-only refund-event ledger; do not overload the current one-refund-per-order wallet row.
 4. Define currency conversion from immutable original transaction snapshots and verify partial refund totals never exceed captured sale.
