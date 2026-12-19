@@ -18,6 +18,9 @@ async function build(payload, overrides = {}) {
     requestPath: "/check.php",
     responseHttpStatus: 200,
     responseContentType: "application/json; charset=utf-8",
+    credentialKeyFingerprint: "sha256:" + "a".repeat(64),
+    requestAuthScheme: "hmac-sha256",
+    requestBodyBytes: new TextEncoder().encode("test-request"),
     receivedAt: "2026-12-19T15:00:00Z",
     ...overrides,
   });
@@ -33,6 +36,9 @@ test("cancelled response maps to existing evidence status and retains only allow
   assert.equal(result.provider_order_reference, "HC-CANCEL-123");
   assert.equal(result.provider_amount, 2.75);
   assert.equal(result.provider_currency, "USD");
+  assert.match(result.credential_key_fingerprint, /^sha256:[a-f0-9]{64}$/);
+  assert.match(result.request_body_sha256_hex, /^[a-f0-9]{64}$/);
+  assert.equal(result.request_auth_scheme, "hmac-sha256");
   assert.equal(result.provider_quantity, 1);
   assert.equal(Object.hasOwn(result, "delivery"), false);
   assert.equal(Object.hasOwn(result, "player_id"), false);
@@ -101,4 +107,6 @@ test("rejects invalid identifiers, request paths, and response metadata", async 
   await assert.rejects(() => build(valid, { orderId: "not-a-uuid" }), /Invalid orderId/);
   await assert.rejects(() => build(valid, { requestPath: "/products.php" }), /Unsupported/);
   await assert.rejects(() => build(valid, { responseHttpStatus: 99 }), /Invalid response HTTP status/);
+  await assert.rejects(() => build(valid, { credentialKeyFingerprint: "raw-secret" }), /Invalid credentialKeyFingerprint/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "api-token+hmac-sha256" }), /Invalid requestAuthScheme/);
 });
