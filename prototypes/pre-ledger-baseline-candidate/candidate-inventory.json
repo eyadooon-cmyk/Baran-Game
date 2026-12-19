@@ -936,7 +936,17 @@
         "Customer wallet transfer UI removed 2026-11-08; migration 20261108201256 revoked client execution of transfer/find RPCs; wallet_transfers table was created by 20261107135905.",
         "Owner USD-sale extension columns recipient_id and owner_exchange_rate added 2026-11-07 and removed by 20261208111810; normal customer/manual owner funding path remains.",
         "Owner wallet exchange settings/RPC retired 20261130072424; wallet_exchange_settings dropped then; wallet_exchange_transactions retained archival until empty-table drop migration 20261208111603."
-      ]
+      ],
+      "current_relation_check_2026_12_19": {
+        "method": "read-only SELECT using to_regclass",
+        "results": {
+          "public_deposit_requests": true,
+          "public_wallet_transfers": true,
+          "public_wallet_exchange_settings": false,
+          "public_wallet_exchange_transactions": false
+        },
+        "interpretation": "wallet transfer UI/RPC retirement did not drop wallet_transfers; owner exchange tables are dropped; manual deposit_requests remains."
+      }
     }
   }
 }
