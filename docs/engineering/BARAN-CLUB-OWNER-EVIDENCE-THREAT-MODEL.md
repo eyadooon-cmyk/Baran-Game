@@ -67,7 +67,7 @@ The deployed test Edge Function accepts the production storefront origin and the
 
 The deployed test Edge Function:
 - accepts POST and OPTIONS only;
-- rejects any supplied Origin except https://baran-game.pages.dev;
+- rejects any supplied Origin not in the exact allowlist: https://baran-game.pages.dev and the temporary branch-preview origin;
 - validates preflight method and allowed request headers;
 - enforces a 4,096-byte streamed JSON body ceiling;
 - accepts only case_reference and order_id;
@@ -94,13 +94,13 @@ The rollback-only test script is tests/baran-club/sql/owner-evidence-test-enviro
 
 All synthetic rows, audit events, rate-state rows, and temporary failure-injection DDL were rolled back. After the smoke test, orders, supplier attempts, evidence rows, audit rows, and rate-state rows remained at zero.
 
-The Edge Function was deployed to the test project as version 3 with verify_jwt=true and compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. An ACTIVE deployment is not proof of a successful owner-authenticated HTTP request.
+The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; the request logs for the successful manual smoke test identify deployed function version 5. The manual browser page completed a real owner-session HTTP request: HTTP 200 with an empty event list for a newly generated nonexistent order ID. The Supabase logs independently identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request returned HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the Supabase platform JWT gate; it was rejected before Edge Function execution (no execution ID for that request). The test database was then checked: one expected owner-read audit row, one owner rate-state row, and zero evidence rows. The page keeps the access token in memory only, uses no cookies or localStorage, and sends requests with credentials omitted. Admin/customer/expired-token rejection through the deployed endpoint remains to be exercised.
 
 GitHub CI additionally runs isolated Node tests and disposable PostgreSQL integration/concurrency tests. Those are not substitutes for the remaining live JWT and deployed-database concurrency tests.
 
 ## 8. Remaining release gates
 
-- Real owner JWT HTTP invocation against the deployed test Edge Function, plus admin/customer/expired/invalid token rejection.
+- Admin/customer/expired-token rejection through the deployed endpoint, plus concurrent rate-limit testing against the deployed Supabase database.
 - Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
 - Concurrent rate-limit testing against deployed Supabase, not only disposable PostgreSQL.
 - Approved production rate thresholds, alerting, and operational monitoring.
