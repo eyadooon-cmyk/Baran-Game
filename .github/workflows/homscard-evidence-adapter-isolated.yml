@@ -76,6 +76,8 @@ on:
       - "prototypes/baran-club/HOMSCARD-EVIDENCE-INTEGRATION-BOUNDARY.md"
       - "prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql"
       - "tests/baran-club/homscard-evidence-ingest-rpc-sql.test.sql"
+      - "supabase/functions/_shared/homscard-evidence-rpc-writer.mjs"
+      - "tests/baran-club/homscard-evidence-rpc-writer.test.mjs"
       - "tests/baran-club/homscard-credential-fingerprint.test.mjs"
       - "tests/baran-club/homscard-evidence-binding.test.mjs"
       - "tests/baran-club/homscard-readonly-attempt-identity.test.mjs"
