@@ -30,7 +30,7 @@ The Edge Function derives the RPC actor ID only from the user returned by Supaba
 - Disposable PostgreSQL integration and concurrency tests pass in GitHub CI.
 - The actual Baran-Restore-Test database smoke script tests owner actor, evidence projection, zero rows, duplicate request IDs, rate limiting, wrong role, non-owner actor, authenticated/service_role ACL, append-only evidence/audit, and audit-insert failure rollback.
 - The smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. All synthetic rows and DDL are rolled back.
-- The Edge Function compiled and deployed as version 2 with verify_jwt=true.
+- The Edge Function compiled and deployed as version 3 with verify_jwt=true.
 - Isolated Node tests verify Auth-before-owner-before-RPC ordering, request allowlisting, server-generated request ID, response masking, and fail-closed behavior.
 
 A valid owner-session HTTP invocation against the deployed Edge Function has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. The Edge Function deployment being ACTIVE is not proof of a successful owner-authenticated request.
