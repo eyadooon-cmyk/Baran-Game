@@ -50,7 +50,7 @@ test("capture disabled preserves the legacy response shape", async () => {
   const result = await readHomsCardTransportResponse(new Response('{"status":"OK"}'), {
     requestPath: "/order.php", requestMethod: "POST",
   });
-  assert.deepEqual(result, { http_status: 200, payload: { status: "OK" }, json_parse_ok: true });
+  assert.deepEqual(result, { http_status: 200, payload: { status: "OK" }, json_parse_ok: true, raw_length: 15 });
 });
 
 test("malformed response remains parse-safe while exact bytes are retained only for eligible transport", async () => {
