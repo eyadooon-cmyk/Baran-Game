@@ -69,3 +69,19 @@ test("supplier request failures still propagate unchanged", async () => {
   await assert.rejects(wrapped("/order.php", "POST", {}), error => error === failure);
   assert.equal(observed, false);
 });
+
+test("an accidental rejected async observer cannot become an unhandled rejection or alter dispatch", async () => {
+  const response = {
+    http_status: 200,
+    payload: { status: "OK", data: { status: "pending" } },
+  };
+  const wrapped = withHomsCardEvidenceObservation(
+    async () => response,
+    () => Promise.reject(new Error("detached observer failed")),
+  );
+
+  const actual = await wrapped("/check.php?uuid=1&orders=supplier-uuid", "GET");
+  assert.strictEqual(actual, response);
+  // Let the promise rejection handler attached by the seam run.
+  await new Promise(resolve => setImmediate(resolve));
+});
