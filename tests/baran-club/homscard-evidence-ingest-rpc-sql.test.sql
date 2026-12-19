@@ -169,7 +169,7 @@ BEGIN
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'duplicate' THEN RAISE EXCEPTION 'same attempt+digest replay must be a no-op'; END IF;
 
-  v_candidate := pg_catalog.jsonb_set(v_candidate,'{provider_order_reference}',pg_catalog.to_jsonb('hc-lowercase-01'));
+  v_candidate := pg_catalog.jsonb_set(v_candidate,'{provider_order_reference}',pg_catalog.to_jsonb('hc-lowercase-01'::text));
   v_candidate := pg_catalog.jsonb_set(v_candidate,'{response_sha256}',pg_catalog.to_jsonb(pg_catalog.chr(92)||'x'||pg_catalog.repeat('c',64)));
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'inserted' THEN RAISE EXCEPTION 'case-insensitive HC reference accepted by adapter must be accepted by RPC'; END IF;
@@ -187,28 +187,28 @@ BEGIN
 
   v_failed := false;
   BEGIN
-    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{request_path}',pg_catalog.to_jsonb('/check.php?uuid=secret')));
+    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{request_path}',pg_catalog.to_jsonb('/check.php?uuid=secret'::text)));
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'query-string request paths must be rejected'; END IF;
 
   v_failed := false;
   BEGIN
-    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{supplier_attempt_id}',pg_catalog.to_jsonb('99999999-9999-4999-8999-999999999999')));
+    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{supplier_attempt_id}',pg_catalog.to_jsonb('99999999-9999-4999-8999-999999999999'::text)));
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'wrong attempt identity must be rejected'; END IF;
 
   v_failed := false;
   BEGIN
-    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{request_method}',pg_catalog.to_jsonb('POST')));
+    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{request_method}',pg_catalog.to_jsonb('POST'::text)));
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'method/path mismatch must be rejected'; END IF;
 
   v_failed := false;
   BEGIN
-    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{provider_error_message_redacted}',pg_catalog.to_jsonb('raw provider message with possible secrets')));
+    PERFORM public.baran_homscard_evidence_ingest(pg_catalog.jsonb_set(v_candidate,'{provider_error_message_redacted}',pg_catalog.to_jsonb('raw provider message with possible secrets'::text)));
   EXCEPTION WHEN OTHERS THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'unreviewed free-form provider message must be rejected'; END IF;
