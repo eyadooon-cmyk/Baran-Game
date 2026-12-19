@@ -35,6 +35,8 @@ on:
       - "prototypes/baran-club/HOMSCARD-EVIDENCE-IDEMPOTENCY.md"
       - "prototypes/baran-club/sql/009a_homscard_evidence_storage_schema_candidate_test_only.sql"
       - "tests/baran-club/homscard-evidence-storage-schema-sql.test.sql"
+      - "prototypes/baran-club/sql/009a_homscard_evidence_storage_schema_candidate_test_only.sql"
+      - "tests/baran-club/homscard-evidence-storage-schema-sql.test.sql"
       - "prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql"
       - "tests/baran-club/homscard-evidence-ingest-rpc-sql.test.sql"
       - "supabase/functions/_shared/homscard-evidence-rpc-writer.mjs"
@@ -56,6 +58,7 @@ on:
       - "baran-homscard-post-dispatch-persistence-isolated"
       - "baran-homscard-request-local-event-collector-isolated"
       - "baran-homscard-evidence-ingest-rpc-isolated"
+      - "baran-homscard-evidence-schema-candidate-isolated"
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
