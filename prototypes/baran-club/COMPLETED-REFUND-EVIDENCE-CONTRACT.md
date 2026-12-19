@@ -134,3 +134,18 @@ Do not implement or enable the production correction RPC until all are true:
 - A separate explicit production rollout approval is given.
 
 Until then, completed/partial refunds must not alter BARAN CLUB profit, tier, or points. Existing supplier-failure refund behavior remains separate and unchanged.
+
+## HomsCard supplier-recovery source review (2026-12-19)
+
+Repository evidence review found the current dispatch adapter calls the supplier order endpoint `/order.php` and uses `/check.php` to resolve an existing supplier order UUID. Its rejection response reports that BARAN refunded the customer's wallet; it does not carry a supplier-originated credit transaction, returned-cost amount, credit-note identifier, or final settlement proof.
+
+The supplier-engine design documents a read-only `getBalance()` capability and aggregate balance snapshots. Those snapshots are not attributable to a particular order and cannot prove that a specific supplier cost was returned. No order-linked HomsCard refund/credit endpoint or authenticated final credit event is documented in the inspected repository paths.
+
+Consequently, the supplier recovery amount remains zero for reward/profit correction until an authoritative HomsCard source is identified and verified. Do not infer recovery from:
+- a customer wallet refund;
+- a supplier order rejection or status lookup;
+- an aggregate balance increase or balance snapshot;
+- a support message, promise, or unfinalized credit note.
+
+Required next evidence: HomsCard's official API documentation or authenticated supplier-side transaction record showing a final credit, exact supplier order reference, amount, currency, and immutable event/reference ID. This is a release blocker, not permission to contact the supplier or change production.
+
