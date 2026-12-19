@@ -34,8 +34,8 @@ BEGIN
 
   SELECT p.prosecdef,p.proconfig INTO v_secdef,v_config
   FROM pg_proc p WHERE p.oid=to_regprocedure('public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid)');
-  IF v_secdef IS DISTINCT FROM true OR NOT coalesce(v_config @> ARRAY['search_path=""']::text[],false) THEN
-    RAISE EXCEPTION 'SECURITY DEFINER or pinned search_path contract missing';
+  IF v_secdef IS DISTINCT FROM false OR NOT coalesce(v_config @> ARRAY['search_path=""']::text[],false) THEN
+    RAISE EXCEPTION 'SECURITY INVOKER or pinned search_path contract missing';
   END IF;
   RAISE NOTICE 'PASS: read-only resolver returns identity only for exactly one match';
 END;
