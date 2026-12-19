@@ -87,17 +87,28 @@ END
 $fixtures$;
 
 DO $acl$
-DECLARE v_owner text; v_login boolean; v_bypass boolean;
+DECLARE v_owner text; v_login boolean; v_bypass boolean; v_definer boolean; v_wrapper_definer boolean;
 BEGIN
-  SELECT pg_catalog.pg_get_userbyid(p.proowner), r.rolcanlogin, r.rolbypassrls
-  INTO v_owner,v_login,v_bypass
+  SELECT pg_catalog.pg_get_userbyid(p.proowner), r.rolcanlogin, r.rolbypassrls, p.prosecdef
+  INTO v_owner,v_login,v_bypass,v_definer
   FROM pg_catalog.pg_proc p
   JOIN pg_catalog.pg_roles r ON r.oid=p.proowner
-  WHERE p.oid='public.baran_homscard_evidence_ingest(jsonb)'::regprocedure;
-  IF v_owner <> 'baran_homscard_evidence_ingest_exec' OR v_login OR v_bypass THEN
-    RAISE EXCEPTION 'ingest RPC owner must be dedicated NOLOGIN NOBYPASSRLS role';
+  WHERE p.oid='private.baran_homscard_evidence_ingest_internal(jsonb)'::regprocedure;
+  IF v_owner <> 'baran_homscard_evidence_ingest_exec' OR v_login OR v_bypass OR NOT v_definer THEN
+    RAISE EXCEPTION 'private ingest implementation must use dedicated NOLOGIN NOBYPASSRLS definer';
   END IF;
-  IF NOT has_function_privilege('service_role','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
+  SELECT p.prosecdef INTO v_wrapper_definer
+  FROM pg_catalog.pg_proc p
+  WHERE p.oid='public.baran_homscard_evidence_ingest(jsonb)'::regprocedure;
+  IF v_wrapper_definer THEN
+    RAISE EXCEPTION 'public PostgREST wrapper must remain SECURITY INVOKER';
+  END IF;
+  IF pg_catalog.pg_has_role('service_role','baran_homscard_evidence_ingest_exec','MEMBER') THEN
+    RAISE EXCEPTION 'service_role must not be a member of the ingest executor role';
+  END IF;
+  IF NOT has_function_privilege('service_role','private.baran_homscard_evidence_ingest_internal(jsonb)','EXECUTE')
+     OR NOT has_schema_privilege('service_role','private','USAGE')
+     OR NOT has_function_privilege('service_role','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
      OR has_table_privilege('service_role','private.baran_owner_supplier_evidence','SELECT')
