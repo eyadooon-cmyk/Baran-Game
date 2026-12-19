@@ -11,6 +11,8 @@ CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(
 )
 RETURNS jsonb
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
 AS $function$
 DECLARE
   v_existing record;
@@ -35,6 +37,8 @@ DECLARE
   v_result jsonb;
   v_expected_attempt uuid := '22222222-2222-4222-8222-222222222222';
   v_expected_order uuid := '33333333-3333-4333-8333-333333333333';
+  v_security_definer boolean;
+  v_function_settings text[];
 BEGIN
   v_result := public.baran_create_homscard_selected_order(
     v_expected_order, 'idempotency-fixture', 2, 'SYP', 'fixture-player',
@@ -50,8 +54,15 @@ BEGIN
      OR v_result->>'quantity' IS DISTINCT FROM '2' THEN
     RAISE EXCEPTION 'Existing duplicate response fields changed: %', v_result;
   END IF;
-  IF to_regprocedure('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)') IS NULL THEN
-    RAISE EXCEPTION 'Expected seven-argument overload was not preserved';
+  SELECT p.prosecdef, p.proconfig
+    INTO v_security_definer, v_function_settings
+    FROM pg_proc p
+    WHERE p.oid = to_regprocedure('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)');
+  IF v_security_definer IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'SECURITY DEFINER property was not preserved';
+  END IF;
+  IF NOT coalesce(v_function_settings @> ARRAY['search_path=""']::text[], false) THEN
+    RAISE EXCEPTION 'Pinned empty search_path was not preserved: %', v_function_settings;
   END IF;
   RAISE NOTICE 'PASS: candidate executed; exact attempt_id returned; duplicate contract preserved';
 END;
