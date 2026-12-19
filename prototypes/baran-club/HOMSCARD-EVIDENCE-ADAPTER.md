@@ -61,3 +61,15 @@ The existing isolated table's `provider_status` check permits only `cancelled`, 
 5. Create isolated, non-production fixtures only after explicit approval, then test FK, unique/idempotency, and concurrency behavior without invoking production triggers or external effects.
 6. Review data retention, redaction, and owner-gateway exposure.
 7. Only after separate approval, consider any production integration. This prototype does not authorize migration, deployment, or changes to shipping/refund behavior.
+
+
+## Read-only live transport feasibility audit (2026-12-19)
+
+The current production gateway was inspected without modification:
+
+- `homscardRequest()` in `supabase/functions/baran-order-gateway/index.ts` reads `response.text()`, parses it, and returns only `{ http_status, payload }`. The original response bytes are not returned, so the adapter cannot yet be wired without a carefully reviewed transport-boundary change.
+- The dispatch status check is sent as `/check.php?uuid=1&orders=<supplier UUID>`. The evidence table's `request_path` constraint forbids query strings. Any future evidence record must store the normalized path `/check.php` and keep the exact supplier UUID in its dedicated field; it must not copy query data into the path column.
+- New-order checkout returns the authoritative `attempt_id` from `baran_create_homscard_selected_order`. The duplicate-request branch verifies a prior attempt but its JSON response currently omits `attempt_id`. A future evidence writer must resolve the existing attempt by exact order + supplier UUID under trusted server-side access; it must never invent an attempt ID or attach evidence to the wrong retry.
+- The production dispatcher currently passes the parsed payload into settlement and the settlement path can update fulfillment/finalize financial state. Evidence capture must remain observational and must not intercept, replace, delay, or alter those existing decisions.
+
+These are integration blockers, not permission to change the live gateway. No production transport, checkout RPC, reconciliation, or settlement code was changed by this audit.
