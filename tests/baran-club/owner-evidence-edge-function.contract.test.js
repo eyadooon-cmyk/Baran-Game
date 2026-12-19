@@ -9,7 +9,7 @@ const source = readFileSync(
 
 function indexOfOrFail(needle) {
   const index = source.indexOf(needle);
-  assert.notEqual(index, -1, \`missing Edge Function contract: \${needle}\`);
+  assert.notEqual(index, -1, "missing Edge Function contract: " + needle);
   return index;
 }
 
