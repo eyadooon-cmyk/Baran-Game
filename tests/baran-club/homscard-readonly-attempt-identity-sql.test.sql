@@ -1,0 +1,39 @@
+-- Disposable PostgreSQL contract test only; no BARAN project or credentials.
+CREATE SCHEMA auth;
+CREATE SCHEMA private;
+CREATE OR REPLACE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"role":"service_role"}'::jsonb $$;
+CREATE TABLE private.baran_supplier_order_attempts (
+  id uuid, order_id uuid, supplier_id uuid, supplier_order_uuid uuid
+);
+\i supabase/migration-recovery/candidates/20261219193000_homscard_readonly_attempt_identity.sql
+
+DO $verify$
+DECLARE
+  v_rows integer;
+  v_attempt uuid := '33333333-3333-4333-8333-333333333333';
+  v_order uuid := '11111111-1111-4111-8111-111111111111';
+  v_supplier uuid := '22222222-2222-4222-8222-222222222222';
+  v_uuid uuid := '44444444-4444-4444-8444-444444444444';
+  v_secdef boolean;
+  v_config text[];
+BEGIN
+  SELECT count(*) INTO v_rows FROM public.baran_resolve_homscard_attempt_identity(v_order,v_supplier,v_uuid);
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'Expected zero matches before fixture insert'; END IF;
+
+  INSERT INTO private.baran_supplier_order_attempts VALUES(v_attempt,v_order,v_supplier,v_uuid);
+  SELECT count(*) INTO v_rows FROM public.baran_resolve_homscard_attempt_identity(v_order,v_supplier,v_uuid);
+  IF v_rows <> 1 THEN RAISE EXCEPTION 'Expected exactly one match'; END IF;
+
+  INSERT INTO private.baran_supplier_order_attempts VALUES(
+    '55555555-5555-4555-8555-555555555555',v_order,v_supplier,v_uuid);
+  SELECT count(*) INTO v_rows FROM public.baran_resolve_homscard_attempt_identity(v_order,v_supplier,v_uuid);
+  IF v_rows <> 0 THEN RAISE EXCEPTION 'Multiple matches must return no identity'; END IF;
+
+  SELECT p.prosecdef,p.proconfig INTO v_secdef,v_config
+  FROM pg_proc p WHERE p.oid=to_regprocedure('public.baran_resolve_homscard_attempt_identity(uuid,uuid,uuid)');
+  IF v_secdef IS DISTINCT FROM true OR NOT coalesce(v_config @> ARRAY['search_path=""']::text[],false) THEN
+    RAISE EXCEPTION 'SECURITY DEFINER or pinned search_path contract missing';
+  END IF;
+  RAISE NOTICE 'PASS: read-only resolver returns identity only for exactly one match';
+END;
+$verify$;
