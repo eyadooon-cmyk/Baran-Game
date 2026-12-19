@@ -118,7 +118,7 @@ test("caller cannot inject actor, role, or authorization fields", async () => {
 
 test("order scope is mandatory and invalid scope is rejected", async () => {
   const { handler, calls } = setup();
-  assert.equal((await handler(makeRequest({ body: { case_reference: "CASE-123", order_id: ORDER_ID } }))).status, 400);
+  assert.equal((await handler(makeRequest({ body: { case_reference: "CASE-123" } }))).status, 400);
   assert.equal((await handler(makeRequest({ body: { case_reference: "CASE-123", order_id: "not-a-uuid" } }))).status, 400);
   assert.equal((await handler(makeRequest({ body: { case_reference: "C".repeat(101), order_id: ORDER_ID } }))).status, 400);
   assert.equal(calls.transactions.length, 0);
