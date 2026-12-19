@@ -91,3 +91,134 @@ test("rejects unsupported transport routes before producing candidate input", as
   });
   assert.deepEqual(result, { ok: false, reason: "unsupported_transport_event" });
 });
+
+import { dispatchAndCaptureHomsCardEvidence } from "../../supabase/functions/_shared/homscard-dispatch-evidence-orchestrator.mjs";
+import { prepareHomsCardEvidencePersistenceCandidate } from "../../supabase/functions/_shared/homscard-evidence-pipeline.mjs";
+
+const attemptId = "55555555-5555-4555-8555-555555555555";
+
+function fullAdmin({ fulfillment = { supplier_id: supplierId, supplier_order_uuid: supplierUuid }, attempts = [{
+  attempt_id: attemptId, order_id: orderId, supplier_id: supplierId, supplier_order_uuid: supplierUuid,
+}] } = {}) {
+  return {
+    from(table) {
+      assert.equal(table, "order_fulfillment");
+      return {
+        select(columns) {
+          assert.equal(columns, "supplier_id,supplier_order_uuid");
+          return {
+            eq(column, value) {
+              assert.equal(column, "order_id");
+              assert.equal(value, orderId);
+              return { maybeSingle: async () => ({ data: fulfillment, error: null }) };
+            },
+          };
+        },
+      };
+    },
+    rpc: async (name, args) => {
+      assert.equal(name, "baran_resolve_homscard_attempt_identity");
+      assert.deepEqual(args, {
+        p_order_id: orderId, p_supplier_id: supplierId, p_supplier_uuid: supplierUuid,
+      });
+      return { data: attempts, error: null };
+    },
+  };
+}
+
+test("end-to-end isolated orchestration builds candidate from exact order row and exact attempt", async () => {
+  const admin = fullAdmin();
+  const inserted = [];
+  const dispatchResult = { ok: true, orderId };
+  const result = await dispatchAndCaptureHomsCardEvidence({
+    requestSupplier: async () => ({
+      http_status: 200,
+      payload: { status: "OK", data: [{ order_uuid: supplierUuid, status: "cancelled" }] },
+      json_parse_ok: true,
+      raw_length: 80,
+      response_bytes: new TextEncoder().encode(JSON.stringify({
+        status: "OK", data: [{ order_uuid: supplierUuid, status: "cancelled" }],
+      })),
+      response_content_type: "application/json",
+      response_received_at: "2026-12-19T18:00:00.000Z",
+    }),
+    dispatch: async ({ requestSupplier }) => {
+      await requestSupplier("/check.php?uuid=1&orders=" + supplierUuid, "GET");
+      return dispatchResult;
+    },
+    buildCandidateInput: (dispatch, event) => buildHomsCardEvidenceCandidateInput({
+      admin,
+      orderId: dispatch.orderId,
+      supplierUuid,
+      event,
+      apiToken: "test-api-token",
+    }),
+    prepareCandidate: prepareHomsCardEvidencePersistenceCandidate,
+    insertEvidence: async row => inserted.push(row),
+  });
+
+  assert.strictEqual(result, dispatchResult);
+  assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].order_id, orderId);
+  assert.equal(inserted[0].supplier_id, supplierId);
+  assert.equal(inserted[0].supplier_attempt_id, attemptId);
+  assert.equal(inserted[0].provider_status, "cancelled");
+  assert.equal(inserted[0].request_method, "GET");
+  assert.equal(inserted[0].request_path, "/check.php");
+});
+
+test("end-to-end orchestration refuses wrong fulfillment UUID and performs no insert", async () => {
+  const admin = fullAdmin({
+    fulfillment: {
+      supplier_id: supplierId,
+      supplier_order_uuid: "66666666-6666-4666-8666-666666666666",
+    },
+  });
+  const inserted = [];
+  await dispatchAndCaptureHomsCardEvidence({
+    requestSupplier: async () => ({
+      http_status: 200,
+      response_bytes: new TextEncoder().encode('{"status":"OK","data":[]}'),
+      response_content_type: "application/json",
+      response_received_at: "2026-12-19T18:00:00.000Z",
+    }),
+    dispatch: async ({ requestSupplier }) => {
+      await requestSupplier("/check.php?orders=" + supplierUuid, "GET");
+      return { ok: true, orderId };
+    },
+    buildCandidateInput: (dispatch, event) => buildHomsCardEvidenceCandidateInput({
+      admin, orderId: dispatch.orderId, supplierUuid, event, apiToken: "test-api-token",
+    }),
+    prepareCandidate: prepareHomsCardEvidencePersistenceCandidate,
+    insertEvidence: async row => inserted.push(row),
+  });
+  assert.equal(inserted.length, 0);
+});
+
+test("end-to-end orchestration refuses missing or ambiguous attempt and performs no insert", async () => {
+  for (const attempts of [[], [
+    { attempt_id: attemptId, order_id: orderId, supplier_id: supplierId, supplier_order_uuid: supplierUuid },
+    { attempt_id: "77777777-7777-4777-8777-777777777777", order_id: orderId, supplier_id: supplierId, supplier_order_uuid: supplierUuid },
+  ]]) {
+    const admin = fullAdmin({ attempts });
+    const inserted = [];
+    await dispatchAndCaptureHomsCardEvidence({
+      requestSupplier: async () => ({
+        http_status: 200,
+        response_bytes: new TextEncoder().encode('{"status":"OK","data":[]}'),
+        response_content_type: "application/json",
+        response_received_at: "2026-12-19T18:00:00.000Z",
+      }),
+      dispatch: async ({ requestSupplier }) => {
+        await requestSupplier("/check.php?orders=" + supplierUuid, "GET");
+        return { ok: true, orderId };
+      },
+      buildCandidateInput: (dispatch, event) => buildHomsCardEvidenceCandidateInput({
+        admin, orderId: dispatch.orderId, supplierUuid, event, apiToken: "test-api-token",
+      }),
+      prepareCandidate: prepareHomsCardEvidencePersistenceCandidate,
+      insertEvidence: async row => inserted.push(row),
+    });
+    assert.equal(inserted.length, 0);
+  }
+});
