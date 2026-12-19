@@ -3,9 +3,11 @@
 export const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
 const MAX_REQUEST_BYTES = 4096;
 const MAX_RESPONSE_EVENTS = 100;
+const ALLOWED_ORIGIN = "https://baran-game.pages.dev";
+const ALLOWED_PREFLIGHT_HEADERS = new Set(["authorization", "apikey", "content-type", "x-client-info"]);
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://baran-game.pages.dev",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json",
@@ -26,7 +28,9 @@ async function readBoundedJson(request) {
   if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > MAX_REQUEST_BYTES)) {
     return { error: "Request body too large", status: 413 };
   }
-  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
+  const contentType = request.headers.get("Content-Type") ?? "";
+  const mediaType = contentType.split(";", 1)[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
     return { error: "Content-Type must be application/json", status: 415 };
   }
   if (!request.body) return { error: "Invalid JSON body", status: 400 };
@@ -137,7 +141,20 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
   }
 
   return async function handle(request) {
+    const origin = request.headers.get("Origin");
+    if (origin !== null && origin !== ALLOWED_ORIGIN) {
+      return json({ error: "Origin not allowed" }, 403);
+    }
     if (request.method === "OPTIONS") {
+      const requestedMethod = request.headers.get("Access-Control-Request-Method");
+      const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") ?? "")
+        .split(",").map((header) => header.trim().toLowerCase()).filter(Boolean);
+      if (
+        (requestedMethod !== null && requestedMethod !== "POST") ||
+        requestedHeaders.some((header) => !ALLOWED_PREFLIGHT_HEADERS.has(header))
+      ) {
+        return json({ error: "Preflight request not allowed" }, 403);
+      }
       return new Response("ok", { headers: corsHeaders });
     }
     if (request.method !== "POST") {
