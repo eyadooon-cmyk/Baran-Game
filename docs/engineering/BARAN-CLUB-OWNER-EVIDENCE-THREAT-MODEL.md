@@ -81,26 +81,22 @@ There is no pagination/cursor contract yet. A request returns at most 25 events 
 
 ## 7. Verification completed
 
-The rollback-only test script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It was executed against the actual Baran-Restore-Test database and passed. It verifies:
-- orphan evidence rejection by the order and attempt/supplier foreign keys;
-- owner actor and zero-row audit;
-- provider error 114 was represented without invented amount/currency in a separate successful-projection transaction before the linkage foreign keys were added;
-- zero-row audit, duplicate request rejection, and the test-only rate threshold;
-- non-owner actor and wrong role rejection;
-- The earlier database ACL smoke denied authenticated execution. The revised migration grants authenticated EXECUTE but requires the exact owner JWT subject; non-owner authenticated users are denied by the function. Direct private-table reads remain denied;
-- service_role cannot directly read the evidence table;
-- append-only evidence and audit behavior;
-- audit-insert failure aborts the transaction and rolls back rate state.
+The current hardened implementation was deployed only to Baran-Restore-Test:
 
-All synthetic rows, audit events, rate-state rows, and temporary failure-injection DDL were rolled back. After the smoke test, orders, supplier attempts, evidence rows, audit rows, and rate-state rows remained at zero.
+- The test-project RPC is owned by `baran_owner_evidence_exec` (NOLOGIN, NOBYPASSRLS).
+- Final RPC ACL: `authenticated` EXECUTE only; `service_role` and `anon` are denied. The function additionally checks the exact owner JWT subject and actor ID. Direct private-table reads remain denied.
+- The test Edge Function is ACTIVE as version 7 with `verify_jwt=true`.
+- A real owner-session HTTP request reached deployment version 7 and returned HTTP 200 with an empty event list for a generated nonexistent order UUID. Supabase logs identify the fixed owner subject and version 7.
+- Current-head CI passed: owner-evidence unit/PostgreSQL jobs, Master Engineering Control, Full regression and syntax, real mobile browser smoke, and CodeQL.
+- The manual SQL smoke script now reflects the owner-JWT contract and is rollback-only. It is not a production migration or deployment step.
 
-Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC source has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
+Earlier customer/admin/invalid/expired-token HTTP rejection checks were performed against version 6, not version 7. They must be repeated against version 7 before any production release decision. The version 7 owner smoke does not substitute for those negative-path checks.
 
-GitHub CI additionally runs isolated Node tests and disposable PostgreSQL integration/concurrency tests. Those are not substitutes for the remaining live JWT and deployed-database concurrency tests.
+No supplier ingestion adapter exists and no HomsCard evidence has been ingested. No production project or financial path was changed.
 
 ## 8. Remaining release gates
 
-- Valid expired-token rejection and live admin-account rejection through the deployed endpoint, plus concurrent rate-limit testing against the deployed Supabase database.
+- Repeat customer, administrator, invalid-token, and expired-token rejection tests against deployed version 7.
 - Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
 - Concurrent rate-limit testing against deployed Supabase, not only disposable PostgreSQL.
 - Approved production rate thresholds, alerting, and operational monitoring.
