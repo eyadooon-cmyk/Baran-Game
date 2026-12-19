@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseHomsCardCheck, normalizeHomsCardCreate } from "../_shared/homscard-validation.mjs";
 import { dispatchHomsCardOrder } from "../_shared/homscard-dispatch.mjs";
+import { readHomsCardTransportResponse } from "../_shared/homscard-transport-response.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,7 +46,12 @@ function homscardHmacTimestamp(): string {
   return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
 }
 
-async function homscardRequest(path: string, method: "GET" | "POST", data?: Record<string, unknown>) {
+async function homscardRequest(
+  path: string,
+  method: "GET" | "POST",
+  data?: Record<string, unknown>,
+  options: { captureRawResponseBytes?: boolean } = {},
+) {
   const token = Deno.env.get("HOMSCARD_API_TOKEN");
   if (!token) throw new Error("HOMSCARD_API_TOKEN_MISSING");
   const body = data ? JSON.stringify(data) : "";
@@ -67,10 +73,13 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
     method, headers, body: method === "POST" ? body : undefined,
     signal: AbortSignal.timeout(method === "POST" ? 60000 : 20000),
   });
-  const raw = await response.text();
-  let payload: any;
-  let jsonParseOk = true;
-  try { payload = raw ? JSON.parse(raw) : {}; } catch { jsonParseOk = false; payload = {}; }
+  const transportResult = await readHomsCardTransportResponse(response, {
+    captureRawResponseBytes: options.captureRawResponseBytes === true,
+    requestPath: path,
+    requestMethod: method,
+  });
+  const payload = transportResult.payload;
+  const jsonParseOk = transportResult.json_parse_ok;
   // Record bounded metadata only for invalid live catalog responses. Never log raw supplier
   // payloads, request headers, tokens, signatures, player IDs, or customer information.
   if (path === "/products.php" && method === "GET" &&
@@ -81,7 +90,7 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
       http_status: response.status,
       content_type: response.headers.get("content-type"),
       json_parse_ok: jsonParseOk,
-      response_body_length: raw.length,
+      response_body_length: transportResult.raw_length,
       payload_type: Array.isArray(payload) ? "array" : payload === null ? "null" : typeof payload,
       payload_keys: payloadKeys,
       supplier_status: payload?.status ?? null,
@@ -89,7 +98,15 @@ async function homscardRequest(path: string, method: "GET" | "POST", data?: Reco
       request_id: response.headers.get("x-request-id") ?? response.headers.get("x-correlation-id") ?? response.headers.get("cf-ray"),
     });
   }
-  return { http_status: response.status, payload };
+  return {
+    http_status: response.status,
+    payload,
+    ...(transportResult.response_bytes ? {
+      response_bytes: transportResult.response_bytes,
+      response_content_type: transportResult.response_content_type,
+      response_received_at: transportResult.response_received_at,
+    } : {}),
+  };
 }
 
 // Read the complete supplier catalog, including unavailable SKUs. Unavailable products
@@ -165,7 +182,10 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
 async function homscardDispatchOrder(admin:any,created:any,orderId:string,supplierSku:string,supplierUuid:string,quantity:number,playerId:string){
   return dispatchHomsCardOrder({
     created,orderId,supplierSku,supplierUuid,quantity,playerId,
-    requestSupplier:homscardRequest,
+    // Capture exact bytes only for the dispatcher's allow-listed /order.php and /check.php calls.
+    // The byte buffer remains request-local and is never logged, returned to the customer, or persisted.
+    requestSupplier:(path:string,method:"GET"|"POST",data?:Record<string,unknown>)=>
+      homscardRequest(path,method,data,{captureRawResponseBytes:true}),
     settleOrder:(payload:any)=>homscardSettleOrder(admin,orderId,supplierUuid,quantity,payload),
     finalizeUnknown:async(reason:string)=>{
       const {error}=await admin.rpc("baran_supplier_finalize_order",{
@@ -1470,7 +1490,8 @@ Deno.serve(async (req: Request) => {
       }
       const uuid=String(fulfillment.supplier_order_uuid);
       try{
-        const checked=await homscardRequest("/check.php?uuid=1&orders="+encodeURIComponent(uuid),"GET");
+        const checked=await homscardRequest("/check.php?uuid=1&orders="+encodeURIComponent(uuid),"GET",undefined,
+          {captureRawResponseBytes:true});
         const parsed=parseHomsCardCheck(checked.payload,uuid);
         if(parsed.kind==="completed"){
           if(parsed.quantity!==Number(order.quantity)||parsed.delivery.length>2000)

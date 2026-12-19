@@ -3,6 +3,9 @@ on:
   pull_request:
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
+      - "supabase/functions/_shared/homscard-transport-response.mjs"
+      - "supabase/functions/baran-order-gateway/index.ts"
+      - "tests/baran-club/homscard-transport-response.test.mjs"
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
@@ -13,8 +16,12 @@ on:
   push:
     branches:
       - "baran-homscard-evidence-adapter-isolated"
+      - "baran-homscard-transport-capture-isolated"
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
+      - "supabase/functions/_shared/homscard-transport-response.mjs"
+      - "supabase/functions/baran-order-gateway/index.ts"
+      - "tests/baran-club/homscard-transport-response.test.mjs"
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
@@ -44,7 +51,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
+      - run: node --test tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
       - name: Execute candidate SQL in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
