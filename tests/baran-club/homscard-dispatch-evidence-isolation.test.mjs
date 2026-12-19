@@ -124,6 +124,7 @@ test("uncertain create captures the exact POST and follow-up GET responses witho
       response_bytes: new Uint8Array([0x5b, 0x5d]),
     },
   ];
+  const postResponseBytes = responses[0].response_bytes;
   const supplier = async () => responses.shift();
   const requestSupplier = withHomsCardEvidenceObservation(supplier, event => events.push(event));
   const result = await dispatchHomsCardOrder({
@@ -139,7 +140,7 @@ test("uncertain create captures the exact POST and follow-up GET responses witho
     ["GET", "/check.php?uuid=1&orders=" + encodeURIComponent(base.supplierUuid)],
   ]);
   assert.deepEqual(events.map(event => event.response.http_status), [503, 200]);
-  assert.strictEqual(events[0].response.response_bytes, responses[0]?.response_bytes);
+  assert.strictEqual(events[0].response.response_bytes, postResponseBytes);
   assert.deepEqual(result, { status: "awaiting_supplier", checked: true });
 });
 
