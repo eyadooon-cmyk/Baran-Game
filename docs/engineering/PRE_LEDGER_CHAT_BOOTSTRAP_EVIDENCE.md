@@ -196,3 +196,37 @@ Conversation retrieval found a possible setup clue but not enough to establish p
 - Current production catalog shows an `ensure_rls` event trigger calling the current `rls_auto_enable()` implementation, but current definitions do not prove historical creation source.
 
 **Classification:** function existence by first migration = direct; original creation method, date, and event-trigger binding = unresolved. Do not attribute it to a Supabase project toggle or the Nov 4 SQL bootstrap without stronger evidence.
+
+
+## Deleted-file and cleanup-history review — 2026-12-19
+
+A review of Git history found that the cleanup commit series on 2026-12-06 removed 16 dated `backup/index-before-*.html` snapshots and two pre-supplier-integration backend backups:
+- `backup/baran-admin-before-supplier-api-2026-11-09.ts`
+- `backup/admin-operations-before-supplier-api-2026-11-09.js`
+
+These files are not irretrievable: each deleted file was fetched from the parent commit immediately before its deletion. Example historical source links:
+- [index snapshot before 2026-11-08 visual refresh](https://github.com/eyadooon-cmyk/Baran-Game/blob/a38fec4795edfb2ecdef39da4a985a9676a9cceb/backup/index-before-visual-refresh-2026-11-08.html)
+- [admin backend snapshot before supplier API integration](https://github.com/eyadooon-cmyk/Baran-Game/blob/af3be0ad96331a84fe4dcf97a3ffc51898bfc1bb/backup/baran-admin-before-supplier-api-2026-11-09.ts)
+
+### What the deleted snapshots add
+
+- The Nov 8 index snapshot contains the customer Sham Cash deposit UI and a separate owner-wallet funding history. It queries `deposit_requests` using `id, amount, currency, transfer_reference, receipt_path, status, created_at, request_source`, filtering `request_source='customer'` or `'owner_wallet'`.
+- The same snapshot inserts customer requests with `user_id, payment_method, amount, currency, transfer_reference, receipt_path, status`.
+- The Nov 9 admin backend backup reads `deposit_requests(id,user_id,amount,currency,transfer_reference,receipt_path,status,created_at,request_source)`, and invokes `admin_review_deposit` through the authenticated admin path.
+- The Nov 8 index backups also contain a separate owner wallet currency-exchange UI querying `wallet_exchange_transactions(id,source_currency,target_currency,source_amount,target_amount,rate_syp_per_usd,created_at)` by `owner_id`, and calling the wallet-exchange settings RPCs.
+- A scan of the recovered HTML/TS/JS backup contents found no literal `CREATE TABLE` or `CREATE POLICY` DDL. They recover application usage and column names, not the original SQL Editor bootstrap.
+
+### Earlier first-use evidence for `deposit_requests`
+
+The Git commit `33a9ed5710a13ef513ee2fc70ba12201a2a2a399` is dated 2026-11-05 01:41:20 UTC and adds the first manual Sham Cash customer top-up UI. Its inserted row contains `user_id, payment_method, amount, currency, transfer_reference, status`; its history query reads `id, amount, currency, transfer_reference, status, created_at`. Therefore `public.deposit_requests` already existed by 2026-11-05 01:41:20 UTC. The first tracked migration does not create it, and no tracked migration CREATE TABLE statement was found. The table may have been manually created during the early setup window, but its exact creation time and DDL remain unproven.
+
+By 2026-11-07, migrations `20261107141959`, `20261107143757`, and `20261107143940` directly show that the pre-existing table also had `receipt_path`, `reviewed_at`, and `reviewer_id` available, while explicitly adding `request_source`, `recipient_id`, and `owner_exchange_rate` respectively. The exact original types, defaults, constraints, and whether `receipt_path` was added manually between Nov 5 and Nov 7 remain unknown.
+
+### Cleanup actions distinguished from deleted backups
+
+- The customer-to-customer transfer UI was removed from `index.html` on 2026-11-08. Migration `20261108201256` revoked authenticated execution of `baran_transfer_wallet` and `baran_find_transfer_recipient`; the earlier migration `20261107135905` had created `public.wallet_transfers` with its exact DDL. This is a separate feature and not part of the original wallet bootstrap.
+- The owner USD-sale workflow was a later extension: migrations `20261107143757` and `20261107143940` added `recipient_id` and `owner_exchange_rate` to `deposit_requests`. Migration `20261208111810` later removed those two columns and narrowed `request_source` to `customer` / `owner_wallet`. The normal manual customer Sham Cash deposit/review path was retained.
+- The owner currency-exchange settings/RPC path was retired in migration `20261130072424`; `wallet_exchange_settings` was dropped, while `wallet_exchange_transactions` was retained as archival data. Migration `20261208111603` later dropped `wallet_exchange_transactions`, explicitly describing it as empty with no writers, triggers, dependent views/functions, or incoming foreign keys.
+- Neither `wallet_exchange_settings` nor `wallet_exchange_transactions` has a tracked `CREATE TABLE` statement in the recovered 282-migration archive, despite later migrations and the deleted UI backups proving the tables existed. Their original creation SQL/time are additional historical gaps, not evidence that they belonged to the Nov 4 four-table bootstrap.
+
+**Conclusion:** the deleted-code review recovered useful early application evidence and identified two additional historical tables whose creation DDL is absent from the migration archive. It did not recover the verbatim original pre-ledger bootstrap SQL. Do not recreate, restore, or deploy any retired feature or table as part of this investigation.
