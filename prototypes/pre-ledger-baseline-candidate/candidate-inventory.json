@@ -393,7 +393,9 @@
       ],
       "unknown": [
         "Original CREATE TABLE statement, original columns/types/defaults/constraints/FKs/indexes/RLS/policies/triggers/grants; current reviewer_type provenance."
-      ]
+      ],
+      "first_observed_ledger_version": "20261106144257",
+      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor"
     }
   ],
   "production_evidence_update": {
@@ -432,7 +434,13 @@
       "auto_credit_activation_condition": "auto_credit_enabled=true AND environment='live'",
       "safety_conclusion": "Current setting disables the automatic credit branch. Do not enable this flag or alter provider controls as part of baseline reconstruction. If enabled, current function code has a live all-customer auto-approval branch; the earlier test-account restriction is not present in the current function body.",
       "treasury_trigger_distinction": "A separate AFTER UPDATE OF status trigger posts a treasury cash-in entry only when a customer Sham Cash request transitions to approved. It does not itself credit the customer's wallet.",
-      "evidence_class": "direct-live-catalog-and-function-definition"
+      "evidence_class": "direct-live-catalog-and-function-definition",
+      "function_permissions": {
+        "baran_process_verified_shamcash_deposit": "EXECUTE granted to service_role and postgres only; anon/authenticated denied",
+        "admin_review_deposit": "EXECUTE granted to service_role and postgres only; anon/authenticated denied",
+        "evidence_class": "direct-live-catalog"
+      },
+      "additional_safety_note": "The live auto-credit function is not callable by anon/authenticated clients. With auto_credit_enabled=false it creates a pending request and returns manual_fallback without crediting wallet. Enabling the flag would activate the automatic branch for verified requests; do not change it."
     },
     "current_core_catalog_objects": {
       "orders": {
