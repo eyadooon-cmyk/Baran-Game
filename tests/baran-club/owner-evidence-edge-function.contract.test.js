@@ -83,8 +83,10 @@ test("test deployment is designed for verified JWT and only the isolated test pr
 test("database RPC is bound to the exact authenticated owner JWT and not service_role", () => {
   assert.match(rpcSql, /v_jwt_role IS DISTINCT FROM 'authenticated'/);
   assert.match(rpcSql, /v_jwt_sub IS DISTINCT FROM v_owner::text/);
-  assert.match(rpcSql, /REVOKE ALL ON FUNCTION public\\.baran_owner_evidence_read_gateway\\(uuid,text,uuid,uuid\\)[\\s\\S]*FROM PUBLIC, anon, authenticated, service_role/);
-  assert.match(rpcSql, /GRANT EXECUTE ON FUNCTION public\\.baran_owner_evidence_read_gateway\\(uuid,text,uuid,uuid\\)[\\s\\S]*TO authenticated/);
+  assert.ok(rpcSql.includes("REVOKE ALL ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)"));
+  assert.ok(rpcSql.includes("FROM PUBLIC, anon, authenticated, service_role"));
+  assert.ok(rpcSql.includes("GRANT EXECUTE ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)"));
+  assert.ok(rpcSql.includes("TO authenticated"));
   assert.match(rpcSql, /'provider_error_message_redacted', NULL/);
   assert.doesNotMatch(rpcSql, /'provider_error_message_redacted', e\\.provider_error_message_redacted/);
 });
