@@ -125,3 +125,11 @@ test("non-JSON content type never classifies a cancelled-looking payload", async
   }] }, { responseContentType: "text/plain" });
   assert.equal(result.provider_status, "unclassified");
 });
+
+test("status-check error codes are never treated as definitive order rejection", async () => {
+  const result = await build({ status: "ERROR", error: { code: 114, message: "private" } }, {
+    requestMethod: "GET", requestPath: "/check.php",
+  });
+  assert.equal(result.provider_status, "unclassified");
+  assert.equal(Object.hasOwn(result, "provider_error_code"), false);
+});
