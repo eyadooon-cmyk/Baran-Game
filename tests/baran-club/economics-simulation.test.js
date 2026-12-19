@@ -124,3 +124,22 @@ test('invalid conversion assumptions are rejected', () => {
     ...fixture(), pointsPerUsdScenarios: [1000, 0],
   }).reason, 'invalid_conversion_scenarios');
 });
+
+test('reference cohort produces exact aggregate profit, points, and liability sensitivities', () => {
+  const result = simulateClubEconomics(fixture());
+  assert.equal(result.realizedProfitCents, 47500);
+  assert.equal(result.pointsEarnedMilli, 13500000);
+  assert.deepEqual(result.finalTierCounts, {
+    bronze: 2, silver: 0, gold: 1, platinum: 0, diamond_vip: 0,
+  });
+  assert.deepEqual(result.liabilityScenarios.map((scenario) => [
+    scenario.pointsPerUsd,
+    scenario.liabilityUsdMicros,
+    scenario.liabilityBasisPointsOfPositiveProfit,
+  ]), [
+    [500, 27000000, 568],
+    [1000, 13500000, 284],
+    [2000, 6750000, 142],
+    [5000, 2700000, 56],
+  ]);
+});
