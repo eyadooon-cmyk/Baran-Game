@@ -1,7 +1,7 @@
 {
   "artifact": "BARAN pre-ledger baseline candidate inventory",
   "status": "NON-DEPLOYABLE CANDIDATE ONLY",
-  "created_from": "repository evidence review",
+  "created_from": "repository, live catalog, and recovered prior-conversation evidence review",
   "baseline_cutoff": "before 2026-11-05T00:45:11Z",
   "historical_backup_found": false,
   "purpose": "Machine-readable inventory of what can and cannot be reconstructed before the first tracked migration. This is not SQL and must never be passed to Supabase migration, db push, restore, or production tooling.",
@@ -10,7 +10,8 @@
     "later-ledger-delta": "A later archived migration explicitly adds or changes the object/property.",
     "current-only": "Observed in the current production catalog, but historical presence/definition before the ledger is not proven.",
     "inferred": "A tentative candidate derived by subtracting explicit later changes from current catalog columns; not historical proof.",
-    "unknown": "Insufficient evidence; do not invent a definition."
+    "unknown": "Insufficient evidence; do not invent a definition.",
+    "conversation-proven": "A prior conversation records the operator-approved successful manual schema operation and explicitly summarized object details; incomplete details remain unknown."
   },
   "first_tracked_migration": {
     "version": "20261105004511",
@@ -75,37 +76,43 @@
       "candidate_preledger_columns": [
         {
           "name": "id",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY",
+          "default": "gen_random_uuid()"
         },
         {
           "name": "user_id",
-          "evidence_class": "direct-precondition",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "foreign_key": "auth.users(id)"
         },
         {
           "name": "product_code",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
           "name": "player_id",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
           "name": "quantity",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "default": 1,
+          "check": "greater than zero"
         },
         {
           "name": "status",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "default": "pending"
         },
         {
           "name": "created_at",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         }
       ],
@@ -142,17 +149,18 @@
       "candidate_preledger_columns": [
         {
           "name": "id",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE"
         },
         {
           "name": "full_name",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "text"
         },
         {
           "name": "created_at",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
@@ -190,37 +198,44 @@
       "candidate_preledger_columns": [
         {
           "name": "id",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY",
+          "default": "gen_random_uuid()"
         },
         {
           "name": "user_id",
-          "evidence_class": "direct-precondition",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "foreign_key": "auth.users(id)"
         },
         {
           "name": "amount",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
           "name": "currency",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "check": [
+            "USD",
+            "SYP"
+          ]
         },
         {
           "name": "transaction_type",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
           "name": "description",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         },
         {
           "name": "created_at",
-          "evidence_class": "inferred",
+          "evidence_class": "conversation-proven",
           "type": "unknown"
         }
       ],
@@ -261,18 +276,21 @@
       "candidate_preledger_columns": [
         {
           "name": "user_id",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE"
         },
         {
           "name": "balance_usd",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "numeric(12,2)",
+          "default": 0
         },
         {
           "name": "balance_syp",
-          "evidence_class": "inferred",
-          "type": "unknown"
+          "evidence_class": "conversation-proven",
+          "type": "numeric(14,2)",
+          "default": 0
         },
         {
           "name": "created_at",
@@ -343,7 +361,7 @@
     "deployable": false,
     "sql_ddl_emitted": false,
     "production_or_restore_test_changes": false,
-    "reason": "The first migration proves only a small set of relation/function preconditions. Current catalog and reverse-subtracted columns do not establish historical DDL. Exact types, defaults, constraints, keys, policies, triggers, grants, and function bodies remain unknown.",
+    "reason": "A prior conversation now proves that the four initial core tables were manually created on 2026-11-04 and recovers partial columns, constraints, RLS policies, and auth-trigger behavior. The verbatim SQL and omitted definitions remain unavailable; current catalog metadata still cannot be mislabeled as historical DDL.",
     "next_gate": "Only add exact DDL to a future candidate when a dated artifact or an explicit migration precondition proves the full definition. Otherwise keep the field UNKNOWN; do not invent it."
   },
   "sources_reviewed": [
@@ -471,8 +489,8 @@
     },
     "reconstruction_status": {
       "candidate_ddl_created": false,
-      "reason": "The original CREATE TABLE statements for core pre-ledger relations have not been found in the tracked migration archive. Current catalog metadata is now preserved separately, but cannot be mislabeled as historical DDL.",
-      "next_action": "Continue searching dated source artifacts and migration deltas for exact first definitions; keep unknown properties unknown. No user backup is required or to be requested."
+      "reason": "The original CREATE TABLE statements are absent from the tracked migration archive, but recovered prior-conversation evidence proves the four-table manual bootstrap and partial schema details. The complete verbatim DDL remains unrecovered; current catalog metadata is not historical proof.",
+      "next_action": "Continue historical conversation review and dated source-artifact/migration-delta analysis for exact missing definitions; keep unknown properties unknown. No user backup is required or to be requested."
     },
     "baseline_functions_current_state": {
       "snapshot_path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
@@ -545,5 +563,207 @@
       }
     ],
     "historical_limit": "GitHub repository history does not contain the original Supabase bootstrap SQL. The pre-first-migration repository snapshot contains only README.md and index.html. This establishes absence of a committed schema artifact in that snapshot, not the exact method by which the live database objects were created."
+  },
+  "historical_conversation_evidence": {
+    "source": "Prior ChatGPT conversation records; not a verbatim SQL editor export",
+    "schema_created_at_utc": "2026-11-04T15:44:42Z",
+    "operator_approval_at_utc": "2026-11-04T15:44:34Z",
+    "success_confirmed_at_utc": "2026-11-04T15:46:45Z",
+    "project_created_at_utc": "2026-11-04T15:02:01.837151Z",
+    "initial_tables": [
+      "public.profiles",
+      "public.wallets",
+      "public.orders",
+      "public.wallet_transactions"
+    ],
+    "rls_enabled_on_initial_tables": true,
+    "auth_trigger": {
+      "function": "public.handle_new_user()",
+      "trigger": "on_auth_user_created",
+      "known_effects": [
+        "insert profile for new auth user",
+        "insert wallet for new auth user"
+      ],
+      "full_original_body": "unknown"
+    },
+    "policies": [
+      {
+        "table": "profiles",
+        "name": "Read own profile",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = id"
+      },
+      {
+        "table": "profiles",
+        "name": "Update own profile",
+        "command": "UPDATE",
+        "using": "(select auth.uid()) = id",
+        "with_check": "(select auth.uid()) = id"
+      },
+      {
+        "table": "orders",
+        "name": "Read own orders",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "orders",
+        "name": "Create own orders",
+        "command": "INSERT",
+        "with_check": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "wallet_transactions",
+        "name": "Read own transactions",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "wallets",
+        "name": "Users can view their own wallet",
+        "command": "SELECT",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "auth.uid() = user_id",
+        "added_at_utc": "2026-11-04T16:52:10Z",
+        "grant": "SELECT to authenticated"
+      }
+    ],
+    "details": {
+      "public.profiles": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "foreign_key": "auth.users(id)",
+            "on_delete": "CASCADE"
+          },
+          "full_name": {
+            "type": "text"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "created_at type/default",
+          "other original constraints, indexes, ACLs"
+        ]
+      },
+      "public.wallets": {
+        "columns": {
+          "user_id": {
+            "type": "uuid",
+            "primary_key": true,
+            "foreign_key": "auth.users(id)",
+            "on_delete": "CASCADE"
+          },
+          "balance_usd": {
+            "type": "numeric(12,2)",
+            "default": 0
+          },
+          "balance_syp": {
+            "type": "numeric(14,2)",
+            "default": 0
+          }
+        },
+        "unknown": [
+          "created_at not present in recovered initial summary",
+          "other original constraints, indexes, ACLs"
+        ]
+      },
+      "public.orders": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "default": "gen_random_uuid()"
+          },
+          "user_id": {
+            "type": "uuid",
+            "foreign_key": "auth.users(id)"
+          },
+          "product_code": {
+            "type": "unknown"
+          },
+          "player_id": {
+            "type": "unknown"
+          },
+          "quantity": {
+            "type": "unknown",
+            "default": 1,
+            "check": "greater than zero"
+          },
+          "status": {
+            "type": "unknown",
+            "default": "pending"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "exact FK delete action",
+          "all column types/defaults/nullability not listed",
+          "other constraints/indexes/ACLs"
+        ]
+      },
+      "public.wallet_transactions": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "default": "gen_random_uuid()"
+          },
+          "user_id": {
+            "type": "uuid",
+            "foreign_key": "auth.users(id)"
+          },
+          "amount": {
+            "type": "unknown"
+          },
+          "currency": {
+            "type": "unknown",
+            "check": [
+              "USD",
+              "SYP"
+            ]
+          },
+          "transaction_type": {
+            "type": "unknown"
+          },
+          "description": {
+            "type": "unknown"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "exact FK delete action",
+          "all column types/defaults/nullability not listed",
+          "other constraints/indexes/ACLs"
+        ]
+      }
+    },
+    "wallet_permission_fix": {
+      "reported_error_at_utc": "2026-11-04T16:52:09Z",
+      "success_confirmed_at_utc": "2026-11-04T16:54:18Z",
+      "operations": [
+        "GRANT SELECT ON public.wallets TO authenticated",
+        "enable RLS on public.wallets",
+        "drop/recreate Users can view their own wallet SELECT policy"
+      ],
+      "policy_using": "auth.uid() = user_id"
+    },
+    "not_proven": [
+      "verbatim original SQL",
+      "full handle_new_user body and exact trigger DDL",
+      "whether rls_auto_enable and ensure_rls existed in initial bootstrap",
+      "deposit_requests creation date and original DDL",
+      "any omitted column types/defaults/constraints/indexes/grants"
+    ],
+    "sham_cash_history": "Customer deposits started manually. Sham Cash API was trialled for one day only; USD 2/month subscription was deferred because there were no customers. Current operation remains manual; do not enable auto-credit."
   }
 }
