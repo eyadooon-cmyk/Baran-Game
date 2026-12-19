@@ -1,0 +1,952 @@
+{
+  "artifact": "BARAN pre-ledger baseline candidate inventory",
+  "status": "NON-DEPLOYABLE CANDIDATE ONLY",
+  "created_from": "repository, live catalog, and recovered prior-conversation evidence review",
+  "baseline_cutoff": "before 2026-11-05T00:45:11Z",
+  "historical_backup_found": false,
+  "purpose": "Machine-readable inventory of what can and cannot be reconstructed before the first tracked migration. This is not SQL and must never be passed to Supabase migration, db push, restore, or production tooling.",
+  "evidence_classes": {
+    "direct-precondition": "The first tracked migration requires the object or property to resolve before it runs.",
+    "later-ledger-delta": "A later archived migration explicitly adds or changes the object/property.",
+    "current-only": "Observed in the current production catalog, but historical presence/definition before the ledger is not proven.",
+    "inferred": "A tentative candidate derived by subtracting explicit later changes from current catalog columns; not historical proof.",
+    "unknown": "Insufficient evidence; do not invent a definition.",
+    "conversation-proven": "A prior conversation records the operator-approved successful manual schema operation and explicitly summarized object details; incomplete details remain unknown."
+  },
+  "first_tracked_migration": {
+    "version": "20261105004511",
+    "path": "supabase/migration-recovery/production/20261105004511_tighten_barangame_security_and_indexes_20261105.sql",
+    "direct_preconditions": [
+      {
+        "object": "public.orders",
+        "fact": "relation exists; user_id is suitable for a B-tree index",
+        "evidence_class": "direct-precondition"
+      },
+      {
+        "object": "public.profiles",
+        "fact": "relation exists and resolves in table-level REVOKE",
+        "evidence_class": "direct-precondition"
+      },
+      {
+        "object": "public.wallet_transactions",
+        "fact": "relation exists; user_id is suitable for a B-tree index",
+        "evidence_class": "direct-precondition"
+      },
+      {
+        "object": "public.wallets",
+        "fact": "relation exists and resolves in table-level REVOKE",
+        "evidence_class": "direct-precondition"
+      },
+      {
+        "object": "public.handle_new_user()",
+        "fact": "zero-argument function signature resolves for EXECUTE privilege revocation",
+        "evidence_class": "direct-precondition"
+      },
+      {
+        "object": "public.rls_auto_enable()",
+        "fact": "zero-argument function signature resolves for EXECUTE privilege revocation",
+        "evidence_class": "direct-precondition"
+      }
+    ],
+    "not_proven": [
+      "Whether the wallet policy named Users can view their own wallet existed; DROP POLICY IF EXISTS does not prove existence.",
+      "Whether either user_id index existed before the migration; CREATE INDEX IF NOT EXISTS does not prove prior existence.",
+      "Any original column types, nullability, defaults, keys, constraints, RLS state, policies, grants, trigger definitions, or function bodies."
+    ]
+  },
+  "core_tables": [
+    {
+      "table": "public.orders",
+      "current_catalog_columns": [
+        "id",
+        "user_id",
+        "product_code",
+        "player_id",
+        "quantity",
+        "status",
+        "created_at",
+        "exchange_rate",
+        "unit_price_usd",
+        "unit_price_syp",
+        "total_price_usd",
+        "total_price_syp",
+        "payment_currency",
+        "client_request_id"
+      ],
+      "candidate_preledger_columns": [
+        {
+          "name": "id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY",
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "foreign_key": "user reference target not recovered"
+        },
+        {
+          "name": "product_code",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "player_id",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "quantity",
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "default": 1,
+          "check": "greater than zero"
+        },
+        {
+          "name": "status",
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "default": "pending"
+        },
+        {
+          "name": "created_at",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        }
+      ],
+      "later_ledger_deltas": [
+        {
+          "version": "20261105201020",
+          "change": "adds exchange_rate numeric(18,4), unit_price_usd numeric(18,4), unit_price_syp numeric(18,2), total_price_usd numeric(18,4), total_price_syp numeric(18,2)",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261108125936",
+          "change": "adds payment_currency text and client_request_id uuid, plus payment-currency check and request-id unique index",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261202065218",
+          "change": "widens total_price_usd precision to numeric(20,8)",
+          "evidence_class": "later-ledger-delta"
+        }
+      ],
+      "unknown": [
+        "Types of product_code, player_id, quantity, status, created_at; nullability and user foreign-key target; other original constraints, indexes, policies, triggers, and grants not recorded."
+      ]
+    },
+    {
+      "table": "public.profiles",
+      "current_catalog_columns": [
+        "id",
+        "full_name",
+        "created_at",
+        "phone",
+        "member_code"
+      ],
+      "candidate_preledger_columns": [
+        {
+          "name": "id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "full_name",
+          "evidence_class": "conversation-proven",
+          "type": "text"
+        },
+        {
+          "name": "created_at",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "member_code",
+          "evidence_class": "current-only",
+          "type": "unknown",
+          "note": "Later referral logic references it, but no migration adding it was identified; historical presence is unproven."
+        }
+      ],
+      "later_ledger_deltas": [
+        {
+          "version": "20261105204716",
+          "change": "adds phone text, refreshes full-name/phone length checks, and creates own-profile policies/grants",
+          "evidence_class": "later-ledger-delta"
+        }
+      ],
+      "unknown": [
+        "created_at type/default; original grants, indexes, and any constraints not recorded; later phone/member_code history must remain separate."
+      ]
+    },
+    {
+      "table": "public.wallet_transactions",
+      "current_catalog_columns": [
+        "id",
+        "user_id",
+        "amount",
+        "currency",
+        "transaction_type",
+        "description",
+        "created_at",
+        "order_id",
+        "deposit_request_id",
+        "baro_manual_order_id"
+      ],
+      "candidate_preledger_columns": [
+        {
+          "name": "id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY",
+          "default": "gen_random_uuid()"
+        },
+        {
+          "name": "user_id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "foreign_key": "user reference target not recovered"
+        },
+        {
+          "name": "amount",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "currency",
+          "evidence_class": "conversation-proven",
+          "type": "unknown",
+          "check": [
+            "USD",
+            "SYP"
+          ]
+        },
+        {
+          "name": "transaction_type",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "description",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        },
+        {
+          "name": "created_at",
+          "evidence_class": "conversation-proven",
+          "type": "unknown"
+        }
+      ],
+      "later_ledger_deltas": [
+        {
+          "version": "20261108125936",
+          "change": "adds order_id uuid referencing orders(id), with unique payment index",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261108212245",
+          "change": "adds deposit_request_id uuid, FK, unique request/type index, and before-insert linking trigger",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261120013903",
+          "change": "adds baro_manual_order_id uuid and related unique charge index",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261202065218",
+          "change": "widens amount precision to numeric(20,8)",
+          "evidence_class": "later-ledger-delta"
+        }
+      ],
+      "unknown": [
+        "amount/currency/transaction_type/description/created_at exact types and defaults; user foreign-key target and delete action; other original constraints, indexes, policies, triggers, and grants not recorded."
+      ]
+    },
+    {
+      "table": "public.wallets",
+      "current_catalog_columns": [
+        "user_id",
+        "balance_usd",
+        "balance_syp",
+        "created_at"
+      ],
+      "candidate_preledger_columns": [
+        {
+          "name": "user_id",
+          "evidence_class": "conversation-proven",
+          "type": "uuid",
+          "constraint": "PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "balance_usd",
+          "evidence_class": "conversation-proven",
+          "type": "numeric(12,2)",
+          "default": 0
+        },
+        {
+          "name": "balance_syp",
+          "evidence_class": "conversation-proven",
+          "type": "numeric(14,2)",
+          "default": 0
+        },
+        {
+          "name": "created_at",
+          "evidence_class": "inferred",
+          "type": "unknown"
+        }
+      ],
+      "later_ledger_deltas": [
+        {
+          "version": "20261105004548",
+          "change": "adds nonnegative checks for balance_usd and balance_syp",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261202065218",
+          "change": "widens balance_usd precision to numeric(20,8)",
+          "evidence_class": "later-ledger-delta"
+        }
+      ],
+      "unknown": [
+        "created_at presence/type/default in the original bootstrap is not established by the recovered summary; other original constraints, indexes, policies, and grants not recorded."
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "public.handle_new_user()",
+      "signature_evidence": "direct-precondition",
+      "body": "unknown",
+      "trigger_binding": "unknown"
+    },
+    {
+      "name": "public.rls_auto_enable()",
+      "signature_evidence": "direct-precondition",
+      "body": "unknown",
+      "event_trigger_binding": "unknown"
+    }
+  ],
+  "manual_sham_cash_contract_to_preserve": {
+    "classification": "later operational behavior; not part of recovered pre-ledger DDL",
+    "evidence_path": "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
+    "observed_customer_deposit_behavior": [
+      "A deposit request is pending until reviewed by an authorized admin.",
+      "For an ordinary customer request, wallet credit and wallet_transactions deposit entry occur only in the approved branch.",
+      "A rejected request is marked rejected and audited; it does not credit the wallet.",
+      "The request is then marked reviewed with reviewer_id and reviewed_at."
+    ],
+    "preservation_rule": "Keep Sham Cash customer deposits manual and admin-approved. Never auto-credit on request creation, receipt upload, or transfer-reference submission. This is a behavioral guardrail only; it authorizes no code or database change.",
+    "evidence": [
+      {
+        "version": "20261107141959",
+        "path": "supabase/migration-recovery/production/20261107141959_owner_wallet_funding_requests.sql",
+        "fact": "Adds customer deposit-source handling; later archived SQL retains the customer request as pending pending review."
+      },
+      {
+        "version": "20261107143757",
+        "path": "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
+        "fact": "admin_review_deposit() checks reviewer authorization and pending state; for customer requests it credits the wallet and inserts a deposit transaction only when p_decision='approved'; rejection records status/audit without wallet credit."
+      },
+      {
+        "version": "live-catalog-2026-12-19",
+        "path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+        "fact": "Production control row currently has integration_enabled=true, auto_credit_enabled=false, environment=live. Current verified-deposit function's auto branch requires auto_credit_enabled=true and live environment; current state therefore uses manual_fallback."
+      }
+    ]
+  },
+  "reconstruction_decision": {
+    "deployable": false,
+    "sql_ddl_emitted": false,
+    "production_or_restore_test_changes": false,
+    "reason": "A prior conversation now proves that the four initial core tables were manually created on 2026-11-04 and recovers partial columns, constraints, RLS policies, and auth-trigger behavior. The verbatim SQL and omitted definitions remain unavailable; current catalog metadata still cannot be mislabeled as historical DDL.",
+    "next_gate": "Only add exact DDL to a future candidate when a dated artifact or an explicit migration precondition proves the full definition. Otherwise keep the field UNKNOWN; do not invent it."
+  },
+  "sources_reviewed": [
+    "supabase/migration-recovery/production/20261105004511_tighten_barangame_security_and_indexes_20261105.sql",
+    "supabase/migration-recovery/production/20261105004548_prevent_negative_wallet_balances_20261105.sql",
+    "supabase/migration-recovery/production/20261105201020_add_store_exchange_rate_and_order_price_snapshots.sql",
+    "supabase/migration-recovery/production/20261105204716_add_profile_editing_fields_and_own_policy.sql",
+    "supabase/migration-recovery/production/20261108125936_create_secure_idempotent_wallet_order_flow.sql",
+    "supabase/migration-recovery/production/20261108212245_add_deposit_wallet_transaction_idempotency.sql",
+    "supabase/migration-recovery/production/20261107143757_owner_usd_sale_to_customer_wallet.sql",
+    "docs/engineering/CORE_SCHEMA_DELTA_MAP.md",
+    "docs/engineering/PRE_LEDGER_BASELINE_REQUIREMENTS.md",
+    "docs/engineering/PRE_LEDGER_CANDIDATE_EVIDENCE_MATRIX.md"
+  ],
+  "additional_relations": [
+    {
+      "table": "public.deposit_requests",
+      "historical_status": "proven to exist by 2026-11-05T01:41:20Z from the first customer Sham Cash UI commit; exact creation time/method unknown; membership in the Nov 4 four-table bootstrap is not proven.",
+      "first_observed_in_archived_ledger": {
+        "version": "20261106144257",
+        "evidence": "First archived migration reference is 20261106144257; however, Git commit 33a9ed5710 proves application use earlier on 2026-11-05 01:41:20 UTC."
+      },
+      "current_catalog_summary": {
+        "columns": 13,
+        "constraints": 10,
+        "indexes": 4,
+        "rls": true,
+        "triggers": 5,
+        "evidence_class": "current-only"
+      },
+      "later_ledger_deltas": [
+        {
+          "version": "20261107141959",
+          "change": "adds request_source text NOT NULL DEFAULT 'customer' and constrains allowed sources",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261107143757",
+          "change": "adds recipient_id uuid and extends request_source allowed values",
+          "evidence_class": "later-ledger-delta"
+        },
+        {
+          "version": "20261107143940",
+          "change": "adds owner_exchange_rate numeric(20,8)",
+          "evidence_class": "later-ledger-delta"
+        }
+      ],
+      "unknown": [
+        "Original CREATE TABLE statement, original columns/types/defaults/constraints/FKs/indexes/RLS/policies/triggers/grants; current reviewer_type provenance."
+      ],
+      "first_observed_ledger_version": "20261106144257",
+      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor",
+      "conversation_search_result": "Prior conversation searches covering 2026-11-04 through 2026-11-06 found no approved SQL creating deposit_requests. Git history proves the table was used by the customer UI by 2026-11-05T01:41:20Z; original CREATE SQL and exact creation time remain unknown.",
+      "first_proven_application_use": {
+        "at_utc": "2026-11-05T01:41:20Z",
+        "commit": "33a9ed5710a13ef513ee2fc70ba12201a2a2a399",
+        "message": "Add manual Sham Cash wallet top-up requests",
+        "evidence": "index.html inserts into deposit_requests and selects its history",
+        "inserted_columns": [
+          "user_id",
+          "payment_method",
+          "amount",
+          "currency",
+          "transfer_reference",
+          "status"
+        ],
+        "selected_columns": [
+          "id",
+          "amount",
+          "currency",
+          "transfer_reference",
+          "status",
+          "created_at"
+        ]
+      },
+      "first_proven_backend_admin_review_commit": {
+        "at_utc": "2026-11-05T01:44:24Z",
+        "commit": "62fb17e9d7a12f4df3e1c6e9ecdb70fe4bad22f8",
+        "message": "Add secure admin deposit review panel"
+      },
+      "known_pre_request_source_columns_by_2026_11_07": [
+        "user_id",
+        "payment_method",
+        "amount",
+        "currency",
+        "transfer_reference",
+        "receipt_path",
+        "status",
+        "reviewed_at",
+        "reviewer_id"
+      ]
+    }
+  ],
+  "production_evidence_update": {
+    "read_only_verified_at": "2026-12-19",
+    "migration_ledger": {
+      "count": 282,
+      "first_version": "20261105004511",
+      "last_version": "20261214165425",
+      "evidence_class": "direct-live-catalog"
+    },
+    "live_catalog_snapshot_path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+    "live_catalog_snapshot_note": "Contains only schema metadata (columns, constraints, indexes, policies, triggers, RLS flags and Sham Cash provider control state); no customer rows or secrets. This describes the current production catalog, not the pre-ledger baseline.",
+    "core_table_current_catalog_column_counts": {
+      "orders": 14,
+      "profiles": 5,
+      "wallets": 4,
+      "wallet_transactions": 10,
+      "deposit_requests": 13
+    },
+    "deposit_requests_provenance": {
+      "earliest_archived_ledger_reference": "20261106144257_create_baran_24x7_monitor",
+      "create_table_statement_found_in_archived_ledger": false,
+      "historical_conclusion": "The relation existed by the first archived reference on 2026-11-06. The tracked ledger contains no CREATE TABLE statement for it. This does not prove whether it existed before the first migration on 2026-11-05 or was created manually between the first migration and 2026-11-06.",
+      "evidence_class": "unknown-before-first-ledger-cutoff"
+    },
+    "sham_cash_current_operational_state": {
+      "source": "read-only SELECT from private.baran_payment_provider_controls and pg_get_functiondef on public.baran_process_verified_shamcash_deposit and public.admin_review_deposit",
+      "integration_enabled": true,
+      "auto_credit_enabled": false,
+      "environment": "live",
+      "last_verified_at": null,
+      "effective_behavior": "manual_fallback",
+      "wallet_credit_on_verified_ingest": false,
+      "manual_approval_behavior": "admin_review_deposit checks that reviewer exists in admin_users, locks the pending request, and only on approved increments the matching wallet balance and inserts a deposit wallet_transactions row. Rejection changes request status and writes an audit record without wallet credit.",
+      "auto_credit_code_present": true,
+      "auto_credit_activation_condition": "auto_credit_enabled=true AND environment='live'",
+      "safety_conclusion": "Current setting disables the automatic credit branch. Do not enable this flag or alter provider controls as part of baseline reconstruction. If enabled, current function code has a live all-customer auto-approval branch; the earlier test-account restriction is not present in the current function body.",
+      "treasury_trigger_distinction": "A separate AFTER UPDATE OF status trigger posts a treasury cash-in entry only when a customer Sham Cash request transitions to approved. It does not itself credit the customer's wallet.",
+      "evidence_class": "direct-live-catalog-and-function-definition",
+      "function_permissions": {
+        "baran_process_verified_shamcash_deposit": "EXECUTE granted to service_role and postgres only; anon/authenticated denied",
+        "admin_review_deposit": "EXECUTE granted to service_role and postgres only; anon/authenticated denied",
+        "evidence_class": "direct-live-catalog"
+      },
+      "additional_safety_note": "The live auto-credit function is not callable by anon/authenticated clients. With auto_credit_enabled=false it creates a pending request and returns manual_fallback without crediting wallet. Enabling the flag would activate the automatic branch for verified requests; do not change it."
+    },
+    "current_core_catalog_objects": {
+      "orders": {
+        "current_columns": 14,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "profiles": {
+        "current_columns": 5,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "wallets": {
+        "current_columns": 4,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "wallet_transactions": {
+        "current_columns": 10,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      },
+      "deposit_requests": {
+        "current_columns": 13,
+        "rls": true,
+        "historical_preledger_ddl": "unknown"
+      }
+    },
+    "reconstruction_status": {
+      "candidate_ddl_created": false,
+      "reason": "The original CREATE TABLE statements are absent from the tracked migration archive, but recovered prior-conversation evidence proves the four-table manual bootstrap and partial schema details. The complete verbatim DDL remains unrecovered; current catalog metadata is not historical proof.",
+      "next_action": "Continue historical conversation review and dated source-artifact/migration-delta analysis for exact missing definitions; keep unknown properties unknown. No user backup is required or to be requested."
+    },
+    "baseline_functions_current_state": {
+      "snapshot_path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+      "handle_new_user": {
+        "current_security_definer": true,
+        "current_search_path": "",
+        "current_body_effects": [
+          "inserts new auth user id into public.profiles",
+          "inserts new auth user id into public.wallets",
+          "inserts new auth user id into public.customer_loyalty"
+        ],
+        "execute_acl": "postgres only",
+        "historical_body": "unknown; current body may have evolved"
+      },
+      "rls_auto_enable": {
+        "current_security_definer": true,
+        "current_search_path": "pg_catalog",
+        "current_body_effect": "enables RLS on public tables created by CREATE TABLE / CREATE TABLE AS / SELECT INTO event commands; does not create tables, columns, policies, indexes, or constraints",
+        "execute_acl": "postgres only",
+        "historical_body": "unknown; first tracked migration proves only that zero-argument function existed"
+      },
+      "event_trigger": {
+        "name": "ensure_rls",
+        "event": "ddl_command_end",
+        "enabled": true,
+        "tags": [
+          "CREATE TABLE",
+          "CREATE TABLE AS",
+          "SELECT INTO"
+        ],
+        "owner": "postgres",
+        "historical_provenance": "not established by the first migration or current definition"
+      },
+      "interpretation": "These current definitions explain some current runtime dependencies but cannot be copied into a pre-ledger bootstrap as historical definitions."
+    }
+  },
+  "repository_history_evidence": {
+    "initial_commit": {
+      "sha": "babe92aea7aca5d92f4f60e283dd86d7f3cea5d8",
+      "date": "2026-11-03T18:07:10Z",
+      "tree_paths": [
+        "README.md"
+      ]
+    },
+    "latest_commit_before_first_tracked_migration": {
+      "sha": "ef0a8b72ed8ed6759cea21e09effb0cdbd5e6e32",
+      "date": "2026-11-04T21:54:08Z",
+      "tree_paths": [
+        "README.md",
+        "index.html"
+      ],
+      "finding": "No SQL, schema dump, supabase/migrations directory, or bootstrap file existed in the repository tree at this point."
+    },
+    "first_tracked_migration": {
+      "version": "20261105004511",
+      "utc_timestamp": "2026-11-05T00:45:11Z"
+    },
+    "manual_sham_cash_ui_history": [
+      {
+        "sha": "33a9ed5710a13ef513ee2fc70ba12201a2a2a399",
+        "date": "2026-11-05T01:41:20Z",
+        "commit": "Add manual Sham Cash wallet top-up requests",
+        "finding": "Customer-facing manual Sham Cash request flow was added in index.html after the first tracked migration."
+      },
+      {
+        "sha": "62fb17e9d7a12f4df3e1c6e9ecdb70fe4bad22f8",
+        "date": "2026-11-05T01:44:24Z",
+        "commit": "Add secure admin deposit review panel",
+        "finding": "Admin review panel was added; its UI text says approval adds the balance once and rejection does not change the balance."
+      }
+    ],
+    "historical_limit": "GitHub repository history does not contain the original Supabase bootstrap SQL. The pre-first-migration repository snapshot contains only README.md and index.html. This establishes absence of a committed schema artifact in that snapshot, not the exact method by which the live database objects were created."
+  },
+  "historical_conversation_evidence": {
+    "source": "Prior ChatGPT conversation records; not a verbatim SQL editor export",
+    "schema_created_at_utc": "2026-11-04T15:44:42Z",
+    "operator_approval_at_utc": "2026-11-04T15:44:34Z",
+    "success_confirmed_at_utc": "2026-11-04T15:46:45Z",
+    "project_created_at_utc": "2026-11-04T15:02:01.837151Z",
+    "initial_tables": [
+      "public.profiles",
+      "public.wallets",
+      "public.orders",
+      "public.wallet_transactions"
+    ],
+    "rls_enabled_on_initial_tables": true,
+    "auth_trigger": {
+      "function": "public.handle_new_user()",
+      "trigger": "on_auth_user_created",
+      "known_effects": [
+        "insert profile for new auth user",
+        "insert wallet for new auth user"
+      ],
+      "full_original_body": "unknown"
+    },
+    "policies": [
+      {
+        "table": "profiles",
+        "name": "Read own profile",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = id"
+      },
+      {
+        "table": "profiles",
+        "name": "Update own profile",
+        "command": "UPDATE",
+        "using": "(select auth.uid()) = id",
+        "with_check": "(select auth.uid()) = id"
+      },
+      {
+        "table": "orders",
+        "name": "Read own orders",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "orders",
+        "name": "Create own orders",
+        "command": "INSERT",
+        "with_check": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "wallet_transactions",
+        "name": "Read own transactions",
+        "command": "SELECT",
+        "using": "(select auth.uid()) = user_id"
+      },
+      {
+        "table": "wallets",
+        "name": "Users can view their own wallet",
+        "command": "SELECT",
+        "roles": [
+          "authenticated"
+        ],
+        "using": "auth.uid() = user_id",
+        "added_at_utc": "2026-11-04T16:52:10Z",
+        "grant": "SELECT to authenticated"
+      }
+    ],
+    "details": {
+      "public.profiles": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "foreign_key": "auth.users(id)",
+            "on_delete": "CASCADE"
+          },
+          "full_name": {
+            "type": "text"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "created_at type/default",
+          "other original constraints, indexes, ACLs"
+        ]
+      },
+      "public.wallets": {
+        "columns": {
+          "user_id": {
+            "type": "uuid",
+            "primary_key": true,
+            "foreign_key": "auth.users(id)",
+            "on_delete": "CASCADE"
+          },
+          "balance_usd": {
+            "type": "numeric(12,2)",
+            "default": 0
+          },
+          "balance_syp": {
+            "type": "numeric(14,2)",
+            "default": 0
+          }
+        },
+        "unknown": [
+          "created_at not present in recovered initial summary",
+          "other original constraints, indexes, ACLs"
+        ]
+      },
+      "public.orders": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "default": "gen_random_uuid()"
+          },
+          "user_id": {
+            "type": "uuid",
+            "foreign_key": "user reference target not recovered"
+          },
+          "product_code": {
+            "type": "unknown"
+          },
+          "player_id": {
+            "type": "unknown"
+          },
+          "quantity": {
+            "type": "unknown",
+            "default": 1,
+            "check": "greater than zero"
+          },
+          "status": {
+            "type": "unknown",
+            "default": "pending"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "exact FK delete action",
+          "all column types/defaults/nullability not listed",
+          "other constraints/indexes/ACLs"
+        ]
+      },
+      "public.wallet_transactions": {
+        "columns": {
+          "id": {
+            "type": "uuid",
+            "primary_key": true,
+            "default": "gen_random_uuid()"
+          },
+          "user_id": {
+            "type": "uuid",
+            "foreign_key": "user reference target not recovered"
+          },
+          "amount": {
+            "type": "unknown"
+          },
+          "currency": {
+            "type": "unknown",
+            "check": [
+              "USD",
+              "SYP"
+            ]
+          },
+          "transaction_type": {
+            "type": "unknown"
+          },
+          "description": {
+            "type": "unknown"
+          },
+          "created_at": {
+            "type": "unknown"
+          }
+        },
+        "unknown": [
+          "exact FK delete action",
+          "all column types/defaults/nullability not listed",
+          "other constraints/indexes/ACLs"
+        ]
+      }
+    },
+    "wallet_permission_fix": {
+      "reported_error_at_utc": "2026-11-04T16:52:09Z",
+      "success_confirmed_at_utc": "2026-11-04T16:54:18Z",
+      "operations": [
+        "GRANT SELECT ON public.wallets TO authenticated",
+        "enable RLS on public.wallets",
+        "drop/recreate Users can view their own wallet SELECT policy"
+      ],
+      "policy_using": "auth.uid() = user_id"
+    },
+    "not_proven": [
+      "verbatim original SQL",
+      "full handle_new_user body and exact trigger DDL",
+      "whether rls_auto_enable and ensure_rls existed in initial bootstrap",
+      "deposit_requests creation date and original DDL",
+      "any omitted column types/defaults/constraints/indexes/grants"
+    ],
+    "sham_cash_history": "Customer deposits started manually. Sham Cash API was trialled for one day only; USD 2/month subscription was deferred because there were no customers. Current operation remains manual; do not enable auto-credit.",
+    "manual_deposit_history": [
+      {
+        "at_utc": "2026-11-04T14:34:20Z",
+        "fact": "Customer wallet top-up button displayed coming soon; no Sham Cash payment or automatic credit was active."
+      },
+      {
+        "at_utc": "2026-11-04T16:30:06Z",
+        "fact": "Wallet UI only read wallets(balance_usd,balance_syp); top-up/withdrawal not enabled and no automatic balance addition."
+      },
+      {
+        "at_utc": "2026-11-04T16:59:20Z",
+        "fact": "Operator accepted manual USD/SYP Sham Cash top-ups with admin review."
+      },
+      {
+        "at_utc": "2026-11-05T21:07:01Z",
+        "fact": "Operator deferred a Sham Cash API request pending Flow1st/Cary1st response; no payment-system change until then."
+      },
+      {
+        "at_utc": "2026-11-12T20:55:47Z",
+        "fact": "Before the N12 trial, subscription was inactive; price shown was USD 2 per 30 days/month with a one-day trial."
+      },
+      {
+        "at_utc": "2026-11-12T20:57:18Z",
+        "fact": "Sham Cash N12 linked; one-day trial active through 2026-11-13."
+      },
+      {
+        "at_utc": "2026-11-12T20:57:52Z",
+        "fact": "Trial page offered balance and transaction reads only; not evidence of automatic customer deposits."
+      },
+      {
+        "at_utc": "2026-11-12T22:24:15Z",
+        "fact": "Webhook v6 reported deployed, notifications enabled, automatic credit disabled, recorded transfers count zero; old rejected GET was not proof of a real incoming transfer."
+      },
+      {
+        "at_utc": "2026-11-13T12:39:19Z",
+        "fact": "Admin page still showed trial-active and USD 2 monthly renewal; no paid renewal is evidenced."
+      }
+    ],
+    "policy_lineage": {
+      "migration_versions": [
+        "20261105004511",
+        "20261105004527",
+        "20261105004548",
+        "20261105201020",
+        "20261105204716"
+      ],
+      "exact_early_changes": [
+        {
+          "version": "20261105004511",
+          "change": "drops Nov 4 policy Users can view their own wallet"
+        },
+        {
+          "version": "20261105004527",
+          "change": "drops Create own orders and creates Create own pending orders with user ownership and status='pending' checks"
+        },
+        {
+          "version": "20261105004548",
+          "change": "adds nonnegative checks on wallet USD/SYP balances"
+        },
+        {
+          "version": "20261105204716",
+          "change": "adds profiles.phone and creates profiles_select_own / profiles_update_own policies"
+        },
+        {
+          "version": "20261108125319",
+          "change": "drops Create own pending orders to block unvalidated direct client order inserts"
+        }
+      ],
+      "live_read_only_policy_names": [
+        "Read own orders",
+        "Read own profile",
+        "Update own profile",
+        "Read own transactions",
+        "Read own wallet"
+      ],
+      "unexplained_current_differences": [
+        "profiles_select_own and profiles_update_own created by migration 20261105204716 are absent from current pg_policies result",
+        "current Read own wallet name differs from the Nov 4 Users can view their own wallet policy and no tracked rename was identified"
+      ],
+      "conclusion": "Policy lineage contains unresolved drift; do not infer manual edits or change policies during this investigation.",
+      "explained_absences": [
+        "Create own pending orders is absent from current catalog because migration 20261108125319 explicitly drops it."
+      ]
+    },
+    "rls_auto_enable_provenance": {
+      "direct_fact": "First tracked migration 20261105004511 proves public.rls_auto_enable() existed by that migration.",
+      "conversation_clue": "A prior assistant message described and recommended an automatic-RLS option in project creation.",
+      "conflicting_conversation_evidence": "Another recovered user message says the screen was only organization creation and did not show that option.",
+      "user_confirmed_enabled": false,
+      "classification": "function existence by first migration is direct; creation method/date/event-trigger binding unresolved",
+      "rule": "Do not claim the project-creation toggle created or enabled rls_auto_enable/ensure_rls."
+    },
+    "deleted_code_review": {
+      "deleted_backup_files_recovered": [
+        "backup/index-before-visual-refresh-2026-11-08.html",
+        "backup/index-before-supplier-api-setup-2026-11-09.html",
+        "backup/index-before-native-customer-details-2026-11-09.html",
+        "backup/index-before-mask-account-email-2026-11-09.html",
+        "backup/index-before-learning-center-2026-11-09.html",
+        "backup/index-before-google-lock-bypass-2026-11-09.html",
+        "backup/index-before-game-package-selection-2026-11-10.html",
+        "backup/index-before-fix-deposit-history-call-2026-11-09.html",
+        "backup/index-before-fix-customer-email-title-2026-11-09.html",
+        "backup/index-before-fix-customer-directory-render-2026-11-09.html",
+        "backup/index-before-fix-admin-notifications-syntax-2026-11-09.html",
+        "backup/index-before-first-welcome-2026-11-08.html",
+        "backup/index-before-finance-deposit-ledger-ui-2026-11-09.html",
+        "backup/index-before-disable-customer-transfers-2026-11-08.html",
+        "backup/index-before-customer-home-refresh-2026-11-10.html",
+        "backup/index-before-customer-directory-redesign-2026-11-09.html",
+        "backup/index-before-customer-balances-2026-11-09.html",
+        "backup/index-before-customer-balance-next-to-name-2026-11-09.html",
+        "backup/index-before-button-customer-details-2026-11-09.html",
+        "backup/baran-admin-before-supplier-api-2026-11-09.ts",
+        "backup/admin-operations-before-supplier-api-2026-11-09.js"
+      ],
+      "recovered_facts": [
+        "Deleted index snapshot from Nov 8 shows customer and owner_wallet request_source flows in deposit_requests and its column usage.",
+        "Nov 9 deleted baran-admin backend snapshot reads deposit_requests fields and calls admin_review_deposit.",
+        "Nov 5 commit 33a9ed5710 adds manual Sham Cash customer deposit UI and proves deposit_requests existed by 2026-11-05T01:41:20Z.",
+        "Nov 8 deleted UI snapshots reference wallet_exchange_transactions columns and owner_id; migrations show wallet_exchange_settings and wallet_exchange_transactions existed by Nov 7/8 but their CREATE TABLE statements are absent from 282 archived migrations.",
+        "Recovered backup HTML/TS/JS files contain no literal CREATE TABLE or CREATE POLICY DDL."
+      ],
+      "historical_gaps": [
+        "Original deposit_requests CREATE TABLE SQL and exact creation time unknown; table existed by 2026-11-05T01:41:20Z.",
+        "wallet_exchange_settings original CREATE TABLE SQL/time unknown; existed by migration 20261107143757.",
+        "wallet_exchange_transactions original CREATE TABLE SQL/time unknown; existed by migration 20261108154156."
+      ],
+      "cleanup_lineage": [
+        "Customer wallet transfer UI removed 2026-11-08; migration 20261108201256 revoked client execution of transfer/find RPCs; wallet_transfers table was created by 20261107135905.",
+        "Owner USD-sale extension columns recipient_id and owner_exchange_rate added 2026-11-07 and removed by 20261208111810; normal customer/manual owner funding path remains.",
+        "Owner wallet exchange settings/RPC retired 20261130072424; wallet_exchange_settings dropped then; wallet_exchange_transactions retained archival until empty-table drop migration 20261208111603."
+      ],
+      "current_relation_check_2026_12_19": {
+        "method": "read-only SELECT using to_regclass",
+        "results": {
+          "public_deposit_requests": true,
+          "public_wallet_transfers": true,
+          "public_wallet_exchange_settings": false,
+          "public_wallet_exchange_transactions": false
+        },
+        "interpretation": "wallet transfer UI/RPC retirement did not drop wallet_transfers; owner exchange tables are dropped; manual deposit_requests remains."
+      }
+    }
+  }
+}

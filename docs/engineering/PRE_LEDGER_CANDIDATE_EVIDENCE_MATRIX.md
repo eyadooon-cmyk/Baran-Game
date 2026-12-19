@@ -31,14 +31,14 @@ The same migration drops wallet policy `Users can view their own wallet` with `I
 
 ## Core-table evidence status
 
-All nine current core purchase/finance tables lack a literal static `CREATE TABLE` match in the 279 archived production migrations. This is not proof that they predate the ledger; dynamic SQL, manual/dashboard DDL, restore, or external automation remain possible.
+All nine current core purchase/finance tables lack a literal static `CREATE TABLE` match in the 282 archived production migrations. Separate prior-conversation evidence now proves that four core tables (`profiles`, `wallets`, `orders`, `wallet_transactions`) were manually created on 2026-11-04 before the first tracked migration. The remaining tables still require independent historical evidence.
 
 | Table | Current live catalog snapshot | Historical baseline status | Reconstruction rule |
 |---|---|---|---|
-| `orders` | 14 columns, 9 constraints, 5 indexes, RLS, 9 non-internal triggers | Unresolved; first migration proves relation and indexed `user_id` only | Never copy current definition as baseline; preserve all order/checkout behavior |
-| `profiles` | 5 columns, 4 constraints, 2 indexes, RLS, 2 triggers | Unresolved; first migration proves relation only | Treat member-code sequence/default and trigger history as unresolved until dated evidence |
-| `wallets` | 4 columns, 4 constraints, 1 index, RLS, 1 trigger | Unresolved; first migration proves relation only | Do not infer original balances, constraints, or wallet policy |
-| `wallet_transactions` | 10 columns, 6 constraints, 6 indexes, RLS, 3 triggers | Unresolved; first migration proves relation and indexed `user_id` only | Preserve finance links and idempotency behavior; no synthetic baseline |
+| `orders` | 14 columns, 9 constraints, 5 indexes, RLS, 9 non-internal triggers | Conversation-proven partial: initial table and core columns; only some types/defaults/checks recovered | Preserve all order/checkout behavior; leave unrecorded DDL unknown |
+| `profiles` | 5 columns, 4 constraints, 2 indexes, RLS, 2 triggers | Conversation-proven partial: `id`, `full_name`, `created_at`; `id` UUID PK/FK to `auth.users` with cascade | Treat member-code sequence/default and trigger history as unresolved until dated evidence |
+| `wallets` | 4 columns, 4 constraints, 1 index, RLS, 1 trigger | Conversation-proven partial: `user_id` UUID PK/FK to `auth.users` with cascade; original USD/SYP balances and numeric types/defaults recovered | Do not infer unrecorded original constraints, indexes, or ACLs |
+| `wallet_transactions` | 10 columns, 6 constraints, 6 indexes, RLS, 3 triggers | Conversation-proven partial: initial columns and USD/SYP currency check; several exact types/constraints remain unknown | Preserve finance links and idempotency behavior; no synthetic baseline |
 | `deposit_requests` | 13 columns, 10 constraints, 4 indexes, RLS, 5 triggers | Unresolved; only later references/ALTER evidence | `reviewer_type` has no exact match in the 279 migration bodies; investigate separately |
 | `suppliers` | 9 columns, 3 constraints, 1 index, RLS | Unresolved; mention-only ledger evidence | Do not infer supplier baseline or touch supplier execution |
 | `supplier_products` | 12 columns, 9 constraints, 5 indexes, RLS, 1 trigger | Unresolved; ALTER-only ledger evidence | Current `input_schema` is live-state evidence, not proof of original shape |
@@ -71,7 +71,7 @@ The first replay is allowed to fail. Its purpose is to expose missing dependenci
 - No production DDL/DML, `db push`, migration repair, or production restore.
 - No applying a candidate bootstrap to production or the Baran-Restore-Test project.
 - No changing orders, checkout, fulfillment, wallets, deposits, supplier state, prices, or balances.
-- Do not claim historical recovery until corroborated by a dated pre-ledger backup/export or original bootstrap artifact.
+- Do not claim **complete DDL recovery** until the verbatim original SQL or an equivalent dated schema artifact is available. The recovered conversation proves the initial bootstrap and partial schema only.
 - A successful replay from a guessed baseline is not proof that the guessed baseline is historically correct.
 
 ## Next evidence-first actions
@@ -108,3 +108,49 @@ node --test tests/engineering/pre-ledger-deep-evidence.test.mjs
 ```
 
 The test uses a disposable SQL fixture to confirm that a CREATE TABLE inside dynamic SQL, a rename destination, and a relation reference are all surfaced. The scanner never connects to a database and never executes SQL. A hit is only a lead requiring full migration/dependency review; a zero-hit result cannot rule out out-of-band creation, restore, or missing artifacts. The output JSON is a review artifact and must never be used as a bootstrap or passed to migration tools.
+
+
+## Recovery path decision — 2026-12-19
+
+The operator has confirmed that a pre-ledger backup dated 2026-11-05 is not available and should not be treated as an outstanding action. Stop requesting or searching for that specific dated copy. This does **not** establish that the original bootstrap schema has been recovered.
+
+Proceed with a clearly labelled **candidate reconstruction** using only:
+
+1. Exact preconditions proven by the first tracked migration `20261105004511`.
+2. The exact SQL bodies of all 282 production ledger entries now archived in the recovery snapshot.
+3. Current production catalog facts retrieved read-only, strictly as current-state evidence.
+4. First-touch/ALTER/constraint/index/policy/function/trigger deltas from later migrations.
+
+For every candidate object/attribute, record one evidence class: `direct-precondition`, `later-ledger-delta`, `current-only`, `inferred`, or `unknown`. Do not fill unknowns by copying today's definitions and presenting them as historical facts.
+
+The next deliverable is an **experimental, non-deployable baseline candidate** and a disposable replay harness. Its purpose is to expose missing assumptions and dependencies, not to certify historical fidelity. The candidate must remain outside `supabase/migrations/`, must not be applied to production or Baran-Restore-Test, and must not be used for `db push` or migration repair. Compare its post-replay schema to production only as a diagnostic; any mismatch in safety-critical order, wallet, fulfillment, supplier, notification, or trigger behavior is a stop condition.
+
+The migration freeze remains active. No production DDL/DML, schema changes, ledger writes, supplier calls, purchases, wallet changes, refunds, points, or price changes are authorized by this decision.
+
+
+## Correction — recovered 2026-11-04 bootstrap conversation evidence
+
+A review of prior conversations recovered a successful manual schema bootstrap on 2026-11-04 at 15:44 UTC. This is separate from the Git/migration evidence above and **supersedes the earlier "unresolved" historical status for the existence and partial shape** of the four original tables.
+
+- `profiles`, `wallets`, `orders`, and `wallet_transactions` were created by the approved initial SQL operation; the operator confirmed success and an `information_schema` check shortly afterward.
+- The conversation summary records partial columns and attributes: `profiles(id uuid PK → auth.users ON DELETE CASCADE, full_name text, created_at)`; `wallets(user_id uuid PK → auth.users ON DELETE CASCADE, balance_usd numeric(12,2) DEFAULT 0, balance_syp numeric(14,2) DEFAULT 0)`; `orders(id uuid PK DEFAULT gen_random_uuid(), user_id FK, product_code, player_id, quantity DEFAULT 1 with positive-value check, status DEFAULT 'pending', created_at)`; `wallet_transactions(id uuid PK DEFAULT gen_random_uuid(), user_id FK, amount, currency constrained to USD/SYP, transaction_type, description, created_at)`.
+- The same conversation records RLS enabled on all four tables; initial policies `Read own profile`, `Update own profile`, `Read own orders`, `Create own orders`, and `Read own transactions`; and `handle_new_user()` invoked by `on_auth_user_created` to insert a profile and wallet.
+- At 16:52 UTC the user reported `permission denied for table wallets`. A follow-up SQL operation granted SELECT to `authenticated`, enabled RLS, and created `Users can view their own wallet` for SELECT with `auth.uid() = user_id`; success was confirmed at 16:54 UTC. This explains why the first tracked migration later drops that named policy.
+- Exact types/defaults/constraints not listed above, complete original SQL, full function body, trigger DDL, indexes, and original ACLs remain unrecovered. Do not fill these from the current catalog.
+- `rls_auto_enable()` is proven by the first migration to exist by 2026-11-05, but its presence in the 2026-11-04 bootstrap conversation is not established.
+- `deposit_requests` is not part of the recovered four-table bootstrap evidence; its creation date remains unresolved.
+
+See `docs/engineering/PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the detailed timeline and evidence classifications. The recovered conversation is a summarized record, not a verbatim SQL editor export, so the candidate remains non-deployable.
+
+
+## Additional evidence from recovered deleted backups — 2026-12-19
+
+Git cleanup on 2026-12-06 deleted 19 dated storefront backups and two pre-supplier-integration backend backups. All were recovered from their immediate parent commits. The snapshots prove early application-level use of `deposit_requests` and the owner exchange tables, but contain no literal `CREATE TABLE` or `CREATE POLICY` DDL.
+
+The first customer Sham Cash UI commit (`33a9ed5710a13ef513ee2fc70ba12201a2a2a399`, 2026-11-05 01:41:20 UTC) already inserts into and queries `deposit_requests`; this moves the proven existence bound earlier than the first 2026-11-06 migration reference. The table's actual CREATE SQL/time remains unknown.
+
+The Nov 8 snapshots and Nov 7/8 migration references also prove historical existence of `wallet_exchange_settings` and `wallet_exchange_transactions`, both absent from the 282-migration CREATE TABLE history. These are separate retired owner-exchange objects, not proven members of the Nov 4 bootstrap.
+
+The customer-to-customer transfer UI was removed on Nov 8 and RPC execution revoked by `20261108201256`; the `wallet_transfers` table itself was created by `20261107135905`. The owner USD-sale columns were later added to `deposit_requests` and explicitly removed by `20261208111810`, while manual customer deposits remain supported.
+
+See `PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for exact paths, commit dates, and historical distinctions.

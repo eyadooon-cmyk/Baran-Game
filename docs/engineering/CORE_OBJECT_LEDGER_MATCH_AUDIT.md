@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-12  
 **Production project:** `yabpmdzsiuyxxkcqakfs`  
-**Scope:** Read-only comparison of current public objects on `orders`, `profiles`, `wallets`, and `wallet_transactions` against the 279-row production migration ledger.
+**Scope:** Read-only comparison of current public objects on `orders`, `profiles`, `wallets`, and `wallet_transactions` against the 282-row production migration ledger.
 
 ## Critical interpretation rule
 
@@ -112,7 +112,7 @@ No production data, schema, migration history, balances, orders, supplier state,
 
 The live PostgreSQL catalog was queried for the trigger definitions and their target function bodies.
 
-| Current trigger | Target function | Exact evidence in the 279-row ledger | Finding |
+| Current trigger | Target function | Exact evidence in the 282-row ledger | Finding |
 | --- | --- | --- | --- |
 | `baran_notify_order_insert` | `public.baran_emit_notifications()` | Function name appears in `20261106125717`, with later references in `20261106125853` and `20261108143833`; trigger name itself is absent. | The original migration creates the notification function and an `orders` status-update trigger, but does not create this insert trigger. The function body in that migration handles order status updates, not order inserts. The current live function body additionally handles order INSERT and UPDATE. No matching function-replacement statement for this additional order-insert branch was found in the ledger search. |
 | `baran_order_initial_timeline` | `public.baran_record_order_created_event()` | No occurrence of the function or trigger name was found in the migration ledger search. | Current trigger and function are confirmed in the live catalog, but their creation provenance is unresolved. The function inserts an initial row into `public.order_status_events`. |
@@ -292,7 +292,7 @@ This matrix subtracts only columns whose addition is explicitly present in the 2
 | `profiles` | `id, full_name, created_at`, plus unresolved `member_code` | Medium for first three names; `phone` is explicitly added later. `member_code` is live and used by referral features, but no ledger addition was found; its sequence `baran_member_number_seq`, ownership, default, and creation provenance remain unresolved. |
 | `wallets` | `user_id, balance_usd, balance_syp, created_at` | Medium for names: later tracked changes add nonnegative checks and widen USD precision, not these columns. Original numeric precision, defaults, key/FK and policies are not proven by this subtraction. |
 | `wallet_transactions` | `id, user_id, amount, currency, transaction_type, description, created_at` | Medium for names: `order_id`, `deposit_request_id`, and `baro_manual_order_id` are explicitly added later. Original amount precision/defaults, keys/FKs, and transaction constraints remain unknown. |
-| `deposit_requests` | Candidate core fields: `id, user_id, payment_method, amount, currency, transfer_reference, status, created_at, reviewed_at, reviewer_id, receipt_path` | Low-to-medium. `request_source` is explicitly added later; `recipient_id` and `owner_exchange_rate` are later added then dropped. Current `reviewer_type` is at ordinal position 15, but no occurrence of that name exists in the 279 ledger statements. Current ordinal positions 13–14 are absent after the drops. This is a strong unresolved catalog/ledger delta; do not assume reviewer_type was in the baseline. |
+| `deposit_requests` | Candidate early fields: `id, user_id, payment_method, amount, currency, transfer_reference, status, created_at, reviewed_at, reviewer_id, receipt_path` | Git commit `33a9ed5710` proves the table was used by the manual customer Sham Cash UI by 2026-11-05 01:41:20 UTC. `request_source` is explicitly added in `20261107141959`; `recipient_id` and `owner_exchange_rate` are later added and explicitly dropped in `20261208111810`. The exact CREATE TABLE and original field types/defaults remain unknown. Current `reviewer_type` has no occurrence in the 282 tracked migration statements; do not assume it was part of the baseline. |
 | `suppliers` | No safe baseline column set | No direct CREATE or ALTER provenance found. All nine current columns and their definitions remain unproven by the ledger evidence gathered. |
 | `supplier_products` | Candidate current-minus-later field set: all current columns except `input_schema` | Low-to-medium: `input_schema` is explicitly added in `20261111131359`; the other current columns are not thereby proven to be baseline. |
 | `order_fulfillment` | Candidate early fields: `order_id, supplier_id, supplier_reference, supplier_status, internal_notes, updated_by, updated_at` | Low-to-medium: later supplier-cost, dispatch/retry/refund/idempotency, delivery, and supplier-order UUID fields are explicitly added. The candidate early fields are current survivors, not verified original definition. |
@@ -408,3 +408,16 @@ The positive control confirms the query pattern recognizes a known literal creat
 This still does not prove that the nine tables predate the ledger. It only confirms that no exact CREATE TABLE statement naming those tables appears in the stored migration statements under the tested pattern. Alternative origins remain possible: creation through a helper or differently named object, dashboard/manual DDL, restore, or external automation. Do not synthesize a bootstrap migration from this result.
 
 The query was read-only. No schema, migration history, data, order, wallet, supplier, or price state was changed.
+
+
+## Recovered initial-policy chronology — 2026-12-19
+
+Prior-conversation review establishes the Nov 4 policy names and predicates, supplementing this name-match audit:
+
+- `Read own profile`, `Update own profile`, `Read own orders`, `Create own orders`, and `Read own transactions` were created in the Nov 4 bootstrap.
+- The wallet permission fix later on Nov 4 created `Users can view their own wallet`; `20261105004511` dropped it.
+- `20261105004527` replaced `Create own orders` with `Create own pending orders`; `20261108125319` dropped that pending-only INSERT policy.
+- The current read-only catalog still contains `Read own orders`, `Read own profile`, `Update own profile`, `Read own transactions`, and `Read own wallet`.
+- Current absence of `profiles_select_own` and `profiles_update_own` (created by `20261105204716`) and the current wallet policy's different name remain unexplained by the reviewed tracked migration bodies. Do not infer the cause or edit policies.
+
+See `PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the full conversation/ledger/catalog cross-check. The recovered conversation is a summarized record, not the verbatim SQL editor transcript.
