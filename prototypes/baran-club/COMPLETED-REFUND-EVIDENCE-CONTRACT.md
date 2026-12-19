@@ -166,3 +166,24 @@ Do not retrofit this failed-order evidence into the completed-order refund flow.
 
 Official source: HomsCard reseller API documentation, sections for order response, check response, and order lifecycle: https://homscard.com/api-docs.php
 
+## Immediate rejection financial semantics — code-level cross-check (2026-12-19)
+
+The production gateway currently classifies error codes `100, 103, 109, 110, 112, 113, 114` as confirmed supplier rejections and calls the existing `baran_supplier_finalize_order(p_result='failed')` path. That customer-refund behavior is intentionally left unchanged.
+
+The official HomsCard API documentation gives a stronger financial statement for **code 114 only**: the supplier rejected the request and the amount was returned to the reseller balance. It separately says a later `cancelled` order has its amount automatically returned. The documentation describes codes 100, 103, 109, 110, 112, and 113 as validation/availability/quantity/balance errors, but does not explicitly state that an amount had first been debited and then credited back for each of those codes.
+
+Therefore the evidence classification for any future supplier-recovery ledger must be:
+
+| Provider result | What is proven | What must not be inferred |
+|---|---|---|
+| `check.php` status `cancelled` for the exact saved UUID/order ID, with matching provider price | HomsCard says the failed order amount was automatically returned | No proof for a different order or an already-completed order |
+| Immediate error `114` | HomsCard explicitly says the amount was returned to reseller balance | Do not infer the returned amount from a customer refund; bind it to the attempted supplier order and its authoritative price |
+| Immediate errors `100, 103, 109, 110, 112, 113` | Supplier rejected the request for the documented reason | No explicit evidence in the docs of a debit-then-credit event or returned amount; do not manufacture a positive recovery event |
+| Timeout, HTTP 5xx, code `102`, missing/malformed check result, or `pending` | Outcome is unresolved | Never refund/credit supplier cost based on uncertainty |
+
+For cancelled orders and code 114, the evidence adapter still needs to bind the authenticated provider response to the persisted BARAN order, exact `order_uuid`, HomsCard `order_id` where supplied, and provider `price` (USD, eight decimal places). Reject missing/mismatched identifiers, unexpected currency, malformed/non-positive price, stale or non-final status, and duplicate provider events. Keep exact supplier cost and the supplier's returned amount as separate facts.
+
+The current production gateway's grouped rejection predicate and finalizer were inspected but **not modified**. This document does not assert that a supplier-recovery ledger already exists. The existing customer refund flow remains as-is; the future CLUB completed-order refund correction remains blocked until a distinct completed-order supplier-credit source exists.
+
+Source: official HomsCard API docs, order response, check response, lifecycle and error-code sections: https://homscard.com/api-docs.php
+
