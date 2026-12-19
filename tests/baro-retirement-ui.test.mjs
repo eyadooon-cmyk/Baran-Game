@@ -1,0 +1,34 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const html = read("index.html");
+const moduleLoader = read("baran-admin-module-loader.js");
+const lazyTools = read("baran-admin-lazy-tools.js");
+const community = read("community.js");
+
+test("retired BARO customer and admin panels are absent from active HTML", () => {
+  assert.doesNotMatch(html, /id="manualGames"|id="baroManual"|data-admin-panel="baro(?:-orders|-finance)?"/);
+  assert.doesNotMatch(html, /showAdminPanel\(['"]baro(?:-orders|-finance)?['"]\)/);
+  assert.doesNotMatch(html, /baroManual|manualGames|baroFinanceHubCard/);
+});
+
+test("BARO lazy modules and panel handlers are no longer reachable", () => {
+  assert.doesNotMatch(moduleLoader, /baro\.js|baro-management\.js|baro-orders|baro-finance/);
+  assert.doesNotMatch(lazyTools, /baro-finance|baro-orders|loadBaroAdmin|loadBaroFinanceWorkspace/);
+});
+
+test("legacy BARO notifications no longer navigate to removed panels", () => {
+  assert.doesNotMatch(community, /leo_manual_order|baroManual|baro-orders/);
+  assert.match(community, /entityType==="order"/);
+});
+
+test("automatic game stores, HomsCard workspace, and generic finance remain", () => {
+  assert.match(html, /id="pubgStore"/);
+  assert.match(html, /id="freeFireStore"/);
+  assert.match(html, /id="homscardHubSection"/);
+  assert.match(html, /data-admin-panel="finance"/);
+  assert.match(moduleLoader, /homscard:/);
+  assert.match(lazyTools, /if\(id==="homscard"\)/);
+});
