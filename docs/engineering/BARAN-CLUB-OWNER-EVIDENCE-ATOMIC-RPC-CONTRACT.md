@@ -1,98 +1,92 @@
-# BARAN CLUB owner evidence — atomic RPC contract
+# BARAN CLUB owner evidence — atomic RPC and test implementation
 
-**Status:** design contract only. This file does not create a migration, SQL function, table, grant, Edge Function, or production rate limiter.
+**Status:** implemented and exercised only in the isolated Supabase project Baran-Restore-Test. The Edge Function prototype is deployed there as baran-owner-evidence-read-test with verify_jwt=true. No production migration, endpoint, grant, or data change is authorized or implied.
 
-**Scope:** branch-isolated BARAN CLUB work. No production authorization is implied.
+## 1. Trusted request path
 
-## 1. Required single-transaction boundary
+1. Supabase platform JWT verification remains enabled.
+2. The Edge Function extracts the bearer token and validates it through Supabase Auth auth.getUser(token).
+3. It compares the returned immutable user ID to the fixed BARAN owner ID 7c6f69ed-7786-43ce-b340-78c4c1f9a4d7.
+4. Only after the exact owner check does it parse the bounded request body.
+5. The browser may supply only case_reference and a required canonical order_id. It cannot supply actor, role, purpose, request ID, amount, status, or a recovery conclusion.
+6. The Edge Function generates crypto.randomUUID() server-side and makes exactly one read-only RPC call.
+7. Evidence is returned only when the RPC confirms the audit insert committed and returns a bounded allowlisted projection.
 
-The future Edge Function must make one server-only RPC call after validating the bearer token through Supabase Auth and comparing the returned immutable user ID to the fixed BARAN owner ID.
+The request is not a supplier action. It cannot call HomsCard, dispatch or finalize an order, change a wallet, post supplier recovery, change realized profit, award/reverse points, or redeem a coupon.
 
-That RPC must perform these operations in one PostgreSQL transaction:
+## 2. Database implementation in Baran-Restore-Test
 
-1. Verify the supplied actor ID equals the fixed owner ID. The actor ID is supplied only by the trusted Edge Function after Auth getUser(token); it is never accepted from browser JSON.
-2. Acquire/lock the owner's rate-limit state using a concurrency-safe database row or equivalent atomic primitive.
-3. Evaluate the approved per-owner rate policy. Numeric window, burst, and sustained limits remain undecided and must not be guessed.
-4. If rate-limited, append a minimal rate_limited access event and return no evidence.
-5. Otherwise select only the bounded, allowlisted evidence projection for the supplied case/order scope. This prototype contract requires both a valid `case_reference` and a valid `order_id`; broad case-only reads are not supported.
-6. Append exactly one access event for the attempt: success, zero_rows, or failed.
-7. Return evidence only after the access-event insert succeeds and the transaction can commit.
+The test project contains:
 
-No separate Edge Function calls for rate-limit check, evidence read, or audit append are allowed. Sequential calls cannot guarantee atomicity.
+- private.baran_owner_supplier_evidence: append-only evidence rows.
+- private.baran_owner_evidence_access_audit: append-only access events with actor, server request ID, case reference, order scope, fixed purpose, outcome, event count, and timestamp.
+- private.baran_owner_evidence_rate_state: serialized per-owner rate state.
+- public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid): the narrow RPC wrapper. It is executable only by service_role.
 
-## 2. Suggested RPC contract
+The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN BYPASSRLS, owns the read gateway and has only the required table privileges. service_role has no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
 
-Illustrative interface, not deployed SQL:
+Evidence and audit rows have update/delete rejection triggers. The rate-state row is mutable only by the narrow function owner.
 
-```text
-private.read_owner_supplier_evidence(
-  p_actor_id uuid,
-  p_case_reference text,
-  p_order_id uuid,
-  p_request_id uuid
-) -> {
-  outcome: success | zero_rows | rate_limited | failed,
-  events: bounded allowlisted event array,
-  audit_persisted: true
-}
-```
+## 3. Atomic transaction behavior
 
-The `p_request_id` must be generated once per invocation by the Edge Function using `crypto.randomUUID()` (Web Crypto) after owner authentication. It is a correlation key, not an authorization credential. Never accept it from the caller. The audit table must enforce uniqueness on `(actor_id, request_id)`; a duplicate request ID must fail closed without returning evidence. A retry is a new access attempt and must receive a newly generated UUID and a separate audit event.
+The RPC, in one transaction:
 
-The database function must never return raw provider payloads, player/delivery values, customer contact details, credentials, wallet/balance data, profit, points, or inferred recovery conclusions.
+1. Requires the trusted service_role JWT role claim and exact fixed owner actor ID.
+2. Locks the owner's rate-state row.
+3. Applies a test-only limit of 3 allowed read attempts per 60 seconds. This is not a production policy.
+4. Reads at most 25 evidence rows for the required order scope.
+5. Appends one audit result: success, zero_rows, rate_limited, or failed.
+6. Returns evidence only after the audit insert succeeds.
 
-**Disposable SQL fixture boundary:** `owner-evidence-atomic-rpc.contract.integration.sql` now verifies the atomic read/audit boundary and a synthetic SQL JSON projection built from an explicit allowlist. Its fixture deliberately includes private `raw_response` and `player_id` values and asserts they are absent from returned JSON. This validates the prototype projection shape only; it is not the final production schema/RPC, does not prove live Supabase ACL/JWT behavior, and must be repeated against the actual deployed SQL implementation before release.
+A duplicate (actor_id, request_id) is rejected by a unique constraint. A failed evidence read is caught and audited as failed. An audit insert failure aborts the whole RPC transaction, so it cannot return evidence or leave a rate-state increment behind.
 
-## 3. Transaction and exception handling
+## 4. Stored evidence envelope and masking
 
-The database function should isolate the evidence SELECT in a PL/pgSQL exception sub-block:
+The test schema stores only allowlisted parsed fields and fingerprints:
 
-- On successful SELECT, determine success or zero_rows.
-- On a query/projection exception, roll back only the sub-block's work, set the outcome to failed, and continue to append the failed access event.
-- Append the audit event outside the exception sub-block but still inside the outer transaction.
-- If the audit insert fails, allow the outer transaction to abort. Do not return evidence.
-- If the audit insert succeeds, return the outcome and bounded rows. The caller must not interpret a returned row as a financial approval or supplier recovery confirmation.
+- BARAN order ID, supplier ID, immutable supplier-attempt ID, supplier slug.
+- Request method and path only; query string is forbidden.
+- Response HTTP status and content type.
+- Credential key fingerprint only; never the credential.
+- Optional outbound request-body SHA-256 fingerprint.
+- Request authentication scheme and optional HMAC-key fingerprint only; never the HMAC secret or signature secret.
+- Response-signature status. HomsCard is currently marked not_documented because the provider documentation does not specify response signing.
+- Provider order/event references, status, amount/currency/quantity/created-at when actually present and validated.
+- SHA-256 fingerprint of the exact response bytes, server-observed receive time, and server record time.
+- A bounded classification and assurance note. A cancelled status is recorded as a provider return signal, not as a posted supplier recovery.
 
-The same outer transaction must serialize/update the rate-limit counter and append the rate_limited audit event when the limit is exceeded. A concurrent burst must not allow multiple requests to pass by racing on an unlocked counter.
+Raw response bytes/JSON, player or delivery identifiers, customer contact data, API credentials, wallet/balance data, profit, points, and inferred recovery outcomes are not stored or returned.
 
-If the RPC itself errors or the network response is uncertain, the Edge Function returns a generic error and no evidence. The database may have committed an audit event even if the caller did not receive the response; a retry must be treated as a new access attempt and logged separately.
+The evidence table currently has no ingestion function. No HomsCard response has been ingested by this prototype. A future trusted ingestion adapter must validate the exact supplier attempt/order/supplier linkage and append evidence through one narrow server-only path. It must not infer positive recovery from aggregate supplier balance or undocumented response fields.
 
-## 4. Security and database boundary
+## 5. Verification completed
 
-- Keep the evidence and audit tables in a non-exposed private schema.
-- Force RLS where applicable; no direct browser access.
-- Revoke function EXECUTE from PUBLIC, anon, and authenticated.
-- Grant EXECUTE only to the trusted server role used by the Edge Function.
-- Do not grant the Edge Function direct table SELECT/INSERT/UPDATE/DELETE if a narrow function-only boundary is sufficient.
-- Use SECURITY DEFINER only where necessary, owned by a non-login migration owner, with a fixed safe search_path and fully qualified object references.
-- The RPC must re-check the exact fixed owner ID; the Edge Function must independently derive that ID from Supabase Auth.
-- Append-only audit: no update/delete function exposed to the normal gateway.
-- The function must not invoke supplier APIs or modify orders, customer wallets, supplier balances, realized profit, points, tiers, or coupons.
+On the actual Baran-Restore-Test database, synthetic evidence and audit operations were run inside rollback-only transactions. Verified:
 
-The database cannot independently validate the end-user JWT when invoked with service_role. Therefore the Edge Function's real Supabase Auth check and the private RPC's fixed owner-ID check are both mandatory; a test-only injected adapter does not prove either production boundary.
+- Owner actor can read a synthetic allowlisted evidence row.
+- Raw payload/player/API-token fields are not in the projection.
+- Zero-row reads are audited.
+- Third allowed request succeeds and the next request is rate-limited with no evidence.
+- Duplicate request ID is rejected.
+- Non-owner actor and wrong JWT role are rejected.
+- authenticated cannot execute the RPC or read the private table.
+- service_role cannot directly read the evidence table.
+- Evidence update and audit delete are rejected.
+- Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
 
-## 5. Required integration tests before production
+The synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
 
-1. Owner session succeeds; admin/customer/invalid/expired sessions never reach the RPC.
-2. Browser-supplied actor ID, role, request ID, amount, or status cannot override trusted values.
-3. Two or more concurrent requests at the rate boundary cannot exceed the configured atomic limit.
-4. A denied request appends one rate_limited audit event and returns no evidence.
-5. A successful read and its audit commit together.
-6. A zero-row read and its audit commit together.
-7. A SELECT/projection failure is caught, audited as failed, and returns no evidence.
-8. An audit insert failure aborts the transaction and returns no evidence.
-9. A transaction/network error returns a generic response and never leaks raw rows.
-10. Duplicate `(actor_id, request_id)` values are rejected by a database unique constraint; retries generate a new server-side UUID and create a distinct audit attempt.
-11. RPC grants, function owner, search_path, private schema exposure, RLS/force-RLS, and direct table privileges are verified against the deployed Supabase project.
+The Edge Function was deployed to the test project and is ACTIVE with verify_jwt=true. Its bundle compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available to this run. The handler's Auth ordering and rejection behavior are covered by isolated runtime tests; this is not a substitute for the live owner-token test.
 
-## 6. Decisions still required
+## 6. Remaining release gates
 
-- Numeric rate window, burst, sustained threshold, and alert threshold.
-- Approved case-reference format and bounded pagination/cursor contract.
-- Production request IDs use Web Crypto `crypto.randomUUID()` per invocation; duplicate `(actor_id, request_id)` is rejected, and retries get a new ID.
-- Final event masking and retention schedule.
-- Legal-hold and dual-approved disposal procedure.
-- Real Edge Function implementation and production Auth/ACL tests.
-- Explicit owner authorization for any production change.
+- Real owner JWT invocation against the test Edge Function, plus admin/customer/expired-token rejection through the deployed endpoint.
+- Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
+- Concurrent rate-limit testing against the deployed Supabase database, not only disposable PostgreSQL.
+- Approved production rate thresholds and alerting.
+- Approved pagination/cursor contract if more than 25 events must be read.
+- Approved evidence retention, legal-hold, privacy-erasure, and dual-approved disposal policy.
+- Two-person financial review path. Evidence ingestion or reading alone must never post supplier recovery or adjust profit/points.
+- Separate owner authorization and review before any production migration, function, or deployment.
 
-Until these decisions and tests are complete, this remains a design-only contract. Do not deploy it or apply production SQL.
+Until those gates are complete, this is a tested test-environment implementation, not a production feature.
