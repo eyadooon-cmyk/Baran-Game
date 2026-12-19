@@ -76,6 +76,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
       - name: Verify concurrent partial refunds enforce cumulative cap (isolated contract model)
         run: bash tests/baran-club/sql/concurrent-partial-refund.sh
+      - name: Verify concurrent supplier recoveries enforce original-cost cap (isolated contract model)
+        run: bash tests/baran-club/sql/concurrent-supplier-recovery.sh
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
       - name: Verify concurrent recovery-due reversal is idempotent
