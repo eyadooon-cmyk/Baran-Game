@@ -181,6 +181,9 @@ jobs:
           status_env="$(supabase status -o env)"
           db_url="$(printf '%s\n' "$status_env" | sed -n 's/^DB_URL=//p' | tr -d '"')"
           test -n "$db_url"
+          attempt_select_before="$(psql "$db_url" -Atqc "select has_table_privilege('service_role','private.baran_supplier_order_attempts','SELECT')")"
           psql "$db_url" -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/009a_homscard_evidence_storage_schema_candidate_test_only.sql
           psql "$db_url" -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql
+          attempt_select_after="$(psql "$db_url" -Atqc "select has_table_privilege('service_role','private.baran_supplier_order_attempts','SELECT')")"
+          test "$attempt_select_before" = "$attempt_select_after"
           psql "$db_url" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-evidence-production-migration-replay.test.sql
