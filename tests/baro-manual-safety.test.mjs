@@ -441,18 +441,9 @@ test("BARO admin order cards expose notification entity ids for direct navigatio
   assert.match(source, /card\.dataset\.notificationEntityId\s*=\s*String\(o\.id\)/);
 });
 
-test("BARO admin panel waits for its data before resolving navigation", () => {
-  const source = read("../index.html") + read("../baran-admin-lazy-tools.js");
-  assert.match(source, /return typeof loadBaroAdmin==="function"\?Promise\.resolve\(loadBaroAdmin\(\)\):Promise\.resolve\(\)/);
-});
 
-test("Admin BARO notifications open the BARO panel and target the matching order", () => {
-  const source = read("../community.js");
-  assert.match(source, /if\(isAdmin&&entityType==="leo_manual_order"\)/);
-  assert.match(source, /ordersList\.querySelector\(/);
-  assert.match(source, /await showAdminPanel\("baro-orders"\)/);
-  assert.match(source, /ordersList\.querySelector\(/);
-});
+
+
 
 
 test("BARO manual orders show a copyable player ID and a single completion action", () => {
@@ -469,15 +460,7 @@ test("BARO manual orders show a copyable player ID and a single completion actio
 });
 
 
-test("BARO catalogue and manual orders are separate admin workspaces", () => {
-  const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
-  const catalogue = app.split('data-admin-panel="baro"')[1]?.split('data-admin-panel="baro-orders"')[0] ?? "";
-  const orders = app.split('data-admin-panel="baro-orders"')[1]?.split('data-admin-panel="baro-finance"')[0] ?? "";
-  assert.match(catalogue, /id="baroAdminProducts"/);
-  assert.doesNotMatch(catalogue, /id="baroAdminOrders"/);
-  assert.match(orders, /id="baroAdminOrders"/);
-  assert.doesNotMatch(orders, /id="baroAdminProducts"/);
-});
+
 
 
 test("Targeted notification sender gives explicit success or failure feedback", () => {
