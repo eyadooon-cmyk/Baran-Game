@@ -138,17 +138,15 @@ test("supplier management has an isolated read-only scope", () => {
   assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
 });
 
-test("loyalty has an isolated read-only scope and refresh path", () => {
-  const start = admin.indexOf('searchParams.get("scope") === "loyalty"');
-  const end = admin.indexOf('searchParams.get("scope") === "customer-experience"', start + 1);
-  assert.ok(start >= 0 && end > start);
-  const handler = admin.slice(start, end);
-  assert.ok(handler.includes('from("customer_loyalty")'));
-  assert.ok(handler.includes('from("profiles")'));
-  assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
-  assert.ok(index.includes('callAdminApi("GET",null,"loyalty")'));
-  assert.ok(index.includes("renderOpsLoyalty("));
-  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
+test("legacy loyalty UI and customer actions are retired from the active branch", () => {
+  assert.doesNotMatch(index, /callAdminApi\("GET",null,"loyalty"\)/);
+  assert.doesNotMatch(index, /renderOpsLoyalty\(/);
+  assert.match(index, /legacy_loyalty_retired:true/);
+  assert.match(index, /نظام الولاء الجديد قيد التجهيز/);
+  assert.match(index, /data-admin-panel="loyalty"[\s\S]*?نظام الولاء القديم متوقف عن العرض/);
+  assert.doesNotMatch(operations, /from\("customer_loyalty"\)|from\("loyalty_transactions"\)|from\("loyalty_tiers"\)/);
+  assert.doesNotMatch(operations, /action:"loyalty_adjust"/);
+  assert.doesNotMatch(operations, /function renderOpsLoyalty\(/);
 });
 
 test("customer experience loads only the dedicated data scopes it needs", () => {
@@ -190,7 +188,7 @@ test("supplier, loyalty and order mutations refresh only their own panel", () =>
   assert.ok(!operations.includes("await loadAdminPanel();"));
   assert.ok(operations.includes('await loadAdminPanel("orders")'));
   assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
-  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
+  assert.doesNotMatch(operations, /await loadAdminPanel\("loyalty"\)/);
 });
 
 
