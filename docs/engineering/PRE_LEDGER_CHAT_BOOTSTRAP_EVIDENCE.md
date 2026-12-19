@@ -200,7 +200,7 @@ Conversation retrieval found a possible setup clue but not enough to establish p
 
 ## Deleted-file and cleanup-history review — 2026-12-19
 
-A review of Git history found that the cleanup commit series on 2026-12-06 removed 16 dated `backup/index-before-*.html` snapshots and two pre-supplier-integration backend backups:
+A review of Git history found that the cleanup commit series on 2026-12-06 removed 19 dated `backup/index-before-*.html` snapshots and two pre-supplier-integration backend backups:
 - `backup/baran-admin-before-supplier-api-2026-11-09.ts`
 - `backup/admin-operations-before-supplier-api-2026-11-09.js`
 
