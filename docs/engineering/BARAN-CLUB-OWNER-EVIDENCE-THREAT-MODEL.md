@@ -27,7 +27,7 @@ The gateway is a read-only investigation boundary. It must never confirm supplie
 2. **Edge Function → Supabase Auth:** only the Auth-verified user returned by `auth.getUser(token)` is an identity source.
 3. **Edge Function → private read RPC:** service-role credentials remain server-only; the actor ID is derived from the verified Auth user after exact owner-ID comparison.
 4. **Private evidence store → response:** database rows are untrusted for presentation until validated and projected through an explicit allowlist.
-5. **Read request → access audit:** every authorized read attempt must create an append-only audit record, including zero-result reads. Audit failure must fail closed rather than return evidence without an audit.
+5. **Read transaction → access audit:** one trusted database transaction must atomically check the durable per-owner rate limit, read the bounded evidence projection, and append the access audit. The transaction must return no evidence unless the audit append commits. Failure outcomes, zero-row reads, and rate-limited attempts must also be audited.
 
 ## 3. Threat model
 
@@ -105,7 +105,7 @@ This is an illustrative schema, not a claim that these fields currently exist in
 
 The current dependency-injected prototype (test-only; not deployed) enforces a 4,096-byte request-body ceiling while streaming the body, matches the JSON media type exactly, accepts only POST/OPTIONS, rejects any supplied Origin except the exact production storefront origin, validates preflight method and requested headers, checks the exact owner identity before parsing the request, allows only the case reference and optional canonical order UUID, and rejects unknown request keys. Its response projection accepts at most 100 events, constructs new event objects from an explicit field allowlist, validates provider status/decimal amount/currency/timestamps, and strips unknown or sensitive fields. It also sets `Cache-Control: no-store`.
 
-These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype now calls an injected rate-limit decision seam and tests allow/deny/failure behavior, but it does not implement a real limiter or choose a numeric threshold. It still has no pagination/cursor contract, durable audit store, server-generated correlation ID, or operational monitoring. Its injected audit adapter is a test seam and sequential adapter calls are not an atomic production transaction. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
+These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype now requires one injected atomic transaction adapter rather than separate read, rate-limit, and audit calls. Its test seam verifies that evidence is never returned unless the adapter reports a committed audit, and that rate-limited/failed outcomes return no evidence. This does not implement the database transaction, durable limiter, or audit store. The prototype still has no pagination/cursor contract, server-generated correlation ID, or operational monitoring. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
 
 A production design must independently review and set explicit, tested limits before implementation:
 
@@ -168,10 +168,11 @@ If durable audit append fails, return a generic failure and do not return eviden
 - Response headers include no-store and exact CORS policy.
 
 ### Audit and failure behavior
-- Successful read creates one durable audit event.
-- Zero-row read creates one durable audit event.
-- RPC failure returns generic error and no raw detail.
-- Audit failure returns no evidence.
+- Successful read creates one durable audit event in the same transaction.
+- Zero-row read creates one durable audit event in the same transaction.
+- Rate-limit denial increments the durable per-owner counter and appends an audit event atomically.
+- Read/projection failure is caught within the database transaction, audited, and returned as a generic failed outcome.
+- Transaction rollback or audit failure returns no evidence.
 - Concurrent reads each create distinct audit events.
 - Repeated requests do not mutate evidence or financial ledgers.
 
@@ -195,10 +196,10 @@ This gateway is not a financial approval screen and must not offer buttons or ac
 Before any production implementation, require all of the following:
 
 1. A separate reviewed Edge Function implementation with real Supabase Auth verification.
-2. Verified private RPC grants and deployed ACL/RLS review.
-3. Final response projection, masking rules, and bounded request/result limits.
-4. Durable append-only access audit with fail-closed behavior.
-5. Runtime, abuse, privacy, and concurrency tests listed above.
+2. One private database transaction that atomically performs per-owner rate limiting, bounded evidence read, and append-only audit.
+3. Verified private RPC grants and deployed ACL/RLS review.
+4. Final response projection, masking rules, and bounded request/result limits.
+5. Runtime, abuse, privacy, failure-injection, and concurrency tests listed above.
 6. Approved retention, legal-hold, and disposal policy.
 7. Explicit production authorization from the owner.
 
