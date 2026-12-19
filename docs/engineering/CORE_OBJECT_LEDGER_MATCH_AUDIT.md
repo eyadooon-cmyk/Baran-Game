@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2026-12-12  
 **Production project:** `yabpmdzsiuyxxkcqakfs`  
-**Scope:** Read-only comparison of current public objects on `orders`, `profiles`, `wallets`, and `wallet_transactions` against the 279-row production migration ledger.
+**Scope:** Read-only comparison of current public objects on `orders`, `profiles`, `wallets`, and `wallet_transactions` against the 282-row production migration ledger.
 
 ## Critical interpretation rule
 
@@ -112,7 +112,7 @@ No production data, schema, migration history, balances, orders, supplier state,
 
 The live PostgreSQL catalog was queried for the trigger definitions and their target function bodies.
 
-| Current trigger | Target function | Exact evidence in the 279-row ledger | Finding |
+| Current trigger | Target function | Exact evidence in the 282-row ledger | Finding |
 | --- | --- | --- | --- |
 | `baran_notify_order_insert` | `public.baran_emit_notifications()` | Function name appears in `20261106125717`, with later references in `20261106125853` and `20261108143833`; trigger name itself is absent. | The original migration creates the notification function and an `orders` status-update trigger, but does not create this insert trigger. The function body in that migration handles order status updates, not order inserts. The current live function body additionally handles order INSERT and UPDATE. No matching function-replacement statement for this additional order-insert branch was found in the ledger search. |
 | `baran_order_initial_timeline` | `public.baran_record_order_created_event()` | No occurrence of the function or trigger name was found in the migration ledger search. | Current trigger and function are confirmed in the live catalog, but their creation provenance is unresolved. The function inserts an initial row into `public.order_status_events`. |
@@ -408,3 +408,16 @@ The positive control confirms the query pattern recognizes a known literal creat
 This still does not prove that the nine tables predate the ledger. It only confirms that no exact CREATE TABLE statement naming those tables appears in the stored migration statements under the tested pattern. Alternative origins remain possible: creation through a helper or differently named object, dashboard/manual DDL, restore, or external automation. Do not synthesize a bootstrap migration from this result.
 
 The query was read-only. No schema, migration history, data, order, wallet, supplier, or price state was changed.
+
+
+## Recovered initial-policy chronology — 2026-12-19
+
+Prior-conversation review establishes the Nov 4 policy names and predicates, supplementing this name-match audit:
+
+- `Read own profile`, `Update own profile`, `Read own orders`, `Create own orders`, and `Read own transactions` were created in the Nov 4 bootstrap.
+- The wallet permission fix later on Nov 4 created `Users can view their own wallet`; `20261105004511` dropped it.
+- `20261105004527` replaced `Create own orders` with `Create own pending orders`; `20261108125319` dropped that pending-only INSERT policy.
+- The current read-only catalog still contains `Read own orders`, `Read own profile`, `Update own profile`, `Read own transactions`, and `Read own wallet`.
+- Current absence of `profiles_select_own` and `profiles_update_own` (created by `20261105204716`) and the current wallet policy's different name remain unexplained by the reviewed tracked migration bodies. Do not infer the cause or edit policies.
+
+See `PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the full conversation/ledger/catalog cross-check. The recovered conversation is a summarized record, not the verbatim SQL editor transcript.
