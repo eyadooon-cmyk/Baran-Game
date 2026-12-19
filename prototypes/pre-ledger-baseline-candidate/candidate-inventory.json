@@ -474,5 +474,42 @@
       "reason": "The original CREATE TABLE statements for core pre-ledger relations have not been found in the tracked migration archive. Current catalog metadata is now preserved separately, but cannot be mislabeled as historical DDL.",
       "next_action": "Continue searching dated source artifacts and migration deltas for exact first definitions; keep unknown properties unknown. No user backup is required or to be requested."
     }
+  },
+  "repository_history_evidence": {
+    "initial_commit": {
+      "sha": "babe92aea7aca5d92f4f60e283dd86d7f3cea5d8",
+      "date": "2026-11-03T18:07:10Z",
+      "tree_paths": [
+        "README.md"
+      ]
+    },
+    "latest_commit_before_first_tracked_migration": {
+      "sha": "ef0a8b72ed8ed6759cea21e09effb0cdbd5e6e32",
+      "date": "2026-11-04T21:54:08Z",
+      "tree_paths": [
+        "README.md",
+        "index.html"
+      ],
+      "finding": "No SQL, schema dump, supabase/migrations directory, or bootstrap file existed in the repository tree at this point."
+    },
+    "first_tracked_migration": {
+      "version": "20261105004511",
+      "utc_timestamp": "2026-11-05T00:45:11Z"
+    },
+    "manual_sham_cash_ui_history": [
+      {
+        "sha": "33a9ed5710a13ef513ee2fc70ba12201a2a2a399",
+        "date": "2026-11-05T01:41:20Z",
+        "commit": "Add manual Sham Cash wallet top-up requests",
+        "finding": "Customer-facing manual Sham Cash request flow was added in index.html after the first tracked migration."
+      },
+      {
+        "sha": "62fb17e9d7a12f4df3e1c6e9ecdb70fe4bad22f8",
+        "date": "2026-11-05T01:44:24Z",
+        "commit": "Add secure admin deposit review panel",
+        "finding": "Admin review panel was added; its UI text says approval adds the balance once and rejection does not change the balance."
+      }
+    ],
+    "historical_limit": "GitHub repository history does not contain the original Supabase bootstrap SQL. The pre-first-migration repository snapshot contains only README.md and index.html. This establishes absence of a committed schema artifact in that snapshot, not the exact method by which the live database objects were created."
   }
 }
