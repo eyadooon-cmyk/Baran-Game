@@ -1,6 +1,6 @@
 # BARAN CLUB — Rolling 365-Day Tier Expiry Review
 
-Status: isolated engineering review only. This document does not approve production activation, tier grace periods, or a scheduled database job.
+Status: isolated engineering prototype approved for review. The daily refresh implementation and tests below are not deployed to production. Tier grace periods remain undecided.
 
 ## Verified behavior in the current prototype SQL
 
@@ -23,12 +23,20 @@ The deterministic tier-policy tests now cover:
 
 Do not add a scheduled production job merely to make the customer-facing tier correct: the current membership RPC recalculates the tier at read time, and the reward path recalculates before applying a rate.
 
-Before any release, decide whether admin reporting requires a materialized snapshot that is refreshed daily. If yes, design a narrowly scoped, idempotent refresh operation that:
-- updates only derived tier snapshot fields;
-- processes bounded batches;
-- uses a stable lock order and safe retry semantics;
-- records the calculation timestamp and policy version;
-- cannot touch points, wallets, orders, supplier state, or customer balances;
-- is tested with stale snapshots, expired profit events, concurrent order settlement, and retry/replay.
+The owner chose to proceed with a daily administrative snapshot refresh. An isolated implementation draft now exists in `sql/002_tier_snapshot_refresh_draft.sql` and is applied only by the disposable PostgreSQL CI workflow.
 
-No scheduler, cron entry, migration, production RPC, or production data change is introduced by this review. A grace period or delayed downgrade remains an unapproved policy decision.
+The prototype refresh:
+- recalculates the stored rolling-profit total, tier code, calculation timestamp, and policy version only;
+- processes pages of at most 500 accounts, with at most 20 pages per invocation;
+- persists a UUID cursor so a later run resumes after the last processed account rather than restarting at the first page;
+- serializes refresh invocations through a singleton state row and locks member rows in UUID order;
+- uses the same `tier_snapshot(..., as_of)` calculation as membership reads and reward awards;
+- does not write points, ledger events, wallets, orders, refunds, supplier state, or customer balances.
+
+The dedicated disposable PostgreSQL test covers expired Gold/Platinum snapshots, cursor pagination, completion and cursor reset, policy/timestamp audit, idempotent replay, invalid batch bounds, and unchanged points/ledger values.
+
+## Schedule and release boundary
+
+Supabase Cron (`pg_cron`) is the intended scheduler. The prototype SQL contains a commented example for a daily 02:15 UTC run. It is intentionally not enabled in CI and has not been installed in the live project. Before production activation, verify that `pg_cron` is enabled on the target project, review the final production migration against the real schema, check expected account volume and runtime, and inspect the created job in Dashboard → Integrations → Cron.
+
+The current customer-facing membership calculation remains dynamic and correct without this refresh. The scheduled job exists only to keep the stored administrative snapshot current. No live migration, cron job, production RPC, or production data change has been made. A grace period or delayed downgrade remains an unapproved policy decision.
