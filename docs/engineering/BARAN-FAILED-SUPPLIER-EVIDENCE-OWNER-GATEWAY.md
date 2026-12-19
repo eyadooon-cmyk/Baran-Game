@@ -38,7 +38,7 @@ It does **not** prove the future Edge Function's bearer-token validation or that
 ## Release blockers
 
 - Do not create a production evidence read endpoint until the Edge Function performs the exact Auth verification and owner-ID comparison above.
-- Add a dedicated Edge Function test proving invalid/expired tokens, non-owner admins, and customer tokens are rejected before the RPC is called; prove only the authenticated owner causes one RPC call with the Auth-returned user ID.
+- When an evidence-specific Edge Function is implemented, add runtime handler tests proving invalid/expired tokens, non-owner admins, and customer tokens are rejected before its evidence RPC is called; prove only the authenticated owner causes one RPC call with the Auth-returned user ID.
 - Keep the RPC private to service_role and preserve the narrow allowlisted projection and append-only read audit.
 - Do not expose raw provider payloads, player/delivery identifiers, API credentials, or unrestricted evidence tables.
 - No production rollout is authorized by this contract.
