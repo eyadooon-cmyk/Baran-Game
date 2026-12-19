@@ -68,7 +68,7 @@ test("each collector is request-local and cannot leak events to another order", 
   assert.deepEqual(second.getEvents(), []);
 });
 
-test("snapshots and input byte/payload buffers are defensive copies", () => {
+test("snapshots copy raw bytes and do not retain parsed supplier payload", () => {
   const collector = createHomsCardRequestLocalEvidenceCollector();
   const input = response(200, '{"status":"pending"}', "t1");
   collector.observe({ path: "/order.php", method: "POST", response: input });
@@ -77,11 +77,10 @@ test("snapshots and input byte/payload buffers are defensive copies", () => {
   input.payload.status = "mutated";
   const firstSnapshot = collector.getEvents();
   firstSnapshot[0].response_bytes[0] = 1;
-  firstSnapshot[0].payload.status = "snapshot-mutated";
 
   const nextSnapshot = collector.getEvents();
   assert.equal(new TextDecoder().decode(nextSnapshot[0].response_bytes), '{"status":"pending"}');
-  assert.equal(nextSnapshot[0].payload.status, '{"status":"pending"}');
+  assert.equal(Object.hasOwn(nextSnapshot[0], "payload"), false);
 });
 
 test("unexpected methods, routes, and missing raw bytes are ignored", () => {
