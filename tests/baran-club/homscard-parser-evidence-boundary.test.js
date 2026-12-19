@@ -169,7 +169,9 @@ test("gateway cancellation and immediate-114 adapters only invoke the existing f
   assert.ok(settleAdapter.includes("تم تأكيد إلغاء الطلب"));
   assert.doesNotMatch(settleAdapter, /supplier_recovery|supplier_credit|provider_price|recovery_amount/i);
 
-  const dispatchAdapter = gateway.slice(dispatchStart);
+  const dispatchEnd = gateway.indexOf("\n}", dispatchStart);
+  assert.ok(dispatchEnd > dispatchStart);
+  const dispatchAdapter = gateway.slice(dispatchStart, dispatchEnd + 2);
   assert.ok(dispatchAdapter.includes("finalizeRejected:async(code:number,reason:string)=>{"));
   assert.ok(dispatchAdapter.includes('p_result:"failed"'));
   assert.ok(dispatchAdapter.includes('+code+"): "+reason'));
