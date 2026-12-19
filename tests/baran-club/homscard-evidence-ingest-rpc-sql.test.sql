@@ -3,9 +3,6 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
-CREATE ROLE anon NOLOGIN;
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE service_role NOLOGIN;
 CREATE SCHEMA private;
 
 CREATE TABLE public.orders (
