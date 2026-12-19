@@ -27,6 +27,10 @@ GRANT INSERT (
   provider_order_uuid, provider_error_code, provider_error_message_redacted
 ) ON private.baran_owner_supplier_evidence
   TO baran_homscard_evidence_ingest_exec;
+-- PostgreSQL's conflict arbiter may read only the two idempotency-key columns.
+GRANT SELECT (supplier_attempt_id, response_sha256)
+  ON private.baran_owner_supplier_evidence
+  TO baran_homscard_evidence_ingest_exec;
 
 CREATE POLICY baran_homscard_evidence_ingest_attempt_read
   ON private.baran_supplier_order_attempts
@@ -37,6 +41,10 @@ CREATE POLICY baran_homscard_evidence_ingest_append
   ON private.baran_owner_supplier_evidence
   FOR INSERT TO baran_homscard_evidence_ingest_exec
   WITH CHECK (true);
+CREATE POLICY baran_homscard_evidence_ingest_conflict_key_read
+  ON private.baran_owner_supplier_evidence
+  FOR SELECT TO baran_homscard_evidence_ingest_exec
+  USING (true);
 
 -- Temporarily allow the no-login executor to own this narrowly scoped public RPC.
 GRANT baran_homscard_evidence_ingest_exec TO postgres;
