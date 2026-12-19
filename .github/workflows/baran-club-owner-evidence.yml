@@ -1,0 +1,63 @@
+name: BARAN CLUB owner evidence isolated checks
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/baran-club/owner-evidence-gateway/**'
+      - 'prototypes/baran-club/sql/00*_owner_evidence_*'
+      - 'tests/baran-club/owner-evidence-*'
+      - 'tests/baran-club/sql/owner-evidence-*'
+      - '.github/workflows/baran-club-owner-evidence.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  owner-evidence-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run owner-evidence contract and runtime tests
+        run: >-
+          node --test
+          tests/baran-club/owner-evidence-edge-function.contract.test.js
+          tests/baran-club/owner-evidence-gateway.contract.test.js
+          tests/baran-club/owner-evidence-gateway.runtime.test.js
+
+  owner-evidence-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baran_owner_evidence_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d baran_owner_evidence_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: baran_owner_evidence_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Verify atomic owner-evidence read and audit contract
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/owner-evidence-atomic-rpc.contract.integration.sql
+      - name: Verify concurrent owner-evidence rate limiting
+        run: bash tests/baran-club/sql/concurrent-owner-evidence-rate-limit.sh

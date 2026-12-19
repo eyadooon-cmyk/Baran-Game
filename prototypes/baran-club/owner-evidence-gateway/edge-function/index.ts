@@ -4,7 +4,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7";
 const ALLOWED_ORIGINS = new Set([
-  "https://baran-game.pages.dev",
   "https://baran-club-refund-evidence-v.baran-game.pages.dev",
 ]);
 const MAX_BODY_BYTES = 4096;
