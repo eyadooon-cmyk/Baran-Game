@@ -73,3 +73,19 @@ The current production gateway was inspected without modification:
 - The production dispatcher currently passes the parsed payload into settlement and the settlement path can update fulfillment/finalize financial state. Evidence capture must remain observational and must not intercept, replace, delay, or alter those existing decisions.
 
 These are integration blockers, not permission to change the live gateway. No production transport, checkout RPC, reconciliation, or settlement code was changed by this audit.
+
+
+## Read-only trigger and fixture-safety audit (Baran-Restore-Test, 2026-12-19)
+
+A second read-only inspection retrieved trigger definitions and enabled states for the relevant tables:
+
+- `private.baran_owner_supplier_evidence` has one enabled append-only trigger. It rejects UPDATE and DELETE; it does not run on INSERT.
+- `private.baran_supplier_order_attempts` has no user-defined triggers in this project.
+- `public.orders` has multiple enabled triggers. Their functions write order-channel guard state, notifications, initial timeline events, finance ledger/audit records, and (when completion conditions match) loyalty records. The price-snapshot trigger also depends on existing active products and store settings.
+- The trigger inventory is scoped to these tables. It is not a proof that every transitive helper or database-side effect in the project has been exhaustively audited.
+
+**Fixture decision:** do not create parent order rows or attempt a rollback-based fixture test in this project. The order triggers are active and the project has no existing order/attempt fixtures; creating synthetic parents would exercise live trigger logic and require additional product, settings, and guard dependencies. A transaction rollback is not accepted as a substitute for proving the full side-effect boundary.
+
+The evidence table's append-only trigger alone does not make an INSERT harmless: foreign keys still require a matching parent tuple, and those parents must not be manufactured here. The next safe database-validation environment must be a disposable isolated database/schema with deliberately controlled trigger-free fixture tables (or a reviewed clone where all side-effecting triggers and helper paths are proven inert), while preserving the exact evidence-table constraints being tested.
+
+No INSERT, UPDATE, DELETE, DDL, trigger disablement, migration, or deployment was performed during this audit.
