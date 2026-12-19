@@ -41,9 +41,19 @@ function safeTimestamp(value) {
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
-function classify(payload, expectedUuid) {
+function classify(payload, expectedUuid, requestMethod, requestPath) {
   const providerEnvelopeStatus = String(payload?.status ?? "").toUpperCase();
   if (providerEnvelopeStatus === "ERROR") {
+    // Definitive rejection codes are accepted only from the order-creation
+    // endpoint. A status-check error is not proof that the original order
+    // was rejected and must remain unclassified.
+    if (requestMethod !== "POST" || requestPath !== "/order.php") {
+      return {
+        provider_status: "unclassified",
+        evidence_classification: "homscard_unclassified_response",
+        assurance_note: "Error came from a status-check response; it is not definitive rejection evidence.",
+      };
+    }
     const rawCode = payload?.error?.code;
     const code = rawCode === null || rawCode === undefined ? "" : String(rawCode);
     const numericCode = Number(code);
@@ -143,6 +153,10 @@ export async function buildHomsCardEvidenceEnvelope(input) {
   if (!["hmac-sha256", "bearer", "basic", "none", "unknown"].includes(authScheme)) {
     throw new TypeError("Invalid requestAuthScheme");
   }
+  const hmacFingerprint = input.requestHmacKeyFingerprint ?? null;
+  if (hmacFingerprint !== null && !/^sha256:[a-f0-9]{64}$/.test(hmacFingerprint)) {
+    throw new TypeError("Invalid requestHmacKeyFingerprint");
+  }
   if (!((method === "POST" && path === "/order.php") || (method === "GET" && path === "/check.php"))) {
     throw new TypeError("Unsupported HomsCard evidence request path");
   }
@@ -177,7 +191,7 @@ export async function buildHomsCardEvidenceEnvelope(input) {
   const isJson = contentType === "application/json" || contentType.endsWith("+json");
   const allowedContentType = contentType.length <= 120 && /^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(contentType) ? contentType : null;
   const classified = httpStatus >= 200 && httpStatus < 300 && isJson
-    ? classify(payload, supplierUuid)
+    ? classify(payload, supplierUuid, method, path)
     : {
         provider_status: "unclassified",
         evidence_classification: "homscard_unclassified_response",
@@ -195,6 +209,7 @@ export async function buildHomsCardEvidenceEnvelope(input) {
     provider_order_uuid: supplierUuid,
     response_sha256_hex: responseSha256,
     credential_key_fingerprint: credentialFingerprint,
+    request_hmac_key_fingerprint: hmacFingerprint,
     request_body_sha256_hex: requestBodySha256Hex,
     received_at: receivedAt,
     request_method: method,

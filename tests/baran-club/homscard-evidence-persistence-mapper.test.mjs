@@ -43,6 +43,15 @@ test("maps SHA-256 hex to PostgreSQL bytea hex input and exact table columns", (
   assert.equal(Object.hasOwn(row, "delivery"), false);
 });
 
+test("optional HMAC key fingerprint is preserved and validated", () => {
+  const fingerprint = "sha256:" + "d".repeat(64);
+  const row = mapHomsCardEvidenceToPersistence({ ...envelope, request_hmac_key_fingerprint: fingerprint });
+  assert.equal(row.request_hmac_key_fingerprint, fingerprint);
+  assert.throws(() => mapHomsCardEvidenceToPersistence({
+    ...envelope, request_hmac_key_fingerprint: "raw-secret",
+  }), /request_hmac_key_fingerprint/);
+});
+
 test("nullable request body digest remains SQL null", () => {
   const row = mapHomsCardEvidenceToPersistence({ ...envelope, request_body_sha256_hex: null });
   assert.equal(row.request_body_sha256, null);

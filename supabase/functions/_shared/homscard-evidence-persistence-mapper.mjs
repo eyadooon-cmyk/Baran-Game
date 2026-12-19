@@ -53,6 +53,11 @@ export function mapHomsCardEvidenceToPersistence(envelope) {
   if (!/^sha256:[a-f0-9]{64}$/.test(envelope.credential_key_fingerprint)) {
     throw new TypeError("Invalid credential_key_fingerprint");
   }
+  if (envelope.request_hmac_key_fingerprint != null &&
+      (typeof envelope.request_hmac_key_fingerprint !== "string" ||
+       !/^sha256:[a-f0-9]{64}$/.test(envelope.request_hmac_key_fingerprint))) {
+    throw new TypeError("Invalid request_hmac_key_fingerprint");
+  }
   if (!/^[a-z][a-z0-9_-]{1,39}$/.test(envelope.supplier)) {
     throw new TypeError("Invalid supplier");
   }
@@ -122,7 +127,7 @@ export function mapHomsCardEvidenceToPersistence(envelope) {
     credential_key_fingerprint: envelope.credential_key_fingerprint,
     request_body_sha256: requestBodySha256,
     request_auth_scheme: envelope.request_auth_scheme,
-    request_hmac_key_fingerprint: null,
+    request_hmac_key_fingerprint: envelope.request_hmac_key_fingerprint ?? null,
     response_signature_status: envelope.response_signature_status,
     provider_order_uuid: envelope.provider_order_uuid ?? null,
     provider_error_code: envelope.provider_error_code ?? null,
