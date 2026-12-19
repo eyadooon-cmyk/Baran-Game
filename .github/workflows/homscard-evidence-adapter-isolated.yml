@@ -23,6 +23,8 @@ on:
       - "tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql"
       - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - ".github/workflows/homscard-evidence-adapter-isolated.yml"
+      - "supabase/functions/_shared/homscard-credential-fingerprint.mjs"
+      - "tests/baran-club/homscard-credential-fingerprint.test.mjs"
   push:
     branches:
       - "baran-homscard-evidence-adapter-isolated"
@@ -51,6 +53,8 @@ on:
       - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - ".github/workflows/homscard-evidence-adapter-isolated.yml"
 permissions:
+      - "supabase/functions/_shared/homscard-credential-fingerprint.mjs"
+      - "tests/baran-club/homscard-credential-fingerprint.test.mjs"
   contents: read
 jobs:
   isolated-unit-tests:
@@ -72,7 +76,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node --test tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
+      - run: node --test tests/baran-club/homscard-credential-fingerprint.test.mjs node --test tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
       - name: Execute candidate SQL in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
