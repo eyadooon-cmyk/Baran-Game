@@ -154,6 +154,10 @@ jobs:
           supabase db reset --help >/dev/null
       - name: Initialize an isolated local Supabase project
         run: supabase init
+      - name: Install PostgreSQL client for local integration assertions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: Start local Supabase services required by migrations
         run: supabase start -x studio,imgproxy,realtime,storage-api,mailpit,postgres-meta,edge-runtime,logflare,vector,supavisor
       - name: Replay every repository migration from an empty local database
