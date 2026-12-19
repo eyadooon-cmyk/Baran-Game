@@ -149,3 +149,20 @@ Consequently, the supplier recovery amount remains zero for reward/profit correc
 
 Required next evidence: HomsCard's official API documentation or authenticated supplier-side transaction record showing a final credit, exact supplier order reference, amount, currency, and immutable event/reference ID. This is a release blocker, not permission to contact the supplier or change production.
 
+## Official HomsCard API documentation review (2026-12-19)
+
+The current public HomsCard reseller API documentation adds an important distinction:
+
+- Authenticated `GET /reseller/check.php` returns the exact `order_id`, caller `order_uuid`, `price`, and status.
+- The documented status `cancelled` means the supplier order failed and the amount was automatically returned to the reseller's HomsCard balance.
+- Immediate supplier error `114` is documented as supplier rejection with the amount returned to the reseller balance.
+- The documented `price` field is the total amount deducted for the supplier order, expressed in USD with eight decimal places in the order response.
+
+This provides a documented provider-side recovery signal for a **failed/cancelled supplier order**, provided BARAN verifies the response came from the authenticated HomsCard API and binds it to the exact persisted `supplier_order_uuid`, supplier `order_id`, original order, and amount. A read of aggregate `profile.php` balance alone remains insufficient.
+
+Crucial boundary: this documentation does **not** describe a refund/credit endpoint for an already-completed supplier order, nor does it say that a completed order can later be cancelled/refunded. Therefore it does not establish supplier recovery for a BARAN customer refund on an already-completed order. For completed-order/partial customer refunds, supplier recovery remains `K=0` unless HomsCard supplies a separate authoritative post-completion credit record or endpoint.
+
+Do not retrofit this failed-order evidence into the completed-order refund flow. Preserve the existing supplier-failure refund path and its wallet idempotency contract. A future adapter may separately record provider-confirmed cancelled-order balance recovery, but only after its own isolated tests and explicit review; this documentation finding alone does not authorize production changes.
+
+Official source: HomsCard reseller API documentation, sections for order response, check response, and order lifecycle: https://homscard.com/api-docs.php
+
