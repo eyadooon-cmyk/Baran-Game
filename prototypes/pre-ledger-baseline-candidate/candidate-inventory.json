@@ -849,6 +849,14 @@
       "explained_absences": [
         "Create own pending orders is absent from current catalog because migration 20261108125319 explicitly drops it."
       ]
+    },
+    "rls_auto_enable_provenance": {
+      "direct_fact": "First tracked migration 20261105004511 proves public.rls_auto_enable() existed by that migration.",
+      "conversation_clue": "A prior assistant message described and recommended an automatic-RLS option in project creation.",
+      "conflicting_conversation_evidence": "Another recovered user message says the screen was only organization creation and did not show that option.",
+      "user_confirmed_enabled": false,
+      "classification": "function existence by first migration is direct; creation method/date/event-trigger binding unresolved",
+      "rule": "Do not claim the project-creation toggle created or enabled rls_auto_enable/ensure_rls."
     }
   }
 }
