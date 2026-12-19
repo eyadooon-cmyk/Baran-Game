@@ -238,3 +238,14 @@ Before any supplier-recovery posting is considered, a separately reviewed implem
 - Add contract tests against captured, redacted official response fixtures and an adapter-level test using the real parser/dispatcher code before any production migration/RPC is proposed.
 
 This is a read-only implementation finding and a release blocker, not a request to change the gateway. No production code, database, grants, supplier calls, wallet, order, or refund path was changed.
+
+### Transport-layer evidence limitation
+
+The same trace also checked the outbound request wrapper:
+
+- It sends the HomsCard API token over HTTPS and optionally signs the outbound request with HMAC-SHA256 using timestamp, method, path, and request body.
+- That HMAC is a signature on BARAN's **request**; it is not a HomsCard signature on the response and must not be described as response authentication.
+- The wrapper reads response.text(), parses JSON, then returns only http_status and payload. The raw response bytes and response headers (including any provider request/correlation ID) are discarded for order calls.
+- Existing diagnostic logging is intentionally limited to invalid product-catalog responses and excludes raw payloads and secrets. Do not broaden that logging to order responses, player IDs, or customer data.
+
+Therefore, the current adapter has a TLS/API-token transport context but no persisted response envelope or provider correlation metadata for later financial audit. A future restricted evidence store should capture only the minimum redacted response material needed to prove the provider event, with token/signature/request secrets excluded. If HomsCard does not provide a response signature or stable event ID, the design must explicitly document the assurance level and derive replay protection from the exact persisted attempt plus immutable response fingerprint; it must not pretend that request-side HMAC authenticates provider-side content.
