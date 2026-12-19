@@ -260,8 +260,8 @@ begin
   if v<>35 then raise exception 'FAIL recovery-first order independence %',v; end if;
 
   -- The existing one-order-refund uniqueness constraint is not touched by this event model.
-  if to_regclass('public.wallet_transactions_one_order_refund') is not null then
-    raise exception 'FAIL expected standalone model to avoid importing production fixture/index';
+  if to_regclass('public.wallet_transactions_one_order_refund') is null then
+    raise exception 'FAIL existing one-refund-per-order protection is missing';
   end if;
 end $$;
 
