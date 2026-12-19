@@ -6599,10 +6599,8 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     if(suppliersBox)suppliersBox.textContent="جاري تحميل دليل الموردين...";
     if(linksBox)linksBox.textContent="جاري تحميل روابط المنتجات والأسعار...";
   }else if(scope==="loyalty"){
-    const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
-    const loyaltyStats=document.getElementById("opsLoyaltyStats");
-    if(loyaltyBox)loyaltyBox.textContent="جاري تحميل أرصدة النقاط...";
-    if(loyaltyStats)loyaltyStats.textContent="جاري تحميل إحصائيات الولاء...";
+    const loyaltyBox=document.querySelector('[data-admin-panel="loyalty"]');
+    if(loyaltyBox)loyaltyBox.setAttribute("data-legacy-loyalty-retired","true");
   }else if(scope==="customer-experience"){
     const experienceBox=document.getElementById("baranExperienceSuite");
     if(experienceBox)experienceBox.textContent="جاري تحميل مؤشرات تجربة العملاء...";
@@ -6659,9 +6657,9 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       return result;
     }
     if(scope==="loyalty"){
-      const result=await callAdminApi("GET",null,"loyalty");
-      if(typeof renderOpsLoyalty==="function")renderOpsLoyalty(result.customers||[],result.loyalty_customers||[]);
-      return result;
+      const panel=document.querySelector('[data-admin-panel="loyalty"]');
+      if(panel)panel.setAttribute("data-legacy-loyalty-retired","true");
+      return {legacy_loyalty_retired:true,read_only:true};
     }
     if(scope==="customer-experience"){
       const experienceResult=await callAdminApi("GET",null,"customer-experience");
