@@ -21,7 +21,7 @@ test("BARO lazy modules and panel handlers are no longer reachable", () => {
 
 test("legacy BARO notifications no longer navigate to removed panels", () => {
   assert.doesNotMatch(community, /leo_manual_order|baroManual|baro-orders/);
-  assert.match(community, /entityType==="order"/);
+  assert.match(community, /const isOrderTarget=/);
 });
 
 test("automatic game stores, HomsCard workspace, and generic finance remain", () => {
