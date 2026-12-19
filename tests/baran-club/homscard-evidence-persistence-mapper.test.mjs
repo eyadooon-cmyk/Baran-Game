@@ -132,5 +132,5 @@ test("adapter output maps into the exact RPC/table contract", async () => {
   assert.equal(row.provider_order_uuid, ids.supplierUuid);
   assert.equal(row.assurance_note, built.assurance_note);
   assert.equal(row.request_auth_scheme, "unknown");
-  assert.equal(row.response_sha256, "\\\\x" + built.response_sha256_hex);
+  assert.equal(row.response_sha256, "\\x" + built.response_sha256_hex);
 });
