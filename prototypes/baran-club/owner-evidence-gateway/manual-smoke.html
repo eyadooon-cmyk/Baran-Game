@@ -34,7 +34,10 @@
     <label for="password">كلمة مرور حساب الاختبار</label>
     <input id="password" type="password" autocomplete="current-password" required>
     <button id="login">تسجيل الدخول إلى بيئة الاختبار</button>
+    <button id="recover" class="secondary">إرسال رابط تعيين كلمة مرور حساب الاختبار</button>
+    <button id="setPassword" class="secondary" hidden>حفظ كلمة المرور الجديدة</button>
     <button id="logout" class="secondary" disabled>إنهاء الجلسة</button>
+    <p id="recoveryStatus" class="muted">استعادة كلمة المرور تخص حساب Baran-Restore-Test فقط، ولا تغيّر كلمة مرور BARAN الإنتاجية.</p>
     <p id="session" class="status">لا توجد جلسة نشطة.</p>
   </section>
   <section class="panel">
@@ -52,6 +55,7 @@
   const PUBLISHABLE_KEY = "sb_publishable_XIiPW1f__6kJJ03dUyinBg_Fn4iUao-";
   const FUNCTION_URL = SUPABASE_URL + "/functions/v1/baran-owner-evidence-read-test";
   let accessToken = null;
+  let recoveryToken = null;
 
   const $ = (id) => document.getElementById(id);
   const show = (value) => { $("result").textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); };
@@ -81,6 +85,103 @@
     try { body = await response.json(); } catch { body = { error: "Non-JSON response" }; }
     return { http_status: response.status, response: body };
   }
+
+
+  // Supabase recovery links return the short-lived recovery access token in the URL fragment.
+  // Never persist it; remove the fragment immediately after reading it.
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    history.replaceState(null, "", location.pathname + location.search);
+    $("setPassword").hidden = false;
+    $("login").disabled = true;
+    $("recover").disabled = true;
+    setSession("تم فتح رابط الاستعادة. أدخل كلمة مرور جديدة لحساب الاختبار فقط.");
+    $("recoveryStatus").textContent = "الرابط صالح لجلسة الاستعادة الحالية. احفظ كلمة المرور الجديدة هنا.";
+  } else if (hash.get("error")) {
+    const message = hash.get("error_description") || hash.get("error");
+    history.replaceState(null, "", location.pathname + location.search);
+    $("recoveryStatus").textContent = "تعذر فتح رابط الاستعادة: " + message;
+  }
+
+  $("recover").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    if (!email) {
+      show("أدخل بريد حساب الاختبار أولاً.");
+      return;
+    }
+    $("recover").disabled = true;
+    setSession("جارٍ طلب رابط استعادة لحساب الاختبار…");
+    try {
+      const redirectTo = location.origin + location.pathname;
+      const response = await fetch(SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo), {
+        method: "POST",
+        headers: { "apikey": PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        cache: "no-store",
+        credentials: "omit"
+      });
+      const data = response.status === 200 ? null : await response.json().catch(() => ({}));
+      if (response.ok) {
+        setSession("إذا كان البريد تابعاً لحساب الاختبار، سيصل رابط الاستعادة إلى صندوقه. افتح الرابط من نفس الجهاز.");
+        $("recoveryStatus").textContent = "تم إرسال طلب الاستعادة. افحص البريد والرسائل غير المرغوبة.";
+        show({ http_status: response.status, message: "Recovery request accepted. No password was changed yet." });
+      } else {
+        setSession("لم يقبل Supabase طلب الاستعادة. راجع سبب الرفض أدناه.");
+        show({ http_status: response.status, error: data?.msg || data?.message || data?.error_description || data?.error || "Recovery request failed" });
+      }
+    } catch {
+      setSession("تعذر الاتصال بخدمة الاستعادة.");
+      show("Network error");
+    } finally {
+      $("recover").disabled = false;
+    }
+  });
+
+  $("setPassword").addEventListener("click", async () => {
+    const password = $("password").value;
+    if (!recoveryToken) {
+      show("انتهت جلسة الاستعادة. اطلب رابطاً جديداً.");
+      return;
+    }
+    if (password.length < 8) {
+      show("استخدم كلمة مرور من 8 محارف على الأقل.");
+      return;
+    }
+    $("setPassword").disabled = true;
+    try {
+      const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        method: "PUT",
+        headers: {
+          "apikey": PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + recoveryToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password }),
+        cache: "no-store",
+        credentials: "omit"
+      });
+      const data = await response.json().catch(() => ({}));
+      $("password").value = "";
+      if (response.ok) {
+        recoveryToken = null;
+        $("setPassword").hidden = true;
+        $("login").disabled = false;
+        $("recover").disabled = false;
+        setSession("تم تعيين كلمة مرور حساب الاختبار. سجّل الدخول الآن بالبريد وكلمة المرور الجديدة.");
+        $("recoveryStatus").textContent = "تم تغيير كلمة مرور حساب الاختبار فقط. لم يتم تغيير حساب BARAN الإنتاجي.";
+        show({ http_status: response.status, message: "Test-project password updated. Sign in again." });
+      } else {
+        show({ http_status: response.status, error: data?.msg || data?.message || data?.error_description || data?.error || "Password update failed" });
+        setSession("لم يتم تغيير كلمة المرور. قد يكون رابط الاستعادة منتهياً أو غير صالح.");
+      }
+    } catch {
+      $("password").value = "";
+      show("Network error");
+    } finally {
+      $("setPassword").disabled = false;
+    }
+  });
 
   $("login").addEventListener("click", async () => {
     const email = $("email").value.trim();
