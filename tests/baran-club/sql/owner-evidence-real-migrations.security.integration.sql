@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Disposable PostgreSQL integration test for the ACTUAL prototype migrations 003-008.
 -- This does not connect to or modify either Supabase project.
 CREATE ROLE anon NOLOGIN;
@@ -15,12 +15,12 @@ CREATE TABLE private.baran_supplier_order_attempts (
   UNIQUE (id, order_id, supplier_id)
 );
 
-\\ir ../../../prototypes/baran-club/sql/003_owner_evidence_read_gateway_test_only.sql
-\\ir ../../../prototypes/baran-club/sql/004_owner_evidence_envelope_fields_test_only.sql
-\\ir ../../../prototypes/baran-club/sql/005_owner_evidence_provider_details_test_only.sql
-\\ir ../../../prototypes/baran-club/sql/006_owner_evidence_rate_clock_test_only.sql
-\\ir ../../../prototypes/baran-club/sql/007_owner_evidence_order_attempt_linkage_test_only.sql
-\\ir ../../../prototypes/baran-club/sql/008_owner_evidence_service_role_claim_compat_test_only.sql
+\ir ../../../prototypes/baran-club/sql/003_owner_evidence_read_gateway_test_only.sql
+\ir ../../../prototypes/baran-club/sql/004_owner_evidence_envelope_fields_test_only.sql
+\ir ../../../prototypes/baran-club/sql/005_owner_evidence_provider_details_test_only.sql
+\ir ../../../prototypes/baran-club/sql/006_owner_evidence_rate_clock_test_only.sql
+\ir ../../../prototypes/baran-club/sql/007_owner_evidence_order_attempt_linkage_test_only.sql
+\ir ../../../prototypes/baran-club/sql/008_owner_evidence_service_role_claim_compat_test_only.sql
 
 INSERT INTO auth.users(id) VALUES
  ('7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'),
@@ -96,7 +96,7 @@ BEGIN
   IF v_result->>'outcome' <> 'success'
      OR v_result->>'audit_persisted' <> 'true'
      OR jsonb_array_length(v_result->'events') <> 1
-     OR v_result->'events'->0 ? 'provider_error_message_redacted' = false
+     OR NOT (v_result->'events'->0 ? 'provider_error_message_redacted')
      OR v_result->'events'->0->>'provider_error_message_redacted' IS NOT NULL THEN
     RAISE EXCEPTION 'FAIL owner read did not return expected safe projection: %',v_result;
   END IF;
