@@ -254,24 +254,24 @@ test("CORS preflight permits only production origin and approved request headers
   const allowed = await handler(new Request("https://prototype.invalid/owner-evidence", {
     method: "OPTIONS",
     headers: {
-      Origin: "https://baran-game.pages.dev",
+      Origin: "https://baran-club-refund-evidence-v.baran-game.pages.dev",
       "Access-Control-Request-Method": "POST",
       "Access-Control-Request-Headers": "authorization, content-type",
     },
   }));
   assert.equal(allowed.status, 200);
-  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://baran-game.pages.dev");
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), "https://baran-club-refund-evidence-v.baran-game.pages.dev");
 
   const badMethod = await handler(new Request("https://prototype.invalid/owner-evidence", {
     method: "OPTIONS",
-    headers: { Origin: "https://baran-game.pages.dev", "Access-Control-Request-Method": "DELETE" },
+    headers: { Origin: "https://baran-club-refund-evidence-v.baran-game.pages.dev", "Access-Control-Request-Method": "DELETE" },
   }));
   assert.equal(badMethod.status, 403);
 
   const badHeader = await handler(new Request("https://prototype.invalid/owner-evidence", {
     method: "OPTIONS",
     headers: {
-      Origin: "https://baran-game.pages.dev",
+      Origin: "https://baran-club-refund-evidence-v.baran-game.pages.dev",
       "Access-Control-Request-Method": "POST",
       "Access-Control-Request-Headers": "authorization, x-unapproved-secret",
     },
