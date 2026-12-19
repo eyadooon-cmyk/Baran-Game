@@ -353,3 +353,19 @@ The first release-gate run for this branch passed the complete regression/syntax
 Added `tests/e2e/visual-baseline-retirements.json` with the exact three explicitly retired BARO panels and PR #795 as the audit reference, plus `tests/visual-baseline-retirements.test.mjs` to assert that these IDs are absent from the current admin panel registry. `scripts/baran-visual-diff.mjs` now distinguishes these approved retirements from unexpected missing screenshots. Any other missing current screenshot, any new screenshot without a baseline, invalid image, or duplicate allowlist entry still fails the gate. Pixel differences remain review evidence and are not silently waived. Stale allowlist entries after the main baseline is regenerated are reported but do not block unrelated later changes.
 
 This change only corrects release-test accounting for the already-approved removal of BARO panels. It does not alter application behavior, production data, or deployment configuration.
+
+## Live Edge Function inventory — verified 2026-12-20
+
+A fresh Supabase function inventory confirms the following deployed production versions are still active and have not been changed by this PR:
+
+| Function | Live version | JWT requirement | Retirement action |
+|---|---:|---|---|
+| `baran-baro-manual` | 25 | off | Retire endpoint; it still has a public unauthenticated GET catalog branch. |
+| `baro-ai` | 16 | on | Retire dedicated BARO customer assistant; no active storefront script calls it. |
+| `baro-ai-admin` | 9 | on | Retire dedicated BARO admin assistant; its old admin asset is no longer loaded by the current module loader. |
+| `baran-assistant` | 37 | on | Keep; its branch source no longer queries BARO tables and still supports generic customer support ticket creation. |
+| `baran-admin-assistant` | 49 | on | Keep; redeploy the branch source before dropping BARO tables. |
+| `baran-admin-offline` | 24 | on | Keep; redeploy the branch source before dropping BARO tables. |
+| `baran-finance-report` | 2 | on | Keep; redeploy the branch source before dropping BARO tables. |
+
+Caller scan of the current `index.html` script tags and `baran-admin-module-loader.js` confirms neither `baro.js` nor `baro-management.js` is loaded. Their remaining function strings are confined to those retired, unreferenced assets. The three dedicated BARO Edge Functions remain active in production until a separately approved retirement/deployment step. The four shared functions remain active at the versions listed above; do not delete them.
