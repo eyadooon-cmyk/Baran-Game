@@ -64,7 +64,10 @@ test("responses require a committed audit and bounded allowlisted projection", (
 });
 
 test("test deployment is designed for verified JWT and exact production storefront origin", () => {
-  assert.match(source, /const ALLOWED_ORIGIN = "https:\/\/baran-game\.pages\.dev"/);
+  assert.match(source, /const ALLOWED_ORIGINS = new Set\(\[/);
+  assert.match(source, /https:\/\/baran-game\.pages\.dev/);
+  assert.match(source, /https:\/\/baran-club-refund-evidence-verified\.baran-game\.pages\.dev/);
+  assert.match(source, /ALLOWED_ORIGINS\.has\(origin\)/);
   assert.match(source, /Origin not allowed/);
   assert.match(source, /Access-Control-Allow-Methods", "POST, OPTIONS"/);
   assert.match(source, /crypto\.randomUUID\(\)/);
