@@ -110,3 +110,18 @@ test("rejects invalid identifiers, request paths, and response metadata", async 
   await assert.rejects(() => build(valid, { credentialKeyFingerprint: "raw-secret" }), /Invalid credentialKeyFingerprint/);
   await assert.rejects(() => build(valid, { requestAuthScheme: "api-token+hmac-sha256" }), /Invalid requestAuthScheme/);
 });
+
+test("non-2xx HTTP response never becomes definitive rejection evidence", async () => {
+  const result = await build({ status: "ERROR", error: { code: 114 } }, {
+    requestMethod: "POST", requestPath: "/order.php", responseHttpStatus: 500,
+  });
+  assert.equal(result.provider_status, "unclassified");
+  assert.equal(result.evidence_classification, "homscard_unclassified_response");
+});
+
+test("non-JSON content type never classifies a cancelled-looking payload", async () => {
+  const result = await build({ status: "OK", data: [{
+    order_uuid: ids.supplierUuid, status: "cancelled",
+  }] }, { responseContentType: "text/plain" });
+  assert.equal(result.provider_status, "unclassified");
+});
