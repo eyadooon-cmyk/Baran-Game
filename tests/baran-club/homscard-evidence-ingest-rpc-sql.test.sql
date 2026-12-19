@@ -169,7 +169,12 @@ BEGIN
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'duplicate' THEN RAISE EXCEPTION 'same attempt+digest replay must be a no-op'; END IF;
 
+  v_candidate := pg_catalog.jsonb_set(v_candidate,'{provider_order_reference}',pg_catalog.to_jsonb('hc-lowercase-01'));
   v_candidate := pg_catalog.jsonb_set(v_candidate,'{response_sha256}',pg_catalog.to_jsonb(pg_catalog.chr(92)||'x'||pg_catalog.repeat('c',64)));
+  v_result := public.baran_homscard_evidence_ingest(v_candidate);
+  IF v_result <> 'inserted' THEN RAISE EXCEPTION 'case-insensitive HC reference accepted by adapter must be accepted by RPC'; END IF;
+
+  v_candidate := pg_catalog.jsonb_set(v_candidate,'{response_sha256}',pg_catalog.to_jsonb(pg_catalog.chr(92)||'x'||pg_catalog.repeat('d',64)));
   v_result := public.baran_homscard_evidence_ingest(v_candidate);
   IF v_result <> 'inserted' THEN RAISE EXCEPTION 'different response digest should append another event'; END IF;
 
@@ -245,8 +250,8 @@ RESET ROLE;
 
 DO $assertions$
 BEGIN
-  IF (SELECT count(*) FROM homscard_ingest_test.baran_owner_supplier_evidence) <> 2 THEN
-    RAISE EXCEPTION 'expected two append-only events after one replay and one new digest';
+  IF (SELECT count(*) FROM homscard_ingest_test.baran_owner_supplier_evidence) <> 3 THEN
+    RAISE EXCEPTION 'expected three append-only events after one replay and two new digests';
   END IF;
   BEGIN
     UPDATE homscard_ingest_test.baran_owner_supplier_evidence SET provider_status='pending';
