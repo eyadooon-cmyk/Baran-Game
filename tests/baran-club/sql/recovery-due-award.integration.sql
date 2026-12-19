@@ -93,7 +93,8 @@ end;
 $recovery$;
 reset role;
 
--- Verify the private projections as the database owner, not by broadening service-role table grants.do $recovery$
+-- Verify the private projections as the database owner, not by broadening service-role table grants.
+do $recovery$
 declare
   v_due numeric(20,6);
   v_available numeric(20,6);
