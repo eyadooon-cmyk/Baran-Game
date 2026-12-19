@@ -14,7 +14,7 @@ Permit only the verified BARAN owner to inspect a narrowly scoped failed-supplie
 4. It compares the returned immutable user ID to the fixed BARAN owner ID 7c6f69ed-7786-43ce-b340-78c4c1f9a4d7.
 5. Only after the exact owner check does it parse the request body and call the RPC.
 6. The request accepts exactly case_reference and a required canonical order_id. Actor, role, purpose, request ID, amount, status, and recovery conclusion are never accepted from the browser.
-7. The Edge Function generates a fresh UUID server-side and passes the Auth-derived actor ID to one read-only RPC.
+7. The Edge Function generates a fresh UUID server-side and calls one read-only RPC using the verified end-user JWT. The database independently requires role=authenticated and sub=the fixed owner ID, matching the actor ID. The Edge Function uses no service-role key.
 
 The general admin gateway proves administrator membership, not owner status. The owner check follows the established owner wallet gateway pattern: Auth getUser(token), then exact OWNER_ID comparison.
 
@@ -28,14 +28,14 @@ Private tables:
 RPC wrapper:
 - public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)
 
-The private tables have RLS enabled and forced. The dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the gateway, and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. The managed migration runner (postgres) can assume this role as a trusted database administrator; service_role, authenticated, and anon are not members. service_role can execute the narrow RPC but has no direct evidence, audit, or rate-state table privileges. authenticated and anon cannot execute the RPC or read the private tables. The private schema is not exposed through the Data API.
+The private tables have RLS enabled and forced. The dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the gateway, and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. The managed migration runner (postgres) can assume this role as a trusted database administrator; service_role, authenticated, and anon are not members. service_role cannot execute the narrow RPC and has no direct evidence, audit, or rate-state table privileges. authenticated can execute the RPC, but the function rejects every JWT except the exact owner subject; anon cannot execute it or read the private tables. The private schema is not exposed through the Data API.
 
-The public wrapper is SECURITY DEFINER with a fixed empty search_path and fully qualified references. It requires the trusted service_role claim and exact fixed owner actor ID. Evidence and audit rows reject update/delete. The rate-state table is mutable only by the narrow function owner.
+The public wrapper is SECURITY DEFINER with a fixed empty search_path and fully qualified references. It requires the authenticated role, the exact fixed owner JWT subject, and the matching fixed owner actor ID. The earlier service_role execute grant is explicitly revoked. Evidence and audit rows reject update/delete. The rate-state table is mutable only by the narrow function owner.
 
 ## 4. Atomic read and audit behavior
 
 Within one database transaction, the RPC:
-1. Validates trusted service role, owner actor, required order scope, case reference, and server-generated request UUID.
+1. Validates the authenticated JWT role, exact owner JWT subject, owner actor, required order scope, case reference, and server-generated request UUID.
 2. Locks the per-owner rate-state row and refreshes the clock after the lock is acquired, avoiding stale pre-lock time in queued requests.
 3. Applies a test-only limit of 3 allowed read attempts per rolling 60 seconds. This is not a production policy.
 4. Reads at most 25 evidence rows for the required order.
@@ -53,7 +53,7 @@ The test schema stores only allowlisted parsed fields and fingerprints:
 - Credential key fingerprint only.
 - Optional request-body SHA-256 fingerprint, request authentication scheme, and HMAC-key fingerprint only.
 - Response-signature status. HomsCard is currently marked not_documented because the provider documentation reviewed does not specify response signing.
-- Provider order reference/UUID, provider event reference, documented error code and bounded redacted error message, status, amount/currency/quantity/created-at only when actually present and validated.
+- Provider order reference/UUID, provider event reference, documented error code, status, amount/currency/quantity/created-at only when actually present and validated. Free-form provider error messages are returned as null until a reviewed sanitizer exists.
 - Exact response-byte SHA-256 fingerprint, server receive time, and server record time.
 - Bounded evidence classification and assurance note.
 
@@ -94,7 +94,7 @@ The rollback-only test script is tests/baran-club/sql/owner-evidence-test-enviro
 
 All synthetic rows, audit events, rate-state rows, and temporary failure-injection DDL were rolled back. After the smoke test, orders, supplier attempts, evidence rows, audit rows, and rate-state rows remained at zero.
 
-The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true. A real owner-session request returned HTTP 200 with an empty event list for a random nonexistent order UUID, and a real customer-session request returned HTTP 403 (Owner access required). An invalid JWT returned HTTP 401 at the Supabase platform JWT gate before Edge Function execution. The database audit recorded the owner read; no evidence rows were added. A valid but expired signed JWT and a separate live admin-account rejection remain outstanding.
+Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC source has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
 
 GitHub CI additionally runs isolated Node tests and disposable PostgreSQL integration/concurrency tests. Those are not substitutes for the remaining live JWT and deployed-database concurrency tests.
 
