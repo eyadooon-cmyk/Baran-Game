@@ -7,6 +7,8 @@ create table baran_refund_evidence_contract.orders (
   order_id uuid primary key,
   user_id uuid not null,
   original_payment_id uuid not null,
+  supplier_id text not null,
+  supplier_order_reference text not null,
   original_net_sale_usd numeric(20,6) not null check (original_net_sale_usd >= 0),
   original_supplier_cost_usd numeric(20,6) not null check (original_supplier_cost_usd >= 0),
   last_corrected_profit_usd numeric(20,6) not null,
@@ -118,8 +120,10 @@ create function baran_refund_evidence_contract.record_supplier_recovery(
 ) returns numeric language plpgsql as $$
 declare v_existing baran_refund_evidence_contract.supplier_recoveries%rowtype;
 begin
-  perform 1 from baran_refund_evidence_contract.orders where order_id=p_order_id for update;
-  if not found then raise exception 'order not found'; end if;
+  perform 1 from baran_refund_evidence_contract.orders
+   where order_id=p_order_id and supplier_id=p_supplier_id
+     and supplier_order_reference=p_supplier_order_reference for update;
+  if not found then raise exception 'supplier/order reference mismatch'; end if;
   select * into v_existing from baran_refund_evidence_contract.supplier_recoveries
    where idempotency_key=p_idempotency_key or source_event_id=p_source_event_id;
   if found then
@@ -148,10 +152,10 @@ end $$;
 
 -- Synthetic fixtures only.
 insert into baran_refund_evidence_contract.orders
-(order_id,user_id,original_payment_id,original_net_sale_usd,original_supplier_cost_usd,last_corrected_profit_usd)
+(order_id,user_id,original_payment_id,supplier_id,supplier_order_reference,original_net_sale_usd,original_supplier_cost_usd,last_corrected_profit_usd)
 values
-('a2900000-0000-4000-8000-000000000101','a1900000-0000-4000-8000-000000000101','a3900000-0000-4000-8000-000000000101',100,70,30),
-('a2900000-0000-4000-8000-000000000102','a1900000-0000-4000-8000-000000000102','a3900000-0000-4000-8000-000000000102',10,6,4);
+('a2900000-0000-4000-8000-000000000101','a1900000-0000-4000-8000-000000000101','a3900000-0000-4000-8000-000000000101','HOMSCARD','HC-ORDER-101',100,70,30),
+('a2900000-0000-4000-8000-000000000102','a1900000-0000-4000-8000-000000000102','a3900000-0000-4000-8000-000000000102','HOMSCARD','HC-ORDER-102',10,6,4);
 
 do $$
 declare v numeric; n integer;
@@ -232,6 +236,17 @@ begin
    'supplier-credit-101','idem-supplier-credit-101',25,'confirmed_supplier_credit','confirmed_final');
   if v<>20 then raise exception 'FAIL supplier recovery correction %',v; end if;
 
+  -- Cross-supplier or wrong supplier-order reference evidence is rejected.
+  begin
+    perform baran_refund_evidence_contract.record_supplier_recovery(
+     'a2900000-0000-4000-8000-000000000101','OTHER-SUPPLIER','HC-ORDER-101',
+     'supplier-wrong-owner-101','idem-supplier-wrong-owner-101',5,'confirmed_supplier_credit','confirmed_final');
+    raise exception 'FAIL cross-supplier evidence accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL cross-supplier evidence accepted' then raise; end if;
+    if sqlerrm<>'supplier/order reference mismatch' then raise; end if;
+  end;
+
   -- Supplier recovery cannot exceed the immutable original cost.
   begin
     perform baran_refund_evidence_contract.record_supplier_recovery(
@@ -247,9 +262,9 @@ begin
 
   -- Order independence: same R=20 and K=25, but K arrives first on a second fixture.
   insert into baran_refund_evidence_contract.orders
-   (order_id,user_id,original_payment_id,original_net_sale_usd,original_supplier_cost_usd,last_corrected_profit_usd)
+   (order_id,user_id,original_payment_id,supplier_id,supplier_order_reference,original_net_sale_usd,original_supplier_cost_usd,last_corrected_profit_usd)
   values('a2900000-0000-4000-8000-000000000103','a1900000-0000-4000-8000-000000000103',
-   'a3900000-0000-4000-8000-000000000103',100,70,30);
+   'a3900000-0000-4000-8000-000000000103','HOMSCARD','HC-ORDER-103',100,70,30);
   v:=baran_refund_evidence_contract.record_supplier_recovery(
    'a2900000-0000-4000-8000-000000000103','HOMSCARD','HC-ORDER-103',
    'supplier-credit-103','idem-supplier-credit-103',25,'confirmed_supplier_credit','confirmed_final');
