@@ -4,7 +4,8 @@
  * Default behavior matches the gateway's former response.text()/JSON.parse()
  * contract. Raw response bytes are returned only when explicitly requested
  * for POST /order.php or GET /check.php. Callers must keep captured bytes
- * in request memory only; this module never logs, persists, or forwards them.
+ * in request memory only; this module never logs or persists them. The caller
+ * is responsible for not exposing the optional byte buffer outside the request.
  */
 export function isHomsCardEvidenceTransportRequest(path, method) {
   const verb = String(method ?? "").toUpperCase();
