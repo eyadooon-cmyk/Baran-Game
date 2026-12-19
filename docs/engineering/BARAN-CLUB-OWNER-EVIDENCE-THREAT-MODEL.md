@@ -103,9 +103,9 @@ This is an illustrative schema, not a claim that these fields currently exist in
 
 ## 5. Request and resource limits
 
-The current dependency-injected prototype (test-only; not deployed) enforces a 4,096-byte request-body ceiling while streaming the body, matches the JSON media type exactly, accepts only POST/OPTIONS, rejects any supplied Origin except the exact production storefront origin, validates preflight method and requested headers, checks the exact owner identity before parsing the request, allows only the case reference and optional canonical order UUID, and rejects unknown request keys. Its response projection accepts at most 100 events, constructs new event objects from an explicit field allowlist, validates provider status/decimal amount/currency/timestamps, and strips unknown or sensitive fields. It also sets `Cache-Control: no-store`.
+The current dependency-injected prototype (test-only; not deployed) enforces a 4,096-byte request-body ceiling while streaming the body, matches the JSON media type exactly, accepts only POST/OPTIONS, rejects any supplied Origin except the exact production storefront origin, validates preflight method and requested headers, checks the exact owner identity before parsing the request, allows only the case reference and a required canonical order UUID, and rejects unknown request keys. Its response projection accepts at most 100 events, constructs new event objects from an explicit field allowlist, validates provider status/decimal amount/currency/timestamps, and strips unknown or sensitive fields. It also sets `Cache-Control: no-store`.
 
-These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype now requires one injected atomic transaction adapter rather than separate read, rate-limit, and audit calls. Its test seam verifies that evidence is never returned unless the adapter reports a committed audit, and that rate-limited/failed outcomes return no evidence. This does not implement the database transaction, durable limiter, or audit store. The prototype still has no pagination/cursor contract, server-generated correlation ID, or operational monitoring. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
+These are prototype-level controls only. They do not prove a deployed Edge Function, durable audit, database ACL, or production Supabase Auth integration. The prototype now requires one injected atomic transaction adapter rather than separate read, rate-limit, and audit calls. Its test seam verifies that evidence is never returned unless the adapter reports a committed audit, and that rate-limited/failed outcomes return no evidence. This does not implement the database transaction, durable limiter, or audit store. The prototype generates a fresh server-side UUID correlation ID after successful owner authentication and passes it to the atomic transaction adapter; it never accepts a caller-supplied request ID. The prototype still has no pagination/cursor contract or operational monitoring. The 100-event ceiling is a fail-closed response bound, not pagination; a result set above it is rejected rather than truncated.
 
 A production design must independently review and set explicit, tested limits before implementation:
 
@@ -113,11 +113,11 @@ A production design must independently review and set explicit, tested limits be
 - Only `POST` and `OPTIONS`; no GET query-string scope.
 - Exact allowlisted JSON keys; reject unknown keys.
 - Bounded case-reference length and strict format once the case-reference format is finalized.
-- Optional order UUID must be a canonical UUID.
+- A required order UUID must be a canonical UUID; broad case-only reads are not supported.
 - Bounded page size and maximum total rows; no unbounded evidence scan.
 - Per-owner rate limit and abuse alert threshold, with no reliance on client IP as identity. Enforce this in a trusted, concurrency-safe server/database boundary, not in process memory or a client-supplied key. The current injected check is only a seam, not enforcement. Do not choose a numeric threshold until expected owner usage and operational telemetry are reviewed.
 - Short response cache lifetime or `Cache-Control: no-store`; evidence responses must not be stored in shared caches.
-- Request correlation ID generated server-side; never trust a caller-provided ID as the audit identity.
+- Request correlation ID generated server-side with Web Crypto after owner authentication; never trust a caller-provided ID as the audit identity.
 
 The numeric limits must be chosen from expected operational use and tested; do not silently invent them in a production implementation.
 
@@ -130,7 +130,7 @@ Minimum audit fields:
 - Immutable audit event ID.
 - Auth-verified owner user ID.
 - Server timestamp.
-- Case reference and optional order scope.
+- Case reference and required order scope.
 - Request correlation ID.
 - Outcome category (success, zero rows, denied by scope, or failed).
 - Number of rows returned.
