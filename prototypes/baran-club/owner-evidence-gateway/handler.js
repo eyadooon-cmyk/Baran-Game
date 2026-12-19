@@ -126,10 +126,11 @@ function projectEvidenceResult(result, caseReference) {
  *
  * auth.getUser(token) must be backed by Supabase Auth in a future Edge Function.
  * readEvidence must be a server-only, narrow RPC adapter in a future Edge Function.
+ * checkRateLimit must enforce a durable per-owner policy in a trusted server boundary.
  * appendAudit must durably append a minimal access event before any evidence is returned.
  * These dependencies are never supplied by browser input.
  */
-export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit }) {
+export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit, checkRateLimit }) {
   if (!auth || typeof auth.getUser !== "function") {
     throw new TypeError("An Auth getUser(token) dependency is required");
   }
@@ -138,6 +139,9 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
   }
   if (typeof appendAudit !== "function") {
     throw new TypeError("A durable appendAudit dependency is required");
+  }
+  if (typeof checkRateLimit !== "function") {
+    throw new TypeError("A trusted checkRateLimit dependency is required");
   }
 
   return async function handle(request) {
@@ -209,6 +213,41 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
     // Actor identity is always derived from the Auth-verified user, never request JSON.
     const caseReference = body.case_reference.trim();
     const orderId = body.order_id ?? null;
+
+    let withinRateLimit;
+    try {
+      withinRateLimit = await checkRateLimit({ actor_id: user.id });
+    } catch {
+      try {
+        await appendAudit({
+          actor_id: user.id,
+          case_reference: caseReference,
+          order_id: orderId,
+          outcome: "failed",
+          rows_returned: 0,
+          projection_version: "owner-evidence-v1",
+        });
+      } catch {
+        // Fail closed.
+      }
+      return json({ error: "Evidence read failed" }, 500);
+    }
+    if (withinRateLimit !== true) {
+      try {
+        await appendAudit({
+          actor_id: user.id,
+          case_reference: caseReference,
+          order_id: orderId,
+          outcome: "rate_limited",
+          rows_returned: 0,
+          projection_version: "owner-evidence-v1",
+        });
+      } catch {
+        return json({ error: "Evidence read failed" }, 500);
+      }
+      return json({ error: "Too many requests" }, 429);
+    }
+
     let data;
     try {
       const result = await readEvidence({
