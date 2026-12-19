@@ -92,7 +92,7 @@ begin
     raise exception 'verified owner and bounded read scope required';
   end if;
 
-  -- Test-only rate policy: 2 calls per 60 seconds. Production thresholds remain undecided.
+  -- Test-only rate policy: 3 calls per 60 seconds. Production thresholds remain undecided.
   perform pg_advisory_xact_lock(hashtextextended(p_actor_id::text,0));
   insert into baran_atomic_evidence.rate_state(actor_id,window_started_at,request_count)
   values(p_actor_id,v_now,0)
@@ -108,7 +108,7 @@ begin
   update baran_atomic_evidence.rate_state
      set request_count=v_requests where actor_id=p_actor_id;
 
-  if v_requests > 2 then
+  if v_requests > 3 then
     v_outcome := 'rate_limited';
   else
     begin
