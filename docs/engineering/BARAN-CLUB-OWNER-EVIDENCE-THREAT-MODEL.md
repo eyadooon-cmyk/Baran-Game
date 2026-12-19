@@ -94,13 +94,13 @@ The rollback-only test script is tests/baran-club/sql/owner-evidence-test-enviro
 
 All synthetic rows, audit events, rate-state rows, and temporary failure-injection DDL were rolled back. After the smoke test, orders, supplier attempts, evidence rows, audit rows, and rate-state rows remained at zero.
 
-The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; the request logs for the successful manual smoke test identify deployed function version 5. The manual browser page completed a real owner-session HTTP request: HTTP 200 with an empty event list for a newly generated nonexistent order ID. The Supabase logs independently identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request returned HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the Supabase platform JWT gate; it was rejected before Edge Function execution (no execution ID for that request). The test database was then checked: one expected owner-read audit row, one owner rate-state row, and zero evidence rows. The page keeps the access token in memory only, uses no cookies or localStorage, and sends requests with credentials omitted. Admin/customer/expired-token rejection through the deployed endpoint remains to be exercised.
+The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true. A real owner-session request returned HTTP 200 with an empty event list for a random nonexistent order UUID, and a real customer-session request returned HTTP 403 (Owner access required). An invalid JWT returned HTTP 401 at the Supabase platform JWT gate before Edge Function execution. The database audit recorded the owner read; no evidence rows were added. A valid but expired signed JWT and a separate live admin-account rejection remain outstanding.
 
 GitHub CI additionally runs isolated Node tests and disposable PostgreSQL integration/concurrency tests. Those are not substitutes for the remaining live JWT and deployed-database concurrency tests.
 
 ## 8. Remaining release gates
 
-- Admin/customer/expired-token rejection through the deployed endpoint, plus concurrent rate-limit testing against the deployed Supabase database.
+- Valid expired-token rejection and live admin-account rejection through the deployed endpoint, plus concurrent rate-limit testing against the deployed Supabase database.
 - Trusted HomsCard ingestion adapter and linkage validation against existing supplier attempts and orders.
 - Concurrent rate-limit testing against deployed Supabase, not only disposable PostgreSQL.
 - Approved production rate thresholds, alerting, and operational monitoring.
