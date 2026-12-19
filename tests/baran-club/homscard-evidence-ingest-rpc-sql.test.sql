@@ -3,23 +3,23 @@
 \set ON_ERROR_STOP on
 BEGIN;
 
-CREATE SCHEMA private;
+CREATE SCHEMA homscard_ingest_test;
 
 CREATE TABLE public.orders (
   id uuid PRIMARY KEY
 );
 
-CREATE TABLE private.baran_supplier_order_attempts (
+CREATE TABLE homscard_ingest_test.baran_supplier_order_attempts (
   id uuid PRIMARY KEY,
   order_id uuid NOT NULL REFERENCES public.orders(id),
   supplier_id uuid NOT NULL,
   supplier_order_uuid uuid NOT NULL,
   UNIQUE (id,order_id,supplier_id)
 );
-ALTER TABLE private.baran_supplier_order_attempts ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private.baran_supplier_order_attempts FORCE ROW LEVEL SECURITY;
+ALTER TABLE homscard_ingest_test.baran_supplier_order_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE homscard_ingest_test.baran_supplier_order_attempts FORCE ROW LEVEL SECURITY;
 
-CREATE TABLE private.baran_owner_supplier_evidence (
+CREATE TABLE homscard_ingest_test.baran_owner_supplier_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
   supplier_id uuid NOT NULL,
@@ -50,13 +50,13 @@ CREATE TABLE private.baran_owner_supplier_evidence (
   provider_error_code text CHECK (provider_error_code IS NULL OR (char_length(provider_error_code) BETWEEN 1 AND 40 AND provider_error_code ~ '^[A-Za-z0-9_-]+$')),
   provider_error_message_redacted text CHECK (provider_error_message_redacted IS NULL OR char_length(provider_error_message_redacted) BETWEEN 1 AND 240),
   CONSTRAINT exact_attempt_fk FOREIGN KEY (supplier_attempt_id,order_id,supplier_id)
-    REFERENCES private.baran_supplier_order_attempts(id,order_id,supplier_id) ON DELETE RESTRICT,
+    REFERENCES homscard_ingest_test.baran_supplier_order_attempts(id,order_id,supplier_id) ON DELETE RESTRICT,
   UNIQUE (supplier_attempt_id,response_sha256)
 );
-ALTER TABLE private.baran_owner_supplier_evidence ENABLE ROW LEVEL SECURITY;
-ALTER TABLE private.baran_owner_supplier_evidence FORCE ROW LEVEL SECURITY;
+ALTER TABLE homscard_ingest_test.baran_owner_supplier_evidence ENABLE ROW LEVEL SECURITY;
+ALTER TABLE homscard_ingest_test.baran_owner_supplier_evidence FORCE ROW LEVEL SECURITY;
 
-CREATE FUNCTION private.reject_evidence_mutation()
+CREATE FUNCTION homscard_ingest_test.reject_evidence_mutation()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
 AS $trigger$
 BEGIN
@@ -64,16 +64,16 @@ BEGIN
 END
 $trigger$;
 CREATE TRIGGER evidence_append_only
-BEFORE UPDATE OR DELETE ON private.baran_owner_supplier_evidence
-FOR EACH ROW EXECUTE FUNCTION private.reject_evidence_mutation();
+BEFORE UPDATE OR DELETE ON homscard_ingest_test.baran_owner_supplier_evidence
+FOR EACH ROW EXECUTE FUNCTION homscard_ingest_test.reject_evidence_mutation();
 
-\ir ../../../prototypes/baran-club/sql/010_homscard_evidence_ingest_rpc_test_only.sql
+\ir /tmp/homscard-evidence-ingest-rpc.sql
 
 DO $fixtures$
 BEGIN
   INSERT INTO public.orders(id)
   VALUES ('11111111-1111-4111-8111-111111111111');
-  INSERT INTO private.baran_supplier_order_attempts(id,order_id,supplier_id,supplier_order_uuid)
+  INSERT INTO homscard_ingest_test.baran_supplier_order_attempts(id,order_id,supplier_id,supplier_order_uuid)
   VALUES (
     '33333333-3333-4333-8333-333333333333',
     '11111111-1111-4111-8111-111111111111',
@@ -90,7 +90,7 @@ BEGIN
   INTO v_owner,v_login,v_bypass,v_definer
   FROM pg_catalog.pg_proc p
   JOIN pg_catalog.pg_roles r ON r.oid=p.proowner
-  WHERE p.oid='private.baran_homscard_evidence_ingest_internal(jsonb)'::regprocedure;
+  WHERE p.oid='homscard_ingest_test.baran_homscard_evidence_ingest_internal(jsonb)'::regprocedure;
   IF v_owner <> 'baran_homscard_evidence_ingest_exec' OR v_login OR v_bypass OR NOT v_definer THEN
     RAISE EXCEPTION 'private ingest implementation must use dedicated NOLOGIN NOBYPASSRLS definer';
   END IF;
@@ -103,14 +103,14 @@ BEGIN
   IF pg_catalog.pg_has_role('service_role','baran_homscard_evidence_ingest_exec','MEMBER') THEN
     RAISE EXCEPTION 'service_role must not be a member of the ingest executor role';
   END IF;
-  IF NOT has_function_privilege('service_role','private.baran_homscard_evidence_ingest_internal(jsonb)','EXECUTE')
+  IF NOT has_function_privilege('service_role','homscard_ingest_test.baran_homscard_evidence_ingest_internal(jsonb)','EXECUTE')
      OR NOT has_schema_privilege('service_role','private','USAGE')
      OR NOT has_function_privilege('service_role','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
      OR has_function_privilege('anon','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
      OR has_function_privilege('authenticated','public.baran_homscard_evidence_ingest(jsonb)','EXECUTE')
-     OR has_table_privilege('service_role','private.baran_owner_supplier_evidence','SELECT')
-     OR has_table_privilege('service_role','private.baran_owner_supplier_evidence','INSERT')
-     OR has_table_privilege('service_role','private.baran_supplier_order_attempts','SELECT') THEN
+     OR has_table_privilege('service_role','homscard_ingest_test.baran_owner_supplier_evidence','SELECT')
+     OR has_table_privilege('service_role','homscard_ingest_test.baran_owner_supplier_evidence','INSERT')
+     OR has_table_privilege('service_role','homscard_ingest_test.baran_supplier_order_attempts','SELECT') THEN
     RAISE EXCEPTION 'application ACL is broader than the intended boundary';
   END IF;
 END
@@ -203,21 +203,21 @@ BEGIN
   -- Direct table access is not available even to the server role.
   v_failed := false;
   BEGIN
-    PERFORM 1 FROM private.baran_owner_supplier_evidence;
+    PERFORM 1 FROM homscard_ingest_test.baran_owner_supplier_evidence;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'service_role direct SELECT must be denied'; END IF;
 
   v_failed := false;
   BEGIN
-    INSERT INTO private.baran_owner_supplier_evidence DEFAULT VALUES;
+    INSERT INTO homscard_ingest_test.baran_owner_supplier_evidence DEFAULT VALUES;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'service_role direct INSERT must be denied'; END IF;
 
   v_failed := false;
   BEGIN
-    PERFORM 1 FROM private.baran_supplier_order_attempts;
+    PERFORM 1 FROM homscard_ingest_test.baran_supplier_order_attempts;
   EXCEPTION WHEN insufficient_privilege THEN v_failed := true;
   END;
   IF NOT v_failed THEN RAISE EXCEPTION 'service_role direct attempt SELECT must be denied'; END IF;
@@ -237,17 +237,17 @@ RESET ROLE;
 
 DO $assertions$
 BEGIN
-  IF (SELECT count(*) FROM private.baran_owner_supplier_evidence) <> 2 THEN
+  IF (SELECT count(*) FROM homscard_ingest_test.baran_owner_supplier_evidence) <> 2 THEN
     RAISE EXCEPTION 'expected two append-only events after one replay and one new digest';
   END IF;
   BEGIN
-    UPDATE private.baran_owner_supplier_evidence SET provider_status='pending';
+    UPDATE homscard_ingest_test.baran_owner_supplier_evidence SET provider_status='pending';
     RAISE EXCEPTION 'update unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='update unexpectedly succeeded' THEN RAISE; END IF;
   END;
   BEGIN
-    DELETE FROM private.baran_owner_supplier_evidence;
+    DELETE FROM homscard_ingest_test.baran_owner_supplier_evidence;
     RAISE EXCEPTION 'delete unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='delete unexpectedly succeeded' THEN RAISE; END IF;
