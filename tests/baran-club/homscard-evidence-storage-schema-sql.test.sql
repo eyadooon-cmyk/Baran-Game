@@ -106,6 +106,39 @@ BEGIN
 END
 $assertions$;
 
+DO $supplier_guard$
+BEGIN
+  INSERT INTO public.suppliers VALUES ('55555555-5555-4555-8555-555555555555','OtherSupplier');
+  INSERT INTO private.baran_supplier_order_attempts
+    (id,order_id,supplier_id,supplier_order_uuid,attempt_number,attempt_status,idempotency_key)
+  VALUES
+    ('66666666-6666-4666-8666-666666666666',
+     '11111111-1111-4111-8111-111111111111',
+     '55555555-5555-4555-8555-555555555555',
+     '77777777-7777-4777-8777-777777777777',2,'sent','fixture-idempotency-2');
+  BEGIN
+    INSERT INTO private.baran_owner_supplier_evidence (
+      order_id,supplier_id,supplier_attempt_id,supplier,provider_status,
+      response_sha256,evidence_classification,assurance_note,received_at,
+      request_method,request_path,response_http_status,credential_key_fingerprint,
+      request_auth_scheme,response_signature_status,provider_order_uuid
+    ) VALUES (
+      '11111111-1111-4111-8111-111111111111',
+      '55555555-5555-4555-8555-555555555555',
+      '66666666-6666-4666-8666-666666666666',
+      'homscard','cancelled',decode(repeat('e',64),'hex'),
+      'homscard_cancelled_response','Exact supplier UUID matched a cancelled status; evidence only.',
+      now(),'GET','/check.php',200,'sha256:'||repeat('f',64),
+      'unknown','not_documented','77777777-7777-4777-8777-777777777777'
+    );
+    RAISE EXCEPTION 'non-HomsCard supplier identity unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='non-HomsCard supplier identity unexpectedly accepted' THEN RAISE; END IF;
+    IF SQLERRM<>'Evidence supplier identity is not HomsCard' THEN RAISE; END IF;
+  END;
+END
+$supplier_guard$;
+
 DO $append_only$
 BEGIN
   BEGIN
