@@ -162,6 +162,3 @@
   .ai-assistant-form input{flex:1 1 100%;width:100%}
   .ai-assistant-form button{width:100%}
 }
-@media(prefers-reduced-motion:reduce){
-  .ai-assistant-messages,
-}
