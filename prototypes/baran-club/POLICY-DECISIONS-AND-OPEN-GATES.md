@@ -4,7 +4,7 @@ Status: isolated implementation policy draft. This records the owner's latest de
 
 ## 1. Confirmed membership ladder
 
-Membership is based on BARAN's verified realized positive profit from the customer's automatic-store purchases over a rolling 365-day window. It is not based on customer spend, points balance, lifetime points, or supplier identity.
+Membership is based on BARAN's signed, verified net realized profit from the customer's automatic-store purchases over a rolling 365-day window. Verified gains increase the total and verified losses reduce it. It is not based on customer spend, points balance, lifetime points, or supplier identity.
 
 | Tier | Rolling 365-day realized profit | Reward rate on the eligible order's realized profit |
 |---|---:|---:|
@@ -22,11 +22,11 @@ Every product sold through the BARAN automatic store is covered regardless of cu
 
 ## 3. Verified profit basis
 
-Use the order's immutable sale snapshot and the fulfillment's verified supplier-cost snapshot. USD cost is used directly. SYP cost is converted using the exchange-rate snapshot stored with that fulfillment/order. Missing or invalid financial evidence, unverified delivery, unresolved refund state, or non-positive realized profit yields no earning.
+Use the order's immutable sale snapshot and the fulfillment's verified supplier-cost snapshot. USD cost is used directly. SYP cost is converted using the exchange-rate snapshot stored with that fulfillment/order. Missing or invalid financial evidence, unverified delivery, or unresolved refund state prevents a profit event from being accepted. Verified losses reduce rolling tier qualification; zero or negative realized profit earns no points.
 
 ## 4. Reward calculation direction
 
-The selected tier rate applies to verified realized positive profit, not the customer's full purchase amount. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule is the agreed working direction for isolated development and liability simulation. The exact rates are stored in each immutable policy version; they are not hard-coded as a live production setting.
+The selected tier rate applies only to verified positive realized profit, not the customer's full purchase amount. Verified losses still reduce the rolling 365-day net-profit tier total. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule is the agreed working direction for isolated development and liability simulation. The exact rates are stored in each immutable policy version; they are not hard-coded as a live production setting.
 
 The existing 1,000 points per $1 coupon-face-value conversion remains a test assumption only; it has not been separately approved as a customer promise. Coupon issuance/redemption must remain disabled until conversion, minimum redemption, discount caps, and atomic checkout integration are approved.
 
