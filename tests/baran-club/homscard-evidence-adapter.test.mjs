@@ -19,7 +19,7 @@ async function build(payload, overrides = {}) {
     responseHttpStatus: 200,
     responseContentType: "application/json; charset=utf-8",
     credentialKeyFingerprint: "sha256:" + "a".repeat(64),
-    requestAuthScheme: "hmac-sha256",
+    requestAuthScheme: "unknown",
     requestBodyBytes: new TextEncoder().encode("test-request"),
     receivedAt: "2026-12-19T15:00:00Z",
     ...overrides,
@@ -38,7 +38,7 @@ test("cancelled response maps to existing evidence status and retains only allow
   assert.equal(result.provider_currency, "USD");
   assert.match(result.credential_key_fingerprint, /^sha256:[a-f0-9]{64}$/);
   assert.match(result.request_body_sha256_hex, /^[a-f0-9]{64}$/);
-  assert.equal(result.request_auth_scheme, "hmac-sha256");
+  assert.equal(result.request_auth_scheme, "unknown");
   assert.equal(result.provider_quantity, 1);
   assert.equal(Object.hasOwn(result, "delivery"), false);
   assert.equal(Object.hasOwn(result, "player_id"), false);
@@ -109,6 +109,8 @@ test("rejects invalid identifiers, request paths, and response metadata", async 
   await assert.rejects(() => build(valid, { responseHttpStatus: 99 }), /Invalid response HTTP status/);
   await assert.rejects(() => build(valid, { credentialKeyFingerprint: "raw-secret" }), /Invalid credentialKeyFingerprint/);
   await assert.rejects(() => build(valid, { requestAuthScheme: "api-token+hmac-sha256" }), /Invalid requestAuthScheme/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "bearer" }), /Invalid requestAuthScheme/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "hmac-sha256" }), /HMAC fingerprint do not match/);
 });
 
 test("non-2xx HTTP response never becomes definitive rejection evidence", async () => {
@@ -132,4 +134,15 @@ test("status-check error codes are never treated as definitive order rejection",
   });
   assert.equal(result.provider_status, "unclassified");
   assert.equal(Object.hasOwn(result, "provider_error_code"), false);
+});
+
+
+test("HMAC auth scheme requires and preserves its one-way key fingerprint", async () => {
+  const fingerprint = "sha256:" + "d".repeat(64);
+  const result = await build({ status: "OK", data: [] }, {
+    requestAuthScheme: "hmac-sha256",
+    requestHmacKeyFingerprint: fingerprint,
+  });
+  assert.equal(result.request_auth_scheme, "hmac-sha256");
+  assert.equal(result.request_hmac_key_fingerprint, fingerprint);
 });

@@ -133,3 +133,38 @@ Even with an outbox, the enqueue operation itself must be awaited to guarantee t
 ### Decision
 
 Do not build the queue yet. The evidence table already provides append-only storage and an idempotency key. First prove a narrowly scoped, post-dispatch direct insert with latency measurement and failure isolation. Only introduce an outbox if measured production constraints justify its extra state machine and operational burden. This remains a design recommendation only; no migration, queue, worker, trigger, or production wiring is included in this PR.
+## H. Production migration baseline and live-schema preflight — 2026-12-19
+
+A read-only check of the hosted BARAN project confirmed:
+
+- Production currently records **282** migration versions; latest is `20261214165425`.
+- The archived recovery manifest and exact SQL snapshot currently contain **279** migrations, ending at `20261212000312`. Three later production migrations are not yet represented in that snapshot:
+  - `20261214163646 homscard_balance_poll_fenced_contract_20261213210000`
+  - `20261214163659 homscard_balance_poll_scheduler_inactive_20261213210500`
+  - `20261214165425 homscard_live_cost_checkout_contract_20261214`
+- The existing migration-reconciliation record says the verified pre-ledger bootstrap schema is still missing. The existing `migration-replay-rehearsal` workflow deliberately skips replay unless that baseline and the exact archived ledger are present.
+- A temporary CI experiment that replayed the active `supabase/migrations` directory from an empty local Supabase stack stopped at `20261116125822_baran_automatic_fulfillment_global_switch.sql`: it attempted to rename `public.baran_supplier_prepare_order(uuid)`, which had not been created by the active directory. The corresponding historical production SQL is archived under `supabase/migration-recovery/production/20261109165725_add_idempotent_supplier_order_dispatch_and_finalize_20261109.sql`, not in the active migration directory. This demonstrates that the active directory is not a canonical clean-install baseline.
+- The temporary replay job and its fixture were removed from this PR. Do not bypass the existing migration freeze by moving recovery SQL into `supabase/migrations`, replaying the active directory, or synthesizing missing bootstrap objects.
+
+A separate read-only live-schema preflight confirmed:
+
+- `private.baran_supplier_order_attempts` exists; `id`, `order_id`, `supplier_id`, and `supplier_order_uuid` are all UUID columns.
+- `public.orders` and `public.suppliers` exist, and the live supplier row is HomsCard.
+- `private.baran_owner_supplier_evidence` does not exist in production.
+- The proposed executor roles `baran_owner_evidence_exec` and `baran_homscard_evidence_ingest_exec` do not currently exist.
+- `service_role` already has table-level SELECT, INSERT, UPDATE, and DELETE on `private.baran_supplier_order_attempts`. Those are pre-existing privileges, not a new boundary supplied by this candidate. Any future full-schema integration rehearsal must compare these privileges before and after the candidate rather than falsely asserting that they are absent.
+
+### Decision
+
+The candidate's base-table and column prerequisites match the live schema, but full clean-room migration compatibility is **not verified**. Keep PR #792 Draft and keep the production migration freeze active. Before any clean-room replay, recover the missing pre-ledger bootstrap schema and refresh the exact production-ledger archive from 279 to the current 282 versions. No hosted database changes, evidence writes, supplier calls, orders, wallet/refund/finance changes, or live gateway wiring were performed.
+## I. Adapter-to-RPC contract alignment — 2026-12-19
+
+A static contract review found that the evidence adapter/mapper accepted some values that SQL RPC candidate 010 would reject. The mismatch was fail-closed at the RPC, but it could create avoidable persistence failures:
+
+- The mapper fixture used a generic assurance note that was not in the RPC's fixed allowlist.
+- The mapper accepted Bearer/Basic/None auth labels, while the HomsCard RPC intentionally accepts only `unknown` for the custom `api-token` scheme or `hmac-sha256` when an HMAC key is configured.
+- The mapper did not require the exact provider UUID and did not fully enforce the SQL classification/note/error-redaction contract before producing a row.
+
+The isolated adapter and mapper now enforce the same narrow contract: exact POST/GET route pairing, `unknown`/`hmac-sha256` with matching HMAC fingerprint presence, exact HomsCard supplier identity, required provider UUID, fixed classification/assurance-note combinations, allow-listed rejection codes and redacted message, USD-only optional provider currency, and the documented signature state. An adapter-to-mapper integration test now proves a cancelled response maps to the candidate persistence shape.
+
+Latest verification on PR head `c3998048b65f521043813a2140ef79b5a5ed485e`: **90 Node tests passed, 0 failed**, and the disposable PostgreSQL schema, identity, RPC allowlist, RLS, idempotency, and append-only tests passed. This is isolated verification only; the adapter, mapper, and writer remain unimported by the live gateway.
