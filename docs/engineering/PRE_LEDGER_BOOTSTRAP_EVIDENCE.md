@@ -77,3 +77,21 @@ References:
 - Do not restore a backup over production.
 - Do not change HomsCard checkout, prices, balances, wallets, or supplier state as part of this investigation.
 - Keep the migration freeze active until the baseline and full replay are independently verified.
+
+
+## Recovery path decision — 2026-12-19
+
+The operator has confirmed that a pre-ledger backup dated 2026-11-05 is not available and should not be treated as an outstanding action. Stop requesting or searching for that specific dated copy. This does **not** establish that the original bootstrap schema has been recovered.
+
+Proceed with a clearly labelled **candidate reconstruction** using only:
+
+1. Exact preconditions proven by the first tracked migration `20261105004511`.
+2. The exact SQL bodies of all 282 production ledger entries now archived in the recovery snapshot.
+3. Current production catalog facts retrieved read-only, strictly as current-state evidence.
+4. First-touch/ALTER/constraint/index/policy/function/trigger deltas from later migrations.
+
+For every candidate object/attribute, record one evidence class: `direct-precondition`, `later-ledger-delta`, `current-only`, `inferred`, or `unknown`. Do not fill unknowns by copying today's definitions and presenting them as historical facts.
+
+The next deliverable is an **experimental, non-deployable baseline candidate** and a disposable replay harness. Its purpose is to expose missing assumptions and dependencies, not to certify historical fidelity. The candidate must remain outside `supabase/migrations/`, must not be applied to production or Baran-Restore-Test, and must not be used for `db push` or migration repair. Compare its post-replay schema to production only as a diagnostic; any mismatch in safety-critical order, wallet, fulfillment, supplier, notification, or trigger behavior is a stop condition.
+
+The migration freeze remains active. No production DDL/DML, schema changes, ledger writes, supplier calls, purchases, wallet changes, refunds, points, or price changes are authorized by this decision.
