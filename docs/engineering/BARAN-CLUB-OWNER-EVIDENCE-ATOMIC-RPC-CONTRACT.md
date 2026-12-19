@@ -23,7 +23,7 @@ The test project contains:
 - private.baran_owner_evidence_rate_state: serialized per-owner rate state.
 - public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid): the narrow RPC wrapper. It is executable only by service_role.
 
-The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the read gateway and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. The managed test migration runner (postgres) can assume this role as a trusted database administrator; service_role, authenticated, and anon are not members and have no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
+The evidence table has foreign keys to public.orders and to the exact supplier-attempt tuple (attempt ID, order ID, supplier ID). The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the read gateway and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. The managed test migration runner (postgres) can assume this role as a trusted database administrator; service_role, authenticated, and anon are not members and have no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
 
 Evidence and audit rows have update/delete rejection triggers. The rate-state row is mutable only by the narrow function owner.
 
@@ -57,7 +57,7 @@ The test schema stores only allowlisted parsed fields and fingerprints:
 
 Raw response bytes/JSON, player or delivery identifiers, customer contact data, API credentials, wallet/balance data, profit, points, and inferred recovery outcomes are not stored or returned.
 
-The evidence table currently has no ingestion function. No HomsCard response has been ingested by this prototype. A future trusted ingestion adapter must validate the exact supplier attempt/order/supplier linkage and append evidence through one narrow server-only path. It must not infer positive recovery from aggregate supplier balance or undocumented response fields.
+The evidence table currently has no ingestion function. No HomsCard response has been ingested by this prototype. The database now enforces the evidence-to-order and evidence-to-attempt/supplier linkage. A future trusted ingestion adapter must still verify that the provider response belongs to that exact attempt, sanitize provider error messages, and append through one narrow server-only path. It must not infer positive recovery from aggregate supplier balance or undocumented response fields.
 
 ## 5. Verification completed
 
@@ -74,7 +74,7 @@ On the actual Baran-Restore-Test database, synthetic evidence and audit operatio
 - Evidence update and audit delete are rejected.
 - Forced audit-insert failure aborts the RPC and rolls back the rate-state update.
 
-The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. The synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
+The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It now verifies orphan evidence rejection by the new foreign keys, zero-row reads, audit, ACL, rate limiting, and audit-failure rollback. A successful synthetic evidence projection and evidence append-only behavior were separately verified in earlier rollback-only transactions before the linkage foreign keys were added. All synthetic rows were rolled back; no test order, evidence, audit event, or rate-state row was retained.
 
 The Edge Function was deployed to the test project and is ACTIVE with verify_jwt=true. Its bundle compiled successfully. A valid owner-session HTTP invocation has not yet been performed because no test-project owner access token was available to this run. The handler's Auth ordering and rejection behavior are covered by isolated runtime tests; this is not a substitute for the live owner-token test.
 
