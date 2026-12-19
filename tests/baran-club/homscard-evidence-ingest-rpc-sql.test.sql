@@ -139,7 +139,7 @@ BEGIN
     'provider_created_at',NULL,
     'response_sha256',pg_catalog.chr(92)||'x'||pg_catalog.repeat('a',64),
     'evidence_classification','homscard_cancelled_response',
-    'assurance_note','Exact supplier UUID matched a cancelled status; evidence only.',
+    'assurance_note','Exact supplier UUID matched a cancelled status; this is evidence only, not an automatic refund command.',
     'received_at','2026-12-19T18:00:00Z',
     'request_method','GET',
     'request_path','/check.php',
