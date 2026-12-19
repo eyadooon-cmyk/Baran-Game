@@ -63,6 +63,8 @@ No HomsCard ingestion function exists yet and no supplier evidence rows have bee
 
 ## 6. Resource and response limits
 
+The deployed test Edge Function accepts the production storefront origin and the exact branch-preview origin `https://baran-club-refund-evidence-v.baran-game.pages.dev` for the temporary manual smoke page only. The preview origin is explicitly allowlisted, not wildcarded.
+
 The deployed test Edge Function:
 - accepts POST and OPTIONS only;
 - rejects any supplied Origin except https://baran-game.pages.dev;
