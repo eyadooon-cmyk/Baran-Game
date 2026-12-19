@@ -4,7 +4,7 @@ set -euo pipefail
 order_id="a2900000-0000-4000-8000-000000000106"
 user_id="a1900000-0000-4000-8000-000000000106"
 payment_id="a3900000-0000-4000-8000-000000000106"
-wallet_credit_id="a4900000-0000-4000-8000-000000000106"
+wallet_credit_id="a4900000-0000-4000-8000-000000000199"
 
 # Build one confirmed refund correction and its immutable original reward snapshot.
 psql -v ON_ERROR_STOP=1 -c "
