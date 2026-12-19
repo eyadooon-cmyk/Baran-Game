@@ -201,3 +201,15 @@ This confirms the existing finalizer is a **customer refund/failure finalizer**,
 
 The source was reviewed in `supabase/migrations/20261128010000_homscard_supplier_cost_precision.sql`; no migration or production function was changed.
 
+## Isolated failed-supplier recovery evidence contract (2026-12-19)
+
+Added `tests/baran-club/sql/failed-supplier-recovery-evidence.contract.integration.sql` and wired it into the disposable PostgreSQL workflow. This is a synthetic contract model only; it is not a production schema, adapter, RPC, or evidence-ingestion implementation.
+
+The model accepts only two narrowly scoped cases:
+- A final `check.php` `cancelled` result tied to the exact persisted BARAN supplier UUID, exact HomsCard order ID, authenticated source, and provider price matching the recorded attempted debit.
+- Immediate error `114`, only when an authenticated response provides a verifiable positive USD amount matching the recorded attempted debit and the attempt itself is recorded as `rejected_114`.
+
+It rejects mismatched UUID/order/price, missing or non-positive amount, unexpected/null currency, unauthenticated evidence, non-final/pending status, unrelated rejection codes, altered replay payloads, and event-history mutation. Exact replay returns the original event. The model uses a boolean authentication fixture; real HMAC/API-token verification, raw response retention, provider event identity derivation, immutable FX provenance, and integration with the existing failed-customer-refund transaction are deliberately **not implemented**.
+
+Important safety boundary: this model does not itself post supplier recovery into BARAN profit, CLUB points, wallet, or balances. It only specifies what a trusted adapter would need to prove before such a separate transaction could be designed. The existing failed-supplier customer refund path remains unchanged. No production changes were made.
+
