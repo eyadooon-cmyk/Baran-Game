@@ -8,7 +8,8 @@ const ids = {
   attemptId: "30000000-0000-4000-8000-000000000003",
   supplierUuid: "40000000-0000-4000-8000-000000000004",
 };
-const fingerprint = "sha256:" + "a".repeat(64);
+const apiToken = "TEST-API-TOKEN-NEVER-RETURN";
+const hmacSecret = "TEST-HMAC-SECRET-NEVER-RETURN";
 
 function input(payload, overrides = {}) {
   const bytes = new TextEncoder().encode(JSON.stringify(payload));
@@ -35,9 +36,8 @@ function input(payload, overrides = {}) {
         response_content_type: "application/json; charset=utf-8",
         response_received_at: "2026-12-19T18:00:00.000Z",
       },
-      credentialKeyFingerprint: fingerprint,
-      // Actual HomsCard api-token header is not presumed to be Bearer.
-      requestAuthScheme: "unknown",
+      apiToken,
+      hmacSecret: null,
       ...overrides,
     },
   };
@@ -65,6 +65,9 @@ test("composes exact read-only identity, byte binding, adapter and mapper withou
   assert.equal(row.provider_status, "cancelled");
   assert.equal(row.request_path, "/check.php");
   assert.equal(row.request_auth_scheme, "unknown");
+  assert.match(row.credential_key_fingerprint, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(row.request_hmac_key_fingerprint, null);
+  assert.equal(JSON.stringify(result).includes(apiToken), false);
   assert.equal(row.response_sha256.charCodeAt(0), 92);
   assert.equal(row.response_sha256.charCodeAt(1), 120);
   assert.match(row.response_sha256.slice(2), /^[a-f0-9]{64}$/);
@@ -101,7 +104,19 @@ test("RPC errors and invalid fingerprints do not produce persistence candidates"
   const failedResult = await prepareHomsCardEvidencePersistenceCandidate(failed.value);
   assert.deepEqual(failedResult, { ok: false, stage: "identity", reason: "identity_lookup_failed" });
 
-  const invalid = input({ status: "OK", data: [] }, { credentialKeyFingerprint: "raw-api-token" });
+  const invalid = input({ status: "OK", data: [] }, { apiToken: "" });
   const invalidResult = await prepareHomsCardEvidencePersistenceCandidate(invalid.value);
-  assert.deepEqual(invalidResult, { ok: false, stage: "adapter", reason: "invalid_evidence_input" });
+  assert.deepEqual(invalidResult, { ok: false, stage: "credentials", reason: "invalid_credential_material" });
+});
+
+test("optional HMAC secret is fingerprinted separately and never returned", async () => {
+  const fixture = input({ status: "OK", data: [{ order_uuid: ids.supplierUuid, status: "pending" }] }, {
+    hmacSecret,
+  });
+  const result = await prepareHomsCardEvidencePersistenceCandidate(fixture.value);
+  assert.equal(result.ok, true);
+  assert.equal(result.persistenceCandidate.request_auth_scheme, "hmac-sha256");
+  assert.match(result.persistenceCandidate.request_hmac_key_fingerprint, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(JSON.stringify(result).includes(hmacSecret), false);
+  assert.equal(JSON.stringify(result).includes(apiToken), false);
 });
