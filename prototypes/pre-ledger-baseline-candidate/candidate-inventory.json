@@ -473,6 +473,40 @@
       "candidate_ddl_created": false,
       "reason": "The original CREATE TABLE statements for core pre-ledger relations have not been found in the tracked migration archive. Current catalog metadata is now preserved separately, but cannot be mislabeled as historical DDL.",
       "next_action": "Continue searching dated source artifacts and migration deltas for exact first definitions; keep unknown properties unknown. No user backup is required or to be requested."
+    },
+    "baseline_functions_current_state": {
+      "snapshot_path": "prototypes/pre-ledger-baseline-candidate/live-catalog-snapshot.json",
+      "handle_new_user": {
+        "current_security_definer": true,
+        "current_search_path": "",
+        "current_body_effects": [
+          "inserts new auth user id into public.profiles",
+          "inserts new auth user id into public.wallets",
+          "inserts new auth user id into public.customer_loyalty"
+        ],
+        "execute_acl": "postgres only",
+        "historical_body": "unknown; current body may have evolved"
+      },
+      "rls_auto_enable": {
+        "current_security_definer": true,
+        "current_search_path": "pg_catalog",
+        "current_body_effect": "enables RLS on public tables created by CREATE TABLE / CREATE TABLE AS / SELECT INTO event commands; does not create tables, columns, policies, indexes, or constraints",
+        "execute_acl": "postgres only",
+        "historical_body": "unknown; first tracked migration proves only that zero-argument function existed"
+      },
+      "event_trigger": {
+        "name": "ensure_rls",
+        "event": "ddl_command_end",
+        "enabled": true,
+        "tags": [
+          "CREATE TABLE",
+          "CREATE TABLE AS",
+          "SELECT INTO"
+        ],
+        "owner": "postgres",
+        "historical_provenance": "not established by the first migration or current definition"
+      },
+      "interpretation": "These current definitions explain some current runtime dependencies but cannot be copied into a pre-ledger bootstrap as historical definitions."
     }
   },
   "repository_history_evidence": {
