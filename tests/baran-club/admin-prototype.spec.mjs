@@ -24,6 +24,16 @@ test.describe('BARAN CLUB isolated admin prototype', () => {
     expect(externalRequests).toEqual([]);
   });
 
+  test('keeps overview totals consistent with the four synthetic member rows', async ({ page }) => {
+    await page.goto(baseURL);
+    await expect(page.locator('#overview')).toContainText('أعضاء في العينة');
+    await expect(page.locator('#overview .club-admin-metric').nth(0)).toContainText('4');
+    await expect(page.locator('#overview .club-admin-metric').nth(1)).toContainText('8,195');
+    await expect(page.locator('#overview .club-admin-metric').nth(2)).toContainText('105');
+    await expect(page.locator('.club-admin-tier-bars')).toContainText('1');
+    await expect(page.locator('.club-admin-tier-bars')).toContainText('0');
+  });
+
   test('searches only synthetic member references', async ({ page }) => {
     await page.goto(baseURL);
     await page.getByRole('button', { name: 'الأعضاء' }).click();
