@@ -22,6 +22,41 @@ BEGIN
 END
 $preflight$;
 
+-- Insert disposable parent rows with user triggers disabled so no order notifications,
+-- loyalty hooks, or financial side effects run. The whole script rolls back.
+ALTER TABLE public.orders DISABLE TRIGGER USER;
+INSERT INTO public.orders(id,user_id,product_code,quantity,status)
+VALUES (
+  'd1000000-0000-4000-8000-000000000001',
+  '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7',
+  'TEST_OWNER_EVIDENCE_FIXTURE',
+  1,
+  'failed'
+);
+ALTER TABLE public.orders ENABLE TRIGGER USER;
+
+INSERT INTO private.baran_supplier_order_attempts(
+  id,order_id,supplier_id,attempt_number,idempotency_key,attempt_status,
+  supplier_reference,http_status,error_code,error_message,request_fingerprint,
+  response_summary,started_at,completed_at,created_at
+) VALUES (
+  'd4000000-0000-4000-8000-000000000001',
+  'd1000000-0000-4000-8000-000000000001',
+  'd3000000-0000-4000-8000-000000000001',
+  1,
+  'TEST-OWNER-EVIDENCE-ATTEMPT-01',
+  'failed',
+  'HC-TEST-ORDER-01',
+  200,
+  '114',
+  'Provider rejected request; amount not present in response',
+  'sha256:'||pg_catalog.repeat('b',64),
+  '{}'::jsonb,
+  '2026-12-19T10:00:00Z',
+  '2026-12-19T10:00:02Z',
+  '2026-12-19T10:00:00Z'
+);
+
 INSERT INTO private.baran_owner_supplier_evidence(
   id,order_id,supplier_id,supplier_attempt_id,supplier,
   provider_order_reference,provider_order_uuid,provider_event_id,
