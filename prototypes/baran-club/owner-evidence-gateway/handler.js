@@ -125,23 +125,16 @@ function projectEvidenceResult(result, caseReference) {
  * Build a testable owner-only, read-only evidence handler.
  *
  * auth.getUser(token) must be backed by Supabase Auth in a future Edge Function.
- * readEvidence must be a server-only, narrow RPC adapter in a future Edge Function.
- * checkRateLimit must enforce a durable per-owner policy in a trusted server boundary.
- * appendAudit must durably append a minimal access event before any evidence is returned.
+ * readEvidenceTransaction must be one trusted database transaction that atomically
+ * checks the per-owner rate limit, reads the bounded projection, and appends the audit.
  * These dependencies are never supplied by browser input.
  */
-export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit, checkRateLimit }) {
+export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction }) {
   if (!auth || typeof auth.getUser !== "function") {
     throw new TypeError("An Auth getUser(token) dependency is required");
   }
-  if (typeof readEvidence !== "function") {
-    throw new TypeError("A server-only readEvidence dependency is required");
-  }
-  if (typeof appendAudit !== "function") {
-    throw new TypeError("A durable appendAudit dependency is required");
-  }
-  if (typeof checkRateLimit !== "function") {
-    throw new TypeError("A trusted checkRateLimit dependency is required");
+  if (typeof readEvidenceTransaction !== "function") {
+    throw new TypeError("A trusted atomic readEvidenceTransaction dependency is required");
   }
 
   return async function handle(request) {
@@ -214,77 +207,47 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidence, appendAudit
     const caseReference = body.case_reference.trim();
     const orderId = body.order_id ?? null;
 
-    let withinRateLimit;
+    let transaction;
     try {
-      withinRateLimit = await checkRateLimit({ actor_id: user.id });
-    } catch {
-      try {
-        await appendAudit({
-          actor_id: user.id,
-          case_reference: caseReference,
-          order_id: orderId,
-          outcome: "failed",
-          rows_returned: 0,
-          projection_version: "owner-evidence-v1",
-        });
-      } catch {
-        // Fail closed.
-      }
-      return json({ error: "Evidence read failed" }, 500);
-    }
-    if (withinRateLimit !== true) {
-      try {
-        await appendAudit({
-          actor_id: user.id,
-          case_reference: caseReference,
-          order_id: orderId,
-          outcome: "rate_limited",
-          rows_returned: 0,
-          projection_version: "owner-evidence-v1",
-        });
-      } catch {
-        return json({ error: "Evidence read failed" }, 500);
-      }
-      return json({ error: "Too many requests" }, 429);
-    }
-
-    let data;
-    try {
-      const result = await readEvidence({
+      transaction = await readEvidenceTransaction({
         p_actor_id: user.id,
         p_case_reference: caseReference,
         p_order_id: orderId,
       });
-      data = projectEvidenceResult(result, caseReference);
     } catch {
-      // A valid, authenticated read attempt is audited even when the adapter/projection fails.
-      try {
-        await appendAudit({
-          actor_id: user.id,
-          case_reference: caseReference,
-          order_id: orderId,
-          outcome: "failed",
-          rows_returned: 0,
-          projection_version: "owner-evidence-v1",
-        });
-      } catch {
-        // Fail closed; do not disclose whether evidence or audit storage failed.
-      }
+      // The database transaction must own failure auditing; never return evidence on an uncertain result.
       return json({ error: "Evidence read failed" }, 500);
     }
 
-    // Do not return evidence unless the minimal access event is durably appended.
-    // The production implementation must make the read and audit atomic in one trusted transaction.
+    if (!isPlainObject(transaction) || transaction.audit_persisted !== true) {
+      return json({ error: "Evidence read failed" }, 500);
+    }
+    if (transaction.outcome === "rate_limited") {
+      if (!Array.isArray(transaction.events) || transaction.events.length !== 0) {
+        return json({ error: "Evidence read failed" }, 500);
+      }
+      return json({ error: "Too many requests" }, 429);
+    }
+    if (transaction.outcome === "failed") {
+      if (!Array.isArray(transaction.events) || transaction.events.length !== 0) {
+        return json({ error: "Evidence read failed" }, 500);
+      }
+      return json({ error: "Evidence read failed" }, 500);
+    }
+    if (transaction.outcome !== "success" && transaction.outcome !== "zero_rows") {
+      return json({ error: "Evidence read failed" }, 500);
+    }
+
+    let data;
     try {
-      await appendAudit({
-        actor_id: user.id,
-        case_reference: caseReference,
-        order_id: orderId,
-        outcome: data.events.length === 0 ? "zero_rows" : "success",
-        rows_returned: data.events.length,
-        projection_version: "owner-evidence-v1",
-      });
+      data = projectEvidenceResult({ events: transaction.events }, caseReference);
     } catch {
+      return json({ error: "Evidence read failed" }, 500);
+    }
+    if (
+      (transaction.outcome === "success" && data.events.length === 0) ||
+      (transaction.outcome === "zero_rows" && data.events.length !== 0)
+    ) {
       return json({ error: "Evidence read failed" }, 500);
     }
     return json({ data });
