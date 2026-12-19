@@ -54,6 +54,22 @@ create table baran_refund_evidence_contract.profit_corrections (
   created_at timestamptz not null default now()
 );
 
+create function baran_refund_evidence_contract.reject_history_mutation()
+returns trigger language plpgsql as $
+begin
+  raise exception 'refund evidence history is append-only';
+end $;
+
+create trigger customer_refunds_append_only
+before update or delete on baran_refund_evidence_contract.customer_refunds
+for each row execute function baran_refund_evidence_contract.reject_history_mutation();
+create trigger supplier_recoveries_append_only
+before update or delete on baran_refund_evidence_contract.supplier_recoveries
+for each row execute function baran_refund_evidence_contract.reject_history_mutation();
+create trigger profit_corrections_append_only
+before update or delete on baran_refund_evidence_contract.profit_corrections
+for each row execute function baran_refund_evidence_contract.reject_history_mutation();
+
 create function baran_refund_evidence_contract.recalculate(p_order_id uuid,p_cause text)
 returns numeric language plpgsql as $$
 declare v_order baran_refund_evidence_contract.orders%rowtype;
@@ -273,6 +289,32 @@ begin
    'a3900000-0000-4000-8000-000000000103','wallet-event-103b','idem-refund-103b',
    'a4900000-0000-4000-8000-000000000103b',20,'confirmed_wallet_credit');
   if v<>35 then raise exception 'FAIL recovery-first order independence %',v; end if;
+
+  -- Evidence and correction history cannot be edited or deleted.
+  begin
+    update baran_refund_evidence_contract.customer_refunds set amount_usd=1
+     where source_event_id='wallet-event-101';
+    raise exception 'FAIL customer refund event was mutable';
+  exception when raise_exception then
+    if sqlerrm='FAIL customer refund event was mutable' then raise; end if;
+    if sqlerrm<>'refund evidence history is append-only' then raise; end if;
+  end;
+  begin
+    delete from baran_refund_evidence_contract.supplier_recoveries
+     where source_event_id='supplier-credit-101';
+    raise exception 'FAIL supplier recovery event was deletable';
+  exception when raise_exception then
+    if sqlerrm='FAIL supplier recovery event was deletable' then raise; end if;
+    if sqlerrm<>'refund evidence history is append-only' then raise; end if;
+  end;
+  begin
+    update baran_refund_evidence_contract.profit_corrections set profit_delta_usd=0
+     where order_id='a2900000-0000-4000-8000-000000000101';
+    raise exception 'FAIL profit correction event was mutable';
+  exception when raise_exception then
+    if sqlerrm='FAIL profit correction event was mutable' then raise; end if;
+    if sqlerrm<>'refund evidence history is append-only' then raise; end if;
+  end;
 
   -- The existing one-order-refund uniqueness constraint is not touched by this event model.
   if to_regclass('public.wallet_transactions_one_order_refund') is null then
