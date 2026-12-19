@@ -318,9 +318,11 @@ Use explicit `DROP TABLE IF EXISTS ... RESTRICT` statements in the reviewed migr
 - Drop BARO runtime tables only after all BARO-only triggers/functions and internal foreign keys are handled. Remove the internal Lio row/settings by retiring their BARO-only tables; do not contact or modify the external Lio provider.
 - Preserve `baro_manual_backup_snapshots` and all 19 historical rows as a read-only archive. Stop future snapshots by unscheduling the cron; do not drop the archive table.
 
-### 7.6 Migration gate is still fail-closed
+### 7.6 Migration gate and accepted baseline
 
-Production currently reports 282 applied migration versions. The evidence-recovery PR #793 and accepted-forward-baseline decision PR #794 are both still Draft/unmerged. The current `scripts/check-migration-freeze.mjs` fails any PR that changes `supabase/migrations/`. Therefore this BARO PR intentionally contains no migration file and does not bypass or weaken that guard. The next database step requires the separate baseline-decision/reconciliation workflow and a reviewed update to the migration gate before any forward migration can be added.
+The operator has accepted the evidence-based current-schema baseline documented in PR #794, including `PRE_LEDGER_BASELINE_ACCEPTED_DECISION.md`. The historical search for a verbatim pre-ledger SQL dump is closed; it is not a blocker and must not be reopened. The accepted forward path is to engineer against the verified current production schema plus the 282-entry applied migration ledger, without guessing or replaying the pre-ledger bootstrap.
+
+The repository's `scripts/check-migration-freeze.mjs` still blocks every PR that changes `supabase/migrations/`. That technical guard has not yet been revised. This BARO retirement PR remains source/tests/docs only and does not bypass or weaken the guard. Before a BARO database migration is proposed, a separate reviewed engineering change must update the guard to permit only a new forward-only migration based on the accepted current schema, while continuing to block historical migration rewrites, replay, `db push`, and ledger repair. The 282-row evidence archive in PR #793 remains useful provenance, but merging it is not a prerequisite for the source-only review or shared-function release stages.
 
 No production DDL/DML, cron change, Edge Function deployment/deletion, or data mutation has been performed.
 
