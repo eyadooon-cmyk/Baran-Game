@@ -19,6 +19,9 @@ on:
       - "baran-homscard-transport-capture-isolated"
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
+      - "supabase/functions/_shared/homscard-transport-response.mjs"
+      - "supabase/functions/baran-order-gateway/index.ts"
+      - "tests/baran-club/homscard-transport-response.test.mjs"
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "tests/baran-club/homscard-evidence-adapter.test.mjs"
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
