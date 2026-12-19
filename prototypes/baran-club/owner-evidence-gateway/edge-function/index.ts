@@ -101,6 +101,11 @@ function projectEvent(value: unknown): Record<string, unknown> {
     order_reference: 36,
     supplier: 40,
     attempt_reference: 36,
+    request_method: 4,
+    request_path: 200,
+    credential_key_fingerprint: 71,
+    request_auth_scheme: 30,
+    response_signature_status: 30,
     evidence_fingerprint: 71,
     evidence_classification: 100,
     assurance_note: 240,
@@ -123,14 +128,64 @@ function projectEvent(value: unknown): Record<string, unknown> {
   if (!/^[a-z][a-z0-9_-]{1,39}$/.test(output.supplier as string)) {
     throw new TypeError("Invalid supplier");
   }
-  if (!/^sha256:[0-9a-f]{64}$/i.test(output.evidence_fingerprint as string)) {
+  if (!/^sha256:[0-9a-f]{64}$/i.test(output.evidence_fingerprint as string) ||
+      !/^sha256:[0-9a-f]{64}$/i.test(output.credential_key_fingerprint as string)) {
     throw new TypeError("Invalid evidence fingerprint");
+  }
+  if (output.request_method !== "GET" && output.request_method !== "POST") {
+    throw new TypeError("Invalid request method");
+  }
+  if (!(output.request_path as string).startsWith("/") || (output.request_path as string).includes("?")) {
+    throw new TypeError("Request path must be redacted");
+  }
+  if (!new Set(["hmac-sha256", "bearer", "basic", "none", "unknown"]).has(output.request_auth_scheme as string)) {
+    throw new TypeError("Invalid request authentication scheme");
+  }
+  if (!new Set(["not_documented", "absent", "verified", "invalid", "not_checked"]).has(output.response_signature_status as string)) {
+    throw new TypeError("Invalid response signature status");
   }
 
   if (!STATUS_ALLOWLIST.has(value.provider_status as string)) {
     throw new TypeError("Invalid provider status");
   }
   output.provider_status = value.provider_status;
+
+  const responseStatus = value.response_http_status;
+  if (!Number.isInteger(responseStatus) || (responseStatus as number) < 100 || (responseStatus as number) > 599) {
+    throw new TypeError("Invalid HTTP response status");
+  }
+  output.response_http_status = responseStatus;
+
+  for (const field of ["response_content_type"] as const) {
+    const item = value[field];
+    if (item !== null && item !== undefined && (typeof item !== "string" || item.length > 120)) {
+      throw new TypeError("Invalid content type");
+    }
+    output[field] = item ?? null;
+  }
+
+  for (const field of ["request_body_fingerprint", "request_hmac_key_fingerprint"] as const) {
+    const item = value[field];
+    if (item !== null && item !== undefined &&
+        (typeof item !== "string" || !/^sha256:[0-9a-f]{64}$/i.test(item))) {
+      throw new TypeError("Invalid request fingerprint");
+    }
+    output[field] = item ?? null;
+  }
+
+  const quantity = value.provider_quantity;
+  if (quantity !== null && quantity !== undefined &&
+      (!Number.isInteger(quantity) || (quantity as number) < 1)) {
+    throw new TypeError("Invalid provider quantity");
+  }
+  output.provider_quantity = quantity ?? null;
+
+  const providerCreatedAt = value.provider_created_at;
+  if (providerCreatedAt !== null && providerCreatedAt !== undefined &&
+      (typeof providerCreatedAt !== "string" || !Number.isFinite(Date.parse(providerCreatedAt)))) {
+    throw new TypeError("Invalid provider created timestamp");
+  }
+  output.provider_created_at = providerCreatedAt ?? null;
 
   for (const field of ["provider_order_reference", "provider_event_id"] as const) {
     const item = value[field];
