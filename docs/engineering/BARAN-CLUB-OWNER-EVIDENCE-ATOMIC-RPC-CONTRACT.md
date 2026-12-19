@@ -9,7 +9,7 @@
 3. It compares the returned immutable user ID to the fixed BARAN owner ID 7c6f69ed-7786-43ce-b340-78c4c1f9a4d7.
 4. Only after the exact owner check does it parse the bounded request body.
 5. The browser may supply only case_reference and a required canonical order_id. It cannot supply actor, role, purpose, request ID, amount, status, or a recovery conclusion.
-6. The Edge Function generates crypto.randomUUID() server-side and makes exactly one read-only RPC call.
+6. The Edge Function generates crypto.randomUUID() server-side and makes exactly one read-only RPC call using the verified owner user JWT; it does not use a service-role key.
 7. Evidence is returned only when the RPC confirms the audit insert committed and returns a bounded allowlisted projection.
 
 The request is not a supplier action. It cannot call HomsCard, dispatch or finalize an order, change a wallet, post supplier recovery, change realized profit, award/reverse points, or redeem a coupon.
@@ -21,7 +21,7 @@ The test project contains:
 - private.baran_owner_supplier_evidence: append-only evidence rows.
 - private.baran_owner_evidence_access_audit: append-only access events with actor, server request ID, case reference, order scope, fixed purpose, outcome, event count, and timestamp.
 - private.baran_owner_evidence_rate_state: serialized per-owner rate state.
-- public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid): the narrow RPC wrapper. It is executable only by service_role.
+- public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid): the narrow RPC wrapper. It is executable only by authenticated, and the function itself verifies both the JWT role and JWT subject against the fixed owner ID.
 
 The evidence table has foreign keys to public.orders and to the exact supplier-attempt tuple (attempt ID, order ID, supplier ID). The private tables have RLS enabled and forced. A dedicated baran_owner_evidence_exec role is NOLOGIN NOBYPASSRLS, owns the read gateway and has only the required table privileges. It remains subject to forced RLS policies scoped to that role. The managed test migration runner (postgres) can assume this role as a trusted database administrator; service_role, authenticated, and anon are not members and have no direct evidence, audit, or rate-state table privileges. The private schema is not exposed through the Data API. The public wrapper has a fixed empty search path and fully qualified references.
 
@@ -31,7 +31,7 @@ Evidence and audit rows have update/delete rejection triggers. The rate-state ro
 
 The RPC, in one transaction:
 
-1. Requires the trusted service_role JWT role claim and exact fixed owner actor ID.
+1. Requires the authenticated JWT role, the exact fixed owner JWT subject, and the matching fixed owner actor ID. A service-role JWT cannot invoke the function.
 2. Locks the owner's rate-state row, then refreshes the clock after acquiring the lock so queued requests do not evaluate the window using stale time.
 3. Applies a test-only limit of 3 allowed read attempts per 60 seconds. This is not a production policy.
 4. Reads at most 25 evidence rows for the required order scope.
@@ -51,7 +51,7 @@ The test schema stores only allowlisted parsed fields and fingerprints:
 - Optional outbound request-body SHA-256 fingerprint.
 - Request authentication scheme and optional HMAC-key fingerprint only; never the HMAC secret or signature secret.
 - Response-signature status. HomsCard is currently marked not_documented because the provider documentation does not specify response signing.
-- Provider order reference and UUID, provider event reference, documented error code plus a redacted bounded error message, status, amount/currency/quantity/created-at when actually present and validated. For HomsCard code 114, do not invent amount, currency, or provider transaction reference when the response does not supply them.
+- Provider order reference and UUID, provider event reference, documented error code, status, amount/currency/quantity/created-at when actually present and validated. Free-form provider error messages are deliberately omitted (returned as null) until a reviewed sanitizer exists. For HomsCard code 114, do not invent amount, currency, or provider transaction reference when the response does not supply them.
 - SHA-256 fingerprint of the exact response bytes, server-observed receive time, and server record time.
 - A bounded classification and assurance note. A cancelled status is recorded as a provider return signal, not as a posted supplier recovery.
 
@@ -76,7 +76,7 @@ On the actual Baran-Restore-Test database, synthetic evidence and audit operatio
 
 The reproducible rollback-only smoke script is tests/baran-club/sql/owner-evidence-test-environment.smoke.sql. It now verifies orphan evidence rejection by the new foreign keys, zero-row reads, audit, ACL, rate limiting, and audit-failure rollback. A successful synthetic evidence projection and evidence append-only behavior were separately verified in earlier rollback-only transactions before the linkage foreign keys were added. The rollback-only smoke script left no synthetic test order, evidence, audit event, or rate-state row behind. After the subsequent real browser smoke test, the test database was independently verified to contain exactly one expected owner-read audit row and one owner rate-state row, with zero evidence rows; the audit/rate rows correspond to the single successful live owner read and are not synthetic fixtures.
 
-The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; request logs identify deployed version 5. The manual browser page completed a real owner-session HTTP request and received HTTP 200 with an empty event list for a generated nonexistent order ID. Supabase request logs identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request received HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the platform JWT gate, before Edge Function execution (no execution ID). The page holds the token in memory only, does not use cookies or localStorage, and sends requests with credentials omitted. The test database contains one expected owner-read audit row, one rate-state row, and zero evidence rows. This proves the valid-owner and invalid-JWT cases only; it does not yet prove admin/customer/expired-token rejection.
+The Edge Function is ACTIVE in Baran-Restore-Test with verify_jwt=true; request logs identify deployed version 5. The manual browser page completed a real owner-session HTTP request and received HTTP 200 with an empty event list for a generated nonexistent order ID. Supabase request logs identify the authenticated subject as the fixed owner ID. A separate invalid-JWT request received HTTP 401 with UNAUTHORIZED_INVALID_JWT_FORMAT at the platform JWT gate, before Edge Function execution (no execution ID). The page holds the token in memory only, does not use cookies or localStorage, and sends requests with credentials omitted. The test database contains one expected owner-read audit row, one rate-state row, and zero evidence rows. Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC implementation has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
 
 ## 6. Remaining release gates
 
