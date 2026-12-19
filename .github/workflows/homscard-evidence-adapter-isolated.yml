@@ -2,6 +2,7 @@ name: HomsCard isolated evidence adapter
 on:
   pull_request:
     paths:
+      - "supabase/functions/_shared/homscard-post-dispatch-evidence.mjs"
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
       - "supabase/functions/_shared/homscard-evidence-observation-seam.mjs"
@@ -12,6 +13,7 @@ on:
       - "supabase/functions/_shared/homscard-evidence-persistence-mapper.mjs"
       - "supabase/functions/baran-order-gateway/index.ts"
       - "tests/baran-club/homscard-evidence-pipeline.test.mjs"
+      - "tests/baran-club/homscard-post-dispatch-evidence.test.mjs"
       - "tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs"
       - "tests/baran-club/homscard-evidence-observation-seam.test.mjs"
       - "tests/baran-club/homscard-credential-fingerprint.test.mjs"
@@ -39,6 +41,7 @@ on:
       - "baran-homscard-evidence-pipeline-isolated"
       - "baran-homscard-evidence-idempotency-isolated"
       - "baran-homscard-evidence-integration-boundary-isolated"
+      - "baran-homscard-post-dispatch-persistence-isolated"
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
@@ -90,7 +93,7 @@ jobs:
         with:
           node-version: "22"
       - name: Run isolated HomsCard Node tests
-        run: node --test tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs tests/baran-club/homscard-evidence-observation-seam.test.mjs tests/baran-club/homscard-credential-fingerprint.test.mjs tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs
+        run: node --test tests/baran-club/homscard-dispatch-evidence-isolation.test.mjs tests/baran-club/homscard-evidence-observation-seam.test.mjs tests/baran-club/homscard-credential-fingerprint.test.mjs tests/baran-club/homscard-evidence-pipeline.test.mjs tests/baran-club/homscard-readonly-attempt-identity.test.mjs tests/baran-club/homscard-evidence-binding.test.mjs tests/baran-club/homscard-transport-response.test.mjs tests/baran-club/homscard-evidence-adapter.test.mjs tests/baran-club/homscard-evidence-persistence-mapper.test.mjs tests/baran-club/homscard-duplicate-attempt-contract.test.mjs tests/baran-club/homscard-post-dispatch-evidence.test.mjs
       - name: Execute candidate SQL in disposable PostgreSQL
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
