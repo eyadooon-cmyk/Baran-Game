@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 -- Customer activity RPC authorization, sanitization, and cursor pagination.
 -- Runs only after recovery-due-award.integration.sql in disposable PostgreSQL.
 
