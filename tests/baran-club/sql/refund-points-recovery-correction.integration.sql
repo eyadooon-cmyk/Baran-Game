@@ -2,6 +2,9 @@
 -- Isolated model: propagate corrected realized profit into original-policy points
 -- and recovery-due ledger. Not a production BARAN CLUB RPC integration.
 
+alter table baran_refund_evidence_contract.orders
+  add constraint orders_order_user_unique unique(order_id,user_id);
+
 create table baran_refund_evidence_contract.club_accounts (
   user_id uuid primary key,
   available_points numeric(20,6) not null default 0 check(available_points>=0),
