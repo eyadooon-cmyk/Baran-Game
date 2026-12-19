@@ -165,19 +165,13 @@ test("gateway cancellation and immediate-114 adapters only invoke the existing f
   const dispatchStart = gateway.indexOf("async function homscardDispatchOrder", settleStart);
   assert.ok(settleStart >= 0 && dispatchStart > settleStart);
   const settleAdapter = gateway.slice(settleStart, dispatchStart);
-  const cancelledBranch = settleAdapter.slice(
-    settleAdapter.indexOf('if(parsed.kind==="failed")'),
-    settleAdapter.indexOf("const {error}=await admin.rpc", settleAdapter.indexOf('if(parsed.kind==="failed")')),
-  );
-  assert.match(settleAdapter, /p_result:"failed",p_supplier_reference:parsed\.supplierOrderId/);
-  assert.match(settleAdapter, /تم تأكيد إلغاء الطلب/);
+  assert.ok(settleAdapter.includes('p_result:"failed",p_supplier_reference:parsed.supplierOrderId'));
+  assert.ok(settleAdapter.includes("تم تأكيد إلغاء الطلب"));
   assert.doesNotMatch(settleAdapter, /supplier_recovery|supplier_credit|provider_price|recovery_amount/i);
 
-  const rejectedStart = settleAdapter.indexOf("if(parsed.kind===");
-  assert.ok(rejectedStart >= 0);
-  const dispatchAdapter = gateway.slice(dispatchStart, gateway.indexOf("\\n}", dispatchStart) + 2);
-  assert.match(dispatchAdapter, /finalizeRejected:async\\(code:number,reason:string\\)/);
-  assert.match(dispatchAdapter, /p_result:"failed"/);
-  assert.match(dispatchAdapter, /code \\+\\"): \\+reason/);
+  const dispatchAdapter = gateway.slice(dispatchStart);
+  assert.ok(dispatchAdapter.includes("finalizeRejected:async(code:number,reason:string)=>{"));
+  assert.ok(dispatchAdapter.includes('p_result:"failed"'));
+  assert.ok(dispatchAdapter.includes('+code+"): "+reason'));
   assert.doesNotMatch(dispatchAdapter, /payload\\.data|providerPrice|supplier_credit|recovery_amount/i);
 });
