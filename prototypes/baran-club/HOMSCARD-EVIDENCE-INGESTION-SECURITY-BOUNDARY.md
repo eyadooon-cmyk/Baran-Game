@@ -6,14 +6,25 @@
 
 The owner evidence store is not an ordinary service-role table:
 
-- `private.baran_owner_supplier_evidence` is in the non-exposed `private` schema.
-- The evidence tables have RLS enabled and forced.
+- In Baran-Restore-Test, `private.baran_owner_supplier_evidence` is in the non-exposed `private` schema.
+- The evidence table has RLS enabled and forced.
 - The dedicated `baran_owner_evidence_exec` role is NOLOGIN and NOBYPASSRLS.
-- `service_role` has no direct evidence-table privileges and cannot execute the owner read RPC.
+- In Baran-Restore-Test, `service_role` has no direct evidence-table privileges and cannot execute the owner read RPC.
 - The owner read RPC is intentionally restricted to the verified owner JWT. It is not an ingestion interface.
 - The repository threat model explicitly states that no HomsCard ingestion function exists yet.
 
 Therefore the earlier direct `service_role` insert proposal in the integration-boundary notes is not implementable under the current ACL/RLS contract. Do not call `.schema("private").from("baran_owner_supplier_evidence").insert(...)` from the gateway, do not expose the private schema, and do not grant broad table privileges to `service_role`.
+
+## Environment parity findings (read-only)
+
+The production and test projects are not currently schema-aligned for this evidence feature:
+
+- Production has `private.baran_supplier_order_attempts.supplier_order_uuid`, but `private.baran_owner_supplier_evidence` is absent from the production schema inspected. The production migration history contains no owner-evidence migrations. There is therefore no production evidence table or ingestion destination today.
+- Baran-Restore-Test has `private.baran_owner_supplier_evidence` and the owner-read gateway migrations, but its `private.baran_supplier_order_attempts` table currently lacks `supplier_order_uuid`.
+- The test project's migration history does not include the HomsCard variable-order lifecycle migration that adds `supplier_order_uuid`. The candidate resolver in PR #783 references that column and cannot be applied to the current test schema as-is.
+- In the test project, `service_role` has neither SELECT nor INSERT on the attempt or evidence tables. The owner executor role has SELECT but not INSERT on the evidence table.
+
+These are catalog, ACL, and migration-history observations only. No migration, query with side effects, synthetic row, grant, or schema change was performed. Before any database integration test, the disposable/test schema must be aligned with the intended production contract; do not make production changes to fix test drift.
 
 ## Identity contract
 
