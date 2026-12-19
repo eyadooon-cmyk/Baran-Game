@@ -89,8 +89,10 @@ try {
     ? config.approvedMissingCurrent
     : [];
 } catch (error) {
-  console.error("Unable to read the visual baseline retirement allowlist:", String(error.message || error));
-  process.exitCode = 1;
+  // A baseline comparison with no missing screenshots does not require an
+  // allowlist (also keeps isolated unit-test fixtures self-contained).
+  // Any missing current screenshot remains unapproved and fails below.
+  console.warn("Visual baseline retirement allowlist unavailable; no removals will be approved:", String(error.message || error));
 }
 const approvedRetirementNames = retirementAllowlist.map(item => item.file);
 const duplicateRetirementNames = approvedRetirementNames.filter((name, index) => approvedRetirementNames.indexOf(name) !== index);
