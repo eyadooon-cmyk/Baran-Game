@@ -167,3 +167,24 @@ Shared functions that must remain:
 - No HomsCard API call or purchase test.
 
 **Current conclusion:** the BARO retirement scope is technically bounded. The most important shared dependencies have been identified. Proceed with code-first retirement and a reviewable forward migration; do not combine this with unrelated financial, supplier, or loyalty refactors.
+
+
+## 8. Code-first retirement progress — 2026-12-20
+
+Completed on `baro-retirement-audit-plan` (review-only; not deployed):
+
+- Removed the BARO customer manual-games entry and customer order/checkout/assistant section from `index.html`.
+- Removed BARO catalog, BARO manual orders, and BARO finance cards and admin panels.
+- Removed BARO-only wording from the general finance summary and made the loyalty eligibility label generic.
+- Removed the BARO section allowlist/label/loader branch from `showSection()`.
+- Removed the three BARO deferred module mappings from `baran-admin-module-loader.js`.
+- Removed the BARO panel handlers from `baran-admin-lazy-tools.js`.
+- Removed customer and admin notification deep-links for `leo_manual_order` from `community.js`; generic customer order, wallet, and support routing remains.
+- Added `tests/baro-retirement-ui.test.mjs` to guard the removed routes and preserve automatic storefront, HomsCard, and general finance entry points.
+- Updated legacy BARO tests so they no longer require retired UI navigation.
+
+The legacy source files `baro.js` and `baro-management.js` remain in the repository temporarily as dormant code; the active admin module loader no longer references them. They are not loaded through the customer or admin UI. Deletion is deferred until the remaining legacy test and Edge Function retirement dependencies are reconciled, avoiding a premature break in the staged release.
+
+**Verification performed:** branch-level source checks confirm the customer/admin BARO panels, route handlers, lazy module mappings, and notification deep-links are absent; automatic PUBG/Free Fire storefront sections, HomsCard admin module, and general finance panel remain present. No new GitHub Actions run was available for the latest branch commits at the time of this update; the new tests are committed but must still pass CI before any deployment.
+
+**Still not performed:** no merge, Cloudflare deployment, Supabase production DDL/DML, cron change, Edge Function deletion, wallet/order/finance change, or HomsCard operation.
