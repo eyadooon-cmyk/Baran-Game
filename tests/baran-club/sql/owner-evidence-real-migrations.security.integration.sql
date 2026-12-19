@@ -194,4 +194,4 @@ BEGIN
 END
 $assert$;
 
-SELECT 'PASS actual BARAN CLUB migrations 003-008 owner-RPC security integration' AS result;
+SELECT 'PASS actual BARAN CLUB migrations 003-009 owner-RPC security integration' AS result;
