@@ -82,7 +82,7 @@ BEGIN
     v_request_count := 0;
   END IF;
 
-  -- Test-only policy: at most 3 successful read attempts per rolling 60-second window.
+  -- Test-only policy: at most 3 allowed read attempts per rolling 60-second window.
   -- This threshold is not approved for production.
   IF v_request_count >= 3 THEN
     v_outcome := 'rate_limited';
