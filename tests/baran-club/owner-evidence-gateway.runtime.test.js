@@ -20,7 +20,10 @@ const SAFE_EVENT = {
   request_hmac_key_fingerprint: "sha256:" + "c".repeat(64),
   response_signature_status: "not_documented",
   provider_order_reference: "provider-mask-01",
+  provider_order_uuid: "d5000000-0000-4000-8000-000000000001",
   provider_event_id: "HC-EVENT-01",
+  provider_error_code: null,
+  provider_error_message_redacted: null,
   provider_status: "cancelled",
   provider_amount: "19.04803220",
   provider_currency: "USD",
@@ -189,6 +192,9 @@ test("invalid provider amount, currency, status, or unbounded event list fails c
     { ...SAFE_EVENT, request_body_fingerprint: "not-a-sha256" },
     { ...SAFE_EVENT, response_signature_status: "supplier_verified" },
     { ...SAFE_EVENT, provider_quantity: 0 },
+    { ...SAFE_EVENT, provider_order_uuid: "not-a-uuid" },
+    { ...SAFE_EVENT, provider_error_code: "error code with spaces" },
+    { ...SAFE_EVENT, provider_error_message_redacted: "x".repeat(241) },
   ]) {
     const { handler } = setup({ transactionResult: { outcome: "success", audit_persisted: true, events: [event] } });
     assert.equal((await handler(makeRequest())).status, 500);
