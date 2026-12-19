@@ -53,3 +53,10 @@ It does not specify:
 A verified pre-ledger backup/export or original bootstrap artifact is still required to recover historical DDL. Until then, this manifest is a constraint list for comparing candidate artifacts only.
 
 **Do not** turn this manifest into a migration, run `db push`, repair migration history, or execute DDL against production. Keep production unchanged.
+
+
+## Separate recovered conversation evidence — 2026-12-19
+
+This requirements manifest intentionally describes only what migration `20261105004511` proves by itself. A separate review of prior conversations now establishes that the operator approved and successfully executed the initial manual Supabase schema creation on 2026-11-04. That bootstrap included the four core tables and an initial wallet policy named `Users can view their own wallet`; a permission error later that day led to a SELECT grant and creation of that policy. Thus the first migration's `DROP POLICY IF EXISTS` target is now conversation-proven to have existed in this project, although the migration alone could not prove it.
+
+See `docs/engineering/PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the recovered partial schema, policies, timeline, and still-unknown definitions. This does not turn the requirements manifest into executable bootstrap SQL.
