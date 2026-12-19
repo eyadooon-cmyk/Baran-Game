@@ -150,12 +150,15 @@ export async function buildHomsCardEvidenceEnvelope(input) {
     throw new TypeError("Invalid credentialKeyFingerprint");
   }
   const authScheme = String(input.requestAuthScheme ?? "unknown");
-  if (!["hmac-sha256", "bearer", "basic", "none", "unknown"].includes(authScheme)) {
+  if (!["hmac-sha256", "unknown"].includes(authScheme)) {
     throw new TypeError("Invalid requestAuthScheme");
   }
   const hmacFingerprint = input.requestHmacKeyFingerprint ?? null;
   if (hmacFingerprint !== null && !/^sha256:[a-f0-9]{64}$/.test(hmacFingerprint)) {
     throw new TypeError("Invalid requestHmacKeyFingerprint");
+  }
+  if ((authScheme === "hmac-sha256") !== (hmacFingerprint !== null)) {
+    throw new TypeError("requestAuthScheme and HMAC fingerprint do not match");
   }
   if (!((method === "POST" && path === "/order.php") || (method === "GET" && path === "/check.php"))) {
     throw new TypeError("Unsupported HomsCard evidence request path");
