@@ -16,7 +16,7 @@ function indexOfOrFail(needle) {
 test("test Edge Function validates Supabase Auth before exact owner authorization and RPC", () => {
   const getUser = indexOfOrFail("userClient.auth.getUser(token)");
   const ownerCheck = indexOfOrFail("if (user.id !== OWNER_ID)");
-  const rpcCall = indexOfOrFail('adminClient.rpc("baran_owner_evidence_read_gateway"');
+  const rpcCall = indexOfOrFail('userClient.rpc("baran_owner_evidence_read_gateway"');
   assert.ok(getUser < ownerCheck);
   assert.ok(ownerCheck < rpcCall);
   assert.match(source, /const OWNER_ID = "7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"/);
@@ -32,7 +32,8 @@ test("browser input cannot supply actor, role, or request ID", () => {
 });
 
 test("Edge Function calls one read-only RPC and has no financial or supplier actions", () => {
-  assert.match(source, /adminClient\.rpc\("baran_owner_evidence_read_gateway"/);
+  assert.match(source, /userClient\.rpc\("baran_owner_evidence_read_gateway"/);
+  assert.doesNotMatch(source, /SUPABASE_SERVICE_ROLE_KEY|serviceRoleJwt|adminClient/);
   assert.doesNotMatch(source, /rpc\("(?:baran_owner_wallet_gateway|baran_supplier_finalize_order|baran_supplier_dispatch_order|redeem_loyalty_coupon)"/);
   assert.doesNotMatch(source, /fetch\([^)]*homscard|SUPPLIER_API|HOMSCARD_API/);
   assert.doesNotMatch(source, /wallet|balance|settlement|points|coupon/i);
@@ -54,6 +55,7 @@ test("responses require a committed audit and bounded allowlisted projection", (
   assert.match(source, /provider_order_uuid/);
   assert.match(source, /provider_error_code/);
   assert.match(source, /provider_error_message_redacted/);
+  assert.match(source, /Provider error text is not accepted/);
   assert.match(source, /provider_created_at/);
   const projectionStart = source.indexOf("function projectEvent");
   const projectionEnd = source.indexOf("\nDeno.serve", projectionStart);
