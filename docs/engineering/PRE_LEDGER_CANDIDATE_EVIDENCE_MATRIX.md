@@ -141,3 +141,16 @@ A review of prior conversations recovered a successful manual schema bootstrap o
 - `deposit_requests` is not part of the recovered four-table bootstrap evidence; its creation date remains unresolved.
 
 See `docs/engineering/PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for the detailed timeline and evidence classifications. The recovered conversation is a summarized record, not a verbatim SQL editor export, so the candidate remains non-deployable.
+
+
+## Additional evidence from recovered deleted backups — 2026-12-19
+
+Git cleanup on 2026-12-06 deleted 16 dated storefront backups and two pre-supplier-integration backend backups. All were recovered from their immediate parent commits. The snapshots prove early application-level use of `deposit_requests` and the owner exchange tables, but contain no literal `CREATE TABLE` or `CREATE POLICY` DDL.
+
+The first customer Sham Cash UI commit (`33a9ed5710a13ef513ee2fc70ba12201a2a2a399`, 2026-11-05 01:41:20 UTC) already inserts into and queries `deposit_requests`; this moves the proven existence bound earlier than the first 2026-11-06 migration reference. The table's actual CREATE SQL/time remains unknown.
+
+The Nov 8 snapshots and Nov 7/8 migration references also prove historical existence of `wallet_exchange_settings` and `wallet_exchange_transactions`, both absent from the 282-migration CREATE TABLE history. These are separate retired owner-exchange objects, not proven members of the Nov 4 bootstrap.
+
+The customer-to-customer transfer UI was removed on Nov 8 and RPC execution revoked by `20261108201256`; the `wallet_transfers` table itself was created by `20261107135905`. The owner USD-sale columns were later added to `deposit_requests` and explicitly removed by `20261208111810`, while manual customer deposits remain supported.
+
+See `PRE_LEDGER_CHAT_BOOTSTRAP_EVIDENCE.md` for exact paths, commit dates, and historical distinctions.
