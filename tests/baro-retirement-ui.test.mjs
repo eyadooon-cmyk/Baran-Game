@@ -7,6 +7,7 @@ const html = read("index.html");
 const moduleLoader = read("baran-admin-module-loader.js");
 const lazyTools = read("baran-admin-lazy-tools.js");
 const community = read("community.js");
+const assistantCss = read("baran-ai-assistants-readable.css");
 
 test("retired BARO customer and admin panels are absent from active HTML", () => {
   assert.doesNotMatch(html, /id="manualGames"|id="baroManual"|data-admin-panel="baro(?:-orders|-finance)?"/);
@@ -22,6 +23,13 @@ test("BARO lazy modules and panel handlers are no longer reachable", () => {
 test("legacy BARO notifications no longer navigate to removed panels", () => {
   assert.doesNotMatch(community, /leo_manual_order|baroManual|baro-orders/);
   assert.match(community, /const isOrderTarget=/);
+});
+
+test("retired BARO-only CSS is absent without changing shared BARAN assistant styles", () => {
+  assert.doesNotMatch(html, /baro-ai-widget|baroCustomerCatalog|baro-catalog-premium|baran-shipping-manual|baran-baro-status/);
+  assert.doesNotMatch(assistantCss, /baro-ai-(?:messages|bubble|form)/);
+  assert.match(assistantCss, /\.ai-assistant-messages/);
+  assert.match(assistantCss, /\.ai-chat-message/);
 });
 
 test("automatic game stores, HomsCard workspace, and generic finance remain", () => {
