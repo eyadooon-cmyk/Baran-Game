@@ -2,24 +2,24 @@
 -- Verifies exact evidence FK constraints, append-only behavior, and
 -- idempotent INSERT ... ON CONFLICT DO NOTHING semantics.
 
-CREATE SCHEMA IF NOT EXISTS private;
+CREATE SCHEMA evidence_test;
 
-CREATE TABLE public.orders (
+CREATE TABLE evidence_test.orders (
   id uuid PRIMARY KEY
 );
-CREATE TABLE public.suppliers (
+CREATE TABLE evidence_test.suppliers (
   id uuid PRIMARY KEY
 );
-CREATE TABLE private.baran_supplier_order_attempts (
+CREATE TABLE evidence_test.baran_supplier_order_attempts (
   id uuid PRIMARY KEY,
-  order_id uuid NOT NULL REFERENCES public.orders(id),
-  supplier_id uuid NOT NULL REFERENCES public.suppliers(id),
+  order_id uuid NOT NULL REFERENCES evidence_test.orders(id),
+  supplier_id uuid NOT NULL REFERENCES evidence_test.suppliers(id),
   UNIQUE (id, order_id, supplier_id)
 );
 
-CREATE TABLE private.baran_owner_supplier_evidence (
+CREATE TABLE evidence_test.baran_owner_supplier_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  order_id uuid NOT NULL REFERENCES public.orders(id),
+  order_id uuid NOT NULL REFERENCES evidence_test.orders(id),
   supplier_id uuid NOT NULL,
   supplier_attempt_id uuid NOT NULL,
   supplier text NOT NULL CHECK (supplier ~ '^[a-z][a-z0-9_-]{1,39}$'),
@@ -54,11 +54,11 @@ CREATE TABLE private.baran_owner_supplier_evidence (
   provider_error_message_redacted text,
   ingested_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   CONSTRAINT evidence_attempt_fk FOREIGN KEY (supplier_attempt_id, order_id, supplier_id)
-    REFERENCES private.baran_supplier_order_attempts(id, order_id, supplier_id) ON DELETE RESTRICT,
+    REFERENCES evidence_test.baran_supplier_order_attempts(id, order_id, supplier_id) ON DELETE RESTRICT,
   CONSTRAINT evidence_attempt_response_unique UNIQUE (supplier_attempt_id, response_sha256)
 );
 
-CREATE FUNCTION private.reject_evidence_mutation()
+CREATE FUNCTION evidence_test.reject_evidence_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $function$
@@ -68,21 +68,21 @@ END;
 $function$;
 
 CREATE TRIGGER evidence_append_only
-BEFORE UPDATE OR DELETE ON private.baran_owner_supplier_evidence
-FOR EACH ROW EXECUTE FUNCTION private.reject_evidence_mutation();
+BEFORE UPDATE OR DELETE ON evidence_test.baran_owner_supplier_evidence
+FOR EACH ROW EXECUTE FUNCTION evidence_test.reject_evidence_mutation();
 
-INSERT INTO public.orders(id) VALUES
+INSERT INTO evidence_test.orders(id) VALUES
   ('10000000-0000-4000-8000-000000000001'),
   ('10000000-0000-4000-8000-000000000009');
-INSERT INTO public.suppliers(id) VALUES
+INSERT INTO evidence_test.suppliers(id) VALUES
   ('20000000-0000-4000-8000-000000000002');
-INSERT INTO private.baran_supplier_order_attempts(id,order_id,supplier_id) VALUES
+INSERT INTO evidence_test.baran_supplier_order_attempts(id,order_id,supplier_id) VALUES
   ('30000000-0000-4000-8000-000000000003',
    '10000000-0000-4000-8000-000000000001',
    '20000000-0000-4000-8000-000000000002');
 
 -- First exact candidate.
-INSERT INTO private.baran_owner_supplier_evidence (
+INSERT INTO evidence_test.baran_owner_supplier_evidence (
   order_id, supplier_id, supplier_attempt_id, supplier, provider_status,
   response_sha256, evidence_classification, assurance_note, received_at,
   request_method, request_path, response_http_status, credential_key_fingerprint,
@@ -100,7 +100,7 @@ INSERT INTO private.baran_owner_supplier_evidence (
 ON CONFLICT (supplier_attempt_id, response_sha256) DO NOTHING;
 
 -- Replay of the same evidence key must be ignored, not update the append-only row.
-INSERT INTO private.baran_owner_supplier_evidence (
+INSERT INTO evidence_test.baran_owner_supplier_evidence (
   order_id, supplier_id, supplier_attempt_id, supplier, provider_status,
   response_sha256, evidence_classification, assurance_note, received_at,
   request_method, request_path, response_http_status, credential_key_fingerprint,
@@ -124,7 +124,7 @@ DECLARE
 BEGIN
   SELECT count(*), min(assurance_note)
     INTO v_count, v_note
-  FROM private.baran_owner_supplier_evidence;
+  FROM evidence_test.baran_owner_supplier_evidence;
   IF v_count <> 1 THEN
     RAISE EXCEPTION 'same attempt+digest replay created duplicate evidence rows: %', v_count;
   END IF;
@@ -135,7 +135,7 @@ END;
 $assert$;
 
 -- A different exact response digest for the same attempt is a distinct event.
-INSERT INTO private.baran_owner_supplier_evidence (
+INSERT INTO evidence_test.baran_owner_supplier_evidence (
   order_id, supplier_id, supplier_attempt_id, supplier, provider_status,
   response_sha256, evidence_classification, assurance_note, received_at,
   request_method, request_path, response_http_status, credential_key_fingerprint,
@@ -153,7 +153,7 @@ INSERT INTO private.baran_owner_supplier_evidence (
 
 DO $assert$
 BEGIN
-  IF (SELECT count(*) FROM private.baran_owner_supplier_evidence) <> 2 THEN
+  IF (SELECT count(*) FROM evidence_test.baran_owner_supplier_evidence) <> 2 THEN
     RAISE EXCEPTION 'different response digest was not retained as separate evidence';
   END IF;
 END;
@@ -163,7 +163,7 @@ $assert$;
 DO $assert$
 BEGIN
   BEGIN
-    INSERT INTO private.baran_owner_supplier_evidence (
+    INSERT INTO evidence_test.baran_owner_supplier_evidence (
       order_id, supplier_id, supplier_attempt_id, supplier, provider_status,
       response_sha256, evidence_classification, assurance_note, received_at,
       request_method, request_path, response_http_status, credential_key_fingerprint,
@@ -188,7 +188,7 @@ $assert$;
 DO $assert$
 BEGIN
   BEGIN
-    UPDATE private.baran_owner_supplier_evidence
+    UPDATE evidence_test.baran_owner_supplier_evidence
       SET assurance_note='tampered'
       WHERE response_sha256=decode(repeat('a',64),'hex');
     RAISE EXCEPTION 'expected append-only trigger to reject UPDATE';
@@ -196,7 +196,7 @@ BEGIN
     IF SQLERRM='expected append-only trigger to reject UPDATE' THEN RAISE; END IF;
   END;
   BEGIN
-    DELETE FROM private.baran_owner_supplier_evidence
+    DELETE FROM evidence_test.baran_owner_supplier_evidence
       WHERE response_sha256=decode(repeat('a',64),'hex');
     RAISE EXCEPTION 'expected append-only trigger to reject DELETE';
   EXCEPTION WHEN raise_exception THEN
