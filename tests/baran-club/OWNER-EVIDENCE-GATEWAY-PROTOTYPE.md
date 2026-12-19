@@ -17,7 +17,7 @@ The dependency-injected handler in prototypes/baran-club/owner-evidence-gateway/
 5. Reject every other authenticated user, including admins and customers; reject any supplied Origin except the exact isolated branch-preview origin.
 6. Only after owner verification, parse bounded JSON and accept exactly case_reference and required canonical order_id.
 7. Generate the request UUID server-side; never accept actor, role, purpose, or request ID from the browser.
-8. Call one service-role-only RPC that atomically rate-limits, reads at most 25 allowlisted rows, and appends the audit event.
+8. Call one RPC with the verified owner user JWT; the database function independently checks JWT role and subject, atomically rate-limits, reads at most 25 allowlisted rows, and appends the audit event. The Edge Function does not use a service-role key.
 9. Return evidence only after the RPC confirms the audit commit. Rate-limited and failed outcomes return no evidence.
 10. Validate and project only the allowlisted evidence envelope.
 
@@ -51,4 +51,4 @@ The test project's fixed owner Auth user was confirmed to have a confirmed email
 - No HomsCard response signature is documented in the provider material reviewed so far; a provider status/amount is recorded as evidence, not proof of supplier recovery or a financial posting.
 - Do not copy this prototype into production functions, deploy it to Baran-Game, or apply its SQL to production without a separate implementation review and explicit production authorization.
 
-This work is a branch-isolated, test-project implementation only. The live checks above are manually observed smoke-test evidence; they do not replace CI coverage or constitute production authorization.
+This work is a branch-isolated, test-project implementation only. The live checks above are manually observed smoke-test evidence; they do not replace CI coverage or constitute production authorization. The owner-JWT-bound RPC hardening and strict omission of free-form provider error text are source changes only until redeployed and re-tested in Baran-Restore-Test.
