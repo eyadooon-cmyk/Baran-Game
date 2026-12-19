@@ -369,3 +369,43 @@ A fresh Supabase function inventory confirms the following deployed production v
 | `baran-finance-report` | 2 | on | Keep; redeploy the branch source before dropping BARO tables. |
 
 Caller scan of the current `index.html` script tags and `baran-admin-module-loader.js` confirms neither `baro.js` nor `baro-management.js` is loaded. Their remaining function strings are confined to those retired, unreferenced assets. The three dedicated BARO Edge Functions remain active in production until a separately approved retirement/deployment step. The four shared functions remain active at the versions listed above; do not delete them.
+
+## Execution sequence after the draft PRs are reviewed
+
+This section is an execution plan only. It authorizes no production action by itself.
+
+### Gate 0 — migration provenance freeze
+
+- Keep PR #793 and PR #794 open/draft until their migration recovery and accepted-baseline work is reviewed and merged under the repository's migration policy.
+- Do not add a production migration, replay old migration history, run `db push`, or edit the live schema while that freeze remains active.
+- PR #795 is source/tests/docs only and contains no `supabase/migrations/` changes.
+
+### Gate 1 — deploy shared-function source before removing tables
+
+After PR #795 is approved and merged, deploy the exact tested source for `baran-assistant`, `baran-admin-assistant`, `baran-admin-offline`, and `baran-finance-report`. Verify deployed function versions and run read-only smoke tests for customer assistant responses/support ticket creation, admin operational summaries, automatic-order reports, and generic finance reports. Do not execute purchases, wallet changes, supplier dispatches, approvals, or deposits.
+
+### Gate 2 — retire BARO-only endpoints and dead UI assets
+
+After confirming no live caller remains, disable the dedicated production endpoints `baran-baro-manual`, `baro-ai`, and `baro-ai-admin`. `baran-baro-manual` currently has `verify_jwt=false` and a public catalog GET branch, so it must be disabled deliberately rather than left exposed. Verify each endpoint is unavailable/retired and that customer support continues through the generic `baran-assistant` and `baran-support-center` paths. The current HTML/module loader no longer loads `baro.js` or `baro-management.js`; keep their source until the endpoint retirement/deployment procedure is completed, then remove the dead assets and their now-obsolete executable tests in a separate reviewed commit while retaining historical SQL migrations as provenance.
+
+### Gate 3 — one forward-only database retirement migration
+
+Only after Gate 0 is cleared and Gates 1–2 are verified, create a new forward-only migration through the repository's normal migration workflow. Its dependency order must:
+
+1. Unschedule `baro-manual-daily-backup` by its verified job name, stopping new snapshots.
+2. Preserve all 19 existing `baro_manual_backup_snapshots` as a read-only audit archive; do not restore the 27 old catalog rows and do not delete the snapshots as part of operational cleanup.
+3. Remove BARO-only triggers from shared tables before dropping their BARO-only trigger functions. Preserve unrelated `wallet_transactions` triggers and shared `block_banned_customer_writes()`.
+4. Remove only BARO-specific sections from `private.run_baran_service_health_monitor()` while retaining the shared monitor and `private.run_baran_monitor_all()` caller.
+5. Drop BARO-only functions after confirming no callers remain, including the treasury allocation trigger function, manual order/finance/supplier RPCs, BARO-only coupon guards/quote functions, and backup writer. Preserve generic order loyalty, generic coupon, wallet, treasury, and finance functions.
+6. Drop BARO-only child tables before parents, respecting the audited foreign keys: order events, supplier events/products, wallet holds, finance entries, external sales, staff permissions, then the manual orders/products/settings and internal supplier record as applicable. Preserve shared `wallets`, `wallet_transactions`, `admin_treasury_entries`, `loyalty_transactions`, `loyalty_coupons`, `customer_loyalty`, generic `orders`, `order_fulfillment`, and the active HomsCard supplier row.
+7. Remove the `wallet_transactions.baro_manual_order_id` column/FK only after the deployed source scan proves no caller remains and the production count remains zero. Drop the `loyalty_transactions.manual_order_id` FK only if required to drop `leo_manual_orders`; leave the nullable legacy column and all loyalty rows untouched unless a separate reviewed decision says otherwise.
+8. Remove only the BARO-specific internal `Lio Universe Store` row and BARO settings. Do not contact or change the external Lio provider/account.
+
+### Gate 4 — post-migration verification
+
+- Verify the BARO cron is absent, operational BARO tables/functions/triggers are absent, and the 19 snapshot rows remain preserved/read-only.
+- Verify generic wallet, finance, loyalty, coupon, support, customer notifications, automatic orders, and HomsCard supplier/catalog/checkout paths remain available.
+- Run full regression, Edge Function type-check, CodeQL, mobile browser smoke, Supabase security/performance/health checks, and read-only production queries.
+- Any unexpected wallet/loyalty row change, missing snapshot, HomsCard diff, automatic-order diff, or support regression is a stop condition; do not proceed to further cleanup.
+
+No gate in this plan permits financial actions, customer wallet edits, supplier purchases, or changes to HomsCard prices/configuration.
