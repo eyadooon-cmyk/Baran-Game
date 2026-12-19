@@ -168,7 +168,7 @@ The conversation-recovered policy names can now be matched to later applied migr
 | `Read own profile` | Created for SELECT, predicate `(select auth.uid()) = id` | A Nov 5 migration separately creates `profiles_select_own` under a different name | `Read own profile` is present |
 | `Update own profile` | Created for UPDATE, owner predicate and matching WITH CHECK | A Nov 5 migration separately creates `profiles_update_own` under a different name | `Update own profile` is present |
 | `Read own orders` | Created for SELECT, predicate `(select auth.uid()) = user_id` | No exact-name drop found in reviewed migrations | Present |
-| `Create own orders` | Created for INSERT, WITH CHECK `(select auth.uid()) = user_id` | `20261105004527` drops it and creates `Create own pending orders`, requiring the same owner check plus `status = 'pending'` | Not present; the replacement policy is not in the current SELECT-only policy listing |
+| `Create own orders` | Created for INSERT, WITH CHECK `(select auth.uid()) = user_id` | `20261105004527` drops it and creates `Create own pending orders`, requiring the same owner check plus `status = 'pending'` | Not present in the current live policy listing |
 | `Read own transactions` | Created for SELECT, predicate `(select auth.uid()) = user_id` | No exact-name drop found in reviewed migrations | Present |
 | `Users can view their own wallet` | Added after the 16:52 wallet permission error on Nov 4 | `20261105004511` drops it with `DROP POLICY IF EXISTS` | Not present; current policy is named `Read own wallet` |
 
