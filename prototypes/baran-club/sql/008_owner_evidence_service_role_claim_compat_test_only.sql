@@ -1,7 +1,6 @@
 -- TEST ENVIRONMENT ONLY: Baran-Restore-Test.
--- Compatibility fix: PostgREST may expose JWT claims through request.jwt.claims
--- rather than the legacy request.jwt.claim.role GUC. Continue requiring
--- service_role; do not weaken actor verification or direct table ACLs.
+-- Security hardening: bind RPC execution to the authenticated owner JWT itself.
+-- The Edge Function calls this RPC with the verified end-user JWT, not service_role.
 CREATE OR REPLACE FUNCTION public.baran_owner_evidence_read_gateway(
   p_actor_id uuid,
   p_case_reference text,
@@ -17,6 +16,7 @@ DECLARE
   v_owner CONSTANT uuid := '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid;
   v_claims jsonb;
   v_jwt_role text;
+  v_jwt_sub text;
   v_now timestamptz;
   v_window_started_at timestamptz;
   v_request_count integer;
@@ -33,9 +33,13 @@ BEGIN
     NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
     v_claims ->> 'role'
   );
+  v_jwt_sub := COALESCE(
+    NULLIF(pg_catalog.current_setting('request.jwt.claim.sub', true), ''),
+    v_claims ->> 'sub'
+  );
 
-  IF v_jwt_role IS DISTINCT FROM 'service_role' THEN
-    RAISE EXCEPTION 'Trusted server role required' USING ERRCODE = '42501';
+  IF v_jwt_role IS DISTINCT FROM 'authenticated' OR v_jwt_sub IS DISTINCT FROM v_owner::text THEN
+    RAISE EXCEPTION 'Verified owner JWT required' USING ERRCODE = '42501';
   END IF;
 
   IF p_actor_id IS DISTINCT FROM v_owner
@@ -98,7 +102,7 @@ BEGIN
               'provider_order_uuid', e.provider_order_uuid::text,
               'provider_event_id', e.provider_event_id,
               'provider_error_code', e.provider_error_code,
-              'provider_error_message_redacted', e.provider_error_message_redacted,
+              'provider_error_message_redacted', NULL,
               'provider_status', e.provider_status,
               'provider_amount', CASE WHEN e.provider_amount IS NULL THEN NULL ELSE e.provider_amount::text END,
               'provider_currency', e.provider_currency,
