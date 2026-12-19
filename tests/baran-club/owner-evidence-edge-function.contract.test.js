@@ -51,6 +51,9 @@ test("responses require a committed audit and bounded allowlisted projection", (
   assert.match(source, /request_hmac_key_fingerprint/);
   assert.match(source, /response_signature_status/);
   assert.match(source, /provider_event_id/);
+  assert.match(source, /provider_order_uuid/);
+  assert.match(source, /provider_error_code/);
+  assert.match(source, /provider_error_message_redacted/);
   assert.match(source, /provider_created_at/);
   assert.doesNotMatch(source, /raw_response|player_id|service_role_key/i);
   assert.match(source, /Cache-Control/);
