@@ -249,4 +249,15 @@ The same trace also checked the outbound request wrapper:
 - The wrapper reads response.text(), parses JSON, then returns only http_status and payload. The raw response bytes and response headers (including any provider request/correlation ID) are discarded for order calls.
 - Existing diagnostic logging is intentionally limited to invalid product-catalog responses and excludes raw payloads and secrets. Do not broaden that logging to order responses, player IDs, or customer data.
 
+### Official API documentation precision — cancelled versus immediate 114
+
+The current official HomsCard API documentation was rechecked on 2026-12-19:
+
+- The `check.php` example for a final order row explicitly includes `order_id`, `order_uuid`, `price`, and `status`. Its lifecycle section says `cancelled` means the amount was automatically returned to reseller balance. This gives a documented amount-bearing, order-linked candidate evidence shape, subject to capturing the exact authenticated response and retaining its transport context.
+- The error-code table says immediate error `114` means the supplier rejected the order and the amount returned to balance. However, the documented generic error response contains only `status` and `error.code/message`; it does not specify a returned `price`, provider `order_id`, currency, or provider transaction ID for this error.
+- Consequently, documentation supports the fact of an automatic return for error 114, but does **not** document a machine-readable exact credited amount in that error response. The attempted local quote or a later aggregate balance delta is not a substitute for an order-linked provider credit amount. Until HomsCard exposes a verifiable amount/transaction reference for 114, record the rejection as a failed-order event only and do not post a positive supplier-recovery amount (K) from it.
+- The isolated evidence contract's 114 positive-amount case is a future contract possibility, not a claim about the current documented production response shape. Its current test fixture must not be interpreted as proof that the real 114 response contains that field.
+
+Source rechecked: https://homscard.com/api-docs.php (order response, check response, lifecycle, HMAC, and error-code sections).
+
 Therefore, the current adapter has a TLS/API-token transport context but no persisted response envelope or provider correlation metadata for later financial audit. A future restricted evidence store should capture only the minimum redacted response material needed to prove the provider event, with token/signature/request secrets excluded. If HomsCard does not provide a response signature or stable event ID, the design must explicitly document the assurance level and derive replay protection from the exact persisted attempt plus immutable response fingerprint; it must not pretend that request-side HMAC authenticates provider-side content.
