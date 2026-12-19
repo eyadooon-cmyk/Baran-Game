@@ -85,7 +85,7 @@
           "name": "user_id",
           "evidence_class": "conversation-proven",
           "type": "uuid",
-          "foreign_key": "auth.users(id)"
+          "foreign_key": "user reference target not recovered"
         },
         {
           "name": "product_code",
@@ -207,7 +207,7 @@
           "name": "user_id",
           "evidence_class": "conversation-proven",
           "type": "uuid",
-          "foreign_key": "auth.users(id)"
+          "foreign_key": "user reference target not recovered"
         },
         {
           "name": "amount",
@@ -682,7 +682,7 @@
           },
           "user_id": {
             "type": "uuid",
-            "foreign_key": "auth.users(id)"
+            "foreign_key": "user reference target not recovered"
           },
           "product_code": {
             "type": "unknown"
@@ -718,7 +718,7 @@
           },
           "user_id": {
             "type": "uuid",
-            "foreign_key": "auth.users(id)"
+            "foreign_key": "user reference target not recovered"
           },
           "amount": {
             "type": "unknown"
