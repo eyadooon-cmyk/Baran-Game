@@ -12,16 +12,16 @@ The implemented test Edge Function now follows the established BARAN owner patte
 2. Extract the bearer token.
 3. Validate it through Supabase Auth auth.getUser(token).
 4. Compare the returned immutable user ID to the fixed BARAN OWNER_ID: 7c6f69ed-7786-43ce-b340-78c4c1f9a4d7.
-5. Only after that comparison, parse the request and call the narrow read RPC through a server-side service-role client.
+5. Only after that comparison, parse the request and call the narrow read RPC with the same verified owner user JWT; the Edge Function does not use a service-role key.
 6. Never accept actor ID, role, app_role, sub, purpose, or request ID from the request body or caller-controlled user metadata.
 
 The existing production implementation in supabase/functions/baran-owner-wallet/index.ts establishes the bearer-token getUser(token) plus exact OWNER_ID comparison pattern. The general admin gateway establishes administrator membership, not owner status.
 
 ## Database boundary
 
-The test database uses private evidence, audit, and rate-state tables with RLS enabled and forced. A dedicated NOLOGIN NOBYPASSRLS executor role owns the read function and has only the required table privileges. service_role can execute the narrow public RPC wrapper but cannot directly select evidence, audit, or rate-state tables. authenticated and anon cannot execute the RPC or read the private tables. The private schema is not exposed through the Data API.
+The test database uses private evidence, audit, and rate-state tables with RLS enabled and forced. A dedicated NOLOGIN NOBYPASSRLS executor role owns the read function and has only the required table privileges. service_role cannot execute the narrow public RPC wrapper and cannot directly select evidence, audit, or rate-state tables. authenticated can execute the RPC only with the exact owner JWT subject; anon cannot execute the RPC or read the private tables. The private schema is not exposed through the Data API.
 
-The RPC requires the trusted service_role claim and the fixed owner actor ID, then performs rate limiting, a bounded evidence read, and append-only audit in one transaction. The function uses a fixed empty search path and fully qualified references. Evidence and audit rows reject update/delete. The test-only limit is 3 allowed reads per 60 seconds; it is not approved for production.
+The RPC requires role=authenticated, the exact owner JWT subject, and the matching fixed owner actor ID, then performs rate limiting, a bounded evidence read, and append-only audit in one transaction. The earlier service_role execute grant is explicitly revoked. The function uses a fixed empty search path and fully qualified references. Evidence and audit rows reject update/delete. The test-only limit is 3 allowed reads per 60 seconds; it is not approved for production.
 
 The Edge Function derives the RPC actor ID only from the user returned by Supabase Auth. The request accepts only case_reference and a required order_id. The request UUID is generated server-side. The returned evidence projection is allowlisted and bounded to 25 rows.
 
@@ -33,11 +33,11 @@ The Edge Function derives the RPC actor ID only from the user returned by Supaba
 - The Edge Function compiled and deployed as version 3 with verify_jwt=true.
 - Isolated Node tests verify Auth-before-owner-before-RPC ordering, request allowlisting, server-generated request ID, response masking, and fail-closed behavior.
 
-A valid owner-session HTTP invocation against the deployed Edge Function has not yet been performed because no test-project owner access token was available during this run. Admin/customer/expired-token rejection through the deployed endpoint also remains to be exercised. The Edge Function deployment being ACTIVE is not proof of a successful owner-authenticated request.
+Earlier live smoke checks proved owner HTTP 200, customer HTTP 403, admin HTTP 403, malformed/invalid JWT HTTP 401, and expired JWT HTTP 401 in the isolated project. The current hardened JWT-bound RPC source has not yet been deployed or smoke-tested; those earlier results do not validate this new version.
 
 ## Evidence integrity limitations
 
-No HomsCard ingestion function exists yet and no supplier evidence rows have been ingested. The test schema stores only allowlisted parsed fields, request/response fingerprints, credential/HMAC-key fingerprints, provider status/error fields, and server timestamps. It does not store raw response bytes/JSON, player/delivery identifiers, API credentials, HMAC secrets, customer contact data, wallet/balance, profit, points, or inferred recovery.
+No HomsCard ingestion function exists yet and no supplier evidence rows have been ingested. The test schema stores only allowlisted parsed fields, request/response fingerprints, credential/HMAC-key fingerprints, provider status/error codes, and server timestamps. Free-form provider error messages are returned as null until a reviewed sanitizer exists. It does not store raw response bytes/JSON, player/delivery identifiers, API credentials, HMAC secrets, customer contact data, wallet/balance, profit, points, or inferred recovery.
 
 HomsCard's documented cancelled status and price are a provider return signal, not a financial posting. For immediate error 114, do not invent an amount, currency, or provider transaction reference when the response does not supply them. No evidence read or ingest operation may post supplier recovery, change profit, adjust points, or modify customer balances.
 
