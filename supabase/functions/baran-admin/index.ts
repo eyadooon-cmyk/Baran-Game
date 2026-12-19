@@ -160,37 +160,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "loyalty") {
-      const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
-      if (adminRowsError) {
-        console.error("baran-admin: scoped loyalty admin exclusion failed", adminRowsError.message);
-        return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
-      }
-      const adminUserIds = new Set((adminRows ?? []).map((row) => row.user_id));
-      const customers: Array<{id:string;member_code:string|null;full_name:string|null}> = [];
-      const pageSize = 500;
-      for (let from = 0; ; from += pageSize) {
-        const { data: page, error } = await admin.from("profiles")
-          .select("id,member_code,full_name")
-          .order("created_at", { ascending: false }).order("id", { ascending: true })
-          .range(from, from + pageSize - 1);
-        if (error) {
-          console.error("baran-admin: scoped loyalty customers failed", error.message);
-          return respond({ error: "تعذر تحميل أعضاء برنامج الولاء." }, 500);
-        }
-        customers.push(...(page ?? []).filter((profile) => !adminUserIds.has(profile.id)));
-        if (!page || page.length < pageSize) break;
-      }
-      const { data: loyaltyRows, error: loyaltyError } = await admin.from("customer_loyalty")
-        .select("user_id,points_balance,lifetime_earned,updated_at")
-        .order("updated_at", { ascending: false }).limit(100);
-      if (loyaltyError) {
-        console.error("baran-admin: scoped loyalty balances failed", loyaltyError.message);
-        return respond({ error: "تعذر تحميل أرصدة نقاط الولاء." }, 500);
-      }
       return respond({
-        customers,
-        loyalty_customers: (loyaltyRows ?? []).filter((row) => !adminUserIds.has(row.user_id)),
-      });
+        error: "تم إيقاف واجهة بيانات نظام الولاء السابق. سجلاته محفوظة للتدقيق فقط."
+      }, 410);
     }
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "customer-experience") {
