@@ -15,7 +15,16 @@ create table baran_atomic_evidence.events (
   provider_order_id text not null,
   provider_status text not null check (provider_status in ('cancelled','rejected','pending','unclassified')),
   provider_price_usd numeric(20,8) not null check (provider_price_usd > 0),
-  provider_currency text not null check (provider_currency ~ '^[A-Z]{3}
+  provider_currency text not null check (length(provider_currency)=3 and provider_currency=upper(provider_currency) and provider_currency ~ '^[A-Z][A-Z][A-Z]'),
+  evidence_fingerprint text not null,
+  received_at timestamptz not null,
+  recorded_at timestamptz not null,
+  evidence_classification text not null,
+  assurance_note text not null,
+  raw_response jsonb,
+  player_id text
+);
+create table baran_atomic_evidence.audit (
   audit_id bigint generated always as identity primary key,
   actor_id uuid not null,
   request_id uuid not null,
