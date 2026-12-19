@@ -58,9 +58,14 @@ SET LOCAL session_replication_role = origin;
 -- Exercise the real public RPC as service_role, with the same JWT role claim
 -- that PostgREST supplies. The internal SECURITY DEFINER function must run
 -- under its dedicated NOLOGIN/NOBYPASSRLS executor and obey forced RLS.
+CREATE TEMP TABLE _homscard_ingest_results (result text);
+GRANT INSERT ON _homscard_ingest_results TO service_role;
+
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claim.role = 'service_role';
 
+INSERT INTO pg_temp._homscard_ingest_results
+INSERT INTO pg_temp._homscard_ingest_results
 SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'order_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
   'supplier_id', :'homscard_supplier_id'::uuid,
@@ -89,8 +94,7 @@ SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'provider_order_uuid', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   'provider_error_code', NULL,
   'provider_error_message_redacted', NULL
-)) AS first_ingest_result
-\gset
+));
 
 SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'order_id', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -120,8 +124,7 @@ SELECT public.baran_homscard_evidence_ingest(jsonb_build_object(
   'provider_order_uuid', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   'provider_error_code', NULL,
   'provider_error_message_redacted', NULL
-)) AS replay_ingest_result
-\gset
+));
 
 RESET ROLE;
 
@@ -129,12 +132,12 @@ DO $assertions$
 DECLARE
   v_count integer;
   v_internal_owner text;
+  v_results text[];
 BEGIN
-  IF :'first_ingest_result' <> 'inserted' THEN
-    RAISE EXCEPTION 'first evidence ingest did not insert exactly once';
-  END IF;
-  IF :'replay_ingest_result' <> 'duplicate' THEN
-    RAISE EXCEPTION 'replayed evidence did not return duplicate';
+  SELECT array_agg(result ORDER BY ctid) INTO v_results
+  FROM pg_temp._homscard_ingest_results;
+  IF v_results IS DISTINCT FROM ARRAY['inserted','duplicate']::text[] THEN
+    RAISE EXCEPTION 'unexpected ingest/replay results: %', v_results;
   END IF;
 
   SELECT count(*) INTO v_count
