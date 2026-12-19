@@ -70,7 +70,7 @@ begin
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000091';
   if v_tier<>'bronze' or v_profit<>0 or v_calculated_at<>v_as_of or v_policy_version<>'ci-2pct' then
-    raise exception 'FAIL: expired profit did not refresh Gold snapshot to Bronze';
+    raise exception 'FAIL: expired profit snapshot mismatch: tier=%, profit=%, calculated_at=%, expected_as_of=%, policy=%, expected_policy=ci-2pct', v_tier, v_profit, v_calculated_at, v_as_of, v_policy_version;
   end if;
 
   select tier_code into v_tier from baran_club_private.accounts
