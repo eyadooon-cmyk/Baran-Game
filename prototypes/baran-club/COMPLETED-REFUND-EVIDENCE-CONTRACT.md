@@ -213,3 +213,28 @@ It rejects mismatched UUID/order/price, missing or non-positive amount, unexpect
 
 Important safety boundary: this model does not itself post supplier recovery into BARAN profit, CLUB points, wallet, or balances. It only specifies what a trusted adapter would need to prove before such a separate transaction could be designed. The existing failed-supplier customer refund path remains unchanged. No production changes were made.
 
+
+## Production adapter gap — authoritative fields are currently discarded (2026-12-19)
+
+A focused read-only code trace of the current production gateway and shared parser found an additional concrete blocker between the HomsCard API contract and any future recovery ledger:
+
+1. The function parseHomsCardCheck() recognizes cancelled, but its returned object contains only kind, supplierOrderId, and a reason. It does **not** carry the provider's price, raw status row, or a provider-event identity into the caller.
+2. The function homscardSettleOrder() handles parsed.kind === "failed" by calling baran_supplier_finalize_order(p_result='failed') with p_supplier_reference and a human-readable reason. It does not persist the cancelled response's provider price or a distinct immutable supplier-credit event.
+3. For immediate rejection, dispatchHomsCardOrder() passes only the numeric error code and a display reason to finalizeRejected(). The gateway callback then calls the same failed finalizer with a text reason. It does not pass the authenticated response body, a provider price, or a provider event key.
+4. The current finalizer's failed branch is the customer-wallet refund path, not supplier recovery. A supplier_reference or reason string cannot be upgraded into proof of returned supplier funds.
+
+Consequently, even the two provider cases whose documentation describes an automatic return (cancelled and immediate 114) are **not currently captured with sufficient structured evidence by the production adapter**. The isolated test's boolean authenticated_source and supplied provider_price_usd are test inputs, not values presently proven and persisted by production code.
+
+### Minimum safe adapter work — not authorized or implemented
+
+Before any supplier-recovery posting is considered, a separately reviewed implementation would need to:
+
+- Preserve the exact authenticated HomsCard response envelope and relevant headers/response metadata in a restricted immutable evidence record, with secrets redacted and bounded retention.
+- For cancelled, bind exact BARAN order ID, persisted supplier UUID, HomsCard order ID, status, and provider price from the same /check.php response.
+- For immediate 114, retain the exact error code and provider response fields that establish the returned amount; if the API response does not provide an independently verifiable amount, record the rejection but do not create a positive recovery amount.
+- Derive a stable event identity from documented provider identifiers plus the exact attempt, and enforce idempotency under concurrent delivery.
+- Keep provider-returned amount separate from original supplier cost and customer refund. Reconcile currency and immutable FX provenance before profit correction.
+- Ensure the existing failed-customer-refund transaction remains behaviorally unchanged, and do not infer supplier recovery from its wallet row or aggregate balance changes.
+- Add contract tests against captured, redacted official response fixtures and an adapter-level test using the real parser/dispatcher code before any production migration/RPC is proposed.
+
+This is a read-only implementation finding and a release blocker, not a request to change the gateway. No production code, database, grants, supplier calls, wallet, order, or refund path was changed.
