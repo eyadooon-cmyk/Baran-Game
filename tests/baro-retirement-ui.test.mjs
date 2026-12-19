@@ -58,6 +58,9 @@ test("automatic game stores, HomsCard workspace, and generic finance remain", ()
   assert.match(html, /data-admin-panel="finance"/);
   assert.match(html, /لم يتم ربط القسائم بمسار الشحن الآلي/);
   assert.match(html, /أرصدة النقاط والقسائم محفوظة دون تغيير/);
+  const couponNotice = html.split('<section class="baran-club-admin-coupon">')[1]?.split("</section>")[0] ?? "";
+  assert.doesNotMatch(couponNotice, /BARO|بارو/i);
+  assert.match(couponNotice, /لا يوجد مسار شراء مدعوم للقسائم حالياً/);
   assert.match(moduleLoader, /homscard:/);
   assert.match(lazyTools, /if\(id==="homscard"\)/);
 });
