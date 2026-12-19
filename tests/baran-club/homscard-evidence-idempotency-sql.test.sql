@@ -20,7 +20,7 @@ CREATE TABLE private.baran_supplier_order_attempts (
 CREATE TABLE private.baran_owner_supplier_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id),
-  supplier_id uuid NOT NULL REFERENCES public.suppliers(id),
+  supplier_id uuid NOT NULL,
   supplier_attempt_id uuid NOT NULL,
   supplier text NOT NULL CHECK (supplier ~ '^[a-z][a-z0-9_-]{1,39}$'),
   provider_order_reference text,
