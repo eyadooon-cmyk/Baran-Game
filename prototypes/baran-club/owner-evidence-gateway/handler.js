@@ -129,12 +129,15 @@ function projectEvidenceResult(result, caseReference) {
  * checks the per-owner rate limit, reads the bounded projection, and appends the audit.
  * These dependencies are never supplied by browser input.
  */
-export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction }) {
+export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction, requestIdFactory = () => globalThis.crypto.randomUUID() }) {
   if (!auth || typeof auth.getUser !== "function") {
     throw new TypeError("An Auth getUser(token) dependency is required");
   }
   if (typeof readEvidenceTransaction !== "function") {
     throw new TypeError("A trusted atomic readEvidenceTransaction dependency is required");
+  }
+  if (typeof requestIdFactory !== "function") {
+    throw new TypeError("A server-side requestIdFactory is required");
   }
 
   return async function handle(request) {
@@ -196,16 +199,24 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction }
       return json({ error: "A valid case_reference is required" }, 400);
     }
     if (
-      body.order_id !== undefined &&
-      (typeof body.order_id !== "string" ||
-        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.order_id))
+      typeof body.order_id !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.order_id)
     ) {
-      return json({ error: "Invalid order_id" }, 400);
+      return json({ error: "A valid order_id is required" }, 400);
     }
 
     // Actor identity is always derived from the Auth-verified user, never request JSON.
     const caseReference = body.case_reference.trim();
-    const orderId = body.order_id ?? null;
+    const orderId = body.order_id;
+    let requestId;
+    try {
+      requestId = requestIdFactory();
+    } catch {
+      return json({ error: "Evidence read failed" }, 500);
+    }
+    if (typeof requestId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+      return json({ error: "Evidence read failed" }, 500);
+    }
 
     let transaction;
     try {
@@ -213,6 +224,7 @@ export function createOwnerEvidenceReadHandler({ auth, readEvidenceTransaction }
         p_actor_id: user.id,
         p_case_reference: caseReference,
         p_order_id: orderId,
+        p_request_id: requestId,
       });
     } catch {
       // The database transaction must own failure auditing; never return evidence on an uncertain result.
