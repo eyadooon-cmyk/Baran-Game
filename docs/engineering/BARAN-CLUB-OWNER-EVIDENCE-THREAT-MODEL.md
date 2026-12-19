@@ -87,7 +87,7 @@ The rollback-only test script is tests/baran-club/sql/owner-evidence-test-enviro
 - provider error 114 was represented without invented amount/currency in a separate successful-projection transaction before the linkage foreign keys were added;
 - zero-row audit, duplicate request rejection, and the test-only rate threshold;
 - non-owner actor and wrong role rejection;
-- authenticated cannot execute the RPC or read the private table;
+- The earlier database ACL smoke denied authenticated execution. The revised migration grants authenticated EXECUTE but requires the exact owner JWT subject; non-owner authenticated users are denied by the function. Direct private-table reads remain denied;
 - service_role cannot directly read the evidence table;
 - append-only evidence and audit behavior;
 - audit-insert failure aborts the transaction and rolls back rate state.
