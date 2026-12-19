@@ -64,7 +64,7 @@ body.baran-club-prototype .progress-top h3 b{color:#e8c47e;letter-spacing:.7px}
 body.baran-club-prototype .progress-percent{font-size:25px;color:#f0d18e;font-weight:bold}
 body.baran-club-prototype .progress-percent small{font-size:11px}
 body.baran-club-prototype .progress-track{height:8px;border-radius:20px;background:#3a2a46;margin:15px 0 9px;overflow:hidden}
-body.baran-club-prototype .progress-track span{display:block;width:26.67%;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d5bd3,#f0d08a);box-shadow:0 0 14px #c17bec88}
+body.baran-club-prototype .progress-track span{display:block;width:56%;height:100%;border-radius:20px;background:linear-gradient(90deg,#9d5bd3,#f0d08a);box-shadow:0 0 14px #c17bec88}
 body.baran-club-prototype .progress-foot{display:flex;justify-content:space-between;gap:7px;color:#a99bb8;font-size:8px}
 body.baran-club-prototype .progress-foot span:first-child{color:#e7c47e}
 body.baran-club-prototype .progress-foot span:last-child{color:#d7b4f3}
