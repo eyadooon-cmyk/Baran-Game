@@ -147,3 +147,9 @@ BEGIN
   );
 END
 $function$;
+
+-- Replace the earlier service-role-only ACL from migration 003.
+REVOKE ALL ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)
+  TO authenticated;
