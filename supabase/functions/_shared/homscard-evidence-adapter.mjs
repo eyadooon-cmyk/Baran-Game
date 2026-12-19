@@ -169,7 +169,7 @@ export async function buildHomsCardEvidenceEnvelope(input) {
     supplier: "homscard",
     ...classified,
     provider_order_uuid: supplierUuid,
-    response_sha256: responseSha256,
+    response_sha256_hex: responseSha256,
     received_at: receivedAt,
     request_method: method,
     request_path: path,
