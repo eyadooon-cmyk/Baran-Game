@@ -17,7 +17,7 @@ The handler in `prototypes/baran-club/owner-evidence-gateway/handler.js` is depe
 5. Accept only the allowlisted case reference and optional order UUID.
 6. Build the RPC actor ID from the Auth-verified user; reject caller-supplied actor/role fields.
 7. Invoke only an injected read adapter. No write, wallet, order, points, supplier, or settlement action exists.
-8. Build an allowlisted response projection and durably append a minimal access audit event, including zero-row reads.
+8. Build an allowlisted response projection and durably append a minimal access audit event, including zero-row and failed reads.
 9. Return evidence only after the audit adapter confirms persistence; audit failure fails closed.
 
 ## Test coverage
