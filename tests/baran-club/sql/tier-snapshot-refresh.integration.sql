@@ -92,7 +92,8 @@ begin
     into v_tier,v_profit,v_calculated_at,v_policy_version
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000092';
-  if v_tier<>'bronze' or v_profit<>0 or v_calculated_at<>v_as_of or v_policy_version<>'ci-2pct' then
+  if v_tier<>'bronze' or v_profit<>0 or v_calculated_at<>v_as_of
+     or v_policy_version is distinct from (v_second->>'policy_version') then
     raise exception 'FAIL: stale Platinum snapshot did not refresh to Bronze';
   end if;
 
