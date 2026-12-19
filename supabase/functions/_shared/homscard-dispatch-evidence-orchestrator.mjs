@@ -41,7 +41,9 @@ export async function dispatchAndCaptureHomsCardEvidence({
     const events = collector.getEvents();
     for (let index = 0; index < events.length; index += 1) {
       try {
-        const input = await buildCandidateInput(dispatchResult, events[index], index);
+        const built = await buildCandidateInput(dispatchResult, events[index], index);
+        if (built == null || built?.ok === false) continue;
+        const input = built?.ok === true && Object.hasOwn(built, "input") ? built.input : built;
         if (input == null) continue;
 
         const prepared = await prepareCandidate(input);
