@@ -53,6 +53,51 @@ export function mapHomsCardEvidenceToPersistence(envelope) {
   if (!/^sha256:[a-f0-9]{64}$/.test(envelope.credential_key_fingerprint)) {
     throw new TypeError("Invalid credential_key_fingerprint");
   }
+  if (!/^[a-z][a-z0-9_-]{1,39}$/.test(envelope.supplier)) {
+    throw new TypeError("Invalid supplier");
+  }
+  if (!["cancelled", "rejected", "pending", "unclassified"].includes(envelope.provider_status)) {
+    throw new TypeError("Invalid provider_status");
+  }
+  if (envelope.evidence_classification.length > 100 || envelope.assurance_note.length > 240) {
+    throw new TypeError("Evidence metadata exceeds database limits");
+  }
+  if (!["GET", "POST"].includes(envelope.request_method) ||
+      typeof envelope.request_path !== "string" ||
+      envelope.request_path.length > 200 ||
+      !envelope.request_path.startsWith("/") ||
+      envelope.request_path.includes("?")) {
+    throw new TypeError("Invalid request method or path");
+  }
+  if (!["hmac-sha256", "bearer", "basic", "none", "unknown"].includes(envelope.request_auth_scheme)) {
+    throw new TypeError("Invalid request_auth_scheme");
+  }
+  if (!["not_documented", "absent", "verified", "invalid", "not_checked"].includes(envelope.response_signature_status)) {
+    throw new TypeError("Invalid response_signature_status");
+  }
+  if (!Number.isInteger(envelope.response_http_status) ||
+      envelope.response_http_status < 100 || envelope.response_http_status > 599) {
+    throw new TypeError("Invalid response_http_status");
+  }
+  if (envelope.provider_amount != null &&
+      (!Number.isFinite(Number(envelope.provider_amount)) || Number(envelope.provider_amount) < 0)) {
+    throw new TypeError("Invalid provider_amount");
+  }
+  if (envelope.provider_currency != null && !/^[A-Z]{3}$/.test(envelope.provider_currency)) {
+    throw new TypeError("Invalid provider_currency");
+  }
+  if (envelope.provider_quantity != null &&
+      (!Number.isSafeInteger(envelope.provider_quantity) || envelope.provider_quantity <= 0)) {
+    throw new TypeError("Invalid provider_quantity");
+  }
+  if (envelope.provider_order_uuid != null &&
+      (typeof envelope.provider_order_uuid !== "string" || !UUID_RE.test(envelope.provider_order_uuid))) {
+    throw new TypeError("Invalid provider_order_uuid");
+  }
+  if (envelope.provider_error_code != null &&
+      (typeof envelope.provider_error_code !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(envelope.provider_error_code))) {
+    throw new TypeError("Invalid provider_error_code");
+  }
 
   return Object.freeze({
     order_id: uuid(envelope.order_id, "order_id"),
