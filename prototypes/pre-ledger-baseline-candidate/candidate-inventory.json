@@ -857,6 +857,48 @@
       "user_confirmed_enabled": false,
       "classification": "function existence by first migration is direct; creation method/date/event-trigger binding unresolved",
       "rule": "Do not claim the project-creation toggle created or enabled rls_auto_enable/ensure_rls."
+    },
+    "deleted_code_review": {
+      "deleted_backup_files_recovered": [
+        "backup/index-before-visual-refresh-2026-11-08.html",
+        "backup/index-before-supplier-api-setup-2026-11-09.html",
+        "backup/index-before-native-customer-details-2026-11-09.html",
+        "backup/index-before-mask-account-email-2026-11-09.html",
+        "backup/index-before-learning-center-2026-11-09.html",
+        "backup/index-before-google-lock-bypass-2026-11-09.html",
+        "backup/index-before-game-package-selection-2026-11-10.html",
+        "backup/index-before-fix-deposit-history-call-2026-11-09.html",
+        "backup/index-before-fix-customer-email-title-2026-11-09.html",
+        "backup/index-before-fix-customer-directory-render-2026-11-09.html",
+        "backup/index-before-fix-admin-notifications-syntax-2026-11-09.html",
+        "backup/index-before-first-welcome-2026-11-08.html",
+        "backup/index-before-finance-deposit-ledger-ui-2026-11-09.html",
+        "backup/index-before-disable-customer-transfers-2026-11-08.html",
+        "backup/index-before-customer-home-refresh-2026-11-10.html",
+        "backup/index-before-customer-directory-redesign-2026-11-09.html",
+        "backup/index-before-customer-balances-2026-11-09.html",
+        "backup/index-before-customer-balance-next-to-name-2026-11-09.html",
+        "backup/index-before-button-customer-details-2026-11-09.html",
+        "backup/baran-admin-before-supplier-api-2026-11-09.ts",
+        "backup/admin-operations-before-supplier-api-2026-11-09.js"
+      ],
+      "recovered_facts": [
+        "Deleted index snapshot from Nov 8 shows customer and owner_wallet request_source flows in deposit_requests and its column usage.",
+        "Nov 9 deleted baran-admin backend snapshot reads deposit_requests fields and calls admin_review_deposit.",
+        "Nov 5 commit 33a9ed5710 adds manual Sham Cash customer deposit UI and proves deposit_requests existed by 2026-11-05T01:41:20Z.",
+        "Nov 8 deleted UI snapshots reference wallet_exchange_transactions columns and owner_id; migrations show wallet_exchange_settings and wallet_exchange_transactions existed by Nov 7/8 but their CREATE TABLE statements are absent from 282 archived migrations.",
+        "Recovered backup HTML/TS/JS files contain no literal CREATE TABLE or CREATE POLICY DDL."
+      ],
+      "historical_gaps": [
+        "Original deposit_requests CREATE TABLE SQL and exact creation time unknown; table existed by 2026-11-05T01:41:20Z.",
+        "wallet_exchange_settings original CREATE TABLE SQL/time unknown; existed by migration 20261107143757.",
+        "wallet_exchange_transactions original CREATE TABLE SQL/time unknown; existed by migration 20261108154156."
+      ],
+      "cleanup_lineage": [
+        "Customer wallet transfer UI removed 2026-11-08; migration 20261108201256 revoked client execution of transfer/find RPCs; wallet_transfers table was created by 20261107135905.",
+        "Owner USD-sale extension columns recipient_id and owner_exchange_rate added 2026-11-07 and removed by 20261208111810; normal customer/manual owner funding path remains.",
+        "Owner wallet exchange settings/RPC retired 20261130072424; wallet_exchange_settings dropped then; wallet_exchange_transactions retained archival until empty-table drop migration 20261208111603."
+      ]
     }
   }
 }
