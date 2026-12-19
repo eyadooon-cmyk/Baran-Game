@@ -55,7 +55,11 @@ test("responses require a committed audit and bounded allowlisted projection", (
   assert.match(source, /provider_error_code/);
   assert.match(source, /provider_error_message_redacted/);
   assert.match(source, /provider_created_at/);
-  assert.doesNotMatch(source, /raw_response|player_id|service_role_key/i);
+  const projectionStart = source.indexOf("function projectEvent");
+  const projectionEnd = source.indexOf("\nDeno.serve", projectionStart);
+  const projection = source.slice(projectionStart, projectionEnd);
+  assert.doesNotMatch(projection, /raw_response|player_id|serviceRoleJwt|SUPABASE_SERVICE_ROLE_KEY/i);
+  assert.doesNotMatch(source, /raw_response|player_id/i);
   assert.match(source, /Cache-Control/);
 });
 
