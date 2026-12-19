@@ -70,6 +70,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
+      - name: Exercise completed and partial refund evidence contract model (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-evidence.contract.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
