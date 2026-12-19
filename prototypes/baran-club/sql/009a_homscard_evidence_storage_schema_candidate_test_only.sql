@@ -1,6 +1,7 @@
 -- NON-DEPLOYABLE CANDIDATE ONLY.
--- Intended ordering: after owner-evidence prototype migrations 003-009,
--- and before the isolated HomsCard ingest RPC candidate 010.
+-- Intended as a standalone schema candidate after the actual supplier lifecycle
+-- base schema is reconstructed; it must NOT be run after prototype 003, which
+-- creates a different test-only version of this table.
 -- This file is NOT a Supabase production migration. Do not apply to Baran-Game
 -- or Baran-Restore-Test. It exists to make the missing storage schema explicit
 -- and to provide a reviewable DDL candidate for a future, separately approved migration.
@@ -17,18 +18,6 @@ BEGIN
   END IF;
   IF to_regclass('public.suppliers') IS NULL THEN
     v_missing := array_append(v_missing, 'public.suppliers');
-  END IF;
-  IF to_regprocedure('private.baran_owner_evidence_reject_mutation()') IS NULL THEN
-    v_missing := array_append(v_missing, 'private.baran_owner_evidence_reject_mutation()');
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='baran_owner_evidence_exec') THEN
-    v_missing := array_append(v_missing, 'role baran_owner_evidence_exec');
-  END IF;
-  IF EXISTS (
-    SELECT 1 FROM pg_catalog.pg_roles
-    WHERE rolname='baran_owner_evidence_exec' AND (rolcanlogin OR rolbypassrls)
-  ) THEN
-    RAISE EXCEPTION 'Unsafe owner evidence executor role attributes';
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_attribute
@@ -52,18 +41,20 @@ $preflight$;
 CREATE UNIQUE INDEX IF NOT EXISTS baran_supplier_attempt_identity_uidx
   ON private.baran_supplier_order_attempts(id, order_id, supplier_id);
 
-DO $role$
+DO $roles$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_catalog.pg_roles
-    WHERE rolname='baran_homscard_evidence_ingest_exec'
-  ) THEN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='baran_owner_evidence_exec') THEN
+    CREATE ROLE baran_owner_evidence_exec NOLOGIN NOBYPASSRLS;
+  ELSE
+    ALTER ROLE baran_owner_evidence_exec NOLOGIN NOBYPASSRLS;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname='baran_homscard_evidence_ingest_exec') THEN
     CREATE ROLE baran_homscard_evidence_ingest_exec NOLOGIN NOBYPASSRLS;
   ELSE
     ALTER ROLE baran_homscard_evidence_ingest_exec NOLOGIN NOBYPASSRLS;
   END IF;
 END
-$role$;
+$roles$;
 
 GRANT USAGE ON SCHEMA private TO baran_owner_evidence_exec;
 GRANT USAGE ON SCHEMA private TO baran_homscard_evidence_ingest_exec;
@@ -195,9 +186,21 @@ CREATE POLICY baran_homscard_evidence_ingest_attempt_read
 REVOKE ALL ON private.baran_owner_supplier_evidence
   FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION private.baran_supplier_evidence_reject_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $reject$
+BEGIN
+  RAISE EXCEPTION 'BARAN supplier evidence is append-only';
+END
+$reject$;
+REVOKE ALL ON FUNCTION private.baran_supplier_evidence_reject_mutation() FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE TRIGGER baran_owner_supplier_evidence_append_only
   BEFORE UPDATE OR DELETE ON private.baran_owner_supplier_evidence
-  FOR EACH ROW EXECUTE FUNCTION private.baran_owner_evidence_reject_mutation();
+  FOR EACH ROW EXECUTE FUNCTION private.baran_supplier_evidence_reject_mutation();
 
 CREATE INDEX baran_owner_supplier_evidence_order_received_idx
   ON private.baran_owner_supplier_evidence(order_id,received_at DESC,id DESC);
