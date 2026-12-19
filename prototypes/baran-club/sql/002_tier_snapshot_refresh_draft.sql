@@ -20,6 +20,8 @@ insert into baran_club_private.tier_refresh_state(singleton)
 values (true)
 on conflict (singleton) do nothing;
 
+alter table baran_club_private.tier_refresh_state enable row level security;
+
 create or replace function baran_club_private.refresh_tier_snapshots(
   p_as_of timestamptz default now(),
   p_batch_size integer default 500,
