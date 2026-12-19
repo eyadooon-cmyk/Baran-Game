@@ -63,7 +63,7 @@ test("deferred panels retain their prerequisites and DOM-ready initialization", 
   assert.ok(loader.includes("./homscard-admin-workspace.js?v=20261212-homscard-db-snapshot-v1"));
   const eager = loader.slice(loader.indexOf("const modules=["), loader.indexOf("const sectionModules="));
   assert.equal(eager.includes("homscard-admin-workspace.js"), false, "HomsCard admin workspace must load only when its section opens");
-  assert.ok(loader.includes('"baro-finance":['));
+  assert.equal(loader.includes('"baro-finance":['), false, "retired BARO admin modules must not be registered");
   assert.ok(loader.includes('"guest-support":['));
   assert.ok(loader.includes('"visitor-analytics":['));
   assert.ok(configInline >= 0 && experienceTag >= 0 && experienceTag < operationsTag);
@@ -107,5 +107,5 @@ test("admin section navigation awaits its own deferred modules before showing th
   assert.ok(start >= 0 && end > start);
   const show = lazy.slice(start, end);
   assert.ok(show.includes("await window.loadBaranAdminSectionModules(id)"));
-  assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('if(id==="baro-finance")'));
+  assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('const admin=document.getElementById("admin")'));
 });
