@@ -222,3 +222,109 @@ test("end-to-end orchestration refuses missing or ambiguous attempt and performs
     assert.equal(inserted.length, 0);
   }
 });
+
+
+import { insertHomsCardEvidenceViaRpc } from "../../supabase/functions/_shared/homscard-evidence-rpc-writer.mjs";
+
+test("full isolated dispatch-to-RPC path persists only the sanitized exact-attempt candidate", async () => {
+  const admin = fullAdmin();
+  const rpcCalls = [];
+  const resolverRpc = admin.rpc;
+  admin.rpc = async (name, args) => {
+    if (name === "baran_resolve_homscard_attempt_identity") {
+      return resolverRpc(name, args);
+    }
+    if (name === "baran_homscard_evidence_ingest") {
+      rpcCalls.push({ name, args });
+      return { data: "inserted", error: null };
+    }
+    throw new Error("unexpected RPC");
+  };
+
+  const dispatchResult = { ok: true, orderId };
+  let supplierCalls = 0;
+  const result = await dispatchAndCaptureHomsCardEvidence({
+    requestSupplier: async () => {
+      supplierCalls += 1;
+      return {
+        http_status: 200,
+        payload: { status: "OK", data: [{ order_uuid: supplierUuid, status: "cancelled" }] },
+        json_parse_ok: true,
+        raw_length: 80,
+        response_bytes: new TextEncoder().encode(JSON.stringify({
+          status: "OK", data: [{ order_uuid: supplierUuid, status: "cancelled" }],
+        })),
+        response_content_type: "application/json",
+        response_received_at: "2026-12-19T18:00:00.000Z",
+      };
+    },
+    dispatch: async ({ requestSupplier }) => {
+      await requestSupplier("/check.php?uuid=1&orders=" + supplierUuid, "GET");
+      return dispatchResult;
+    },
+    buildCandidateInput: (dispatch, event) => buildHomsCardEvidenceCandidateInput({
+      admin, orderId: dispatch.orderId, supplierUuid, event, apiToken: "test-api-token",
+    }),
+    prepareCandidate: prepareHomsCardEvidencePersistenceCandidate,
+    insertEvidence: row => insertHomsCardEvidenceViaRpc(admin, row),
+  });
+
+  assert.strictEqual(result, dispatchResult);
+  assert.equal(supplierCalls, 1);
+  assert.equal(rpcCalls.length, 1);
+  assert.equal(rpcCalls[0].name, "baran_homscard_evidence_ingest");
+  const row = rpcCalls[0].args.p_candidate;
+  assert.equal(row.order_id, orderId);
+  assert.equal(row.supplier_id, supplierId);
+  assert.equal(row.supplier_attempt_id, attemptId);
+  assert.equal(row.provider_order_uuid, supplierUuid);
+  assert.equal(row.supplier, "homscard");
+  assert.equal(row.request_method, "GET");
+  assert.equal(row.request_path, "/check.php");
+  assert.equal(row.provider_status, "cancelled");
+  assert.equal(typeof row.response_sha256, "string");
+  assert.equal(Object.hasOwn(row, "response_bytes"), false);
+  assert.equal(Object.hasOwn(row, "apiToken"), false);
+  assert.equal(Object.hasOwn(row, "player_id"), false);
+});
+
+test("evidence RPC failure is swallowed and cannot change dispatch or retry supplier", async () => {
+  const admin = fullAdmin();
+  const resolverRpc = admin.rpc;
+  let supplierCalls = 0;
+  let evidenceCalls = 0;
+  admin.rpc = async (name, args) => {
+    if (name === "baran_resolve_homscard_attempt_identity") return resolverRpc(name, args);
+    if (name === "baran_homscard_evidence_ingest") {
+      evidenceCalls += 1;
+      return { data: null, error: { message: "sensitive database failure" } };
+    }
+    throw new Error("unexpected RPC");
+  };
+
+  const dispatchResult = { ok: true, orderId };
+  const result = await dispatchAndCaptureHomsCardEvidence({
+    requestSupplier: async () => {
+      supplierCalls += 1;
+      return {
+        http_status: 200,
+        response_bytes: new TextEncoder().encode('{"status":"OK","data":[]}'),
+        response_content_type: "application/json",
+        response_received_at: "2026-12-19T18:00:00.000Z",
+      };
+    },
+    dispatch: async ({ requestSupplier }) => {
+      await requestSupplier("/check.php?orders=" + supplierUuid, "GET");
+      return dispatchResult;
+    },
+    buildCandidateInput: (dispatch, event) => buildHomsCardEvidenceCandidateInput({
+      admin, orderId: dispatch.orderId, supplierUuid, event, apiToken: "test-api-token",
+    }),
+    prepareCandidate: prepareHomsCardEvidencePersistenceCandidate,
+    insertEvidence: row => insertHomsCardEvidenceViaRpc(admin, row),
+  });
+
+  assert.strictEqual(result, dispatchResult);
+  assert.equal(supplierCalls, 1);
+  assert.equal(evidenceCalls, 1);
+});
