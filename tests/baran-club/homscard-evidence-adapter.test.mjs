@@ -108,7 +108,9 @@ test("rejects invalid identifiers, request paths, and response metadata", async 
   await assert.rejects(() => build(valid, { requestPath: "/products.php" }), /Unsupported/);
   await assert.rejects(() => build(valid, { responseHttpStatus: 99 }), /Invalid response HTTP status/);
   await assert.rejects(() => build(valid, { credentialKeyFingerprint: "raw-secret" }), /Invalid credentialKeyFingerprint/);
-  await assert.rejects(() => build(valid, { requestAuthScheme: "api-token+hmac-sha256" }), /Invalid requestAuthScheme/);\n  await assert.rejects(() => build(valid, { requestAuthScheme: "bearer" }), /Invalid requestAuthScheme/);\n  await assert.rejects(() => build(valid, { requestAuthScheme: "hmac-sha256" }), /HMAC fingerprint do not match/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "api-token+hmac-sha256" }), /Invalid requestAuthScheme/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "bearer" }), /Invalid requestAuthScheme/);
+  await assert.rejects(() => build(valid, { requestAuthScheme: "hmac-sha256" }), /HMAC fingerprint do not match/);
 });
 
 test("non-2xx HTTP response never becomes definitive rejection evidence", async () => {
