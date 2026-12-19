@@ -230,3 +230,14 @@ By 2026-11-07, migrations `20261107141959`, `20261107143757`, and `2026110714394
 - Neither `wallet_exchange_settings` nor `wallet_exchange_transactions` has a tracked `CREATE TABLE` statement in the recovered 282-migration archive, despite later migrations and the deleted UI backups proving the tables existed. Their original creation SQL/time are additional historical gaps, not evidence that they belonged to the Nov 4 four-table bootstrap.
 
 **Conclusion:** the deleted-code review recovered useful early application evidence and identified two additional historical tables whose creation DDL is absent from the migration archive. It did not recover the verbatim original pre-ledger bootstrap SQL. Do not recreate, restore, or deploy any retired feature or table as part of this investigation.
+
+
+### Current existence check for the retired/related tables (read-only production catalog)
+
+A read-only `to_regclass` check on 2026-12-19 confirms:
+- `public.deposit_requests`: exists now; this remains the manual customer/owner funding request relation.
+- `public.wallet_transfers`: exists now. The Nov 8 cleanup disabled client execution of the transfer RPCs; it did **not** drop this table.
+- `public.wallet_exchange_settings`: absent now, consistent with the Nov 30 drop migration.
+- `public.wallet_exchange_transactions`: absent now, consistent with the Dec 8 empty archival-table drop migration.
+
+This separates a removed UI/disabled RPC from an actually dropped database table.
