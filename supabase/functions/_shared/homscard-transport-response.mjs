@@ -29,11 +29,11 @@ export async function readHomsCardTransportResponse(response, options = {}) {
     payload = {};
   }
 
-  const result = { http_status: response.status, payload };
+  const result = { http_status: response.status, payload, json_parse_ok: jsonParseOk, raw_length: raw.length };
   if (captureAllowed) {
     result.response_bytes = responseBytes;
     result.response_content_type = response.headers.get("content-type");
     result.response_received_at = new Date().toISOString();
   }
-  return { ...result, json_parse_ok: jsonParseOk };
+  return result;
 }
