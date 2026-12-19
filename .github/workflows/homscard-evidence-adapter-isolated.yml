@@ -20,6 +20,8 @@ on:
       - "tests/baran-club/homscard-evidence-persistence-mapper.test.mjs"
       - "tests/baran-club/homscard-duplicate-attempt-contract.test.mjs"
       - "tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql"
+      - "tests/baran-club/homscard-evidence-idempotency-sql.test.sql"
+      - "prototypes/baran-club/HOMSCARD-EVIDENCE-IDEMPOTENCY.md"
       - "supabase/migration-recovery/candidates/20261219193000_homscard_readonly_attempt_identity.sql"
       - "supabase/migration-recovery/candidates/20261219190000_homscard_duplicate_attempt_id_contract.sql"
       - "prototypes/baran-club/HOMSCARD-READONLY-ATTEMPT-IDENTITY.md"
@@ -31,6 +33,7 @@ on:
       - "baran-homscard-transport-capture-isolated"
       - "baran-homscard-readonly-attempt-identity-isolated"
       - "baran-homscard-evidence-pipeline-isolated"
+      - "baran-homscard-evidence-idempotency-isolated"
     paths:
       - "supabase/functions/_shared/homscard-evidence-adapter.mjs"
       - "supabase/functions/_shared/homscard-evidence-pipeline.mjs"
@@ -87,3 +90,4 @@ jobs:
           sudo apt-get install -y postgresql-client
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-duplicate-attempt-sql-execution.test.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-readonly-attempt-identity-sql.test.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/baran-club/homscard-evidence-idempotency-sql.test.sql
