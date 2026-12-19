@@ -127,11 +127,19 @@ test("invalid scope is rejected and no read is attempted", async () => {
   assert.equal(calls.reads.length, 0);
 });
 
-test("read adapter failure returns a generic error without leaking details", async () => {
-  const { handler } = setup({ readThrows: true });
+test("read adapter failure is audited and returns a generic error", async () => {
+  const { handler, calls } = setup({ readThrows: true });
   const response = await handler(makeRequest());
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: "Evidence read failed" });
+  assert.deepEqual(calls.audits, [{
+    actor_id: OWNER_ID,
+    case_reference: "CASE-123",
+    order_id: null,
+    outcome: "failed",
+    rows_returned: 0,
+    projection_version: "owner-evidence-v1",
+  }]);
 });
 
 test("non-POST methods are rejected and preflight is side-effect free", async () => {
