@@ -10,7 +10,6 @@
  */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ORDER_REF_RE = /^HC-[A-Za-z0-9-]{1,140}$/i;
-const ERROR_CODE_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const CONFIRMED_REJECTIONS = new Set([100, 103, 109, 110, 112, 113, 114]);
 
 function requireUuid(value, field) {
