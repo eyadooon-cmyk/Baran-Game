@@ -70,7 +70,7 @@ DECLARE
   v_rows integer;
   v_attempt uuid;
 BEGIN
-  SELECT count(*), max(attempt_id)
+  SELECT count(*), (array_agg(attempt_id))[1]
     INTO v_rows, v_attempt
   FROM public.baran_resolve_homscard_attempt_identity(
     '77777777-7777-4777-8777-777777777777',
