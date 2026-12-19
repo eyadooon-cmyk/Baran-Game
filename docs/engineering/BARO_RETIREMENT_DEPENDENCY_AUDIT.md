@@ -74,13 +74,11 @@ Proposed: remove only that BARO-specific monitoring block and its output fields,
 
 ### Customer assistant
 
-`supabase/functions/baran-assistant/index.ts` currently:
-- reads `leo_manual_orders` and `leo_manual_products` in the customer context query;
-- merges manual orders into the recent-order list;
-- adds `manual_products` to assistant context;
-- uses the manual catalog for Free Fire price answers.
+**Status on this branch: completed.**
 
-The retirement patch must remove those manual reads/branches and use the active automatic `public.products` catalog for Free Fire and other product answers. Keep profile, wallet, automatic orders, deposits, support ticket creation, and all unrelated assistant behavior unchanged. Add regression tests for Free Fire lookup through automatic products and for no dependency on either BARO table.
+`supabase/functions/baran-assistant/index.ts` no longer reads `leo_manual_orders` or `leo_manual_products`, merges manual orders, or adds `manual_products` to its context. Free Fire price answers now use the active automatic `public.products` catalog. Profile, wallet, automatic orders, deposits, and support ticket behavior remain in the assistant.
+
+Regression coverage is in `tests/baran-assistant-no-baro.test.mjs`, including automatic-catalog Free Fire lookup and preservation of the customer wallet/deposit/order/support paths.
 
 ### BARO-only Edge Functions
 
@@ -94,16 +92,19 @@ They are BARO-specific and must be retired only after the customer/admin UI and 
 
 ### Admin UI
 
-The BARO UI is admin-deferred, not in the visitor's eager storefront path:
-- `baran-admin-module-loader.js` maps `baro`, `baro-orders`, and `baro-finance` to `baro.js` and `baro-management.js`.
-- `index.html` retains hidden BARO/manual admin sections and the BARO panel entry.
-- BARO UI assets: `baro.js`, `baro-management.js`.
+**Status on this branch: active UI routes removed; legacy source retained temporarily.**
 
-Remove BARO admin panel routes, hidden manual sections, deferred module mappings, and assets as one consistent frontend change. Preserve all non-BARO admin modules, the storefront, customer center, support center, finance center, and HomsCard workspace.
+- `index.html` no longer contains BARO customer/manual or admin panel sections and cards.
+- `baran-admin-module-loader.js` and `baran-admin-lazy-tools.js` no longer expose BARO routes or lazy modules.
+- `community.js` no longer routes legacy BARO notifications to a removed panel.
+- Dormant `baro.js` and `baro-management.js` source files remain in the repository temporarily because legacy regression tests still inspect their historical safety behavior. They are no longer loaded by the application; keep them until the Edge Function/source retirement stage is ready.
+- Removed the obsolete BARO catalog, manual checkout, and BARO AI CSS from `index.html` and the shared assistant stylesheet. Shared BARAN assistant styles remain.
+
+The new UI regression test checks the removed routes, the absence of BARO-only CSS, and the absence of BARO Edge Function/table references in active storefront/admin/customer-assistant entry points.
 
 ### BARO AI functions
 
-`baro-ai` and `baro-ai-admin` read BARO catalog/orders/settings and are BARO-only. Remove their client invocations and UI before retiring their deployed functions. Do not touch the main `baran-assistant`, `baran-admin-assistant`, or any unrelated assistant.
+`baro-ai` and `baro-ai-admin` read BARO catalog/orders/settings and are BARO-only. Current production inventory still reports `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` as ACTIVE. The audited active frontend entry points no longer call these functions; the old calls survive only in dormant legacy source files retained for rollback and historical tests. Retire the deployed functions only after the frontend smoke-test stage and a separate explicit deployment approval. Do not touch `baran-assistant`, `baran-admin-assistant`, or any unrelated assistant.
 
 ## 4. Database functions / triggers classified
 
@@ -139,11 +140,11 @@ Shared functions that must remain:
 
 ## 5. Safe release order
 
-1. **Frontend and callers:** remove BARO UI/assets and BARO client calls; remove BARO data reads from `baran-assistant`; update tests. No DB migration in this stage.
-2. **Deploy and smoke-test:** verify the storefront, automatic product catalog, Free Fire/PUBG checkout entry, customer assistant, admin login, finance center, support, and HomsCard workspace. Do not place real purchases or modify balances.
-3. **Edge Functions:** retire only `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` after confirming no callers remain.
-4. **Forward-only DB migration:** unschedule the BARO backup cron; remove BARO-only triggers/functions/FKs/tables; remove internal Lio row/settings; preserve the 19 snapshots as read-only archive; strip only the BARO branch from the shared service health monitor.
-5. **Post-migration read-only verification:** confirm zero BARO runtime tables/functions/jobs except the intentionally retained archive, no BARO references in app code, and unchanged HomsCard/automatic order/treasury/loyalty/deposit paths.
+1. <badge>Completed in PR #795</badge> **Frontend route/caller removal:** remove BARO customer/admin UI routes and notification links, remove BARO data reads from `baran-assistant`, remove obsolete BARO CSS, and add guards. The dormant historical source files remain unreferenced and retained temporarily.
+2. **Pending — deploy and smoke-test:** verify storefront, automatic catalog, Free Fire/PUBG checkout entry, customer assistant, admin login, finance center, support, and HomsCard workspace. No real purchases or balance changes.
+3. **Pending — Edge Functions:** retire only `baran-baro-manual`, `baro-ai`, and `baro-ai-admin` after confirming no active callers and after separate deployment approval.
+4. **Pending — forward-only DB migration:** unschedule BARO backup cron; remove BARO-only triggers/functions/FKs/tables; remove internal Lio row/settings; preserve 19 snapshots as read-only archive; strip only the BARO branch from the shared health monitor.
+5. **Pending — read-only verification:** confirm no BARO runtime tables/functions/jobs except the intentionally retained archive, no BARO references in active app code, and unchanged HomsCard/automatic order/treasury/loyalty/deposit paths.
 
 ## 6. Required regression gates
 
