@@ -6776,10 +6776,8 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       if(suppliersBox)suppliersBox.textContent="تعذر تحميل إدارة الموردين: "+error.message;
       if(linksBox)linksBox.textContent="تعذر تحميل روابط المنتجات.";
     }else if(scope==="loyalty"){
-      const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
-      const loyaltyStats=document.getElementById("opsLoyaltyStats");
-      if(loyaltyBox)loyaltyBox.textContent="تعذر تحميل نقاط الولاء: "+error.message;
-      if(loyaltyStats)loyaltyStats.textContent="تعذر تحميل إحصائيات الولاء.";
+      const clubPanel=document.querySelector('[data-admin-panel="loyalty"]');
+      if(clubPanel)clubPanel.setAttribute("data-load-error","true");
     }else if(scope==="customer-experience"){
       const experienceBox=document.getElementById("baranExperienceSuite");
       if(experienceBox)experienceBox.textContent="تعذر تحميل تجربة العملاء: "+error.message;
