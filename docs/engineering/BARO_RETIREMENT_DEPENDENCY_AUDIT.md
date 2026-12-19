@@ -322,3 +322,13 @@ A deeper full-repository caller scan found an additional dependency that was not
 - Updated `tests/communication-center-wiring.test.mjs`: the ban-guard assertion now covers ShamCash and automatic order preflight without requiring the retired BARO function. Separate existing assertions continue to cover the customer assistant, push registration, customer center, and support center.
 
 This is a source-only branch change. The deployed `baran-admin-offline` function has **not** been deployed or changed in production. Its updated source must pass the full Edge Function and release gates before any deployment is considered.
+
+## Follow-up audit — remaining shared admin and finance entry points
+
+A broader repository-wide scan identified two more shared Edge Functions that still referenced BARO manual tables:
+
+- `baran-admin-assistant` contained BARO manual order reads in its operations briefing, order report, store-health report, and main assistant context. The branch now removes those reads and BARO-only sales summaries while preserving the general admin assistant, official finance RPCs, automatic `orders`, supplier fulfillment, support ticket lookup/reply flow, deposits, wallet transaction reads, monitoring, and admin memory.
+- `baran-finance-report` read `leo_manual_orders` and `baro_manual_finance_entries` and appended a separate BARO ledger section. The branch now reports only the current automatic `orders`, `order_fulfillment`, and generic `admin_finance_entries` sources. Currency separation, cost completeness warnings, and read-only behavior remain.
+- Added `tests/shared-admin-paths-no-baro.test.mjs` to assert that both shared functions no longer depend on BARO manual tables and that the generic finance, order, support, deposit, and wallet paths remain.
+
+These are shared functions, not BARO-only functions. They must be deployed with their updated source before the database retirement migration can drop the referenced BARO tables. No production Edge Function has been deployed or disabled.
