@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { summarizeHomsCardCatalogResponse } from "../_shared/homscard-catalog-response-diagnostics.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
@@ -129,10 +130,23 @@ Deno.serve(async (req: Request) => {
       method: "GET", headers: requestHeaders, signal: AbortSignal.timeout(25000),
     });
     const raw = await response.text();
-    let payload: any;
+    let payload: any = null;
+    let jsonParseOk = true;
     try { payload = raw ? JSON.parse(raw) : null; }
-    catch { throw new Error("Supplier returned invalid JSON"); }
-    if (!response.ok || payload?.status !== "OK" || !Array.isArray(payload?.data) || payload.data.length < 1) {
+    catch { jsonParseOk = false; }
+
+    const responseValid = response.ok && payload?.status === "OK" &&
+      Array.isArray(payload?.data) && payload.data.length >= 1;
+    if (!responseValid) {
+      const failureReason = !jsonParseOk ? "invalid_json" :
+        !response.ok ? "http_not_ok" :
+        payload?.status !== "OK" ? "supplier_status_not_ok" :
+        !Array.isArray(payload?.data) ? "catalog_data_not_array" : "empty_catalog";
+      console.error("HOMSCARD_CATALOG_RESPONSE_DIAGNOSTIC", {
+        ...summarizeHomsCardCatalogResponse(response, raw, payload, jsonParseOk),
+        failure_reason: failureReason,
+      });
+      if (!jsonParseOk) throw new Error("Supplier returned invalid JSON");
       throw new Error("Supplier catalog response was not a complete successful catalog");
     }
     if (payload.data.length > 10000) throw new Error("Supplier catalog exceeded the safety limit");
