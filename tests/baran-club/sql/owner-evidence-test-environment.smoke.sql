@@ -1,6 +1,7 @@
 -- MANUAL TEST-ENVIRONMENT SMOKE ONLY.
 -- Run only against Baran-Restore-Test as the trusted postgres migration/test role.
 -- All synthetic operations and temporary DDL are rolled back at the end.
+-- Current hardened contract: authenticated + exact owner JWT subject; service_role/anon denied.
 BEGIN;
 
 DO $preflight$
@@ -11,18 +12,20 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'TEST ENVIRONMENT OWNER USER IS MISSING';
   END IF;
-  IF (SELECT rolcanlogin OR rolbypassrls FROM pg_roles WHERE rolname='baran_owner_evidence_exec') THEN
+  IF (SELECT rolcanlogin OR rolbypassrls FROM pg_catalog.pg_roles WHERE rolname='baran_owner_evidence_exec') THEN
     RAISE EXCEPTION 'EXECUTOR ROLE MUST BE NOLOGIN NOBYPASSRLS';
   END IF;
   IF has_table_privilege('service_role','private.baran_owner_supplier_evidence','SELECT')
      OR has_table_privilege('authenticated','private.baran_owner_supplier_evidence','SELECT')
-     OR has_function_privilege('authenticated','public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)','EXECUTE') THEN
-    RAISE EXCEPTION 'APPLICATION ROLE HAS EXCESS EVIDENCE PRIVILEGES';
+     OR NOT has_function_privilege('authenticated','public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)','EXECUTE')
+     OR has_function_privilege('service_role','public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)','EXECUTE')
+     OR has_function_privilege('anon','public.baran_owner_evidence_read_gateway(uuid,text,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'APPLICATION ROLE ACL DOES NOT MATCH OWNER-JWT CONTRACT';
   END IF;
 END
 $preflight$;
 
--- An evidence row with nonexistent order/attempt IDs must be rejected by the FKs.
+-- Orphan evidence must be rejected by the order and exact supplier-attempt linkage FKs.
 DO $foreign_key_test$
 BEGIN
   BEGIN
@@ -47,10 +50,21 @@ BEGIN
 END
 $foreign_key_test$;
 
-SET LOCAL ROLE service_role;
-SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
+-- Isolate the test-only rate window inside this rollback-only transaction.
+DELETE FROM private.baran_owner_evidence_rate_state
+WHERE actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid;
 
-DO $gateway_tests$
+-- Establish the same owner JWT claims that PostgREST supplies for a real owner session.
+SELECT pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','7c6f69ed-7786-43ce-b340-78c4c1f9a4d7',true);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"role":"authenticated","sub":"7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"}',
+  true
+);
+SET LOCAL ROLE authenticated;
+
+DO $owner_gateway_tests$
 DECLARE v jsonb;
 BEGIN
   v := public.baran_owner_evidence_read_gateway(
@@ -59,7 +73,7 @@ BEGIN
   );
   IF v->>'outcome' <> 'zero_rows' OR v->>'audit_persisted' <> 'true'
      OR pg_catalog.jsonb_array_length(v->'events') <> 0 THEN
-    RAISE EXCEPTION 'TEST FAIL: zero-row read was not audited';
+    RAISE EXCEPTION 'TEST FAIL: owner zero-row read was not audited';
   END IF;
 
   BEGIN
@@ -75,13 +89,13 @@ BEGIN
     '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO-2',
     'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000002'
   );
-  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: second zero-row read failed'; END IF;
+  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: second owner read failed'; END IF;
 
   v := public.baran_owner_evidence_read_gateway(
     '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ZERO-3',
     'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000003'
   );
-  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: third allowed read failed'; END IF;
+  IF v->>'outcome' <> 'zero_rows' THEN RAISE EXCEPTION 'TEST FAIL: third owner read failed'; END IF;
 
   v := public.baran_owner_evidence_read_gateway(
     '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-LIMIT',
@@ -90,34 +104,72 @@ BEGIN
   IF v->>'outcome' <> 'rate_limited' OR pg_catalog.jsonb_array_length(v->'events') <> 0 THEN
     RAISE EXCEPTION 'TEST FAIL: rate limit did not fail closed';
   END IF;
+END
+$owner_gateway_tests$;
+RESET ROLE;
 
+-- A different authenticated subject cannot impersonate the owner, even with owner actor_id.
+SELECT pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"role":"authenticated","sub":"11111111-1111-4111-8111-111111111111"}',
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $non_owner$
+BEGIN
   BEGIN
     PERFORM public.baran_owner_evidence_read_gateway(
-      'a1b2c3d4-e5f6-4789-8abc-1234567890ab','CASE-NON-OWNER',
+      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-NON-OWNER',
       'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000005'
     );
-    RAISE EXCEPTION 'TEST FAIL: non-owner actor accepted';
-  EXCEPTION WHEN invalid_parameter_value THEN NULL;
-  END;
-
-  PERFORM pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
-  BEGIN
-    PERFORM public.baran_owner_evidence_read_gateway(
-      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-WRONG-ROLE',
-      'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000006'
-    );
-    RAISE EXCEPTION 'TEST FAIL: wrong JWT role accepted';
+    RAISE EXCEPTION 'TEST FAIL: non-owner authenticated user invoked RPC';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-
   BEGIN
     PERFORM 1 FROM private.baran_owner_supplier_evidence;
-    RAISE EXCEPTION 'TEST FAIL: service_role direct evidence access succeeded';
+    RAISE EXCEPTION 'TEST FAIL: authenticated role read private evidence';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 END
-$gateway_tests$;
+$non_owner$;
+RESET ROLE;
 
+-- Neither service_role nor anon may execute the RPC or directly read private evidence.
+SET LOCAL ROLE service_role;
+DO $service_role_denied$
+BEGIN
+  BEGIN
+    PERFORM public.baran_owner_evidence_read_gateway(
+      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-SERVICE-ROLE',
+      'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000006'
+    );
+    RAISE EXCEPTION 'TEST FAIL: service_role executed owner RPC';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM 1 FROM private.baran_owner_supplier_evidence;
+    RAISE EXCEPTION 'TEST FAIL: service_role read private evidence';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$service_role_denied$;
+RESET ROLE;
+
+SET LOCAL ROLE anon;
+DO $anon_denied$
+BEGIN
+  BEGIN
+    PERFORM public.baran_owner_evidence_read_gateway(
+      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-ANON',
+      'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000007'
+    );
+    RAISE EXCEPTION 'TEST FAIL: anon executed owner RPC';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END
+$anon_denied$;
 RESET ROLE;
 
 DO $audit_tests$
@@ -141,28 +193,7 @@ BEGIN
 END
 $audit_tests$;
 
-SET LOCAL ROLE authenticated;
-SELECT pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
-DO $auth_acl$
-BEGIN
-  BEGIN
-    PERFORM public.baran_owner_evidence_read_gateway(
-      '7c6f69ed-7786-43ce-b340-78c4c1f9a4d7','CASE-AUTHENTICATED',
-      'd1000000-0000-4000-8000-000000000001','e2000000-0000-4000-8000-000000000007'
-    );
-    RAISE EXCEPTION 'TEST FAIL: authenticated role invoked owner RPC';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-  BEGIN
-    PERFORM 1 FROM private.baran_owner_supplier_evidence;
-    RAISE EXCEPTION 'TEST FAIL: authenticated role read private evidence';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
-  END;
-END
-$auth_acl$;
-
-RESET ROLE;
-
+-- Inject an audit-storage failure. The failed RPC statement must roll back its rate update.
 CREATE FUNCTION private.baran_owner_evidence_test_audit_failure()
 RETURNS trigger LANGUAGE plpgsql SET search_path=''
 AS $test$
@@ -177,11 +208,15 @@ CREATE TRIGGER baran_owner_evidence_test_audit_failure
 BEFORE INSERT ON private.baran_owner_evidence_access_audit
 FOR EACH ROW EXECUTE FUNCTION private.baran_owner_evidence_test_audit_failure();
 
-DELETE FROM private.baran_owner_evidence_rate_state
-WHERE actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid;
-
-SET LOCAL ROLE service_role;
-SELECT pg_catalog.set_config('request.jwt.claim.role','service_role',true);
+-- Restore owner claims and attempt one more call that fails at the audit insert.
+SELECT pg_catalog.set_config('request.jwt.claim.role','authenticated',true);
+SELECT pg_catalog.set_config('request.jwt.claim.sub','7c6f69ed-7786-43ce-b340-78c4c1f9a4d7',true);
+SELECT pg_catalog.set_config(
+  'request.jwt.claims',
+  '{"role":"authenticated","sub":"7c6f69ed-7786-43ce-b340-78c4c1f9a4d7"}',
+  true
+);
+SET LOCAL ROLE authenticated;
 DO $audit_failure$
 BEGIN
   BEGIN
@@ -206,14 +241,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'TEST FAIL: audit failure left an audit row';
   END IF;
-  IF EXISTS (
+  IF NOT EXISTS (
     SELECT 1 FROM private.baran_owner_evidence_rate_state
     WHERE actor_id='7c6f69ed-7786-43ce-b340-78c4c1f9a4d7'::uuid
+      AND request_count=3
   ) THEN
-    RAISE EXCEPTION 'TEST FAIL: audit failure left rate state';
+    RAISE EXCEPTION 'TEST FAIL: audit failure did not roll back rate-state update';
   END IF;
 END
 $rollback_check$;
 
-SELECT 'PASS Baran-Restore-Test owner evidence gateway smoke; all synthetic data rolls back' AS result;
+SELECT 'PASS hardened owner-JWT smoke; synthetic rows, rate state, and DDL roll back' AS result;
 ROLLBACK;
