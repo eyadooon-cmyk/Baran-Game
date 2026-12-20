@@ -1,0 +1,68 @@
+name: HomsCard scoped release candidate
+on:
+  pull_request:
+    paths:
+      - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql'
+      - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql'
+      - 'supabase/functions/baran-purchase-controls/**'
+      - 'baran-purchase-controls.js'
+      - 'baran-admin-module-loader.js'
+      - 'tests/baran-club/sql/**'
+      - 'prototypes/baran-club/sql/**'
+      - '.github/workflows/homscard-scoped-release-candidate.yml'
+  push:
+    branches:
+      - homscard-scoped-release-candidate
+    paths:
+      - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql'
+      - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql'
+      - 'supabase/functions/baran-purchase-controls/**'
+      - 'baran-purchase-controls.js'
+      - 'baran-admin-module-loader.js'
+      - 'tests/baran-club/sql/**'
+      - 'prototypes/baran-club/sql/**'
+      - '.github/workflows/homscard-scoped-release-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  homscard-release:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baran_club_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d baran_club_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: baran_club_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create isolated production-shaped fixtures
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/bootstrap.sql
+      - name: Apply disposable CLUB schema dependencies
+        run: |
+          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
+          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/002_tier_snapshot_refresh_draft.sql
+          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/003_coupon_refund_replacement_draft.sql
+      - name: Install captured checkout RPC contract in disposable database
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-checkout-rpc-contract.integration.sql
+      - name: Seed exact production Free Fire stop RPC and disposable readiness data
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql
+      - name: Rehearse exact production sources, candidate lock/game gates, ACLs, and rollback in a separate disposable clone
+        run: bash tests/baran-club/sql/exact-production-homscard-candidate-rehearsal.sh
