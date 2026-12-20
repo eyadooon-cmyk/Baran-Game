@@ -21,6 +21,7 @@ create table baran_refund_evidence_contract.order_reward_snapshots (
   policy_version text not null,
   pre_order_tier text not null,
   last_target_points numeric(20,6) not null check(last_target_points>=0),
+  max_target_points_ever numeric(20,6) not null check(max_target_points_ever>=0),
   foreign key(order_id,user_id)
     references baran_refund_evidence_contract.orders(order_id,user_id)
 );
@@ -86,6 +87,7 @@ declare
   v_due_add numeric(20,6);
   v_settle numeric(20,6);
   v_available_add numeric(20,6);
+  v_lifetime_delta numeric(20,6);
   v_existing baran_refund_evidence_contract.points_correction_applications%rowtype;
 begin
   select * into v_correction
@@ -141,12 +143,16 @@ begin
         'created',v_due_add,'correction:'||p_correction_id);
     end if;
   elsif v_delta>0 then
+    -- Restoring a previously reversed award clears recovery due, but is not
+    -- a second lifetime earning. Count only points above this order's prior
+    -- historical high-water mark.
+    v_lifetime_delta:=greatest(v_target-v_snapshot.max_target_points_ever,0);
     v_settle:=least(v_account.recovery_due_points,v_delta);
     v_available_add:=v_delta-v_settle;
     update baran_refund_evidence_contract.club_accounts
        set recovery_due_points=recovery_due_points-v_settle,
            available_points=available_points+v_available_add,
-           lifetime_earned_points=lifetime_earned_points+v_delta
+           lifetime_earned_points=lifetime_earned_points+v_lifetime_delta
      where user_id=v_snapshot.user_id;
     insert into baran_refund_evidence_contract.club_points_events
       (user_id,order_id,event_key,event_type,points_delta,reason)
@@ -161,7 +167,9 @@ begin
   end if;
 
   update baran_refund_evidence_contract.order_reward_snapshots
-     set last_target_points=v_target where order_id=v_correction.order_id;
+     set last_target_points=v_target,
+         max_target_points_ever=greatest(max_target_points_ever,v_target)
+   where order_id=v_correction.order_id;
 
   insert into baran_refund_evidence_contract.points_correction_applications
     (correction_id,order_id,target_points,delta_points)
@@ -230,10 +238,10 @@ values('a1900000-0000-4000-8000-000000000101',10,0,60);
 
 insert into baran_refund_evidence_contract.order_reward_snapshots
   (order_id,user_id,original_profit_usd,original_reward_rate,points_per_usd,
-   policy_version,pre_order_tier,last_target_points)
+   policy_version,pre_order_tier,last_target_points,max_target_points_ever)
 values('a2900000-0000-4000-8000-000000000101',
  'a1900000-0000-4000-8000-000000000101',30,0.02,100,
- 'fixture-policy-v1','Silver',60);
+ 'fixture-policy-v1','Silver',60,60);
 
 do $$
 declare v jsonb; v_id bigint; n integer;
@@ -269,6 +277,10 @@ begin
      or v->>'available_points'<>'0.000000' then
     raise exception 'FAIL positive correction should settle due first: %',v;
   end if;
+  if (select lifetime_earned_points from baran_refund_evidence_contract.club_accounts
+       where user_id='a1900000-0000-4000-8000-000000000101')<>60 then
+    raise exception 'FAIL restoring previously earned points inflated lifetime earned';
+  end if;
 
   -- A future earning clears the remaining due first; only the remainder is spendable.
   v:=baran_refund_evidence_contract.apply_future_earning(
@@ -276,6 +288,10 @@ begin
   if v->>'settled_to_due'<>'10.000000' or v->>'available_added'<>'5.000000'
      or v->>'recovery_due_points'<>'0.000000' or v->>'available_points'<>'5.000000' then
     raise exception 'FAIL future earning due settlement: %',v;
+  end if;
+  if (select lifetime_earned_points from baran_refund_evidence_contract.club_accounts
+       where user_id='a1900000-0000-4000-8000-000000000101')<>75 then
+    raise exception 'FAIL future earning did not increment lifetime by only the new 15 points';
   end if;
 
   -- Replayed future earning is idempotent; altered payload is rejected.
