@@ -180,3 +180,37 @@ The Edge Functions must switch each covered operation as a complete unit to the 
 ### Explicit no-change boundary
 
 No Edge Function source, deployed function, database schema, RPC, trigger, grants, product, mapping, purchase control, price, order, wallet, or supplier state was changed during this audit. No HomsCard API order or live purchase was sent. The existing direct-write implementation remains active until a complete isolated implementation and regression suite are reviewed and separately approved.
+
+
+## 12. Production schema and trigger compatibility — read-only database verification
+
+A read-only inspection of the live Baran-Game database (PostgreSQL 17.11) on 2026-12-20 confirmed these implementation constraints. This was schema/function metadata inspection only; no rows or schema were changed.
+
+### Existing catalog tables and constraints
+
+- `public.products` has unique `id` and `product_code`; relevant fields include category, active/visibility flags, catalog group, prices, and markup. It has no production provenance-class or immutable order-snapshot columns.
+- `public.supplier_products` has unique `(supplier_id, product_id)` and a partial unique `(supplier_id, supplier_sku)` when SKU is non-empty. Its preferred mapping is indexed by `(product_id, is_preferred)`, but there is no unique constraint limiting a product to one preferred mapping. The new RPC must lock and validate all preferred mappings for the selected product; do not assume the index enforces one preferred row.
+- `private.baran_purchase_controls` is keyed by `(scope, scope_key)`; control events are stored separately in `private.baran_purchase_control_events`.
+- `public.admin_is_user(uuid)` is the current admin predicate and checks `public.admin_users`. The RPC must still call it with the actor derived from `auth.uid()`; never accept an actor ID from payload.
+
+### Active price triggers that must remain intact
+
+Live enabled triggers were confirmed:
+- `products_price_homscard_on_insert` calls `price_new_homscard_product_on_insert()` after product insert. For eligible categories it may calculate USD price from the existing preferred HomsCard USD cost and markup, using `greatest(existing, calculated)`.
+- `a_reprice_homscard_product_on_margin_change` calls `reprice_homscard_product_on_margin_change()` before markup updates and prevents a calculated price decrease by taking the greatest of old/new/calculated values.
+- `set_product_price_syp_new_currency` runs before product insert/update.
+- `supplier_products_sync_homscard_usd_price` runs after relevant supplier mapping changes and may update product markup/price. For telecom it applies the existing 2% markup behavior; for other eligible categories it uses the stored markup.
+
+The new transactional RPC must not disable, bypass, reorder, or replace these triggers. Tests must assert the existing monotonic price protection and telecom behavior remain unchanged for product create, markup update, and preferred HomsCard mapping update. Do not introduce any price decrease or price-policy change as part of provenance work.
+
+### Existing purchase-control function is not reusable from the proposed user-JWT RPC
+
+The live `public.baran_set_purchase_control(text,text,boolean,text,uuid)` is SECURITY DEFINER with an empty search_path, but it explicitly requires `auth.jwt()->>'role' = 'service_role'` and accepts `p_actor_id`. It locks/upserts the control and writes `private.baran_purchase_control_events` using that supplied actor. This is intentionally a different trust boundary from the proposed authenticated-admin RPC.
+
+Therefore the new user-JWT RPC must **not call this function** and must not weaken its existing service-role requirement. Instead, within its own transaction it must derive `v_actor := auth.uid()`, verify `public.admin_is_user(v_actor)`, validate the narrow allowed product control scope, lock/upsert `private.baran_purchase_controls`, update the control, and append `private.baran_purchase_control_events` with `v_actor`. This preserves audit semantics without trusting a client-supplied actor or changing the existing helper.
+
+The existing purchase gate `public.baran_homscard_selected_purchase_allows(text)` also checks three controls (store checkout, HomsCard supplier, selected product SKU) plus active supplier/API configuration and ready connection. Provenance promotion must evaluate this authoritative gate/its underlying state inside the transaction; it must not treat a product-level enabled flag alone as sufficient.
+
+### Explicit verification boundary
+
+These findings are live schema and function-definition metadata, not proof of runtime behavior for every row or of an approved production mutation. No production DDL/DML, grants, RPC, trigger, Edge Function, product, mapping, price, purchase control, order, wallet, or supplier state was changed. The only deliverable from this step is this implementation constraint record on the open PR branch.
