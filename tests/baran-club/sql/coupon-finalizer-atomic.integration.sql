@@ -195,6 +195,15 @@ insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discoun
  ('30000000-0000-0000-0000-000000009002','00000000-0000-0000-0000-000000000021',decode('16','hex'),1000,0.25,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000009003','00000000-0000-0000-0000-000000000021',decode('17','hex'),1000,0.25,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000009004','00000000-0000-0000-0000-000000000021',decode('18','hex'),1000,0.25,'active',now()+interval '30 days');
+-- Same net-order totals feed existing finance/refund code; gross and discount stay in the private allocation ledger.
+insert into private.baran_club_order_discount_allocations(
+ order_id,gross_amount_usd,discount_amount_usd,net_amount_usd,
+ gross_amount_syp,discount_amount_syp,net_amount_syp,fx_snapshot
+) values
+ ('21000000-0000-0000-0000-000000000005',4.25,0.25,4,63750,3750,60000,15000),
+ ('21000000-0000-0000-0000-000000000006',4.25,0.25,4,63750,3750,60000,15000),
+ ('21000000-0000-0000-0000-000000000007',4.25,0.25,4,63750,3750,60000,15000),
+ ('21000000-0000-0000-0000-000000000008',4.25,0.25,4,63750,3750,60000,15000);
 
 set role service_role;
 do $$
@@ -219,7 +228,8 @@ begin
   'unknown',null,null,null,'ambiguous supplier response');
  if v->>'result'<>'unknown'
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009003')<>'reserved'
-  or exists(select 1 from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000007' and transaction_type='order_refund') then
+  or exists(select 1 from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000007' and transaction_type='order_refund')
+  or exists(select 1 from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000007') then
   raise exception 'FAIL: unknown finalizer result changed coupon or refunded wallet';
  end if;
 
@@ -229,7 +239,13 @@ begin
  if v->>'result'<>'succeeded' or v->'coupon'->>'status'<>'redeemed'
   or v->'award'->>'status'<>'awarded' or (v->'award'->>'points')::numeric<>20
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009001')<>'redeemed'
-  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1 then
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1
+  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>4.00
+  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>3.00
+  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>60000
+  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>45000
+  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>4.25
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>0.25 then
   raise exception 'FAIL: success finalizer did not atomically redeem exactly once';
  end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
@@ -248,7 +264,11 @@ begin
  if v->>'result'<>'failed' or v->'coupon'->>'status'<>'active'
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009002')<>'active'
   or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021')<>5
-  or (select count(*) from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>1 then
+  or (select count(*) from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>1
+  or (select amount from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>4.00
+  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006')<>4.25
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006')<>0.25
+  or exists(select 1 from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000006') then
   raise exception 'FAIL: failure finalizer did not atomically refund and release coupon';
  end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000006',
@@ -273,7 +293,8 @@ begin
   or (select dispatch_state from public.order_fulfillment where order_id='21000000-0000-0000-0000-000000000008')<>'sending'
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009004')<>'reserved'
   or exists(select 1 from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009004' and event_type='redeemed')
-  or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000008')<>0 then
+  or baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000008')<>0
+  or exists(select 1 from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000008') then
   raise exception 'FAIL: rejected coupon settlement left partial state or awarded points';
  end if;
 end;
