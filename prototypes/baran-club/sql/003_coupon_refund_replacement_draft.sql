@@ -154,6 +154,20 @@ begin
 end;
 $function$;
 
+create or replace function baran_club_private.reject_refund_evidence_mutation()
+returns trigger language plpgsql security definer set search_path=''
+as $immutable$
+begin
+  raise exception 'BARAN CLUB: refund settlement evidence is append-only';
+end;
+$immutable$;
+
+drop trigger if exists refund_settlement_evidence_no_mutation
+  on baran_club_private.refund_settlement_evidence;
+create trigger refund_settlement_evidence_no_mutation
+before update or delete on baran_club_private.refund_settlement_evidence
+for each row execute function baran_club_private.reject_refund_evidence_mutation();
+
 revoke all on table baran_club_private.refund_settlement_evidence from public,anon,authenticated,service_role;
 revoke all on table baran_club_private.coupon_replacement_issuances from public,anon,authenticated,service_role;
 revoke all on function baran_club_private.issue_full_refund_coupon_replacement(uuid,text,text,timestamptz)
