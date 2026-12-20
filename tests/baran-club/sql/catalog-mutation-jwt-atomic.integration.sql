@@ -111,7 +111,7 @@ BEGIN
  v_name:=btrim(coalesce(p_payload->>'name',''));
  v_sku:=btrim(coalesce(p_payload->>'sku',''));
  v_cost:=(p_payload->>'unit_cost')::numeric;
- IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost<=0
+ IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost IS NULL OR v_cost<=0
     OR (p_payload ? 'fulfillment_class') THEN
    RAISE EXCEPTION 'invalid or caller-controlled catalog fields' USING ERRCODE='22023';
  END IF;
@@ -199,7 +199,10 @@ END $$;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
 -- Every injected failure must roll back all business rows, event, audit and receipt.
-DO $$
+-- Run the injected calls as the database owner while retaining the authenticated JWT claim;
+-- direct assertions remain outside the client role and do not weaken table grants.
+RESET ROLE;
+DO $
 DECLARE stage text;before_state jsonb;after_state jsonb;
  req uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
  payload jsonb:='{"id":"atomic","product_code":"ATOMIC","name":"Atomic","sku":"SKU-ATOMIC","unit_cost":5.00}'::jsonb;
@@ -231,8 +234,9 @@ BEGIN
  END LOOP;
 END $$;
 
--- Successful operation derives actor from JWT; receipt replay is stable and conflicting payload is rejected.
-DO $$
+-- Successful RPC invocation and replay are performed as the authenticated client role.
+SET ROLE authenticated;
+DO $
 DECLARE req uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
  payload jsonb:='{"id":"live-model","product_code":"LIVE-MODEL","name":"Unified","sku":"SKU-UNIFIED","unit_cost":8.00}'::jsonb;
  a jsonb;b jsonb;
@@ -247,16 +251,19 @@ BEGIN
  EXCEPTION WHEN OTHERS THEN
   IF SQLERRM NOT LIKE 'request id payload conflict' THEN RAISE; END IF;
  END;
+END $;
+RESET ROLE;
+DO $
+BEGIN
  IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'automatic_supplier'
  OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='SKU-UNIFIED') IS NOT TRUE
- OR (SELECT count(*) FROM cm_full.control_events WHERE request_id=req)<>1
- OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id=req)<>1
- OR (SELECT count(*) FROM cm_full.receipts WHERE request_id=req)<>1
- OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id=req)
+ OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
+ OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')
     <>'11111111-1111-4111-8111-111111111111'::uuid
  THEN RAISE EXCEPTION 'combined success/audit/idempotency contract failed'; END IF;
-END $$;
-RESET ROLE;
+END $;
 
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
 UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
