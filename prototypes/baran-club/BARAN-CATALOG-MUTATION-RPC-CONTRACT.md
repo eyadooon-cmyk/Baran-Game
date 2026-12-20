@@ -191,7 +191,7 @@ A read-only inspection of the live Baran-Game database (PostgreSQL 17.11) on 202
 - `public.products` has unique `id` and `product_code`; relevant fields include category, active/visibility flags, catalog group, prices, and markup. It has no production provenance-class or immutable order-snapshot columns.
 - `public.supplier_products` has unique `(supplier_id, product_id)` and a partial unique `(supplier_id, supplier_sku)` when SKU is non-empty. Its preferred mapping is indexed by `(product_id, is_preferred)`, but there is no unique constraint limiting a product to one preferred mapping. The new RPC must lock and validate all preferred mappings for the selected product; do not assume the index enforces one preferred row.
 - `private.baran_purchase_controls` is keyed by `(scope, scope_key)`; control events are stored separately in `private.baran_purchase_control_events`.
-- `public.admin_is_user(uuid)` is the current admin predicate and checks `public.admin_users`. The RPC must still call it with the actor derived from `auth.uid()`; never accept an actor ID from payload.
+- `public.admin_is_user(uuid)` is the current admin predicate and checks `public.admin_users`. The RPC must independently verify membership for the actor derived from `auth.uid()` (either by a fully-qualified lookup inside its SECURITY DEFINER body or by calling the helper from that trusted definer context); never accept an actor ID from payload. Do not grant authenticated direct EXECUTE on the existing helper.
 
 ### Active price triggers that must remain intact
 
