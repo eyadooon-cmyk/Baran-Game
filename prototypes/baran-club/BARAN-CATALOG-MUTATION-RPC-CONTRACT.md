@@ -241,3 +241,10 @@ The disposable row-lock race fixture initially included product visibility in it
 The row-lock rehearsal has therefore been corrected to exclude visibility from provenance derivation and now explicitly asserts that hiding an otherwise eligible product leaves its classification unchanged. The separate purchase-disable operation still disables the purchase control and therefore demotes the product to `review_required`; visibility is not being used as a substitute for purchase control.
 
 This is a correction to the disposable test model only. Production catalog write paths still do not call a provenance refresh, and no production schema, handler, control, product, mapping, price, order, wallet, or supplier state was changed. The fixture still models a simplified single supplier-route boolean; it does not yet reproduce all three production control scopes or the complete HomsCard readiness predicate. Those remain explicit implementation blockers under sections 12–13.
+
+
+## 15. Expanded control-scope and supplier-readiness rehearsal
+
+The row-lock rehearsal now models the three production purchase-control scopes independently: store checkout, HomsCard supplier, and the selected product SKU. It locks those control rows in deterministic order and requires all three to exist and be enabled. It also models supplier active, integration-enabled, execution-enabled, and connection-ready gates as conjunctive requirements. Tests disable each scope and each supplier-readiness gate independently and assert fail-closed demotion. The visibility-only regression remains: hidden status alone does not demote an otherwise eligible product.
+
+This increases fidelity of the disposable model only. It still does not reproduce the exact production control-event table schema, production admin JWT identity in the same mutation transaction, actual supplier mapping/SKU locking, live price triggers, or the real production purchase gate implementation. Those remain blockers; no production function or handler has been changed.
