@@ -68,4 +68,23 @@ The unified disposable function now accepts four additional operations:
 - `set_active`: changes only the active flag; visibility, purchase control, and provenance remain unchanged.
 - `disable_sku`: disables only the selected product/SKU control, records an actor-bound control event, and demotes only products mapped to that supplier SKU to `review_required`; unrelated Free Fire/PUBG SKU controls are asserted unchanged.
 
-The fixture asserts audit and receipt creation for each operation. The supplier-route operation uses an isolated second supplier and two mapped products, closes its supplier control, demotes both mapped products to `review_required`, and preserves unrelated HomsCard Free Fire/PUBG controls and provenance. Financial/shipping sentinel snapshots are also compared across this route-disable operation. This is a model of the intended separation, not evidence that production handlers have been migrated. CI must pass on the new head before treating this increment as verified.
+The fixture asserts audit and receipt creation for each operation. The supplier-route operation uses an isolated second supplier and two mapped products, closes its supplier control, demotes both mapped products to `review_required`, and preserves unrelated HomsCard Free Fire/PUBG controls and provenance. Financial/shipping sentinel snapshots are also compared across this route-disable operation. This is a model of the intended separation, not evidence that production handlers have been migrated. Validation for the SQL and static-contract changes is recorded below.
+
+
+## Supplier-route disable extension — verified 2026-12-20
+
+The unified disposable JWT-bound mutation model now also accepts `disable_supplier_route`. The test uses a separate synthetic supplier (not the live HomsCard supplier) with two mapped products and verifies that the operation:
+
+- locks the supplier, its mappings, and affected products;
+- disables the supplier's automatic route and supplier-scope purchase control;
+- demotes every product mapped to that supplier to `review_required`;
+- writes one supplier control event, per-product audit events, and one idempotency receipt;
+- leaves unrelated HomsCard Free Fire/PUBG product provenance and SKU controls unchanged;
+- leaves the modeled orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs byte-for-byte equivalent in the before/after JSON snapshots.
+
+Validation evidence:
+- SQL integration commit `bc4181ea31f3b2a16ce4d308d3414c754e4cf248`: BARAN CLUB PostgreSQL integration run `50651664915` completed successfully; all 43 steps passed, including the unified JWT-bound atomic mutation fixture.
+- Static contract commit `bcd36d318a235516eb2c553a026fc306f4cb9bd1`: isolated unit tests run `50651670110` completed successfully.
+- The full seven-workflow validation on the preceding code head `9ab6f7e58d8608e13b044067330fc189e0fda5d9` had already passed. The intervening code changes are limited to the disposable SQL rehearsal and its static assertions; the final PR-head commit `a90409910ad8c876e6edd567e5ecfecf5aff23c2` updates documentation only.
+
+This remains a disposable contract model. It does not prove production RPC, production purchase-control event schema, handler migration, or production supplier-route behavior. PR #775 remains Draft/open/unmerged; no production state was changed.
