@@ -232,3 +232,12 @@ Specific limits that must be closed before calling the database implementation r
 Accordingly, current green CI is evidence that the **existing abstract contract models pass**, not evidence that the production RPC exists, that all production trigger behavior has been reproduced, or that Edge Functions are wired. The next implementation increment is to improve the disposable schema/fixture fidelity and run it in CI. Only after that should a candidate SQL migration be drafted against the captured production schema; production deployment remains a separate explicitly approved step.
 
 Read-only production privilege inspection also confirmed `admin_is_user(uuid)`, `baran_set_purchase_control(...)`, and `baran_homscard_selected_purchase_allows(text)` are executable by `service_role` only (not `anon` or `authenticated`). The proposed user-JWT RPC must therefore use its own in-transaction admin check and scoped control/audit writes; it must not assume these helpers are callable as `authenticated`.
+
+
+## 14. Visibility is not fulfillment provenance — regression correction
+
+The disposable row-lock race fixture initially included product visibility in its simplified automatic-eligibility predicate. That was stricter than the owner-approved policy and the cutover design: storefront visibility is not an eligibility condition. A hidden product can remain `automatic_supplier` when its active state, trusted supplier mapping, supplier route/readiness, and purchase controls remain valid; hiding alone must not demote it.
+
+The row-lock rehearsal has therefore been corrected to exclude visibility from provenance derivation and now explicitly asserts that hiding an otherwise eligible product leaves its classification unchanged. The separate purchase-disable operation still disables the purchase control and therefore demotes the product to `review_required`; visibility is not being used as a substitute for purchase control.
+
+This is a correction to the disposable test model only. Production catalog write paths still do not call a provenance refresh, and no production schema, handler, control, product, mapping, price, order, wallet, or supplier state was changed. The fixture still models a simplified single supplier-route boolean; it does not yet reproduce all three production control scopes or the complete HomsCard readiness predicate. Those remain explicit implementation blockers under sections 12–13.
