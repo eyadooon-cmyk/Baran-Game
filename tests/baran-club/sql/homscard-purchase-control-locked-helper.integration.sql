@@ -1,6 +1,13 @@
 -- Disposable test only: replace the production's read-only purchase gate with the
 -- proposed row-locking gate while retaining the captured production checkout RPC.
 -- The checkout RPC itself is not replaced. No production database is touched.
+-- The preceding contract fixture removes its temporary triggers during cleanup.
+-- Reattach the captured production price snapshot trigger for the concurrency phase.
+DROP TRIGGER IF EXISTS orders_set_price_snapshot ON public.orders;
+CREATE TRIGGER orders_set_price_snapshot
+BEFORE INSERT ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.set_order_price_snapshot();
+
 CREATE OR REPLACE FUNCTION public.baran_homscard_selected_purchase_allows(p_product_sku text)
 RETURNS boolean
 LANGUAGE plpgsql
