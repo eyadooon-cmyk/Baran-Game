@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const baseURL = process.env.BARAN_CLUB_CUSTOMER_URL || 'http://127.0.0.1:4173/prototypes/baran-club/index.html';
 
@@ -58,6 +59,31 @@ test.describe('BARAN CLUB customer prototype', () => {
         }));
         expect(dimensions.document, width + 'px ' + view + ' document overflow').toBeLessThanOrEqual(dimensions.viewport);
         expect(dimensions.body, width + 'px ' + view + ' body overflow').toBeLessThanOrEqual(dimensions.viewport);
+      }
+    }
+  });
+
+
+  test('keeps the new CLUB prototype independent from retired legacy loyalty and store coupons', async () => {
+    const sourceFiles = [
+      new URL('../../prototypes/baran-club/index.html', import.meta.url),
+      new URL('../../prototypes/baran-club/app.js', import.meta.url),
+      new URL('../../prototypes/baran-club/admin.js', import.meta.url)
+    ];
+    const legacyInterfaces = [
+      'customer_loyalty',
+      'loyalty_transactions',
+      'loyalty_tiers',
+      'redeem_loyalty_coupon',
+      'store_coupons',
+      'coupon_redemptions',
+      'loyalty-coupons.js'
+    ];
+    for (const sourceFile of sourceFiles) {
+      const source = await readFile(sourceFile, 'utf8');
+      for (const legacyInterface of legacyInterfaces) {
+        expect(source, sourceFile.pathname + ' must not depend on ' + legacyInterface)
+          .not.toContain(legacyInterface);
       }
     }
   });
