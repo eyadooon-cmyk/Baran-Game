@@ -20,21 +20,40 @@ DECLARE
   v_count integer := 0;
   v_enabled boolean := true;
   v_pause numeric := 0;
+  v_is_freefire boolean := false;
 BEGIN
+  SELECT EXISTS (
+    SELECT 1
+      FROM public.supplier_products sp
+      JOIN public.products p ON p.id=sp.product_id
+      JOIN public.suppliers s ON s.id=sp.supplier_id
+     WHERE sp.supplier_sku=coalesce(p_product_sku,'')
+       AND sp.is_preferred=true AND sp.currency='USD'
+       AND lower(s.name)='homscard' AND s.is_active=true
+       AND p.product_code LIKE 'FREEFIRE_ROBOT_%'
+  ) INTO v_is_freefire;
+
   FOR v_control IN
     SELECT c.scope, c.scope_key, c.enabled
       FROM private.baran_purchase_controls c
      WHERE (c.scope='store' AND c.scope_key='checkout')
         OR (c.scope='supplier' AND c.scope_key='homscard')
         OR (c.scope='product' AND c.scope_key=coalesce(p_product_sku,''))
-     ORDER BY c.scope, c.scope_key
+        OR (v_is_freefire AND c.scope='game' AND c.scope_key='freefire')
+     ORDER BY CASE c.scope
+       WHEN 'store' THEN 1
+       WHEN 'supplier' THEN 2
+       WHEN 'game' THEN 3
+       WHEN 'product' THEN 4
+       ELSE 5
+     END, c.scope_key
      FOR SHARE
   LOOP
     v_count := v_count + 1;
     v_enabled := v_enabled AND v_control.enabled;
   END LOOP;
 
-  IF v_count <> 3 THEN
+  IF v_count <> CASE WHEN v_is_freefire THEN 4 ELSE 3 END THEN
     RETURN false;
   END IF;
 
