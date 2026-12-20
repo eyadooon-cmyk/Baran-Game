@@ -7,6 +7,9 @@ create schema if not exists private;
 alter table public.orders alter column id set default gen_random_uuid();
 alter table public.orders alter column status set default 'pending';
 alter table public.orders
+  add column if not exists quantity integer not null default 1,
+  add column if not exists created_at timestamptz not null default now(),
+  add column if not exists updated_at timestamptz not null default now(),
   add column if not exists player_id text,
   add column if not exists client_request_id uuid,
   add column if not exists payment_currency text,
@@ -47,6 +50,8 @@ alter table public.order_fulfillment alter column supplier_cost_currency set def
 alter table public.order_fulfillment alter column dispatch_attempt_count set default 0;
 alter table public.order_fulfillment alter column updated_at set default now();
 alter table public.wallet_transactions alter column id set default gen_random_uuid();
+alter table public.wallet_transactions add column if not exists description text;
+alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
 alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
 alter table private.baran_supplier_order_attempts
   add column if not exists idempotency_key text;
