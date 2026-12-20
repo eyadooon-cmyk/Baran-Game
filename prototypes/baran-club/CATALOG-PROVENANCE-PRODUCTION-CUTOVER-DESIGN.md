@@ -99,3 +99,14 @@ A separate SQL rehearsal, `tests/baran-club/sql/catalog-provenance-migration-reh
 The synthetic cohort includes 54 fixed, 1 variable, and 3 wallet HomsCard products. It verifies all 58 are eligible when each has exactly one preferred active mapping, an active supplier, an enabled automatic route, and a non-empty SKU; storefront visibility is deliberately not used as a gate. Negative fixtures verify that missing mappings, missing SKU, genuinely duplicate preferred active mappings, inactive supplier, and disabled automatic route remain `review_required`. An explicitly retired manual fixture remains `manual_only`.
 
 The rehearsal also verifies historical orders retain the fail-closed `review_required` default, a newly created order keeps its order-time snapshot after later catalog classification changes, and rollback disables only the new award entry point without rewriting the snapshot. This is a migration-policy rehearsal with synthetic data, not a production schema migration or evidence that the actual 58 live rows have passed migration-time checks.
+
+
+## 10. Immutable snapshot enforcement in the disposable rehearsal
+
+The migration rehearsal was strengthened to install a TEMP-table trigger that rejects any UPDATE changing an existing order's `catalog_fulfillment_class`. The test explicitly attempts to rewrite a newly created order snapshot and requires the exact fail-closed exception; it separately confirms that changing the product's current classification does not rewrite the order snapshot. The rollback rehearsal then confirms the snapshot remains unchanged.
+
+Validation on commit `fd9307a9316d56564aebaf8e1894db0ee21b1823`:
+- BARAN CLUB isolated unit tests: success (run #846).
+- BARAN CLUB PostgreSQL integration: success (run #836), including all 31 steps; the catalog provenance migration/rollback rehearsal and the new immutable-snapshot mutation rejection both passed.
+
+These results apply only to the isolated branch test harness. They do not prove a production trigger exists or authorize a production migration.
