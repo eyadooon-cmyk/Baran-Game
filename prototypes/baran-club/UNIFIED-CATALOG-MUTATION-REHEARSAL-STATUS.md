@@ -266,3 +266,21 @@ All seven PR workflows completed successfully on the exact documentation head:
 The PR commit check suite also reported 10/10 completed checks successful, including Cloudflare Pages, disposable PostgreSQL live-cost checkout tests, real mobile browser smoke, full regression/syntax, and the listed security and prototype checks.
 
 This confirms the documentation-only head did not break the existing test suite. It does not extend the atomic-promotion or concurrency fixture beyond the code head `d72fc503...`; those behavioral tests passed on that exact code head as recorded above. PR #775 remains Draft/open/unmerged. No production schema, data, worker, grant, RPC, trigger, supplier state, price, order, wallet, refund, or purchase path was changed.
+
+
+## Latest validation — unified mutation concurrency extension — 2026-12-20
+
+Validated PR head: `6e59375a54f292902cb459332413a6698f6e4c6e`.
+
+All seven distinct required PR workflows completed successfully on this exact head:
+- BARAN CLUB PostgreSQL integration, including the new concurrent unified JWT-bound catalog mutation test — run `50664958738`
+- BARAN CLUB isolated unit tests — run `50664958733`
+- BARAN master engineering control — run `50664958691`
+- HomsCard live-cost PostgreSQL integration — run `50664958696`
+- BARAN CLUB admin prototype browser tests — run `50664958791`
+- Release Safety gates — run `50664958750` (full regression/syntax and real mobile browser smoke both passed)
+- CodeQL security analysis — run `50664958703`
+
+The PostgreSQL integration run also completed successfully on run `50664954620`; its dedicated step `Verify concurrent unified JWT-bound catalog mutations serialize across shared control locks` passed. The test uses two authenticated PostgreSQL sessions attempting distinct catalog mutations while a third session holds the shared checkout-control lock. It verifies both callers serialize through the shared lock and that the resulting product, HomsCard mapping, product control, receipts, audit events, positive price floor, and store/supplier controls remain consistent. Free Fire and PUBG automatic-supplier fulfillment sentinels remain unchanged.
+
+This remains a disposable PostgreSQL contract fixture, not a production RPC or handler cutover. PR #775 remains Draft/open/unmerged. No production schema, data, grant, RPC, Edge Function, supplier state, price, order, wallet, refund, or purchase path was changed.
