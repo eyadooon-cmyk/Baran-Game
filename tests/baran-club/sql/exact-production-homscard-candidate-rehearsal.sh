@@ -16,6 +16,12 @@ trap cleanup EXIT
 
 export PGDATABASE="$DB"
 
+actual_db="$(psql -X -Atqc 'SELECT current_database()')"
+if [[ "$actual_db" != "$DB" ]]; then
+  echo "FAIL: exact-source rehearsal connected to unexpected database '$actual_db'" >&2
+  exit 1
+fi
+
 # The cloned database already contains the seeded exact-Free-Fire readiness fixture.
 # Do not replay its non-idempotent catalog/audit inserts; only replace the four RPC
 # definitions with the exact production capture (no additional fixture rows).
