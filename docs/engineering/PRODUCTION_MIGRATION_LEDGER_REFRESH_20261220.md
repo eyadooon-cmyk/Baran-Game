@@ -14,21 +14,19 @@ A new read-only call to the Supabase migration-history API returned **282 applie
 
 This supersedes the older 279-row count in the 2026-12-12 recovery documents. The 279-row figure was accurate for that earlier snapshot, not for the current ledger.
 
-## Recovery archive gap
+## Recovery archive refresh
 
-The checked-in read-only recovery archive still contains 279 SQL bodies, with its manifest extracted on 2026-12-12 and ending at `20261212000312`.
+The three versions present in the live ledger after the 2026-12-12 snapshot were recovered read-only from `supabase_migrations.schema_migrations.statements`, with SHA-256 computed by PostgreSQL using the same UTF-8 SQL body representation as the archive manifest.
 
-The following three production versions are now present in the live ledger but absent from that archived 279-file snapshot:
+| Version | Production migration name | SQL characters | SHA-256 |
+|---|---|---:|---|
+| `20261214163646` | `homscard_balance_poll_fenced_contract_20261213210000` | 15,010 | `830cd13039d6f7f2e402b04ff1fedefff5ca5b4f5ac92dadd0663120b38c3b9b` |
+| `20261214163659` | `homscard_balance_poll_scheduler_inactive_20261213210500` | 2,774 | `5162d5b34768952cfc240e662b1db07740837a2908294ab5d811a715845dfa76` |
+| `20261214165425` | `homscard_live_cost_checkout_contract_20261214` | 5,817 | `44361bd83cd8240c6f6a49c5754a8f3fc3ea1249a8607fb42452adc2b86bc1bc` |
 
-| Version | Production migration name |
-|---|---|
-| `20261214163646` | `homscard_balance_poll_fenced_contract_20261213210000` |
-| `20261214163659` | `homscard_balance_poll_scheduler_inactive_20261213210500` |
-| `20261214165425` | `homscard_live_cost_checkout_contract_20261214` |
+Each newly archived file was fetched back from GitHub and compared byte-for-byte with the SQL returned by the live production ledger; all three matched. Their manifest SHA-256 values also matched the live database hashes. The manifest now contains 282 entries and reports 1,003,152 SQL characters. The replay workflow's archive-count checks and copy/replay count were updated from 279 to 282; it remains gated on the still-missing pre-ledger bootstrap file, so no replay ran.
 
-This is a concrete archive freshness gap. It does not imply the live database is damaged. It does mean the current archive and replay workflow cannot be described as a complete copy of today's applied production history.
-
-The existing `.github/workflows/migration-replay-rehearsal.yml` deliberately validates exactly 279 archived files and a 279-entry manifest. Do not change that gate to 282 by merely changing counts: first recover the exact SQL bodies for the three later versions from the production migration ledger or other verified source, add them to a new dated archive snapshot, and regenerate/verify the manifest hashes. Keep the pre-ledger bootstrap requirement separate; recovering the three later bodies does not recover the missing bootstrap schema.
+The 2026-12-12 279-entry snapshot remains the historical starting point; the current branch archive is now refreshed to 282 exact production bodies. This closes the three-file archive freshness gap, but it does **not** recover the pre-ledger bootstrap schema.
 
 ## Lock-order CI status on current draft head
 
@@ -46,10 +44,9 @@ The PostgreSQL run executes the captured selected-checkout and Free Fire launch/
 
 ## Required next actions
 
-1. Recover the exact SQL bodies for the three post-2026-12-12 production migrations and verify their hashes against the live ledger statements.
-2. Update the recovery archive and manifest as a new dated snapshot only after those bodies are verified; preserve the old 279-file snapshot for audit history.
-3. Continue the separate search for a verified pre-ledger bootstrap schema or dated backup immediately before `2026-11-05 00:45 UTC`. The current 282-row ledger does not supply it.
-4. Keep production DDL, `db push`, `migration repair`, restores-over-production, checkout changes, supplier changes, wallet/order changes, and price changes blocked until their own review and explicit authorization.
+1. Continue the separate search for a verified pre-ledger bootstrap schema or dated backup immediately before `2026-11-05 00:45 UTC`. The current 282-row ledger does not supply it.
+2. After baseline recovery, run the 282-body replay only in an isolated environment and compare schema, ACLs, functions, triggers, and policies.
+3. Keep production DDL, `db push`, `migration repair`, restores-over-production, checkout changes, supplier changes, wallet/order changes, and price changes blocked until their own review and explicit authorization.
 
 ## Safety boundary
 
