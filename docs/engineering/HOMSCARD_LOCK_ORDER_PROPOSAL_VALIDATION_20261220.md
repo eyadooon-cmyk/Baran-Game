@@ -118,3 +118,7 @@ The separate PostgreSQL clone rehearsal passed on `52532ea677bfefa06a2c3fd9a3571
 PostgreSQL push run `50690095396`: 74/74 steps passed. PostgreSQL PR run `50690100227` passed. Full regression, real mobile browser smoke, unit, admin browser, master engineering, HomsCard live-cost, and CodeQL gates all passed on the same head.
 
 This remains local disposable PostgreSQL evidence only; no Supabase staging project or production deployment was created.
+
+## Final preflight/clone CI confirmation
+
+PostgreSQL PR run `50690952087` on code/workflow head `c887ad` passed **75/75 steps**, including the new read-only production preflight script and the separate exact-production-source clone rehearsal. This does not constitute a live production preflight or deployment.
