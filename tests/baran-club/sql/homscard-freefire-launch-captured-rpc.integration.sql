@@ -36,7 +36,9 @@ ALTER TABLE private.baran_supplier_api_configs
   ADD COLUMN IF NOT EXISTS last_balance numeric(18,4),
   ADD COLUMN IF NOT EXISTS balance_currency text,
   ADD COLUMN IF NOT EXISTS low_balance_threshold numeric(18,4) NOT NULL DEFAULT 5,
-  ADD COLUMN IF NOT EXISTS last_error text;
+  ADD COLUMN IF NOT EXISTS last_error text,
+  ADD COLUMN IF NOT EXISTS updated_by uuid,
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 INSERT INTO auth.users(id)
 VALUES('00000000-0000-0000-0000-000000000099')
