@@ -90,9 +90,20 @@ begin
     raise exception 'FAIL: replacement projection, no-points-restoration, expiry, or original immutability failed';
   end if;
   if has_table_privilege('service_role','baran_club_private.refund_settlement_evidence','SELECT')
-     or has_table_privilege('authenticated','baran_club_private.refund_settlement_evidence','SELECT') then
-    raise exception 'FAIL: untrusted roles can read private settlement evidence';
+     or has_table_privilege('authenticated','baran_club_private.refund_settlement_evidence','SELECT')
+     or has_table_privilege('service_role','baran_club_private.refund_settlement_evidence','INSERT')
+     or has_table_privilege('service_role','baran_club_private.refund_settlement_evidence','UPDATE')
+     or has_table_privilege('service_role','baran_club_private.refund_settlement_evidence','DELETE') then
+    raise exception 'FAIL: untrusted roles can access or mutate private settlement evidence';
   end if;
+  begin
+    update baran_club_private.refund_settlement_evidence
+       set final_status='failed'
+     where settlement_id='refund-settlement-final-1';
+    raise exception 'FAIL: settlement evidence was mutable';
+  exception when raise_exception then
+    if sqlerrm='FAIL: settlement evidence was mutable' then raise; end if;
+  end;
 end;
 $verify$;
 
