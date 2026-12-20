@@ -102,7 +102,7 @@ begin
     v_coupon_discount,
     round((p_list_price_usd-p_supplier_cost_usd)*0.25,2)
   ) then
-    raise exception 'TEST CHECKOUT: discount exceeds 25% verified gross profit cap';
+    raise exception 'TEST CHECKOUT: discount exceeds 25%% verified gross profit cap';
   end if;
   if v_wallet.balance_usd<v_net then
     raise exception 'TEST CHECKOUT: insufficient wallet balance';
