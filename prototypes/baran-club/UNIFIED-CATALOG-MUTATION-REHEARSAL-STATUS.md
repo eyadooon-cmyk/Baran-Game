@@ -15,7 +15,7 @@ The disposable PostgreSQL test `tests/baran-club/sql/catalog-mutation-jwt-atomic
 - authenticated can execute the function but cannot directly access the protected model tables; anon and service_role cannot execute it;
 - the disposable price-floor trigger preserves the existing price against a later decrease.
 
-CI on commit `b823fa2e741cd388962f52a1339e052d4cab7e7b` completed all seven workflows successfully. The PostgreSQL integration job completed all 43 steps, including the unified fixture at step 43.
+Initial unified-fixture validation on commit `b823fa2e741cd388962f52a1339e052d4cab7e7b` completed all seven workflows successfully. The later status-guard assertion briefly failed because the test expected a phrase split by Markdown emphasis; the assertion was narrowed to the durable term `implementation-ready`. The corrected current PR head `0024d870912e5e4b1efc9689e0fe4394341cd91d` then completed all seven required workflows successfully: isolated unit tests, Master Engineering Control, HomsCard live-cost PostgreSQL integration, admin prototype browser tests, BARAN CLUB PostgreSQL integration, Release Safety, and CodeQL. The combined fixture itself remains the same first-pass create/link model described above.
 
 ## What this does not prove yet
 
