@@ -105,7 +105,7 @@ BEGIN
      OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543213')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543214') THEN
-    RAISE EXCEPTION 'FAIL: all four initial test routes should be allowed';
+    RAISE EXCEPTION 'FAIL: all six initial test routes should be allowed';
   END IF;
 END;
 $assert_setup$;
