@@ -14,6 +14,10 @@ insert into baran_club_private.coupons
 values ('$COUPON_ID','$USER_ID',decode('99','hex'),1000,0.16,'redeemed',
  '$ORDER_ID','40000000-0000-0000-0000-000000000099','$ORDER_ID',now())
 on conflict (id) do nothing;
+insert into baran_club_private.coupon_events(coupon_id,event_key,event_type,reason_code,metadata)
+values ('$COUPON_ID','concurrent-redeemed-event-99','redeemed','supplier_success',
+ jsonb_build_object('discount_usd',0.16,'sale_before_discount_usd',2.16,'supplier_cost_usd',2.00))
+on conflict (event_key) do nothing;
 insert into baran_club_private.refund_settlement_evidence(
  settlement_id,provider_key,provider_event_id,original_coupon_id,original_order_id,
  payment_intent_id,original_payment_transaction_id,original_captured_minor,
