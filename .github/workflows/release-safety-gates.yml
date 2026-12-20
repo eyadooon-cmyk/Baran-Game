@@ -290,6 +290,8 @@ jobs:
         run: npx playwright install chromium
       - name: Run free isolated 24-panel admin DOM/mobile inspection
         run: npx playwright test tests/e2e/admin-panels-dom-mobile.spec.mjs --reporter=line
+      - name: Exercise HomsCard execution fail-closed states in Chromium
+        run: npx playwright test tests/e2e/purchase-controls-fail-closed.spec.mjs --reporter=line
       - name: Download latest successful main visual baseline
         if: github.event_name == 'pull_request'
         env:
