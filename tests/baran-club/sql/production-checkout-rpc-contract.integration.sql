@@ -4,6 +4,7 @@
 -- Disposable PostgreSQL only. No Supabase writes, no supplier HTTP calls, no production changes.
 
 create schema if not exists private;
+alter table public.orders alter column id set default gen_random_uuid();
 alter table public.orders
   add column if not exists player_id text,
   add column if not exists client_request_id uuid,
