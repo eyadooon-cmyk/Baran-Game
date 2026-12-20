@@ -123,7 +123,7 @@ CREATE FUNCTION pg_temp.atomic_set_purchase(
   p_product_id text,
   p_enabled boolean,
   p_fail_at text DEFAULT NULL
-) RETURNS void LANGUAGE plpgsql AS $
+) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   IF p_enabled THEN RAISE EXCEPTION 'this connector contract only supports disable'; END IF;
   UPDATE provenance_products
