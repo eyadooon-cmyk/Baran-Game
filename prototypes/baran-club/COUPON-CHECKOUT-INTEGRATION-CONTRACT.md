@@ -43,7 +43,21 @@ The new disposable integration test `tests/baran-club/sql/coupon-live-cost-check
 
 This remains a **contract model**, not an execution of the deployed production RPC body. It uses isolated test tables and adapters for the production payment-intent and paid-fulfillment guards. It does not call Supabase, HomsCard, or any production function, and does not authorize a production change.
 
-## 3. Required request boundary
+## 2. Production trigger and settlement dependencies confirmed read-only
+
+Additional production definitions were inspected without writes:
+
+- `public.orders` has a BEFORE INSERT `orders_set_price_snapshot` trigger. It reads the active product price and store FX settings, then fills unit prices, exchange rate, and gross order totals. A future coupon path must preserve this immutable pre-discount snapshot separately before making the charged/net amount authoritative.
+- `public.wallet_transactions` has AFTER INSERT trigger `baran_wallet_order_payment_record`, which calls `private.baran_record_wallet_order_payment()`. For `order_payment`, it creates a `private.baran_payment_intents` row with provider `wallet`, status `paid`, exact absolute transaction amount/currency, idempotency key `wallet-order:<order_id>`, and the wallet transaction ID as provider transaction ID.
+- `public.order_fulfillment` has BEFORE INSERT/UPDATE trigger `baran_require_paid_order_before_fulfillment`. It rejects queued/sending/awaiting/succeeded/failed/refunded dispatch states unless a trusted `wallet`, `sham_cash`, or `manual` payment intent is `paid` or `refunded`.
+- `public.baran_sync_completed_order_finance()` runs BEFORE order status updates to `completed`. It requires a supplier cost snapshot and uses `orders.total_price_usd` and `orders.total_price_syp` as sale revenue when posting realized finance entries. A discounted order must therefore make those totals represent the actual net sale for realized-profit/tier calculations, while separately preserving its gross pre-discount amount and coupon discount for audit/refund allocation. Do not silently overwrite or lose the gross snapshot.
+- `public.baran_supplier_prepare_order(order_id, verified_cost)` validates live cost and recent supplier balance, creates a prepared supplier attempt, and marks fulfillment queued. It does **not** make the external HomsCard HTTP call. The Edge Function dispatches externally after the database RPC returns.
+- `public.baran_supplier_finalize_order(...)` handles succeeded/failed/unknown results. Unknown remains awaiting result without refund. Failed calls `public.baran_refund_failed_supplier_order()`; that refund routine uses the order's stored payment-currency total, credits the wallet, inserts one `order_refund` transaction, and rejects completed orders. Succeeded writes supplier cost and completes the order, invoking the finance trigger above.
+- The production finalizer currently has no coupon transition. A future implementation must couple coupon redemption/release to the same finalizer transaction and must not introduce a parallel customer refund routine.
+
+These are material integration requirements. The new coupon/live-cost contract fixture tests atomic reservation and the paid-intent guard, but it does not yet clone the production price-snapshot trigger, finance-posting trigger, or full finalizer/refund functions. It is intentionally labelled a contract model, not production-RPC integration. Those remaining dependencies must be represented in a further disposable fixture before production-shaped checkout implementation.
+
+## 4. Required request boundary
 
 A future gateway request may carry a coupon code, but the browser must never be authoritative for:
 - coupon owner, status, face value, expiry, or reservation state;
@@ -56,7 +70,7 @@ The server must resolve the coupon by an unguessable code hash, bind it to the a
 
 The checkout idempotency identity must include a canonical payload digest covering at least customer, product/SKU, quantity, required product inputs, selected payment currency, coupon identity (or explicit no-coupon), and the immutable pricing/cost/FX snapshot used for the order. Reusing the same request ID with a different digest must fail without writes.
 
-## 4. Price, currency, and margin calculation
+## 5. Price, currency, and margin calculation
 
 Use the same authoritative live supplier quote and verified supplier unit cost already required by the active checkout. Never use a cached catalog cost as a substitute for the live cost where the current checkout requires the live quote.
 
@@ -79,7 +93,7 @@ Required rounding tests before any production-shaped implementation:
 - Persisted net payable equals gross minus the exact persisted rounded discount; wallet debit, wallet transaction and payment intent match it exactly.
 - Replaying with the same idempotency key and FX snapshot returns the same amounts; a changed FX snapshot with the same key is rejected.
 
-## 5. Atomic checkout transaction
+## 6. Atomic checkout transaction
 
 The future implementation must reserve the coupon and create the discounted order in one database transaction. A successful transaction must commit all of the following together:
 - one order whose immutable gross amount, discount amount, net payable amount, payment currency, and FX snapshot reconcile;
@@ -93,7 +107,7 @@ If any step fails, the entire transaction must roll back. There must be no parti
 
 A no-coupon checkout must continue through the existing behavior unchanged. The coupon path must not weaken or bypass the live-cost validation, sale-floor, supplier-balance sufficiency, paid-order fulfillment guard, or checkout idempotency.
 
-## 6. Supplier settlement lifecycle
+## 7. Supplier settlement lifecycle
 
 - **Queued / processing / unknown:** coupon remains reserved and bound to the order. Expiry must not release a reservation while supplier outcome is unresolved.
 - **Verified success:** the existing server-side finalizer writes authoritative successful fulfillment and cost data; within that same transaction, the coupon transitions from reserved to redeemed exactly once. If redemption validation fails, the finalizer transaction must roll back rather than leave a completed order with an inconsistent coupon.
@@ -103,7 +117,7 @@ A no-coupon checkout must continue through the existing behavior unchanged. The 
 
 A customer completed-order refund is a different future workflow. The existing failed-supplier refund function rejects completed orders. Do not route completed-order refunds through the failed-supplier path.
 
-## 7. Required race and failure tests
+## 8. Required race and failure tests
 
 Use separate PostgreSQL sessions, not sequential calls, for concurrency tests.
 
@@ -121,7 +135,7 @@ Use separate PostgreSQL sessions, not sequential calls, for concurrency tests.
 12. Cross-customer attempts: no coupon existence leak and no ability to read/reserve/redeem another customer's coupon.
 13. Assert wallet balance, wallet transaction, payment intent, order snapshot, supplier attempt, fulfillment and coupon event ledgers together for every case.
 
-## 8. Mandatory proof before production-shaped implementation
+## 9. Mandatory proof before production-shaped implementation
 
 Before replacing the current test-only checkout model with a production-shaped disposable reproduction, capture from the active project through authorized read-only inspection:
 - exact production definitions and signatures for both the six-argument selected-checkout function and any seven-argument live-cost overload, plus the supplier-preparation function; explicitly verify whether the candidate overload is installed, its grants, and which overload the gateway resolves;
@@ -134,7 +148,7 @@ Install only reviewed copies of those definitions and dependencies into disposab
 
 The deployed production functions must remain untouched. No real purchase or supplier call is permitted as a test.
 
-## 9. Explicitly out of scope
+## 10. Explicitly out of scope
 
 - Points-to-coupon redemption in the first release.
 - Any customer-facing coupon redemption toggle before production approval.
@@ -145,7 +159,7 @@ The deployed production functions must remain untouched. No real purchase or sup
 - Production DDL/DML, migration, RPC, trigger, grants, or deployment.
 - Any claim that passing isolated tests authorizes merge or launch.
 
-## 10. Current implementation status
+## 11. Current implementation status
 
 - Existing coupon lifecycle, reservation, redemption, and refund-replacement models are isolated prototypes and tests.
 - Existing discounted-checkout SQL is a test-only function, not the deployed checkout RPC.
