@@ -115,8 +115,8 @@ state_check="$(psql -X -Atqc "SELECT jsonb_build_object(
 if [[ "$launch_status" -eq 0 ]]; then
   if ! psql -X -Atqc "SELECT
     (SELECT execution_enabled=false FROM private.baran_supplier_api_configs WHERE supplier_id='$SUPPLIER_ID')
-    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
-    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
+    AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
+    AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
     AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
     AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')" | grep -qx t; then
     echo "FAIL: exact live stop RPC collateral state did not match the captured production behavior" >&2
@@ -217,7 +217,12 @@ if ! psql -X -Atqc "SELECT
   AND
   (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
     (scope='game' AND scope_key='freefire' AND enabled=false) OR
-    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))" | grep -qx t; then
+    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
+  AND (SELECT execution_enabled=false FROM private.baran_supplier_api_configs WHERE supplier_id='$SUPPLIER_ID')
+  AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
+  AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
+  AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
+  AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')" | grep -qx t; then
   echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and all eight Free Fire purchase-control rows after checkout" >&2
   exit 1
 fi
