@@ -1,4 +1,9 @@
 \set ON_ERROR_STOP on
+-- Disposable-only trusted order-time catalog provenance snapshot.
+-- Production checkout must populate this from the server-owned catalog classification; no client input/default.
+alter table public.orders add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
+  check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
+
 -- Exercise current SQL draft, including server-only earning, SYP FX conversion, and concurrent replay.
 
 insert into auth.users(id) values
