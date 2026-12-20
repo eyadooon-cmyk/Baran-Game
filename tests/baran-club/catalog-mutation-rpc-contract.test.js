@@ -195,6 +195,9 @@ test("unified catalog RPC keeps hide, activation and SKU-disable semantics indep
   const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
   for (const evidence of [
     "IF v_operation='hide' THEN",
+    "manual_only product cannot be promoted by supplier repair",
+    "protected-manual",
+    "manual_only product or mapping changed during rejected repair",
     "DO "+"$op$",
     "END "+"$op$;",
     "UPDATE cm_full.products SET visible=false",
