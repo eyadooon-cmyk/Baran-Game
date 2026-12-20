@@ -20,7 +20,7 @@ BEGIN
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
              OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
-             OR lower(p.name) ~* '(free\\s*fire|freefire|فري\\s*فاير|فريفاير)'
+             OR lower(p.name) ~* '(free[[:space:]]*fire|freefire|فري[[:space:]]*فاير|فريفاير)'
            ) THEN 'freefire'
            WHEN p.category='game' AND (
              p.product_code LIKE 'PUBG_%' OR lower(p.name) ~* '(pubg|ببجي|ببجى)'
