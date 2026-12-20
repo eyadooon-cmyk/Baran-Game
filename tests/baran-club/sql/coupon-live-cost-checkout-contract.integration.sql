@@ -373,7 +373,8 @@ grant execute on function baran_club_live_cost_test.create_selected_order_v2(
 insert into baran_club_live_cost_test.wallets(user_id,balance_usd)
 values
  ('00000000-0000-0000-0000-000000000081',50.00),
- ('00000000-0000-0000-0000-000000000082',50.00);
+ ('00000000-0000-0000-0000-000000000082',50.00),
+ ('00000000-0000-0000-0000-000000000083',50.00);
 insert into baran_club_live_cost_test.products(product_code,sale_price_usd,quantity,supplier_balance)
 values
  ('CLUB-LIVE-OK',4.40,2,8.00),
@@ -387,6 +388,9 @@ insert into baran_club_live_cost_test.coupons(
   1.00,'active',now()+interval '30 days'),
  ('00000000-0000-0000-0000-000000000182',
   '00000000-0000-0000-0000-000000000082',decode('d4e5f6','hex'),
+  1.00,'active',now()+interval '30 days'),
+ ('00000000-0000-0000-0000-000000000183',
+  '00000000-0000-0000-0000-000000000083',decode('f1a2b3','hex'),
   1.00,'active',now()+interval '30 days');
 
 set role service_role;
