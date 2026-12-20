@@ -204,3 +204,24 @@ The PostgreSQL run initially exposed malformed PL/pgSQL dollar-quote delimiters 
 Release Safety mobile coverage passed public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels. Authenticated protected-admin inspection remains skipped because no protected session was configured.
 
 This remains a disposable test model only. No production HomsCard worker, schema, evidence table, catalog mapping, supplier route, purchase flow, price, wallet, order, or refund path was changed. No production cost evidence is being asserted. PR #775 remains Draft/open/unmerged; do not merge or activate CLUB from these test results.
+
+
+
+## Latest validation — append-only HomsCard stage attestations — 2026-12-20
+
+Validated code head: `aefbb0fbab112c6a3b1dc76142851a92fc7712b0`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB PostgreSQL integration — run `50663354696` (push duplicate: `50663347136`)
+- BARAN CLUB isolated unit tests — run `50663352002` (push duplicate: `50663347225`)
+- BARAN master engineering control — run `50663351960`
+- HomsCard live-cost PostgreSQL integration — run `50663352005`
+- BARAN CLUB admin prototype browser tests — run `50663352051`
+- Release Safety gates — run `50663351951`
+- CodeQL security analysis — run `50663351956`
+
+The PostgreSQL fixture now also makes the five digest-bound sync-stage attestations append-only. It explicitly attempts both UPDATE and DELETE against a successful stage attestation; both operations are rejected and all five records remain present. The full integration workflow passed with these assertions.
+
+Release Safety passed full regression/syntax checks and the real mobile browser smoke. Public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected session was configured.
+
+This is disposable PostgreSQL test coverage only. No production HomsCard worker, schema, evidence table, mapping, supplier route, purchase flow, price, wallet, order, or refund path was changed. PR #775 remains Draft/open/unmerged; these results do not authorize production cutover.
