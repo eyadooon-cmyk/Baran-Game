@@ -202,3 +202,19 @@ For a completed order that used a redeemed CLUB coupon, a replacement coupon is 
 6. Supplier recovery remains a separate evidence stream. Issuing a customer coupon replacement neither proves nor implies HomsCard credit or recovered supplier cost.
 
 The replacement must be idempotent by original coupon, order, and final refund-settlement identity, and tested under duplicate/concurrent settlement delivery. This is an isolated policy decision for design/tests only; no refund RPC, coupon replacement, points return, migration, or production activation is authorized.
+
+
+## 12. Internal refund-settlement evidence ledger contract — 2026-12-20
+
+The isolated SQL draft now models a private append-only `refund_settlement_evidence` ledger. The coupon replacement issuer accepts only the original coupon ID, an internal settlement ID, an idempotency event key, and issue timestamp; it no longer accepts caller-supplied amounts, payment IDs, currency, evidence digests, or `verified/final` booleans.
+
+Before any production implementation, a separately reviewed trusted ingestion path must:
+- authenticate the provider event and enforce unique provider key + provider event ID;
+- reconcile the refund to the original Payment Intent and original wallet transaction (or independently verified provider capture), including order, user, currency, and original captured net-paid amount;
+- accept only a final settled event and independently derive cumulative settled refund from previously accepted events; never trust a caller-supplied cumulative total;
+- preserve immutable raw-evidence provenance/digest, verification source, verified timestamp, and settlement timestamp;
+- insert evidence into the private ledger under a narrowly scoped server-side database identity; client roles and ordinary service callers must not insert, update, delete, or read the evidence rows;
+- keep the ledger append-only and idempotent on provider event identity.
+
+The current CI fixture seeds synthetic rows as the database owner to exercise the consumer function. That is **not** a real provider integration and does not prove that a trusted ingestion path exists. The isolated issuer checks the stored evidence, original coupon/order mapping, final status, same currency, exact arithmetic, and full cumulative refund before creating one replacement. No production source, RPC, migration, or deployment is wired.
+
