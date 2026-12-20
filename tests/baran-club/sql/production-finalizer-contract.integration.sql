@@ -371,6 +371,25 @@ create trigger baran_club_test_award_completed_order
  for each row when (new.status='completed' and old.status is distinct from new.status)
  execute function public.baran_club_test_award_after_finalization();
 
+create or replace function public.baran_club_test_award_snapshot(p_order_id uuid)
+returns jsonb language sql stable security definer set search_path=''
+as $club_snapshot$
+ select jsonb_build_object(
+  'earn_count',(select count(*) from baran_club_private.ledger
+    where source_order_id=p_order_id and event_type='earn'),
+  'profit_count',(select count(*) from baran_club_private.realized_profit_events
+    where source_order_id=p_order_id and event_type='realized'),
+  'legacy_count',(select count(*) from public.baran_club_legacy_award_probe
+    where order_id=p_order_id),
+  'category',(select metadata->>'category' from baran_club_private.ledger
+    where source_order_id=p_order_id and event_type='earn' limit 1),
+  'earn_exists',exists(select 1 from baran_club_private.ledger where source_order_id=p_order_id),
+  'profit_exists',exists(select 1 from baran_club_private.realized_profit_events where source_order_id=p_order_id)
+ );
+$club_snapshot$;
+revoke all on function public.baran_club_test_award_snapshot(uuid) from public,anon,authenticated;
+grant execute on function public.baran_club_test_award_snapshot(uuid) to service_role;
+
 -- Future/unknown automatic category remains eligible: category is analytics, not a gate.
 update public.products set category='future_catalog_category' where product_code='TEST-GAME';
 
@@ -402,16 +421,11 @@ begin
 
  -- The finalizer's completion transition invoked CLUB exactly once after the
  -- verified supplier cost was committed. The disabled legacy trigger wrote nothing.
- if (select count(*) from baran_club_private.ledger
-      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')<>1
- or (select count(*) from baran_club_private.realized_profit_events
-      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='realized')<>1
- or exists(select 1 from public.baran_club_legacy_award_probe
-      where order_id='21000000-0000-0000-0000-000000000001') then
+ v:=public.baran_club_test_award_snapshot('21000000-0000-0000-0000-000000000001');
+ if (v->>'earn_count')::integer<>1 or (v->>'profit_count')::integer<>1
+ or (v->>'legacy_count')::integer<>0 then
   raise exception 'FAIL: finalizer did not produce one CLUB award with zero legacy awards'; end if;
- if (select metadata->>'category' from baran_club_private.ledger
-      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')
-      <> 'future_catalog_category' then
+ if v->>'category'<>'future_catalog_category' then
   raise exception 'FAIL: future automatic category was not included in CLUB earning'; end if;
  if (select count(*) from public.admin_finance_entries
       where order_id='21000000-0000-0000-0000-000000000001')<>2 then
@@ -419,10 +433,11 @@ begin
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','succeeded','SUPPLIER-ORDER-1',1.23456789,'USD',null);
  if v->>'duplicate'<>'true' then raise exception 'FAIL: successful finalization replay not idempotent'; end if;
  v:=baran_club_private.award_completed_order('21000000-0000-0000-0000-000000000001');
- if v->>'status'<>'already_processed'
- or (select count(*) from baran_club_private.ledger
-      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')<>1 then
+ if v->>'status'<>'already_processed' then
   raise exception 'FAIL: repeated CLUB award call was not idempotent'; end if;
+ v:=public.baran_club_test_award_snapshot('21000000-0000-0000-0000-000000000001');
+ if (v->>'earn_count')::integer<>1 then
+  raise exception 'FAIL: repeated CLUB award created another ledger row'; end if;
  begin
   perform public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','failed',null,null,null,'contradictory failure');
   raise exception 'FAIL: completed supplier attempt was changed to failed';
@@ -482,8 +497,8 @@ begin
   if sqlerrm='FAIL: manual fixture without verified supplier fulfillment was rewardable' then raise; end if;
   if sqlerrm not like 'BARAN CLUB: verified completed fulfillment is required' then raise; end if;
  end;
- if exists(select 1 from baran_club_private.ledger where source_order_id='23000000-0000-0000-0000-000000000007')
- or exists(select 1 from baran_club_private.realized_profit_events where source_order_id='23000000-0000-0000-0000-000000000007') then
+ v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000007');
+ if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
   raise exception 'FAIL: manual fixture created CLUB records without supplier evidence'; end if;
 end;
 $club_finalizer_test$;
@@ -493,5 +508,6 @@ drop trigger if exists baran_award_order_loyalty_points on public.orders;
 drop function if exists public.baran_club_test_award_after_finalization();
 drop function if exists public.baran_club_test_legacy_award_trigger();
 drop function if exists public.baran_club_test_assert_legacy_retired();
+drop function if exists public.baran_club_test_award_snapshot(uuid);
 drop table if exists public.baran_club_legacy_award_probe;
 select 'BARAN live settlement + CLUB award + legacy exclusivity + refund contract: PASS' as result;
