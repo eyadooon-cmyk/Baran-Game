@@ -85,6 +85,14 @@ BEGIN
   );
 END;
 $function$;
+-- Reset the disposable supplier gate explicitly: this helper is also used
+-- in a fresh clone that does not inherit the earlier Free Fire readiness fixture.
+UPDATE private.baran_supplier_api_configs
+   SET integration_enabled=true,execution_enabled=true,connection_status='ready',
+       adapter_key='homscard',create_order_path='/order.php',order_status_path='/check.php',
+       auth_secret_name='HOMSCARD_API_TOKEN'
+ WHERE supplier_id='31000000-0000-0000-0000-000000000002';
+
 UPDATE private.baran_purchase_controls
    SET enabled=true
  WHERE (scope='store' AND scope_key='checkout')
