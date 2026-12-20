@@ -12,7 +12,7 @@ wait_for_lock_query() {
 }
 
 # Case 1: checkout owns shared locks first; disable must wait.
-psql -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.checkout_authorize(2);" >/tmp/hc-gate-checkout-first.log 2>&1 &
+psql -Atq -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.checkout_authorize(2);" >/tmp/hc-gate-checkout-first.log 2>&1 &
 CHECKOUT_PID=$!
 n=0
 for _ in $(seq 1 100); do
@@ -21,7 +21,7 @@ for _ in $(seq 1 100); do
   sleep 0.1
 done
 if [[ "$n" -lt 1 ]]; then echo "checkout did not enter its lock-holding pause"; cat /tmp/hc-gate-checkout-first.log; exit 1; fi
-psql -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.disable_supplier(0);" >/tmp/hc-gate-disable-after.log 2>&1 &
+psql -Atq -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.disable_supplier(0);" >/tmp/hc-gate-disable-after.log 2>&1 &
 DISABLE_PID=$!
 if ! wait_for_lock_query "hc_gate_race.disable_supplier"; then echo "disable did not wait for in-flight checkout"; cat /tmp/hc-gate-disable-after.log; kill "$CHECKOUT_PID" 2>/dev/null || true; exit 1; fi
 wait "$CHECKOUT_PID"
@@ -31,7 +31,7 @@ grep -Fxq 't' /tmp/hc-gate-checkout-first.log
 
 # Case 2: disable owns the exclusive lock first; checkout must queue and reject.
 psql -v ON_ERROR_STOP=1 -c "UPDATE hc_gate_race.purchase_controls SET enabled=true WHERE scope='supplier' AND scope_key='homscard';" >/dev/null
-psql -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.disable_supplier(2);" >/tmp/hc-gate-disable-first.log 2>&1 &
+psql -Atq -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.disable_supplier(2);" >/tmp/hc-gate-disable-first.log 2>&1 &
 DISABLE2_PID=$!
 n=0
 for _ in $(seq 1 100); do
@@ -40,7 +40,7 @@ for _ in $(seq 1 100); do
   sleep 0.1
 done
 if [[ "$n" -lt 1 ]]; then echo "disable did not enter its exclusive-lock pause"; cat /tmp/hc-gate-disable-first.log; exit 1; fi
-psql -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.checkout_authorize(0);" >/tmp/hc-gate-checkout-after.log 2>&1 &
+psql -Atq -v ON_ERROR_STOP=1 -c "SELECT hc_gate_race.checkout_authorize(0);" >/tmp/hc-gate-checkout-after.log 2>&1 &
 CHECKOUT2_PID=$!
 if ! wait_for_lock_query "hc_gate_race.checkout_authorize"; then echo "checkout did not queue behind disable"; cat /tmp/hc-gate-checkout-after.log; kill "$DISABLE2_PID" 2>/dev/null || true; exit 1; fi
 wait "$DISABLE2_PID"
