@@ -19,30 +19,51 @@ Initial unified-fixture validation on commit `b823fa2e741cd388962f52a1339e052d4c
 
 ## What this does not prove yet
 
-This is a combined **first-pass model**, not completion of the full acceptance contract in section 20 of `BARAN-CATALOG-MUTATION-RPC-CONTRACT.md`.
+The unified fixture is substantially broader than the original create-only model, but it is still a **disposable contract model**, not an implementation-ready production RPC.
 
-The fixture currently models a new-product + new-mapping path only. It does not yet model or prove:
+Verified in the combined fixture or its focused companion tests:
+1. create and repair of a preferred HomsCard mapping, with product/mapping/supplier locks;
+2. deterministic locking of all three purchase-control rows for create/repair: `store/checkout`, `supplier/homscard`, and `product/<SKU>`;
+3. fail-closed rejection of missing/blank/non-positive cost, explicitly unsupported currency, missing preferred mapping, and multiple preferred mappings;
+4. manual-only protection, independent hide and activation operations, selected-SKU disable, and supplier-route disable/demotion;
+5. exact production-shaped purchase-control event columns, with a test-only request correlation sidecar rather than inventing production columns;
+6. actor-bound audit and idempotency receipts, rollback injection, same-key replay, and payload-conflict rejection;
+7. unrelated Free Fire/PUBG sentinels and modeled financial/shipping surfaces preserved;
+8. separate focused fixtures for product-code/SKU/preferred-mapping uniqueness races and product-row activation/purchase-disable serialization.
 
-1. locking/revalidating an existing product, mapping, and supplier row for repair/update;
-2. the exact production purchase-control event schema and all three control rows being locked in deterministic order (the model writes a product-scope event; store and supplier scopes are checked but not mutated);
-3. product visibility-only changes, activation/deactivation, selected-SKU disable, or supplier-route disable/demotion;
-4. `manual_only`, unsupported currency, missing/ambiguous mapping, multiple preferred mappings, and competing product-code/SKU uniqueness races within this combined function;
-5. the actual production insert, mapping-cost sync, telecom 2% markup, and upward-only database price-trigger chain; the fixture has only a simplified product price-floor trigger;
-6. preservation of unrelated mappings/products and protected Free Fire/PUBG sentinel rows;
-7. full non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs;
-8. the production handler migration or actual Supabase schema/RLS/function behavior.
+Still outstanding:
+1. the combined model accepts cost/currency as test input fields; it does not yet resolve them from a server-owned, independently verified HomsCard cost-evidence source. Production must never trust client-supplied cost, currency, supplier readiness, or provenance;
+2. actual production insert pricing, mapping-cost sync, telecom 2% markup, and all existing upward-only price-trigger paths are not reproduced end-to-end in this combined fixture;
+3. a single concurrency test that locks/rechecks the product, mapping, supplier, and all three control rows together is still needed; existing focused concurrency fixtures cover narrower cases;
+4. the complete production event/audit/receipt implementation, RLS behavior, schema ownership, and Supabase function execution have not been deployed or verified against a candidate production migration;
+5. the current Edge Function mutation handlers remain direct/sequential writes. `product_save`, `product_status`, `product_bulk_save`, `supplier_product_save`, `prepare_link`, and purchase-disable cutover is not implemented;
+6. actual production catalog backfill, provenance snapshots, trusted product activation/review workflow, and rollback rehearsal against a versioned candidate migration remain outstanding.
 
-The fixture also has a test-only failure-injection parameter and simulated JWT claim; neither is a proposed production RPC interface.
+The fixture also has a test-only failure-injection parameter and simulated JWT claim; neither is a proposed production RPC interface. Its financial/shipping rows are disposable sentinels, not production data.
 
 ## Safe conclusion
 
-The combined model now exercises JWT identity, atomic create/link and existing preferred-mapping repair, basic three-scope eligibility checks, actor-bound audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs across both injected-failure rollback cases and successful create/repair calls. A follow-on operation model also exercises visibility-only hide, independent activation/deactivation, and selected-SKU disable with targeted provenance demotion and unrelated SKU sentinels preserved. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
+The combined model now tests JWT identity, atomic create/link and existing preferred-mapping repair, all three control-row locks in deterministic order, fail-closed cost/currency/mapping validation, exact purchase-control event columns, audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs. It also exercises hide, activation/deactivation, selected-SKU disable, and supplier-route disable/demotion.
 
-The repair path is intentionally narrow: it requires the existing product, one preferred HomsCard mapping, and the same SKU; it updates only that selected mapping and product. Hide, activation, SKU-disable, and supplier-route disable/demotion are isolated model operations; exact production control-event schema, all price-trigger paths, and other section 20 acceptance cases remain outstanding. The financial/shipping tables are disposable sentinels, not copies of production records, and prove only that this fixture invocation does not modify those modeled tables.
-
-Keep PR #775 Draft/open. Do not deploy migrations/RPCs, change grants, or switch `baran-admin` / `baran-homscard-connector` handlers based on this fixture. The remaining section 20 cases must be implemented and tested before any implementation-ready claim; production cutover still requires separate schema-diff review and explicit owner approval.
+This is strong test-contract progress, **not permission to implement or deploy the production RPC**. Keep PR #775 Draft/open. Do not deploy migrations/RPCs, change grants, or switch `baran-admin` / `baran-homscard-connector` handlers based on this fixture. Production cutover still requires a trusted cost-evidence design, full trigger/concurrency rehearsal, separate schema-diff review, handler migration plan, and explicit owner approval.
 
 No production schema, data, function, grant, trigger, handler, price, order, wallet, supplier state, or live purchase path was changed.
+
+## Latest validation — 2026-12-20
+
+Validated PR head: `14d5e9be219b62406cacd3ed0854a5fafa3c9894`.
+
+Completed successfully:
+- BARAN CLUB isolated unit tests — run `50652304921`
+- BARAN master engineering control — run `50652304920`
+- HomsCard live-cost PostgreSQL integration — run `50652304943`
+- BARAN CLUB admin prototype browser tests — run `50652304992`
+- BARAN CLUB PostgreSQL integration — run `50652304916`
+- Release Safety gates, including full regression/syntax and mobile smoke — run `50652304894`
+
+Mobile coverage: public mobile smoke, storefront responsive/accessibility audit, and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected admin session was configured. CodeQL run `50652304917` was still pending at the time this report was updated.
+
+PR #775 remains Draft/open/unmerged. The green tests prove only the disposable fixtures and checks described here; they do not authorize production cutover.
 
 
 ## Previously verified head before non-interference extension — 2026-12-20
