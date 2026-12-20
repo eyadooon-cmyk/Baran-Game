@@ -109,7 +109,10 @@ BEGIN
      OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
      OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')
      OR (SELECT count(*) FROM private.baran_purchase_controls WHERE scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true)<>7
-     OR (SELECT count(*) FROM public.products WHERE product_code LIKE 'FREEFIRE_ROBOT_%' AND is_active=true)<>5 THEN
+     OR (SELECT count(*) FROM public.products WHERE product_code IN
+       ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
+        AND is_active=true AND catalog_visible=true)<>7 THEN
     RAISE EXCEPTION 'FAIL: global execution stop modified game controls or product activation';
   END IF;
   IF public.baran_homscard_selected_purchase_allows('95')
