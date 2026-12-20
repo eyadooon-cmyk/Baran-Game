@@ -12,6 +12,33 @@ CREATE TABLE cost_evidence_test.sync_runs(
   completed_at timestamptz,
   change_events_saved boolean NOT NULL DEFAULT false
 );
+CREATE TABLE cost_evidence_test.sync_stage_attestations(
+  run_id uuid NOT NULL REFERENCES cost_evidence_test.sync_runs(id),
+  stage text NOT NULL CHECK(stage IN (
+    'supplier_catalog_validated','cache_upsert_complete','absent_reconciliation_complete',
+    'mapping_cost_evaluation_complete','change_events_persisted'
+  )),
+  succeeded boolean NOT NULL,
+  catalog_digest text NOT NULL,
+  row_count integer NOT NULL CHECK(row_count>=0),
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY(run_id,stage)
+);
+
+CREATE FUNCTION cost_evidence_test.record_stage(
+  p_run uuid,p_stage text,p_succeeded boolean,p_digest text,p_row_count integer
+) RETURNS void LANGUAGE plpgsql AS $
+DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
+BEGIN
+  SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
+  IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
+  IF p_digest IS DISTINCT FROM v_run.catalog_digest OR p_row_count IS NULL OR p_row_count<0 THEN
+    RAISE EXCEPTION 'invalid stage attestation';
+  END IF;
+  INSERT INTO cost_evidence_test.sync_stage_attestations(run_id,stage,succeeded,catalog_digest,row_count)
+  VALUES(p_run,p_stage,p_succeeded,p_digest,p_row_count);
+END $;
+
 CREATE TABLE cost_evidence_test.mapping_costs(
   mapping_id uuid PRIMARY KEY,
   supplier_id text NOT NULL,
@@ -96,7 +123,23 @@ DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
 BEGIN
   SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
   IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
-  IF p_success AND p_events_saved THEN
+  IF p_success
+     AND p_events_saved
+     AND (SELECT count(*) FROM cost_evidence_test.sync_stage_attestations
+          WHERE run_id=p_run AND succeeded
+            AND catalog_digest=v_run.catalog_digest)=5
+     AND NOT EXISTS (
+       SELECT 1 FROM (VALUES
+         ('supplier_catalog_validated'),('cache_upsert_complete'),
+         ('absent_reconciliation_complete'),('mapping_cost_evaluation_complete'),
+         ('change_events_persisted')
+       ) required(stage)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM cost_evidence_test.sync_stage_attestations a
+         WHERE a.run_id=p_run AND a.stage=required.stage
+           AND a.succeeded AND a.catalog_digest=v_run.catalog_digest
+       )
+     ) THEN
     v_completed_at := clock_timestamp();
     INSERT INTO cost_evidence_test.verified_cost_evidence(
       run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at
@@ -136,6 +179,8 @@ DO $$
 DECLARE
   failed_run uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   event_failure_run uuid := 'abababab-3333-4bab-8bab-abababababab';
+  incomplete_run uuid := 'acacacac-3333-4cac-8cac-acacacacacac';
+  failed_stage_run uuid := 'adadadad-3333-4dad-8dad-adadadadadad';
   good_run uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   stale_run uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   invalid_run uuid := 'abababab-abab-4bab-8bab-abababababab';
@@ -148,6 +193,8 @@ BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
     (failed_run,'running','digest-fail',now(),NULL),
     (event_failure_run,'running','digest-event-fail',now(),NULL),
+    (incomplete_run,'running','digest-incomplete',now(),NULL),
+    (failed_stage_run,'running','digest-stage-fail',now(),NULL),
     (good_run,'running','digest-good',now(),NULL),
     (invalid_run,'running','digest-invalid',now(),NULL),
     (stale_run,'success','digest-stale',now()-interval '10 days',now()-interval '10 days');
@@ -171,9 +218,14 @@ BEGIN
     RAISE EXCEPTION 'partial-run mapping updates were not represented';
   END IF;
 
-  -- A run whose change-event write failed must not be treated as evidence-complete.
+  -- Event persistence failure is fatal even if other stages and the worker success flag pass.
   PERFORM cost_evidence_test.stage_cost(event_failure_run,mapping,'homscard','product-1','1290',1.28,'USD',true,'digest-event-fail');
-  PERFORM cost_evidence_test.finish_run(event_failure_run,true,false);
+  PERFORM cost_evidence_test.record_stage(event_failure_run,'supplier_catalog_validated',true,'digest-event-fail',729);
+  PERFORM cost_evidence_test.record_stage(event_failure_run,'cache_upsert_complete',true,'digest-event-fail',729);
+  PERFORM cost_evidence_test.record_stage(event_failure_run,'absent_reconciliation_complete',true,'digest-event-fail',0);
+  PERFORM cost_evidence_test.record_stage(event_failure_run,'mapping_cost_evaluation_complete',true,'digest-event-fail',58);
+  PERFORM cost_evidence_test.record_stage(event_failure_run,'change_events_persisted',false,'digest-event-fail',3);
+  PERFORM cost_evidence_test.finish_run(event_failure_run,true,true);
   IF (SELECT status FROM cost_evidence_test.sync_runs WHERE id=event_failure_run)<>'failed'
      OR (SELECT change_events_saved FROM cost_evidence_test.sync_runs WHERE id=event_failure_run) IS DISTINCT FROM false
      OR (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=event_failure_run)<>0
@@ -181,8 +233,13 @@ BEGIN
     RAISE EXCEPTION 'change-event write failure was accepted as completed trusted evidence';
   END IF;
 
-  -- A fully completed run with its required change-event stage creates one immutable evidence record.
+  -- A fully completed run creates evidence. Zero changes are a valid, explicit event-stage success.
   PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.30,'USD',true,'digest-good');
+  PERFORM cost_evidence_test.record_stage(good_run,'supplier_catalog_validated',true,'digest-good',729);
+  PERFORM cost_evidence_test.record_stage(good_run,'cache_upsert_complete',true,'digest-good',729);
+  PERFORM cost_evidence_test.record_stage(good_run,'absent_reconciliation_complete',true,'digest-good',0);
+  PERFORM cost_evidence_test.record_stage(good_run,'mapping_cost_evaluation_complete',true,'digest-good',58);
+  PERFORM cost_evidence_test.record_stage(good_run,'change_events_persisted',true,'digest-good',0);
   PERFORM cost_evidence_test.finish_run(good_run,true,true);
   IF NOT cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'completed fresh evidence was not accepted';
@@ -244,6 +301,31 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=good_run)<>1 THEN
     RAISE EXCEPTION 'historical evidence was overwritten';
+  END IF;
+
+  -- Missing required stage attestation prevents promotion.
+  PERFORM cost_evidence_test.stage_cost(incomplete_run,mapping,'homscard','product-1','1290',1.29,'USD',true,'digest-incomplete');
+  PERFORM cost_evidence_test.record_stage(incomplete_run,'supplier_catalog_validated',true,'digest-incomplete',729);
+  PERFORM cost_evidence_test.record_stage(incomplete_run,'cache_upsert_complete',true,'digest-incomplete',729);
+  PERFORM cost_evidence_test.record_stage(incomplete_run,'absent_reconciliation_complete',true,'digest-incomplete',0);
+  PERFORM cost_evidence_test.record_stage(incomplete_run,'mapping_cost_evaluation_complete',true,'digest-incomplete',58);
+  PERFORM cost_evidence_test.finish_run(incomplete_run,true,true);
+  IF (SELECT status FROM cost_evidence_test.sync_runs WHERE id=incomplete_run)<>'failed'
+     OR (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=incomplete_run)<>0 THEN
+    RAISE EXCEPTION 'missing event-stage attestation was accepted';
+  END IF;
+
+  -- A failed cache stage prevents evidence even when the remaining stages are recorded as successful.
+  PERFORM cost_evidence_test.stage_cost(failed_stage_run,mapping,'homscard','product-1','1290',1.27,'USD',true,'digest-stage-fail');
+  PERFORM cost_evidence_test.record_stage(failed_stage_run,'supplier_catalog_validated',true,'digest-stage-fail',729);
+  PERFORM cost_evidence_test.record_stage(failed_stage_run,'cache_upsert_complete',false,'digest-stage-fail',300);
+  PERFORM cost_evidence_test.record_stage(failed_stage_run,'absent_reconciliation_complete',true,'digest-stage-fail',0);
+  PERFORM cost_evidence_test.record_stage(failed_stage_run,'mapping_cost_evaluation_complete',true,'digest-stage-fail',58);
+  PERFORM cost_evidence_test.record_stage(failed_stage_run,'change_events_persisted',true,'digest-stage-fail',0);
+  PERFORM cost_evidence_test.finish_run(failed_stage_run,true,true);
+  IF (SELECT status FROM cost_evidence_test.sync_runs WHERE id=failed_stage_run)<>'failed'
+     OR (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=failed_stage_run)<>0 THEN
+    RAISE EXCEPTION 'failed cache stage was accepted as trusted evidence';
   END IF;
 
   -- Invalid cost, unsupported currency, unavailable SKU, and digest mismatch all fail closed.
