@@ -101,9 +101,20 @@ end;
 $$;
 
 set role service_role;
-select public.baran_receive_shamcash_webhook(
-  '[{"provider_event_id":"tx:synthetic-account:synthetic-tx-1","event_type":"transactions","payload_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","safe_details":{"account_id":"synthetic-account","transaction_id":"synthetic-tx-1","direction":"in","amount":"10.00","currency":"USD"}}]'::jsonb
-);
+do $
+declare v_result jsonb;
+begin
+  v_result := public.baran_receive_shamcash_webhook(
+    '[{"provider_event_id":"tx:synthetic-account:synthetic-tx-1","event_type":"transactions","payload_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","safe_details":{"account_id":"synthetic-account","transaction_id":"synthetic-tx-1","direction":"in","amount":"10.00","currency":"USD"}}]'::jsonb
+  );
+  if v_result->>'automatic_credit'<>'false'
+     or (v_result->>'received')::integer<>1
+     or (v_result->>'newly_recorded')::integer<>1
+     or (v_result->>'duplicates')::integer<>0 then
+    raise exception 'FAIL: first webhook response did not explicitly remain review-only';
+  end if;
+end;
+$;
 reset role;
 
 do $$
@@ -135,9 +146,20 @@ end;
 $$;
 
 set role service_role;
-select public.baran_receive_shamcash_webhook(
-  '[{"provider_event_id":"tx:synthetic-account:synthetic-tx-1","event_type":"transactions","payload_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","safe_details":{"account_id":"synthetic-account","transaction_id":"synthetic-tx-1","direction":"in","amount":"10.00","currency":"USD"}}]'::jsonb
-);
+do $
+declare v_result jsonb;
+begin
+  v_result := public.baran_receive_shamcash_webhook(
+    '[{"provider_event_id":"tx:synthetic-account:synthetic-tx-1","event_type":"transactions","payload_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","safe_details":{"account_id":"synthetic-account","transaction_id":"synthetic-tx-1","direction":"in","amount":"10.00","currency":"USD"}}]'::jsonb
+  );
+  if v_result->>'automatic_credit'<>'false'
+     or (v_result->>'received')::integer<>1
+     or (v_result->>'newly_recorded')::integer<>0
+     or (v_result->>'duplicates')::integer<>1 then
+    raise exception 'FAIL: duplicate webhook replay was not idempotent and review-only';
+  end if;
+end;
+$;
 reset role;
 
 do $$
