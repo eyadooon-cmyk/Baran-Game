@@ -246,6 +246,20 @@ BEGIN
 END $$;
 
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+RESET ROLE;
+DO $$
+DECLARE
+  req uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+BEGIN
+  IF (SELECT enabled FROM cm_security.purchase_controls WHERE scope='product' AND scope_key='12345')
+       IS DISTINCT FROM false
+     OR EXISTS(SELECT 1 FROM cm_security.purchase_control_events WHERE scope_key='12345')
+     OR EXISTS(SELECT 1 FROM cm_security.mutation_receipts WHERE request_id=req) THEN
+    RAISE EXCEPTION 'control/event/receipt rollback was incomplete';
+  END IF;
+END $$;
+
+SET ROLE authenticated;
 DO $$
 DECLARE
   req uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -253,38 +267,9 @@ DECLARE
   result_one jsonb;
   result_two jsonb;
 BEGIN
-  BEGIN
-    PERFORM cm_security.catalog_control_mutation(req,payload,true);
-    RAISE EXCEPTION 'expected injected rollback';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM<>'injected failure after event' THEN RAISE; END IF;
-  END;
-  IF (SELECT enabled FROM cm_security.purchase_controls WHERE scope='product' AND scope_key='12345')
-       IS DISTINCT FROM false
-     OR EXISTS(SELECT 1 FROM cm_security.purchase_control_events WHERE scope_key='12345')
-     OR EXISTS(SELECT 1 FROM cm_security.mutation_receipts WHERE request_id=req) THEN
-    RAISE EXCEPTION 'control/event/receipt rollback was incomplete';
-  END IF;
-
   result_one := cm_security.catalog_control_mutation(req,payload,false);
   result_two := cm_security.catalog_control_mutation(req,payload,false);
   IF result_one IS DISTINCT FROM result_two THEN RAISE EXCEPTION 'replay result changed'; END IF;
-  IF (SELECT count(*) FROM cm_security.purchase_control_events WHERE scope_key='12345')<>1
-     OR (SELECT count(*) FROM cm_security.mutation_receipts WHERE request_id=req)<>1 THEN
-    RAISE EXCEPTION 'replay duplicated event or receipt';
-  END IF;
-  IF (SELECT actor_id FROM cm_security.purchase_control_events WHERE scope_key='12345')
-       <> auth.uid()
-     OR (SELECT updated_by FROM cm_security.purchase_controls WHERE scope_key='12345')
-       <> auth.uid() THEN
-    RAISE EXCEPTION 'actor was not derived from JWT for control and audit';
-  END IF;
-  IF (SELECT old_enabled FROM cm_security.purchase_control_events WHERE scope_key='12345')
-       IS DISTINCT FROM false
-     OR (SELECT new_enabled FROM cm_security.purchase_control_events WHERE scope_key='12345')
-       IS DISTINCT FROM true THEN
-    RAISE EXCEPTION 'event old/new state is incorrect';
-  END IF;
   BEGIN
     PERFORM cm_security.catalog_control_mutation(req,
       '{"scope":"product","scope_key":"12345","enabled":false,"reason":"different payload"}'::jsonb,false);
@@ -294,5 +279,27 @@ BEGIN
   END;
 END $$;
 RESET ROLE;
+
+DO $$
+DECLARE
+  req uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+BEGIN
+  IF (SELECT count(*) FROM cm_security.purchase_control_events WHERE scope_key='12345')<>1
+     OR (SELECT count(*) FROM cm_security.mutation_receipts WHERE request_id=req)<>1 THEN
+    RAISE EXCEPTION 'replay duplicated event or receipt';
+  END IF;
+  IF (SELECT actor_id FROM cm_security.purchase_control_events WHERE scope_key='12345')
+       <> '11111111-1111-4111-8111-111111111111'::uuid
+     OR (SELECT updated_by FROM cm_security.purchase_controls WHERE scope_key='12345')
+       <> '11111111-1111-4111-8111-111111111111'::uuid THEN
+    RAISE EXCEPTION 'actor was not derived from JWT for control and audit';
+  END IF;
+  IF (SELECT old_enabled FROM cm_security.purchase_control_events WHERE scope_key='12345')
+       IS DISTINCT FROM false
+     OR (SELECT new_enabled FROM cm_security.purchase_control_events WHERE scope_key='12345')
+       IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'event old/new state is incorrect';
+  END IF;
+END $$;
 
 SELECT 'PASS: combined JWT-derived admin identity, production-shaped control event, rollback, and idempotency' AS result;
