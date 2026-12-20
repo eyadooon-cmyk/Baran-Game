@@ -136,21 +136,30 @@
     const status=document.getElementById("baranPurchaseControlsStatus");
     if(status)status.textContent="جاري قراءة حالة مفاتيح التحكم…";
     try{
-      const [data,execution]=await Promise.all([
+      const [controlsResult,executionResult]=await Promise.allSettled([
         invoke({action:"snapshot"}),
         invoke({action:"execution_snapshot"})
       ]);
-      draw(Array.isArray(data.controls)?data.controls:[]);
-      renderExecution(execution);
-      if(status)status.textContent="تم تحديث الحالة. مفاتيح الألعاب والمنتجات مستقلة عن تنفيذ المورد العام.";
+      const messages=[];
+      if(controlsResult.status==="fulfilled"){
+        const data=controlsResult.value;
+        draw(Array.isArray(data.controls)?data.controls:[]);
+      }else{
+        draw([]);
+        messages.push("تعذر قراءة مفاتيح الشراء المستقلة.");
+      }
+      if(executionResult.status==="fulfilled"){
+        renderExecution(executionResult.value);
+      }else{
+        renderExecution({success:false,available:false});
+        messages.push("تعذر قراءة حالة تنفيذ HomsCard؛ زر التنفيذ مقفول.");
+      }
+      if(status)status.textContent=messages.length?messages.join(" "):"تم تحديث الحالة. مفاتيح الألعاب والمنتجات مستقلة عن تنفيذ المورد العام.";
     }
     catch(e){
       executionStateKnown=false;
-      const executionButton=document.getElementById("baranHomscardExecutionToggle");
-      if(executionButton){executionButton.disabled=true;executionButton.textContent="حالة التنفيذ غير متاحة";}
-      const executionStatus=document.getElementById("baranHomscardExecutionStatus");
-      if(executionStatus)executionStatus.textContent="تعذر قراءة حالة تنفيذ HomsCard؛ الزر مقفول.";
-      if(status)status.textContent=e.message||"تعذر تحميل حالة المفاتيح. الشراء يبقى متوقفاً.";
+      renderExecution({success:false,available:false});
+      if(status)status.textContent=e.message||"تعذر تحميل حالة مفاتيح التحكم.";
     }
     finally{loading=false;}
   }
