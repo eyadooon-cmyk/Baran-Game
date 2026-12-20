@@ -38,7 +38,8 @@ UPDATE private.baran_purchase_controls SET enabled=true
     OR (scope='supplier' AND scope_key='homscard')
     OR (scope='game' AND scope_key IN ('freefire','pubg','jawaker'))
     OR (scope='product' AND scope_key IN ('95','96','92','93','94','483','484'));
-UPDATE public.products SET is_active=true,catalog_visible=true
+UPDATE public.products SET is_active=true,catalog_visible=true,
+       category='game',catalog_group='homscard_fixed'
  WHERE product_code IN ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484');
 SQL
