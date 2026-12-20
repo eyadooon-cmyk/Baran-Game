@@ -322,12 +322,13 @@ begin
  v:=public.baran_supplier_finalize_order('22000000-0000-0000-0000-000000000005','succeeded','SUPPLIER-ORDER-5',1.00,'USD',null);
  if v->>'result'<>'succeeded'
  or (select total_price_usd from public.orders where id='22000000-0000-0000-0000-000000000005')<>4.00
- or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD')<>4.00
- or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD')<>2.00
- or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP')<>60000
- or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP')<>30000
- or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>5.00
- or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>1.00
+ or (select count(*) from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005')<>2
+ or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 4.00
+ or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 2.00
+ or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 60000
+ or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 30000
+ or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005') is distinct from 5.00
+ or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005') is distinct from 1.00
  or (select net_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>4.00 then
   raise exception 'FAIL: completed-order finance used gross instead of net discounted revenue'; end if;
 
@@ -378,8 +379,8 @@ begin
  -- Failed discounted order refunds the net paid amount, not the pre-discount gross.
  v:=public.baran_supplier_finalize_order('22000000-0000-0000-0000-000000000006','failed',null,null,null,'supplier failed discounted order');
  if v->>'result'<>'failed'
- or (select amount from public.wallet_transactions where order_id='22000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>4.00
- or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021')<>14.00
+ or (select amount from public.wallet_transactions where order_id='22000000-0000-0000-0000-000000000006' and transaction_type='order_refund') is distinct from 4.00
+ or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 14.00
  or (select status from public.orders where id='22000000-0000-0000-0000-000000000006')<>'rejected'
  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>5.00
  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
