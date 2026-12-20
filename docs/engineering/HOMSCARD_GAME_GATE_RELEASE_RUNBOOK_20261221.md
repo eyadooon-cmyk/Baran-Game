@@ -49,7 +49,8 @@ Do not apply the bundle there. A matching Supabase staging branch/database must 
 ## Rollback requirements
 
 Before any production rollout:
-- Preserve the exact pre-change definitions for both checkout overloads, the purchase gate helper, and Free Fire launch/stop RPC, including grants/ACLs.
+- The exact pre-change definitions for both checkout overloads, the purchase gate helper, and Free Fire launch/stop RPC were captured read-only from production in `supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql`, including service-role-only ACL restoration.
+- Apply and verify that rollback snapshot in disposable PostgreSQL before any production rollout.
 - Record current store/supplier/game/product control values and HomsCard execution state.
 - Prepare a tested rollback SQL that restores those exact function definitions and ACLs.
 - Do not use a generic reverse migration or infer control values. Restore only the recorded preflight state.
