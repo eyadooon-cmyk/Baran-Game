@@ -122,3 +122,12 @@ This remains local disposable PostgreSQL evidence only; no Supabase staging proj
 ## Final preflight/clone CI confirmation
 
 PostgreSQL PR run `50690952087` on code/workflow head `c887ad` passed **75/75 steps**, including the new read-only production preflight script and the separate exact-production-source clone rehearsal. This does not constitute a live production preflight or deployment.
+
+
+## Latest isolated validation — 2026-12-21
+
+The HomsCard-only source package was extracted from PR #775 head `5cb205909625d510d297170561c178c8cb62e0a8`. On that exact source head, the PostgreSQL workflow completed all 71 substantive steps successfully, including candidate bundle apply, least-privilege ACL checks, exact-production-source clone rehearsal, and rollback verification: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247679
+
+The companion release-safety, CodeQL, HomsCard live-cost, unit, admin-browser, and master-engineering workflows also completed successfully (run IDs: 50691247622, 50691247621, 50691247624, 50691247695, 50691247652, 50691247733).
+
+These are source-branch test results, not tests run on this extracted branch. The SQL rehearsal used disposable GitHub Actions PostgreSQL only. No Supabase staging or production changes occurred. Authenticated protected-admin browser acceptance was unavailable because no protected session was configured.
