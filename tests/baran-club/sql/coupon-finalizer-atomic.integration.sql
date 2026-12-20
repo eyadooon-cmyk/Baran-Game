@@ -384,7 +384,22 @@ begin
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009008' and event_type='redeemed')<>1
   or baran_club_private.ci_earn_count(v_order_syp_id)<>1
   or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>44.018780 then
-  raise exception 'FAIL: captured SYP coupon checkout -> finalizer -> net finance -> award contract diverged: %',v_final_syp;
+  raise exception 'FAIL: SYP E2E mismatch finalizer %, order_usd %, order_syp %, pay_tx %, pay_intent %, finance_usd %, cost_usd %, finance_syp %, cost_syp %, alloc_discount_usd %, alloc_discount_syp %, coupon_status %, redeemed_events %, earn_count %, points_total %',
+   v_final_syp,
+   (select total_price_usd from public.orders where id=v_order_syp_id),
+   (select total_price_syp from public.orders where id=v_order_syp_id),
+   (select amount from public.wallet_transactions where order_id=v_order_syp_id and transaction_type='order_payment'),
+   (select amount from private.baran_payment_intents where order_id=v_order_syp_id and provider_key='wallet'),
+   (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD'),
+   (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD'),
+   (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP'),
+   (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP'),
+   (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_syp_id),
+   (select discount_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_syp_id),
+   (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009008'),
+   (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009008' and event_type='redeemed'),
+   baran_club_private.ci_earn_count(v_order_syp_id),
+   baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021');
  end if;
 end;
 $e2e$;
