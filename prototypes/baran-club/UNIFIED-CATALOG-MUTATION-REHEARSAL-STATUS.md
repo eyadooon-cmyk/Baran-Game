@@ -88,3 +88,15 @@ Validation evidence:
 - The full seven-workflow validation on the preceding code head `9ab6f7e58d8608e13b044067330fc189e0fda5d9` had already passed. The intervening code changes are limited to the disposable SQL rehearsal and its static assertions; the final PR-head commit `a90409910ad8c876e6edd567e5ecfecf5aff23c2` updates documentation only.
 
 This remains a disposable contract model. It does not prove production RPC, production purchase-control event schema, handler migration, or production supplier-route behavior. PR #775 remains Draft/open/unmerged; no production state was changed.
+
+
+## Three-scope locking and verified-cost rejection — validation pending
+
+The unified disposable mutation function now applies the same deterministic control-lock sequence to both create and repair:
+1. selected product (for repair), then selected mapping;
+2. HomsCard supplier row;
+3. store/checkout, supplier/HomsCard, and product/SKU controls ordered by `scope, scope_key`.
+
+It requires all three control rows to exist and refuses to promote provenance if the store or supplier gate is disabled. Missing/blank/non-positive verified cost is rejected before writes; an explicitly supplied currency other than USD is rejected. Blank cost parsing is normalized to NULL rather than throwing an unclassified cast error.
+
+This extends the SQL model only. The static assertions and PostgreSQL integration must pass on the resulting head before this increment is considered verified. The model still does not establish a production RPC or prove production handler migration.
