@@ -90,6 +90,9 @@ BEGIN RAISE EXCEPTION 'verified evidence is append-only'; END $$;
 CREATE TRIGGER verified_evidence_append_only
 BEFORE UPDATE OR DELETE ON cost_evidence_test.verified_cost_evidence
 FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
+CREATE TRIGGER sync_stage_attestations_append_only
+BEFORE UPDATE OR DELETE ON cost_evidence_test.sync_stage_attestations
+FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
 CREATE TRIGGER order_cost_snapshot_append_only
 BEFORE UPDATE OR DELETE ON cost_evidence_test.order_cost_snapshots
 FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
@@ -243,6 +246,24 @@ BEGIN
   PERFORM cost_evidence_test.finish_run(good_run,true,true);
   IF NOT cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'completed fresh evidence was not accepted';
+  END IF;
+  -- Stage attestations are immutable audit evidence after recording.
+  BEGIN
+    UPDATE cost_evidence_test.sync_stage_attestations
+      SET succeeded=false WHERE run_id=good_run AND stage='change_events_persisted';
+    RAISE EXCEPTION 'stage attestation update was allowed';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='stage attestation update was allowed' THEN RAISE; END IF;
+  END;
+  BEGIN
+    DELETE FROM cost_evidence_test.sync_stage_attestations
+      WHERE run_id=good_run AND stage='change_events_persisted';
+    RAISE EXCEPTION 'stage attestation delete was allowed';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='stage attestation delete was allowed' THEN RAISE; END IF;
+  END;
+  IF (SELECT count(*) FROM cost_evidence_test.sync_stage_attestations WHERE run_id=good_run)<>5 THEN
+    RAISE EXCEPTION 'stage attestation audit history changed';
   END IF;
   INSERT INTO cost_evidence_test.order_cost_snapshots(order_id,mapping_id,evidence_id,supplier_unit_cost,currency)
   SELECT snapshot_order,e.mapping_id,e.id,e.unit_cost,e.currency
