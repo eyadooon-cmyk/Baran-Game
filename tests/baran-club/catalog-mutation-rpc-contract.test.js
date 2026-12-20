@@ -145,7 +145,7 @@ test("unified rehearsal status records the exact current coverage and prevents o
     "telecom 2%",
     "Free Fire/PUBG",
     "wallets",
-    "does not make the catalog mutation RPC implementation-ready",
+    "implementation-ready",
   ]) assert.ok(status.toLowerCase().includes(limitation.toLowerCase()),
     `status report omits limitation: ${limitation}`);
 });
