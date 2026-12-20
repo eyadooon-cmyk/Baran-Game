@@ -167,3 +167,25 @@ This is source-level lock-order evidence, not yet a reproduced failure. It is ma
 - Include this trigger edge in the global lock inventory alongside Free Fire launch/stop and purchase-control updates.
 
 The current candidate protocol is therefore incomplete until this trigger interaction has been tested. The migration freeze remains active; no production change is authorized.
+
+
+## Cost-sync / checkout concurrency test result — 2026-12-20
+
+Validated on draft head `6f4a6391f87428d493c490349fe464d13d4b1496`:
+
+- PostgreSQL integration passed on both push and pull-request runs.
+- The captured seven-argument production selected-checkout RPC passed the purchase-control disable serialization test.
+- The mapping-first cost-sync race reproduced a PostgreSQL deadlock. PostgreSQL selected the cost-sync transaction as the victim; the captured checkout completed, the order was present, and the failed cost update left the previous supplier mapping cost intact.
+- The product-first candidate serialization phase passed: the product lock was acquired before the mapping update, the trigger's upward-only USD floor was preserved, the mapping cost committed, and the subsequent checkout completed without a deadlock.
+- The separate captured-checkout / launch-lock-order test also passed both its inverted-order reproduction and supplier-config-first serialization phase.
+- All 35 PostgreSQL workflow steps passed, including coupon/refund and concurrent idempotency tests. Full regression/syntax, real mobile browser smoke, CodeQL, master engineering, admin prototype browser coverage, and disposable live-cost checkout checks also passed on this head.
+
+### Exactness boundary
+
+The checkout side executes the captured production RPC definition in a disposable PostgreSQL database. The cost-sync trigger in the race fixture is a test-only copy of the production `sync_homscard_product_usd_price()` function body, with only a session-controlled `pg_sleep` added to make the mapping-to-product lock interval deterministic. Its HomsCard eligibility checks, USD price-floor expression, target product filter, and trigger event columns match the reviewed production migration. It is not the deployed trigger object itself. The launch-side concurrency test still models the observed config/product lock sequence rather than executing the complete captured launch RPC.
+
+### Interpretation and next gate
+
+This result validates the reproduced lock hazard and the candidate product-first serialization behavior in the disposable harness. It does **not** implement or prove a production fix. No production function, trigger, migration, price, supplier setting, order, wallet, or purchase-control value was changed.
+
+The migration freeze in `MIGRATION_RECONCILIATION.md` remains an absolute blocker. Continue only with read-only source review, isolated test improvements, and preparation of a reviewable design. Do not add a production migration, run `db push` / `migration repair`, deploy an Edge Function, or alter live checkout until the pre-ledger bootstrap baseline is recovered and reconciled, and the full launch/stop RPC plus remaining catalog/activation races are covered.
