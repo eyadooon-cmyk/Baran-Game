@@ -112,6 +112,12 @@ BEGIN
      OR (SELECT count(*) FROM public.products WHERE product_code LIKE 'FREEFIRE_ROBOT_%' AND is_active=true)<>5 THEN
     RAISE EXCEPTION 'FAIL: global execution stop modified game controls or product activation';
   END IF;
+  IF public.baran_homscard_selected_purchase_allows('95')
+     OR public.baran_homscard_selected_purchase_allows('9876543210')
+     OR public.baran_homscard_selected_purchase_allows('9876543211')
+     OR public.baran_homscard_selected_purchase_allows('9876543212') THEN
+    RAISE EXCEPTION 'FAIL: global HomsCard execution OFF did not block every supplier route';
+  END IF;
 END;
 $execution_off$;
 
