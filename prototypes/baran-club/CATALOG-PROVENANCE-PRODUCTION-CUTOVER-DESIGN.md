@@ -92,7 +92,7 @@ This document does not implement a production migration, alter a production func
 The design is intentionally conservative: no production changes until the migration is reconstructed from the exact deployed function definitions and migration history, the above tests pass, and the production cutover is separately approved.
 
 
-## 9. Disposable migration and rollback rehearsal
+## 10. Disposable migration and rollback rehearsal
 
 A separate SQL rehearsal, `tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql`, was added to the PostgreSQL CI workflow. It uses TEMP tables only and does not alter the production-shaped public tables.
 
@@ -101,7 +101,7 @@ The synthetic cohort includes 54 fixed, 1 variable, and 3 wallet HomsCard produc
 The rehearsal also verifies historical orders retain the fail-closed `review_required` default, a newly created order keeps its order-time snapshot after later catalog classification changes, and rollback disables only the new award entry point without rewriting the snapshot. This is a migration-policy rehearsal with synthetic data, not a production schema migration or evidence that the actual 58 live rows have passed migration-time checks.
 
 
-## 10. Immutable snapshot enforcement in the disposable rehearsal
+## 11. Immutable snapshot enforcement in the disposable rehearsal
 
 The migration rehearsal was strengthened to install a TEMP-table trigger that rejects any UPDATE changing an existing order's `catalog_fulfillment_class`. The test explicitly attempts to rewrite a newly created order snapshot and requires the exact fail-closed exception; it separately confirms that changing the product's current classification does not rewrite the order snapshot. The rollback rehearsal then confirms the snapshot remains unchanged.
 
