@@ -142,9 +142,14 @@ BEGIN
     WHEN v_product.category='game' AND (
       v_product.product_code LIKE 'FREEFIRE_ROBOT_%'
       OR v_product.product_code IN ('HOMSCARD_483','HOMSCARD_484')
+      OR lower(v_product.name) ~* '(free\\s*fire|freefire|فري\\s*فاير|فريفاير)'
     ) THEN 'freefire'
-    WHEN v_product.category='game' AND v_product.product_code LIKE 'PUBG_%' THEN 'pubg'
-    WHEN v_product.category='game' AND v_product.product_code LIKE 'JAWAKER_%' THEN 'jawaker'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'PUBG_%' OR lower(v_product.name) ~* '(pubg|ببجي|ببجى)'
+    ) THEN 'pubg'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'JAWAKER_%' OR lower(v_product.name) ~* '(jawaker|جواكر)'
+    ) THEN 'jawaker'
     ELSE NULL
   END;
 
