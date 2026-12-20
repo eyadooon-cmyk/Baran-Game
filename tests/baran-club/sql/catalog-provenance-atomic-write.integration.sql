@@ -168,6 +168,9 @@ BEGIN
   IF (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-a') <> 'review_required' THEN
     RAISE EXCEPTION 'FAIL: displaced preferred mapping product was not demoted';
   END IF;
+  IF (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-b') <> 'review_required' THEN
+    RAISE EXCEPTION 'FAIL: second displaced preferred mapping product was not demoted';
+  END IF;
 
   -- A route/control failure must not retain automatic eligibility.
   UPDATE provenance_suppliers SET automatic_route_enabled=false WHERE id='homscard';
