@@ -22,7 +22,7 @@ run_order() {
   wait "$pid_a"
   wait "$pid_b"
   local actual
-  actual="$(psql -Atq -v ON_ERROR_STOP=1 -c "SELECT active::text || ':' || visible::text || ':' || purchase_allowed::text || ':' || fulfillment_class FROM cm_lock_race.products p JOIN cm_lock_race.controls c ON c.product_id=p.id WHERE p.id='p1';")"
+  actual="$(psql -Atq -v ON_ERROR_STOP=1 -c "SELECT p.active::text || ':' || p.visible::text || ':' || c.purchase_allowed::text || ':' || p.fulfillment_class FROM cm_lock_race.products p JOIN cm_lock_race.controls c ON c.scope='product' AND c.scope_key='SKU-P1' WHERE p.id='p1';")"
   if [[ "$actual" != "$expected" ]]; then
     echo "$label: expected $expected but got $actual"
     cat "/tmp/baran-lock-${label}-a.log" "/tmp/baran-lock-${label}-b.log"
