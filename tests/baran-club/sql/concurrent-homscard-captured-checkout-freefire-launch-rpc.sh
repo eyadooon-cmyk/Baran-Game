@@ -92,8 +92,9 @@ wait "$launch_pid"
 launch_status=$?
 set -e
 
-if [[ "$checkout_status" -eq 0 && "$launch_status" -eq 0 ]]; then
-  echo "FAIL: captured checkout and captured Free Fire stop both completed despite the inverted lock cycle" >&2
+if { [[ "$checkout_status" -eq 0 && "$launch_status" -eq 0 ]]; } ||
+   { [[ "$checkout_status" -ne 0 && "$launch_status" -ne 0 ]]; }; then
+  echo "FAIL: expected exactly one transaction to survive the captured inverted lock cycle (checkout=$checkout_status launch=$launch_status)" >&2
   exit 1
 fi
 if ! grep -qi "deadlock detected" /tmp/hc-captured-checkout-launch-race.log /tmp/hc-captured-launch-rpc-race.log; then
