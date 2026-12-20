@@ -30,7 +30,17 @@ BEGIN
      WHERE sp.supplier_sku=coalesce(p_product_sku,'')
        AND sp.is_preferred=true AND sp.currency='USD'
        AND lower(s.name)='homscard' AND s.is_active=true
-       AND p.product_code LIKE 'FREEFIRE_ROBOT_%'
+       AND (
+         p.product_code LIKE 'FREEFIRE_ROBOT_%'
+         OR EXISTS (
+           SELECT 1 FROM public.baran_homscard_audit_items ai
+            WHERE ai.product_id=sp.supplier_sku AND ai.page_status='success'
+              AND (coalesce(ai.product_name,'') ~* '(فري\\s*فاير|free\\s*fire)'
+                OR coalesce(ai.product_data->>'category','') ~* '(فري\\s*فاير|free\\s*fire)'
+                OR coalesce(ai.product_data->>'name','') ~* '(فري\\s*فاير|free\\s*fire)'
+                OR coalesce(ai.page_data->>'text','') ~* '(فري\\s*فاير|free\\s*fire)')
+         )
+       )
   ) INTO v_is_freefire;
 
   FOR v_control IN
@@ -53,7 +63,7 @@ BEGIN
     v_enabled := v_enabled AND v_control.enabled;
   END LOOP;
 
-  IF v_count <> CASE WHEN v_is_freefire THEN 4 ELSE 3 END THEN
+  IF v_count <> (CASE WHEN v_is_freefire THEN 4 ELSE 3 END) THEN
     RETURN false;
   END IF;
 
