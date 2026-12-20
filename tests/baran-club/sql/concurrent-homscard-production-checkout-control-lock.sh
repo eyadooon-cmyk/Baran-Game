@@ -37,7 +37,7 @@ END;
 \$case1\$;
 SQL
 checkout_pid=$!
-wait_for_app_wait "hc-checkout-first" "PgSleep" "baran_create_homscard_selected_order"
+wait_for_app_wait "hc-checkout-first" "PgSleep" "DO"
 
 PGAPPNAME=hc-disable-after-checkout psql -X -v ON_ERROR_STOP=1 -c "
   UPDATE private.baran_purchase_controls SET enabled=false, note='isolated race test'
@@ -98,7 +98,7 @@ END;
 \$case2\$;
 SQL
 checkout_after_pid=$!
-wait_for_app_wait "hc-checkout-after-disable" "Lock" "baran_create_homscard_selected_order"
+wait_for_app_wait "hc-checkout-after-disable" "Lock" "DO"
 
 wait "$disable_first_pid"
 wait "$checkout_after_pid"
