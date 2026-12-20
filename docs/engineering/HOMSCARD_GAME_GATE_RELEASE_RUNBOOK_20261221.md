@@ -83,3 +83,19 @@ The exact production rollback snapshot now passes in disposable PostgreSQL:
 - All other gates on that code head passed, including full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL.
 
 This validates the candidate and rollback SQL in disposable PostgreSQL only. The existing `Baran-Restore-Test` is still not a suitable matching Supabase staging environment.
+
+
+## Exact-source checkout verification boundary — 2026-12-21
+
+Correction: `tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` is a BARAN CLUB-extended contract fixture and adds a test-only `catalog_fulfillment_class` guard. It is not byte-exact production source. Keep it for CLUB provenance tests, but do not use it as the sole evidence for HomsCard lock-order validation.
+
+The new `tests/baran-club/sql/homscard-exact-production-checkout-source.integration.sql` contains the exact live helper, Free Fire launch/stop RPC, and both checkout overloads captured read-only from production. Their function bodies were compared to live `pg_get_functiondef` and all four matched exactly.
+
+A new workflow step clones the bootstrapped disposable PostgreSQL database and replays:
+1. exact production source functions;
+2. original lock-race reproduction;
+3. combined candidate bundle and game/cost-sync concurrency checks;
+4. candidate ACL verification;
+5. exact rollback snapshot and rollback verification.
+
+This clone is local to GitHub Actions and incurs no Supabase compute cost. Its result is pending; do not treat it as passed until the run completes.
