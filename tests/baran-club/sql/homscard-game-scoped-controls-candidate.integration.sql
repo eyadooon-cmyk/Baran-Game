@@ -25,7 +25,7 @@ FROM (VALUES
  ('HOMSCARD_TEST_BILLIARDS','9876543214',6.00,'[{"label":"Player ID","required":true}]'::jsonb)
 ) AS v(code,sku,cost,input_schema)
 JOIN public.products p ON p.product_code=v.code
-ON CONFLICT (supplier_id,product_id) DO UPDATE SET supplier_sku=excluded.supplier_sku,unit_cost=excluded.unit_cost,
+ON CONFLICT (supplier_id,supplier_sku) DO UPDATE SET product_id=excluded.product_id,unit_cost=excluded.unit_cost,
  currency=excluded.currency,is_preferred=true,input_schema=excluded.input_schema;
 
 INSERT INTO public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status,updated_at)
