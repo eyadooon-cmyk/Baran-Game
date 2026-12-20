@@ -62,6 +62,9 @@ BEGIN RAISE EXCEPTION 'verified evidence is append-only'; END $$;
 CREATE TRIGGER verified_evidence_append_only
 BEFORE UPDATE OR DELETE ON cost_evidence_test.verified_cost_evidence
 FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
+CREATE TRIGGER order_cost_snapshot_append_only
+BEFORE UPDATE OR DELETE ON cost_evidence_test.order_cost_snapshots
+FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
 
 CREATE FUNCTION cost_evidence_test.stage_cost(
   p_run uuid,p_mapping uuid,p_supplier text,p_product text,p_sku text,
@@ -178,6 +181,12 @@ BEGIN
     AND cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours');
   IF NOT FOUND THEN RAISE EXCEPTION 'verified cost was not captured in immutable order snapshot'; END IF;
   SELECT supplier_unit_cost INTO snapshot_cost FROM cost_evidence_test.order_cost_snapshots WHERE order_id=snapshot_order;
+  BEGIN
+    UPDATE cost_evidence_test.order_cost_snapshots SET supplier_unit_cost=99 WHERE order_id=snapshot_order;
+    RAISE EXCEPTION 'historical order cost snapshot was mutable';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='historical order cost snapshot was mutable' THEN RAISE; END IF;
+  END;
   SELECT count(*) INTO before_count FROM cost_evidence_test.verified_cost_evidence;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.31,'USD',true,'digest-good');
