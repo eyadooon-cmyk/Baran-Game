@@ -118,14 +118,22 @@ create table if not exists private.baran_purchase_controls(
  primary key(scope,scope_key)
 );
 create table if not exists private.baran_club_order_discount_allocations (
- id uuid primary key default gen_random_uuid()
+ id uuid primary key default gen_random_uuid(),
+ order_id uuid,
+ gross_amount_usd numeric(20,8),
+ discount_amount_usd numeric(20,8),
+ net_amount_usd numeric(20,8),
+ gross_amount_syp numeric(20,0),
+ discount_amount_syp numeric(20,0),
+ net_amount_syp numeric(20,0),
+ fx_snapshot numeric(20,8),
+ coupon_id uuid,
+ coupon_code_hash bytea,
+ coupon_face_value_usd numeric(12,2),
+ reservation_token uuid,
+ payment_currency text,
+ created_at timestamptz not null default now()
 );
-alter table private.baran_club_order_discount_allocations
- add column if not exists coupon_id uuid,
- add column if not exists coupon_code_hash bytea,
- add column if not exists coupon_face_value_usd numeric(12,2),
- add column if not exists reservation_token uuid,
- add column if not exists payment_currency text;
 
 create table if not exists private.baran_payment_intents(
  id uuid primary key default gen_random_uuid(),order_id uuid,deposit_request_id uuid,
