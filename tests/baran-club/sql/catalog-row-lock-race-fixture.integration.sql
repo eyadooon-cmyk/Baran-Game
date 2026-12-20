@@ -20,16 +20,16 @@ INSERT INTO cm_lock_race.supplier_routes VALUES ('homscard',true);
 
 CREATE FUNCTION cm_lock_race.refresh(p_id text) RETURNS void
 LANGUAGE plpgsql AS $$
-DECLARE v_active boolean; v_visible boolean; v_purchase boolean; v_route boolean;
+DECLARE v_active boolean; v_purchase boolean; v_route boolean;
 BEGIN
-  SELECT p.active,p.visible,c.purchase_allowed
-    INTO v_active,v_visible,v_purchase
+  SELECT p.active,c.purchase_allowed
+    INTO v_active,v_purchase
   FROM cm_lock_race.products p
   JOIN cm_lock_race.controls c ON c.product_id=p.id
   WHERE p.id=p_id FOR UPDATE OF p,c;
   SELECT enabled INTO v_route FROM cm_lock_race.supplier_routes WHERE supplier_id='homscard' FOR UPDATE;
   UPDATE cm_lock_race.products
-  SET fulfillment_class=CASE WHEN v_active AND v_visible AND v_purchase AND coalesce(v_route,false)
+  SET fulfillment_class=CASE WHEN v_active AND v_purchase AND coalesce(v_route,false)
     THEN 'automatic_supplier' ELSE 'review_required' END
   WHERE id=p_id;
 END $$;
@@ -53,4 +53,12 @@ BEGIN
   UPDATE cm_lock_race.controls SET purchase_allowed=false WHERE product_id=p_id;
   PERFORM cm_lock_race.refresh(p_id);
 END $$;
-SELECT 'PASS: disposable product-row lock fixture ready' AS result;
+UPDATE cm_lock_race.products SET visible=false WHERE id='p1';
+SELECT cm_lock_race.refresh('p1');
+DO $ BEGIN
+  IF (SELECT fulfillment_class FROM cm_lock_race.products WHERE id='p1') <> 'automatic_supplier' THEN
+    RAISE EXCEPTION 'hidden product was incorrectly demoted by visibility alone';
+  END IF;
+END $;
+UPDATE cm_lock_race.products SET visible=true WHERE id='p1';
+SELECT 'PASS: disposable product-row lock fixture ready; visibility excluded from eligibility' AS result;
