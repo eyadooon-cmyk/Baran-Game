@@ -48,6 +48,16 @@ function transitionCoupon(coupon, command) {
       if (!Number.isSafeInteger(command.postDiscountProfitCents) || command.postDiscountProfitCents <= 0) {
         return result(false, 'non_positive_post_discount_profit', coupon);
       }
+      if (!Number.isSafeInteger(command.couponFaceValueCents) || command.couponFaceValueCents <= 0 ||
+          !Number.isSafeInteger(command.preDiscountGrossProfitCents) || command.preDiscountGrossProfitCents <= 0 ||
+          !Number.isSafeInteger(command.actualDiscountCents) || command.actualDiscountCents <= 0 ||
+          command.actualDiscountCents > Math.min(
+            command.couponFaceValueCents,
+            Math.floor(command.preDiscountGrossProfitCents * 0.25)
+          ) ||
+          command.postDiscountProfitCents !== command.preDiscountGrossProfitCents - command.actualDiscountCents) {
+        return result(false, 'discount_exceeds_face_or_margin_cap', coupon);
+      }
       next.status = 'reserved';
       next.reservedOrderId = command.orderId;
       next.reservationExpiresAt = command.reservationExpiresAt;
