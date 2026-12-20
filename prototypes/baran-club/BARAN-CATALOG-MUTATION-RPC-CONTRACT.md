@@ -481,3 +481,17 @@ This is a cost-refresh implementation scope, not the BARAN CLUB automatic catalo
 The normalizer also permits a supplier row with zero price or unknown availability into the cached catalog representation; those rows are not eligible for cost refresh. Catalog presence is therefore not equivalent to cost eligibility or purchase-route readiness.
 
 No category policy or cost-sync code was changed. Do not broaden this helper or alter the Free Fire/PUBG purchase path as part of this audit. A future scope expansion requires a separate per-category supplier cost and delivery-contract review, followed by isolated tests.
+
+
+
+## 24. Read-only live HomsCard cache and latest-run cross-check — 2026-12-20
+
+A read-only production query checked the actual cache and latest sync records after the five-stage disposable fixture passed:
+
+- `baran_homscard_catalog_cache`: 791 total rows, 611 marked present, 180 marked absent.
+- Latest recorded cron run: `927d2782-d5f4-4d4e-9f7e-79f8e4afff88`, status `success`, product_count 611, completed at 2026-12-20 18:30:09 UTC.
+- The exact latest run has four rows in `baran_homscard_catalog_change_events`.
+- The live cache cardinality (791) is currently below the worker's 10,000-row comparison limit. Therefore the known limit is not currently truncating this cache read; it remains a future scale/completeness risk if the cache grows beyond 10,000.
+- The sync-run table still does not persist the worker's response-local `change_events_saved` flag or durable stage attestations. The four event rows establish event records exist for this particular run, but do not prove all other sync stages are durably attested or atomic.
+
+This is a read-only point-in-time audit, not a guarantee about future runs. No production rows, schema, worker, mappings, prices, supplier state, or purchase paths were changed.
