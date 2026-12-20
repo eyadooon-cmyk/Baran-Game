@@ -47,6 +47,15 @@ CREATE TABLE cost_evidence_test.verified_cost_evidence(
   verified_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(run_id,mapping_id)
 );
+CREATE TABLE cost_evidence_test.order_cost_snapshots(
+  order_id uuid PRIMARY KEY,
+  mapping_id uuid NOT NULL,
+  evidence_id bigint NOT NULL,
+  supplier_unit_cost numeric NOT NULL,
+  currency text NOT NULL,
+  captured_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE FUNCTION cost_evidence_test.reject_evidence_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'verified evidence is append-only'; END $$;
@@ -127,6 +136,8 @@ DECLARE
   invalid_run uuid := 'abababab-abab-4bab-8bab-abababababab';
   mapping uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   mapping_second uuid := 'dededede-dede-4ede-8ede-dededededede';
+  snapshot_order uuid := 'abababab-1212-4bab-8bab-abababababab';
+  snapshot_cost numeric;
   before_count integer;
 BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
@@ -160,6 +171,13 @@ BEGIN
   IF NOT cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'completed fresh evidence was not accepted';
   END IF;
+  INSERT INTO cost_evidence_test.order_cost_snapshots(order_id,mapping_id,evidence_id,supplier_unit_cost,currency)
+  SELECT snapshot_order,e.mapping_id,e.id,e.unit_cost,e.currency
+  FROM cost_evidence_test.verified_cost_evidence e
+  WHERE e.run_id=good_run AND e.mapping_id=mapping
+    AND cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours');
+  IF NOT FOUND THEN RAISE EXCEPTION 'verified cost was not captured in immutable order snapshot'; END IF;
+  SELECT supplier_unit_cost INTO snapshot_cost FROM cost_evidence_test.order_cost_snapshots WHERE order_id=snapshot_order;
   SELECT count(*) INTO before_count FROM cost_evidence_test.verified_cost_evidence;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.31,'USD',true,'digest-good');
@@ -195,6 +213,10 @@ BEGIN
   -- A subsequent cost change invalidates the old evidence for current eligibility,
   -- while the immutable historical evidence remains available for audit.
   UPDATE cost_evidence_test.mapping_costs SET unit_cost=1.40 WHERE mapping_id=mapping;
+  IF (SELECT supplier_unit_cost FROM cost_evidence_test.order_cost_snapshots WHERE order_id=snapshot_order) IS DISTINCT FROM snapshot_cost
+     OR snapshot_cost<>1.30 THEN
+    RAISE EXCEPTION 'later catalog cost change rewrote historical order cost snapshot';
+  END IF;
   IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'old evidence authorized a changed current mapping cost';
   END IF;
