@@ -55,10 +55,10 @@ BEGIN
 END $$;
 UPDATE cm_lock_race.products SET visible=false WHERE id='p1';
 SELECT cm_lock_race.refresh('p1');
-DO $ BEGIN
+DO $visibility$ BEGIN
   IF (SELECT fulfillment_class FROM cm_lock_race.products WHERE id='p1') <> 'automatic_supplier' THEN
     RAISE EXCEPTION 'hidden product was incorrectly demoted by visibility alone';
   END IF;
-END $;
+END $visibility$;
 UPDATE cm_lock_race.products SET visible=true WHERE id='p1';
 SELECT 'PASS: disposable product-row lock fixture ready; visibility excluded from eligibility' AS result;
