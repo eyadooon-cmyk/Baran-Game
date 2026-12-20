@@ -139,3 +139,23 @@ The exact production function was exercised only in a disposable PostgreSQL data
 ## Release status
 
 PR #775 remains open, Draft, and unmerged. Both candidate SQL files remain under `supabase/migration-proposals/`, outside the deployable `supabase/migrations/` directory. No production function, ACL, purchase control, supplier config, order, wallet, price, or migration was changed.
+
+
+## Staging environment suitability check
+
+I inspected the existing Supabase project `Baran-Restore-Test` read-only before considering a full Supabase rehearsal. It is **not a matching staging copy** for this change:
+
+- Production `Baran-Game`: 282 applied migrations.
+- `Baran-Restore-Test`: 132 applied migrations.
+- The test project is missing the production migrations that define the live Free Fire stop RPC (`20261202132120`), the current telecom/game-gate helper replacement (`20261202173309`), and the live-cost checkout contract (`20261214165425`).
+- It also contains existing owner-evidence audit/rate-state rows, so it is not an empty disposable database.
+
+I did not apply anything to `Baran-Restore-Test`. Rehearsing the candidate there would give misleading results because the schema and live function set are incomplete. The 66/66 CI run uses a disposable PostgreSQL fixture with the exact captured production function sources; a full Supabase rehearsal still needs a staging branch/database matching the 282-migration production ledger. Any branch/project with nonzero compute cost requires your approval first.
+
+## Combined release bundle
+
+A single atomic candidate bundle is now available at:
+
+`supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql`
+
+It combines the game-scoped helper/admin controls first, then both checkout overloads with the common supplier-first lock order. It remains outside deployable migrations. A new CI step applies this bundle in one disposable PostgreSQL transaction and verifies all six SECURITY DEFINER function signatures and service-role-only ACLs.
