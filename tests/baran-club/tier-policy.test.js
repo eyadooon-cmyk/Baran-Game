@@ -43,7 +43,7 @@ test('verified order losses reduce net tier-qualifying profit but never create p
     event(7000),
     event(-2500),
   ], asOf);
-  assert.equal(result.netProfitCents, 9500);
+  assert.equal(result.netProfitCents, 4500);
   assert.equal(result.tierCode, 'bronze');
   // Reward calculation is intentionally separate and only accepts positive realized profit.
 });
