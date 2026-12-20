@@ -103,7 +103,7 @@ if ! grep -qi "deadlock detected" /tmp/hc-captured-checkout-launch-race.log /tmp
 fi
 
 # Either transaction may be selected as victim, but the launch RPC must be atomic:
-# all seven managed products and six managed controls are either enabled or disabled, never partially changed.
+# all seven managed products and eight managed controls are either enabled or disabled, never partially changed.
 if ! psql -X -Atqc "SELECT
   (
     (SELECT count(*)=7 FROM public.products WHERE product_code IN
@@ -111,9 +111,9 @@ if ! psql -X -Atqc "SELECT
        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
         AND is_active=true AND catalog_visible=true)
     AND
-    (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
+    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=true) OR
-      (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=true))
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true))
   )
   OR
   (
@@ -122,12 +122,11 @@ if ! psql -X -Atqc "SELECT
        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
         AND is_active=false AND catalog_visible=false)
     AND
-    (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
+    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=false) OR
-      (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=false))
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
   )
-  AND (SELECT count(*)=2 FROM private.baran_purchase_controls WHERE
-    scope='product' AND scope_key IN ('483','484') AND enabled=true)" | grep -qx t; then
+" | grep -qx t; then
   echo "FAIL: deadlock victim rollback left Free Fire products and controls in a mixed state" >&2
   exit 1
 fi
@@ -186,9 +185,9 @@ if ! psql -X -Atqc "SELECT
      'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
       AND is_active=false AND catalog_visible=false)
   AND
-  (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
+  (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
     (scope='game' AND scope_key='freefire' AND enabled=false) OR
-    (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=false)" | grep -qx t; then
+    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false)" | grep -qx t; then
   echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and all eight Free Fire purchase-control rows after checkout" >&2
   exit 1
 fi
