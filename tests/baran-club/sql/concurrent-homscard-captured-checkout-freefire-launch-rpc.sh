@@ -104,6 +104,14 @@ fi
 
 # Either transaction may be selected as victim, but the launch RPC must be atomic:
 # all seven managed products and eight managed controls are either enabled or disabled, never partially changed.
+state_check="$(psql -X -Atqc "SELECT jsonb_build_object(
+  'active_products',(SELECT count(*) FROM public.products WHERE product_code IN
+    ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583','FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484') AND is_active=true AND catalog_visible=true),
+  'inactive_products',(SELECT count(*) FROM public.products WHERE product_code IN
+    ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583','FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484') AND is_active=false AND catalog_visible=false),
+  'enabled_controls',(SELECT count(*) FROM private.baran_purchase_controls WHERE (scope='game' AND scope_key='freefire' OR scope='product' AND scope_key IN ('95','96','92','93','94','483','484')) AND enabled=true),
+  'disabled_controls',(SELECT count(*) FROM private.baran_purchase_controls WHERE (scope='game' AND scope_key='freefire' OR scope='product' AND scope_key IN ('95','96','92','93','94','483','484')) AND enabled=false)
+)")"
 if ! psql -X -Atqc "SELECT
   (
     (SELECT count(*)=7 FROM public.products WHERE product_code IN
@@ -127,7 +135,7 @@ if ! psql -X -Atqc "SELECT
       (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
   )
 " | grep -qx t; then
-  echo "FAIL: deadlock victim rollback left Free Fire products and controls in a mixed state" >&2
+  echo "FAIL: deadlock victim rollback left Free Fire products and controls in a mixed state: $state_check" >&2
   exit 1
 fi
 
