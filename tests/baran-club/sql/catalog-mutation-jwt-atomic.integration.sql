@@ -141,7 +141,7 @@ BEGIN
  v_code:=btrim(coalesce(p_payload->>'product_code',''));
  v_name:=btrim(coalesce(p_payload->>'name',''));
  v_sku:=btrim(coalesce(p_payload->>'sku',''));
- v_cost:=(p_payload->>'unit_cost')::numeric;
+ v_cost:=NULLIF(btrim(p_payload->>'unit_cost'),'')::numeric;
  v_operation:=coalesce(p_payload->>'operation','create');
  IF v_operation NOT IN ('create','repair','hide','set_active','disable_sku','disable_supplier_route')
     OR (p_payload ? 'fulfillment_class') THEN
@@ -254,7 +254,10 @@ BEGIN
  END IF;
 
  IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost IS NULL OR v_cost<=0 THEN
-   RAISE EXCEPTION 'invalid catalog create/repair payload' USING ERRCODE='22023';
+   RAISE EXCEPTION 'missing or invalid catalog identity, SKU, or verified positive cost' USING ERRCODE='22023';
+ END IF;
+ IF coalesce(p_payload->>'currency','USD')<>'USD' THEN
+   RAISE EXCEPTION 'unsupported supplier cost currency' USING ERRCODE='22023';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM cm_full.suppliers
    WHERE id='homscard' AND active AND api_ready AND route_enabled AND connection_ready) THEN
@@ -273,12 +276,6 @@ BEGIN
   SELECT sku INTO v_existing_sku FROM cm_full.mappings
    WHERE product_id=v_id AND supplier_id='homscard' AND preferred;
   IF v_existing_sku IS DISTINCT FROM v_sku THEN RAISE EXCEPTION 'repair SKU mismatch'; END IF;
-  PERFORM 1 FROM cm_full.suppliers WHERE id='homscard' FOR UPDATE;
-  PERFORM 1 FROM cm_full.controls
-   WHERE (scope='store' AND scope_key='checkout')
-      OR (scope='supplier' AND scope_key='homscard')
-      OR (scope='product' AND scope_key=v_sku)
-   ORDER BY scope,scope_key FOR UPDATE;
   UPDATE cm_full.products SET name=v_name,base_price=v_cost,margin_pct=2,
    price=greatest(price,v_cost*1.02) WHERE id=v_id;
  END IF;
@@ -293,10 +290,26 @@ BEGIN
  END IF;
  IF p_fail_stage='after_mapping' THEN RAISE EXCEPTION 'injected after_mapping'; END IF;
 
+ -- Lock supplier after product/mapping, then all three purchase-control rows
+ -- in deterministic scope/key order, for both create and repair.
+ PERFORM 1 FROM cm_full.suppliers WHERE id='homscard' FOR UPDATE;
  INSERT INTO cm_full.controls(scope,scope_key,allowed)
  VALUES('product',v_sku,false) ON CONFLICT(scope,scope_key) DO NOTHING;
+ PERFORM 1 FROM cm_full.controls
+  WHERE (scope='store' AND scope_key='checkout')
+     OR (scope='supplier' AND scope_key='homscard')
+     OR (scope='product' AND scope_key=v_sku)
+  ORDER BY scope,scope_key FOR UPDATE;
+ GET DIAGNOSTICS v_affected = ROW_COUNT;
+ IF v_affected<>3 THEN RAISE EXCEPTION 'all three purchase-control rows are required'; END IF;
+ IF EXISTS(SELECT 1 FROM cm_full.controls
+   WHERE (scope='store' AND scope_key='checkout')
+      OR (scope='supplier' AND scope_key='homscard')
+      AND NOT allowed) THEN
+   RAISE EXCEPTION 'store or supplier purchase gate is disabled';
+ END IF;
  SELECT allowed INTO v_old FROM cm_full.controls
-  WHERE scope='product' AND scope_key=v_sku FOR UPDATE;
+  WHERE scope='product' AND scope_key=v_sku;
  UPDATE cm_full.controls SET allowed=true WHERE scope='product' AND scope_key=v_sku;
  UPDATE cm_full.products SET active=true,visible=true WHERE id=v_id;
  INSERT INTO cm_full.control_events(scope,scope_key,old_enabled,new_enabled,reason,actor_id)
