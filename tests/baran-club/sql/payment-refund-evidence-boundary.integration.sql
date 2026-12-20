@@ -12,6 +12,11 @@ insert into private.baran_payment_provider_controls(provider_key,integration_ena
 values ('sham_cash',true)
 on conflict(provider_key) do update set integration_enabled=excluded.integration_enabled;
 
+create temporary table shamcash_test_baseline as
+select
+  (select count(*)::bigint from public.wallet_transactions) as wallet_transaction_count,
+  (select count(*)::bigint from private.baran_payment_events) as payment_event_count;
+
 create table private.baran_payment_events (
   id bigserial primary key,
   provider_key text not null,
@@ -121,7 +126,7 @@ do $$
 declare
   v_result jsonb;
 begin
-  if (select count(*) from private.baran_payment_events) <> 1 then
+  if (select count(*) from private.baran_payment_events) <> (select payment_event_count + 1 from shamcash_test_baseline) then
     raise exception 'FAIL: webhook event was not recorded exactly once';
   end if;
   if exists (
@@ -134,7 +139,7 @@ begin
   ) then
     raise exception 'FAIL: webhook event was promoted to a settlement or linked to an order/deposit intent';
   end if;
-  if (select count(*) from public.wallet_transactions) <> 0 then
+  if (select count(*) from public.wallet_transactions) <> (select wallet_transaction_count from shamcash_test_baseline) then
     raise exception 'FAIL: webhook intake changed wallet transactions';
   end if;
   if (select count(*) from information_schema.columns
@@ -164,7 +169,7 @@ reset role;
 
 do $$
 begin
-  if (select count(*) from private.baran_payment_events) <> 1 then
+  if (select count(*) from private.baran_payment_events) <> (select payment_event_count + 1 from shamcash_test_baseline) then
     raise exception 'FAIL: duplicate webhook replay created a second event';
   end if;
   update private.baran_payment_provider_controls
@@ -189,7 +194,7 @@ reset role;
 
 do $$
 begin
-  if (select count(*) from private.baran_payment_events) <> 1 then
+  if (select count(*) from private.baran_payment_events) <> (select payment_event_count + 1 from shamcash_test_baseline) then
     raise exception 'FAIL: disabled provider wrote an event';
   end if;
 end;
