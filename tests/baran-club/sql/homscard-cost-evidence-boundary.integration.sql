@@ -121,12 +121,14 @@ DECLARE
   failed_run uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   good_run uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   stale_run uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  invalid_run uuid := 'abababab-abab-4bab-8bab-abababababab';
   mapping uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
   before_count integer;
 BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
     (failed_run,'running','digest-fail',now(),NULL),
     (good_run,'running','digest-good',now(),NULL),
+    (invalid_run,'running','digest-invalid',now(),NULL),
     (stale_run,'success','digest-stale',now()-interval '10 days',now()-interval '10 days');
 
   -- Reproduce the dangerous ordering: mapping cost changes, then later sync work fails.
@@ -165,6 +167,9 @@ BEGIN
   END IF;
 
   -- Stale evidence is rejected even when its run completed successfully.
+  INSERT INTO cost_evidence_test.mapping_costs VALUES(
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',2.00,'USD',now()-interval '10 days'
+  );
   INSERT INTO cost_evidence_test.verified_cost_evidence(
     run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at,verified_at
   ) VALUES (
@@ -188,7 +193,7 @@ BEGIN
   -- Invalid cost, unsupported currency, unavailable SKU, and digest mismatch all fail closed.
   BEGIN
     PERFORM cost_evidence_test.stage_cost(
-      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',0,'USD',true,'digest-good');
+      invalid_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',0,'USD',true,'digest-good');
     RAISE EXCEPTION 'zero cost accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='zero cost accepted' THEN RAISE; END IF;
