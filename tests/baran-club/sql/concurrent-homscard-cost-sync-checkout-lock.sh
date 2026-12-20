@@ -75,21 +75,23 @@ wait "$checkout_inverted_pid"
 checkout_inverted_status=$?
 set -e
 
-if [[ "$sync_inverted_status" -eq 0 && "$checkout_inverted_status" -eq 0 ]]; then
-  echo "FAIL: mapping-first catalog cost update and captured checkout both completed despite the expected lock cycle" >&2
-  exit 1
-fi
-if ! grep -qi "deadlock detected" /tmp/hc-cost-sync-inverted.log /tmp/hc-cost-checkout-inverted.log; then
-  echo "FAIL: mapping-first cost-sync race did not report PostgreSQL deadlock" >&2
+if [[ "$sync_inverted_status" -eq 0 || "$checkout_inverted_status" -ne 0 ]]; then
+  echo "FAIL: expected the mapping-first sync to be the deadlock victim while captured checkout completes" >&2
   cat /tmp/hc-cost-sync-inverted.log /tmp/hc-cost-checkout-inverted.log >&2
   exit 1
 fi
-if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_INVERTED' LIMIT 1" | grep -qx 1; then
-  echo "FAIL: deadlock-aborted checkout left an order" >&2
+if ! grep -qi "deadlock detected" /tmp/hc-cost-sync-inverted.log; then
+  echo "FAIL: mapping-first cost-sync transaction was not selected as the PostgreSQL deadlock victim" >&2
+  cat /tmp/hc-cost-sync-inverted.log /tmp/hc-cost-checkout-inverted.log >&2
   exit 1
 fi
-if psql -X -Atqc "SELECT 1 FROM public.wallet_transactions wt JOIN public.orders o ON o.id=wt.order_id WHERE o.client_request_id='$REQ_INVERTED' LIMIT 1" | grep -qx 1; then
-  echo "FAIL: deadlock-aborted checkout left a wallet transaction" >&2
+if ! psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_INVERTED' LIMIT 1" | grep -qx 1; then
+  echo "FAIL: captured checkout did not complete after PostgreSQL aborted the conflicting cost-sync transaction" >&2
+  cat /tmp/hc-cost-sync-inverted.log /tmp/hc-cost-checkout-inverted.log >&2
+  exit 1
+fi
+if ! psql -X -Atqc "SELECT 1 FROM public.supplier_products WHERE supplier_sku='12345' AND unit_cost=4.00" | grep -qx 1; then
+  echo "FAIL: aborted cost-sync transaction left a partial supplier-cost update" >&2
   exit 1
 fi
 
@@ -136,4 +138,4 @@ if grep -qi "deadlock detected" /tmp/hc-cost-sync-ordered.log /tmp/hc-cost-check
   exit 1
 fi
 
-echo "PASS: mapping-first cost-sync trigger reproduces the captured checkout deadlock; product-first serialization commits the updated mapping and upward-only price before checkout."
+echo "PASS: mapping-first cost-sync reproduces a deadlock and PostgreSQL aborts the sync transaction cleanly while checkout completes; product-first serialization commits the updated mapping and upward-only price before checkout."
