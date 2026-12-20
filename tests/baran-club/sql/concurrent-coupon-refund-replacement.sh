@@ -14,12 +14,23 @@ insert into baran_club_private.coupons
 values ('$COUPON_ID','$USER_ID',decode('99','hex'),1000,0.16,'redeemed',
  '$ORDER_ID','40000000-0000-0000-0000-000000000099','$ORDER_ID',now())
 on conflict (id) do nothing;
+insert into baran_club_private.refund_settlement_evidence(
+ settlement_id,provider_key,provider_event_id,original_coupon_id,original_order_id,
+ payment_intent_id,original_payment_transaction_id,original_captured_minor,
+ prior_settled_refund_minor,this_settled_refund_minor,cumulative_settled_refund_minor,
+ currency,original_currency,final_status,evidence_digest,evidence_source,
+ evidence_verified_at,settled_at
+) values (
+ 'concurrent-final-settlement-99','test-provider','evt-concurrent-99',
+ '$COUPON_ID','$ORDER_ID','intent-99','wallet-payment-99',
+ 216,0,216,216,'USD','USD','settled',repeat('e',64),
+ 'synthetic-concurrency-fixture',now(),now()
+) on conflict (settlement_id) do nothing;
 SQL
 
 call="select baran_club_private.issue_full_refund_coupon_replacement(
- '$COUPON_ID','concurrent-final-settlement-99','intent-99','wallet-payment-99',
- 216,0,216,216,'USD','USD',repeat('e',64),true,true,now(),now(),
- 'concurrent-replacement-event-99'
+ '$COUPON_ID','concurrent-final-settlement-99',
+ 'concurrent-replacement-event-99',now()
 );"
 
 set +e
