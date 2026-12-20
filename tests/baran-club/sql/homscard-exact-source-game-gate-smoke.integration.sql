@@ -16,7 +16,8 @@ INSERT INTO private.baran_supplier_events(supplier_id,event_type,severity,messag
 VALUES('31000000-0000-0000-0000-000000000002','health_check','info',
   'CI exact-source game-gate readiness','{"http_status":200}'::jsonb,now());
 
-UPDATE public.products SET is_active=true,catalog_visible=true
+UPDATE public.products SET is_active=true,catalog_visible=true,
+       category='game',catalog_group='homscard_fixed'
  WHERE product_code IN ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484');
 
