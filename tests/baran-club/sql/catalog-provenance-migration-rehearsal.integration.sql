@@ -305,6 +305,10 @@ insert into rehearsal_supplier_products
 values('FUTURE-MAPPING-TARGET','homscard',true,true,'SKU-FUTURE-TARGET');
 update rehearsal_products set is_active=true
 where product_code='FUTURE-MAPPING-TARGET';
+-- Remove the target's own mapping first so the reassignment is a valid
+-- one-to-one move rather than a deliberate primary-key collision.
+delete from rehearsal_supplier_products
+where product_code='FUTURE-MAPPING-TARGET';
 update rehearsal_supplier_products
 set product_code='FUTURE-MAPPING-TARGET'
 where product_code='FUTURE-ADDED-AFTER-CUTOVER';
