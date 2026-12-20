@@ -155,7 +155,13 @@ test("unified catalog mutation rehearsal covers existing HomsCard mapping repair
   const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
   for (const evidence of [
     "v_operation:=coalesce(p_payload->>'operation','create')",
-    "v_operation NOT IN ('create','repair','hide','set_active','disable_sku')",
+    "v_operation NOT IN ('create','repair','hide','set_active','disable_sku','disable_supplier_route')",
+    "IF v_operation='disable_supplier_route' THEN",
+    "UPDATE cm_full.suppliers SET route_enabled=false",
+    "UPDATE cm_full.controls SET allowed=false",
+    "'route-prod-a'",
+    "'route-prod-b'",
+    "supplier route disable demotion, audit, or unrelated SKU isolation failed",
     "FOR UPDATE",
     "existing product not found for repair",
     "preferred HomsCard mapping not found for repair",
