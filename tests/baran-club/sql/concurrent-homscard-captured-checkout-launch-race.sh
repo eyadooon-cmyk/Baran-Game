@@ -59,7 +59,7 @@ wait_for_activity "hc-real-checkout-inverted" "PgSleep" "baran_create_homscard_s
 PGAPPNAME=hc-real-launch-inverted psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-real-launch-inverted.log 2>&1 <<SQL &
 BEGIN;
-SELECT id FROM private.baran_supplier_api_configs
+SELECT supplier_id FROM private.baran_supplier_api_configs
  WHERE supplier_id='$SUPPLIER_ID' FOR UPDATE;
 UPDATE public.products SET is_active=is_active WHERE product_code='$PRODUCT';
 COMMIT;
@@ -91,7 +91,7 @@ reset_fixture
 PGAPPNAME=hc-real-checkout-ordered psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-real-checkout-ordered.log 2>&1 <<SQL &
 BEGIN;
-SELECT id FROM private.baran_supplier_api_configs
+SELECT supplier_id FROM private.baran_supplier_api_configs
  WHERE supplier_id='$SUPPLIER_ID' FOR NO KEY UPDATE;
 SELECT pg_sleep(2);
 SELECT public.baran_create_homscard_selected_order(
@@ -105,9 +105,9 @@ wait_for_activity "hc-real-checkout-ordered" "PgSleep" "pg_sleep"
 PGAPPNAME=hc-real-launch-ordered psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-real-launch-ordered.log 2>&1 <<SQL &
 BEGIN;
-SELECT id FROM private.baran_supplier_api_configs
+SELECT supplier_id FROM private.baran_supplier_api_configs
  WHERE supplier_id='$SUPPLIER_ID' FOR UPDATE;
-UPDATE public.products SET updated_at=now() WHERE product_code='$PRODUCT';
+UPDATE public.products SET is_active=is_active WHERE product_code='$PRODUCT';
 COMMIT;
 SQL
 launch_ordered_pid=$!
