@@ -385,6 +385,6 @@ begin
  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
  then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
 end;
-$;
+$$;
 reset role;
 select 'BARAN live production settlement + refund RPC contract: PASS' as result;
