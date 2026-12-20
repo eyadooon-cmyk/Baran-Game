@@ -18,7 +18,7 @@ alter table public.orders
   add column if not exists total_price_syp numeric(18,2),
   add column if not exists exchange_rate numeric(18,4),
   add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
-    check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
 alter table public.products
   add column if not exists id uuid default gen_random_uuid(),
   add column if not exists name text not null default 'Test product',
@@ -29,7 +29,7 @@ alter table public.products
   add column if not exists catalog_group text,
   add column if not exists markup_percent numeric(6,3) not null default 10,
   add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
-    check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
 update public.products set id=gen_random_uuid() where id is null;
 alter table public.products alter column id set default gen_random_uuid();
 alter table public.products alter column id set not null;
