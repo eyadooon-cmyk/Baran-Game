@@ -93,7 +93,8 @@ CREATE FUNCTION pg_temp.atomic_prepare_link(
   p_fail_at text DEFAULT NULL
 ) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
-  v_displaced_ids text[];\n  v_displaced text;
+  v_displaced_ids text[];
+  v_displaced text;
 BEGIN
   -- New local products are always born review_required; never trust a caller's class.
   INSERT INTO provenance_products(id,name,is_active,purchase_allowed,catalog_fulfillment_class)
