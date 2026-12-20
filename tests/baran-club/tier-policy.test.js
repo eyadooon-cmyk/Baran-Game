@@ -13,24 +13,24 @@ const event = (profitCents, settledAt = '2026-12-18T11:00:00.000Z', extra = {}) 
 test('tier schedule contains five owner-confirmed levels and reward rates', () => {
   assert.deepEqual(TIERS.map(({ code, thresholdProfitCents, rewardRateBps }) => [code, thresholdProfitCents, rewardRateBps]), [
     ['bronze', 0, 200],
-    ['silver', 10000, 210],
-    ['gold', 30000, 220],
-    ['platinum', 75000, 230],
-    ['diamond_vip', 150000, 240],
+    ['silver', 6260, 210],
+    ['gold', 18780, 220],
+    ['platinum', 46950, 230],
+    ['diamond_vip', 93900, 240],
   ]);
 });
 
 test('tier boundaries are inclusive at exact net realized-profit thresholds', () => {
   for (const [profitCents, tierCode, rate] of [
     [0, 'bronze', 200],
-    [9999, 'bronze', 200],
-    [10000, 'silver', 210],
-    [29999, 'silver', 210],
-    [30000, 'gold', 220],
-    [74999, 'gold', 220],
-    [75000, 'platinum', 230],
-    [149999, 'platinum', 230],
-    [150000, 'diamond_vip', 240],
+    [6259, 'bronze', 200],
+    [6260, 'silver', 210],
+    [18779, 'silver', 210],
+    [18780, 'gold', 220],
+    [46949, 'gold', 220],
+    [46950, 'platinum', 230],
+    [93899, 'platinum', 230],
+    [93900, 'diamond_vip', 240],
   ]) {
     const result = calculateRollingTier([event(profitCents)], asOf);
     assert.equal(result.tierCode, tierCode, `net profit cents ${profitCents}`);
