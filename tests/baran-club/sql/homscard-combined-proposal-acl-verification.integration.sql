@@ -28,7 +28,15 @@ BEGIN
 
     IF has_function_privilege('anon',v_oid,'EXECUTE')
        OR has_function_privilege('authenticated',v_oid,'EXECUTE')
-       OR NOT has_function_privilege('service_role',v_oid,'EXECUTE') THEN
+       OR NOT has_function_privilege('service_role',v_oid,'EXECUTE')
+       OR EXISTS (
+         SELECT 1
+           FROM pg_proc p
+           CROSS JOIN LATERAL aclexplode(p.proacl) a
+          WHERE p.oid=v_oid
+            AND a.privilege_type='EXECUTE'
+            AND a.grantee NOT IN (p.proowner,'service_role'::regrole::oid)
+       ) THEN
       RAISE EXCEPTION 'FAIL: unexpected function ACL on %',v_signature;
     END IF;
   END LOOP;
