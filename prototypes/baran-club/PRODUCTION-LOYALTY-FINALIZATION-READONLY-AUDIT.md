@@ -95,3 +95,14 @@ The remaining implementation stage must stay branch/CI-only and must:
 ## Current decision boundary
 
 This audit is evidence and design documentation only. It does not authorize a migration, trigger disablement, new production RPC, checkout change, points award, coupon redemption, or customer-facing launch. PR #775 remains draft until the remaining production-parity and legacy-cutover work is completed and reviewed.
+
+
+## Combined supplier-finalization + CLUB award + legacy-exclusivity integration — 2026-12-20
+
+- Extended `tests/baran-club/sql/production-finalizer-contract.integration.sql` so the same disposable PostgreSQL scenario now installs a probe trigger using the exact legacy trigger name, proves the release guard blocks while it is enabled, disables it, and installs a test-only AFTER status-transition trigger that calls the isolated `baran_club_private.award_completed_order(uuid)`.
+- The captured `public.baran_supplier_finalize_order` success path updates fulfillment with `supplier_status='completed'`, `dispatch_state='succeeded'`, verified supplier cost/currency/FX, then changes the order to `completed`. The test CLUB trigger runs after that transition.
+- The combined assertions require exactly one CLUB earn ledger row and one realized-profit event, zero legacy-trigger probe rows, future/unknown product category inclusion (category is analytics only), and idempotent repeated award invocation.
+- A BARO/manual fixture without verified supplier fulfillment is rejected by the earning function and produces no CLUB ledger/profit event. **This only proves the missing-fulfillment guard**: current order schema/function does not expose a reliable automatic-vs-manual provenance field. Therefore this test does not prove a general BARO/manual exclusion rule if such an item were ever given a valid supplier fulfillment. BARO/manual remains retired and must not be reintroduced; a future production cutover must establish a trustworthy server-side automatic-catalog eligibility marker before enabling an award trigger.
+- Existing finalizer finance posting, unknown-result hold, confirmed supplier-failure refund, refund idempotency, and supplier UUID mismatch assertions remain in the same SQL test.
+- The legacy and CLUB triggers/probe objects are test-only and dropped at the end of the fixture. No production schema, trigger, function, migration, order, wallet, supplier, or points data was changed.
+- Commit `ff42c5eaa2f6bdeb7bbc42e8d1d96cc2d2afd214` adds the combined scenario. PostgreSQL CI must pass on this commit before treating the combined test as verified.
