@@ -375,7 +375,7 @@ create trigger baran_club_test_award_completed_order
 update public.products set category='future_catalog_category' where product_code='TEST-GAME';
 
 set role service_role;
-do $
+do $club_finalizer_test$
 declare v jsonb; v_before numeric; v_refund_count integer;
 begin
  -- A discounted completed order stores net totals on orders for existing finance/refund
@@ -468,8 +468,6 @@ begin
  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>5.00
  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
  then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
-end;
-$$;
  -- A BARO/manual fixture without verified supplier fulfillment is not rewardable.
  insert into public.products(product_code,category,name)
  values('BARO-MANUAL-TEST','baro_manual','Retired manual item')
@@ -488,7 +486,7 @@ $$;
  or exists(select 1 from baran_club_private.realized_profit_events where source_order_id='23000000-0000-0000-0000-000000000007') then
   raise exception 'FAIL: manual fixture created CLUB records without supplier evidence'; end if;
 end;
-$;
+$club_finalizer_test$;
 reset role;
 drop trigger if exists baran_club_test_award_completed_order on public.orders;
 drop trigger if exists baran_award_order_loyalty_points on public.orders;
