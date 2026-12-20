@@ -495,3 +495,56 @@ A read-only production query checked the actual cache and latest sync records af
 - The sync-run table still does not persist the worker's response-local `change_events_saved` flag or durable stage attestations. The four event rows establish event records exist for this particular run, but do not prove all other sync stages are durably attested or atomic.
 
 This is a read-only point-in-time audit, not a guarantee about future runs. No production rows, schema, worker, mappings, prices, supplier state, or purchase paths were changed.
+
+
+
+## 25. Proposed production sync architecture — staged, atomic promotion contract (design only)
+
+The disposable five-stage fixture is not itself a production implementation. Based on the live worker's separate PostgREST writes, response-local event flag, and bounded cache read, the production-safe direction is to separate **supplier fetch/staging** from **authoritative promotion**.
+
+### A. Run identity and source snapshot
+- Create a server-owned run record with a UUID, supplier identity, start time, source, and state `staging`.
+- Fetch and validate the HomsCard response once. Normalize it deterministically and compute the catalog digest on trusted server code from the complete normalized payload. Persist the exact source digest, row count, and normalization-contract version with the run.
+- Enforce supplier response bounds and reject duplicate supplier SKU/product IDs before staging. Never accept a browser-supplied digest, supplier readiness, availability, or cost as authority.
+- Every staging row and stage attestation is bound to the same run UUID and digest. A retry with the same run/stage/chunk key and identical digest is idempotent; a conflicting payload for the same key is rejected.
+
+### B. Run-scoped staging, no live financial writes
+- Write normalized catalog rows into private run-scoped staging tables in deterministic chunks. Each chunk records expected row count, committed row count, ordinal/range, and content digest.
+- Stage the existing-cache comparison scope using database-side pagination or a complete server-side query. Do not rely on a client `limit(10000)` as proof that the full prior cache was read. If a hard maximum is desired, enforce it in the database and fail closed above it.
+- Evaluate each preferred HomsCard mapping against the staged catalog and trusted local records. Persist one explicit outcome per exact mapping: `updated_candidate`, `unchanged_candidate`, or `skipped` with a constrained reason. Bind supplier ID, mapping ID, product ID, SKU, old cost, candidate cost, currency, availability, and source digest. Duplicate/ambiguous mappings are quarantined, never silently selected.
+- Staging must not update live `products`, `supplier_products`, purchase controls, storefront visibility, orders, fulfillment, wallets, payment intents, or supplier attempts.
+
+### C. Finalization transaction — single promotion boundary
+A narrowly scoped database finalizer, called only by the authenticated server worker, must acquire a per-supplier/run lock and validate all of the following before any authoritative writes:
+1. Run is still staging, not expired, and its digest/normalization version match every staged chunk.
+2. All expected catalog chunks are present exactly once and committed row counts equal expected counts.
+3. Full prior-cache comparison scope is proven complete (or a database-enforced bound is satisfied); absent-item reconciliation is based on that exact scope.
+4. Mapping evaluation is complete for the full selected preferred-mapping set; every mapping has exactly one explicit outcome and exact mapping/SKU/product identity still matches under row locks.
+5. Supplier identity and current readiness plus all relevant route/control checks are revalidated inside the transaction. Staged data cannot authorize a disabled supplier or route.
+6. All catalog-change events for the run are prepared, including an explicit successful zero-event result when there are none.
+7. No conflicting finalized run or stale mapping version has superseded this run.
+
+Only then, in the same database transaction:
+- upsert the authoritative catalog cache and reconcile absent rows;
+- apply only validated changed mapping costs, preserving existing price triggers and upward-only customer-price protections;
+- insert all change events;
+- create immutable per-mapping cost evidence bound to this run/digest and exact mapping/SKU/cost;
+- append the successful stage attestations and terminal run record.
+
+If any statement fails, the transaction rolls back all authoritative cache/mapping/event/evidence writes. The run is marked failed in a separate minimal failure-recording operation; staged rows remain non-authoritative and can be expired/cleaned later. A partial staging or failed finalization must never produce promotable evidence.
+
+### D. Append-only evidence and freshness
+- Stage attestations, mapping evaluation outcomes, finalization receipts, and cost evidence are append-only (or versioned with immutable history). UPDATE/DELETE must be denied to runtime roles; retention cleanup uses a separately controlled maintenance path with explicit audit.
+- Evidence uniqueness must prevent duplicate promotion for the same run + mapping + SKU + digest. Replays return the original result; a different payload under the same idempotency key is rejected.
+- Evidence freshness is checked at the point of use and is bounded by an explicit policy. Revalidate mapping identity, preferred status, supplier readiness, SKU and purchase route at checkout; historical order cost/FX snapshots remain immutable.
+- A later catalog sync creates a new evidence version; it never rewrites an earlier order snapshot or erases prior evidence needed for audit.
+
+### E. Recovery, observability, and rollout gates
+- A worker crash before finalization leaves only staging data; a retry may resume only with the same run/digest and verified chunk receipts.
+- A finalization timeout is resolved by reading the immutable finalization receipt, not by blindly replaying writes. If no receipt exists, retry under the same idempotency key and lock.
+- Expired staging runs are marked abandoned and cleaned by a separately audited retention task; never promote an abandoned run.
+- Emit stage-specific counts and failure reasons without secrets or customer data. Alert on repeated partial runs, stale evidence, cache-scope overflow, duplicate SKU/mapping ambiguity, and finalization conflicts.
+- Roll out first in shadow mode: compare staged outcomes with current sync output without changing authoritative tables. Then require owner review of discrepancies, test rollback and retry against a production-shaped clone, and obtain explicit approval before any production schema/worker deployment.
+
+### Explicit exclusions
+This architecture does not authorize or implement a migration, new production table/function, grant, worker deployment, price update, catalog mutation, purchase-control change, supplier request, order/wallet/refund operation, or BARAN CLUB activation. It preserves the current live worker and checkout until a separately approved implementation and complete test plan exist.
