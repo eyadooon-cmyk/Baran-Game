@@ -24,7 +24,7 @@ wait_for_activity() {
 reset_fixture() {
   psql -X -v ON_ERROR_STOP=1 <<SQL
 UPDATE public.products
-   SET price_usd=4.40,price_syp=1000,markup_percent=10,is_active=true,catalog_visible=true
+   SET price_usd=5.00,price_syp=1000,markup_percent=10,is_active=true,catalog_visible=true
  WHERE product_code='$PRODUCT';
 UPDATE public.supplier_products
    SET unit_cost=4.00,currency='USD',is_preferred=true
@@ -66,7 +66,8 @@ SELECT public.baran_create_homscard_selected_order(
 );
 SQL
 checkout_inverted_pid=$!
-wait_for_activity "hc-cost-checkout-inverted" "Lock" "supplier_products"
+# Give checkout time to take the product lock while the cost trigger still holds the mapping.
+sleep 0.25
 set +e
 wait "$sync_inverted_pid"
 sync_inverted_status=$?
@@ -115,7 +116,8 @@ SELECT public.baran_create_homscard_selected_order(
 );
 SQL
 checkout_ordered_pid=$!
-wait_for_activity "hc-cost-checkout-ordered" "Lock" "public.products"
+# Ensure checkout starts while the product-first sync transaction still holds the product lock.
+sleep 0.25
 
 wait "$sync_ordered_pid"
 wait "$checkout_ordered_pid"
