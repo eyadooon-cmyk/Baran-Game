@@ -188,3 +188,17 @@ This document is a proposal in the BARAN CLUB draft branch. It does not authoriz
 - merging PR #775 or enabling BARAN CLUB.
 
 Any future implementation requires a separate reviewed PR, disposable PostgreSQL integration tests, security/RLS checks, concurrency tests, full regression, real mobile browser smoke, and an explicit independent production-release decision.
+
+
+## 11. Owner-delegated coupon restoration decision — 2026-12-20
+
+For a completed order that used a redeemed CLUB coupon, a replacement coupon is the only permitted coupon-side restoration after a **fully settled full refund**:
+
+1. Require authoritative final refund settlement and prove cumulative refunds equal the original captured net-paid amount in the original payment currency. Do not accept pending/failed events, support requests, balance deltas, or admin-entered amounts.
+2. Issue exactly one new coupon event with face value equal to the exact discount actually applied to the refunded order. Never revive or mutate the original redeemed coupon.
+3. Do not return the points used to issue the original coupon. Do not issue points or a second coupon for the same discount. The replacement is one-use, non-cash, non-transferable, non-stackable with another CLUB coupon, and valid for 30 calendar days from issuance.
+4. Partial refunds do not restore a coupon. If cumulative settled partial refunds eventually equal the full original net-paid amount, issue one replacement at that point only. Missing line allocation or ambiguous settlement keeps restoration pending.
+5. Keep the existing failed-supplier refund/release path unchanged; it releases a still-reserved coupon under its own verified failure contract and must not issue this replacement.
+6. Supplier recovery remains a separate evidence stream. Issuing a customer coupon replacement neither proves nor implies HomsCard credit or recovered supplier cost.
+
+The replacement must be idempotent by original coupon, order, and final refund-settlement identity, and tested under duplicate/concurrent settlement delivery. This is an isolated policy decision for design/tests only; no refund RPC, coupon replacement, points return, migration, or production activation is authorized.
