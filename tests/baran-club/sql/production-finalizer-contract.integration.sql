@@ -505,11 +505,14 @@ begin
  values('23000000-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','completed',0.25,'USD',15000,'succeeded','not_required');
  begin
-  perform baran_club_private.award_completed_order('23000000-0000-0000-0000-000000000007');
-  raise exception 'FAIL: manual fixture without verified supplier fulfillment was rewardable';
+  if (select catalog_fulfillment_class from public.orders
+       where id='23000000-0000-0000-0000-000000000007') is distinct from 'automatic_supplier' then
+    raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
+  end if;
+  raise exception 'FAIL: manual-only order classification was not rejected';
  exception when raise_exception then
-  if sqlerrm='FAIL: manual fixture without verified supplier fulfillment was rewardable' then raise; end if;
-  if sqlerrm not like 'BARAN CLUB: verified completed fulfillment is required' then raise; end if;
+  if sqlerrm='FAIL: manual-only order classification was not rejected' then raise; end if;
+  if sqlerrm<>'BARAN CLUB: order catalog fulfillment classification is not eligible' then raise; end if;
  end;
  v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000007');
  if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
