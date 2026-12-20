@@ -18,6 +18,20 @@ insert into baran_club_private.refund_settlement_evidence(
   'intent-original-1','wallet-payment-1',216,100,116,216,'USD','USD','settled',
   repeat('c',64),'synthetic-ci-fixture',now(),now());
 
+insert into baran_club_private.refund_settlement_evidence(
+ settlement_id,provider_key,provider_event_id,original_coupon_id,original_order_id,
+ payment_intent_id,original_payment_transaction_id,original_captured_minor,
+ prior_settled_refund_minor,this_settled_refund_minor,cumulative_settled_refund_minor,
+ currency,original_currency,final_status,evidence_digest,evidence_source,evidence_verified_at,settled_at
+)
+select 'refund-e2e-capped-discount','test-provider','evt-e2e-capped-discount',
+ '30000000-0000-0000-0000-000000009006',c.redeemed_order_id,
+ (select pi.id::text from private.baran_payment_intents pi where pi.order_id=c.redeemed_order_id and pi.provider_key='wallet'),
+ (select wt.id::text from public.wallet_transactions wt where wt.order_id=c.redeemed_order_id and wt.transaction_type='order_payment'),
+ 860,0,860,860,'USD','USD','settled',repeat('d',64),'synthetic-ci-fixture',now(),now()
+from baran_club_private.coupons c
+where c.id='30000000-0000-0000-0000-000000009006' and c.status='redeemed';
+
 set role service_role;
 do $$
 declare v jsonb; v_id uuid;
@@ -106,5 +120,27 @@ begin
   end;
 end;
 $verify$;
+
+set role service_role;
+do $capped$
+declare v jsonb; v_replacement uuid;
+begin
+ v:=baran_club_private.issue_full_refund_coupon_replacement(
+  '30000000-0000-0000-0000-000000009006',
+  'refund-e2e-capped-discount','replacement:e2e-capped-discount',now()
+ );
+ if v->>'status' is distinct from 'issued'
+    or (v->>'actual_discount_usd')::numeric is distinct from 0.20
+    or (v->>'face_value_usd')::numeric is distinct from 0.20 then
+  raise exception 'FAIL: capped-discount refund replacement did not use actual applied discount: %',v;
+ end if;
+ v_replacement:=(v->>'replacement_coupon_id')::uuid;
+ if (select discount_amount_usd from baran_club_private.coupons where id=v_replacement) is distinct from 0.20
+    or (select points_spent from baran_club_private.coupons where id=v_replacement)<>0 then
+  raise exception 'FAIL: replacement coupon face value or points restoration is incorrect';
+ end if;
+end;
+$capped$;
+reset role;
 
 select 'BARAN CLUB trusted-evidence full-refund replacement integration: PASS' as result;
