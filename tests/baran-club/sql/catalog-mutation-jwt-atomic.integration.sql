@@ -18,7 +18,7 @@ CREATE TABLE cm_full.suppliers(
  id text PRIMARY KEY,active boolean NOT NULL,api_ready boolean NOT NULL,
  route_enabled boolean NOT NULL,connection_ready boolean NOT NULL
 );
-INSERT INTO cm_full.suppliers VALUES ('homscard',true,true,true,true);
+INSERT INTO cm_full.suppliers VALUES ('homscard',true,true,true,true),('route-test',true,true,true,true);
 CREATE TABLE cm_full.products(
  id text PRIMARY KEY,product_code text UNIQUE NOT NULL,name text NOT NULL,
  active boolean NOT NULL DEFAULT false,visible boolean NOT NULL DEFAULT false,
@@ -41,7 +41,7 @@ CREATE TABLE cm_full.controls(
  PRIMARY KEY(scope,scope_key)
 );
 INSERT INTO cm_full.controls VALUES
- ('store','checkout',true),('supplier','homscard',true);
+ ('store','checkout',true),('supplier','homscard',true),('supplier','route-test',true);
 CREATE TABLE cm_full.control_events(
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  scope text NOT NULL,scope_key text NOT NULL,old_allowed boolean,
@@ -102,7 +102,7 @@ DECLARE
  v_actor uuid:=auth.uid();
  v_prior cm_full.receipts%ROWTYPE;
  v_id text;v_code text;v_name text;v_sku text;v_cost numeric;
- v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;v_active boolean;v_affected integer;
+ v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;v_active boolean;v_affected integer;v_supplier_id text;v_old_supplier_control boolean;
 BEGIN
  IF v_actor IS NULL OR NOT EXISTS(
    SELECT 1 FROM cm_full.admin_users WHERE user_id=v_actor AND is_admin
@@ -125,7 +125,7 @@ BEGIN
  v_sku:=btrim(coalesce(p_payload->>'sku',''));
  v_cost:=(p_payload->>'unit_cost')::numeric;
  v_operation:=coalesce(p_payload->>'operation','create');
- IF v_operation NOT IN ('create','repair','hide','set_active','disable_sku')
+ IF v_operation NOT IN ('create','repair','hide','set_active','disable_sku','disable_supplier_route')
     OR (p_payload ? 'fulfillment_class') THEN
    RAISE EXCEPTION 'invalid or caller-controlled catalog fields' USING ERRCODE='22023';
  END IF;
@@ -187,6 +187,45 @@ BEGIN
    VALUES(v_actor,p_request_id,'disable_sku',v_id,v_class);
   v_result:=jsonb_build_object('ok',true,'operation','disable_sku','sku',v_sku,
     'affected_products',v_affected,'purchase_allowed',false,'actor_id',v_actor);
+  INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
+   VALUES(v_actor,p_request_id,p_payload,v_result);
+  RETURN v_result;
+ END IF;
+
+
+ -- Supplier-route disable is broader than a single SKU: lock the supplier and all
+ -- mapped rows, close the supplier control, and demote only products on that route.
+ IF v_operation='disable_supplier_route' THEN
+  v_supplier_id:=btrim(coalesce(p_payload->>'supplier_id',''));
+  IF v_supplier_id='' THEN RAISE EXCEPTION 'supplier id required'; END IF;
+  PERFORM 1 FROM cm_full.suppliers WHERE id=v_supplier_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'supplier not found'; END IF;
+  PERFORM 1 FROM cm_full.mappings
+   WHERE supplier_id=v_supplier_id ORDER BY product_id FOR UPDATE;
+  GET DIAGNOSTICS v_affected = ROW_COUNT;
+  IF v_affected=0 THEN RAISE EXCEPTION 'supplier has no mapped products'; END IF;
+  PERFORM 1 FROM cm_full.products
+   WHERE id IN (SELECT product_id FROM cm_full.mappings WHERE supplier_id=v_supplier_id)
+   ORDER BY id FOR UPDATE;
+  SELECT allowed INTO v_old_supplier_control FROM cm_full.controls
+   WHERE scope='supplier' AND scope_key=v_supplier_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'supplier purchase control missing'; END IF;
+  UPDATE cm_full.suppliers SET route_enabled=false WHERE id=v_supplier_id;
+  UPDATE cm_full.controls SET allowed=false
+   WHERE scope='supplier' AND scope_key=v_supplier_id;
+  UPDATE cm_full.products SET fulfillment_class='review_required'
+   WHERE id IN (SELECT product_id FROM cm_full.mappings WHERE supplier_id=v_supplier_id);
+  INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
+   VALUES('supplier',v_supplier_id,v_old_supplier_control,false,v_actor,p_request_id);
+  INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
+   SELECT v_actor,p_request_id,'disable_supplier_route',p.id,p.fulfillment_class
+   FROM cm_full.products p
+   JOIN cm_full.mappings m ON m.product_id=p.id
+   WHERE m.supplier_id=v_supplier_id
+   ORDER BY p.id;
+  v_result:=jsonb_build_object('ok',true,'operation','disable_supplier_route',
+    'supplier_id',v_supplier_id,'affected_products',v_affected,
+    'route_enabled',false,'purchase_allowed',false,'actor_id',v_actor);
   INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
    VALUES(v_actor,p_request_id,p_payload,v_result);
   RETURN v_result;
@@ -507,6 +546,67 @@ BEGIN
   RAISE EXCEPTION 'visibility/activation/SKU disable audit, event, or receipt mismatch';
  END IF;
 END $op$;
+
+
+-- A separate supplier fixture proves route disable demotes all and only its mapped products.
+INSERT INTO cm_full.products(id,product_code,name,active,visible,fulfillment_class,base_price,margin_pct,price)
+VALUES
+ ('route-prod-a','ROUTE-A','Route A',true,true,'automatic_supplier',5,4,5.20),
+ ('route-prod-b','ROUTE-B','Route B',true,true,'automatic_supplier',6,4,6.24);
+INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+VALUES
+ ('route-prod-a','route-test','ROUTE-SKU-A',4,'USD',true),
+ ('route-prod-b','route-test','ROUTE-SKU-B',5,'USD',true);
+INSERT INTO cm_full.controls(scope,scope_key,allowed)
+VALUES ('product','ROUTE-SKU-A',true),('product','ROUTE-SKU-B',true);
+
+CREATE TEMP TABLE cm_full_non_interference_route_before(snapshot jsonb);
+INSERT INTO cm_full_non_interference_route_before
+SELECT jsonb_build_object(
+ 'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+ 'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+ 'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+ 'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+ 'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+ 'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x));
+
+SET ROLE authenticated;
+DO $route$
+BEGIN
+ PERFORM cm_full.catalog_prepare_link(
+  'abab0000-abab-4bab-8bab-abababababab',
+  '{"operation":"disable_supplier_route","supplier_id":"route-test"}'::jsonb);
+END $route$;
+RESET ROLE;
+DO $route$
+DECLARE after_state jsonb;
+BEGIN
+ SELECT jsonb_build_object(
+  'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+  'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+  'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+  'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+  'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+  'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x)) INTO after_state;
+ IF after_state IS DISTINCT FROM (SELECT snapshot FROM cm_full_non_interference_route_before) THEN
+  RAISE EXCEPTION 'supplier route disable changed a financial or shipping surface';
+ END IF;
+ IF (SELECT route_enabled FROM cm_full.suppliers WHERE id='route-test') IS NOT FALSE
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='supplier' AND scope_key='route-test') IS NOT FALSE
+ OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='abab0000-abab-4bab-8bab-abababababab'
+      AND scope='supplier' AND scope_key='route-test' AND new_allowed=false)<>1
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='abab0000-abab-4bab-8bab-abababababab')<>2
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='abab0000-abab-4bab-8bab-abababababab')<>1
+ OR EXISTS(SELECT 1 FROM cm_full.products WHERE id IN ('route-prod-a','route-prod-b')
+      AND fulfillment_class<>'review_required')
+ OR EXISTS(SELECT 1 FROM cm_full.products WHERE id IN ('protected-ff','protected-pubg')
+      AND fulfillment_class<>'automatic_supplier')
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='FF-PROTECTED-SKU') IS NOT TRUE
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='PUBG-PROTECTED-SKU') IS NOT TRUE THEN
+  RAISE EXCEPTION 'supplier route disable demotion, audit, or unrelated SKU isolation failed';
+ END IF;
+END $route$;
+
 
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
 UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
