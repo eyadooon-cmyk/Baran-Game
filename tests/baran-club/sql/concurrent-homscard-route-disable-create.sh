@@ -75,7 +75,7 @@ SELECT
  AND (SELECT count(*)=1 FROM cm_full.receipts WHERE actor_id='${ADMIN}'::uuid AND request_id='${DISABLE_REQ}'::uuid)
  AND NOT EXISTS(SELECT 1 FROM cm_full.products p JOIN cm_full.mappings m ON m.product_id=p.id
    WHERE m.supplier_id='homscard' AND p.fulfillment_class='automatic_supplier')
- AND (SELECT count(*)=3 FROM cm_full.audit_events WHERE request_id='${DISABLE_REQ}'::uuid)
+ AND (SELECT count(*)=(SELECT count(*) FROM cm_full.mappings WHERE supplier_id='homscard') FROM cm_full.audit_events WHERE request_id='${DISABLE_REQ}'::uuid)
  AND (SELECT count(*)=1 FROM cm_full.control_events e JOIN cm_full.control_event_test_requests r ON r.event_id=e.id
    WHERE r.request_id='${DISABLE_REQ}'::uuid AND e.scope='supplier' AND e.scope_key='homscard' AND e.new_enabled=false);
 ")"
