@@ -5,14 +5,17 @@ Status: design artifact only. Not approved for production implementation.
 ## 1. Product rules under evaluation
 
 - Membership tier is calculated from signed, verified net realized profit across all BARAN automatic-store purchases in a rolling 365-day window. Verified losses reduce the tier total; customer spend and points balance do not determine membership.
-- Candidate thresholds: Bronze $0, Silver $100, Gold $300, Platinum $750, Diamond VIP $1,500. These are study values, not approved customer policy.
-- Candidate reward rates applied to the current order's verified realized positive profit using the tier held before that order: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4%. A threshold-crossing order earns at its pre-order tier; the new tier applies to the next order.
-- Candidate conversion: 1,000 points per $1 of reward value. Rates, thresholds, and conversion are simulation-only and are not an authorization to award points.
+- Owner-confirmed customer-facing thresholds: Bronze 0 SYP, Silver 10,000 SYP, Gold 30,000 SYP, Platinum 75,000 SYP, Diamond VIP 150,000 SYP. The rolling-365-day basis remains signed, verified net realized profit; the internal isolated engine uses USD cents with the fixed 159.75 SYP/USD reference and stores canonical SYP display thresholds separately.
+- Owner-confirmed working reward rates for isolated development, applied only to positive verified realized profit at the pre-order tier: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4%. A threshold-crossing order earns at its pre-order tier; the new tier applies to the next order.
+- Point conversion remains undecided. 1,000 points per $1 is a simulation sensitivity only, not an approved customer promise or production award authorization.
 - The isolated SQL draft implements a database-side rolling-profit tier snapshot, per-account serialization, a tier/rate snapshot on each earning row, and cached tier refresh after an award. Customer reads and scheduled refresh are not connected; tier aging/downgrade must not be claimed as automatic until a read/refresh path exists.
 - Points balance is spendable; lifetime earned points are historical and never reduced by redemption. Spending points must not affect tier.
 - Fractional points must be retained at customer level (or as exact ledger decimals) and carried forward. Never floor each order independently and discard fractions. Redemption remains limited to whole points.
 - Coupons are discounts, not cash, not wallet balance, and not withdrawable.
 - Completed-order partial-refund evidence and supplier-cost recovery are not currently represented by an authoritative production record. Reversal RPCs remain blocked; never estimate reversed profit or points by applying a simple refund percentage.
+
+- Points do not expire at launch in the conservative design baseline. No separate tier grace period is used; tier remains based on the rolling 365-day window. These are isolated design defaults, not production activation.
+- Point-to-coupon redemption is excluded from the first release design; tier benefit is limited to the approved reward-rate schedule. No customer-facing coupon value or redemption promise is authorized.
 
 ## 2. Eligible order lifecycle
 
