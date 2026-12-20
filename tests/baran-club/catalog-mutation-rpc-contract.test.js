@@ -149,3 +149,22 @@ test("unified rehearsal status records the exact current coverage and prevents o
   ]) assert.ok(status.toLowerCase().includes(limitation.toLowerCase()),
     `status report omits limitation: ${limitation}`);
 });
+
+
+test("unified catalog mutation rehearsal covers existing HomsCard mapping repair and protected game sentinels", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  for (const evidence of [
+    "v_operation='repair'",
+    "FOR UPDATE",
+    "existing product not found for repair",
+    "preferred HomsCard mapping not found for repair",
+    "repair SKU mismatch",
+    "UPDATE cm_full.mappings SET unit_cost=v_cost",
+    "protected-ff",
+    "protected-pubg",
+    "FF-PROTECTED-SKU",
+    "PUBG-PROTECTED-SKU",
+    "existing product/mapping repair failed",
+    "Unified repaired",
+  ]) assert.ok(sql.includes(evidence), `existing mapping repair rehearsal omits: ${evidence}`);
+});
