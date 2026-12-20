@@ -101,7 +101,7 @@ end;
 $$;
 
 set role service_role;
-do $
+do $webhook_test$
 declare v_result jsonb;
 begin
   v_result := public.baran_receive_shamcash_webhook(
@@ -114,7 +114,7 @@ begin
     raise exception 'FAIL: first webhook response did not explicitly remain review-only';
   end if;
 end;
-$;
+$webhook_test$;
 reset role;
 
 do $$
@@ -146,7 +146,7 @@ end;
 $$;
 
 set role service_role;
-do $
+do $webhook_test$
 declare v_result jsonb;
 begin
   v_result := public.baran_receive_shamcash_webhook(
@@ -159,7 +159,7 @@ begin
     raise exception 'FAIL: duplicate webhook replay was not idempotent and review-only';
   end if;
 end;
-$;
+$webhook_test$;
 reset role;
 
 do $$
