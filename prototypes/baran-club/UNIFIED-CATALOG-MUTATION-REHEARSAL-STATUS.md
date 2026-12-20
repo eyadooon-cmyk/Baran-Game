@@ -36,7 +36,7 @@ The fixture also has a test-only failure-injection parameter and simulated JWT c
 
 ## Safe conclusion
 
-The combined model now exercises JWT identity, atomic create/link and existing preferred-mapping repair, basic three-scope eligibility checks, actor-bound audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
+The combined model now exercises JWT identity, atomic create/link and existing preferred-mapping repair, basic three-scope eligibility checks, actor-bound audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs across both injected-failure rollback cases and successful create/repair calls. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
 
 The repair path is intentionally narrow: it requires the existing product, one preferred HomsCard mapping, and the same SKU; it updates only that selected mapping and product. It is not yet a complete model of all production mutation modes. The financial/shipping tables are disposable sentinels, not copies of production records, and prove only that this fixture invocation does not modify those modeled tables.
 
