@@ -29,7 +29,7 @@ psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-production-che
 
 # The source database clone may contain a stopped supplier state from earlier
 # disposable tests. Re-establish readiness only in this throwaway clone.
-psql -X -v ON_ERROR_STOP=1 <<SQL
+psql -X -v ON_ERROR_STOP=1 <<'SQL'
 UPDATE private.baran_supplier_api_configs
    SET integration_enabled=true,execution_enabled=true,connection_status='ready',
        api_base_url='https://api.homscard.test',
