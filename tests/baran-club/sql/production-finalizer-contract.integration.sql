@@ -14,6 +14,8 @@ alter table public.orders add column if not exists quantity integer not null def
 alter table public.orders drop constraint if exists orders_catalog_fulfillment_class_check;
 alter table public.orders add constraint orders_catalog_fulfillment_class_check
  check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
+-- Disposable-only relaxation to prove legacy NULL snapshots fail closed in the core engine.
+alter table public.orders alter column catalog_fulfillment_class drop not null;
 alter table public.products add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier';
 alter table public.products drop constraint if exists products_catalog_fulfillment_class_check;
 alter table public.products add constraint products_catalog_fulfillment_class_check
@@ -609,6 +611,29 @@ begin
  v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000008');
  if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
   raise exception 'FAIL: unreviewed future product created CLUB records'; end if;
+
+ -- NULL provenance is rejected by the core award function even with valid completion
+ -- and supplier-cost evidence. This simulates a historical row predating the snapshot.
+ insert into public.products(product_code,category,name,catalog_fulfillment_class)
+ values('NULL-PROVENANCE-TEST','future_catalog_category','Missing provenance fixture','automatic_supplier')
+ on conflict(product_code) do update set catalog_fulfillment_class='automatic_supplier';
+ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate,catalog_fulfillment_class)
+ values('23000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000021',
+        'NULL-PROVENANCE-TEST','completed',1,1,'USD',15000,15000,null);
+ insert into public.order_fulfillment(order_id,supplier_id,supplier_order_uuid,supplier_status,
+   supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,dispatch_state,refund_status)
+ values('23000000-0000-0000-0000-000000000009','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb9','completed',0.25,'USD',15000,'succeeded','not_required');
+ begin
+  perform public.baran_club_test_call_core_unchecked('23000000-0000-0000-0000-000000000009');
+  raise exception 'FAIL: core award engine accepted NULL provenance';
+ exception when raise_exception then
+  if sqlerrm='FAIL: core award engine accepted NULL provenance' then raise; end if;
+  if sqlerrm<>'BARAN CLUB: order catalog fulfillment classification is not eligible' then raise; end if;
+ end;
+ v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000009');
+ if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
+  raise exception 'FAIL: NULL provenance created CLUB records'; end if;
 end;
 $club_finalizer_test$;
 reset role;
