@@ -38,7 +38,7 @@ The fixture also has a test-only failure-injection parameter and simulated JWT c
 
 The combined model now exercises JWT identity, atomic create/link and existing preferred-mapping repair, basic three-scope eligibility checks, actor-bound audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs across both injected-failure rollback cases and successful create/repair calls. A follow-on operation model also exercises visibility-only hide, independent activation/deactivation, and selected-SKU disable with targeted provenance demotion and unrelated SKU sentinels preserved. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
 
-The repair path is intentionally narrow: it requires the existing product, one preferred HomsCard mapping, and the same SKU; it updates only that selected mapping and product. Hide, activation, and SKU-disable are isolated model operations; supplier-route disable/demotion, exact production control-event schema, all price-trigger paths, and other section 20 acceptance cases remain outstanding. The financial/shipping tables are disposable sentinels, not copies of production records, and prove only that this fixture invocation does not modify those modeled tables.
+The repair path is intentionally narrow: it requires the existing product, one preferred HomsCard mapping, and the same SKU; it updates only that selected mapping and product. Hide, activation, SKU-disable, and supplier-route disable/demotion are isolated model operations; exact production control-event schema, all price-trigger paths, and other section 20 acceptance cases remain outstanding. The financial/shipping tables are disposable sentinels, not copies of production records, and prove only that this fixture invocation does not modify those modeled tables.
 
 Keep PR #775 Draft/open. Do not deploy migrations/RPCs, change grants, or switch `baran-admin` / `baran-homscard-connector` handlers based on this fixture. The remaining section 20 cases must be implemented and tested before any implementation-ready claim; production cutover still requires separate schema-diff review and explicit owner approval.
 
@@ -63,9 +63,9 @@ The mobile job completed public storefront responsive/accessibility checks and i
 
 ## Operation-separation extension — pending CI
 
-The unified disposable function now accepts three additional operations:
+The unified disposable function now accepts four additional operations:
 - `hide`: changes only product visibility; it leaves activation, purchase control, and provenance unchanged.
 - `set_active`: changes only the active flag; visibility, purchase control, and provenance remain unchanged.
 - `disable_sku`: disables only the selected product/SKU control, records an actor-bound control event, and demotes only products mapped to that supplier SKU to `review_required`; unrelated Free Fire/PUBG SKU controls are asserted unchanged.
 
-The fixture asserts audit and receipt creation for each operation. This is a model of the intended separation, not evidence that production handlers have been migrated. CI must pass on the new head before treating this increment as verified.
+The fixture asserts audit and receipt creation for each operation. The supplier-route operation uses an isolated second supplier and two mapped products, closes its supplier control, demotes both mapped products to `review_required`, and preserves unrelated HomsCard Free Fire/PUBG controls and provenance. Financial/shipping sentinel snapshots are also compared across this route-disable operation. This is a model of the intended separation, not evidence that production handlers have been migrated. CI must pass on the new head before treating this increment as verified.
