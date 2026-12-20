@@ -27,7 +27,7 @@ CREATE TABLE cost_evidence_test.sync_stage_attestations(
 
 CREATE FUNCTION cost_evidence_test.record_stage(
   p_run uuid,p_stage text,p_succeeded boolean,p_digest text,p_row_count integer
-) RETURNS void LANGUAGE plpgsql AS $
+) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
 BEGIN
   SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
