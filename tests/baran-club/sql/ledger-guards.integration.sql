@@ -27,7 +27,7 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
  ('10000000-0000-0000-0000-000000000011','00000000-0000-0000-0000-000000000001','GAME-SYP','completed',1.100000),
  ('10000000-0000-0000-0000-000000000012','00000000-0000-0000-0000-000000000001','GAME-USD','completed',1.100000),
   ('10000000-0000-0000-0000-000000000013','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.100000),
- ('10000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',101.000000),
+ ('10000000-0000-0000-0000-000000000014','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',63.600000),
  ('10000000-0000-0000-0000-000000000015','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000),
  ('10000000-0000-0000-0000-000000000016','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',1.000000),
  ('10000000-0000-0000-0000-000000000017','00000000-0000-0000-0000-000000000001','FUTURE-CATEGORY','completed',2.000000),
@@ -272,7 +272,7 @@ begin
   end if;
   if v_silver_entry->>'tier_applied' <> 'bronze'
      or v_silver_entry->>'tier_after_award' <> 'silver'
-     or (v_silver_entry->>'points')::numeric <> 2000 then
+     or (v_silver_entry->>'points')::numeric <> 1252 then
     raise exception 'FAIL: threshold-crossing order must earn at Bronze rate then promote to Silver: %',v_silver_entry;
   end if;
   if v_silver_rate->>'tier_applied' <> 'silver'
