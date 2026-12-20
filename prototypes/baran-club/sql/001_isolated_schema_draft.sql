@@ -138,7 +138,7 @@ create table if not exists baran_club_private.coupons (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete restrict,
   code_hash bytea not null unique check (octet_length(code_hash) > 0),
-  points_spent integer not null check (points_spent > 0),
+  points_spent integer not null check (points_spent >= 0),
   discount_amount_usd numeric(12,2) not null check (discount_amount_usd > 0),
   status text not null check (status in ('active','reserved','redeemed','cancelled','expired')),
   reserved_order_id uuid references public.orders(id) on delete restrict,
