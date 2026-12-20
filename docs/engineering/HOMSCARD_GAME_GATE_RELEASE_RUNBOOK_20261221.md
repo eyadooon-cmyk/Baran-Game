@@ -1,0 +1,137 @@
+# HomsCard game-scoped controls and lock-order release runbook
+
+**Status:** proposal only — not approved for production  
+**PR:** #775 — Draft, open, unmerged  
+**Production project:** `Baran-Game`  
+**Candidate bundle:** `supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql`
+
+## What this change is intended to fix
+
+1. Restore game-level purchase gates for Free Fire, PUBG, and Jawaker after the applied telecom checkout migration removed the game check from the shared helper.
+2. Keep unknown/current HomsCard game routes (including Yalla Ludo and Cash Ball), telecom, and other non-target products on the existing store/supplier/product gates.
+3. Make Free Fire stop affect only its seven products and eight game/product controls; do not turn off global HomsCard execution, store checkout, supplier checkout, PUBG, or Jawaker.
+4. Add an explicit, audited global HomsCard execution switch with fresh health/balance readiness requirements.
+5. Standardize lock order: supplier config -> preferred supplier mapping -> product -> purchase controls.
+6. Keep checkout idempotency, supplier cost validation, price-floor logic, Player ID validation, and wallet/order write semantics intact.
+
+## Evidence completed
+
+On code head `489fd5ded822536e48ffe03f69a21a296e5201bd`:
+- PostgreSQL integration: 66/66 passed on both push and PR runs.
+- Exact production Free Fire launch/stop function source was exercised in disposable PostgreSQL.
+- Captured production checkout RPC was exercised against the exact production stop function.
+- Candidate scoped Free Fire stop, global execution switch, game-only blocking, and preserved routes passed.
+- Unit tests, HomsCard live-cost integration, master engineering, admin browser, CodeQL, release safety, and real mobile browser smoke passed.
+
+The run IDs and evidence boundaries are recorded in `HOMSCARD_GAME_GATE_AND_FREEFIRE_STOP_AUDIT_20261221.md`.
+
+## Staging blocker
+
+The existing `Baran-Restore-Test` project is not suitable for this rehearsal:
+- It has 132 migrations versus 282 in production.
+- It lacks applied production migrations `20261202132120`, `20261202173309`, and `20261214165425`.
+- It contains existing audit/rate-state records and is not empty.
+
+Do not apply the bundle there. A matching Supabase staging branch/database must first be provisioned from the current production schema. Creating a branch/project may incur compute charges; obtain owner approval for any nonzero cost before creating it.
+
+## Required rollout order after staging approval
+
+1. Verify the staging migration ledger matches all 282 production migrations and check required tables, constraints, triggers, and function overloads.
+2. Apply the single combined SQL bundle in one transaction.
+3. Verify six function signatures, SECURITY DEFINER status, service-role-only ACLs, search paths, and no PUBLIC/anon/authenticated EXECUTE.
+4. Run the exact PostgreSQL integration, cost-sync concurrency, coupon/refund/idempotency tests, and game-scoped route tests against staging.
+5. Deploy the updated `baran-purchase-controls` Edge Function only after the new RPCs exist.
+6. Deploy the updated admin UI/module cache only after the Edge Function is ready.
+7. Perform authenticated real-mobile admin smoke tests: read controls, turn a game switch off/on in staging, verify global HomsCard execution is independent, and verify unrelated routes remain available. Do not execute real supplier purchases, wallet changes, refunds, or customer orders during smoke.
+8. Compare the staging schema/functions/ACLs with the approved candidate and present the exact production diff for owner approval.
+9. Only after explicit approval, schedule production rollout with a read-only preflight and immediate post-deploy verification.
+
+## Rollback requirements
+
+Before any production rollout:
+- The exact pre-change definitions for both checkout overloads, the purchase gate helper, and Free Fire launch/stop RPC were captured read-only from production in `supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql`, including service-role-only ACL restoration.
+- Apply and verify that rollback snapshot in disposable PostgreSQL before any production rollout.
+- Record current store/supplier/game/product control values and HomsCard execution state.
+- Prepare a tested rollback SQL that restores those exact function definitions and ACLs.
+- Do not use a generic reverse migration or infer control values. Restore only the recorded preflight state.
+- No rollback step may write wallet balances, orders, supplier attempts, customer payments, or product prices.
+
+## Current safety boundary
+
+No production SQL, migration, Edge Function deployment, Pages deployment, supplier call, order, wallet, refund, price, or purchase-control change has been made. Both SQL proposals and the combined bundle remain under `supabase/migration-proposals/`. PR #775 remains Draft and unmerged.
+
+
+## Atomic bundle CI result (2026-12-21)
+
+The combined bundle and final ACL verification now pass in CI on code head `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`:
+- PostgreSQL integration push run `50685424720`: success.
+- PostgreSQL integration PR run `50685429182`: success.
+- The combined six-function bundle applied under `psql --single-transaction`.
+- The final verifier confirmed all six functions are SECURITY DEFINER and executable only by `service_role` plus owner; no PUBLIC, anon, or authenticated execution.
+
+The full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL gates also passed. This remains disposable-CI evidence only.
+
+
+## Rollback rehearsal completed in CI
+
+The exact production rollback snapshot now passes in disposable PostgreSQL:
+- The combined candidate bundle was applied atomically.
+- Candidate function signatures and service-role-only ACLs passed.
+- The rollback snapshot was then applied atomically.
+- The original four production RPC definitions and ACLs were restored, and the two candidate-only execution RPCs were removed.
+- PostgreSQL integration run `50686113207` passed all 73 workflow steps on code head `281117eca54c2ddc3adab899d94195764fcd1bc5`.
+- All other gates on that code head passed, including full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL.
+
+This validates the candidate and rollback SQL in disposable PostgreSQL only. The existing `Baran-Restore-Test` is still not a suitable matching Supabase staging environment.
+
+
+## Exact-source checkout verification boundary — 2026-12-21
+
+Correction: `tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` is a BARAN CLUB-extended contract fixture and adds a test-only `catalog_fulfillment_class` guard. It is not byte-exact production source. Keep it for CLUB provenance tests, but do not use it as the sole evidence for HomsCard lock-order validation.
+
+The new `tests/baran-club/sql/homscard-exact-production-checkout-source.integration.sql` contains the exact live helper, Free Fire launch/stop RPC, and both checkout overloads captured read-only from production. Their function bodies were compared to live `pg_get_functiondef` and all four matched exactly.
+
+A new workflow step clones the bootstrapped disposable PostgreSQL database and replays:
+1. exact production source functions;
+2. original lock-race reproduction;
+3. combined candidate bundle and game/cost-sync concurrency checks;
+4. candidate ACL verification;
+5. exact rollback snapshot and rollback verification.
+
+This clone is local to GitHub Actions and incurs no Supabase compute cost. Its result is pending; do not treat it as passed until the run completes.
+
+## Exact-source clone rehearsal result — 2026-12-21
+
+The no-cost GitHub Actions clone rehearsal passed on `52532ea677bfefa06a2c3fd9a35710fbd8edf83d`:
+- Exact live production function bodies were loaded into a second disposable PostgreSQL database.
+- The original deadlock schedule was reproduced; the candidate common lock order passed both cost-sync and Free Fire stop concurrency.
+- Both checkout overloads were tested against game-only Free Fire disable; missing game control fails closed and unrelated routes remain independent.
+- The candidate bundle and exact rollback snapshot both applied atomically; ACL and restoration verifiers passed.
+- PostgreSQL run `50690095396`: 74/74 steps; PR counterpart `50690100227` passed.
+- Full regression/syntax, real mobile browser smoke, unit, admin browser, master engineering, HomsCard live-cost, and CodeQL gates all passed.
+
+This clone uses the local GitHub Actions PostgreSQL service, not a paid Supabase branch. It does not replace a real Supabase staging rehearsal. PR #775 remains Draft; production remains untouched.
+
+
+## Read-only production preflight and health freshness gate
+
+Prepared `supabase/migration-proposals/20261221_homscard_scoped_controls_production_preflight_readonly.sql`. It is explicitly read-only and reports function ACLs, global/game/product controls, supplier readiness, health/balance freshness, product state, mapping anomalies, and current code-based game classification. CI now runs it against disposable PostgreSQL only.
+
+A live read-only check found:
+- HomsCard integration and global execution are currently enabled; connection status is ready.
+- Balance is `8.13 USD` against a `5.00 USD` threshold, with a fresh persisted snapshot at the time checked.
+- The last successful health check/event is from 2026-12-13 and is stale. The existing launch/global-enable contract requires a successful HTTP 200 health event and health timestamp within 10 minutes, plus a fresh balance snapshot.
+- Before a future attempt to re-enable Free Fire or global execution, an administrator must deliberately run the existing HomsCard profile check. The scheduled balance poll is not a substitute for that health event.
+
+No profile request was made, and no supplier or production settings were changed.
+
+
+## Critical behavior change to preserve during rollout
+
+The exact live production Free Fire launch/stop RPC currently toggles the global HomsCard `execution_enabled` flag: enabling Free Fire sets it true; stopping Free Fire sets it false. This is the source of unintended cross-game shutdown.
+
+The candidate removes that coupling. Free Fire enable requires global execution to already be on; Free Fire stop changes only Free Fire's seven products and eight scoped purchase controls. Global execution has its own separate RPC. Do not merge this change with a policy that auto-enables the supplier globally.
+
+## Final CI confirmation
+
+The latest PostgreSQL PR run `50690952087` on code/workflow head `c887ad` passed **75/75 steps**, including both the read-only preflight SQL check and the exact-production-source clone rehearsal. The preflight SQL has only been executed against disposable PostgreSQL, not against production.
