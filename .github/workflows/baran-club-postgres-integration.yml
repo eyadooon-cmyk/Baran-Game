@@ -76,6 +76,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/live-cost-checkout-contract.integration.sql
       - name: Exercise coupon + live-cost atomic checkout contract (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-live-cost-checkout-contract.integration.sql
+      - name: Verify concurrent live-cost coupon checkout has exactly one winner
+        run: bash tests/baran-club/sql/concurrent-coupon-live-cost-checkout.sh
       - name: Exercise live production settlement and refund RPC definitions in isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
