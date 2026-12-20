@@ -175,6 +175,17 @@ insert into baran_club_private.policy_versions
  (policy_version,is_simulation_only,profit_reward_rate,points_per_usd,effective_from)
  values ('ci-coupon-finalizer-2pct',false,0.02,1000,now());
 
+-- The captured production price-snapshot trigger requires a live, positive-priced product.
+update public.products
+   set price_usd=4.00,price_syp=60000,is_active=true,catalog_group='game'
+ where product_code='TEST-GAME';
+do $ begin
+ if not exists(select 1 from public.products where product_code='TEST-GAME'
+   and is_active=true and price_usd>0) then
+  raise exception 'FAIL: TEST-GAME price fixture is not valid for order snapshots';
+ end if;
+end $;
+
 -- Four independent orders: success, failure, unresolved, and forced coupon rejection.
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
  ('21000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,1,'USD',60000,15000),
