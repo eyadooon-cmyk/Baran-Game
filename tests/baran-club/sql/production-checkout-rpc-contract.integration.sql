@@ -185,6 +185,18 @@ on conflict(id) do nothing;
 insert into public.wallets(user_id,balance_usd,balance_syp)
 values('00000000-0000-0000-0000-000000000021',100,100000)
 on conflict(user_id) do update set balance_usd=100,balance_syp=100000;
+create schema if not exists baran_club_private;
+create table if not exists baran_club_private.coupons (
+ id uuid primary key,
+ user_id uuid not null,
+ code_hash bytea not null,
+ points_spent integer not null default 0,
+ discount_amount_usd numeric(12,2) not null default 0,
+ status text not null default 'active',
+ expires_at timestamptz not null,
+ created_at timestamptz not null default now()
+);
+
 insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
  ('30000000-0000-0000-0000-000000009006','00000000-0000-0000-0000-000000000021',decode(repeat('a1',32),'hex'),1000,0.25,'active',now()+interval '30 days'),
