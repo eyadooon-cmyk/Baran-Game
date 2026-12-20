@@ -98,6 +98,12 @@ begin
   if v_net<=p_supplier_cost_usd then
     raise exception 'TEST CHECKOUT: discount would eliminate realized profit';
   end if;
+  if p_discount_usd>least(
+    v_coupon_discount,
+    round((p_list_price_usd-p_supplier_cost_usd)*0.25,2)
+  ) then
+    raise exception 'TEST CHECKOUT: discount exceeds 25% verified gross profit cap';
+  end if;
   if v_wallet.balance_usd<v_net then
     raise exception 'TEST CHECKOUT: insufficient wallet balance';
   end if;
@@ -176,7 +182,7 @@ begin
       '00000000-0000-0000-0000-000000000011',
       '30000000-0000-0000-0000-000000000011',
       '40000000-0000-0000-0000-000000000011',
-      5.00,1.00,3.00,true
+      5.00,1.00,1.00,true
     );
     raise exception 'FAIL: injected checkout failure was ignored';
   exception when raise_exception then
@@ -202,7 +208,7 @@ begin
       '00000000-0000-0000-0000-000000000011',
       '30000000-0000-0000-0000-000000000011',
       '40000000-0000-0000-0000-000000000012',
-      5.00,1.00,3.00,false
+      5.00,1.00,1.00,false
     );
     raise exception 'FAIL: insufficient wallet balance was accepted';
   exception when raise_exception then
@@ -216,12 +222,35 @@ begin
   -- Restore funds; discounted checkout charges exactly net amount, not list amount.
   update public.wallets set balance_usd=10.00
    where user_id='00000000-0000-0000-0000-000000000011';
+  -- A positive remaining profit is not enough: reject discounts above 25% of gross profit.
+  begin
+    perform baran_club_test.create_discounted_order(
+      '60000000-0000-0000-0000-000000000015',
+      '00000000-0000-0000-0000-000000000011',
+      '30000000-0000-0000-0000-000000000013',
+      '40000000-0000-0000-0000-000000000015',
+      5.00,1.00,3.00,false
+    );
+    raise exception 'FAIL: checkout accepted coupon above 25% gross-profit cap';
+  exception when raise_exception then
+    if sqlerrm='FAIL: checkout accepted coupon above 25% gross-profit cap' then raise; end if;
+    if sqlerrm<>'TEST CHECKOUT: discount exceeds 25% verified gross profit cap' then raise; end if;
+  end;
+  if (select balance_usd from public.wallets
+      where user_id='00000000-0000-0000-0000-000000000011')<>10.00
+     or (select status from baran_club_private.coupons
+      where id='30000000-0000-0000-0000-000000000013')<>'active'
+     or exists(select 1 from baran_club_test.checkout_requests
+      where request_id='60000000-0000-0000-0000-000000000015') then
+    raise exception 'FAIL: margin-cap rejection left financial or coupon state';
+  end if;
+
   v:=baran_club_test.create_discounted_order(
     '60000000-0000-0000-0000-000000000013',
     '00000000-0000-0000-0000-000000000011',
     '30000000-0000-0000-0000-000000000011',
     '40000000-0000-0000-0000-000000000013',
-    5.00,1.00,3.00,false
+    5.00,1.00,1.00,false
   );
   if v->>'status'<>'created' or (v->>'net_paid_usd')::numeric<>4.00
      or v->>'coupon_status'<>'reserved' then
@@ -241,7 +270,7 @@ begin
     '00000000-0000-0000-0000-000000000011',
     '30000000-0000-0000-0000-000000000011',
     '40000000-0000-0000-0000-000000000013',
-    5.00,1.00,3.00,false
+    5.00,1.00,1.00,false
   );
   if v->>'status'<>'duplicate' or (select balance_usd from public.wallets
     where user_id='00000000-0000-0000-0000-000000000011')<>6.00 then
@@ -297,7 +326,7 @@ begin
     '00000000-0000-0000-0000-000000000011',
     '30000000-0000-0000-0000-000000000012',
     '40000000-0000-0000-0000-000000000014',
-    5.00,1.00,3.00,false
+    5.00,1.00,1.00,false
   );
   v_order:=(v->>'order_id')::uuid;
   select amount into v_after from public.wallet_transactions
