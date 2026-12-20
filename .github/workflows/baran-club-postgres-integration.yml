@@ -145,3 +145,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-lock-fixture.integration.sql
       - name: Verify HomsCard checkout and purchase-control disable serialize
         run: bash tests/baran-club/sql/concurrent-homscard-purchase-control-lock.sh
+
+      - name: Prepare disposable HomsCard launch/checkout lock-order fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-launch-checkout-lock-order-fixture.integration.sql
+      - name: Reproduce inverted lock-order deadlock and verify common-order serialization
+        run: bash tests/baran-club/sql/concurrent-homscard-launch-checkout-lock-order.sh
