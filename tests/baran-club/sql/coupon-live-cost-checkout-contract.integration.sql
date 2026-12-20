@@ -372,6 +372,7 @@ grant execute on function baran_club_live_cost_test.create_selected_order_v2(
 
 insert into baran_club_live_cost_test.wallets(user_id,balance_usd)
 values
+ ('00000000-0000-0000-0000-000000000021',50.00),
  ('00000000-0000-0000-0000-000000000081',50.00),
  ('00000000-0000-0000-0000-000000000082',50.00),
  ('00000000-0000-0000-0000-000000000083',50.00);
@@ -383,6 +384,9 @@ values
 insert into baran_club_live_cost_test.coupons(
   id,user_id,code_hash,discount_amount_usd,status,expires_at
 ) values
+ ('00000000-0000-0000-0000-000000000184',
+  '00000000-0000-0000-0000-000000000021',decode('aabbcc','hex'),
+  1.00,'active',now()+interval '30 days'),
  ('00000000-0000-0000-0000-000000000181',
   '00000000-0000-0000-0000-000000000081',decode('a1b2c3','hex'),
   1.00,'active',now()+interval '30 days'),
