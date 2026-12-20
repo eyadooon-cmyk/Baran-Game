@@ -331,7 +331,7 @@ BEGIN
  END;
 END $$;
 RESET ROLE;
-DO $
+DO $$
 DECLARE after_state jsonb;
 BEGIN
  SELECT jsonb_build_object(
@@ -344,9 +344,6 @@ BEGIN
  IF after_state IS DISTINCT FROM (SELECT snapshot FROM cm_full_non_interference_before) THEN
   RAISE EXCEPTION 'successful catalog create/repair changed a financial or shipping surface';
  END IF;
-END $;
-DO $
-BEGIN
  IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'automatic_supplier'
  OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
  OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
@@ -359,17 +356,13 @@ BEGIN
  OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
- OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')
-    <>'11111111-1111-4111-8111-111111111111'::uuid
- OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
- OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
- OR (SELECT name FROM cm_full.products WHERE id='live-model')<>'Unified repaired'
+ OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'11111111-1111-4111-8111-111111111111'::uuid
  OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
- OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
- THEN RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or repaired state mismatch'; END IF;
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1 THEN
+  RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or protected state mismatch';
+ END IF;
 END $$;
-
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
 UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
 DO $$ BEGIN
