@@ -45,7 +45,9 @@ VALUES
  ('game','jawaker',true,'CI scoped game controls'),
  ('product','9876543210',true,'CI scoped game controls'),
  ('product','9876543211',true,'CI scoped game controls'),
- ('product','9876543212',true,'CI scoped game controls')
+ ('product','9876543212',true,'CI scoped game controls'),
+ ('product','9876543213',true,'CI scoped game controls'),
+ ('product','9876543214',true,'CI scoped game controls')
 ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note='CI scoped game controls';
 
 DO $assert_setup$
@@ -58,7 +60,9 @@ BEGIN
   IF NOT public.baran_homscard_selected_purchase_allows('95')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543210')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
-     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543213')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543214') THEN
     RAISE EXCEPTION 'FAIL: all four initial test routes should be allowed';
   END IF;
 END;
