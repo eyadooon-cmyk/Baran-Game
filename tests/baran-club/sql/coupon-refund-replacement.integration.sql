@@ -54,17 +54,6 @@ begin
     raise exception 'FAIL: replay did not return the same replacement coupon: %',v;
   end if;
 
-  if (select count(*) from baran_club_private.coupon_replacement_issuances
-      where original_coupon_id='30000000-0000-0000-0000-000000000001')<>1
-     or (select points_spent from baran_club_private.coupons where id=v_id)<>0
-     or (select discount_amount_usd from baran_club_private.coupons where id=v_id)<>0.16
-     or (select expires_at from baran_club_private.coupons where id=v_id)
-        < now()+interval '29 days'
-     or (select status from baran_club_private.coupons
-         where id='30000000-0000-0000-0000-000000000001')<>'redeemed' then
-    raise exception 'FAIL: replacement projection, no-points-restoration, expiry, or original immutability failed';
-  end if;
-
   begin
     perform baran_club_private.issue_full_refund_coupon_replacement(
       '30000000-0000-0000-0000-000000000001',
@@ -79,5 +68,24 @@ begin
 end;
 $$;
 reset role;
+
+do $
+declare v_replacement uuid;
+begin
+  select replacement_coupon_id into v_replacement
+    from baran_club_private.coupon_replacement_issuances
+   where original_coupon_id='30000000-0000-0000-0000-000000000001';
+  if (select count(*) from baran_club_private.coupon_replacement_issuances
+      where original_coupon_id='30000000-0000-0000-0000-000000000001')<>1
+     or (select points_spent from baran_club_private.coupons where id=v_replacement)<>0
+     or (select discount_amount_usd from baran_club_private.coupons where id=v_replacement)<>0.16
+     or (select expires_at from baran_club_private.coupons where id=v_replacement)
+        < now()+interval '29 days'
+     or (select status from baran_club_private.coupons
+         where id='30000000-0000-0000-0000-000000000001')<>'redeemed' then
+    raise exception 'FAIL: replacement projection, no-points-restoration, expiry, or original immutability failed';
+  end if;
+end;
+$;
 
 select 'BARAN CLUB isolated full-refund coupon replacement integration: PASS' as result;
