@@ -165,6 +165,11 @@ test("unified catalog mutation rehearsal covers existing HomsCard mapping repair
     "control_event_test_requests",
     "RETURNING id INTO v_event_id",
     "catalog control event exact production columns mismatch",
+    "NULLIF(btrim(p_payload->>'unit_cost'),'')::numeric",
+    "unsupported supplier cost currency",
+    "all three purchase-control rows are required",
+    "ORDER BY scope,scope_key FOR UPDATE",
+    "store or supplier purchase gate is disabled",
     "'route-prod-a'",
     "'route-prod-b'",
     "supplier route disable demotion, audit, or unrelated SKU isolation failed",
@@ -224,4 +229,15 @@ test("unified catalog RPC keeps hide, activation and SKU-disable semantics indep
     "FF-PROTECTED-SKU",
     "PUBG-PROTECTED-SKU",
   ]) assert.ok(sql.includes(evidence), `operation separation rehearsal omits: ${evidence}`);
+});
+
+
+test("unified catalog mutation rejects missing verified cost and unsupported currency before provenance promotion", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  assert.ok(sql.includes("missing or invalid catalog identity, SKU, or verified positive cost"));
+  assert.ok(sql.includes("unsupported supplier cost currency"));
+  assert.ok(sql.includes("all three purchase-control rows are required"));
+  assert.ok(sql.includes("store or supplier purchase gate is disabled"));
+  assert.ok(sql.includes("PERFORM 1 FROM cm_full.controls"));
+  assert.ok(sql.includes("GET DIAGNOSTICS v_affected = ROW_COUNT"));
 });
