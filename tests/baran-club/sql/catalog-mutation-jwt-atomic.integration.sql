@@ -18,7 +18,7 @@ CREATE TABLE cm_full.suppliers(
  id text PRIMARY KEY,active boolean NOT NULL,api_ready boolean NOT NULL,
  route_enabled boolean NOT NULL,connection_ready boolean NOT NULL
 );
-INSERT INTO cm_full.suppliers VALUES ('homscard',true,true,true,true),('route-test',true,true,true,true);
+INSERT INTO cm_full.suppliers VALUES ('homscard',true,true,true,true),('route-test',true,true,true,true),('ambiguous-test',true,true,true,true);
 CREATE TABLE cm_full.products(
  id text PRIMARY KEY,product_code text UNIQUE NOT NULL,name text NOT NULL,
  active boolean NOT NULL DEFAULT false,visible boolean NOT NULL DEFAULT false,
@@ -423,7 +423,7 @@ BEGIN
  VALUES('multi-pref','homscard','MULTI-HC',3,'USD',true);
  BEGIN
   INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
-  VALUES('multi-pref','route-test','MULTI-ROUTE',3,'USD',true);
+  VALUES('multi-pref','ambiguous-test','MULTI-ROUTE',3,'USD',true);
   RAISE EXCEPTION 'multiple preferred mappings unexpectedly passed';
  EXCEPTION WHEN unique_violation THEN NULL; END;
  IF (SELECT count(*) FROM cm_full.products WHERE id IN ('missing-cost','eur-cost'))<>0
