@@ -77,12 +77,14 @@ The live `public.baran_supplier_finalize_order(...)` function:
 
 The order status update fires the finance and legacy-loyalty triggers described above. The finalizer itself contains no BARAN CLUB award call.
 
-## Required isolated verification before integration
+## Existing isolated release gate and remaining verification
+
+The PR already contains `tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql`, wired into `.github/workflows/baran-club-postgres-integration.yml` as **Verify legacy loyalty trigger exclusivity release gate**. It creates a disposable trigger with the exact legacy trigger name, proves the guard rejects an enabled trigger, disables the simulated trigger, proves the guard then passes, and removes the fixture. This is a useful CI guard, but it does not connect to or alter production and does not by itself prove a production cutover.
 
 The next implementation stage must remain branch/CI-only and must:
 
 1. Reproduce the exact captured supplier-finalizer and finance-trigger behavior in disposable PostgreSQL.
-2. Include the currently active legacy award trigger in the reproduction, so the double-award hazard is observable rather than hidden.
+2. Keep the existing legacy-exclusivity release gate and make its requirement explicit in release documentation: the live legacy trigger must be retired in a separately approved cutover before any new award path is enabled.
 3. Assert that the proposed cutover cannot award both legacy and new points for the same order.
 4. Assert that automatic products from current and future categories can earn under the new policy after the cutover, while the retired BARO/manual catalog remains excluded.
 5. Preserve supplier failure, unknown result, duplicate finalization, finance idempotency, and existing one-refund-per-order behavior.
