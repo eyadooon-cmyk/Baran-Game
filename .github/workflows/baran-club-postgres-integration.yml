@@ -84,3 +84,5 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-recovery-due.sh
       - name: Verify concurrent coupon reservation has exactly one winner
         run: bash tests/baran-club/sql/concurrent-coupon-reserve.sh
+      - name: Verify concurrent full-refund replacement issues exactly one coupon
+        run: bash tests/baran-club/sql/concurrent-coupon-refund-replacement.sh
