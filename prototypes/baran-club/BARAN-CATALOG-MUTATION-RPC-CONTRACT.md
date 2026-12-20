@@ -381,3 +381,39 @@ The rehearsal must run in a disposable PostgreSQL database or transaction-local 
 ### Completion gate
 
 Do not call the RPC implementation-ready until the combined fixture, all legacy focused tests, HomsCard live-cost tests, browser/mobile smoke, Master Engineering Control, Release Safety, and CodeQL all pass on the same head SHA. Record the exact SHA and run IDs. Even then, production migration and handler cutover remain blocked on explicit owner approval.
+
+## 21. HomsCard cost evidence boundary — source review and production blocker
+
+A direct source review of the current production baran-homscard-catalog-sync worker confirms the following sequence:
+
+1. It fetches the HomsCard reseller catalog and requires an HTTP-success response, status === OK, a non-empty data array, and a bounded catalog size.
+2. It normalizes the response, hashes product data, and refreshes baran_homscard_catalog_cache in batches.
+3. It reads preferred HomsCard mappings and matching local products, then checks the live SKU exists, is available, has a finite positive supplier price, and maps to an eligible local game/telecom product with a positive local price.
+4. It updates supplier_products.unit_cost, currency='USD', and updated_at for changed eligible mappings.
+5. Only after these writes does it save catalog change events and mark the sync-run row status='success'.
+
+This ordering exposes an important evidence gap: a mapping cost can be updated before the run is finally marked successful. A later failure while saving change events or finalizing the run can leave a changed supplier_products cost even though the run is not recorded as successful. The current worker is not one atomic transaction across cache, mappings, events, and run status. Therefore supplier_products.unit_cost by itself, updated_at by itself, or a cache row by itself is not a sufficient proof that the cost belongs to a fully completed successful sync run.
+
+### Required trusted-cost contract before any production RPC
+
+- The mutation RPC must not accept unit_cost, currency, supplier readiness, availability, or provenance as trusted values from the browser or Edge Function JSON.
+- A trusted server-side evidence record must bind, at minimum: supplier identity, supplier SKU, local product/mapping identity, normalized positive cost, currency, supplier availability, source catalog content hash, source sync-run identity, successful completion timestamp, and evidence creation timestamp.
+- The evidence must be tied to a fully validated supplier response and a completed successful sync. A partial/failed run must not produce promotable evidence, even if an earlier stage already updated a mapping.
+- The transaction must re-lock and re-check the exact preferred mapping, unique mapping cardinality, active supplier, execution/connection readiness, all three purchase-control scopes, and evidence-to-SKU/product identity. Evidence for one SKU must never authorize another mapping.
+- Evidence freshness must be an explicit server-side policy with a bounded maximum age. If evidence is stale, absent, ambiguous, currency-mismatched, or not linked to the selected mapping, the product remains review_required.
+- The authoritative order-time supplier cost and FX snapshot must still be copied into immutable fulfillment/order finance records at checkout/finalization. A later catalog sync or evidence refresh must never rewrite historical order cost or realized profit.
+- Evidence records should be append-only or versioned, with deterministic source digest and replay protection. Replacing a newer cost must not erase the prior evidence needed to explain an earlier catalog decision.
+- Catalog sync remains a cost/cache refresher until this evidence contract is implemented. Do not add a direct provenance promotion to the current worker as a shortcut.
+
+### Required failure and recovery tests
+
+The disposable combined rehearsal must include:
+1. supplier response invalid/incomplete: no trusted evidence and no promotion;
+2. cost update succeeds but later change-event write or run finalization fails: no evidence marked completed/promotable;
+3. successful completed run: one evidence record per unique eligible SKU/mapping with matching digest and source run;
+4. stale evidence, absent cache item, available=false, zero/negative/non-finite cost, unsupported currency, duplicate preferred mapping, and mapping/SKU mismatch: fail closed;
+5. evidence replay or same run/SKU duplicate: deterministic idempotent result;
+6. cost changes after evidence creation: old evidence remains attributable to its source run; new evidence is separately versioned;
+7. checkout snapshots the verified cost actually used, and later sync cannot alter the historical order/fulfillment snapshot.
+
+This is a source-review finding and a future acceptance contract only. No catalog sync worker, mapping cost, catalog cache, database schema, Edge Function, supplier request, purchase path, price, order, wallet, or production state was changed.
