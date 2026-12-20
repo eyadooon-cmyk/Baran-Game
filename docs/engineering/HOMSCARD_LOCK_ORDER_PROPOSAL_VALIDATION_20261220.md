@@ -79,3 +79,15 @@ After replacing the mislabeled Free Fire fixture with the exact production funct
 This new run **does** include the exact current production Free Fire launch/stop RPC captured from the live database (applied ledger migration `20261202132120`), its global side effects, and the proposed scoped replacement/global execution switch in a disposable PostgreSQL database. The earlier 66/66 result described in the original section above remains subject to the source-mismatch correction; use this 2026-12-21 run for the corrected evidence.
 
 The candidate migrations remain proposals only. No production migration, function, ACL, purchase control, supplier config, order, wallet, or price was changed. PR #775 remains Draft and unmerged.
+
+
+## Atomic combined-bundle revalidation completed 2026-12-21
+
+On code head `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`, the PostgreSQL workflow also applied the combined six-function proposal bundle with `psql --single-transaction` and passed the final ACL verification. This explicitly confirms the two checkout overloads retain the production service-role-only boundary along with the helper and new admin RPCs.
+
+- PostgreSQL push run `50685424720`: success.
+- PostgreSQL PR run `50685429182`: success.
+- Unit, master engineering, HomsCard live-cost, admin browser, CodeQL, and release safety gates all passed.
+- Release safety included the real mobile browser smoke test.
+
+The bundle is still a proposal and remains outside `supabase/migrations/`. `Baran-Restore-Test` was inspected and not used because it has only 132 migrations versus 282 in production and lacks the relevant live HomsCard migrations. No production changes were made.
