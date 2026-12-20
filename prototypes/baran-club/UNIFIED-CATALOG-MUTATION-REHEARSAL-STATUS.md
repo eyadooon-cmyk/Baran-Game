@@ -36,8 +36,26 @@ The fixture also has a test-only failure-injection parameter and simulated JWT c
 
 ## Safe conclusion
 
-The combined model closes the narrow gap of exercising JWT identity, a single atomic create/link path, basic three-scope eligibility checks, audit/receipt, rollback, replay, and a simplified price floor in one disposable function. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
+The combined model now exercises JWT identity, atomic create/link and existing preferred-mapping repair, basic three-scope eligibility checks, actor-bound audit/receipt, rollback, replay, conflicting-payload rejection, protected Free Fire/PUBG sentinels, a simplified price floor, and before/after non-interference snapshots for orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs. It does **not** make the catalog mutation RPC implementation-ready and does not satisfy all section 20 acceptance cases.
+
+The repair path is intentionally narrow: it requires the existing product, one preferred HomsCard mapping, and the same SKU; it updates only that selected mapping and product. It is not yet a complete model of all production mutation modes. The financial/shipping tables are disposable sentinels, not copies of production records, and prove only that this fixture invocation does not modify those modeled tables.
 
 Keep PR #775 Draft/open. Do not deploy migrations/RPCs, change grants, or switch `baran-admin` / `baran-homscard-connector` handlers based on this fixture. The remaining section 20 cases must be implemented and tested before any implementation-ready claim; production cutover still requires separate schema-diff review and explicit owner approval.
 
 No production schema, data, function, grant, trigger, handler, price, order, wallet, supplier state, or live purchase path was changed.
+
+
+## Current head verification — 2026-12-20
+
+Current PR head: `5e8fd7f75203589886ce7b52ae1db78da872649c`.
+
+All seven required workflows completed successfully on this exact head:
+- BARAN CLUB isolated unit tests — run `50649673045`
+- BARAN master engineering control — run `50649673042`
+- HomsCard live-cost PostgreSQL integration — run `50649673039`
+- BARAN CLUB admin prototype browser tests — run `50649673018`
+- CodeQL security analysis — run `50649673074`
+- Release safety gates — run `50649673046`
+- BARAN CLUB PostgreSQL integration — run `50649673023`
+
+The mobile job completed public storefront responsive/accessibility checks and isolated inspection of all 24 admin panels. Authenticated live-admin inspection was skipped because no protected admin session was configured. PR #775 remains Draft/open/unmerged. This evidence does not authorize production cutover.
