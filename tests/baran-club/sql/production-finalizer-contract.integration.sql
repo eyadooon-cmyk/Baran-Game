@@ -313,8 +313,69 @@ do $acl$ begin
  raise exception 'FAIL: production settlement RPC ACL is not service-role-only'; end if;
 end $acl$;
 
+-- Combined end-to-end release gate: the exact supplier finalizer must award CLUB once,
+-- while an enabled legacy loyalty trigger blocks the CLUB path.
+create table if not exists public.baran_club_legacy_award_probe(
+ order_id uuid primary key
+);
+create or replace function public.baran_club_test_legacy_award_trigger()
+returns trigger language plpgsql security definer set search_path=''
+as $legacy$
+begin
+ insert into public.baran_club_legacy_award_probe(order_id) values(new.id)
+ on conflict(order_id) do nothing;
+ return new;
+end;
+$legacy$;
+create trigger baran_award_order_loyalty_points
+ after update of status on public.orders
+ for each row when (new.status='completed' and old.status is distinct from new.status)
+ execute function public.baran_club_test_legacy_award_trigger();
+
+create or replace function public.baran_club_test_assert_legacy_retired()
+returns void language plpgsql set search_path=''
+as $guard$
+begin
+ if exists(select 1 from pg_trigger where tgrelid='public.orders'::regclass
+   and tgname='baran_award_order_loyalty_points' and not tgisinternal and tgenabled<>'D') then
+   raise exception 'BARAN CLUB release blocked: legacy loyalty trigger remains enabled';
+ end if;
+end;
+$guard$;
+do $gate$
+begin
+ begin
+  perform public.baran_club_test_assert_legacy_retired();
+  raise exception 'FAIL: enabled legacy trigger did not block CLUB release';
+ exception when raise_exception then
+  if sqlerrm='FAIL: enabled legacy trigger did not block CLUB release' then raise; end if;
+  if sqlerrm not like 'BARAN CLUB release blocked:%' then raise; end if;
+ end;
+ alter table public.orders disable trigger baran_award_order_loyalty_points;
+ perform public.baran_club_test_assert_legacy_retired();
+end;
+$gate$;
+
+create or replace function public.baran_club_test_award_after_finalization()
+returns trigger language plpgsql security definer
+set search_path=pg_catalog,public,baran_club_private
+as $award$
+begin
+ perform baran_club_private.award_completed_order(new.id);
+ return new;
+end;
+$award$;
+drop trigger if exists baran_club_test_award_completed_order on public.orders;
+create trigger baran_club_test_award_completed_order
+ after update of status on public.orders
+ for each row when (new.status='completed' and old.status is distinct from new.status)
+ execute function public.baran_club_test_award_after_finalization();
+
+-- Future/unknown automatic category remains eligible: category is analytics, not a gate.
+update public.products set category='future_catalog_category' where product_code='TEST-GAME';
+
 set role service_role;
-do $$
+do $
 declare v jsonb; v_before numeric; v_refund_count integer;
 begin
  -- A discounted completed order stores net totals on orders for existing finance/refund
@@ -338,8 +399,27 @@ begin
  or (select supplier_total_cost from public.order_fulfillment where order_id='21000000-0000-0000-0000-000000000001')<>2.46913578
  or (select attempt_status from private.baran_supplier_order_attempts where order_id='21000000-0000-0000-0000-000000000001')<>'succeeded'
  then raise exception 'FAIL: success finalization did not persist authoritative settlement'; end if;
+
+ -- The finalizer's completion transition invoked CLUB exactly once after the
+ -- verified supplier cost was committed. The disabled legacy trigger wrote nothing.
+ if (select count(*) from baran_club_private.ledger
+      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')<>1
+ or (select count(*) from baran_club_private.realized_profit_events
+      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='realized')<>1
+ or exists(select 1 from public.baran_club_legacy_award_probe
+      where order_id='21000000-0000-0000-0000-000000000001') then
+  raise exception 'FAIL: finalizer did not produce one CLUB award with zero legacy awards'; end if;
+ if (select metadata->>'category' from baran_club_private.ledger
+      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')
+      <> 'future_catalog_category' then
+  raise exception 'FAIL: future automatic category was not included in CLUB earning'; end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','succeeded','SUPPLIER-ORDER-1',1.23456789,'USD',null);
  if v->>'duplicate'<>'true' then raise exception 'FAIL: successful finalization replay not idempotent'; end if;
+ v:=baran_club_private.award_completed_order('21000000-0000-0000-0000-000000000001');
+ if v->>'status'<>'already_processed'
+ or (select count(*) from baran_club_private.ledger
+      where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')<>1 then
+  raise exception 'FAIL: repeated CLUB award call was not idempotent'; end if;
  begin
   perform public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','failed',null,null,null,'contradictory failure');
   raise exception 'FAIL: completed supplier attempt was changed to failed';
@@ -387,5 +467,30 @@ begin
  then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
 end;
 $$;
+ -- A BARO/manual fixture without verified supplier fulfillment is not rewardable.
+ insert into public.products(product_code,category,name)
+ values('BARO-MANUAL-TEST','baro_manual','Retired manual item')
+ on conflict(product_code) do update set category='baro_manual';
+ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate)
+ values('23000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000021',
+        'BARO-MANUAL-TEST','completed',1,1,'USD',15000,15000);
+ begin
+  perform baran_club_private.award_completed_order('23000000-0000-0000-0000-000000000007');
+  raise exception 'FAIL: manual fixture without verified supplier fulfillment was rewardable';
+ exception when raise_exception then
+  if sqlerrm='FAIL: manual fixture without verified supplier fulfillment was rewardable' then raise; end if;
+  if sqlerrm not like 'BARAN CLUB: verified completed fulfillment is required' then raise; end if;
+ end;
+ if exists(select 1 from baran_club_private.ledger where source_order_id='23000000-0000-0000-0000-000000000007')
+ or exists(select 1 from baran_club_private.realized_profit_events where source_order_id='23000000-0000-0000-0000-000000000007') then
+  raise exception 'FAIL: manual fixture created CLUB records without supplier evidence'; end if;
+end;
+$;
 reset role;
-select 'BARAN live production settlement + refund RPC contract: PASS' as result;
+drop trigger if exists baran_club_test_award_completed_order on public.orders;
+drop trigger if exists baran_award_order_loyalty_points on public.orders;
+drop function if exists public.baran_club_test_award_after_finalization();
+drop function if exists public.baran_club_test_legacy_award_trigger();
+drop function if exists public.baran_club_test_assert_legacy_retired();
+drop table if exists public.baran_club_legacy_award_probe;
+select 'BARAN live settlement + CLUB award + legacy exclusivity + refund contract: PASS' as result;
