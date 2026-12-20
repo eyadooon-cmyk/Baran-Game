@@ -1,0 +1,269 @@
+-- Unified disposable rehearsal: JWT identity + atomic product/link/control/provenance/price/audit/receipt.
+-- Isolated cm_full schema only. This is NOT a deployed BARAN RPC or production schema.
+\\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN;
+  END IF;
+END $$;
+
+CREATE SCHEMA cm_full;
+CREATE TABLE cm_full.admin_users(user_id uuid PRIMARY KEY,is_admin boolean NOT NULL);
+INSERT INTO cm_full.admin_users VALUES
+ ('11111111-1111-4111-8111-111111111111',true),
+ ('22222222-2222-4222-8222-222222222222',false);
+CREATE TABLE cm_full.suppliers(
+ id text PRIMARY KEY,active boolean NOT NULL,api_ready boolean NOT NULL,
+ route_enabled boolean NOT NULL,connection_ready boolean NOT NULL
+);
+INSERT INTO cm_full.suppliers VALUES ('homscard',true,true,true,true);
+CREATE TABLE cm_full.products(
+ id text PRIMARY KEY,product_code text UNIQUE NOT NULL,name text NOT NULL,
+ active boolean NOT NULL DEFAULT false,visible boolean NOT NULL DEFAULT false,
+ fulfillment_class text NOT NULL DEFAULT 'review_required'
+   CHECK(fulfillment_class IN ('automatic_supplier','manual_only','review_required')),
+ base_price numeric NOT NULL,margin_pct numeric NOT NULL,price numeric NOT NULL
+);
+CREATE TABLE cm_full.mappings(
+ product_id text NOT NULL REFERENCES cm_full.products(id),
+ supplier_id text NOT NULL REFERENCES cm_full.suppliers(id),
+ sku text NOT NULL CHECK(sku<>''),unit_cost numeric NOT NULL CHECK(unit_cost>0),
+ currency text NOT NULL CHECK(currency='USD'),preferred boolean NOT NULL,
+ PRIMARY KEY(product_id,supplier_id)
+);
+CREATE UNIQUE INDEX cm_full_one_preferred_mapping
+ ON cm_full.mappings(product_id) WHERE preferred;
+CREATE TABLE cm_full.controls(
+ scope text NOT NULL CHECK(scope IN ('store','supplier','product')),
+ scope_key text NOT NULL,allowed boolean NOT NULL,
+ PRIMARY KEY(scope,scope_key)
+);
+INSERT INTO cm_full.controls VALUES
+ ('store','checkout',true),('supplier','homscard',true);
+CREATE TABLE cm_full.control_events(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ scope text NOT NULL,scope_key text NOT NULL,old_allowed boolean,
+ new_allowed boolean NOT NULL,actor_id uuid NOT NULL,request_id uuid NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE cm_full.audit_events(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ actor_id uuid NOT NULL,request_id uuid NOT NULL,operation text NOT NULL,
+ product_id text NOT NULL,fulfillment_class text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE cm_full.receipts(
+ actor_id uuid NOT NULL,request_id uuid NOT NULL,payload jsonb NOT NULL,
+ result jsonb NOT NULL,PRIMARY KEY(actor_id,request_id)
+);
+
+CREATE FUNCTION cm_full.price_floor() RETURNS trigger LANGUAGE plpgsql
+SET search_path=pg_catalog,cm_full AS $$
+BEGIN
+ IF TG_OP='UPDATE' THEN NEW.price:=greatest(OLD.price,NEW.price);
+ ELSE NEW.price:=greatest(NEW.price,NEW.base_price*(1+NEW.margin_pct/100)); END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER cm_full_price_floor BEFORE INSERT OR UPDATE OF base_price,margin_pct,price
+ ON cm_full.products FOR EACH ROW EXECUTE FUNCTION cm_full.price_floor();
+
+ALTER TABLE cm_full.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cm_full.mappings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cm_full.controls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cm_full.control_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cm_full.audit_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cm_full.receipts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON ALL TABLES IN SCHEMA cm_full FROM PUBLIC,anon,authenticated,service_role;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA cm_full FROM PUBLIC,anon,authenticated,service_role;
+GRANT USAGE ON SCHEMA auth,cm_full TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+
+CREATE FUNCTION cm_full.catalog_prepare_link(
+ p_request_id uuid,p_payload jsonb,p_fail_stage text DEFAULT NULL
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,auth,cm_full AS $$
+DECLARE
+ v_actor uuid:=auth.uid();
+ v_prior cm_full.receipts%ROWTYPE;
+ v_id text;v_code text;v_name text;v_sku text;v_cost numeric;
+ v_old boolean;v_class text;v_price numeric;v_result jsonb;
+BEGIN
+ IF v_actor IS NULL OR NOT EXISTS(
+   SELECT 1 FROM cm_full.admin_users WHERE user_id=v_actor AND is_admin
+ ) THEN RAISE EXCEPTION 'administrator access required' USING ERRCODE='42501'; END IF;
+ IF p_request_id IS NULL OR jsonb_typeof(p_payload)<>'object' THEN
+   RAISE EXCEPTION 'invalid request' USING ERRCODE='22023';
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(v_actor::text||':'||p_request_id::text,0));
+ SELECT * INTO v_prior FROM cm_full.receipts
+  WHERE actor_id=v_actor AND request_id=p_request_id;
+ IF FOUND THEN
+   IF v_prior.payload IS DISTINCT FROM p_payload THEN
+     RAISE EXCEPTION 'request id payload conflict' USING ERRCODE='22023';
+   END IF;
+   RETURN v_prior.result;
+ END IF;
+ v_id:=btrim(coalesce(p_payload->>'id',''));
+ v_code:=btrim(coalesce(p_payload->>'product_code',''));
+ v_name:=btrim(coalesce(p_payload->>'name',''));
+ v_sku:=btrim(coalesce(p_payload->>'sku',''));
+ v_cost:=(p_payload->>'unit_cost')::numeric;
+ IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost<=0
+    OR (p_payload ? 'fulfillment_class') THEN
+   RAISE EXCEPTION 'invalid or caller-controlled catalog fields' USING ERRCODE='22023';
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM cm_full.suppliers
+   WHERE id='homscard' AND active AND api_ready AND route_enabled AND connection_ready) THEN
+   RAISE EXCEPTION 'supplier route not ready' USING ERRCODE='55000';
+ END IF;
+
+ INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
+ VALUES(v_id,v_code,v_name,v_cost,2,v_cost*1.02);
+ IF p_fail_stage='after_product' THEN RAISE EXCEPTION 'injected after_product'; END IF;
+
+ INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+ VALUES(v_id,'homscard',v_sku,v_cost,'USD',true);
+ IF p_fail_stage='after_mapping' THEN RAISE EXCEPTION 'injected after_mapping'; END IF;
+
+ INSERT INTO cm_full.controls(scope,scope_key,allowed)
+ VALUES('product',v_sku,false);
+ SELECT allowed INTO v_old FROM cm_full.controls
+  WHERE scope='product' AND scope_key=v_sku FOR UPDATE;
+ UPDATE cm_full.controls SET allowed=true WHERE scope='product' AND scope_key=v_sku;
+ UPDATE cm_full.products SET active=true,visible=true WHERE id=v_id;
+ INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
+ VALUES('product',v_sku,v_old,true,v_actor,p_request_id);
+ IF p_fail_stage='after_control' THEN RAISE EXCEPTION 'injected after_control'; END IF;
+
+ -- Provenance is server-computed from the complete three-scope gate and trusted supplier/mapping rows.
+ IF (SELECT count(*) FROM cm_full.controls
+      WHERE (scope='store' AND scope_key='checkout')
+         OR (scope='supplier' AND scope_key='homscard')
+         OR (scope='product' AND scope_key=v_sku))<>3
+    OR EXISTS(SELECT 1 FROM cm_full.controls
+      WHERE ((scope='store' AND scope_key='checkout')
+          OR (scope='supplier' AND scope_key='homscard')
+          OR (scope='product' AND scope_key=v_sku)) AND NOT allowed)
+    OR NOT EXISTS(SELECT 1 FROM cm_full.mappings m JOIN cm_full.suppliers s ON s.id=m.supplier_id
+      WHERE m.product_id=v_id AND m.supplier_id='homscard' AND m.preferred
+        AND m.sku=v_sku AND m.unit_cost>0 AND m.currency='USD'
+        AND s.active AND s.api_ready AND s.route_enabled AND s.connection_ready)
+ THEN RAISE EXCEPTION 'catalog provenance gates failed'; END IF;
+ UPDATE cm_full.products SET fulfillment_class='automatic_supplier' WHERE id=v_id;
+ IF p_fail_stage='after_provenance' THEN RAISE EXCEPTION 'injected after_provenance'; END IF;
+
+ INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
+ VALUES(v_actor,p_request_id,'prepare_homscard_link',v_id,'automatic_supplier');
+ IF p_fail_stage='after_audit' THEN RAISE EXCEPTION 'injected after_audit'; END IF;
+
+ SELECT price INTO v_price FROM cm_full.products WHERE id=v_id;
+ v_result:=jsonb_build_object('ok',true,'product_id',v_id,
+   'fulfillment_class','automatic_supplier','price',v_price,'actor_id',v_actor);
+ INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
+ VALUES(v_actor,p_request_id,p_payload,v_result);
+ IF p_fail_stage='after_receipt' THEN RAISE EXCEPTION 'injected after_receipt'; END IF;
+ RETURN v_result;
+END $$;
+
+REVOKE ALL ON FUNCTION cm_full.catalog_prepare_link(uuid,jsonb,text)
+ FROM PUBLIC,anon,service_role;
+GRANT EXECUTE ON FUNCTION cm_full.catalog_prepare_link(uuid,jsonb,text) TO authenticated;
+
+DO $$
+BEGIN
+ IF has_function_privilege('anon','cm_full.catalog_prepare_link(uuid,jsonb,text)','EXECUTE')
+ OR has_function_privilege('service_role','cm_full.catalog_prepare_link(uuid,jsonb,text)','EXECUTE')
+ OR NOT has_function_privilege('authenticated','cm_full.catalog_prepare_link(uuid,jsonb,text)','EXECUTE') THEN
+   RAISE EXCEPTION 'least-privilege RPC grants failed';
+ END IF;
+ IF has_table_privilege('authenticated','cm_full.products','SELECT')
+ OR has_table_privilege('authenticated','cm_full.audit_events','INSERT') THEN
+   RAISE EXCEPTION 'authenticated direct table access unexpectedly granted';
+ END IF;
+END $$;
+
+-- Non-admin JWT cannot invoke the mutation.
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
+DO $$
+BEGIN
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+   '{"id":"blocked","product_code":"BLOCKED","name":"Blocked","sku":"SKU-BLOCKED","unit_cost":2}'::jsonb);
+  RAISE EXCEPTION 'non-admin unexpectedly passed';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+END $$;
+SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+
+-- Every injected failure must roll back all business rows, event, audit and receipt.
+DO $$
+DECLARE stage text;before_state jsonb;after_state jsonb;
+ req uuid:='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+ payload jsonb:='{"id":"atomic","product_code":"ATOMIC","name":"Atomic","sku":"SKU-ATOMIC","unit_cost":5.00}'::jsonb;
+BEGIN
+ FOREACH stage IN ARRAY ARRAY['after_product','after_mapping','after_control','after_provenance','after_audit','after_receipt'] LOOP
+  SELECT jsonb_build_object(
+   'products',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.products x),
+   'mappings',(SELECT jsonb_agg(to_jsonb(x) ORDER BY product_id) FROM cm_full.mappings x),
+   'controls',(SELECT jsonb_agg(to_jsonb(x) ORDER BY scope,scope_key) FROM cm_full.controls x),
+   'events',(SELECT count(*) FROM cm_full.control_events),
+   'audit',(SELECT count(*) FROM cm_full.audit_events),
+   'receipts',(SELECT count(*) FROM cm_full.receipts)) INTO before_state;
+  BEGIN
+   PERFORM cm_full.catalog_prepare_link(req,payload,stage);
+   RAISE EXCEPTION 'expected failure at %',stage;
+  EXCEPTION WHEN OTHERS THEN
+   IF SQLERRM NOT LIKE 'injected after_%' THEN RAISE; END IF;
+  END;
+  SELECT jsonb_build_object(
+   'products',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.products x),
+   'mappings',(SELECT jsonb_agg(to_jsonb(x) ORDER BY product_id) FROM cm_full.mappings x),
+   'controls',(SELECT jsonb_agg(to_jsonb(x) ORDER BY scope,scope_key) FROM cm_full.controls x),
+   'events',(SELECT count(*) FROM cm_full.control_events),
+   'audit',(SELECT count(*) FROM cm_full.audit_events),
+   'receipts',(SELECT count(*) FROM cm_full.receipts)) INTO after_state;
+  IF before_state IS DISTINCT FROM after_state THEN
+   RAISE EXCEPTION 'combined transaction rollback incomplete at %',stage;
+  END IF;
+ END LOOP;
+END $$;
+
+-- Successful operation derives actor from JWT; receipt replay is stable and conflicting payload is rejected.
+DO $$
+DECLARE req uuid:='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ payload jsonb:='{"id":"live-model","product_code":"LIVE-MODEL","name":"Unified","sku":"SKU-UNIFIED","unit_cost":8.00}'::jsonb;
+ a jsonb;b jsonb;
+BEGIN
+ a:=cm_full.catalog_prepare_link(req,payload);
+ b:=cm_full.catalog_prepare_link(req,payload);
+ IF a IS DISTINCT FROM b THEN RAISE EXCEPTION 'same request replay changed result'; END IF;
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link(req,
+   '{"id":"live-model","product_code":"LIVE-MODEL","name":"Different","sku":"SKU-UNIFIED","unit_cost":8.00}'::jsonb);
+  RAISE EXCEPTION 'expected payload conflict';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'request id payload conflict' THEN RAISE; END IF;
+ END;
+ IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'automatic_supplier'
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='SKU-UNIFIED') IS NOT TRUE
+ OR (SELECT count(*) FROM cm_full.control_events WHERE request_id=req)<>1
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id=req)<>1
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id=req)<>1
+ OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id=req)
+    <>'11111111-1111-4111-8111-111111111111'::uuid
+ THEN RAISE EXCEPTION 'combined success/audit/idempotency contract failed'; END IF;
+END $$;
+RESET ROLE;
+
+-- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
+UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
+DO $$ BEGIN
+ IF (SELECT price FROM cm_full.products WHERE id='live-model')<8.16 THEN
+  RAISE EXCEPTION 'price floor decreased after lower cost/margin';
+ END IF;
+END $$;
+
+SELECT 'PASS: unified JWT admin identity, atomic product+HomsCard mapping+3-scope controls+provenance+price floor+audit+receipt, rollback, replay and payload conflict' AS result;
