@@ -5,20 +5,17 @@ function decimalToRatio(value) {
     throw new TypeError('FX snapshot must be a positive decimal string');
   }
   const [whole, fraction = ''] = value.split('.');
-  const denominator = 10 ** fraction.length;
-  const numerator = Number(whole) * denominator + Number(fraction || '0');
-  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || numerator <= 0) {
-    throw new RangeError('FX snapshot is outside the supported range');
-  }
+  const denominator = 10n ** BigInt(fraction.length);
+  const numerator = BigInt(whole) * denominator + BigInt(fraction || '0');
+  if (numerator <= 0n) throw new RangeError('FX snapshot must be positive');
   return { numerator, denominator };
 }
 
-function floorRatio(numerator, denominator) {
-  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator)
-      || numerator < 0 || denominator <= 0) {
-    throw new RangeError('Invalid minor-unit arithmetic');
+function toSafeMinorUnits(value, label) {
+  if (value > BigInt(Number.MAX_SAFE_INTEGER)) {
+    throw new RangeError(label + ' exceeds the supported minor-unit range');
   }
-  return Math.floor(numerator / denominator);
+  return Number(value);
 }
 
 /**
@@ -37,26 +34,24 @@ function calculateCouponDiscount({
     throw new TypeError('Face value and verified gross profit must be positive integer minor units');
   }
 
-  let faceCapMinor;
+  let faceCap;
   if (currency === 'USD') {
-    faceCapMinor = faceValueMinor;
+    faceCap = BigInt(faceValueMinor);
   } else if (currency === 'SYP') {
     const fx = decimalToRatio(fxSypPerUsd);
     // USD cents × SYP/USD ÷ 100 cents/USD; floor, never round up.
-    faceCapMinor = floorRatio(faceValueMinor * fx.numerator,
-      100 * fx.denominator);
+    faceCap = (BigInt(faceValueMinor) * fx.numerator) / (100n * fx.denominator);
   } else {
     throw new TypeError('Unsupported checkout currency');
   }
 
-  const marginCapMinor = floorRatio(grossProfitMinor * 25, 100);
-  const discountMinor = Math.min(faceCapMinor, marginCapMinor);
+  const marginCap = (BigInt(grossProfitMinor) * 25n) / 100n;
+  const discount = faceCap < marginCap ? faceCap : marginCap;
   return Object.freeze({
     currency,
-    faceCapMinor,
-    marginCapMinor,
-    discountMinor,
-    netAfterDiscountMinor: null,
+    faceCapMinor: toSafeMinorUnits(faceCap, 'Converted coupon face value'),
+    marginCapMinor: toSafeMinorUnits(marginCap, 'Margin cap'),
+    discountMinor: toSafeMinorUnits(discount, 'Discount'),
     rounding: 'floor',
   });
 }
