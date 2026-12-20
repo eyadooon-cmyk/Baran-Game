@@ -265,12 +265,12 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantit
  ('21000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',4.25,1,'USD',63750,15000),
  ('21000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',2,1,'USD',30000,15000);
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
- ('21000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
+ ('22000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
 insert into private.baran_club_order_discount_allocations(
  order_id,gross_amount_usd,discount_amount_usd,net_amount_usd,
  gross_amount_syp,discount_amount_syp,net_amount_syp,fx_snapshot
 ) values (
- '21000000-0000-0000-0000-000000000005',5,1,4,75000,15000,60000,15000
+ '22000000-0000-0000-0000-000000000005',5,1,4,75000,15000,60000,15000
 );
 insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,
  supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid) values
@@ -280,15 +280,15 @@ insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,ref
  ('21000000-0000-0000-0000-000000000004','sent','sending','not_required',null,0,'USD',15000,'31000000-0000-0000-0000-000000000001','41000000-0000-0000-0000-000000000099');
 insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,
  supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid) values
- ('21000000-0000-0000-0000-000000000005','sent','sending','not_required',null,0,'USD',15000,
-  '31000000-0000-0000-0000-000000000001','41000000-0000-0000-0000-000000000005');
+ ('22000000-0000-0000-0000-000000000005','sent','sending','not_required',null,0,'USD',15000,
+  '31000000-0000-0000-0000-000000000001','42000000-0000-0000-0000-000000000005');
 insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid) values
  ('51000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000001'),
  ('51000000-0000-0000-0000-000000000002','21000000-0000-0000-0000-000000000002','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000002'),
  ('51000000-0000-0000-0000-000000000003','21000000-0000-0000-0000-000000000003','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000003'),
  ('51000000-0000-0000-0000-000000000004','21000000-0000-0000-0000-000000000004','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000004');
 insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid) values
- ('51000000-0000-0000-0000-000000000005','21000000-0000-0000-0000-000000000005','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000005');
+ ('52000000-0000-0000-0000-000000000005','22000000-0000-0000-0000-000000000005','31000000-0000-0000-0000-000000000001',1,'sent','42000000-0000-0000-0000-000000000005');
 
 grant usage on schema private to service_role;
 grant select,insert,update on private.baran_supplier_order_attempts,private.baran_supplier_events to service_role;
@@ -309,16 +309,16 @@ declare v jsonb; v_before numeric; v_refund_count integer;
 begin
  -- A discounted completed order stores net totals on orders for existing finance/refund
  -- behavior while the separate private allocation retains gross and discount.
- v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005','succeeded','SUPPLIER-ORDER-5',1.00,'USD',null);
+ v:=public.baran_supplier_finalize_order('22000000-0000-0000-0000-000000000005','succeeded','SUPPLIER-ORDER-5',1.00,'USD',null);
  if v->>'result'<>'succeeded'
- or (select total_price_usd from public.orders where id='21000000-0000-0000-0000-000000000005')<>4.00
- or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>4.00
- or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>2.00
- or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>60000
- or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>30000
- or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>5.00
- or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>1.00
- or (select net_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>4.00 then
+ or (select total_price_usd from public.orders where id='22000000-0000-0000-0000-000000000005')<>4.00
+ or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD')<>4.00
+ or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='USD')<>2.00
+ or (select amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP')<>60000
+ or (select cost_amount from public.admin_finance_entries where order_id='22000000-0000-0000-0000-000000000005' and currency='SYP')<>30000
+ or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>5.00
+ or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>1.00
+ or (select net_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000005')<>4.00 then
   raise exception 'FAIL: completed-order finance used gross instead of net discounted revenue'; end if;
 
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','succeeded','SUPPLIER-ORDER-1',1.23456789,'USD',null);
