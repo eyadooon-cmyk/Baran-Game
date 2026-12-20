@@ -84,8 +84,16 @@ SELECT public.baran_admin_set_freefire_launch(
 SQL
 stop_pid=$!
 wait_for_lock "hc-candidate-stop-waits"
-wait "$checkout_pid"
-wait "$stop_pid"
+if ! wait "$checkout_pid"; then
+  echo "FAIL: checkout-first transaction failed unexpectedly" >&2
+  cat /tmp/hc-candidate-checkout-config-first.log /tmp/hc-candidate-stop-waits.log >&2
+  exit 1
+fi
+if ! wait "$stop_pid"; then
+  echo "FAIL: scoped stop failed unexpectedly" >&2
+  cat /tmp/hc-candidate-checkout-config-first.log /tmp/hc-candidate-stop-waits.log >&2
+  exit 1
+fi
 
 if ! psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_ORDERED' LIMIT 1" | grep -qx 1; then
   echo "FAIL: checkout did not complete before scoped Free Fire stop" >&2
@@ -138,7 +146,11 @@ SELECT public.baran_create_homscard_selected_order(
 SQL
 blocked_checkout_pid=$!
 wait_for_lock "hc-candidate-checkout-after-stop"
-wait "$stop_first_pid"
+if ! wait "$stop_first_pid"; then
+  echo "FAIL: stop-first transaction failed unexpectedly" >&2
+  cat /tmp/hc-candidate-stop-config-first.log >&2
+  exit 1
+fi
 set +e
 wait "$blocked_checkout_pid"
 blocked_status=$?
@@ -186,7 +198,11 @@ SELECT public.baran_create_homscard_selected_order(
 SQL
 execution_blocked_checkout_pid=$!
 wait_for_lock "hc-candidate-checkout-after-execution-off"
-wait "$execution_off_pid"
+if ! wait "$execution_off_pid"; then
+  echo "FAIL: global execution disable transaction failed unexpectedly" >&2
+  cat /tmp/hc-candidate-execution-off-first.log >&2
+  exit 1
+fi
 set +e
 wait "$execution_blocked_checkout_pid"
 execution_blocked_status=$?
