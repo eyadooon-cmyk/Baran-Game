@@ -75,3 +75,17 @@ test("RPC security boundary derives actor from JWT and forbids caller-supplied a
     "operation-specific allowlist",
   ]) assert.ok(contract.toLowerCase().includes(requirement.toLowerCase()), `security review omits ${requirement}`);
 });
+
+
+test("RPC security contract uses end-user JWT identity and no service-role bypass", () => {
+  for (const requirement of [
+    "auth.uid()",
+    "admin_is_user(auth.uid())",
+    "user-scoped client",
+    "original JWT",
+    "grant EXECUTE to `authenticated`",
+    "Revoke from `PUBLIC`, `anon`, and `service_role`",
+  ]) assert.ok(contract.includes(requirement), `security boundary omits ${requirement}`);
+  const section = contract.slice(contract.indexOf("## 2."), contract.indexOf("## 3."));
+  assert.doesNotMatch(section, /p_admin_id|grant only to the intended service execution role/i);
+});
