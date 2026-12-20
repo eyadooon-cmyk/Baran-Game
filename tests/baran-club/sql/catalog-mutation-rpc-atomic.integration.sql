@@ -111,7 +111,7 @@ BEGIN
       IF coalesce(p_payload->>'name','')='' THEN RAISE EXCEPTION 'name required'; END IF;
       INSERT INTO cm_products(id,name) VALUES(v_pid,p_payload->>'name')
       ON CONFLICT(id) DO UPDATE SET name=excluded.name;
-      INSERT INTO cm_controls(product_id,purchase_allowed) VALUES(product_id,false)
+      INSERT INTO cm_controls(product_id,purchase_allowed) VALUES(v_pid,false)
       ON CONFLICT(product_id) DO NOTHING;
       IF p_fail='after_product' THEN RAISE EXCEPTION 'injected after product'; END IF;
       IF p_operation='prepare_homscard_link' THEN
@@ -128,13 +128,13 @@ BEGIN
       END IF;
     ELSIF p_operation='set_active' THEN
       UPDATE cm_products SET active=(p_payload->>'active')::boolean,
-        visible=(p_payload->>'active')::boolean WHERE id=product_id;
+        visible=(p_payload->>'active')::boolean WHERE id=v_pid;
       IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
-      UPDATE cm_controls SET purchase_allowed=(p_payload->>'active')::boolean WHERE product_id=product_id;
+      UPDATE cm_controls SET purchase_allowed=(p_payload->>'active')::boolean WHERE cm_controls.product_id=v_pid;
       IF p_fail='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
     ELSIF p_operation='save_supplier_mapping' THEN
       v_supplier_id := p_payload->>'supplier_id';
-      IF NOT EXISTS(SELECT 1 FROM cm_products WHERE id=product_id) THEN RAISE EXCEPTION 'product not found'; END IF;
+      IF NOT EXISTS(SELECT 1 FROM cm_products WHERE id=v_pid) THEN RAISE EXCEPTION 'product not found'; END IF;
       INSERT INTO cm_mappings(product_id,supplier_id,sku,cost,currency,preferred)
       VALUES(v_pid,v_supplier_id,p_payload->>'sku',(p_payload->>'cost')::numeric,
         coalesce(p_payload->>'currency','USD'),coalesce((p_payload->>'preferred')::boolean,false))
@@ -142,12 +142,12 @@ BEGIN
         currency=excluded.currency,preferred=excluded.preferred;
       IF p_fail='after_mapping' THEN RAISE EXCEPTION 'injected after mapping'; END IF;
     ELSIF p_operation='disable_homscard_purchase' THEN
-      UPDATE cm_controls SET purchase_allowed=false WHERE product_id=product_id;
+      UPDATE cm_controls SET purchase_allowed=false WHERE cm_controls.product_id=v_pid;
       UPDATE cm_products SET active=false,visible=false WHERE id=product_id;
       IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
       IF p_fail='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
     END IF;
-    PERFORM pg_temp.cm_refresh(product_id);
+    PERFORM pg_temp.cm_refresh(v_pid);
   END IF;
 
   IF p_fail='after_refresh' THEN RAISE EXCEPTION 'injected after refresh'; END IF;
