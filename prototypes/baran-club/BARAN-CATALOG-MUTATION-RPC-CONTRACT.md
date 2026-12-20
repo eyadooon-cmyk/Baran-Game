@@ -421,3 +421,47 @@ The disposable combined rehearsal must include:
 7. checkout snapshots the verified cost actually used, and later sync cannot alter the historical order/fulfillment snapshot; the cost-evidence boundary fixture now includes an immutable order-cost snapshot sentinel and proves a later mapping-cost update does not rewrite it.
 
 This is a source-review finding and a future acceptance contract only. No catalog sync worker, mapping cost, catalog cache, database schema, Edge Function, supplier request, purchase path, price, order, wallet, or production state was changed.
+
+
+## 22. HomsCard catalog-sync stage contract — source review
+
+Reviewed source: `supabase/functions/baran-homscard-catalog-sync/index.ts` at PR head `86e31590cf44fc3938d7109dc5548e71d132affa`. This section records source behavior; it does not change the worker or assert a production evidence ledger exists.
+
+### Observed stage order
+
+1. Validate worker payload and authenticate cron signature or admin JWT/admin status.
+2. Insert a `baran_homscard_catalog_sync_runs` row with `status='running'`.
+3. Fetch `/reseller/products.php`; require HTTP success, supplier `status='OK'`, non-empty data array, and no more than 10,000 rows.
+4. Normalize supplier products and read up to 10,000 existing cache rows for comparison.
+5. Upsert normalized cache rows in batches of 100.
+6. Mark cached products absent from the returned supplier catalog.
+7. Read the HomsCard supplier, preferred USD mappings, and local products; validate each candidate mapping against live SKU availability, positive finite supplier cost, eligible local product, and positive local sale price.
+8. Update changed `supplier_products.unit_cost/currency/updated_at` values. These writes happen before change-event persistence.
+9. Insert accumulated catalog change events. If this insert fails, the worker logs `HOMSCARD_CHANGE_LOG_FAILED`, sets response-local `changeEventsSaved=false`, but does not throw.
+10. Update the run row to `status='success'` and return `success:true`, including response-local `change_events_saved`.
+
+### Consequences for a trusted cost-evidence contract
+
+- A `success` run status is not a sufficient completion proof: event insertion can fail without changing that status to failed.
+- `change_events_saved` is currently response-local in this worker; the inspected run update does not persist it. A later reader of the run table cannot reconstruct that stage's success from the run row alone.
+- Mapping-cost writes can already have committed before the event insert fails. A current mapping value or `updated_at` is therefore not, by itself, proof that the whole sync completed with all required audit stages.
+- A zero-event run is a legitimate possible outcome; the stage contract should record successful evaluation with an explicit zero count rather than interpreting absence of event rows as a failed write.
+- The worker's cache, mapping, event, and run-status writes are separate PostgREST operations, not one database transaction. A thrown error after earlier writes can leave partial state; the catch block marks the run failed best-effort, but does not roll back prior cache or mapping writes.
+- The source limits the existing-cache comparison to 10,000 rows. The supplier response is also capped at 10,000, but the code does not establish that the existing local cache can never contain more than that. Before relying on removed-product/change-event completeness, either prove and enforce the cache cardinality bound or paginate/read the full relevant cache set.
+- `mapped_costs_skipped` is not automatically a failed sync: ineligible/ambiguous mappings are intentionally skipped. Evidence must be per exact mapping and must never infer eligibility for a skipped mapping.
+
+### Required durable stage record before any production evidence promotion
+
+A future separately approved implementation should record server-owned, run-bound attestations for:
+- supplier response validation and normalized catalog digest/count;
+- cache upsert completion, including expected/committed row counts;
+- absent-product reconciliation completion and the exact comparison scope;
+- mapping-cost evaluation completion, with per-mapping outcomes (updated, unchanged, skipped with reason) and exact supplier/product/SKU identity;
+- change-event persistence completion, including an explicit zero-event success;
+- final run completion, timestamps, and terminal outcome.
+
+The attestation must be created/committed by trusted server/database code, not supplied by the browser or inferred from a client response. Cost evidence should be issued only after every required stage is durably complete for the same run and digest. A failed stage must leave the run ineligible even if earlier cache or mapping writes remain. Evidence must bind to the exact mapping identity and cost observed, have a freshness policy, and be immutable; order-time cost snapshots must remain immutable and independent of later catalog refreshes.
+
+### Safe boundary
+
+No worker change, schema change, migration, RPC, grant, or production write was made during this review. The disposable SQL fixture only tests the fail-closed rule for the known event-log failure. It does not yet model every stage above, prove a durable production stage ledger, or make current production mapping costs trustworthy evidence. PR #775 remains Draft/open/unmerged.
