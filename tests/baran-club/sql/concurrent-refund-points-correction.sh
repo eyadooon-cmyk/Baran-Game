@@ -17,8 +17,8 @@ psql -v ON_ERROR_STOP=1 -c "
   VALUES ('$user_id',20,0,60);
   INSERT INTO baran_refund_evidence_contract.order_reward_snapshots
     (order_id,user_id,original_profit_usd,original_reward_rate,points_per_usd,
-     policy_version,pre_order_tier,last_target_points)
-  VALUES ('$order_id','$user_id',30,0.02,100,'fixture-policy-v1','Silver',60);
+     policy_version,pre_order_tier,last_target_points,max_target_points_ever)
+  VALUES ('$order_id','$user_id',30,0.02,100,'fixture-policy-v1','Silver',60,60);
   SELECT baran_refund_evidence_contract.record_customer_refund(
     '$order_id','$user_id','$payment_id','wallet-event-concurrent-106',
     'idem-refund-concurrent-106','$wallet_credit_id',15,'confirmed_wallet_credit');
