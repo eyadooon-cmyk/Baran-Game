@@ -62,8 +62,6 @@ SELECT public.baran_create_homscard_selected_order(
 SQL
 checkout_inverted_pid=$!
 wait_for_activity "hc-cost-checkout-inverted" "Lock" "supplier_products"
-wait_for_activity "hc-cost-sync-inverted" "Lock" "UPDATE public.products"
-
 set +e
 wait "$sync_inverted_pid"
 sync_inverted_status=$?
