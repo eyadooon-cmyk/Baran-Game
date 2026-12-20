@@ -20,8 +20,8 @@ All fixture orders use completed status, successful fulfillment and dispatch, ve
 | Simulation period | 12 months |
 | Verified orders included | 37 |
 | Realized net profit | $475.00 |
-| Points earned | 13,500 |
-| Ending tiers | 2 Bronze, 1 Gold |
+| Points earned | 13,650 |
+| Ending tiers | 2 Bronze, 1 Platinum |
 
 The points figure is a synthetic result under the isolated tier-rate policy. It must not be used to credit any customer.
 
@@ -31,10 +31,10 @@ The simulator evaluates alternative points-per-USD assumptions without changing 
 
 | Assumption | Illustrative liability | Liability / $475 net profit |
 |---|---:|---:|
-| 500 points = $1 | $27.00 | 5.68% |
-| 1,000 points = $1 | $13.50 | 2.84% |
-| 2,000 points = $1 | $6.75 | 1.42% |
-| 5,000 points = $1 | $2.70 | 0.56% |
+| 500 points = $1 | $27.30 | 5.74% |
+| 1,000 points = $1 | $13.65 | 2.87% |
+| 2,000 points = $1 | $6.83 | 1.43% |
+| 5,000 points = $1 | $2.73 | 0.57% |
 
 These are gross face-value sensitivity calculations only. They do not model redemption caps, eligible-order restrictions, expiry, coupon stacking, actual redemption rates, breakage, tax, FX conversion, or checkout margin allocation. In particular, 1,000 points = $1 remains a test assumption and is not approved as a customer-facing promise.
 
@@ -72,3 +72,8 @@ Until these are explicitly decided and separately reviewed, keep customer redemp
 ## 7. Scope boundary
 
 This work changed only the isolated prototype and test/documentation files on the PR branch. It did not change production Supabase schema or data, customer balances, wallets, orders, purchase/shipping flows, suppliers, prices, or deployments. PR #775 remains Draft and unmerged.
+
+
+## 8. Recalculation after owner-confirmed Syrian-pound thresholds — 2026-12-20
+
+The synthetic cohort was recalculated against the revised development thresholds: Silver 10,000 SYP, Gold 30,000 SYP, Platinum 75,000 SYP, Diamond VIP 150,000 SYP, using the fixed 159.75 SYP/USD reference and nearest-cent USD engine thresholds. The cohort's verified net profit remains $475.00, but the growing customer now ends at Platinum and the cohort awards 13,650 synthetic points. Revised gross liability sensitivities are $27.30, $13.65, $6.83, and $2.73 for 500, 1,000, 2,000, and 5,000 points per USD respectively. The matching test expectations have been updated; CI for the new head is still required before these recalculated results are considered validated. No live data or production balances were involved.
