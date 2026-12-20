@@ -290,3 +290,10 @@ Before drafting a production migration, the combined disposable RPC rehearsal mu
 7. existing service_role-only helper grants and role guard remain unchanged.
 
 This is live metadata and aggregate inspection only. No production DDL/DML, grants, RPC, trigger, Edge Function, purchase control, product, mapping, price, order, wallet, or supplier state was changed.
+
+
+## 17. JWT-bound concurrent retry serialization — disposable contract hardening
+
+The combined JWT/admin + purchase-control event rehearsal now takes a transaction-scoped advisory lock keyed by the authenticated actor UUID and request UUID **before** looking up the idempotency receipt. This makes the ordering explicit: concurrent retries for the same actor/request wait, then the later transaction reads and returns the first committed result rather than racing the receipt insert. The static contract test asserts that lock-before-lookup order.
+
+The existing two-session PostgreSQL fixture separately exercises real concurrent sessions and verifies one product mutation, one audit event, and one receipt for a duplicate request key, plus rejection of same-key/different-payload reuse. The combined JWT fixture remains a disposable model; the two-session fixture remains simplified and does not prove that a deployed production RPC exists or is wired to catalog entry points. The future implementation must retain actor-bound keying, payload conflict rejection, and transactional audit/receipt semantics. No production function, grant, table, Edge Function, catalog item, control, or supplier state was changed.
