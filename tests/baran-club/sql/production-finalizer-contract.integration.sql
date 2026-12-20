@@ -572,4 +572,6 @@ drop function if exists public.baran_club_test_legacy_award_trigger();
 drop function if exists public.baran_club_test_assert_legacy_retired();
 drop function if exists public.baran_club_test_award_snapshot(uuid);
 drop table if exists public.baran_club_legacy_award_probe;
+-- Restore the disposable shared-suite grant after the bypass assertion; production design keeps it revoked.
+grant execute on function baran_club_private.award_completed_order(uuid) to service_role;
 select 'BARAN live settlement + CLUB award + legacy exclusivity + refund contract: PASS' as result;
