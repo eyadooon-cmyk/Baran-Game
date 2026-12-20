@@ -108,7 +108,7 @@ BEGIN
 
   IF p_fail_at='after_mapping' THEN RAISE EXCEPTION 'injected after mapping'; END IF;
 
-  UPDATE provenance_products SET is_active=p_activate,purchase_allowed=p_activate
+  UPDATE provenance_products SET is_active=p_activate,purchase_allowed=p_activate,catalog_visible=p_activate
     WHERE id=p_product_id;
 
   IF p_fail_at='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
@@ -206,6 +206,10 @@ BEGIN
 
   -- Re-prepare the same product through the trusted path before testing supplier-route disable.
   PERFORM pg_temp.atomic_prepare_link('new-c','New C','SKU-C',3.75,true,NULL);
+  IF (SELECT NOT catalog_visible OR NOT purchase_allowed OR catalog_fulfillment_class<>'automatic_supplier'
+      FROM provenance_products WHERE id='new-c') THEN
+    RAISE EXCEPTION 'FAIL: trusted prepare did not restore visibility, purchase control and eligibility together';
+  END IF;
 
   -- A route/control failure must not retain automatic eligibility.
   UPDATE provenance_suppliers SET automatic_route_enabled=false WHERE id='homscard';
