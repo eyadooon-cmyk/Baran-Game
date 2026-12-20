@@ -282,15 +282,34 @@ begin
     raise exception 'FAIL restoring previously earned points inflated lifetime earned';
   end if;
 
-  -- A future earning clears the remaining due first; only the remainder is spendable.
+  -- A later independent supplier credit raises the target above the order's
+  -- previous high-water mark: only the newly earned excess counts toward lifetime.
+  v:=baran_refund_evidence_contract.record_supplier_recovery(
+    'a2900000-0000-4000-8000-000000000101','HOMSCARD','HC-ORDER-101',
+    'supplier-credit-102','idem-supplier-credit-102',25,
+    'confirmed_supplier_credit','confirmed_final');
+  select correction_id into v_id
+    from baran_refund_evidence_contract.profit_corrections
+   where caused_by='supplier-credit-102';
+  v:=baran_refund_evidence_contract.apply_profit_correction_to_points(v_id);
+  if v->>'delta_points'<>'50.000000' or v->>'recovery_due_points'<>'0.000000'
+     or v->>'available_points'<>'40.000000' then
+    raise exception 'FAIL new profit above prior reward high-water mark: %',v;
+  end if;
+  if (select lifetime_earned_points from baran_refund_evidence_contract.club_accounts
+       where user_id='a1900000-0000-4000-8000-000000000101')<>90 then
+    raise exception 'FAIL lifetime should increase only by 30 points above the previous 60-point high-water mark';
+  end if;
+
+  -- A future earning clears any remaining due first; only the remainder is spendable.
   v:=baran_refund_evidence_contract.apply_future_earning(
     'a1900000-0000-4000-8000-000000000101','future-earn-after-refund-101',15);
-  if v->>'settled_to_due'<>'10.000000' or v->>'available_added'<>'5.000000'
-     or v->>'recovery_due_points'<>'0.000000' or v->>'available_points'<>'5.000000' then
+  if v->>'settled_to_due'<>'0.000000' or v->>'available_added'<>'15.000000'
+     or v->>'recovery_due_points'<>'0.000000' or v->>'available_points'<>'55.000000' then
     raise exception 'FAIL future earning due settlement: %',v;
   end if;
   if (select lifetime_earned_points from baran_refund_evidence_contract.club_accounts
-       where user_id='a1900000-0000-4000-8000-000000000101')<>75 then
+       where user_id='a1900000-0000-4000-8000-000000000101')<>105 then
     raise exception 'FAIL future earning did not increment lifetime by only the new 15 points';
   end if;
 
