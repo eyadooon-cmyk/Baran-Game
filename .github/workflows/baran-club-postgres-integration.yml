@@ -92,3 +92,5 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-coupon-reserve.sh
       - name: Verify concurrent full-refund replacement issues exactly one coupon
         run: bash tests/baran-club/sql/concurrent-coupon-refund-replacement.sh
+      - name: Verify legacy loyalty trigger exclusivity release gate
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql
