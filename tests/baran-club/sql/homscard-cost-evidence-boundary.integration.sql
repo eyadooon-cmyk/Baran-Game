@@ -9,7 +9,8 @@ CREATE TABLE cost_evidence_test.sync_runs(
   status text NOT NULL CHECK(status IN ('running','success','failed')),
   catalog_digest text NOT NULL,
   started_at timestamptz NOT NULL,
-  completed_at timestamptz
+  completed_at timestamptz,
+  change_events_saved boolean NOT NULL DEFAULT false
 );
 CREATE TABLE cost_evidence_test.mapping_costs(
   mapping_id uuid PRIMARY KEY,
@@ -88,14 +89,14 @@ BEGIN
     VALUES(p_run,p_mapping,p_supplier,p_product,p_sku,p_cost,p_currency,p_available,p_digest,now());
 END $$;
 
-CREATE FUNCTION cost_evidence_test.finish_run(p_run uuid,p_success boolean)
-RETURNS void LANGUAGE plpgsql AS $$
+CREATE FUNCTION cost_evidence_test.finish_run(p_run uuid,p_success boolean,p_events_saved boolean DEFAULT false)
+RETURNS void LANGUAGE plpgsql AS $
 DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
   v_completed_at timestamptz;
 BEGIN
   SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
   IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
-  IF p_success THEN
+  IF p_success AND p_events_saved THEN
     v_completed_at := clock_timestamp();
     INSERT INTO cost_evidence_test.verified_cost_evidence(
       run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at
@@ -105,10 +106,10 @@ BEGIN
     FROM cost_evidence_test.pending_cost_evidence p
     WHERE p.run_id=p_run;
     UPDATE cost_evidence_test.sync_runs
-      SET status='success',completed_at=v_completed_at WHERE id=p_run;
+      SET status='success',completed_at=v_completed_at,change_events_saved=true WHERE id=p_run;
   ELSE
     UPDATE cost_evidence_test.sync_runs
-      SET status='failed',completed_at=clock_timestamp() WHERE id=p_run;
+      SET status='failed',completed_at=clock_timestamp(),change_events_saved=false WHERE id=p_run;
   END IF;
 END $$;
 
@@ -134,6 +135,7 @@ $$;
 DO $$
 DECLARE
   failed_run uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  event_failure_run uuid := 'abababab-3333-4bab-8bab-abababababab';
   good_run uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   stale_run uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   invalid_run uuid := 'abababab-abab-4bab-8bab-abababababab';
@@ -145,6 +147,7 @@ DECLARE
 BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
     (failed_run,'running','digest-fail',now(),NULL),
+    (event_failure_run,'running','digest-event-fail',now(),NULL),
     (good_run,'running','digest-good',now(),NULL),
     (invalid_run,'running','digest-invalid',now(),NULL),
     (stale_run,'success','digest-stale',now()-interval '10 days',now()-interval '10 days');
@@ -168,9 +171,19 @@ BEGIN
     RAISE EXCEPTION 'partial-run mapping updates were not represented';
   END IF;
 
-  -- A fully completed run creates one immutable evidence record.
+  -- A run whose change-event write failed must not be treated as evidence-complete.
+  PERFORM cost_evidence_test.stage_cost(event_failure_run,mapping,'homscard','product-1','1290',1.28,'USD',true,'digest-event-fail');
+  PERFORM cost_evidence_test.finish_run(event_failure_run,true,false);
+  IF (SELECT status FROM cost_evidence_test.sync_runs WHERE id=event_failure_run)<>'failed'
+     OR (SELECT change_events_saved FROM cost_evidence_test.sync_runs WHERE id=event_failure_run) IS DISTINCT FROM false
+     OR (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=event_failure_run)<>0
+     OR cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'change-event write failure was accepted as completed trusted evidence';
+  END IF;
+
+  -- A fully completed run with its required change-event stage creates one immutable evidence record.
   PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.30,'USD',true,'digest-good');
-  PERFORM cost_evidence_test.finish_run(good_run,true);
+  PERFORM cost_evidence_test.finish_run(good_run,true,true);
   IF NOT cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'completed fresh evidence was not accepted';
   END IF;
