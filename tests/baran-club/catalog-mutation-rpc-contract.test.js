@@ -58,3 +58,20 @@ test("current direct-write gap remains explicit until transactional RPC wiring i
       "do not claim production RPC wiring before its implementation and rollout");
   }
 });
+
+
+test("RPC security boundary derives actor from JWT and forbids caller-supplied admin identity", () => {
+  const signature = contract.match(/public\\.baran_admin_catalog_mutation\\([\\s\\S]*?\\) returns jsonb/);
+  assert.ok(signature, "candidate RPC signature must remain documented");
+  assert.doesNotMatch(signature[0], /p_admin_id/i, "public RPC must not accept a caller-supplied actor UUID");
+  for (const requirement of [
+    "auth.uid()",
+    "null actor",
+    "original end-user Authorization JWT",
+    "Revoke from",
+    "ordinary authenticated",
+    "forged actor field",
+    "search_path",
+    "operation-specific allowlist",
+  ]) assert.ok(contract.toLowerCase().includes(requirement.toLowerCase()), `security review omits ${requirement}`);
+});
