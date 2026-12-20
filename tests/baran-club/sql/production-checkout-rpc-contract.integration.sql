@@ -1025,6 +1025,25 @@ END;
 $function$;
 ;
 
+-- Immutable order-time provenance: catalog edits are allowed, order snapshots are not.
+create or replace function private.baran_club_guard_order_provenance_snapshot()
+returns trigger
+language plpgsql
+set search_path = ''
+as $guard$
+begin
+  if old.catalog_fulfillment_class is distinct from new.catalog_fulfillment_class then
+    raise exception 'BARAN CLUB: order catalog provenance snapshot is immutable'
+      using errcode='55000';
+  end if;
+  return new;
+end;
+$guard$;
+
+create trigger baran_club_order_provenance_snapshot_immutable
+before update of catalog_fulfillment_class on public.orders
+for each row execute function private.baran_club_guard_order_provenance_snapshot();
+
 create trigger orders_set_price_snapshot
 before insert on public.orders
 for each row execute function public.set_order_price_snapshot();
@@ -1044,6 +1063,66 @@ grant select,insert,update on private.baran_supplier_api_configs,private.baran_s
 grant execute on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric) to service_role;
 grant execute on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea) to service_role;
 grant execute on function public.baran_supplier_prepare_order(uuid,numeric) to service_role;
+
+-- Clients may read catalog/orders but cannot write the classification or invoke checkout RPCs.
+revoke insert,update on public.products,public.orders from anon,authenticated;
+revoke all on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric) from public,anon,authenticated;
+revoke all on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea) from public,anon,authenticated;
+grant execute on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric) to service_role;
+grant execute on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea) to service_role;
+
+do $provenance_acl$
+begin
+  if has_table_privilege('anon','public.products','INSERT')
+     or has_table_privilege('anon','public.products','UPDATE')
+     or has_table_privilege('authenticated','public.products','INSERT')
+     or has_table_privilege('authenticated','public.products','UPDATE')
+     or has_table_privilege('anon','public.orders','INSERT')
+     or has_table_privilege('anon','public.orders','UPDATE')
+     or has_table_privilege('authenticated','public.orders','INSERT')
+     or has_table_privilege('authenticated','public.orders','UPDATE') then
+    raise exception 'FAIL: client role can directly write catalog or order provenance';
+  end if;
+  if has_function_privilege('anon','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)','EXECUTE')
+     or has_function_privilege('authenticated','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)','EXECUTE')
+     or has_function_privilege('anon','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea)','EXECUTE')
+     or has_function_privilege('authenticated','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea)','EXECUTE') then
+    raise exception 'FAIL: client role can invoke privileged checkout RPC';
+  end if;
+  if not has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)','EXECUTE')
+     or not has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric,bytea)','EXECUTE') then
+    raise exception 'FAIL: server role cannot invoke trusted checkout RPC';
+  end if;
+  if exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname='baran_create_homscard_selected_order'
+      and coalesce(p.proargnames,array[]::text[]) @> array['catalog_fulfillment_class']::text[]
+  ) then
+    raise exception 'FAIL: checkout RPC exposes catalog classification as a client parameter';
+  end if;
+end;
+$provenance_acl$;
+
+set role authenticated;
+do $client_write_probe$
+begin
+  begin
+    update public.products set catalog_fulfillment_class='manual_only'
+      where product_code='HOMSCARD_TEST_ORDER';
+    raise exception 'FAIL: authenticated role updated catalog classification';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.orders set catalog_fulfillment_class='manual_only'
+      where client_request_id='00000000-0000-0000-0000-000000000401';
+    raise exception 'FAIL: authenticated role rewrote order provenance snapshot';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$client_write_probe$;
+reset role;
 
 set role service_role;
 do $test$
@@ -1082,6 +1161,17 @@ begin
     or (select attempt_status from private.baran_supplier_order_attempts where order_id=v_order_usd) is distinct from 'prepared'
     or (select supplier_order_uuid from private.baran_supplier_order_attempts where order_id=v_order_usd) is null then
    raise exception 'FAIL: USD order, payment intent, wallet, fulfillment and supplier attempt did not reconcile';
+ end if;
+
+ -- Even the trusted service role cannot rewrite an already-created order snapshot.
+ begin
+  update public.orders set catalog_fulfillment_class='manual_only' where id=v_order_usd;
+  raise exception 'FAIL: order provenance snapshot was mutable after checkout';
+ exception when sqlstate '55000' then
+  if sqlerrm<>'BARAN CLUB: order catalog provenance snapshot is immutable' then raise; end if;
+ end;
+ if (select catalog_fulfillment_class from public.orders where id=v_order_usd) is distinct from 'automatic_supplier' then
+   raise exception 'FAIL: attempted privileged update changed order-time provenance';
  end if;
 
  -- A later catalog classification change must not rewrite the existing order snapshot or duplicate replay.
@@ -1316,5 +1406,7 @@ reset role;
 drop trigger orders_set_price_snapshot on public.orders;
 drop trigger baran_wallet_order_payment_record on public.wallet_transactions;
 drop trigger baran_require_paid_order_before_fulfillment on public.order_fulfillment;
+drop trigger if exists baran_club_order_provenance_snapshot_immutable on public.orders;
+drop function if exists private.baran_club_guard_order_provenance_snapshot();
 
-select 'Captured production HomsCard selected-checkout RPC contract: PASS' as result;
+select 'Captured production HomsCard selected-checkout RPC + immutable provenance + client ACL contract: PASS' as result;
