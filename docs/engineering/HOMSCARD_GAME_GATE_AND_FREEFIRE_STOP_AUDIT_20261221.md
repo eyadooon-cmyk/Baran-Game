@@ -177,3 +177,23 @@ Latest exact code head: `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`.
 - Release safety `50685429232`: success, including full regression/syntax and real mobile browser smoke.
 
 The code validation is complete in disposable PostgreSQL. The existing `Baran-Restore-Test` remains unsuitable and untouched. No production migration or deployment has occurred.
+
+
+## Rollback rehearsal completed 2026-12-21
+
+The exact production rollback snapshot was applied atomically after the combined candidate bundle in disposable PostgreSQL. The rollback verification passed:
+- Restored the original purchase gate helper, Free Fire launch/stop RPC, and both checkout overloads.
+- Confirmed SECURITY DEFINER and exact owner + service_role execute ACLs.
+- Confirmed the two candidate-only global execution RPCs were removed.
+- No production data was touched.
+
+Latest exact code head: `281117eca54c2ddc3adab899d94195764fcd1bc5`.
+- PostgreSQL integration run `50686113207`: success, all 73 workflow steps passed, including candidate bundle apply, ACL verification, rollback apply, and rollback verification.
+- HomsCard live-cost integration `50686113213`: success.
+- Unit tests `50686113123`: success.
+- Master engineering `50686113137`: success.
+- Admin browser `50686113182`: success.
+- CodeQL `50686113217`: success.
+- Release safety `50686113139`: success, including full regression/syntax and real mobile browser smoke.
+
+PR #775 remains Draft, open, and unmerged. The candidate bundle and rollback snapshot remain in `supabase/migration-proposals/`; no production migration or deployment has been applied.
