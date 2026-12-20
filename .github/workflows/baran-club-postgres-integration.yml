@@ -127,3 +127,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql
       - name: Verify trusted HomsCard cost evidence lifecycle and failed-sync rejection (disposable model)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-evidence-boundary.integration.sql
+      - name: Verify atomic HomsCard catalog sync promotion and rollback boundaries (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-atomic-promotion.integration.sql
