@@ -195,11 +195,11 @@ END $$;
 -- Missing product-scope control must fail closed; bool_and over only the
 -- remaining store/supplier rows must never accidentally approve the product.
 DELETE FROM ps_controls WHERE scope='product' AND scope_key='SKU-N';
-DO $ BEGIN
+DO $$ BEGIN
  IF pg_temp.ps_refresh('new-product')<>'review_required' THEN
    RAISE EXCEPTION 'missing product control did not fail closed';
  END IF;
-END $;
+END $$;
 INSERT INTO ps_controls VALUES('product','SKU-N',true);
 SELECT pg_temp.ps_refresh('new-product');
 
