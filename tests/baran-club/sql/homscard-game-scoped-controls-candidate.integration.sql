@@ -104,7 +104,8 @@ BEGIN
      OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543213')
-     OR NOT public.baran_homscard_selected_purchase_allows('9876543214') THEN
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543214')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543215') THEN
     RAISE EXCEPTION 'FAIL: all six initial test routes should be allowed';
   END IF;
 END;
@@ -225,8 +226,9 @@ BEGIN
      OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543213')
-     OR NOT public.baran_homscard_selected_purchase_allows('9876543214') THEN
-    RAISE EXCEPTION 'FAIL: PUBG, Jawaker, telecom, Yalla Ludo, or Cash Ball was blocked by the Free Fire stop';
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543214')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543215') THEN
+    RAISE EXCEPTION 'FAIL: PUBG, Jawaker, telecom, Yalla Ludo, Cash Ball, or an unrelated game with a misleading display name was blocked by the Free Fire stop';
   END IF;
 END;
 $assert_stop$;
@@ -273,8 +275,9 @@ BEGIN
   END IF;
   IF NOT public.baran_homscard_selected_purchase_allows('9876543210')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
-     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
-    RAISE EXCEPTION 'FAIL: game-only Free Fire disable affected PUBG, Jawaker, or telecom';
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543215') THEN
+    RAISE EXCEPTION 'FAIL: game-only Free Fire disable affected PUBG, Jawaker, telecom, or unrelated game whose display name contains Free Fire';
   END IF;
 END;
 $assert_game_only$;
