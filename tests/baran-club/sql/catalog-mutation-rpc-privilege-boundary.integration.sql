@@ -163,6 +163,8 @@ BEGIN
   IF p_request_id IS NULL OR jsonb_typeof(p_payload)<>'object' THEN
     RAISE EXCEPTION 'invalid request' USING ERRCODE='22023';
   END IF;
+  -- Serialize retries for the same JWT actor/request key before receipt lookup.
+  PERFORM pg_advisory_xact_lock(hashtextextended(actor::text || ':' || p_request_id::text,0));
   SELECT * INTO prior FROM cm_security.mutation_receipts
    WHERE actor_id=actor AND request_id=p_request_id;
   IF FOUND THEN
