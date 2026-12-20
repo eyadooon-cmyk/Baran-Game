@@ -409,7 +409,7 @@ This ordering exposes an important evidence gap: a mapping cost can be updated b
 
 The disposable combined rehearsal must include:
 1. supplier response invalid/incomplete: no trusted evidence and no promotion;
-2. cost update succeeds but later change-event write or run finalization fails: no evidence marked completed/promotable;
+2. one or more mapping cost updates succeed, then a later change-event write or run finalization fails: no SKU from that partially completed multi-mapping run receives completed/promotable evidence;
 3. successful completed run: one evidence record per unique eligible SKU/mapping with matching digest and source run;
 4. stale evidence, absent cache item, available=false, zero/negative/non-finite cost, unsupported currency, duplicate preferred mapping, and mapping/SKU mismatch: fail closed;
 5. evidence replay or same run/SKU duplicate: deterministic idempotent result;
