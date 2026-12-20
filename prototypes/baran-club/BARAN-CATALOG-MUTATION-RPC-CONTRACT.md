@@ -297,3 +297,17 @@ This is live metadata and aggregate inspection only. No production DDL/DML, gran
 The combined JWT/admin + purchase-control event rehearsal now takes a transaction-scoped advisory lock keyed by the authenticated actor UUID and request UUID **before** looking up the idempotency receipt. This makes the ordering explicit: concurrent retries for the same actor/request wait, then the later transaction reads and returns the first committed result rather than racing the receipt insert. The static contract test asserts that lock-before-lookup order.
 
 The existing two-session PostgreSQL fixture separately exercises real concurrent sessions and verifies one product mutation, one audit event, and one receipt for a duplicate request key, plus rejection of same-key/different-payload reuse. The combined JWT fixture remains a disposable model; the two-session fixture remains simplified and does not prove that a deployed production RPC exists or is wired to catalog entry points. The future implementation must retain actor-bound keying, payload conflict rejection, and transactional audit/receipt semantics. No production function, grant, table, Edge Function, catalog item, control, or supplier state was changed.
+
+
+## 18. Catalog-sync boundary — source audit and regression guard
+
+A direct read of `supabase/functions/baran-homscard-catalog-sync/index.ts` confirms that the worker has two distinct responsibilities:
+
+- it refreshes `baran_homscard_catalog_cache` and catalog change/run logs;
+- for already-preferred HomsCard USD mappings that pass the existing SKU, live availability, positive verified cost, local-product category, and price checks, it updates only `supplier_products.unit_cost/currency/updated_at`.
+
+The worker does not insert/update/delete `products`, does not write a CLUB provenance class, and does not touch `orders` or order-time snapshots. It reports `mode: catalog_sync_only`. The cost update can still invoke the existing database price triggers on supplier mappings; this is a pricing behavior and must retain the existing upward-only protection, not be conflated with eligibility promotion.
+
+Added a source-level regression assertion to `tests/baran-club/catalog-provenance-write-paths.test.js`: the sync worker may update cache and verified mapped cost, but must not directly mutate product activation/provenance or historical orders. This is intentionally a guard on the current boundary, not a claim that the worker performs a trusted provenance refresh. A supplier cost change alone must never promote an item; any future re-evaluation must be a separate trusted transaction that rechecks mapping, all purchase-control scopes, supplier readiness, and route eligibility.
+
+No production worker, supplier mapping, cost, customer price, product, order, provenance field, database function, or deployment was changed.
