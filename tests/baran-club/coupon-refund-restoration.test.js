@@ -16,6 +16,12 @@ const original = (overrides = {}) => ({
 const refund = (overrides = {}) => ({
   orderId: 'order-completed-01',
   settlementId: 'provider-refund-settlement-01',
+  providerKey: 'payment-provider',
+  providerEventId: 'provider-event-01',
+  originalPaymentIntentId: 'payment-intent-01',
+  originalPaymentTransactionId: 'payment-txn-01',
+  sourceDigest: 'sha256:refund-evidence-01',
+  evidenceVerified: true,
   status: 'settled',
   final: true,
   originalCapturedNetPaidMinor: 1840,
@@ -109,4 +115,19 @@ test('does not mutate original redeemed coupon', () => {
 test('rejects invalid snapshots and impossible timestamps', () => {
   assert.equal(issueFullRefundCouponReplacement(original({ actualDiscountCents: 0 }), refund()).reason, 'invalid_original_discount_snapshot');
   assert.equal(issueFullRefundCouponReplacement(original(), refund({ settledAt: 'bad' })).reason, 'invalid_settlement_time');
+});
+
+test('requires linked authoritative refund and original-payment evidence', () => {
+  for (const patch of [
+    { evidenceVerified: false },
+    { providerEventId: '' },
+    { originalPaymentIntentId: '' },
+    { originalPaymentTransactionId: '' },
+    { sourceDigest: '' },
+  ]) {
+    assert.equal(
+      issueFullRefundCouponReplacement(original(), refund(patch)).reason,
+      'authoritative_refund_evidence_missing'
+    );
+  }
 });
