@@ -139,9 +139,8 @@ test("unified rehearsal status records the exact current coverage and prevents o
     "price_floor",
   ]) assert.ok(sql.includes(evidence), `unified fixture omits evidence: ${evidence}`);
   for (const limitation of [
-    "first-pass model",
-    "does not yet model",
-    "existing product",
+    "server-owned",
+    "existing preferred-mapping repair",
     "telecom 2%",
     "Free Fire/PUBG",
     "wallets",
