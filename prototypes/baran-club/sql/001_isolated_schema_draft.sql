@@ -38,6 +38,18 @@ create table if not exists baran_club_private.policy_versions (
       and (tier_profit_thresholds->>'platinum')::numeric >= (tier_profit_thresholds->>'gold')::numeric
       and (tier_profit_thresholds->>'diamond_vip')::numeric >= (tier_profit_thresholds->>'platinum')::numeric
     ),
+  tier_display_thresholds_syp jsonb not null default '{"bronze":0,"silver":10000,"gold":30000,"platinum":75000,"diamond_vip":150000}'::jsonb
+    check (
+      jsonb_typeof(tier_display_thresholds_syp) = 'object'
+      and (tier_display_thresholds_syp - array['bronze','silver','gold','platinum','diamond_vip']::text[]) = '{}'::jsonb
+      and tier_display_thresholds_syp ?& array['bronze','silver','gold','platinum','diamond_vip']
+      and (tier_display_thresholds_syp->>'bronze')::integer = 0
+      and (tier_display_thresholds_syp->>'silver')::integer >= 0
+      and (tier_display_thresholds_syp->>'gold')::integer >= (tier_display_thresholds_syp->>'silver')::integer
+      and (tier_display_thresholds_syp->>'platinum')::integer >= (tier_display_thresholds_syp->>'gold')::integer
+      and (tier_display_thresholds_syp->>'diamond_vip')::integer >= (tier_display_thresholds_syp->>'platinum')::integer
+    ),
+  display_syp_per_usd numeric(12,4) not null default 159.75 check (display_syp_per_usd > 0),
   points_per_usd numeric(12,4) not null check (points_per_usd > 0),
   effective_from timestamptz not null,
   created_at timestamptz not null default now(),
@@ -783,7 +795,7 @@ declare
   v_next_tier_code text;
   v_next_threshold numeric(20,6);
   v_remaining numeric(20,6);
-  v_progress numeric(9,4);
+  v_progress numeric(9,4);\n  v_display_threshold integer;\n  v_next_display_threshold integer;\n  v_display_remaining integer;
 begin
   if v_user_id is null then
     raise exception 'BARAN CLUB: authenticated customer session is required';
@@ -812,7 +824,7 @@ begin
   v_balance := coalesce(v_balance,0);
   v_recovery_due := coalesce(v_recovery_due,0);
   v_lifetime := coalesce(v_lifetime,0);
-  v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;
+  v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;\n  v_display_threshold := (v_policy.tier_display_thresholds_syp->>v_tier.tier_code)::integer;
   v_next_tier_code := case v_tier.tier_code
     when 'bronze' then 'silver'
     when 'silver' then 'gold'
@@ -821,7 +833,7 @@ begin
     else null
   end;
   if v_next_tier_code is not null then
-    v_next_threshold := (v_policy.tier_profit_thresholds->>v_next_tier_code)::numeric;
+    v_next_threshold := (v_policy.tier_profit_thresholds->>v_next_tier_code)::numeric;\n    v_next_display_threshold := (v_policy.tier_display_thresholds_syp->>v_next_tier_code)::integer;\n    v_display_remaining := greatest(v_next_display_threshold - round(v_tier.rolling_profit_usd * v_policy.display_syp_per_usd)::integer,0);
     v_remaining := greatest(v_next_threshold-v_tier.rolling_profit_usd,0);
     v_progress := greatest(0,least(100,
       round(((v_tier.rolling_profit_usd-v_threshold)
@@ -839,9 +851,9 @@ begin
     'lifetime_earned_points',v_lifetime,
     'rolling_365d_profit_usd',v_tier.rolling_profit_usd,
     'tier_code',v_tier.tier_code,
-    'tier_threshold_usd',v_threshold,
+    'tier_threshold_usd',v_threshold,\n    'tier_threshold_syp',v_display_threshold,\n    'display_syp_per_usd',v_policy.display_syp_per_usd,
     'next_tier_code',v_next_tier_code,
-    'next_tier_threshold_usd',v_next_threshold,
+    'next_tier_threshold_usd',v_next_threshold,\n    'next_tier_threshold_syp',v_next_display_threshold,\n    'profit_to_next_tier_syp',v_display_remaining,
     'profit_to_next_tier_usd',v_remaining,
     'tier_progress_percent',v_progress,
     'reward_rate',v_tier.reward_rate,
