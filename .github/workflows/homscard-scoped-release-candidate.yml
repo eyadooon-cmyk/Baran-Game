@@ -8,7 +8,6 @@ on:
       - 'baran-purchase-controls.js'
       - 'baran-admin-module-loader.js'
       - 'tests/baran-club/sql/**'
-      - 'prototypes/baran-club/sql/**'
       - '.github/workflows/homscard-scoped-release-candidate.yml'
   push:
     branches:
@@ -20,7 +19,6 @@ on:
       - 'baran-purchase-controls.js'
       - 'baran-admin-module-loader.js'
       - 'tests/baran-club/sql/**'
-      - 'prototypes/baran-club/sql/**'
       - '.github/workflows/homscard-scoped-release-candidate.yml'
 permissions:
   contents: read
@@ -55,11 +53,6 @@ jobs:
           sudo apt-get install --yes postgresql-client
       - name: Create isolated production-shaped fixtures
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/bootstrap.sql
-      - name: Apply disposable CLUB schema dependencies
-        run: |
-          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
-          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/002_tier_snapshot_refresh_draft.sql
-          psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/003_coupon_refund_replacement_draft.sql
       - name: Install captured checkout RPC contract in disposable database
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-checkout-rpc-contract.integration.sql
       - name: Seed exact production Free Fire stop RPC and disposable readiness data
