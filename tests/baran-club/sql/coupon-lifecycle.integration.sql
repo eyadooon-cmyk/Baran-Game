@@ -19,7 +19,7 @@ values
  ('20000000-0000-0000-0000-000000000001','completed','succeeded','not_required',null,1.500000,'USD',null),
  ('20000000-0000-0000-0000-000000000002','failed','refunded','completed','50000000-0000-0000-0000-000000000002',1.500000,'USD',null),
  ('20000000-0000-0000-0000-000000000003','not_sent','not_queued','not_required',null,1.500000,'USD',null),
- ('20000000-0000-0000-0000-000000000004','completed','succeeded','not_required',null,1.500000,'USD',null);
+ ('20000000-0000-0000-0000-000000000004','completed','succeeded','not_required',null,0.500000,'USD',null);
 
 insert into public.wallet_transactions(id,user_id,order_id,amount,currency,transaction_type) values
  ('50000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002',3.00,'USD','order_payment'),
@@ -29,11 +29,11 @@ insert into public.wallet_transactions(id,user_id,order_id,amount,currency,trans
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
- ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',decode('01','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',decode('02','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,1.00,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001',decode('05','hex'),1000,1.00,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',decode('01','hex'),1000,0.16,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',decode('02','hex'),1000,0.16,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,0.16,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,0.16,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001',decode('05','hex'),1000,0.16,'active',now()+interval '30 days');
 
 do $$
 begin
@@ -121,26 +121,26 @@ begin
     perform baran_club_private.redeem_coupon(
       '30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',
       '20000000-0000-0000-0000-000000000004','40000000-0000-0000-0000-000000000004',
-      1.00,2.00,'supplier-success-4','redeem:bad-margin');
-    raise exception 'FAIL: non-positive post-discount profit was accepted';
+      0.18,1.18,'supplier-success-4','redeem:bad-margin');
+    raise exception 'FAIL: 25-percent gross-profit cap violation was accepted';
   exception when raise_exception then
     if sqlerrm='FAIL: non-positive post-discount profit was accepted' then raise; end if;
   end;
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-    1.00,3.00,'supplier-success-1','redeem:coupon-1');
+    0.16,2.16,'supplier-success-1','redeem:coupon-1');
   if v->>'status'<>'redeemed' then raise exception 'FAIL: verified redemption %',v; end if;
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
     '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-    1.00,3.00,'supplier-success-1','redeem:coupon-1-replay');
+    0.16,2.16,'supplier-success-1','redeem:coupon-1-replay');
   if v->>'status'<>'already_redeemed' then raise exception 'FAIL: duplicate redemption %',v; end if;
   begin
     perform baran_club_private.redeem_coupon(
       '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
       '20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000001',
-      1.00,3.00,'different-supplier-proof','redeem:conflicting-replay');
+      0.16,2.16,'different-supplier-proof','redeem:conflicting-replay');
     raise exception 'FAIL: conflicting settlement replay was accepted';
   exception when raise_exception then
     if sqlerrm='FAIL: conflicting settlement replay was accepted' then raise; end if;
@@ -212,6 +212,6 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd) values
 insert into baran_club_private.coupons
  (id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
- ('30000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001',decode('06','hex'),1000,1.00,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000001',decode('06','hex'),1000,0.16,'active',now()+interval '30 days');
 
 select 'BARAN CLUB PostgreSQL coupon lifecycle integration: PASS' as result;
