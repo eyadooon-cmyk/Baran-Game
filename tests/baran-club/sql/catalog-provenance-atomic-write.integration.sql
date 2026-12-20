@@ -38,7 +38,6 @@ INSERT INTO provenance_suppliers VALUES ('homscard',true,true),('offline',false,
 INSERT INTO provenance_products(id,name,is_active,purchase_allowed,catalog_fulfillment_class) VALUES
  ('old-a','Existing A',true,true,'automatic_supplier'),
  ('old-b','Existing B',true,true,'automatic_supplier'),
- ('new-c','New C',false,false,'review_required'),
  ('manual-d','Manual D',true,false,'manual_only');
 INSERT INTO provenance_mappings VALUES
  ('old-a','homscard','SKU-A',1.25,'USD',true),
