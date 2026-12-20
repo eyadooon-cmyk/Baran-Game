@@ -159,3 +159,21 @@ A single atomic candidate bundle is now available at:
 `supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql`
 
 It combines the game-scoped helper/admin controls first, then both checkout overloads with the common supplier-first lock order. It remains outside deployable migrations. A new CI step applies this bundle in one disposable PostgreSQL transaction and verifies all six SECURITY DEFINER function signatures and service-role-only ACLs.
+
+
+## Atomic bundle and ACL revalidation completed
+
+The combined candidate bundle was applied with PostgreSQL single-transaction mode in the disposable integration job, then the six-function signature/SECURITY DEFINER/least-privilege ACL verification passed.
+
+Latest exact code head: `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`.
+
+- PostgreSQL integration push run `50685424720`: completed success; all workflow steps passed, including atomic bundle application and ACL verification.
+- PostgreSQL integration PR run `50685429182`: completed success.
+- Unit tests `50685429230`: success.
+- Master engineering `50685429170`: success.
+- HomsCard live-cost PostgreSQL `50685429235`: success.
+- Admin prototype browser tests `50685429221`: success.
+- CodeQL `50685429163`: success.
+- Release safety `50685429232`: success, including full regression/syntax and real mobile browser smoke.
+
+The code validation is complete in disposable PostgreSQL. The existing `Baran-Restore-Test` remains unsuitable and untouched. No production migration or deployment has occurred.
