@@ -25,6 +25,8 @@ const refund = (overrides = {}) => ({
   status: 'settled',
   final: true,
   originalCapturedNetPaidMinor: 1840,
+  priorCumulativeSettledRefundMinor: 0,
+  settledRefundMinor: 1840,
   cumulativeSettledRefundMinor: 1840,
   currency: 'USD',
   originalCurrency: 'USD',
@@ -69,14 +71,14 @@ test('pending, failed, or non-final refund is rejected', () => {
 
 test('partial refund does not restore coupon', () => {
   assert.equal(
-    issueFullRefundCouponReplacement(original(), refund({ cumulativeSettledRefundMinor: 1000 })).reason,
+    issueFullRefundCouponReplacement(original(), refund({ settledRefundMinor: 1000, cumulativeSettledRefundMinor: 1000 })).reason,
     'full_refund_not_reached'
   );
 });
 
 test('cumulative refund above captured payment is rejected', () => {
   assert.equal(
-    issueFullRefundCouponReplacement(original(), refund({ cumulativeSettledRefundMinor: 1841 })).reason,
+    issueFullRefundCouponReplacement(original(), refund({ settledRefundMinor: 1841, cumulativeSettledRefundMinor: 1841 })).reason,
     'invalid_refund_amounts'
   );
 });
@@ -130,4 +132,23 @@ test('requires linked authoritative refund and original-payment evidence', () =>
       'authoritative_refund_evidence_missing'
     );
   }
+});
+
+test('cumulative refund must equal prior settled total plus this provider settlement event', () => {
+  assert.equal(
+    issueFullRefundCouponReplacement(original(), refund({
+      priorCumulativeSettledRefundMinor: 500,
+      settledRefundMinor: 1840,
+      cumulativeSettledRefundMinor: 1840,
+    })).reason,
+    'invalid_refund_amounts'
+  );
+  assert.equal(
+    issueFullRefundCouponReplacement(original(), refund({
+      priorCumulativeSettledRefundMinor: 500,
+      settledRefundMinor: 1340,
+      cumulativeSettledRefundMinor: 1840,
+    })).ok,
+    true
+  );
 });
