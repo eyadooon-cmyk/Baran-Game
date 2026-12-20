@@ -1,0 +1,67 @@
+# HomsCard game gate and Free Fire stop audit
+
+**Audit date:** 2026-12-21  
+**Environment:** read-only inspection of Supabase production project `Baran-Game`  
+**PR:** #775 — Draft, open, not merged
+
+## Confirmed live checkout gate
+
+The live `public.baran_homscard_selected_purchase_allows(text)` definition checks exactly three purchase-control rows:
+- `store/checkout`
+- `supplier/homscard`
+- `product/<selected SKU>`
+
+It does not read `game/freefire`, `game/pubg`, or `game/jawaker`.
+
+The live `baran_create_homscard_selected_order` overloads call this helper, and `baran-order-gateway` calls it before creating an order. Therefore a game-only control change does not block the current checkout gate when store, supplier, and selected-product controls remain enabled.
+
+The admin `baran-purchase-controls` Edge Function accepts the `game` scope and calls `baran_set_purchase_control`, so a game-only change is an available admin action. A read-only logic check for Free Fire SKU 95 showed:
+- current live helper result: true;
+- simulated four-scope result with only `game/freefire=false`: false.
+
+No control value was changed during this audit.
+
+## Confirmed live Free Fire stop behavior
+
+The live `public.baran_admin_set_freefire_launch(boolean,uuid,text)` definition matches the applied migration ledger entry `20261202132120_freefire_membership_launch_20261202`, not the later local isolation migration.
+
+On `p_enabled=false`, the live function:
+- sets HomsCard `execution_enabled=false`;
+- disables `store/checkout` and `supplier/homscard`;
+- disables `game/freefire` and the seven Free Fire product controls;
+- also sets `game/pubg` and `game/jawaker` to false.
+
+This is broader than a Free Fire-only stop: it blocks all HomsCard checkout, including unrelated supplier catalog products, and forces the other game switches off. The live function locks the supplier config, then updates product rows, then purchase controls.
+
+## Production state at audit time
+
+Read-only snapshot:
+- HomsCard integration enabled; execution enabled; connection status `ready`.
+- Store checkout, HomsCard supplier, Free Fire, PUBG, and Jawaker controls all enabled.
+- Thus the broad stop side effects are latent; this audit did not stop the supplier or change any controls.
+
+## Important test-source correction
+
+The repository contains `supabase/migrations/20261208193000_isolate_freefire_launch_controls.sql`, which is a later isolated design. Its version `20261208193000` is **not** present in the production migration ledger. The live function body is materially different.
+
+The existing test fixture `tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql` copied that local isolation migration, despite describing it as the exact captured production RPC. Consequently the prior 66/66 PostgreSQL run did not validate the current live Free Fire stop function. It validated the later local isolated version. The lock-order concept was exercised, but the prior claim of exact live-RPC coverage must not be relied on.
+
+The current test-only purchase-control helper also includes a game-scope lock/check not present in the live helper. The candidate migration currently rewrites checkout lock order but does not itself replace the live helper with a game-aware implementation.
+
+## Required correction before release
+
+1. Replace the mislabeled launch fixture with the exact `pg_get_functiondef` source from production ledger version `20261202132120`.
+2. Add disposable regression coverage proving:
+   - turning off only `game/freefire` blocks all Free Fire checkout paths while unrelated PUBG/Jawaker/telecom paths are unaffected;
+   - stopping Free Fire does not turn off store checkout, HomsCard supplier execution, PUBG, or Jawaker;
+   - the seven Free Fire product controls and products are stopped atomically;
+   - checkout and stop share a compatible lock order.
+3. Update the candidate helper to derive game identity fail-closed from the local product plus current supplier audit, and require the matching game control for game-category products. Keep non-game categories on the existing three-control rule.
+4. Test both checkout overloads, all seven Free Fire products including membership SKUs 483/484, PUBG, Jawaker, telecom, and variable-quantity catalog paths.
+5. Re-run full PostgreSQL, unit, release, mobile smoke, admin, master-engineering, and CodeQL gates.
+
+## Security and release boundary
+
+All inspected SECURITY DEFINER RPCs in this set are executable only by `service_role` (plus owner); anon and authenticated roles have no direct EXECUTE privilege. Edge Functions perform admin authentication before service-role calls.
+
+This document records findings only. No production function, ACL, purchase control, supplier config, product, order, wallet, price, or migration was changed. Do not apply a migration or merge PR #775 based on the earlier test result.
