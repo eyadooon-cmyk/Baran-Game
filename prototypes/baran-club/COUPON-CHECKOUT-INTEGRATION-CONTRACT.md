@@ -36,7 +36,15 @@ For a coupon-eligible order:
 6. Require strictly positive verified post-discount gross profit. If cost, FX, currency, or profit cannot be established exactly, reject coupon application without changing the existing ordinary checkout behavior.
 7. Round only at explicitly defined currency-minor-unit boundaries. Persist enough precision and the exact conversion snapshot to reconcile the displayed discount, charged amount, wallet transaction, and payment intent.
 
-The current coupon draft stores face value in USD. Before implementation, the owner-approved rounding rule for converting a USD coupon into SYP payment minor units must be made explicit in the code contract and tests; do not silently assume a rounding direction.
+The current coupon draft stores face value in USD. Conservative isolated design rule for SYP checkout: convert the USD face value using the exact transaction FX snapshot (SYP per USD), apply the 25% verified-profit cap in the same SYP calculation basis, then round the final allowed discount **down** to the nearest whole SYP before persisting and charging. Never round up: rounding must not increase the discount beyond the coupon face value or the margin cap. For USD checkout, round down to the nearest USD cent. Persist the unrounded intermediate, FX snapshot, currency, rounding mode, rounded discount, and resulting net amount for reconciliation. If the currency's supported minor-unit rule is not explicit or the conversion cannot be reconciled, reject coupon application. This is a conservative prototype default only; it is not a customer promise or production authorization.
+
+Required rounding tests before any production-shaped implementation:
+- SYP face value conversion with fractional result rounds down (e.g. USD 1.00 at 159.75 SYP/USD yields at most 159 SYP, never 160).
+- The rounded discount remains at or below both converted coupon face value and the 25% verified-profit cap.
+- A value just below/above a whole-SYP boundary does not round upward.
+- USD checkout rounds down to cents and never exceeds the approved face value.
+- Persisted net payable equals gross minus the exact persisted rounded discount; wallet debit, wallet transaction and payment intent match it exactly.
+- Replaying with the same idempotency key and FX snapshot returns the same amounts; a changed FX snapshot with the same key is rejected.
 
 ## 4. Atomic checkout transaction
 
