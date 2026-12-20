@@ -1283,6 +1283,28 @@ begin
  update public.products set catalog_fulfillment_class='automatic_supplier'
   where product_code='HOMSCARD_TEST_ORDER';
 
+ -- New/unreviewed products must fail closed even when a supplier mapping exists.
+ update public.products set catalog_fulfillment_class='review_required'
+  where product_code='HOMSCARD_TEST_ORDER';
+ select balance_usd into v_before_usd from public.wallets
+  where user_id='00000000-0000-0000-0000-000000000021';
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-REVIEW-REQUIRED','00000000-0000-0000-0000-000000000410',4.00
+  );
+  raise exception 'FAIL: selected checkout accepted a review-required catalog record';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+ if exists(select 1 from public.orders where client_request_id='00000000-0000-0000-0000-000000000410')
+    or exists(select 1 from public.wallet_transactions where order_id in (select id from public.orders where client_request_id='00000000-0000-0000-0000-000000000410'))
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_usd then
+  raise exception 'FAIL: review-required checkout left order or wallet residue';
+ end if;
+ update public.products set catalog_fulfillment_class='automatic_supplier'
+  where product_code='HOMSCARD_TEST_ORDER';
+
  begin
   perform public.baran_create_homscard_selected_order(
    '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
