@@ -1,0 +1,60 @@
+# HomsCard game-scoped controls and lock-order release runbook
+
+**Status:** proposal only — not approved for production  
+**PR:** #775 — Draft, open, unmerged  
+**Production project:** `Baran-Game`  
+**Candidate bundle:** `supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql`
+
+## What this change is intended to fix
+
+1. Restore game-level purchase gates for Free Fire, PUBG, and Jawaker after the applied telecom checkout migration removed the game check from the shared helper.
+2. Keep unknown/current HomsCard game routes (including Yalla Ludo and Cash Ball), telecom, and other non-target products on the existing store/supplier/product gates.
+3. Make Free Fire stop affect only its seven products and eight game/product controls; do not turn off global HomsCard execution, store checkout, supplier checkout, PUBG, or Jawaker.
+4. Add an explicit, audited global HomsCard execution switch with fresh health/balance readiness requirements.
+5. Standardize lock order: supplier config -> preferred supplier mapping -> product -> purchase controls.
+6. Keep checkout idempotency, supplier cost validation, price-floor logic, Player ID validation, and wallet/order write semantics intact.
+
+## Evidence completed
+
+On code head `489fd5ded822536e48ffe03f69a21a296e5201bd`:
+- PostgreSQL integration: 66/66 passed on both push and PR runs.
+- Exact production Free Fire launch/stop function source was exercised in disposable PostgreSQL.
+- Captured production checkout RPC was exercised against the exact production stop function.
+- Candidate scoped Free Fire stop, global execution switch, game-only blocking, and preserved routes passed.
+- Unit tests, HomsCard live-cost integration, master engineering, admin browser, CodeQL, release safety, and real mobile browser smoke passed.
+
+The run IDs and evidence boundaries are recorded in `HOMSCARD_GAME_GATE_AND_FREEFIRE_STOP_AUDIT_20261221.md`.
+
+## Staging blocker
+
+The existing `Baran-Restore-Test` project is not suitable for this rehearsal:
+- It has 132 migrations versus 282 in production.
+- It lacks applied production migrations `20261202132120`, `20261202173309`, and `20261214165425`.
+- It contains existing audit/rate-state records and is not empty.
+
+Do not apply the bundle there. A matching Supabase staging branch/database must first be provisioned from the current production schema. Creating a branch/project may incur compute charges; obtain owner approval for any nonzero cost before creating it.
+
+## Required rollout order after staging approval
+
+1. Verify the staging migration ledger matches all 282 production migrations and check required tables, constraints, triggers, and function overloads.
+2. Apply the single combined SQL bundle in one transaction.
+3. Verify six function signatures, SECURITY DEFINER status, service-role-only ACLs, search paths, and no PUBLIC/anon/authenticated EXECUTE.
+4. Run the exact PostgreSQL integration, cost-sync concurrency, coupon/refund/idempotency tests, and game-scoped route tests against staging.
+5. Deploy the updated `baran-purchase-controls` Edge Function only after the new RPCs exist.
+6. Deploy the updated admin UI/module cache only after the Edge Function is ready.
+7. Perform authenticated real-mobile admin smoke tests: read controls, turn a game switch off/on in staging, verify global HomsCard execution is independent, and verify unrelated routes remain available. Do not execute real supplier purchases, wallet changes, refunds, or customer orders during smoke.
+8. Compare the staging schema/functions/ACLs with the approved candidate and present the exact production diff for owner approval.
+9. Only after explicit approval, schedule production rollout with a read-only preflight and immediate post-deploy verification.
+
+## Rollback requirements
+
+Before any production rollout:
+- Preserve the exact pre-change definitions for both checkout overloads, the purchase gate helper, and Free Fire launch/stop RPC, including grants/ACLs.
+- Record current store/supplier/game/product control values and HomsCard execution state.
+- Prepare a tested rollback SQL that restores those exact function definitions and ACLs.
+- Do not use a generic reverse migration or infer control values. Restore only the recorded preflight state.
+- No rollback step may write wallet balances, orders, supplier attempts, customer payments, or product prices.
+
+## Current safety boundary
+
+No production SQL, migration, Edge Function deployment, Pages deployment, supplier call, order, wallet, refund, price, or purchase-control change has been made. Both SQL proposals and the combined bundle remain under `supabase/migration-proposals/`. PR #775 remains Draft and unmerged.
