@@ -59,7 +59,7 @@ function transitionCoupon(coupon, command) {
       }
       if (!validNow(coupon.reservationExpiresAt)) return result(false, 'invalid_reservation', coupon);
       if (command.settlementConfirmed !== true ||
-          !['cancelled', 'failed'].includes(command.settlementOutcome) ||
+          command.settlementOutcome !== 'failed' ||
           typeof command.proofId !== 'string' || command.proofId.trim().length < 3) {
         return result(false, 'settlement_not_verified', coupon);
       }
