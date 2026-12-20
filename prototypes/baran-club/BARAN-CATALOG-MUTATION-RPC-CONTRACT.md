@@ -392,6 +392,10 @@ A direct source review of the current production baran-homscard-catalog-sync wor
 4. It updates supplier_products.unit_cost, currency='USD', and updated_at for changed eligible mappings.
 5. Only after these writes does it save catalog change events and mark the sync-run row status='success'.
 
+A closer control-flow review found a separate completion-semantics defect: if inserting `baran_homscard_catalog_change_events` fails, the worker sets `changeEventsSaved = false` and logs the error, but does not throw or stop. It continues to update the sync-run row to `status='success'` and returns a successful response with `change_events_saved: false`. Therefore the current `success` status does not mean every required sync stage succeeded. The existing cost-evidence model must not treat that status alone as sufficient.
+
+The disposable cost-evidence fixture now models this case explicitly: a run can have mapping-cost updates staged, but if the change-event stage is unsuccessful it must finish as failed for evidence purposes and create zero verified evidence records. A successful evidence run must explicitly attest that the required change-event stage completed. This is a proposed acceptance contract only; the live worker and production sync-run schema have not been changed.
+
 This ordering exposes an important evidence gap: a mapping cost can be updated before the run is finally marked successful. A later failure while saving change events or finalizing the run can leave a changed supplier_products cost even though the run is not recorded as successful. The current worker is not one atomic transaction across cache, mappings, events, and run status. Therefore supplier_products.unit_cost by itself, updated_at by itself, or a cache row by itself is not a sufficient proof that the cost belongs to a fully completed successful sync run.
 
 ### Required trusted-cost contract before any production RPC
