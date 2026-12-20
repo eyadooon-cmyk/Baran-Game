@@ -119,3 +119,15 @@ Preferred boundary:
 - Add a test proving an Edge Function cannot turn a non-admin JWT into an admin mutation by supplying a different `p_admin_id`; after removing that parameter, prove the actor always equals `auth.uid()`.
 
 The existing handler implementation has not been changed by this review. These are implementation blockers and acceptance requirements, not evidence that the current production handlers or database already satisfy this proposed boundary.
+
+
+## 9. Current Edge Function integration findings (read-only source review)
+
+Reviewed current branch source without changing either handler:
+- `baran-admin` constructs a user-scoped Supabase client with the original bearer JWT in the global Authorization header and validates the token with `auth.getUser(token)`. It separately constructs a service-role client used by the existing direct catalog writes.
+- `baran-homscard-connector` validates the incoming JWT with `userClient.auth.getUser(jwt)`, but its user client is currently constructed without a global Authorization header. Its catalog mutations use a separate service-role client.
+- Therefore, the connector's current user client cannot simply be reused for a JWT-context RPC without first ensuring the original JWT is attached to the RPC request. The reviewed source does not establish that it is attached.
+- Before wiring the proposed checked RPC, create or configure a dedicated user-scoped client for the RPC with `global.headers.Authorization = Bearer <original incoming JWT>`; preserve the existing service-role client for unrelated existing operations only. The RPC itself must derive `auth.uid()` and check admin membership.
+- Do not switch the existing direct-write operations to a partially configured user client. The migration must be atomic across the DB RPC and handler switch, tested on an isolated database, and separately approved before production deployment.
+
+This is a source-level integration finding only. No handler code, deployed Edge Function, production database, supplier route, order, wallet, price, or balance was changed.
