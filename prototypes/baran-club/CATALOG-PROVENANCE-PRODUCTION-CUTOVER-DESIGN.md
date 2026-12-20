@@ -110,3 +110,14 @@ Validation on commit `fd9307a9316d56564aebaf8e1894db0ee21b1823`:
 - BARAN CLUB PostgreSQL integration: success (run #836), including all 31 steps; the catalog provenance migration/rollback rehearsal and the new immutable-snapshot mutation rejection both passed.
 
 These results apply only to the isolated branch test harness. They do not prove a production trigger exists or authorize a production migration.
+
+
+## 12. NULL provenance rejection in the core award engine
+
+The disposable finalizer contract fixture now temporarily relaxes the test-only order column's NOT NULL constraint solely to construct a legacy order with a NULL provenance snapshot. The test gives that order otherwise-valid completed status and supplier fulfillment/cost evidence, then calls the core award function through a test-only SECURITY DEFINER probe that bypasses the normal wrapper. The core engine rejects it with the same fail-closed classification error and creates neither a CLUB earning row nor a realized-profit event.
+
+Validation on code commit `af954d6bc3cfe7d0fdc3ca9eb27ca12960a2e175`:
+- BARAN CLUB PostgreSQL integration — run #840, success; all 31 steps completed.
+- BARAN CLUB isolated unit tests — run #850, success.
+
+The NULL column relaxation exists only inside the disposable fixture. The proposed production schema remains NOT NULL with a `review_required` default. This test does not alter production.
