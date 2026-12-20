@@ -303,9 +303,9 @@ BEGIN
  GET DIAGNOSTICS v_affected = ROW_COUNT;
  IF v_affected<>3 THEN RAISE EXCEPTION 'all three purchase-control rows are required'; END IF;
  IF EXISTS(SELECT 1 FROM cm_full.controls
-   WHERE (scope='store' AND scope_key='checkout')
-      OR (scope='supplier' AND scope_key='homscard')
-      AND NOT allowed) THEN
+   WHERE ((scope='store' AND scope_key='checkout')
+       OR (scope='supplier' AND scope_key='homscard'))
+     AND NOT allowed) THEN
    RAISE EXCEPTION 'store or supplier purchase gate is disabled';
  END IF;
  SELECT allowed INTO v_old FROM cm_full.controls
