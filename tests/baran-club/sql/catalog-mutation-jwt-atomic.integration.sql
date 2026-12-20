@@ -102,7 +102,7 @@ DECLARE
  v_actor uuid:=auth.uid();
  v_prior cm_full.receipts%ROWTYPE;
  v_id text;v_code text;v_name text;v_sku text;v_cost numeric;
- v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;
+ v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;v_active boolean;v_affected integer;
 BEGIN
  IF v_actor IS NULL OR NOT EXISTS(
    SELECT 1 FROM cm_full.admin_users WHERE user_id=v_actor AND is_admin
@@ -125,9 +125,75 @@ BEGIN
  v_sku:=btrim(coalesce(p_payload->>'sku',''));
  v_cost:=(p_payload->>'unit_cost')::numeric;
  v_operation:=coalesce(p_payload->>'operation','create');
- IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost IS NULL OR v_cost<=0
-    OR v_operation NOT IN ('create','repair') OR (p_payload ? 'fulfillment_class') THEN
+ IF v_operation NOT IN ('create','repair','hide','set_active','disable_sku')
+    OR (p_payload ? 'fulfillment_class') THEN
    RAISE EXCEPTION 'invalid or caller-controlled catalog fields' USING ERRCODE='22023';
+ END IF;
+
+ -- Visibility is presentation-only: it must not alter activation, purchase controls or provenance.
+ IF v_operation='hide' THEN
+  IF v_id='' THEN RAISE EXCEPTION 'product id required'; END IF;
+  SELECT fulfillment_class INTO v_class FROM cm_full.products WHERE id=v_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
+  UPDATE cm_full.products SET visible=false WHERE id=v_id;
+  INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
+   VALUES(v_actor,p_request_id,'hide',v_id,v_class);
+  v_result:=jsonb_build_object('ok',true,'operation','hide','product_id',v_id,
+    'visible',false,'fulfillment_class',v_class,'actor_id',v_actor);
+  INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
+   VALUES(v_actor,p_request_id,p_payload,v_result);
+  RETURN v_result;
+ END IF;
+
+ -- Activation is independent from visibility and supplier purchase controls.
+ IF v_operation='set_active' THEN
+  IF v_id='' OR coalesce(p_payload->>'active','') NOT IN ('true','false') THEN
+   RAISE EXCEPTION 'product id and boolean active value required';
+  END IF;
+  v_active:=(p_payload->>'active')::boolean;
+  SELECT fulfillment_class INTO v_class FROM cm_full.products WHERE id=v_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
+  UPDATE cm_full.products SET active=v_active WHERE id=v_id;
+  INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
+   VALUES(v_actor,p_request_id,'set_active',v_id,v_class);
+  v_result:=jsonb_build_object('ok',true,'operation','set_active','product_id',v_id,
+    'active',v_active,'visible',(SELECT visible FROM cm_full.products WHERE id=v_id),
+    'fulfillment_class',v_class,'actor_id',v_actor);
+  INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
+   VALUES(v_actor,p_request_id,p_payload,v_result);
+  RETURN v_result;
+ END IF;
+
+ -- Disabling one supplier SKU closes only its product-scope gate and demotes only mapped products.
+ IF v_operation='disable_sku' THEN
+  IF v_sku='' THEN RAISE EXCEPTION 'supplier SKU required'; END IF;
+  PERFORM 1 FROM cm_full.mappings
+   WHERE supplier_id='homscard' AND sku=v_sku ORDER BY product_id FOR UPDATE;
+  GET DIAGNOSTICS v_affected = ROW_COUNT;
+  IF v_affected=0 THEN RAISE EXCEPTION 'supplier SKU has no mapped products'; END IF;
+  SELECT product_id INTO v_id FROM cm_full.mappings
+   WHERE supplier_id='homscard' AND sku=v_sku ORDER BY product_id LIMIT 1;
+  SELECT allowed INTO v_old FROM cm_full.controls
+   WHERE scope='product' AND scope_key=v_sku FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'SKU purchase control missing'; END IF;
+  UPDATE cm_full.controls SET allowed=false WHERE scope='product' AND scope_key=v_sku;
+  UPDATE cm_full.products SET fulfillment_class='review_required'
+   WHERE id IN (SELECT product_id FROM cm_full.mappings
+     WHERE supplier_id='homscard' AND sku=v_sku);
+  INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
+   VALUES('product',v_sku,v_old,false,v_actor,p_request_id);
+  SELECT fulfillment_class INTO v_class FROM cm_full.products WHERE id=v_id;
+  INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
+   VALUES(v_actor,p_request_id,'disable_sku',v_id,v_class);
+  v_result:=jsonb_build_object('ok',true,'operation','disable_sku','sku',v_sku,
+    'affected_products',v_affected,'purchase_allowed',false,'actor_id',v_actor);
+  INSERT INTO cm_full.receipts(actor_id,request_id,payload,result)
+   VALUES(v_actor,p_request_id,p_payload,v_result);
+  RETURN v_result;
+ END IF;
+
+ IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost IS NULL OR v_cost<=0 THEN
+   RAISE EXCEPTION 'invalid catalog create/repair payload' USING ERRCODE='22023';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM cm_full.suppliers
    WHERE id='homscard' AND active AND api_ready AND route_enabled AND connection_ready) THEN
