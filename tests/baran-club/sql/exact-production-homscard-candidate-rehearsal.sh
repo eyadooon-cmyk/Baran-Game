@@ -43,15 +43,15 @@ SQL
 # This helper is a deliberate lock/pause instrument only. The checkout and
 # Free Fire RPC bodies above remain byte-for-byte captured production sources.
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-locked-helper.integration.sql
-bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
+REQ_INVERTED=00000000-0000-0000-0000-000000000821 REQ_ORDERED=00000000-0000-0000-0000-000000000822 bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
 
 # Install the test-only cost-sync trigger model, then apply the candidate bundle.
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-sync-trigger-lock-fixture.integration.sql
 psql -X --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql
 
-bash tests/baran-club/sql/concurrent-homscard-candidate-cost-sync-checkout.sh
+REQ_INVERTED=00000000-0000-0000-0000-000000000823 REQ_ORDERED=00000000-0000-0000-0000-000000000824 bash tests/baran-club/sql/concurrent-homscard-candidate-cost-sync-checkout.sh
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-source-game-gate-smoke.integration.sql
-bash tests/baran-club/sql/concurrent-homscard-candidate-scoped-freefire-stop.sh
+REQ_ORDERED=00000000-0000-0000-0000-000000000825 REQ_BLOCKED=00000000-0000-0000-0000-000000000826 bash tests/baran-club/sql/concurrent-homscard-candidate-scoped-freefire-stop.sh
 
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-combined-proposal-acl-verification.integration.sql
 psql -X --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql
