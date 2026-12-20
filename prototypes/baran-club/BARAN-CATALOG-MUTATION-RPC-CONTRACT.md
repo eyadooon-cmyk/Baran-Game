@@ -214,3 +214,21 @@ The existing purchase gate `public.baran_homscard_selected_purchase_allows(text)
 ### Explicit verification boundary
 
 These findings are live schema and function-definition metadata, not proof of runtime behavior for every row or of an approved production mutation. No production DDL/DML, grants, RPC, trigger, Edge Function, product, mapping, price, purchase control, order, wallet, or supplier state was changed. The only deliverable from this step is this implementation constraint record on the open PR branch.
+
+
+## 13. Review of the existing disposable RPC rehearsal — remaining fidelity gaps
+
+The CI workflow already runs `catalog-mutation-rpc-atomic.integration.sql`, a shared multi-session idempotency fixture, and a separate JWT/privilege-boundary model. The latest run for the preceding contract revision completed successfully. These are valuable contract rehearsals, but review confirms they are **not an implementation of the proposed production RPC** and must not be reported as one.
+
+Specific limits that must be closed before calling the database implementation ready:
+
+1. The atomic rehearsal uses a constant synthetic actor (`test-admin`); actor authentication is modeled separately in the privilege-boundary SQL. No single tested function yet combines JWT-derived identity, admin predicate, catalog writes, audit, and request receipt.
+2. Its purchase-control fixture is one boolean per product. Production uses scoped controls (`store/checkout`, `supplier/homscard`, and `product/<SKU>`) and the selected-purchase gate also checks active supplier/API configuration and connection readiness. The next rehearsal must model all three controls and the supplier execution readiness gate.
+3. The current `set_active` and `disable_homscard_purchase` fixture operations simplify production behavior by coupling product activity and purchase permission. Production generic status changes, connector SKU purchase-control changes, and catalog visibility are distinct writes; the next fixture must preserve those separate semantics and explicitly test partial-failure rollback.
+4. The atomic rehearsal does not instantiate the live HomsCard price triggers. The next fixture must reproduce the verified monotonic-price and telecom 2% behavior for product insert, preferred mapping changes, and markup changes, and prove no catalog RPC path bypasses or lowers those prices.
+5. The concurrency fixture proves request-key serialization for a simplified product write, but does not yet contend on a real preferred supplier mapping, SKU purchase-control row, or competing product-code insert. Those cases remain acceptance tests.
+6. The rehearsal models audit and receipts but does not yet assert the exact production purchase-control event shape or immutable event semantics.
+
+Accordingly, current green CI is evidence that the **existing abstract contract models pass**, not evidence that the production RPC exists, that all production trigger behavior has been reproduced, or that Edge Functions are wired. The next implementation increment is to improve the disposable schema/fixture fidelity and run it in CI. Only after that should a candidate SQL migration be drafted against the captured production schema; production deployment remains a separate explicitly approved step.
+
+Read-only production privilege inspection also confirmed `admin_is_user(uuid)`, `baran_set_purchase_control(...)`, and `baran_homscard_selected_purchase_allows(text)` are executable by `service_role` only (not `anon` or `authenticated`). The proposed user-JWT RPC must therefore use its own in-transaction admin check and scoped control/audit writes; it must not assume these helpers are callable as `authenticated`.
