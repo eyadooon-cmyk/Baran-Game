@@ -55,7 +55,7 @@ UPDATE private.baran_purchase_controls
     OR (scope='supplier' AND scope_key='homscard')
     OR (scope='product' AND scope_key='12345');
 UPDATE private.baran_supplier_balance_snapshots
-   SET balance=1, checked_at=now(), status='ok'
+   SET balance=100, checked_at=now(), status='ok'
  WHERE supplier_id='31000000-0000-0000-0000-000000000002';
 DO $assert$
 BEGIN
