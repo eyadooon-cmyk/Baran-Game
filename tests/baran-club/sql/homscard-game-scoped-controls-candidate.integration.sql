@@ -7,7 +7,9 @@ INSERT INTO public.products(product_code,category,name,price_usd,price_syp,is_ac
 VALUES
  ('PUBG_MOBILE_60_UC','game','CI PUBG 60 UC',2.20,351.45,true,true,'homscard_fixed',10),
  ('JAWAKER_TOKENS','game','CI Jawaker Tokens',3.30,527.18,true,true,'homscard_variable',10),
- ('HOMSCARD_TEST_PHONE','telecom','CI Telecom Top-up',4.40,702.90,true,true,'homscard_fixed',2)
+ ('HOMSCARD_TEST_PHONE','telecom','CI Telecom Top-up',4.40,702.90,true,true,'homscard_fixed',2),
+ ('HOMSCARD_TEST_LUDO','game','Yalla Ludo Test',5.50,878.63,true,true,'homscard_fixed',10),
+ ('HOMSCARD_TEST_BILLIARDS','game','Cash Ball Test',6.60,1054.35,true,true,'homscard_fixed',10)
 ON CONFLICT(product_code) DO UPDATE SET
  category=excluded.category,name=excluded.name,price_usd=excluded.price_usd,
  price_syp=excluded.price_syp,is_active=true,catalog_visible=true,
@@ -18,7 +20,9 @@ SELECT '31000000-0000-0000-0000-000000000002',p.id,v.sku,v.cost,'USD',true,v.inp
 FROM (VALUES
  ('PUBG_MOBILE_60_UC','9876543210',2.00,'[{"label":"Player ID","required":true}]'::jsonb),
  ('JAWAKER_TOKENS','9876543211',3.00,'[{"label":"Player ID","required":true}]'::jsonb),
- ('HOMSCARD_TEST_PHONE','9876543212',4.00,'[{"label":"Phone Number","required":true}]'::jsonb)
+ ('HOMSCARD_TEST_PHONE','9876543212',4.00,'[{"label":"Phone Number","required":true}]'::jsonb),
+ ('HOMSCARD_TEST_LUDO','9876543213',5.00,'[{"label":"Player ID","required":true}]'::jsonb),
+ ('HOMSCARD_TEST_BILLIARDS','9876543214',6.00,'[{"label":"Player ID","required":true}]'::jsonb)
 ) AS v(code,sku,cost,input_schema)
 JOIN public.products p ON p.product_code=v.code
 ON CONFLICT (supplier_id,product_id) DO UPDATE SET supplier_sku=excluded.supplier_sku,unit_cost=excluded.unit_cost,
