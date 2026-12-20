@@ -331,7 +331,9 @@ begin
   if v_membership->>'status' <> 'ok'
      or v_membership->>'tier_code' <> 'silver'
      or (v_membership->>'rolling_365d_profit_usd')::numeric <> 63.300000
-     or (v_membership->>'points_balance')::numeric <> 1299\n     or (v_membership->>'tier_threshold_syp')::integer <> 10000\n     or (v_membership->>'next_tier_threshold_syp')::integer <> 30000 then
+     or (v_membership->>'points_balance')::numeric <> 1299
+     or (v_membership->>'tier_threshold_syp')::integer <> 10000
+     or (v_membership->>'next_tier_threshold_syp')::integer <> 30000 then
     raise exception 'FAIL: authenticated membership read returned %',v_membership;
   end if;
 end;
