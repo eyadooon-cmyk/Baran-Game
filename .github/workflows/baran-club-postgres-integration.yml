@@ -64,6 +64,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/tier-snapshot-refresh.integration.sql
       - name: Exercise isolated coupon lifecycle guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
+      - name: Exercise conservative coupon currency rounding arithmetic
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-currency-rounding.integration.sql
       - name: Verify full-refund replacement coupon issuance and replay guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-refund-replacement.integration.sql
       - name: Exercise points recovery-due contract model (not production RPC integration)
