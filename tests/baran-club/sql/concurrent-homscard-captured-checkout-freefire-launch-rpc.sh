@@ -195,7 +195,7 @@ if ! psql -X -Atqc "SELECT
   AND
   (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
     (scope='game' AND scope_key='freefire' AND enabled=false) OR
-    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false)" | grep -qx t; then
+    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))" | grep -qx t; then
   echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and all eight Free Fire purchase-control rows after checkout" >&2
   exit 1
 fi
