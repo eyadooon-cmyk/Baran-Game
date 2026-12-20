@@ -51,3 +51,17 @@ The mobile workflow passed, but no authenticated protected admin session was con
 - No orders, wallets, supplier balances, prices, or customer data were modified.
 - PR #775 remains Draft and unmerged.
 - Any production migration must receive a separate source/ACL review and explicit approval before application.
+
+
+## Correction added 2026-12-21 — Free Fire RPC source mismatch
+
+The original 66/66 run did **not** validate the currently deployed Free Fire launch/stop RPC. The test fixture used the repository-local migration `20261208193000_isolate_freefire_launch_controls.sql`, but that migration version is absent from the production migration ledger. The live production function instead matches applied ledger version `20261202132120_freefire_membership_launch_20261202`.
+
+Therefore:
+- The 66/66 result remains valid for the checks it actually ran, including the captured checkout RPC, checkout/control lock serialization, and cost-sync scenarios.
+- Its claim that the exact production Free Fire launch/stop RPC had been captured and exercised is withdrawn.
+- Its candidate checkout-vs-Free-Fire-stop result must be treated as a local-fixture test, not exact live-RPC evidence.
+
+On 2026-12-21 the launch/stop fixture was replaced with the exact `pg_get_functiondef` text read from the live production database. The test now seeds all 12 control rows touched by the live function and checks the actual global side effects. A fresh PostgreSQL run is required before claiming that this corrected coverage passes.
+
+The separate audit report `HOMSCARD_GAME_GATE_AND_FREEFIRE_STOP_AUDIT_20261221.md` records the source mismatch, the applied migration that removed game-level purchase checks, and the scoped replacement proposal. No production changes were made.
