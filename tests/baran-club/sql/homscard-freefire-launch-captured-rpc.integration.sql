@@ -1,4 +1,5 @@
--- Exact captured production Free Fire launch/stop RPC with disposable readiness fixtures.
+-- Exact pg_get_functiondef capture of live production RPC (ledger migration 20261202132120),
+-- with disposable readiness fixtures only. Do not substitute a newer local migration.
 -- No production schema, supplier calls, wallet/order production data, or migrations are touched.
 CREATE OR REPLACE FUNCTION auth.jwt()
 RETURNS jsonb LANGUAGE sql STABLE
