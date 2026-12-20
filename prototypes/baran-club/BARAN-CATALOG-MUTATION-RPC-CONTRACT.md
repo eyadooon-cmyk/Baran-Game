@@ -149,3 +149,34 @@ This differs from the proposed `save_batch` atomic contract in section 3. Do not
 The existing draft contract currently chooses all-or-nothing, so option 2 remains the target unless the owner explicitly revises it. The isolated acceptance suite must test both the API response shape and the actual database rollback behavior. A loop of RPC calls is not an atomic batch.
 
 This finding is source evidence only. No handler or production behavior was changed. The current direct-write path remains in place until the complete transactional implementation, JWT boundary, connector integration, and isolated tests are ready together.
+
+
+## 11. Full catalog write-path review — product activation and HomsCard prepare_link
+
+A source-level review of both current Edge Functions confirms the following mutation entry points and sequencing. These findings are based on the branch source, not a production write or runtime experiment.
+
+### `baran-admin` generic catalog operations
+
+- `product_save`: directly inserts or updates `products`; it accepts an active flag (default true). There is no provenance refresh call in this branch of the handler.
+- `product_status`: directly updates `products.is_active`; no provenance refresh call follows.
+- `product_bulk_save`: as described in section 10, validates and inserts rows one by one. It can create rows active by default (`is_active !== false`) and has no provenance refresh call.
+- `supplier_product_save`: directly upserts `supplier_products` after an application-level HomsCard-active check; it then writes an audit row as a separate request. It does not atomically update provenance or couple the audit receipt to the mapping write.
+
+### `baran-homscard-connector` operations
+
+- `set_product_purchase` only accepts disable requests. It first calls `baran_set_purchase_control`, then separately reads mappings and hides mapped products. A later mapping-read or hide failure can therefore leave purchase disabled while visibility remains unchanged.
+- `prepare_link`, existing mapping path: after supplier/page/intake checks, it updates the local product to active/visible and changes category/group/prices; next it updates supplier cost and input schema; next it enables the SKU purchase control. On later failure it attempts compensating product updates, but compensation is another independent request and does not provide transaction rollback. The supplier mapping may already have changed when the control call fails.
+- `prepare_link`, new product path: it inserts the local product first (and can mark it active/visible when `canAutoApprove` is true), inserts the supplier mapping in a second request, then enables purchase control in a third request. It attempts deletes if mapping/control fails, but these compensations are independent requests and can themselves fail. This means a partially-created row/mapping/control state is possible.
+- `prepare_link` currently decides `canAutoApprove` from its supplier intake and Player ID checks and may activate a new product immediately. Under the CLUB provenance design, new products must begin as `review_required`; eligibility promotion must be performed by the trusted transactional database mutation after re-reading all authoritative supplier, mapping, route, control, and product evidence. A valid Player ID contract alone is not the CLUB provenance decision.
+
+### Required atomic operation contract
+
+The eventual database mutation boundary must cover, in one transaction, the scoped product insert/update, supplier mapping insert/update, product purchase-control mutation, trusted provenance refresh, immutable audit/idempotency receipt, and the final eligibility result. It must preserve current supplier validation, product pricing rules, protected Free Fire/PUBG behavior, and the existing purchase-control semantics. It must not alter supplier master switches, checkout dispatch, wallet, order, cost verification, or shipping behavior.
+
+For existing products, the RPC must lock the selected product and selected mapping and only mutate the selected product/SKU relationship; it must not globally displace unrelated preferred mappings. For new products, any failure at any step must roll back the product, mapping, control and provenance changes together. For disable, purchase control and provenance demotion must be atomic; visibility changes must either be included in the same transaction or deliberately remain a separate presentation-only action with explicit partial-result semantics.
+
+The Edge Functions must switch each covered operation as a complete unit to the RPC. Do not mix RPC mutation with leftover direct PostgREST writes for the same operation. The connector must pass the original authenticated user JWT to a dedicated user-scoped RPC client so the database derives `auth.uid()`; its existing service-role client must not invoke this user-admin mutation wrapper.
+
+### Explicit no-change boundary
+
+No Edge Function source, deployed function, database schema, RPC, trigger, grants, product, mapping, purchase control, price, order, wallet, or supplier state was changed during this audit. No HomsCard API order or live purchase was sent. The existing direct-write implementation remains active until a complete isolated implementation and regression suite are reviewed and separately approved.
