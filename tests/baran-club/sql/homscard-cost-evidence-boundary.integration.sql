@@ -90,7 +90,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION cost_evidence_test.finish_run(p_run uuid,p_success boolean,p_events_saved boolean DEFAULT false)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
   v_completed_at timestamptz;
 BEGIN
