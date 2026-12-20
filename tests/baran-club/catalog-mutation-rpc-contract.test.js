@@ -89,3 +89,16 @@ test("RPC security contract uses end-user JWT identity and no service-role bypas
   const section = contract.slice(contract.indexOf("## 2."), contract.indexOf("## 3."));
   assert.doesNotMatch(section, /p_admin_id|grant only to the intended service execution role/i);
 });
+
+
+test("JWT-bound mutation serializes concurrent retries before checking the idempotency receipt", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-rpc-privilege-boundary.integration.sql", root), "utf8");
+  const start = sql.indexOf("CREATE OR REPLACE FUNCTION cm_security.catalog_control_mutation(");
+  assert.notEqual(start, -1, "combined JWT/control mutation fixture must exist");
+  const end = sql.indexOf("END $$;", start);
+  const fn = sql.slice(start, end);
+  const lock = fn.indexOf("pg_advisory_xact_lock(hashtextextended(actor::text || ':' || p_request_id::text,0))");
+  const receiptLookup = fn.indexOf("SELECT * INTO prior FROM cm_security.mutation_receipts");
+  assert.ok(lock >= 0 && receiptLookup > lock,
+    "same actor/request retries must serialize before receipt lookup");
+});
