@@ -65,4 +65,34 @@ if [[ -z "$RESULT_A" || "$RESULT_A" != "$RESULT_B" ]]; then
   exit 1
 fi
 
-echo "BARAN CLUB JWT-bound concurrent RPC retry: PASS (same actor/request serialized; one event, one receipt, identical replay result)"
+# Reusing the same actor/request key with a different payload must fail closed.
+if psql -X -A -t -v ON_ERROR_STOP=1 > /tmp/baran-club-idempotency-conflict.log 2>&1 <<SQL
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','${ACTOR}',false);
+SELECT cm_security.catalog_control_mutation('${REQUEST}','{"scope":"product","scope_key":"12345","enabled":true,"reason":"different concurrent payload"}'::jsonb,false);
+SQL
+then
+  echo "Same request key unexpectedly accepted a different payload"
+  cat /tmp/baran-club-idempotency-conflict.log
+  exit 1
+fi
+if ! grep -q "request id payload conflict" /tmp/baran-club-idempotency-conflict.log; then
+  echo "Different-payload retry failed for an unexpected reason"
+  cat /tmp/baran-club-idempotency-conflict.log
+  exit 1
+fi
+
+RESULT="$(psql -X -A -t -v ON_ERROR_STOP=1 -c "
+  SELECT (SELECT count(*)=1 FROM cm_security.mutation_receipts
+          WHERE actor_id='${ACTOR}'::uuid AND request_id='${REQUEST}'::uuid)
+     AND (SELECT count(*)=1 FROM cm_security.purchase_control_events
+          WHERE scope='product' AND scope_key='12345' AND reason='concurrent request replay')
+     AND (SELECT enabled=false FROM cm_security.purchase_controls
+          WHERE scope='product' AND scope_key='12345');
+")"
+if [[ "$RESULT" != "t" ]]; then
+  echo "Conflicting replay altered the original mutation"
+  exit 1
+fi
+
+echo "BARAN CLUB JWT-bound concurrent RPC retry: PASS (one event/receipt, identical replay, conflicting payload rejected)"
