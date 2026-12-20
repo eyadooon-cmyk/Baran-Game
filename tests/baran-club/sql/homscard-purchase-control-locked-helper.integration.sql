@@ -1,0 +1,75 @@
+-- Disposable test only: replace the production's read-only purchase gate with the
+-- proposed row-locking gate while retaining the captured production checkout RPC.
+-- The checkout RPC itself is not replaced. No production database is touched.
+CREATE OR REPLACE FUNCTION public.baran_homscard_selected_purchase_allows(p_product_sku text)
+RETURNS boolean
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_control record;
+  v_count integer := 0;
+  v_enabled boolean := true;
+  v_pause numeric := 0;
+BEGIN
+  FOR v_control IN
+    SELECT c.scope, c.scope_key, c.enabled
+      FROM private.baran_purchase_controls c
+     WHERE (c.scope='store' AND c.scope_key='checkout')
+        OR (c.scope='supplier' AND c.scope_key='homscard')
+        OR (c.scope='product' AND c.scope_key=coalesce(p_product_sku,''))
+     ORDER BY c.scope, c.scope_key
+     FOR SHARE
+  LOOP
+    v_count := v_count + 1;
+    v_enabled := v_enabled AND v_control.enabled;
+  END LOOP;
+
+  IF v_count <> 3 THEN
+    RETURN false;
+  END IF;
+
+  v_pause := coalesce(nullif(current_setting('baran.test_purchase_control_pause_seconds',true),''),'0')::numeric;
+  IF v_pause > 0 AND v_pause <= 5 THEN
+    PERFORM pg_sleep(v_pause::double precision);
+  END IF;
+
+  RETURN v_enabled AND EXISTS (
+    SELECT 1
+      FROM public.suppliers s
+      JOIN private.baran_supplier_api_configs cfg ON cfg.supplier_id=s.id
+     WHERE lower(s.name)='homscard' AND s.is_active=true
+       AND cfg.integration_enabled=true AND cfg.execution_enabled=true
+       AND cfg.connection_status='ready'
+       AND cfg.create_order_path='/order.php'
+       AND cfg.order_status_path='/check.php'
+       AND cfg.auth_secret_name IS NOT NULL
+  );
+END;
+$function$;
+UPDATE private.baran_purchase_controls
+   SET enabled=true
+ WHERE (scope='store' AND scope_key='checkout')
+    OR (scope='supplier' AND scope_key='homscard')
+    OR (scope='product' AND scope_key='12345');
+UPDATE private.baran_supplier_balance_snapshots
+   SET balance=1, checked_at=now(), status='ok'
+ WHERE supplier_id='31000000-0000-0000-0000-000000000002';
+DO $assert$
+BEGIN
+  IF (SELECT count(*) FROM private.baran_purchase_controls
+       WHERE (scope='store' AND scope_key='checkout')
+          OR (scope='supplier' AND scope_key='homscard')
+          OR (scope='product' AND scope_key='12345')) <> 3 THEN
+    RAISE EXCEPTION 'Fixture missing one or more exact purchase controls';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.suppliers WHERE id='31000000-0000-0000-0000-000000000002' AND is_active)
+     OR NOT EXISTS (SELECT 1 FROM private.baran_supplier_api_configs
+       WHERE supplier_id='31000000-0000-0000-0000-000000000002'
+         AND integration_enabled AND execution_enabled AND connection_status='ready') THEN
+    RAISE EXCEPTION 'Fixture supplier readiness is not valid';
+  END IF;
+END;
+$assert$;
