@@ -34,7 +34,7 @@ UPDATE private.baran_purchase_controls SET enabled=true
  WHERE (scope='store' AND scope_key='checkout')
     OR (scope='supplier' AND scope_key='homscard')
     OR (scope='product' AND scope_key='12345');
-UPDATE public.products SET is_active=true,catalog_visible=true,updated_at=now()
+UPDATE public.products SET is_active=true,catalog_visible=true
  WHERE product_code='$PRODUCT';
 SQL
 }
@@ -61,7 +61,7 @@ PGAPPNAME=hc-real-launch-inverted psql -X -v ON_ERROR_STOP=1 \
 BEGIN;
 SELECT id FROM private.baran_supplier_api_configs
  WHERE supplier_id='$SUPPLIER_ID' FOR UPDATE;
-UPDATE public.products SET updated_at=now() WHERE product_code='$PRODUCT';
+UPDATE public.products SET is_active=is_active WHERE product_code='$PRODUCT';
 COMMIT;
 SQL
 launch_inverted_pid=$!
