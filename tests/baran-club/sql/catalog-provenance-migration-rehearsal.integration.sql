@@ -75,6 +75,45 @@ begin
 end
 $refresh$;
 
+-- Event-driven rehearsal: changes to products, supplier mappings, supplier readiness,
+-- and product purchase controls automatically refresh the affected product class.
+create function pg_temp.refresh_product_provenance_trigger()
+returns trigger language plpgsql as $trigger$
+declare
+  v_code text;
+begin
+  if tg_table_name='rehearsal_products' then
+    v_code := case when tg_op='DELETE' then old.product_code else new.product_code end;
+    if tg_op='DELETE' then return old; else perform pg_temp.refresh_product_provenance(v_code); return new; end if;
+  elsif tg_table_name='rehearsal_supplier_products' then
+    v_code := case when tg_op='DELETE' then old.product_code else new.product_code end;
+    perform pg_temp.refresh_product_provenance(v_code);
+    if tg_op='DELETE' then return old; else return new; end if;
+  elsif tg_table_name='rehearsal_suppliers' then
+    for v_code in
+      select distinct product_code from rehearsal_supplier_products
+      where supplier_id=case when tg_op='DELETE' then old.supplier_id else new.supplier_id end
+    loop
+      perform pg_temp.refresh_product_provenance(v_code);
+    end loop;
+    if tg_op='DELETE' then return old; else return new; end if;
+  end if;
+  return null;
+end
+$trigger$;
+
+create trigger rehearsal_product_provenance_refresh
+after insert or update of catalog_group,is_retired,is_active,purchase_allowed on rehearsal_products
+for each row execute function pg_temp.refresh_product_provenance_trigger();
+
+create trigger rehearsal_mapping_provenance_refresh
+after insert or update or delete on rehearsal_supplier_products
+for each row execute function pg_temp.refresh_product_provenance_trigger();
+
+create trigger rehearsal_supplier_provenance_refresh
+after update of is_active,automatic_route_enabled or delete on rehearsal_suppliers
+for each row execute function pg_temp.refresh_product_provenance_trigger();
+
 -- The order-time classification is immutable after insert, even if a caller can
 -- otherwise update the disposable order fixture.
 create function pg_temp.reject_order_provenance_change()
@@ -205,11 +244,37 @@ update rehearsal_products set is_active=true
 where product_code='FUTURE-ADDED-AFTER-CUTOVER';
 do $future_refresh$
 begin
-  if pg_temp.refresh_product_provenance('FUTURE-ADDED-AFTER-CUTOVER')<>'automatic_supplier' then
-    raise exception 'newly activated eligible product was not classified automatically';
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'automatic_supplier' then
+    raise exception 'activation event did not automatically classify eligible product';
   end if;
 end
 $future_refresh$;
+
+-- Losing the approved purchase control or automatic route demotes the product
+-- automatically; restoring a valid control promotes it again.
+update rehearsal_products set purchase_allowed=false
+where product_code='FUTURE-ADDED-AFTER-CUTOVER';
+do $future_block$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'review_required' then
+    raise exception 'purchase-control disable did not demote product';
+  end if;
+end
+$future_block$;
+update rehearsal_products set purchase_allowed=true
+where product_code='FUTURE-ADDED-AFTER-CUTOVER';
+update rehearsal_suppliers set automatic_route_enabled=false where supplier_id='homscard';
+do $route_block$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'review_required' then
+    raise exception 'supplier route disable did not demote product';
+  end if;
+end
+$route_block$;
+update rehearsal_suppliers set automatic_route_enabled=true where supplier_id='homscard';
 
 do $future_count$
 begin
