@@ -94,6 +94,11 @@ begin
     v_code := case when tg_op='DELETE' then old.product_code else new.product_code end;
     if tg_op='DELETE' then return old; else perform pg_temp.refresh_product_provenance(v_code); return new; end if;
   elsif tg_table_name='rehearsal_supplier_products' then
+    -- A mapping UPDATE can move a row between products. Refresh both sides so
+    -- the former product loses stale eligibility and the new product is evaluated.
+    if tg_op='UPDATE' and old.product_code is distinct from new.product_code then
+      perform pg_temp.refresh_product_provenance(old.product_code);
+    end if;
     v_code := case when tg_op='DELETE' then old.product_code else new.product_code end;
     perform pg_temp.refresh_product_provenance(v_code);
     if tg_op='DELETE' then return old; else return new; end if;
@@ -291,6 +296,65 @@ begin
   end if;
 end
 $future_count$;
+
+-- Mapping reassignment refreshes both the old and new product; deletion also
+-- removes stale eligibility. Restore the original mapping after each check.
+insert into rehearsal_products(product_code,catalog_group,is_active,purchase_allowed)
+values('FUTURE-MAPPING-TARGET','homscard_fixed',false,true);
+insert into rehearsal_supplier_products
+values('FUTURE-MAPPING-TARGET','homscard',true,true,'SKU-FUTURE-TARGET');
+update rehearsal_products set is_active=true
+where product_code='FUTURE-MAPPING-TARGET';
+update rehearsal_supplier_products
+set product_code='FUTURE-MAPPING-TARGET'
+where product_code='FUTURE-ADDED-AFTER-CUTOVER';
+do $mapping_move$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'review_required' then
+    raise exception 'mapping reassignment left stale eligibility on old product';
+  end if;
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-MAPPING-TARGET')<>'automatic_supplier' then
+    raise exception 'mapping reassignment did not refresh new product';
+  end if;
+end
+$mapping_move$;
+update rehearsal_supplier_products
+set product_code='FUTURE-ADDED-AFTER-CUTOVER'
+where product_code='FUTURE-MAPPING-TARGET';
+do $mapping_restore$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-MAPPING-TARGET')<>'review_required' then
+    raise exception 'mapping reassignment back left stale eligibility on target';
+  end if;
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'automatic_supplier' then
+    raise exception 'mapping reassignment back did not restore old product';
+  end if;
+end
+$mapping_restore$;
+delete from rehearsal_supplier_products
+where product_code='FUTURE-ADDED-AFTER-CUTOVER';
+do $mapping_delete$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'review_required' then
+    raise exception 'mapping deletion did not demote product';
+  end if;
+end
+$mapping_delete$;
+insert into rehearsal_supplier_products
+values('FUTURE-ADDED-AFTER-CUTOVER','homscard',true,true,'SKU-FUTURE-001');
+do $mapping_reinsert$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'automatic_supplier' then
+    raise exception 'mapping reinsert did not restore eligible product';
+  end if;
+end
+$mapping_reinsert$;
 
 -- Historical orders never inherit today's catalog classification.
 insert into rehearsal_orders(order_id,product_code,created_before_cutover)
