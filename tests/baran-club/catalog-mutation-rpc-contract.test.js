@@ -102,3 +102,23 @@ test("JWT-bound mutation serializes concurrent retries before checking the idemp
   assert.ok(lock >= 0 && receiptLookup > lock,
     "same actor/request retries must serialize before receipt lookup");
 });
+
+
+test("combined high-fidelity rehearsal acceptance gate is documented before implementation", () => {
+  const section = contract.slice(contract.indexOf("## 20."));
+  assert.ok(section.length > 1000, "combined rehearsal acceptance section must exist");
+  for (const requirement of [
+    "one transactionally invoked function",
+    "auth.uid()",
+    "request UUID advisory transaction lock",
+    "store/checkout",
+    "supplier/homscard",
+    "product/<SKU>",
+    "price-trigger contract",
+    "manual_only",
+    "byte-for-byte unchanged",
+    "Free Fire/PUBG",
+    "production migration and handler cutover remain blocked",
+  ]) assert.ok(section.toLowerCase().includes(requirement.toLowerCase()),
+    `combined rehearsal contract omits: ${requirement}`);
+});
