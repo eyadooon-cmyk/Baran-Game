@@ -2,6 +2,22 @@
 -- proposed row-locking gate while retaining the captured production checkout RPC.
 -- The checkout RPC itself is not replaced. No production database is touched.
 -- The preceding contract fixture removes its temporary triggers during cleanup.
+-- Match the captured production HomsCard config columns in this disposable schema.
+-- The compact CLUB fixture intentionally starts with a reduced supplier-config table.
+ALTER TABLE private.baran_supplier_api_configs
+  ADD COLUMN IF NOT EXISTS adapter_key text,
+  ADD COLUMN IF NOT EXISTS auth_secret_name text,
+  ADD COLUMN IF NOT EXISTS balance_currency text,
+  ADD COLUMN IF NOT EXISTS connection_status text,
+  ADD COLUMN IF NOT EXISTS create_order_path text,
+  ADD COLUMN IF NOT EXISTS execution_enabled boolean,
+  ADD COLUMN IF NOT EXISTS integration_enabled boolean,
+  ADD COLUMN IF NOT EXISTS last_balance numeric,
+  ADD COLUMN IF NOT EXISTS last_balance_check_at timestamptz,
+  ADD COLUMN IF NOT EXISTS last_health_check_at timestamptz,
+  ADD COLUMN IF NOT EXISTS low_balance_threshold numeric,
+  ADD COLUMN IF NOT EXISTS order_status_path text;
+
 -- Reattach the captured production price snapshot trigger for the concurrency phase.
 DROP TRIGGER IF EXISTS orders_set_price_snapshot ON public.orders;
 CREATE TRIGGER orders_set_price_snapshot
