@@ -84,3 +84,57 @@ Accordingly:
 ## Current PR state
 
 PR #775 remains a draft and unmerged. This review document is evidence/design only; it is not an executable migration and does not authorize production changes.
+
+---
+
+## Second-pass review — connector, purchase-control RPC, and catalog sync
+
+Reviewed on the same draft branch after the first lock-order note. This section refines the transaction-boundary analysis; it does not change production code.
+
+### Important distinction: workflow order is not always transaction lock order
+
+The HomsCard connector uses multiple separate Supabase/PostgREST requests. Each request commits independently; the sequence of HTTP calls does not retain PostgreSQL row locks across the whole connector action.
+
+- SKU disable: baran_set_purchase_control(... enabled=false) commits first; the connector then reads mappings and separately updates local products to hide them.
+- Existing SKU activation: the connector separately updates the local product, separately updates the supplier mapping cost/schema, then calls the purchase-control setter to enable the SKU.
+- New SKU intake: the connector inserts the local product, inserts its supplier mapping, then enables its product purchase-control row only after the eligibility checks.
+- Catalog sync separately upserts cache rows, reconciles absent cache entries, and updates eligible preferred supplier_products cost rows. It does not update local product rows in the same SQL transaction as the mapping-cost update.
+
+Therefore these HTTP sequences must not be described as one database transaction holding all those locks. Their main risks are intermediate-state visibility and stale authorization windows, not a single multi-row deadlock cycle across the entire HTTP sequence.
+
+### Purchase-control setter contract
+
+public.baran_set_purchase_control(text,text,boolean,text,uuid) locks only the exact target row in private.baran_purchase_controls using FOR UPDATE, updates it, and appends its audit event in the same function transaction. It does not then acquire the supplier-config, product, or supplier-mapping rows.
+
+That setter can safely serialize against a checkout that takes a shared lock on the same control row, provided checkout keeps that lock until its transaction commits. The checkout must then evaluate the enabled value after obtaining the lock; a prior unlocked read is not sufficient.
+
+### Refined lock-order conclusion
+
+The principal deadlock cycle remains the one already reproduced:
+
+- Checkout: product/mapping first, supplier config later.
+- Free Fire launch/stop: supplier config first, then product rows.
+
+The first common lock must be the HomsCard supplier-config row. After that, preserve the existing launch order for product rows and exact control rows, and keep checkout's product/mapping/control validation within that supplier-config lock's transaction lifetime. Checkout must acquire the exact control rows it relies on with shared locks and check their values after locking. The read-only public eligibility helper remains unchanged for quote/admin/connector callers.
+
+The connector's product-control setter is a separate transaction and only locks its one control row; it does not create a retained reverse lock edge with the later product-hide request. The catalog sync's mapping-cost update is also a separate mapping-row operation. Still, both need concurrency tests against checkout because either can change evidence used by a purchase decision.
+
+### Activation safety window to test
+
+The existing-SKU activation path currently updates the local product to active/visible before it updates the supplier mapping cost/schema, and only afterwards enables the SKU purchase-control row. For a previously disabled SKU, the control remains the fail-closed gate during this interval. However, the code must explicitly prove that an existing SKU cannot enter this path while its product control is already enabled, or temporarily disable the product control before changing the product/mapping and re-enable it only after both are verified. If an intermediate update fails, the safe state is disabled/manual review, not a best-effort rollback that might reopen purchase using stale mapping data.
+
+For new SKU intake, the order is safer by construction only if missing/disabled product-control state is guaranteed to reject checkout until the final enable operation. Keep that invariant explicit in tests.
+
+### Additional required isolated tests before any production change
+
+1. Capture the full current Free Fire launch/stop function, not only its modeled lock sequence, and run it against the captured checkout RPC in a disposable database.
+2. Race checkout against SKU disable: if disable wins the control-row lock, checkout must reject before wallet/order writes; if checkout wins, disable must wait until the transaction commits.
+3. Race checkout against existing-SKU activation with a pre-enabled control row; prove there is no interval in which the product becomes purchasable with stale/mismatched mapping cost or input schema.
+4. Race checkout against catalog-sync cost refresh. Checkout must use one coherent mapping/cost snapshot and reject mismatched or unavailable cost without charging.
+5. Exercise the connector's partial-failure paths. A failure after disabling a control must leave the SKU disabled; a failure during activation must not leave a purchasable product with incomplete mapping.
+6. Verify all control rows are locked in deterministic order if a checkout ever needs more than one; never use an unordered multi-row lock query.
+7. Assert protected order, wallet, fulfillment, supplier-attempt, and price sentinels remain unchanged for every rejected race.
+
+### Scope correction
+
+The earlier proposed checkout order (supplier config → product → preferred mapping → exact purchase-control rows → existing order/wallet/fulfillment work) remains a candidate for the selected checkout, not a global lock protocol. It must be validated against the complete captured launch function, supplier preparation function, all catalog mutation paths, and the above race tests. Do not treat this review as implementation approval.
