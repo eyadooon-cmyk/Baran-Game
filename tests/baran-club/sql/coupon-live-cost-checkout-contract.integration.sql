@@ -226,7 +226,7 @@ begin
       raise exception 'TEST CHECKOUT: coupon unavailable';
     end if;
     -- USD minor-unit floor: never round the 25% cap upward.
-    v_margin_cap:=floor(v_gross_profit*25*100)/100;
+    v_margin_cap:=floor(v_gross_profit*25)/100;
     v_discount:=least(v_coupon.discount_amount_usd,v_margin_cap);
     if v_discount<=0 or v_gross-v_discount<=p_verified_supplier_unit_cost*p_quantity then
       raise exception 'TEST CHECKOUT: coupon would eliminate verified profit';
