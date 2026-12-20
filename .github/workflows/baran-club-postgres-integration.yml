@@ -135,3 +135,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-race-fixture.integration.sql
       - name: Verify two-session HomsCard sync promotion idempotency and payload conflict
         run: bash tests/baran-club/sql/concurrent-homscard-sync-promotion.sh
+      - name: Verify HomsCard route disable serializes before concurrent product creation
+        run: bash tests/baran-club/sql/concurrent-homscard-route-disable-create.sh
