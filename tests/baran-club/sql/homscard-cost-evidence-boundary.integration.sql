@@ -126,6 +126,7 @@ DECLARE
   stale_run uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
   invalid_run uuid := 'abababab-abab-4bab-8bab-abababababab';
   mapping uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  mapping_second uuid := 'dededede-dede-4ede-8ede-dededededede';
   before_count integer;
 BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
@@ -136,6 +137,7 @@ BEGIN
 
   -- Reproduce the dangerous ordering: mapping cost changes, then later sync work fails.
   PERFORM cost_evidence_test.stage_cost(failed_run,mapping,'homscard','product-1','1290',1.25,'USD',true,'digest-fail');
+  PERFORM cost_evidence_test.stage_cost(failed_run,mapping_second,'homscard','product-2','1288',2.50,'USD',true,'digest-fail');
   IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
     RAISE EXCEPTION 'running sync evidence was promoted before completion';
   END IF;
@@ -144,8 +146,12 @@ BEGIN
      OR (SELECT status FROM cost_evidence_test.sync_runs WHERE id=failed_run)<>'failed' THEN
     RAISE EXCEPTION 'failed run created trusted evidence';
   END IF;
-  IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+  IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours')
+     OR cost_evidence_test.is_eligible(mapping_second,'homscard','product-2','1288',interval '24 hours') THEN
     RAISE EXCEPTION 'failed run cost was promoted';
+  END IF;
+  IF (SELECT count(*) FROM cost_evidence_test.mapping_costs WHERE mapping_id IN (mapping,mapping_second))<>2 THEN
+    RAISE EXCEPTION 'partial-run mapping updates were not represented';
   END IF;
 
   -- A fully completed run creates one immutable evidence record.
