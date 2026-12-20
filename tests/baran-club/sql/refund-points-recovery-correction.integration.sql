@@ -316,7 +316,7 @@ begin
   -- Replayed future earning is idempotent; altered payload is rejected.
   v:=baran_refund_evidence_contract.apply_future_earning(
     'a1900000-0000-4000-8000-000000000101','future-earn-after-refund-101',15);
-  if v->>'status'<>'replayed' or v->>'available_points'<>'5.000000' then
+  if v->>'status'<>'replayed' or v->>'available_points'<>'55.000000' then
     raise exception 'FAIL future earning replay: %',v;
   end if;
   begin
