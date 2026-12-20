@@ -20,9 +20,14 @@ BEGIN
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
              OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
+             OR lower(p.name) ~* '(free\\s*fire|freefire|فري\\s*فاير|فريفاير)'
            ) THEN 'freefire'
-           WHEN p.category='game' AND p.product_code LIKE 'PUBG_%' THEN 'pubg'
-           WHEN p.category='game' AND p.product_code LIKE 'JAWAKER_%' THEN 'jawaker'
+           WHEN p.category='game' AND (
+             p.product_code LIKE 'PUBG_%' OR lower(p.name) ~* '(pubg|ببجي|ببجى)'
+           ) THEN 'pubg'
+           WHEN p.category='game' AND (
+             p.product_code LIKE 'JAWAKER_%' OR lower(p.name) ~* '(jawaker|جواكر)'
+           ) THEN 'jawaker'
            ELSE NULL
          END)
     INTO v_mapping_count,v_game_scope
