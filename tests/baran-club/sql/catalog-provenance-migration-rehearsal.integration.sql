@@ -42,7 +42,8 @@ insert into rehearsal_award_control values(false);
 insert into rehearsal_suppliers values
  ('homscard',true,true),
  ('inactive_supplier',false,true),
- ('route_disabled',true,false);
+ ('route_disabled',true,false),
+ ('second_active_supplier',true,true);
 
 -- Rehearse the observed catalog mix (54 fixed, 1 variable, 3 wallet).
 insert into rehearsal_products(product_code,catalog_group)
@@ -71,7 +72,7 @@ insert into rehearsal_products values
 insert into rehearsal_supplier_products values
  ('NO-SKU','homscard',true,true,null),
  ('DUP-MAP','homscard',true,true,'SKU-DUP-A'),
- ('DUP-MAP','inactive_supplier',true,true,'SKU-DUP-B'),
+ ('DUP-MAP','second_active_supplier',true,true,'SKU-DUP-B'),
  ('INACTIVE-SUPPLIER','inactive_supplier',true,true,'SKU-INACTIVE'),
  ('ROUTE-OFF','route_disabled',true,true,'SKU-ROUTE-OFF');
 
