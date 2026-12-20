@@ -69,7 +69,7 @@ end;
 $$;
 reset role;
 
-do $
+do $verify$
 declare v_replacement uuid;
 begin
   select replacement_coupon_id into v_replacement
@@ -86,6 +86,6 @@ begin
     raise exception 'FAIL: replacement projection, no-points-restoration, expiry, or original immutability failed';
   end if;
 end;
-$;
+$verify$;
 
 select 'BARAN CLUB isolated full-refund coupon replacement integration: PASS' as result;
