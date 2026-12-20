@@ -155,7 +155,7 @@ test("unified catalog mutation rehearsal covers existing HomsCard mapping repair
   const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
   for (const evidence of [
     "v_operation:=coalesce(p_payload->>'operation','create')",
-    "v_operation NOT IN ('create','repair')",
+    "v_operation NOT IN ('create','repair','hide','set_active','disable_sku')",
     "FOR UPDATE",
     "existing product not found for repair",
     "preferred HomsCard mapping not found for repair",
@@ -188,4 +188,23 @@ test("unified catalog mutation rehearsal snapshots financial and shipping surfac
     "'dispatch_logs',(SELECT jsonb_agg",
     "before_state IS DISTINCT FROM after_state",
   ]) assert.ok(sql.includes(evidence), `catalog non-interference snapshot omits: ${evidence}`);
+});
+
+
+test("unified catalog RPC keeps hide, activation and SKU-disable semantics independent", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  for (const evidence of [
+    "IF v_operation='hide' THEN",
+    "UPDATE cm_full.products SET visible=false",
+    "IF v_operation='set_active' THEN",
+    "UPDATE cm_full.products SET active=v_active",
+    "IF v_operation='disable_sku' THEN",
+    "UPDATE cm_full.controls SET allowed=false WHERE scope='product' AND scope_key=v_sku",
+    "UPDATE cm_full.products SET fulfillment_class='review_required'",
+    "hide changed activation, provenance, or SKU purchase control",
+    "activation changed visibility, provenance, or SKU purchase control",
+    "selected SKU disable changed unrelated product state or failed demotion",
+    "FF-PROTECTED-SKU",
+    "PUBG-PROTECTED-SKU",
+  ]) assert.ok(sql.includes(evidence), `operation separation rehearsal omits: ${evidence}`);
 });
