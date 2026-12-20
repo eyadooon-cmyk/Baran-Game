@@ -31,7 +31,8 @@ VALUES
  ('JAWAKER_TOKENS','game','CI Jawaker Tokens',3.30,527.18,true,true,'homscard_variable',10),
  ('HOMSCARD_TEST_PHONE','telecom','CI Telecom Top-up',4.40,702.90,true,true,'homscard_fixed',2),
  ('HOMSCARD_TEST_LUDO','game','Yalla Ludo Test',5.50,878.63,true,true,'homscard_fixed',10),
- ('HOMSCARD_TEST_BILLIARDS','game','Cash Ball Test',6.60,1054.35,true,true,'homscard_fixed',10)
+ ('HOMSCARD_TEST_BILLIARDS','game','Cash Ball Test',6.60,1054.35,true,true,'homscard_fixed',10),
+ ('HOMSCARD_TEST_UNKNOWN_NAME_SPOOF','game','Free Fire display-name spoof',7.70,1230.08,true,true,'homscard_fixed',10)
 ON CONFLICT(product_code) DO UPDATE SET
  category=excluded.category,name=excluded.name,price_usd=excluded.price_usd,
  price_syp=excluded.price_syp,is_active=true,catalog_visible=true,
@@ -44,7 +45,8 @@ FROM (VALUES
  ('JAWAKER_TOKENS','9876543211',3.00,'[{"label":"Player ID","required":true}]'::jsonb),
  ('HOMSCARD_TEST_PHONE','9876543212',4.00,'[{"label":"Phone Number","required":true}]'::jsonb),
  ('HOMSCARD_TEST_LUDO','9876543213',5.00,'[{"label":"Player ID","required":true}]'::jsonb),
- ('HOMSCARD_TEST_BILLIARDS','9876543214',6.00,'[{"label":"Player ID","required":true}]'::jsonb)
+ ('HOMSCARD_TEST_BILLIARDS','9876543214',6.00,'[{"label":"Player ID","required":true}]'::jsonb),
+ ('HOMSCARD_TEST_UNKNOWN_NAME_SPOOF','9876543215',7.00,'[{"label":"Player ID","required":true}]'::jsonb)
 ) AS v(code,sku,cost,input_schema)
 JOIN public.products p ON p.product_code=v.code
 ;
@@ -76,7 +78,8 @@ VALUES
  ('product','9876543211',true,'CI scoped game controls'),
  ('product','9876543212',true,'CI scoped game controls'),
  ('product','9876543213',true,'CI scoped game controls'),
- ('product','9876543214',true,'CI scoped game controls')
+ ('product','9876543214',true,'CI scoped game controls'),
+ ('product','9876543215',true,'CI scoped game controls')
 ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note='CI scoped game controls';
 
 DO $acl$
