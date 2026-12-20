@@ -22,6 +22,7 @@ create temporary table rehearsal_products (
   product_code text primary key,
   catalog_group text not null,
   is_retired boolean not null default false,
+  purchase_allowed boolean not null default true,
   catalog_fulfillment_class text not null default 'review_required'
     check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'))
 ) on commit drop;
@@ -64,10 +65,14 @@ insert into rehearsal_suppliers values
 insert into rehearsal_products(product_code,catalog_group)
 select 'FIX-'||g,'homscard_fixed' from generate_series(1,54) g;
 insert into rehearsal_products values
- ('VAR-1','homscard_variable',false,'review_required'),
- ('WAL-1','homscard_wallet',false,'review_required'),
- ('WAL-2','homscard_wallet',false,'review_required'),
- ('WAL-3','homscard_wallet',false,'review_required');
+ ('VAR-1','homscard_variable',false,true,'review_required'),
+ ('WAL-1','homscard_wallet',false,false,'review_required'),
+ ('WAL-2','homscard_wallet',false,false,'review_required'),
+ ('WAL-3','homscard_wallet',false,false,'review_required');
+
+-- Two fixed Jawaker products and all three wallet products are currently blocked
+-- by explicit per-product purchase controls in the live HomsCard route gate.
+update rehearsal_products set purchase_allowed=false where product_code in ('FIX-53','FIX-54');
 
 -- Valid preferred mappings for all 58 observed rows; wallet visibility is intentionally
 -- not represented here because visibility must not determine fulfillment provenance.
@@ -77,12 +82,12 @@ from rehearsal_products;
 
 -- Additional negative/ambiguous fixtures.
 insert into rehearsal_products values
- ('MANUAL-1','manual_retired',true,'manual_only'),
- ('NO-MAP','homscard_fixed',false,'review_required'),
- ('NO-SKU','homscard_fixed',false,'review_required'),
- ('DUP-MAP','homscard_fixed',false,'review_required'),
- ('INACTIVE-SUPPLIER','homscard_fixed',false,'review_required'),
- ('ROUTE-OFF','homscard_fixed',false,'review_required');
+ ('MANUAL-1','manual_retired',true,true,'manual_only'),
+ ('NO-MAP','homscard_fixed',false,true,'review_required'),
+ ('NO-SKU','homscard_fixed',false,true,'review_required'),
+ ('DUP-MAP','homscard_fixed',false,true,'review_required'),
+ ('INACTIVE-SUPPLIER','homscard_fixed',false,true,'review_required'),
+ ('ROUTE-OFF','homscard_fixed',false,true,'review_required');
 
 insert into rehearsal_supplier_products values
  ('NO-SKU','homscard',true,true,null),
@@ -100,7 +105,7 @@ with eligible as (
     and sp.is_preferred and sp.is_active and nullif(btrim(sp.supplier_sku),'') is not null
   join rehearsal_suppliers s on s.supplier_id=sp.supplier_id
     and s.is_active and s.automatic_route_enabled
-  where not p.is_retired
+  where not p.is_retired and p.purchase_allowed
     and p.catalog_group in ('homscard_fixed','homscard_variable','homscard_wallet')
   group by p.product_code
   having count(*)=1
@@ -122,12 +127,13 @@ begin
    where catalog_fulfillment_class='review_required';
   select count(*) into v_manual from rehearsal_products
    where catalog_fulfillment_class='manual_only';
-  if v_auto<>58 then raise exception 'expected 58 eligible automatic fixtures, got %',v_auto; end if;
-  if v_review<>5 then raise exception 'expected 5 fail-closed review fixtures, got %',v_review; end if;
+  if v_auto<>53 then raise exception 'expected 53 route-allowed automatic fixtures, got %',v_auto; end if;
+  if v_review<>10 then raise exception 'expected 10 fail-closed review fixtures, got %',v_review; end if;
   if v_manual<>1 then raise exception 'expected 1 manual fixture, got %',v_manual; end if;
-  if exists(select 1 from rehearsal_products where product_code like 'WAL-%'
-    and catalog_fulfillment_class<>'automatic_supplier') then
-    raise exception 'hidden wallet products were incorrectly excluded from provenance';
+  if exists(select 1 from rehearsal_products where product_code in
+    ('FIX-53','FIX-54','WAL-1','WAL-2','WAL-3')
+    and catalog_fulfillment_class<>'review_required') then
+    raise exception 'purchase-blocked live products were incorrectly auto-approved';
   end if;
   if exists(select 1 from rehearsal_products where product_code in
     ('NO-MAP','NO-SKU','DUP-MAP','INACTIVE-SUPPLIER','ROUTE-OFF')
