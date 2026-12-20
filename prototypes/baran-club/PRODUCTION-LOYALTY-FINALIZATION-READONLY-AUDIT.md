@@ -246,3 +246,25 @@ Mobile/release coverage: public storefront responsive/accessibility checks and i
 Production remains unchanged and is not release-ready for BARAN CLUB integration: production still lacks the server-owned catalog fulfillment classification and immutable order-time snapshot; no BARAN CLUB schema/RPC is deployed; the legacy loyalty trigger remains disabled; the completed-order refund evidence source and supplier-credit evidence source are not established. The existing HomsCard checkout, supplier finalizer, finance trigger, wallet, and refund paths have not been modified.
 
 No production DDL/DML, migration, grants, trigger/function deployment, cron activation, order, wallet, supplier request, point award, or coupon issuance occurred. PR #775 remains Draft and must not be merged as a production release.
+
+
+## Latest PR-head regression — legacy UI isolation — 2026-12-20
+
+The latest code commit checked was `7c6d5b706060254d7a9e3e16cab41302a5c5a73b`.
+
+All seven workflows attached to that exact commit completed successfully:
+- BARAN CLUB isolated unit tests — Run #814: SUCCESS.
+- BARAN Master Engineering Control — Run #1290: SUCCESS.
+- HomsCard live-cost PostgreSQL integration — Run #349: SUCCESS.
+- BARAN CLUB admin prototype browser tests — Run #261: SUCCESS.
+- BARAN CLUB PostgreSQL integration — Run #802: SUCCESS.
+- Release safety gates — Run #1596: SUCCESS.
+- CodeQL security analysis — Run #1356: SUCCESS.
+
+The browser suite includes a regression assertion that the new CLUB customer/admin prototype files do not reference the retired legacy loyalty and generic store-coupon tables/functions/scripts. This is source-level isolation evidence for the prototype only; it does not remove legacy production database objects or UI flows elsewhere in the main application.
+
+The PostgreSQL and checkout tests remain disposable CI contract reproductions. Production still lacks the server-owned catalog fulfillment classification and immutable order-time snapshot, the new BARAN CLUB schema/RPCs are not deployed, and no trusted completed-order refund settlement ingestion or supplier-credit evidence source has been established. The legacy loyalty award trigger remains disabled in production. Existing HomsCard checkout, supplier finalizer, finance, wallet and refund paths remain untouched.
+
+Mobile/release caveat: public storefront responsive/accessibility checks and isolated inspection of all 24 admin panels passed in the relevant release-gate workflow. Authenticated protected-live-admin acceptance was skipped because no protected admin session was configured. No claim is made that the protected live-admin session was tested.
+
+PR #775 remains Draft/open/unmerged. No production DDL/DML, migration, grants, trigger/function deployment, order, wallet, supplier request, points award, coupon issuance or customer-facing activation occurred.
