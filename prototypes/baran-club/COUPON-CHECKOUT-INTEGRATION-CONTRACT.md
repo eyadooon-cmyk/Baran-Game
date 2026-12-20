@@ -4,7 +4,9 @@ Status: isolated design contract only. This document does not authorize a produc
 
 ## 1. Verified current boundary
 
-The active HomsCard customer checkout remains the seven-argument server-side selected-product RPC, called by the active `baran-order-gateway` Edge Function with a verified live supplier unit cost. The deployed checkout writes the order and wallet payment and starts supplier preparation. The deployed checkout definition has no BARAN CLUB coupon or discount handling.
+The active `baran-order-gateway` source calls `baran_create_homscard_selected_order` with seven named arguments, including `p_verified_supplier_unit_cost` obtained from the live HomsCard product response. The repository's ordinary selected-checkout migration defines the six-argument overload. A separate file under `supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql` proposes creating the seven-argument overload, but it is explicitly marked candidate-only, not a deployable migration. The migration/provenance record available in the repository does not by itself prove that this overload is currently installed in production. Therefore the exact deployed signature and definition remain **unverified** until read-only inspection of production `pg_proc`/`pg_get_functiondef` and grants confirms them. Do not infer production installation from the gateway call or candidate file.
+
+The repository's known six-argument checkout definition writes the order and wallet payment and starts supplier preparation. The seven-argument candidate is designed to bind verified live supplier cost into that transaction. Neither source path contains BARAN CLUB coupon or discount handling.
 
 The current checkout therefore charges the ordinary order amount. No customer-facing coupon redemption must be exposed until a separately reviewed production integration exists.
 
@@ -91,7 +93,7 @@ Use separate PostgreSQL sessions, not sequential calls, for concurrency tests.
 ## 7. Mandatory proof before production-shaped implementation
 
 Before replacing the current test-only checkout model with a production-shaped disposable reproduction, capture from the active project through authorized read-only inspection:
-- exact deployed seven-argument checkout and two-argument supplier-preparation definitions;
+- exact production definitions and signatures for both the six-argument selected-checkout function and any seven-argument live-cost overload, plus the supplier-preparation function; explicitly verify whether the candidate overload is installed, its grants, and which overload the gateway resolves;
 - exact wallet payment-intent trigger/function and fulfillment paid-order guard;
 - exact deployed supplier finalizer and failed-supplier refund definitions;
 - grants, RLS, triggers, unique constraints, indexes and all called dependencies;
