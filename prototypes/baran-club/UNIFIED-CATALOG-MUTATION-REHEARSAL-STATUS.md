@@ -248,3 +248,21 @@ A separate real two-session PostgreSQL race test also passed. Two concurrent ses
 Release Safety completed both required jobs: full regression/syntax checks and the real mobile browser smoke test. Both passed.
 
 These are disposable PostgreSQL contract-model tests, not the production HomsCard worker, schema, or finalizer. They do not prove a production cutover is implemented. No production migration, RPC, grant, Edge Function, catalog mapping, supplier state, price, order, wallet, refund, or purchase path was changed. PR #775 remains Draft/open/unmerged; do not merge or activate CLUB from these results.
+
+
+## Latest validation — documentation-head CI confirmation — 2026-12-20
+
+Validated PR head: `9734520d7c9631932eaaf0280070eefb1b2deafc` (documentation-only commit after the atomic promotion and two-session concurrency code head `d72fc503fdd9648363faa20bba0330f3d55940fb`).
+
+All seven PR workflows completed successfully on the exact documentation head:
+- CodeQL security analysis — run `50664514415`
+- BARAN CLUB admin prototype browser tests — run `50664514419`
+- BARAN CLUB isolated unit tests — run `50664514418`
+- BARAN CLUB PostgreSQL integration — run `50664514450`
+- Release Safety gates — run `50664514421`
+- HomsCard live-cost PostgreSQL integration — run `50664514603`
+- BARAN master engineering control — run `50664514425`
+
+The PR commit check suite also reported 10/10 completed checks successful, including Cloudflare Pages, disposable PostgreSQL live-cost checkout tests, real mobile browser smoke, full regression/syntax, and the listed security and prototype checks.
+
+This confirms the documentation-only head did not break the existing test suite. It does not extend the atomic-promotion or concurrency fixture beyond the code head `d72fc503...`; those behavioral tests passed on that exact code head as recorded above. PR #775 remains Draft/open/unmerged. No production schema, data, worker, grant, RPC, trigger, supplier state, price, order, wallet, refund, or purchase path was changed.
