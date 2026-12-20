@@ -111,3 +111,16 @@ The no-cost GitHub Actions clone rehearsal passed on `52532ea677bfefa06a2c3fd9a3
 - Full regression/syntax, real mobile browser smoke, unit, admin browser, master engineering, HomsCard live-cost, and CodeQL gates all passed.
 
 This clone uses the local GitHub Actions PostgreSQL service, not a paid Supabase branch. It does not replace a real Supabase staging rehearsal. PR #775 remains Draft; production remains untouched.
+
+
+## Read-only production preflight and health freshness gate
+
+Prepared `supabase/migration-proposals/20261221_homscard_scoped_controls_production_preflight_readonly.sql`. It is explicitly read-only and reports function ACLs, global/game/product controls, supplier readiness, health/balance freshness, product state, mapping anomalies, and current code-based game classification. CI now runs it against disposable PostgreSQL only.
+
+A live read-only check found:
+- HomsCard integration and global execution are currently enabled; connection status is ready.
+- Balance is `8.13 USD` against a `5.00 USD` threshold, with a fresh persisted snapshot at the time checked.
+- The last successful health check/event is from 2026-12-13 and is stale. The existing launch/global-enable contract requires a successful HTTP 200 health event and health timestamp within 10 minutes, plus a fresh balance snapshot.
+- Before a future attempt to re-enable Free Fire or global execution, an administrator must deliberately run the existing HomsCard profile check. The scheduled balance poll is not a substitute for that health event.
+
+No profile request was made, and no supplier or production settings were changed.
