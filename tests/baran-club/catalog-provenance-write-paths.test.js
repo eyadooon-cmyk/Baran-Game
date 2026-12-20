@@ -69,4 +69,6 @@ test("HomsCard catalog sync may refresh cache and verified mapped cost but canno
     "catalog sync must not write product activation or provenance directly");
   assert.doesNotMatch(catalogSync, /catalog_fulfillment_class|baran_club|order_time_snapshot|from\("orders"\)/i,
     "catalog sync must not promote CLUB eligibility or rewrite historical order snapshots");
+  assert.doesNotMatch(catalogSync, /\/order\.php|baran_set_purchase_control|from\("wallet_transactions"\)|from\("orders"\)/i,
+    "catalog sync must not dispatch supplier orders, alter purchase controls, debit wallets, or create orders");
 });
