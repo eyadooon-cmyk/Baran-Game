@@ -241,3 +241,16 @@ test("unified catalog mutation rejects missing verified cost and unsupported cur
   assert.ok(sql.includes("PERFORM 1 FROM cm_full.controls"));
   assert.ok(sql.includes("GET DIAGNOSTICS v_affected = ROW_COUNT"));
 });
+
+test("unified catalog fixture rejects missing cost, unsupported currency, missing preferred mapping and duplicate preferred mapping", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  for (const evidence of [
+    "missing verified cost unexpectedly passed",
+    "unsupported currency unexpectedly passed",
+    "preferred HomsCard mapping not found for repair",
+    "multiple preferred mappings unexpectedly passed",
+    "cm_full_one_preferred_mapping",
+    "invalid catalog evidence changed catalog, audit, or receipt state",
+    "NULLIF(btrim(p_payload->>'unit_cost'),'')::numeric",
+  ]) assert.ok(sql.includes(evidence), `invalid evidence test omits: ${evidence}`);
+});
