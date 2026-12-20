@@ -8,7 +8,7 @@ alter table public.orders add column if not exists quantity integer not null def
  add column if not exists total_price_syp numeric(20,6) not null default 0,
  add column if not exists exchange_rate numeric(20,6) not null default 15000,
  add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
-   check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
+   check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
 alter table public.order_fulfillment add column if not exists supplier_id uuid,
  add column if not exists supplier_order_uuid uuid, add column if not exists supplier_reference text,
  add column if not exists supplier_unit_cost numeric(20,8), add column if not exists next_retry_at timestamptz,
@@ -35,7 +35,7 @@ create unique index if not exists wallet_transactions_one_order_refund on public
 -- Exact production completed-order finance trigger captured read-only.
 alter table public.products add column if not exists name text not null default 'Test game',
  add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
-   check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
+   check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
 create table if not exists public.admin_finance_entries (
  id uuid primary key default gen_random_uuid(),
  entry_type text not null,title text not null,product_name text not null,quantity integer not null,
@@ -576,6 +576,29 @@ begin
  v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000007');
  if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
   raise exception 'FAIL: manual-only fixture created CLUB records despite valid supplier evidence'; end if;
+
+ -- Unknown/unreviewed catalog provenance is a distinct fail-closed state, even with valid supplier evidence.
+ insert into public.products(product_code,category,name,catalog_fulfillment_class)
+ values('UNCLASSIFIED-TEST','future_catalog_category','Unreviewed future product','review_required')
+ on conflict(product_code) do update
+   set category='future_catalog_category',catalog_fulfillment_class='review_required';
+ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate,catalog_fulfillment_class)
+ values('23000000-0000-0000-0000-000000000008','00000000-0000-0000-0000-000000000021',
+        'UNCLASSIFIED-TEST','completed',1,1,'USD',15000,15000,'review_required');
+ insert into public.order_fulfillment(order_id,supplier_id,supplier_order_uuid,supplier_status,
+   supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,dispatch_state,refund_status)
+ values('23000000-0000-0000-0000-000000000008','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbb8','completed',0.25,'USD',15000,'succeeded','not_required');
+ begin
+  perform public.baran_club_test_call_core_unchecked('23000000-0000-0000-0000-000000000008');
+  raise exception 'FAIL: core award engine accepted an unreviewed order';
+ exception when raise_exception then
+  if sqlerrm='FAIL: core award engine accepted an unreviewed order' then raise; end if;
+  if sqlerrm<>'BARAN CLUB: order catalog fulfillment classification is not eligible' then raise; end if;
+ end;
+ v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000008');
+ if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
+  raise exception 'FAIL: unreviewed future product created CLUB records'; end if;
 end;
 $club_finalizer_test$;
 reset role;
