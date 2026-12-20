@@ -285,8 +285,12 @@ begin
   if p_actual_discount_usd<=0
      or round(p_actual_discount_usd,2)<>v_coupon.discount_amount_usd
      or p_sale_before_discount_usd<=0
-     or p_sale_before_discount_usd-p_actual_discount_usd<=v_cost_usd then
-    raise exception 'BARAN CLUB: coupon discount does not preserve positive realized profit';
+     or p_sale_before_discount_usd-p_actual_discount_usd<=v_cost_usd
+     or p_actual_discount_usd>least(
+       v_coupon.discount_amount_usd,
+       round((p_sale_before_discount_usd-v_cost_usd)*0.25,6)
+     ) then
+    raise exception 'BARAN CLUB: coupon discount exceeds the approved face-value or 25-percent verified gross-profit cap';
   end if;
   update baran_club_private.coupons set status='redeemed',
     redeemed_order_id=p_order_id,redeemed_at=now() where id=p_coupon_id;
