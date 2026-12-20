@@ -100,3 +100,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql
       - name: Rehearse catalog provenance migration and rollback in temporary tables
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql
+      - name: Rehearse atomic catalogue and supplier-link mutation rollback in temporary tables
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql
