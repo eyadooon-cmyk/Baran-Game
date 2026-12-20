@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://tjvuqgcyvbowyfenrpau.supabase.co; img-src 'self' data:">
+  <title>BARAN CLUB — اختبار بوابة أدلة المالك</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b0813;color:#f4efff}
+    *{box-sizing:border-box}body{margin:0;padding:20px;max-width:760px;margin-inline:auto}
+    .panel{background:#171123;border:1px solid #392952;border-radius:16px;padding:18px;margin:14px 0}
+    h1{font-size:22px;margin:0 0 8px}h2{font-size:17px;margin:0 0 12px}
+    p{color:#c8bdd8;line-height:1.7}.warning{border-color:#76531e;background:#21190e;color:#ffe4ad}
+    label{display:block;margin:12px 0 6px;color:#d9cdef}
+    input{width:100%;padding:12px;border-radius:10px;border:1px solid #514067;background:#0e0a17;color:#fff;font-size:16px}
+    button{border:0;border-radius:10px;padding:12px 16px;margin:8px 4px 0 0;background:#8955d8;color:white;font-weight:700;font-size:15px}
+    button.secondary{background:#342743}button:disabled{opacity:.5}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d0a13;border:1px solid #342743;border-radius:10px;padding:12px;min-height:60px;direction:ltr;text-align:left}
+    .muted{font-size:13px;color:#a99bbd}.status{font-weight:700;color:#d6b7ff}
+  </style>
+</head>
+<body>
+  <h1>BARAN CLUB — اختبار بوابة أدلة المالك</h1>
+  <p>صفحة اختبار مؤقتة لبيئة Baran-Restore-Test فقط. لا تعرض أدلة حقيقية ولا تنفذ أي تعديل مالي.</p>
+  <section class="panel warning">
+    <strong>تنبيه أمني</strong>
+    <p>استخدم حساب اختبار المالك فقط. لا ترسل كلمة المرور أو رمز الجلسة لأي شخص. كلمة المرور تُرسل مباشرة إلى Supabase عبر HTTPS، ولا تُحفظ في الصفحة أو المتصفح. لا تستخدم كلمة مرورك إذا لم تكن متأكداً أن هذا حساب بيئة الاختبار.</p>
+  </section>
+  <section class="panel">
+    <h2>1. تسجيل الدخول</h2>
+    <label for="email">البريد الإلكتروني لحساب اختبار المالك</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">كلمة مرور حساب الاختبار</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="login">تسجيل الدخول إلى بيئة الاختبار</button>
+    <button id="recover" class="secondary">إرسال رابط تعيين كلمة مرور حساب الاختبار</button>
+    <button id="setPassword" class="secondary" hidden>حفظ كلمة المرور الجديدة</button>
+    <button id="logout" class="secondary" disabled>إنهاء الجلسة</button>
+    <p id="recoveryStatus" class="muted">استعادة كلمة المرور تخص حساب Baran-Restore-Test فقط، ولا تغيّر كلمة مرور BARAN الإنتاجية.</p>
+    <p id="session" class="status">لا توجد جلسة نشطة.</p>
+  </section>
+  <section class="panel">
+    <h2>2. اختبار قراءة آمنة</h2>
+    <p>ينشئ الاختبار معرّف طلب عشوائياً غير موجود، لذلك النتيجة المتوقعة للمالك هي zero_rows مع تسجيل عملية التدقيق. لا تدخل رقم طلب حقيقي.</p>
+    <button id="ownerTest" disabled>اختبار صلاحية الحساب الحالي</button>
+    <button id="invalidTest" class="secondary">اختبار رفض رمز غير صالح</button>
+    <pre id="result">بانتظار الاختبار…</pre>
+  </section>
+  <p class="muted">لا تخزّن الصفحة الجلسة في localStorage أو cookies. رمز الوصول يبقى في ذاكرة الصفحة فقط ويُمسح عند إعادة تحميلها أو إنهائها.</p>
+<script>
+(() => {
+  "use strict";
+  const SUPABASE_URL = "https://tjvuqgcyvbowyfenrpau.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_XIiPW1f__6kJJ03dUyinBg_Fn4iUao-";
+  const FUNCTION_URL = SUPABASE_URL + "/functions/v1/baran-owner-evidence-read-test";
+  const RECOVERY_REDIRECT_URL = "https://baran-club-refund-evidence-v.baran-game.pages.dev/prototypes/baran-club/owner-evidence-gateway/manual-smoke.html";
+  let accessToken = null;
+  let recoveryToken = null;
+
+  const $ = (id) => document.getElementById(id);
+  const show = (value) => { $("result").textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); };
+  const setSession = (message) => { $("session").textContent = message; };
+  const setAuthenticated = (value) => {
+    $("ownerTest").disabled = !value;
+    $("logout").disabled = !value;
+  };
+
+  async function invoke(token) {
+    const orderId = crypto.randomUUID();
+    const response = await fetch(FUNCTION_URL, {
+      method: "POST",
+      headers: {
+        "apikey": PUBLISHABLE_KEY,
+        "Authorization": "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        case_reference: "OWNER-SMOKE-" + crypto.randomUUID(),
+        order_id: orderId
+      }),
+      cache: "no-store",
+      credentials: "omit"
+    });
+    let body;
+    try { body = await response.json(); } catch { body = { error: "Non-JSON response" }; }
+    return { http_status: response.status, response: body };
+  }
+
+
+  // Supabase recovery links return the short-lived recovery access token in the URL fragment.
+  // Never persist it; remove the fragment immediately after reading it.
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (hash.get("type") === "recovery" && hash.get("access_token")) {
+    recoveryToken = hash.get("access_token");
+    history.replaceState(null, "", location.pathname + location.search);
+    $("setPassword").hidden = false;
+    $("login").disabled = true;
+    $("recover").disabled = true;
+    setSession("تم فتح رابط الاستعادة. أدخل كلمة مرور جديدة لحساب الاختبار فقط.");
+    $("recoveryStatus").textContent = "الرابط صالح لجلسة الاستعادة الحالية. احفظ كلمة المرور الجديدة هنا.";
+  } else if (hash.get("error")) {
+    const message = hash.get("error_description") || hash.get("error");
+    history.replaceState(null, "", location.pathname + location.search);
+    $("recoveryStatus").textContent = "تعذر فتح رابط الاستعادة: " + message;
+  }
+
+  $("recover").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    if (!email) {
+      show("أدخل بريد حساب الاختبار أولاً.");
+      return;
+    }
+    $("recover").disabled = true;
+    setSession("جارٍ طلب رابط استعادة لحساب الاختبار…");
+    try {
+      const redirectTo = RECOVERY_REDIRECT_URL;
+      const response = await fetch(SUPABASE_URL + "/auth/v1/recover?redirect_to=" + encodeURIComponent(redirectTo), {
+        method: "POST",
+        headers: { "apikey": PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        cache: "no-store",
+        credentials: "omit"
+      });
+      const data = response.status === 200 ? null : await response.json().catch(() => ({}));
+      if (response.ok) {
+        setSession("إذا كان البريد تابعاً لحساب الاختبار، سيصل رابط الاستعادة إلى صندوقه. افتح الرابط من نفس الجهاز.");
+        $("recoveryStatus").textContent = "تم إرسال طلب الاستعادة. افحص البريد والرسائل غير المرغوبة.";
+        show({ http_status: response.status, message: "Recovery request accepted. No password was changed yet." });
+      } else {
+        setSession("لم يقبل Supabase طلب الاستعادة. راجع سبب الرفض أدناه.");
+        show({ http_status: response.status, error: data?.msg || data?.message || data?.error_description || data?.error || "Recovery request failed" });
+      }
+    } catch {
+      setSession("تعذر الاتصال بخدمة الاستعادة.");
+      show("Network error");
+    } finally {
+      $("recover").disabled = false;
+    }
+  });
+
+  $("setPassword").addEventListener("click", async () => {
+    const password = $("password").value;
+    if (!recoveryToken) {
+      show("انتهت جلسة الاستعادة. اطلب رابطاً جديداً.");
+      return;
+    }
+    if (password.length < 8) {
+      show("استخدم كلمة مرور من 8 محارف على الأقل.");
+      return;
+    }
+    $("setPassword").disabled = true;
+    try {
+      const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+        method: "PUT",
+        headers: {
+          "apikey": PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + recoveryToken,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ password }),
+        cache: "no-store",
+        credentials: "omit"
+      });
+      const data = await response.json().catch(() => ({}));
+      $("password").value = "";
+      if (response.ok) {
+        recoveryToken = null;
+        $("setPassword").hidden = true;
+        $("login").disabled = false;
+        $("recover").disabled = false;
+        setSession("تم تعيين كلمة مرور حساب الاختبار. سجّل الدخول الآن بالبريد وكلمة المرور الجديدة.");
+        $("recoveryStatus").textContent = "تم تغيير كلمة مرور حساب الاختبار فقط. لم يتم تغيير حساب BARAN الإنتاجي.";
+        show({ http_status: response.status, message: "Test-project password updated. Sign in again." });
+      } else {
+        show({ http_status: response.status, error: data?.msg || data?.message || data?.error_description || data?.error || "Password update failed" });
+        setSession("لم يتم تغيير كلمة المرور. قد يكون رابط الاستعادة منتهياً أو غير صالح.");
+      }
+    } catch {
+      $("password").value = "";
+      show("Network error");
+    } finally {
+      $("setPassword").disabled = false;
+    }
+  });
+
+  $("login").addEventListener("click", async () => {
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    $("password").value = "";
+    if (!email || !password) {
+      show("أدخل بيانات حساب اختبار المالك.");
+      return;
+    }
+    $("login").disabled = true;
+    setSession("جارٍ التحقق من الحساب عبر Supabase Auth…");
+    try {
+      const response = await fetch(SUPABASE_URL + "/auth/v1/token?grant_type=password", {
+        method: "POST",
+        headers: { "apikey": PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        cache: "no-store",
+        credentials: "omit"
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.access_token !== "string") {
+        accessToken = null;
+        setAuthenticated(false);
+        setSession("فشل تسجيل الدخول. تحقق من حساب الاختبار أو استخدم طريقة دخول متاحة في مشروع الاختبار.");
+        show({ http_status: response.status, error: data.msg || data.message || data.error_description || data.error || "Authentication failed" });
+        return;
+      }
+      accessToken = data.access_token;
+      setAuthenticated(true);
+      setSession("تم تسجيل الدخول. لم يتم بعد إثبات صلاحية المالك؛ شغّل الاختبار التالي.");
+      show("تم التحقق من جلسة Supabase Auth. لم تُعرض بيانات الجلسة.");
+    } catch {
+      accessToken = null;
+      setAuthenticated(false);
+      setSession("تعذر الاتصال ببيئة الاختبار.");
+      show("Network error");
+    } finally {
+      $("login").disabled = false;
+      $("password").value = "";
+    }
+  });
+
+  $("ownerTest").addEventListener("click", async () => {
+    if (!accessToken) return;
+    $("ownerTest").disabled = true;
+    show("جارٍ تنفيذ طلب قراءة محدود…");
+    try {
+      const result = await invoke(accessToken);
+      show(result);
+      if (result.http_status === 200 && result.response?.data?.events?.length === 0) {
+        setSession("نجاح: الحساب اجتاز تحقق المالك، والقراءة الفارغة سُجلت.");
+      } else if (result.http_status === 403) {
+        setSession("مرفوض: الحساب مسجل لكنه ليس حساب المالك المحدد.");
+      } else {
+        setSession("اكتمل الطلب؛ راجع رمز HTTP والنتيجة الظاهرة.");
+      }
+    } catch {
+      show("Network error");
+      setSession("تعذر الوصول إلى بوابة الاختبار.");
+    } finally {
+      $("ownerTest").disabled = !accessToken;
+    }
+  });
+
+  $("invalidTest").addEventListener("click", async () => {
+    $("invalidTest").disabled = true;
+    try {
+      const result = await invoke("invalid.test.token");
+      show(result);
+      setSession(result.http_status === 401 ? "نجاح: رفضت المنصة رمز الجلسة غير الصالح." : "راجع نتيجة اختبار الرمز غير الصالح.");
+    } catch {
+      show("Network error");
+    } finally {
+      $("invalidTest").disabled = false;
+    }
+  });
+
+  $("logout").addEventListener("click", async () => {
+    const token = accessToken;
+    accessToken = null;
+    setAuthenticated(false);
+    setSession("تم مسح رمز الوصول من ذاكرة الصفحة.");
+    if (token) {
+      try {
+        await fetch(SUPABASE_URL + "/auth/v1/logout", {
+          method: "POST",
+          headers: { "apikey": PUBLISHABLE_KEY, "Authorization": "Bearer " + token },
+          cache: "no-store",
+          credentials: "omit"
+        });
+      } catch { /* Local token is already cleared. */ }
+    }
+    show("تم إنهاء الجلسة ومسح الرمز من الذاكرة.");
+  });
+})();
+</script>
+</body>
+</html>

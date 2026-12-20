@@ -1,5 +1,6 @@
 name: BARAN CLUB PostgreSQL integration
 # Keep isolated settlement contract checks in the same disposable PostgreSQL gate.
+# Owner-evidence RPC fixture uses a test-only rate threshold; production policy remains undecided.
 
 on:
   pull_request:
@@ -72,8 +73,28 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
+      - name: Exercise completed and partial refund evidence contract model (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-evidence.contract.integration.sql
+      - name: Exercise refund profit correction into points and recovery due (isolated contract model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/refund-points-recovery-correction.integration.sql
+      - name: Exercise failed-supplier recovery evidence contract (isolated model, not production RPC)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/failed-supplier-recovery-evidence.contract.integration.sql
+      - name: Verify concurrent failed-supplier recovery replay is idempotent (isolated model)
+        run: bash tests/baran-club/sql/concurrent-failed-supplier-recovery-replay.sh
+      - name: Verify failed-supplier evidence ACL boundaries (isolated role simulation)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/failed-supplier-evidence-access.contract.integration.sql
+      - name: Verify atomic owner-evidence read and audit contract (disposable PostgreSQL only)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/owner-evidence-atomic-rpc.contract.integration.sql
+      - name: Verify concurrent owner-evidence rate limiting (disposable PostgreSQL only)
+        run: bash tests/baran-club/sql/concurrent-owner-evidence-rate-limit.sh
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
+      - name: Verify concurrent partial refunds enforce cumulative cap (isolated contract model)
+        run: bash tests/baran-club/sql/concurrent-partial-refund.sh
+      - name: Verify concurrent supplier recoveries enforce original-cost cap (isolated contract model)
+        run: bash tests/baran-club/sql/concurrent-supplier-recovery.sh
+      - name: Verify concurrent refund-to-points correction is idempotent (isolated contract model)
+        run: bash tests/baran-club/sql/concurrent-refund-points-correction.sh
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
       - name: Verify concurrent recovery-due reversal is idempotent
