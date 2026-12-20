@@ -3,11 +3,11 @@
   "status": "read_only_recovery_snapshot_not_deployable",
   "source": "Baran-Game production supabase_migrations.schema_migrations.statements",
   "project_ref": "yabpmdzsiuyxxkcqakfs",
-  "extracted_on": "2026-12-12",
+  "extracted_on": "2026-12-20",
   "extraction": "array_to_string(statements, E'\\n')",
   "hash_method": "encode(extensions.digest(convert_to(sql,'UTF8'),'sha256'),'hex')",
-  "migration_count": 279,
-  "total_sql_characters": 979551,
+  "migration_count": 282,
+  "total_sql_characters": 1003152,
   "entries": [
     {
       "version": "20261105004511",
@@ -1961,6 +1961,27 @@
       "file": "20261212000312_fix_homscard_checkout_fresh_catalog_cost.sql",
       "sha256": "973364b727911bb5f545fbef05fedb2d14f28796af11d527033dfb6e011810fd",
       "characters": 1487
+    },
+    {
+      "version": "20261214163646",
+      "name": "homscard_balance_poll_fenced_contract_20261213210000",
+      "file": "20261214163646_homscard_balance_poll_fenced_contract_20261213210000.sql",
+      "sha256": "830cd13039d6f7f2e402b04ff1fedefff5ca5b4f5ac92dadd0663120b38c3b9b",
+      "characters": 15010
+    },
+    {
+      "version": "20261214163659",
+      "name": "homscard_balance_poll_scheduler_inactive_20261213210500",
+      "file": "20261214163659_homscard_balance_poll_scheduler_inactive_20261213210500.sql",
+      "sha256": "5162d5b34768952cfc240e662b1db07740837a2908294ab5d811a715845dfa76",
+      "characters": 2774
+    },
+    {
+      "version": "20261214165425",
+      "name": "homscard_live_cost_checkout_contract_20261214",
+      "file": "20261214165425_homscard_live_cost_checkout_contract_20261214.sql",
+      "sha256": "44361bd83cd8240c6f6a49c5754a8f3fc3ea1249a8607fb42452adc2b86bc1bc",
+      "characters": 5817
     }
   ]
 }
