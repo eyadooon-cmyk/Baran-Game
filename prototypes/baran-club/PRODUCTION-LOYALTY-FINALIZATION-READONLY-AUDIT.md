@@ -223,3 +223,26 @@ The disposable checkout contract in `tests/baran-club/sql/production-checkout-rp
 These are isolated test fixtures and CI results, not production schema or checkout implementation. Production still lacks the catalog classification and order snapshot. The production read-only ACL baseline confirms ordinary client roles currently cannot directly write products/orders, but does not prove protection for a column that does not yet exist or restrict privileged server-side product writes. A production implementation must add the server-owned classification, derive it only from authoritative catalog state, persist an immutable order-time snapshot in trusted checkout, and fail closed for missing/unknown values. No production migration, DDL/DML, RPC, grant, trigger, order, wallet, price, supplier call, point award, or coupon activation was performed.
 
 PR #775 remains Draft/open/unmerged.
+
+
+## Latest PR-head verification — trusted catalog provenance and release gates — 2026-12-20
+
+The latest PR head inspected for this update is `eb727f6e271138fdc683299428f22f99fc340d76`. GitHub reports PR #775 remains open, Draft, and unmerged.
+
+All seven workflows attached to this exact head completed successfully:
+
+- BARAN CLUB isolated unit tests — Run #809: SUCCESS.
+- BARAN Master Engineering Control — Run #1287: SUCCESS.
+- HomsCard live-cost PostgreSQL integration — Run #346: SUCCESS.
+- BARAN CLUB admin prototype browser tests — Run #257: SUCCESS.
+- BARAN CLUB PostgreSQL integration — Run #798: SUCCESS.
+- CodeQL security analysis — Run #1353: SUCCESS.
+- Release safety gates — Run #1593: SUCCESS.
+
+The PostgreSQL suite includes the isolated checkout provenance tests, immutable order-time snapshot guard, client-role write denial, service-role-only checkout RPC grants, core award-engine fail-closed classification check, manual-only rejection, future-category eligibility, coupon/refund lifecycle, concurrency, and legacy-trigger exclusivity. These are CI/disposable-database results only.
+
+Mobile/release coverage: public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels completed. Authenticated protected-live-admin acceptance remains skipped because no protected admin session was configured. No claim is made that the production admin session was tested.
+
+Production remains unchanged and is not release-ready for BARAN CLUB integration: production still lacks the server-owned catalog fulfillment classification and immutable order-time snapshot; no BARAN CLUB schema/RPC is deployed; the legacy loyalty trigger remains disabled; the completed-order refund evidence source and supplier-credit evidence source are not established. The existing HomsCard checkout, supplier finalizer, finance trigger, wallet, and refund paths have not been modified.
+
+No production DDL/DML, migration, grants, trigger/function deployment, cron activation, order, wallet, supplier request, point award, or coupon issuance occurred. PR #775 remains Draft and must not be merged as a production release.
