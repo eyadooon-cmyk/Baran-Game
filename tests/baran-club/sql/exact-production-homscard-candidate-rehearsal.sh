@@ -31,7 +31,7 @@ psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-sync-trigger-lo
 psql -X --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql
 
 bash tests/baran-club/sql/concurrent-homscard-candidate-cost-sync-checkout.sh
-psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-game-scoped-controls-candidate.integration.sql
+psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-source-game-gate-smoke.integration.sql
 bash tests/baran-club/sql/concurrent-homscard-candidate-scoped-freefire-stop.sh
 
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-combined-proposal-acl-verification.integration.sql
