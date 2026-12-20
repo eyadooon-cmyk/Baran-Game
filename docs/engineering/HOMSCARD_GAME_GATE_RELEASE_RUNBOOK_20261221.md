@@ -135,3 +135,17 @@ The candidate removes that coupling. Free Fire enable requires global execution 
 ## Final CI confirmation
 
 The latest PostgreSQL PR run `50690952087` on code/workflow head `c887ad` passed **75/75 steps**, including both the read-only preflight SQL check and the exact-production-source clone rehearsal. The preflight SQL has only been executed against disposable PostgreSQL, not against production.
+
+
+## Latest isolated validation — 2026-12-21
+
+The standalone package was assembled from the HomsCard-only candidate files in PR #775 head `5cb205909625d510d297170561c178c8cb62e0a8`. The latest GitHub Actions evidence on that exact source head:
+- BARAN CLUB PostgreSQL integration: all 71 substantive steps passed, including candidate bundle apply, ACL verification, exact production source clone rehearsal, and rollback verification: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247679
+- Release safety gates: both regression/syntax and mobile browser jobs succeeded: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247622
+- CodeQL: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247621
+- HomsCard live-cost integration: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247624
+- Unit tests: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247695
+- Admin prototype browser tests: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247652
+- Master engineering control: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50691247733
+
+Evidence boundary: these runs executed on PR #775's source branch, not on this newly separated branch. The candidate SQL was applied only to disposable GitHub Actions PostgreSQL databases. The mobile job did not have an authenticated protected admin session. This package has not been applied to Supabase production or a matching Supabase staging branch.
