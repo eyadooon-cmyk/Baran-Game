@@ -197,3 +197,28 @@ Latest exact code head: `281117eca54c2ddc3adab899d94195764fcd1bc5`.
 - Release safety `50686113139`: success, including full regression/syntax and real mobile browser smoke.
 
 PR #775 remains Draft, open, and unmerged. The candidate bundle and rollback snapshot remain in `supabase/migration-proposals/`; no production migration or deployment has been applied.
+
+
+## Exact-source checkout fixture correction and second-database rehearsal — 2026-12-21
+
+A deeper comparison against live `pg_get_functiondef` found that `tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` is a BARAN CLUB-extended test harness, not a byte-exact copy of the live production checkout RPC: its seven-argument test function contains an additional test-only `catalog_fulfillment_class='automatic_supplier'` guard that is absent from both live production overloads. The guard remains useful for CLUB provenance tests, but that fixture must not be described as the exact production source.
+
+To close this evidence gap:
+- Added `tests/baran-club/sql/homscard-exact-production-checkout-source.integration.sql`, captured read-only from production on 2026-12-21.
+- Compared function bodies from the file against live `pg_get_functiondef`; exact body matches were confirmed for:
+  - `baran_homscard_selected_purchase_allows(text)`
+  - `baran_admin_set_freefire_launch(boolean,uuid,text)`
+  - six-argument `baran_create_homscard_selected_order(...,uuid)`
+  - seven-argument `baran_create_homscard_selected_order(...,uuid,numeric)`
+- Added a separate-database rehearsal script. It clones the already bootstrapped disposable PostgreSQL database, installs the exact source functions, reproduces the original lock race, applies the candidate bundle, tests both cost-sync and game-scoped stop schedules, verifies ACLs, then applies and verifies the rollback snapshot. The existing CLUB-extended harness remains separate and unchanged.
+- Expanded game-gate regression to prove missing `game/freefire` control rows fail closed and both checkout overloads reject a game-only Free Fire disable without order or wallet residue.
+
+Read-only production catalog classification at the time of this check:
+- Free Fire: 7 active HomsCard mappings (five fixed bundles plus memberships 483/484).
+- PUBG: 6 active mappings.
+- Jawaker: 7 active mappings.
+- Other game routes: Yalla Ludo SKU 106 and Cash Ball SKU 139 (remain on store/supplier/product controls).
+- Telecom: 33 active mappings (remain on store/supplier/product controls).
+- Wallet: 3 active mappings (remain on store/supplier/product controls).
+
+The exact-source clone workflow has been added but its latest run is still pending. No production data, function, ACL, control, supplier setting, order, wallet, price, or deployment was changed.
