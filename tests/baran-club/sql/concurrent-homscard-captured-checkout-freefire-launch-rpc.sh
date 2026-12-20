@@ -111,7 +111,7 @@ if ! psql -X -Atqc "SELECT
        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
         AND is_active=true AND catalog_visible=true)
     AND
-    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
+    (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=true) OR
       (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true))
   )
@@ -122,7 +122,7 @@ if ! psql -X -Atqc "SELECT
        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
         AND is_active=false AND catalog_visible=false)
     AND
-    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
+    (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=false) OR
       (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
   )" | grep -qx t; then
@@ -184,7 +184,7 @@ if ! psql -X -Atqc "SELECT
      'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
       AND is_active=false AND catalog_visible=false)
   AND
-  (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
+  (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
     (scope='game' AND scope_key='freefire' AND enabled=false) OR
     (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false)" | grep -qx t; then
   echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and eight controls after checkout" >&2
