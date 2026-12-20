@@ -199,3 +199,27 @@ A fresh read-only query of production `information_schema.role_table_grants` and
 This is useful evidence that ordinary anon/authenticated clients currently cannot directly write catalog or order rows through table grants. The trusted checkout/finalization operations therefore rely on server-owned SECURITY DEFINER functions rather than client table INSERT/UPDATE.
 
 Limit: production still has no `catalog_fulfillment_class` column, so this query cannot prove column-level grants or immutability for a field that does not exist. It also does not constrain privileged service-role product writes. A future migration must explicitly preserve client write denial for the new classification and order snapshot, ensure only trusted server paths set them, and protect the order snapshot against later mutation. This was an ACL read only; no grants or policies were changed.
+
+
+## Trusted checkout provenance ACL and immutable snapshot — CI passed — 2026-12-20
+
+The disposable checkout contract in `tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` was extended to cover the client/server boundary:
+
+- `anon` and `authenticated` have no direct INSERT/UPDATE privileges on the disposable `products` and `orders` tables; the test explicitly attempts client-role writes and expects privilege denial.
+- The captured seven-argument checkout clone and coupon-extended test-only checkout overload are executable by `service_role`, not by `PUBLIC`, `anon`, or `authenticated`.
+- Neither checkout RPC exposes `catalog_fulfillment_class` as an input argument. The value is read from the trusted product row and copied into the order snapshot.
+- A test-only BEFORE UPDATE guard rejects any attempt to change the order-time classification, including an attempted update by `service_role`; the original snapshot remains unchanged.
+- The catalog product may later be changed to `manual_only` without rewriting an existing order snapshot. A new manual-only checkout is rejected before order creation or wallet debit.
+
+**CI result on code commit** `050ab3b2e687b57f60a8ee67db273da79190deac`:
+- BARAN CLUB PostgreSQL integration PR Run #797: SUCCESS; all 29 steps completed, including the trusted checkout ACL/snapshot assertions, core award classification guard, refund/coupon lifecycle, concurrency, and legacy-trigger exclusivity.
+- BARAN CLUB isolated unit tests PR Run #808: SUCCESS.
+- BARAN Master Engineering Control PR Run #1286: SUCCESS.
+- HomsCard live-cost PostgreSQL integration PR Run #345: SUCCESS.
+- BARAN CLUB admin prototype browser tests PR Run #256: SUCCESS.
+- CodeQL security analysis PR Run #1352: SUCCESS.
+- Release safety gates PR Run #1592: SUCCESS.
+
+These are isolated test fixtures and CI results, not production schema or checkout implementation. Production still lacks the catalog classification and order snapshot. The production read-only ACL baseline confirms ordinary client roles currently cannot directly write products/orders, but does not prove protection for a column that does not yet exist or restrict privileged server-side product writes. A production implementation must add the server-owned classification, derive it only from authoritative catalog state, persist an immutable order-time snapshot in trusted checkout, and fail closed for missing/unknown values. No production migration, DDL/DML, RPC, grant, trigger, order, wallet, price, supplier call, point award, or coupon activation was performed.
+
+PR #775 remains Draft/open/unmerged.
