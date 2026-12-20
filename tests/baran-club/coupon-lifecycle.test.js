@@ -21,7 +21,10 @@ const reserve = (overrides = {}) => ({
   orderId: 'order-1',
   now: NOW,
   reservationExpiresAt: '2026-12-18T12:10:00.000Z',
-  postDiscountProfitCents: 25,
+  couponFaceValueCents: 10,
+  preDiscountGrossProfitCents: 40,
+  actualDiscountCents: 10,
+  postDiscountProfitCents: 30,
   ...overrides,
 });
 
@@ -129,4 +132,28 @@ test('rejects malformed command and invalid discount currency', () => {
   assert.equal(transitionCoupon(coupon(), { type: 'reserve', now: 'bad' }).reason, 'invalid_input');
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
   assert.equal(transitionCoupon(reserved, { type: 'redeem', orderId: 'order-1', now: NOW, settlementConfirmed: true, actualDiscountCents: 100, currency: 'SYP' }).reason, 'invalid_applied_discount');
+});
+
+
+test('enforces the lesser of coupon face value and 25% of verified pre-discount gross profit', () => {
+  assert.equal(transitionCoupon(coupon(), reserve()).ok, true);
+  assert.equal(
+    transitionCoupon(coupon(), reserve({ actualDiscountCents: 11, postDiscountProfitCents: 29 })).reason,
+    'discount_exceeds_face_or_margin_cap'
+  );
+  assert.equal(
+    transitionCoupon(coupon(), reserve({
+      couponFaceValueCents: 20,
+      actualDiscountCents: 11,
+      postDiscountProfitCents: 29,
+    })).reason,
+    'discount_exceeds_face_or_margin_cap'
+  );
+});
+
+test('rejects inconsistent post-discount profit arithmetic', () => {
+  assert.equal(
+    transitionCoupon(coupon(), reserve({ postDiscountProfitCents: 29 })).reason,
+    'discount_exceeds_face_or_margin_cap'
+  );
 });
