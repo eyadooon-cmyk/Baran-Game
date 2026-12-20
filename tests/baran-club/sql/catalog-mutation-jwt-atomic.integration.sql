@@ -391,6 +391,7 @@ BEGIN
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
+RESET ROLE;
 
 -- Invalid evidence and ambiguous preferred mapping must fail closed without side effects.
 DO $invalid_catalog$
