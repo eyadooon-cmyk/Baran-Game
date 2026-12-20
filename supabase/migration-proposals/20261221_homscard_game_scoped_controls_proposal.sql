@@ -25,13 +25,12 @@ BEGIN
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
              OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
-             OR lower(p.name) ~* '(free[[:space:]]*fire|freefire|فري[[:space:]]*فاير|فريفاير)'
            ) THEN 'freefire'
            WHEN p.category='game' AND (
-             p.product_code LIKE 'PUBG_%' OR lower(p.name) ~* '(pubg|ببجي|ببجى)'
+             p.product_code LIKE 'PUBG_%'
            ) THEN 'pubg'
            WHEN p.category='game' AND (
-             p.product_code LIKE 'JAWAKER_%' OR lower(p.name) ~* '(jawaker|جواكر)'
+             p.product_code LIKE 'JAWAKER_%'
            ) THEN 'jawaker'
            ELSE NULL
          END)
