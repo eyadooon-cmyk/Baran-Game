@@ -44,6 +44,18 @@ test.describe("HomsCard execution control fails closed in Chromium", () => {
     expect(calls.map(call => call.action)).toEqual(["snapshot", "execution_snapshot"]);
   });
 
+  test("incomplete snapshot fields are treated as unknown, not as disabled", async ({ page }) => {
+    await mountPurchaseControls(page, {
+      success: true,
+      available: true,
+      integration_enabled: true,
+      connection_status: "ready"
+    });
+    const button = page.locator("#baranHomscardExecutionToggle");
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText("حالة التنفيذ غير متاحة");
+  });
+
   test("snapshot RPC error keeps the global execution toggle disabled", async ({ page }) => {
     await mountPurchaseControls(page, { execution: "throw" });
     const button = page.locator("#baranHomscardExecutionToggle");
