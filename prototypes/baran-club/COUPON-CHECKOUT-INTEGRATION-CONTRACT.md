@@ -25,7 +25,21 @@ The repository's `tests/baran-club/sql/discounted-checkout.integration.sql` rema
 
 Safety boundary: this verification only read `pg_proc`, function definitions, execution privileges, and the deployed Edge Function source. It did not alter production. Any future coupon integration must be designed against the confirmed seven-argument checkout and two-argument supplier-preparation chain, preserve current live-cost and supplier checks, and be proven in disposable PostgreSQL before a separately approved production change.
 
-## 2. Required request boundary
+## 2. Production trigger and settlement dependencies confirmed read-only
+
+Additional production definitions were inspected without writes:
+
+- `public.orders` has a BEFORE INSERT `orders_set_price_snapshot` trigger. It reads the active product price and store FX settings, then fills unit prices, exchange rate, and gross order totals. A future coupon path must preserve this immutable pre-discount snapshot separately before making the charged/net amount authoritative.
+- `public.wallet_transactions` has AFTER INSERT trigger `baran_wallet_order_payment_record`, which calls `private.baran_record_wallet_order_payment()`. For `order_payment`, it creates a `private.baran_payment_intents` row with provider `wallet`, status `paid`, exact absolute transaction amount/currency, idempotency key `wallet-order:<order_id>`, and the wallet transaction ID as provider transaction ID.
+- `public.order_fulfillment` has BEFORE INSERT/UPDATE trigger `baran_require_paid_order_before_fulfillment`. It rejects queued/sending/awaiting/succeeded/failed/refunded dispatch states unless a trusted `wallet`, `sham_cash`, or `manual` payment intent is `paid` or `refunded`.
+- `public.baran_sync_completed_order_finance()` runs BEFORE order status updates to `completed`. It requires a supplier cost snapshot and uses `orders.total_price_usd` and `orders.total_price_syp` as sale revenue when posting realized finance entries. A discounted order must therefore make those totals represent the actual net sale for realized-profit/tier calculations, while separately preserving its gross pre-discount amount and coupon discount for audit/refund allocation. Do not silently overwrite or lose the gross snapshot.
+- `public.baran_supplier_prepare_order(order_id, verified_cost)` validates live cost and recent supplier balance, creates a prepared supplier attempt, and marks fulfillment queued. It does **not** make the external HomsCard HTTP call. The Edge Function dispatches externally after the database RPC returns.
+- `public.baran_supplier_finalize_order(...)` handles succeeded/failed/unknown results. Unknown remains awaiting result without refund. Failed calls `public.baran_refund_failed_supplier_order()`; that refund routine uses the order's stored payment-currency total, credits the wallet, inserts one `order_refund` transaction, and rejects completed orders. Succeeded writes supplier cost and completes the order, invoking the finance trigger above.
+- The production finalizer currently has no coupon transition. A future implementation must couple coupon redemption/release to the same finalizer transaction and must not introduce a parallel customer refund routine.
+
+These are material integration requirements. The new coupon/live-cost contract fixture tests atomic reservation and the paid-intent guard, but it does not yet clone the production price-snapshot trigger, finance-posting trigger, or full finalizer/refund functions. It is intentionally labelled a contract model, not production-RPC integration. Those remaining dependencies must be represented in a further disposable fixture before production-shaped checkout implementation.
+
+## 3. Coupon-aware interface and contract-test scope
 
 The active production RPC has exactly seven arguments and accepts no coupon identity. The deployed Edge Function currently sends only those seven values. Therefore coupon support cannot be added by changing browser-side totals or by pretending the current RPC already accepts a coupon.
 
@@ -42,20 +56,6 @@ The new disposable integration test `tests/baran-club/sql/coupon-live-cost-check
 - rejection when the live cost raises the sale floor above the current sale price.
 
 This remains a **contract model**, not an execution of the deployed production RPC body. It uses isolated test tables and adapters for the production payment-intent and paid-fulfillment guards. It does not call Supabase, HomsCard, or any production function, and does not authorize a production change.
-
-## 2. Production trigger and settlement dependencies confirmed read-only
-
-Additional production definitions were inspected without writes:
-
-- `public.orders` has a BEFORE INSERT `orders_set_price_snapshot` trigger. It reads the active product price and store FX settings, then fills unit prices, exchange rate, and gross order totals. A future coupon path must preserve this immutable pre-discount snapshot separately before making the charged/net amount authoritative.
-- `public.wallet_transactions` has AFTER INSERT trigger `baran_wallet_order_payment_record`, which calls `private.baran_record_wallet_order_payment()`. For `order_payment`, it creates a `private.baran_payment_intents` row with provider `wallet`, status `paid`, exact absolute transaction amount/currency, idempotency key `wallet-order:<order_id>`, and the wallet transaction ID as provider transaction ID.
-- `public.order_fulfillment` has BEFORE INSERT/UPDATE trigger `baran_require_paid_order_before_fulfillment`. It rejects queued/sending/awaiting/succeeded/failed/refunded dispatch states unless a trusted `wallet`, `sham_cash`, or `manual` payment intent is `paid` or `refunded`.
-- `public.baran_sync_completed_order_finance()` runs BEFORE order status updates to `completed`. It requires a supplier cost snapshot and uses `orders.total_price_usd` and `orders.total_price_syp` as sale revenue when posting realized finance entries. A discounted order must therefore make those totals represent the actual net sale for realized-profit/tier calculations, while separately preserving its gross pre-discount amount and coupon discount for audit/refund allocation. Do not silently overwrite or lose the gross snapshot.
-- `public.baran_supplier_prepare_order(order_id, verified_cost)` validates live cost and recent supplier balance, creates a prepared supplier attempt, and marks fulfillment queued. It does **not** make the external HomsCard HTTP call. The Edge Function dispatches externally after the database RPC returns.
-- `public.baran_supplier_finalize_order(...)` handles succeeded/failed/unknown results. Unknown remains awaiting result without refund. Failed calls `public.baran_refund_failed_supplier_order()`; that refund routine uses the order's stored payment-currency total, credits the wallet, inserts one `order_refund` transaction, and rejects completed orders. Succeeded writes supplier cost and completes the order, invoking the finance trigger above.
-- The production finalizer currently has no coupon transition. A future implementation must couple coupon redemption/release to the same finalizer transaction and must not introduce a parallel customer refund routine.
-
-These are material integration requirements. The new coupon/live-cost contract fixture tests atomic reservation and the paid-intent guard, but it does not yet clone the production price-snapshot trigger, finance-posting trigger, or full finalizer/refund functions. It is intentionally labelled a contract model, not production-RPC integration. Those remaining dependencies must be represented in a further disposable fixture before production-shaped checkout implementation.
 
 ## 4. Required request boundary
 
