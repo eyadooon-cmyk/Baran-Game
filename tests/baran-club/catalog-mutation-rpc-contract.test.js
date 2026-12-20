@@ -154,7 +154,8 @@ test("unified rehearsal status records the exact current coverage and prevents o
 test("unified catalog mutation rehearsal covers existing HomsCard mapping repair and protected game sentinels", () => {
   const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
   for (const evidence of [
-    "v_operation:=\'repair\'",
+    "v_operation:=coalesce(p_payload->>'operation','create')",
+    "v_operation NOT IN ('create','repair')",
     "FOR UPDATE",
     "existing product not found for repair",
     "preferred HomsCard mapping not found for repair",
