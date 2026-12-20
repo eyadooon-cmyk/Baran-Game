@@ -183,19 +183,14 @@ test("HomsCard launch is fail-closed and requires fresh live profile and balance
   assert.match(launchMigration, /revoke all on function public\.baran_admin_set_freefire_launch[\s\S]*from public,anon,authenticated/i);
 });
 
-test("launch RPC enables all seven audited Free Fire products and explicitly leaves PUBG and Jawaker closed", async () => {
-  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
-    assert.ok(launchMigration.includes(code));
-  }
+test("legacy Free Fire migration remains historical while the scoped proposal removes its global side effects", async () => {
   assert.match(launchMigration, /\('game','pubg',false\)/);
   assert.match(launchMigration, /\('game','jawaker',false\)/);
-  const membershipMigration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
-  for (const code of ["HOMSCARD_483","HOMSCARD_484"]) assert.ok(membershipMigration.includes(code));
-  assert.match(membershipMigration, /v_verified_count <> 7/);
-  assert.match(membershipMigration, /'freefire_products',7/);
-  assert.match(launchMigration, /variable_checkout_enabled',false/);
-  assert.match(launchMigration, /baran_purchase_control_events/);
-  assert.match(launchMigration, /admin_audit_log/);
+  assert.match(launchMigration, /set execution_enabled=false/i);
+  assert.match(scopedProposal, /\('game','freefire',true\)/);
+  assert.doesNotMatch(scopedProposal, /\('game','pubg',false\)|\('game','jawaker',false\)/);
+  assert.doesNotMatch(scopedProposal, /set execution_enabled=false/i);
+  assert.match(scopedProposal, /baran_admin_set_homscard_execution/);
 });
 
 test("HomsCard admin status is sourced from the database and warns when the balance snapshot is stale", () => {
