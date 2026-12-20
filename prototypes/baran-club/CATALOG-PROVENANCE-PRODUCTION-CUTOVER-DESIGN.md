@@ -90,3 +90,12 @@ Do not backfill historical orders to automatic. Existing orders predate the immu
 This document does not implement a production migration, alter a production function, grant, trigger, product, order, wallet, price, or supplier configuration. It does not activate points or coupons. Completed-order refund settlement ingestion and order-linked HomsCard supplier-credit evidence remain separate unresolved blockers. Legacy manual subsystem removal is deferred until the BARAN CLUB work is finished, as previously directed.
 
 The design is intentionally conservative: no production changes until the migration is reconstructed from the exact deployed function definitions and migration history, the above tests pass, and the production cutover is separately approved.
+
+
+## 9. Disposable migration and rollback rehearsal
+
+A separate SQL rehearsal, `tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql`, was added to the PostgreSQL CI workflow. It uses TEMP tables only and does not alter the production-shaped public tables.
+
+The synthetic cohort includes 54 fixed, 1 variable, and 3 wallet HomsCard products. It verifies all 58 are eligible when each has exactly one preferred active mapping, an active supplier, an enabled automatic route, and a non-empty SKU; storefront visibility is deliberately not used as a gate. Negative fixtures verify that missing mappings, missing SKU, genuinely duplicate preferred active mappings, inactive supplier, and disabled automatic route remain `review_required`. An explicitly retired manual fixture remains `manual_only`.
+
+The rehearsal also verifies historical orders retain the fail-closed `review_required` default, a newly created order keeps its order-time snapshot after later catalog classification changes, and rollback disables only the new award entry point without rewriting the snapshot. This is a migration-policy rehearsal with synthetic data, not a production schema migration or evidence that the actual 58 live rows have passed migration-time checks.
