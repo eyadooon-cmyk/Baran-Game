@@ -37,7 +37,7 @@ BEGIN
   END IF;
   INSERT INTO cost_evidence_test.sync_stage_attestations(run_id,stage,succeeded,catalog_digest,row_count)
   VALUES(p_run,p_stage,p_succeeded,p_digest,p_row_count);
-END $;
+END $$;
 
 CREATE TABLE cost_evidence_test.mapping_costs(
   mapping_id uuid PRIMARY KEY,
