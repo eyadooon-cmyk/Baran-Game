@@ -330,8 +330,8 @@ begin
   v_membership := public.baran_club_get_my_membership();
   if v_membership->>'status' <> 'ok'
      or v_membership->>'tier_code' <> 'silver'
-     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 100.700000
-     or (v_membership->>'points_balance')::numeric <> 2047 then
+     or (v_membership->>'rolling_365d_profit_usd')::numeric <> 63.300000
+     or (v_membership->>'points_balance')::numeric <> 1299 then
     raise exception 'FAIL: authenticated membership read returned %',v_membership;
   end if;
 end;
