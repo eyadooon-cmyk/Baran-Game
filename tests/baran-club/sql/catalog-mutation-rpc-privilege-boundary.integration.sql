@@ -246,7 +246,7 @@ BEGIN
 END $$;
 
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM cm_security.catalog_control_mutation(
@@ -257,9 +257,9 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM<>'injected failure after event' THEN RAISE; END IF;
   END;
-END $;
+END $$;
 RESET ROLE;
-DO $
+DO $$
 DECLARE
   req uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 BEGIN
