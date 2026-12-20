@@ -301,3 +301,16 @@ A further read-only inspection was performed against production project `yabpmdz
 - The safe next implementation task is a provider-neutral evidence-ingestion design and contract suite only after the actual order-refund provider/source is identified. Until then, completed-order refund replacement and supplier recovery remain disabled. Preserve the existing failed-supplier refund flow and its one-refund-per-order guard unchanged.
 
 This was read-only inspection and documentation only. No provider controls, webhooks, payment intents/events, supplier events, wallet transactions, orders, balances, or production functions were changed.
+
+
+### ShamCash evidence-boundary regression test added — CI pending — 2026-12-20
+
+Added `tests/baran-club/sql/payment-refund-evidence-boundary.integration.sql` and wired it into `.github/workflows/baran-club-postgres-integration.yml`. The disposable PostgreSQL test reproduces the captured webhook persistence contract and asserts:
+- only service_role can execute the persistence RPC;
+- accepted events remain `review_required`, with no order/payment-intent/deposit-request settlement linkage;
+- the RPC response explicitly returns `automatic_credit=false`;
+- duplicate provider event replay is idempotent and reports one duplicate;
+- disabled provider intake rejects without writing;
+- webhook intake creates no wallet transaction and exposes no settled amount/timestamp fields.
+
+This test is deliberately not a completed-order refund implementation. It guards against treating ShamCash deposit/manual-review events as proof of a store-order refund. CI for code head `90036bf7942c19965679ab6b43d5c5e853d5701c` was started; unit tests passed, while PostgreSQL integration, HomsCard live-cost integration, CodeQL, release safety and browser checks were still running at the time of this note. Do not mark the new SQL test passed until the PostgreSQL workflow finishes successfully.
