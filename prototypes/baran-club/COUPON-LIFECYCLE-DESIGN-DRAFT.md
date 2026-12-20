@@ -1,6 +1,6 @@
 # BARAN CLUB — coupon lifecycle design draft
 
-Status: isolated design proposal only. No schema has been installed and no customer coupon has been issued. Monetary values, point conversion, expiry duration, eligible products and discount caps remain policy decisions.
+Status: design plus isolated implementation/test harness on PR #775. No production schema has been installed, no customer coupon has been issued, and no production checkout/finalizer has been changed. Conservative policy defaults below are engineering/test choices only, not customer-facing promises.
 
 ## 1. Why CLUB coupons must be separate
 
@@ -86,9 +86,18 @@ Never restore both coupon value and points. Partial refunds require authoritativ
 - Reconciliation proves coupon state matches its append-only events and order settlement.
 - Refund recovery is rejected until a verified completed-order refund record and policy exist.
 
-## 8. Explicit non-goals
+## 8. Explicit non-goals and conservative release defaults
 
-This draft does not choose the points-to-dollar conversion, coupon face value, expiry period, tier benefit, product exclusions, discount cap, or refund restoration policy. Those remain configurable policy decisions and are not approved for production. No existing store coupon, order, wallet, price, customer points, or production schema is changed.
+- No point-to-coupon conversion or customer redemption promise in the first release; the earlier `1000 points = $1` value remains simulation-only.
+- No expiry for earned points at launch. Future issued coupons use a visible 30-calendar-day validity window.
+- One CLUB coupon per order; no stacking with another CLUB coupon.
+- Eligible products must be automatic HomsCard products with verified supplier cost and positive pre-discount realized/expected gross profit. Retired manual BARO products, uncosted products and pending/refund-review orders are excluded.
+- Actual discount is the lesser of coupon face value and 25% of verified pre-discount gross profit, and must leave strictly positive profit. Therefore actual applied discount may be lower than nominal face value.
+- USD discount arithmetic floors to cents. SYP coupon face conversion and the 25%-profit cap floor to whole SYP using the immutable order FX snapshot. The finalizer records and redeems the actual allocation, not nominal coupon face value.
+- Full settled customer refund may issue one replacement coupon for the actual applied discount, rounded down to cents. Spent points are not restored. Partial refund replacement remains blocked until authoritative line-level allocation exists.
+- Supplier recovery is independent and remains unknown without supplier-issued credit evidence.
+
+These are isolated design/test defaults only. They are not active customer policy and do not authorize production changes. No point-to-coupon conversion is implemented for launch. No existing store coupon, order, wallet, price, customer points, or production schema is changed.
 
 
 ## 9. Verified BARAN automatic-order lifecycle — 2026-12-18
@@ -296,3 +305,15 @@ This section supersedes the earlier open-policy wording in sections 1, 6, and 8 
 - Never restore both coupon value and points for the same discount. Completed-order replacement remains limited to the fully settled full-refund evidence contract in the refund design; partial refunds remain blocked pending authoritative allocation. The existing verified failed-supplier release path remains separate and unchanged.
 - These defaults are conservative design decisions only. They do not authorize a coupon issuance system, redemption checkout integration, migration, production RPC, or customer-facing promise. The first release still requires a separate production decision and implementation review.
 
+
+
+## 10. Isolated checkout integration status — 2026-12-20
+
+- The exact captured seven-argument production HomsCard checkout function, its two-argument supplier-preparation function, and the production price snapshot, wallet-payment-intent and paid-fulfillment guards are copied into disposable PostgreSQL.
+- An eight-argument test-only overload extends that captured function with coupon hash ownership checks, coupon row locking, the discount cap, immutable gross/discount/net allocation, coupon reservation, wallet debit and the same verified live-cost supplier-preparation path.
+- Verified end-to-end in disposable PostgreSQL for USD coupon checkout: nominal face $0.25 was capped to actual discount $0.20 because 25% of verified gross profit was lower. Gross $8.80, discount $0.20, net $8.60; at FX 159.75 the SYP snapshot was gross 1,406, discount 32, net 1,374.
+- Duplicate checkout replay does not debit twice; a different coupon hash on the same request is rejected. Supplier-balance failure rolls back the order, allocation, reservation, wallet debit and payment-intent effects.
+- The isolated finalizer redeems the actual $0.20 allocation, posts net finance/cost and awards 12 points. Full-refund evidence then issues a replacement coupon of $0.20; the concurrent test proves one replacement only.
+- Arithmetic coverage includes SYP floor conversion, but a dedicated end-to-end SYP coupon checkout case is still outstanding.
+- The replacement evidence fixtures are synthetic. Production still lacks a verified completed-order refund ingestion source and supplier-credit evidence source; the isolated refund test is not a production refund integration.
+- Production checkout remains coupon-unaware. The eight-argument overload, coupon tables, allocation, finalizer harness and refund evidence are not deployed. PR #775 remains draft/unmerged; no production data or shipping path was changed.
