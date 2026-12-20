@@ -41,6 +41,9 @@ alter table public.order_fulfillment
   add column if not exists supplier_total_cost numeric(20,8),
   add column if not exists supplier_cost_currency text,
   add column if not exists supplier_cost_exchange_rate numeric(20,8);
+alter table public.order_fulfillment alter column refund_status set default 'not_required';
+alter table public.order_fulfillment alter column dispatch_attempt_count set default 0;
+alter table public.order_fulfillment alter column updated_at set default now();
 alter table public.wallet_transactions alter column id set default gen_random_uuid();
 alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
 alter table private.baran_supplier_order_attempts
