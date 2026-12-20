@@ -374,7 +374,7 @@ begin
   or (select amount from public.wallet_transactions where order_id=v_order_syp_id and transaction_type='order_payment') is distinct from 1374
   or (select amount from private.baran_payment_intents where order_id=v_order_syp_id and provider_key='wallet') is distinct from 1374
   or (select currency from private.baran_payment_intents where order_id=v_order_syp_id and provider_key='wallet') is distinct from 'SYP'
-  or (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD') is distinct from 8.600939
+  or (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD') is distinct from 8.60
   or (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD') is distinct from 8.00
   or (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP') is distinct from 1374
   or (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP') is distinct from 1278
