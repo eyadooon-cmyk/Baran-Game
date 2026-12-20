@@ -155,3 +155,8 @@ A second PostgreSQL CI phase starts two independent `psql` sessions against the 
 The owner confirmed the five-level direction and working reward-rate schedule: Bronze 2.0% at start; Silver 2.1% from $100; Gold 2.2% from $300; Platinum 2.3% from $750; Diamond VIP 2.4% from $1,500. Thresholds measure BARAN verified realized positive profit during a rolling 365-day window, not customer spend. These supersede the earlier four-tier and $50/$150/$400 candidate notes above. The isolated JS and SQL drafts now calculate the pre-order tier, read versioned thresholds/rates, record the tier/rate snapshot, and refresh the cached account tier after each award. Customer read/expiry refresh and completed-order reversal profit projection are not implemented.
 
 Points expiry, tier downgrade grace, point-recovery debt, coupon conversion/redemption terms, and completed-order partial-refund evidence remain undecided. No assumptions are to be encoded for those policies. See POLICY-DECISIONS-AND-OPEN-GATES.md.
+
+
+## Owner-confirmed Syrian-pound tier ladder — 2026-12-20
+
+The previous USD threshold examples in this document are superseded for the current isolated development baseline. Customer-facing thresholds are Bronze 0, Silver 10,000 SYP, Gold 30,000 SYP, Platinum 75,000 SYP, and Diamond VIP 150,000 SYP. Rates remain 2.0%–2.4%. Internal accounting remains USD cents using the fixed 159.75 SYP/USD reference for the nearest-cent equivalents. This is prototype/test policy only, not production activation.
