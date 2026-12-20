@@ -24,9 +24,7 @@ The three versions present in the live ledger after the 2026-12-12 snapshot were
 | `20261214163659` | `homscard_balance_poll_scheduler_inactive_20261213210500` | 2,774 | `5162d5b34768952cfc240e662b1db07740837a2908294ab5d811a715845dfa76` |
 | `20261214165425` | `homscard_live_cost_checkout_contract_20261214` | 5,817 | `44361bd83cd8240c6f6a49c5754a8f3fc3ea1249a8607fb42452adc2b86bc1bc` |
 
-Each newly archived file was fetched back from GitHub and compared byte-for-byte with the SQL returned by the live production ledger; all three matched. Their manifest SHA-256 values also matched the live database hashes. The manifest now contains 282 entries and reports 1,003,152 SQL characters. The replay workflow's archive-count checks and copy/replay count were updated from 279 to 282; it remains gated on the still-missing pre-ledger bootstrap file, so no replay ran.
-
-The 2026-12-12 279-entry snapshot remains the historical starting point; the current branch archive is now refreshed to 282 exact production bodies. This closes the three-file archive freshness gap, but it does **not** recover the pre-ledger bootstrap schema.
+Each newly archived file was fetched back from GitHub and compared byte-for-byte with the SQL returned by the live production ledger; all three matched. Their manifest SHA-256 values also matched the live database hashes. The original 2026-12-12 manifest remains an immutable 279-entry snapshot and the replay workflow continues to validate only that historical `production/` directory. The three later exact SQL bodies live separately under `production-ledger/` with their own extension manifest. Together, the two archives account for all 282 currently applied production migration bodies, but the 279-file replay rehearsal is deliberately not relabeled as a full 282-file replay. The three-file archive freshness gap is closed; the pre-ledger bootstrap schema remains missing.
 
 ## Lock-order CI status on current draft head
 
