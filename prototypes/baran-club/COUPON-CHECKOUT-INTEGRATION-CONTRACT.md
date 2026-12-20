@@ -26,13 +26,14 @@ The repository's `tests/baran-club/sql/discounted-checkout.integration.sql` rema
 Safety boundary: this verification only read `pg_proc`, function definitions, execution privileges, and the deployed Edge Function source. It did not alter production. Any future coupon integration must be designed against the confirmed seven-argument checkout and two-argument supplier-preparation chain, preserve current live-cost and supplier checks, and be proven in disposable PostgreSQL before a separately approved production change.
 
 ## 2. Production trigger and settlement dependencies confirmed read-only
-### Critical production blocker: legacy loyalty trigger is still enabled
+### Legacy loyalty trigger state — installed but currently disabled
 
-Read-only production inspection also found `public.orders` has an enabled AFTER UPDATE trigger named `baran_award_order_loyalty_points`. Its function is still active and awards into the legacy `public.loyalty_transactions` and `public.customer_loyalty` tables when an eligible game/AI/VPN/app order becomes completed. It uses a different legacy formula (10 points per sale USD, capped by 50 points per realized-profit USD, with lifetime-earned multipliers at 1,000 / 5,000 / 15,000 points). This is not the new approved BARAN CLUB policy (2.0%–2.4% of verified realized profit with rolling 365-day profit tiers).
+Read-only production catalog inspection found the legacy AFTER UPDATE trigger `public.orders.baran_award_order_loyalty_points` is still installed, but its `pg_trigger.tgenabled` value is **`D` (disabled)**. Its SECURITY DEFINER function remains defined. If re-enabled, it would award into legacy `public.loyalty_transactions` and `public.customer_loyalty` for eligible game/AI/VPN/app orders, using the old formula (10 points per sale USD, capped by 50 points per realized-profit USD, with lifetime-earned multipliers at 1,000 / 5,000 / 15,000 points). This differs from the approved new BARAN CLUB policy (2.0%–2.4% of verified realized profit and rolling 365-day profit tiers).
 
-If the new CLUB award function were activated while this trigger remains enabled, an eligible completed order could earn through both systems. **This is a hard production activation blocker.** No production trigger has been disabled or changed. Before launch, a separately approved migration must retire/replace the legacy trigger and prove exactly one award ledger is written per eligible order. The current isolated CLUB fixtures do not install this legacy trigger, so they cannot be taken as evidence that the production conflict is already resolved.
+**Current-state correction:** because the trigger is disabled, it is not currently executing and there is no evidence from this trigger of simultaneous legacy + new CLUB awards. It is a latent legacy path, not an active production blocker today. Keep it disabled during future CLUB integration; if any migration or operator enables it, the new release must fail closed until the legacy trigger is retired/replaced. No production trigger was enabled, disabled, or otherwise changed during this inspection.
 
-A disposable release-gate test `tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql` simulates the legacy trigger name and proves the proposed guard rejects an enabled trigger and passes only after it is disabled. This test does not alter production and does not disable the actual production trigger.
+A disposable release-gate test `tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql` simulates the legacy trigger name and proves the proposed guard rejects an enabled trigger and passes only after it is disabled. This test does not alter production.
+
 
 
 Additional production definitions were inspected without writes:
