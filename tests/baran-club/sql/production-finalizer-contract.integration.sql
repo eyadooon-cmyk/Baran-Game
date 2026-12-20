@@ -400,7 +400,20 @@ revoke all on function public.baran_club_test_award_snapshot(uuid) from public,a
 grant execute on function public.baran_club_test_award_snapshot(uuid) to service_role;
 
 -- Future/unknown automatic category remains eligible: category is analytics, not a gate.
-update public.products set category='future_catalog_category' where product_code='TEST-GAME';
+update public.products
+ set category='future_catalog_category',catalog_fulfillment_class='manual_only'
+ where product_code='TEST-GAME';
+do $catalog_snapshot$
+begin
+ if (select catalog_fulfillment_class from public.orders
+      where id='21000000-0000-0000-0000-000000000001') is distinct from 'automatic_supplier' then
+   raise exception 'FAIL: order-time automatic classification changed with later catalog edits';
+ end if;
+ if (select category from public.products where product_code='TEST-GAME')<>'future_catalog_category' then
+   raise exception 'FAIL: future category fixture missing';
+ end if;
+end;
+$catalog_snapshot$;
 
 set role service_role;
 do $club_finalizer_test$
