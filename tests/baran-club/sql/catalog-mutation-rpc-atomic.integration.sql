@@ -143,7 +143,7 @@ BEGIN
       IF p_fail='after_mapping' THEN RAISE EXCEPTION 'injected after mapping'; END IF;
     ELSIF p_operation='disable_homscard_purchase' THEN
       UPDATE cm_controls SET purchase_allowed=false WHERE cm_controls.product_id=v_pid;
-      UPDATE cm_products SET active=false,visible=false WHERE id=product_id;
+      UPDATE cm_products SET active=false,visible=false WHERE id=v_pid;
       IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
       IF p_fail='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
     END IF;
