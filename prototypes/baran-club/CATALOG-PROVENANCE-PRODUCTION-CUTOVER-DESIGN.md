@@ -96,9 +96,9 @@ The design is intentionally conservative: no production changes until the migrat
 
 A separate SQL rehearsal, `tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql`, was added to the PostgreSQL CI workflow. It uses TEMP tables only and does not alter the production-shaped public tables.
 
-The synthetic cohort includes 54 fixed, 1 variable, and 3 wallet HomsCard products. It verifies all 58 are eligible when each has exactly one preferred active mapping, an active supplier, an enabled automatic route, and a non-empty SKU; storefront visibility is deliberately not used as a gate. Negative fixtures verify that missing mappings, missing SKU, genuinely duplicate preferred active mappings, inactive supplier, and disabled automatic route remain `review_required`. An explicitly retired manual fixture remains `manual_only`.
+The synthetic cohort includes 54 fixed, 1 variable, and 3 wallet HomsCard products. Following the live purchase-route audit, the rehearsal now models 53 route-allowed rows and five product-control-blocked rows (two fixed Jawaker products and three wallet products). It requires exactly 53 to backfill as `automatic_supplier`; the five currently blocked rows remain `review_required`. Storefront visibility is deliberately not used as a gate. Additional negative fixtures verify that missing mappings, missing SKU, genuinely duplicate preferred active mappings, inactive supplier, and disabled supplier route remain `review_required`. An explicitly retired manual fixture remains `manual_only`.
 
-The rehearsal also verifies historical orders retain the fail-closed `review_required` default, a newly created order keeps its order-time snapshot after later catalog classification changes, and rollback disables only the new award entry point without rewriting the snapshot. This is a migration-policy rehearsal with synthetic data, not a production schema migration or evidence that the actual 58 live rows have passed migration-time checks.
+The rehearsal also verifies historical orders retain the fail-closed `review_required` default, a newly created order keeps its order-time snapshot after later catalog classification changes, and rollback disables only the new award entry point without rewriting the snapshot. This is a migration-policy rehearsal with synthetic data aligned to the latest read-only live route counts, not a production schema migration or a guarantee that any live row will pass the migration-time recheck.
 
 
 ## 11. Immutable snapshot enforcement in the disposable rehearsal
@@ -136,3 +136,8 @@ Results:
 - No purchase controls were changed and no supplier call was made.
 
 Therefore the previous 58-row TEMP-table rehearsal is only the positive synthetic case. It must not be interpreted as permission to backfill all 58 live products. Under the proposed conservative cutover, the five currently blocked SKUs remain `review_required` unless a separately approved policy review establishes a different trusted classification. The 53 currently route-allowed rows are candidates only; migration-time checks must still verify mapping uniqueness, route status, SKU, and any other required evidence in the same transaction. The function check is a current-state snapshot and can change later.
+
+
+## 14. Updated rehearsal reflects the five live product-control blocks
+
+The TEMP-table migration rehearsal was updated after the production route audit. It now marks two fixed Jawaker fixtures and all three wallet fixtures as `purchase_allowed=false`, matching the five live per-product control blocks. The migration backfill model must therefore classify 53 of the 58 base catalog fixtures as `automatic_supplier`, keep those five `review_required`, and separately retain the five unsafe mapping/route fixtures as `review_required` plus one explicit `manual_only` fixture. This is a synthetic policy regression, not a change to any live product control.
