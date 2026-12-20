@@ -103,7 +103,7 @@ if ! grep -qi "deadlock detected" /tmp/hc-captured-checkout-launch-race.log /tmp
 fi
 
 # Either transaction may be selected as victim, but the launch RPC must be atomic:
-# all seven product/control rows are either enabled or disabled, never partially changed.
+# all seven managed products and six managed controls are either enabled or disabled, never partially changed.
 if ! psql -X -Atqc "SELECT
   (
     (SELECT count(*)=7 FROM public.products WHERE product_code IN
