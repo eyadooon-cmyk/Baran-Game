@@ -141,3 +141,23 @@ The new cost-evidence fixture passed its disposable PostgreSQL test. It rejects 
 Mobile coverage: public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected admin session was configured.
 
 This remains a disposable contract fixture. It does not create a production evidence table, alter the HomsCard sync worker, or promote production catalog provenance. The production mutation handlers remain unmigrated. PR #775 remains Draft/open/unmerged; no production database, supplier, purchase, wallet, order, or price changes were made.
+
+
+## Latest validation — immutable HomsCard cost and order snapshot boundary — 2026-12-20
+
+Validated PR head: `b4c2a2ee9e34c3fa6f30187dceb3e6b0dcdc6864`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB isolated unit tests — run `50653741538`
+- BARAN master engineering control — run `50653741713`
+- HomsCard live-cost PostgreSQL integration — run `50653741504`
+- BARAN CLUB admin prototype browser tests — run `50653741530`
+- BARAN CLUB PostgreSQL integration, including the trusted cost-evidence lifecycle and immutable order-cost snapshot fixture — run `50653741651`
+- Release Safety gates, including full regression/syntax and real mobile browser smoke — run `50653741549`
+- CodeQL security analysis — run `50653741605`
+
+The cost-evidence PostgreSQL fixture verifies that a failed multi-mapping sync cannot promote evidence for either mapping; a successful completed run creates matching evidence; stale, mismatched, invalid, unavailable, non-finite, and unsupported-currency evidence is rejected; later catalog cost changes do not rewrite the historical order-cost snapshot; and the snapshot rejects direct UPDATE/DELETE attempts through its append-only guard.
+
+Mobile coverage: public mobile smoke, storefront responsive/accessibility checks, and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected admin session was configured.
+
+This is still a disposable PostgreSQL contract model, not a production evidence ledger or worker implementation. No production migration, RPC, grant, Edge Function, catalog mapping, supplier request, purchase path, price, order, or wallet was changed. PR #775 remains Draft/open/unmerged.
