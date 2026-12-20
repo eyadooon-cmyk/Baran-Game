@@ -298,6 +298,8 @@ INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,prefe
 VALUES
  ('protected-ff','homscard','FF-PROTECTED-SKU',10,'USD',true),
  ('protected-pubg','homscard','PUBG-PROTECTED-SKU',20,'USD',true);
+INSERT INTO cm_full.controls(scope,scope_key,allowed) VALUES
+ ('product','FF-PROTECTED-SKU',true),('product','PUBG-PROTECTED-SKU',true);
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
@@ -429,6 +431,57 @@ BEGIN
   RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or protected state mismatch';
  END IF;
 END $$;
+-- Exercise visibility, activation, and selected-SKU disable independently under the same JWT RPC.
+SET ROLE authenticated;
+DO $
+BEGIN
+ PERFORM cm_full.catalog_prepare_link(
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+  '{"operation":"hide","id":"protected-ff"}'::jsonb);
+ PERFORM cm_full.catalog_prepare_link(
+  'ffffffff-ffff-4fff-8fff-ffffffffffff',
+  '{"operation":"set_active","id":"protected-pubg","active":false}'::jsonb);
+ PERFORM cm_full.catalog_prepare_link(
+  'abababab-abab-4bab-8bab-abababababab',
+  '{"operation":"set_active","id":"protected-pubg","active":true}'::jsonb);
+ PERFORM cm_full.catalog_prepare_link(
+  'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd',
+  '{"operation":"disable_sku","sku":"SKU-UNIFIED"}'::jsonb);
+END $;
+RESET ROLE;
+DO $
+BEGIN
+ IF (SELECT visible FROM cm_full.products WHERE id='protected-ff') IS NOT FALSE
+ OR (SELECT active FROM cm_full.products WHERE id='protected-ff') IS NOT TRUE
+ OR (SELECT fulfillment_class FROM cm_full.products WHERE id='protected-ff')<>'automatic_supplier'
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='FF-PROTECTED-SKU') IS NOT TRUE THEN
+  RAISE EXCEPTION 'hide changed activation, provenance, or SKU purchase control';
+ END IF;
+ IF (SELECT active FROM cm_full.products WHERE id='protected-pubg') IS NOT TRUE
+ OR (SELECT visible FROM cm_full.products WHERE id='protected-pubg') IS NOT TRUE
+ OR (SELECT fulfillment_class FROM cm_full.products WHERE id='protected-pubg')<>'automatic_supplier'
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='PUBG-PROTECTED-SKU') IS NOT TRUE THEN
+  RAISE EXCEPTION 'activation changed visibility, provenance, or SKU purchase control';
+ END IF;
+ IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'review_required'
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='SKU-UNIFIED') IS NOT FALSE
+ OR (SELECT active FROM cm_full.products WHERE id='live-model') IS NOT TRUE
+ OR (SELECT visible FROM cm_full.products WHERE id='live-model') IS NOT TRUE
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='FF-PROTECTED-SKU') IS NOT TRUE
+ OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='PUBG-PROTECTED-SKU') IS NOT TRUE THEN
+  RAISE EXCEPTION 'selected SKU disable changed unrelated product state or failed demotion';
+ END IF;
+ IF (SELECT count(*) FROM cm_full.control_events WHERE request_id='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd' AND scope='product' AND scope_key='SKU-UNIFIED' AND new_allowed=false)<>1
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id IN (
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','ffffffff-ffff-4fff-8fff-ffffffffffff',
+  'abababab-abab-4bab-8bab-abababababab','cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd'))<>4
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id IN (
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','ffffffff-ffff-4fff-8fff-ffffffffffff',
+  'abababab-abab-4bab-8bab-abababababab','cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd'))<>4 THEN
+  RAISE EXCEPTION 'visibility/activation/SKU disable audit, event, or receipt mismatch';
+ END IF;
+END $;
+
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
 UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
 DO $$ BEGIN
