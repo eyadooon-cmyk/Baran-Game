@@ -327,7 +327,11 @@ BEGIN
   IF p_enabled THEN
     IF NOT v_config.integration_enabled
        OR v_config.adapter_key <> 'homscard'
+       OR v_config.api_base_url IS NULL OR v_config.api_base_url !~ '^https://'
        OR v_config.auth_secret_name <> 'HOMSCARD_API_TOKEN'
+       OR v_config.auth_header_name <> 'api-token'
+       OR v_config.create_order_path <> '/order.php'
+       OR v_config.order_status_path <> '/check.php'
        OR v_config.connection_status <> 'ready'
        OR v_config.last_health_check_at IS NULL
        OR v_config.last_health_check_at < now()-interval '10 minutes'
