@@ -201,3 +201,22 @@ test("HomsCard admin status is sourced from the database and warns when the bala
   assert.match(adminOps, /homscardBalanceValue/);
   assert.match(adminOps, /homscardProfileCheckedAt/);
 });
+
+test("HomsCard global execution is a separate authenticated admin control", async () => {
+  const edge = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
+  const candidate = await readFile(new URL("../supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql", import.meta.url), "utf8");
+
+  assert.match(ui, /تنفيذ HomsCard العام/);
+  assert.match(ui, /action:"execution_snapshot"/);
+  assert.match(ui, /action:"set_execution"/);
+  assert.match(ui, /مفتاح التنفيذ الفني لكل منتجات HomsCard/);
+  assert.match(edge, /auth\.getUser\(token\)/);
+  assert.match(edge, /admin_users/);
+  assert.match(edge, /action === "execution_snapshot"/);
+  assert.match(edge, /action === "set_execution"/);
+  assert.match(edge, /baran_admin_homscard_execution_snapshot/);
+  assert.match(edge, /baran_admin_set_homscard_execution/);
+  assert.match(candidate, /REVOKE ALL ON FUNCTION public\.baran_admin_set_homscard_execution[\s\S]*FROM PUBLIC,anon,authenticated/);
+  assert.match(candidate, /GRANT EXECUTE ON FUNCTION public\.baran_admin_set_homscard_execution[\s\S]*TO service_role/);
+  assert.match(candidate, /-- Do not disable global HomsCard execution when stopping Free Fire\./);
+});
