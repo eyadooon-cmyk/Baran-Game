@@ -58,6 +58,19 @@ CREATE TABLE cm_full.receipts(
  actor_id uuid NOT NULL,request_id uuid NOT NULL,payload jsonb NOT NULL,
  result jsonb NOT NULL,PRIMARY KEY(actor_id,request_id)
 );
+-- Sentinel business/financial tables: catalog mutations must never touch these surfaces.
+CREATE TABLE cm_full.orders(id text PRIMARY KEY,status text NOT NULL,total numeric NOT NULL);
+CREATE TABLE cm_full.fulfillment(order_id text PRIMARY KEY,provider_ref text NOT NULL,cost numeric NOT NULL);
+CREATE TABLE cm_full.wallets(user_id text PRIMARY KEY,balance numeric NOT NULL);
+CREATE TABLE cm_full.payment_intents(id text PRIMARY KEY,order_id text NOT NULL,status text NOT NULL,amount numeric NOT NULL);
+CREATE TABLE cm_full.supplier_attempts(id text PRIMARY KEY,order_id text NOT NULL,status text NOT NULL);
+CREATE TABLE cm_full.dispatch_logs(id text PRIMARY KEY,order_id text NOT NULL,event text NOT NULL);
+INSERT INTO cm_full.orders VALUES ('protected-order','completed',12.50);
+INSERT INTO cm_full.fulfillment VALUES ('protected-order','HC-REF-001',8.00);
+INSERT INTO cm_full.wallets VALUES ('protected-customer',50.00);
+INSERT INTO cm_full.payment_intents VALUES ('protected-payment','protected-order','paid',12.50);
+INSERT INTO cm_full.supplier_attempts VALUES ('protected-attempt','protected-order','succeeded');
+INSERT INTO cm_full.dispatch_logs VALUES ('protected-dispatch','protected-order','delivered');
 
 CREATE FUNCTION cm_full.price_floor() RETURNS trigger LANGUAGE plpgsql
 SET search_path=pg_catalog,cm_full AS $$
@@ -248,7 +261,13 @@ BEGIN
    'controls',(SELECT jsonb_agg(to_jsonb(x) ORDER BY scope,scope_key) FROM cm_full.controls x),
    'events',(SELECT count(*) FROM cm_full.control_events),
    'audit',(SELECT count(*) FROM cm_full.audit_events),
-   'receipts',(SELECT count(*) FROM cm_full.receipts)) INTO before_state;
+   'receipts',(SELECT count(*) FROM cm_full.receipts),
+   'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+   'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+   'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+   'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+   'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+   'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x)) INTO before_state;
   BEGIN
    PERFORM cm_full.catalog_prepare_link(req,payload,stage);
    RAISE EXCEPTION 'expected failure at %',stage;
@@ -261,7 +280,13 @@ BEGIN
    'controls',(SELECT jsonb_agg(to_jsonb(x) ORDER BY scope,scope_key) FROM cm_full.controls x),
    'events',(SELECT count(*) FROM cm_full.control_events),
    'audit',(SELECT count(*) FROM cm_full.audit_events),
-   'receipts',(SELECT count(*) FROM cm_full.receipts)) INTO after_state;
+   'receipts',(SELECT count(*) FROM cm_full.receipts),
+   'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+   'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+   'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+   'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+   'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+   'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x)) INTO after_state;
   IF before_state IS DISTINCT FROM after_state THEN
    RAISE EXCEPTION 'combined transaction rollback incomplete at %',stage;
   END IF;
