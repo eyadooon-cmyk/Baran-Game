@@ -624,3 +624,14 @@ $function$
 -- Intentionally preserves existing function signatures, security-definer
 -- settings, search_path, return shape, wallet/order logic, supplier prep
 -- overload selection, cost checks, and existing grants.
+
+-- Preserve the production service-role-only RPC boundary explicitly in the candidate.
+REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)
+  TO service_role;
