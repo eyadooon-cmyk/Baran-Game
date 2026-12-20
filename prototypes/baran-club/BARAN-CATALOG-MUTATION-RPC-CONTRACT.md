@@ -336,3 +336,48 @@ A source review of the current production handlers identifies two independent ca
 The eventual migration must cover `product_save`, `product_status`, `product_bulk_save`, and `prepare_link` as one reviewed cutover. Until then, keep the current handlers untouched; do not partially switch one handler to the proposed RPC or make the old helpers more permissive. Catalog sync remains a cost/cache refresher only. Product price triggers and upward-only price protection must continue to run normally.
 
 No production handler, RPC, grant, product, mapping, purchase control, price, order, wallet, supplier state, or deployment was changed by this audit.
+
+
+## 20. Combined high-fidelity disposable rehearsal — next acceptance increment
+
+The next PostgreSQL fixture must close the split-model gap identified in section 13. It must be one transactionally invoked function in the disposable schema, not a sequence of unrelated tests. This remains a test model, not candidate production SQL.
+
+### Single invocation boundary
+
+The fixture must, in one function call:
+1. Read the actor from the simulated JWT claim through the fixture's `auth.uid()`; reject NULL and non-admin actors before any catalog lookup.
+2. Acquire the actor + request UUID advisory transaction lock before receipt lookup.
+3. Canonicalize and hash the operation payload; replay the stored result for an identical key/hash and reject a conflicting hash.
+4. Lock the selected product (if existing), the selected supplier mapping and relevant supplier row, then lock controls in deterministic order: `store/checkout`, `supplier/homscard`, `product/<SKU>`.
+5. Re-read supplier active/integration/execution/connection readiness, mapping preferred status, SKU, verified positive cost/currency, delivery contract, and all three enabled controls. Never accept a provenance class or trusted readiness boolean from caller JSON.
+6. Apply only the selected product and mapping mutation. New products begin `review_required`; `manual_only` remains protected. Visibility is independent from eligibility.
+7. Reproduce the active price-trigger contract in disposable triggers: insert pricing, mapping-cost sync, telecom 2% markup behavior, and monotonic `greatest(old, calculated)` protection. These triggers must execute normally; the mutation function may not disable them.
+8. Apply scoped purchase-control changes using the exact event shape from section 16, with actor from JWT; do not call or weaken the live service-role-only helper.
+9. Derive provenance from the post-mutation authoritative state, append the admin audit event, and insert the actor-bound request receipt.
+10. Return only after commit; injected exceptions at any stage must roll back every affected table.
+
+### Required mutation cases inside this combined fixture
+
+- create product + preferred HomsCard mapping + SKU control;
+- repair an existing product/mapping without changing unrelated preferred mappings;
+- disable selected SKU purchase and demote only the affected product(s);
+- hide a product without changing otherwise-valid provenance;
+- activate/deactivate product without conflating activity, visibility, and purchase-control state;
+- reject new/ambiguous/multiple-preferred mappings and invalid supplier readiness;
+- preserve `manual_only` and keep missing/uncosted/unsupported-currency records at `review_required`;
+- preserve price monotonicity on insert, mapping cost change, and markup update;
+- reject a concurrent competing product-code or supplier-SKU uniqueness race cleanly;
+- serialize concurrent same-actor/same-request retries, replay identical payload, and reject changed payload;
+- reject forged actor, forged provenance, forged supplier readiness, non-admin, and missing JWT;
+- assert exact control event columns and actor, one audit and one receipt on success;
+- inject failure after product, mapping, each control, provenance, price-trigger side effect, audit, and receipt, then compare full before/after snapshots.
+
+### Isolation and non-interference assertions
+
+The fixture must snapshot and compare unrelated products, mappings, controls, control events, prices, order snapshots, orders, fulfillment, wallets, payment intents, supplier attempts, and dispatch logs. Catalog operations must leave every order/payment/shipping surface unchanged. Existing Free Fire/PUBG products and purchase paths must be included as protected sentinel rows whose values remain byte-for-byte unchanged.
+
+The rehearsal must run in a disposable PostgreSQL database or transaction-local fixture only. Do not query or mutate production rows from the test, do not deploy an RPC, and do not switch Edge Function handlers. A green run proves only that the combined fixture meets its stated model; a later separate schema-diff review is still required before drafting migration SQL against the captured live schema.
+
+### Completion gate
+
+Do not call the RPC implementation-ready until the combined fixture, all legacy focused tests, HomsCard live-cost tests, browser/mobile smoke, Master Engineering Control, Release Safety, and CodeQL all pass on the same head SHA. Record the exact SHA and run IDs. Even then, production migration and handler cutover remain blocked on explicit owner approval.
