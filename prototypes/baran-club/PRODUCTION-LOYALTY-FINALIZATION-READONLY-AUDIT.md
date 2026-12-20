@@ -135,3 +135,19 @@ A fresh read-only inspection of the production `information_schema.columns` and 
 Introduce a server-owned catalog fulfillment classification (for example `automatic_supplier` vs `manual_only`) on the authoritative catalog record, and copy its value into an immutable order-time snapshot inside the trusted checkout RPC. The client must not submit or override this value. The award function must require the order snapshot to be `automatic_supplier` in addition to completed verified supplier fulfillment, trusted cost/FX, and positive realized profit. This preserves manually created catalog products that are deliberately configured for automatic supplier fulfillment, while excluding manual-only legacy items such as the retired BARO flow. It also remains supplier-agnostic for future automatic suppliers.
 
 This is a design recommendation only. No column, constraint, trigger, RPC, grant, migration, catalog row, or order was changed in production. The prototype's current BARO/manual test only proves rejection when verified fulfillment is absent; it must not be presented as a complete provenance test. Add isolated tests for forged client input, immutable order snapshot, automatic product across unknown category/future supplier, manual-only item with accidental supplier evidence, and missing/unknown classification fail-closed before proposing a production cutover.
+
+
+## Isolated catalog-provenance contract tests — 2026-12-20
+
+Extended `tests/baran-club/sql/production-finalizer-contract.integration.sql` on the PR branch only:
+
+- Disposable `products` and `orders` fixtures now have a constrained server-owned classification: `automatic_supplier` or `manual_only`. The order fixture stores the classification as an order-time snapshot.
+- The test-only CLUB completion trigger checks the order snapshot and fails closed unless it is exactly `automatic_supplier`. Product category remains analytics-only.
+- An automatic order retains its `automatic_supplier` snapshot after the catalog product is subsequently edited to `manual_only`; this demonstrates that later catalog edits do not rewrite order-time provenance.
+- The future/unknown category remains eligible when the order snapshot says `automatic_supplier`.
+- A BARO/manual-only order is given deliberately seeded, otherwise-valid supplier fulfillment and cost evidence. The classification guard rejects it, and assertions confirm no CLUB earn or realized-profit row exists.
+- The existing legacy-trigger exclusivity gate, finalizer success/idempotency, unknown-result hold, failed-supplier refund, finance posting, and coupon/refund tests remain in the same disposable CI workflow.
+
+Important limitation: this is a contract test for the required trusted snapshot, not an implementation of the production catalog column or checkout RPC. Production still lacks that marker. No client-forgery/checkout ACL claim is made by this fixture. A production design must set the marker from server-side catalog state during checkout, make the order snapshot immutable to clients, reject null/unknown values, and test that clients cannot submit or update it. Until that is designed and independently reviewed, no production CLUB award trigger can be enabled.
+
+The test is covered by the existing PostgreSQL integration workflow path. The current code changes require a fresh CI run before they can be considered passed.
