@@ -328,6 +328,9 @@ insert into baran_club_live_cost_test.coupons(
 ) values
  ('00000000-0000-0000-0000-000000000181',
   '00000000-0000-0000-0000-000000000081',decode('a1b2c3','hex'),
+  1.00,'active',now()+interval '30 days'),
+ ('00000000-0000-0000-0000-000000000182',
+  '00000000-0000-0000-0000-000000000082',decode('d4e5f6','hex'),
   1.00,'active',now()+interval '30 days');
 
 set role service_role;
@@ -401,7 +404,7 @@ begin
   begin
     perform baran_club_live_cost_test.create_selected_order_v2(
       '00000000-0000-0000-0000-000000000082','CLUB-LIVE-LOW-BALANCE',2,'USD','PLAYER-03',
-      '00000000-0000-0000-0000-000000000283',4.00,decode('a1b2c3','hex')
+      '00000000-0000-0000-0000-000000000283',4.00,decode('d4e5f6','hex')
     );
     raise exception 'FAIL: insufficient supplier balance accepted';
   exception when raise_exception then
@@ -415,6 +418,10 @@ begin
        (select id from baran_club_live_cost_test.orders where request_id='00000000-0000-0000-0000-000000000283'))
      or exists(select 1 from baran_club_live_cost_test.payment_intents where order_id in
        (select id from baran_club_live_cost_test.orders where request_id='00000000-0000-0000-0000-000000000283'))
+     or (select status from baran_club_live_cost_test.coupons
+          where id='00000000-0000-0000-0000-000000000182')<>'active'
+     or exists(select 1 from baran_club_live_cost_test.coupon_events
+       where event_key='coupon-reserve:00000000-0000-0000-0000-000000000283')
      or exists(select 1 from baran_club_live_cost_test.coupons
        where reserved_order_id in (select id from baran_club_live_cost_test.orders
         where request_id='00000000-0000-0000-0000-000000000283')) then
