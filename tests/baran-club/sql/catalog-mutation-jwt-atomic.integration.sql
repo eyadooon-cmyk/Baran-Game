@@ -204,8 +204,9 @@ BEGIN
   INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
   VALUES(v_id,v_code,v_name,v_cost,2,v_cost*1.02);
  ELSE
-  PERFORM 1 FROM cm_full.products WHERE id=v_id AND product_code=v_code FOR UPDATE;
+  SELECT fulfillment_class INTO v_class FROM cm_full.products WHERE id=v_id AND product_code=v_code FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'existing product not found for repair'; END IF;
+  IF v_class='manual_only' THEN RAISE EXCEPTION 'manual_only product cannot be promoted by supplier repair'; END IF;
   PERFORM 1 FROM cm_full.mappings WHERE product_id=v_id AND supplier_id='homscard' AND preferred FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'preferred HomsCard mapping not found for repair'; END IF;
   SELECT sku INTO v_existing_sku FROM cm_full.mappings
@@ -293,11 +294,13 @@ END $$;
 INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price,active,visible,fulfillment_class)
 VALUES
  ('protected-ff','PROTECTED-FF','Free Fire sentinel',10,4,10.4,true,true,'automatic_supplier'),
- ('protected-pubg','PROTECTED-PUBG','PUBG sentinel',20,4,20.8,true,true,'automatic_supplier');
+ ('protected-pubg','PROTECTED-PUBG','PUBG sentinel',20,4,20.8,true,true,'automatic_supplier'),
+ ('protected-manual','PROTECTED-MANUAL','Manual-only sentinel',30,4,31.2,true,true,'manual_only');
 INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
 VALUES
  ('protected-ff','homscard','FF-PROTECTED-SKU',10,'USD',true),
- ('protected-pubg','homscard','PUBG-PROTECTED-SKU',20,'USD',true);
+ ('protected-pubg','homscard','PUBG-PROTECTED-SKU',20,'USD',true),
+ ('protected-manual','homscard','MANUAL-ONLY-SKU',30,'USD',true);
 INSERT INTO cm_full.controls(scope,scope_key,allowed) VALUES
  ('product','FF-PROTECTED-SKU',true),('product','PUBG-PROTECTED-SKU',true);
 
@@ -431,6 +434,29 @@ BEGIN
   RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or protected state mismatch';
  END IF;
 END $$;
+-- A manual_only product must remain manual even if it has a seemingly valid HomsCard mapping.
+SET ROLE authenticated;
+DO $manual$
+BEGIN
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link(
+   'dededede-dede-4ded-8ded-dededededede',
+   '{"operation":"repair","id":"protected-manual","product_code":"PROTECTED-MANUAL","name":"Manual must stay manual","sku":"MANUAL-ONLY-SKU","unit_cost":31}'::jsonb);
+  RAISE EXCEPTION 'manual_only product unexpectedly promoted';
+ EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM NOT LIKE 'manual_only product cannot be promoted%' THEN RAISE; END IF;
+ END;
+END $manual$;
+RESET ROLE;
+DO $manual$
+BEGIN
+ IF (SELECT fulfillment_class FROM cm_full.products WHERE id='protected-manual')<>'manual_only'
+ OR (SELECT name FROM cm_full.products WHERE id='protected-manual')<>'Manual-only sentinel'
+ OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='protected-manual' AND supplier_id='homscard')<>30 THEN
+  RAISE EXCEPTION 'manual_only product or mapping changed during rejected repair';
+ END IF;
+END $manual$;
+
 -- Exercise visibility, activation, and selected-SKU disable independently under the same JWT RPC.
 SET ROLE authenticated;
 DO $op$
