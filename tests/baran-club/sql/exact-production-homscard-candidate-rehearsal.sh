@@ -44,6 +44,18 @@ UPDATE private.baran_supplier_balance_snapshots
 INSERT INTO private.baran_supplier_events(supplier_id,event_type,severity,message,details,created_at)
 VALUES('31000000-0000-0000-0000-000000000002','health_check','info',
   'CI exact-source clone readiness','{"http_status":200}'::jsonb,now());
+UPDATE public.wallets
+   SET balance_usd=100000,balance_syp=100000000
+ WHERE user_id='00000000-0000-0000-0000-000000000021';
+DO $wallet_ready$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.wallets
+    WHERE user_id='00000000-0000-0000-0000-000000000021'
+      AND balance_usd>=100000 AND balance_syp>=100000000) THEN
+    RAISE EXCEPTION 'FAIL: disposable clone wallet fixture was not reset';
+  END IF;
+END;
+$wallet_ready$;
 SQL
 
 # This helper is a deliberate lock/pause instrument only. The checkout and
