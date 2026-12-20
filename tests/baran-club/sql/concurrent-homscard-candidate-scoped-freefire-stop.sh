@@ -145,4 +145,65 @@ if grep -qi "deadlock detected" /tmp/hc-candidate-stop-config-first.log /tmp/hc-
   exit 1
 fi
 
-echo "PASS: candidate Free Fire stop serializes both ways, preserves global HomsCard/PUBG/Jawaker, and rejects post-stop checkout without an order."
+# The independent global HomsCard execution switch uses the same supplier-config
+# lock as checkout. It must block new orders without changing game/product controls.
+reset_fixture
+PGAPPNAME=hc-candidate-execution-off-first psql -X -v ON_ERROR_STOP=1 \
+  > /tmp/hc-candidate-execution-off-first.log 2>&1 <<SQL &
+BEGIN;
+SELECT supplier_id FROM private.baran_supplier_api_configs
+ WHERE supplier_id='$SUPPLIER_ID' FOR UPDATE;
+SELECT pg_sleep(2);
+SELECT set_config('request.jwt.claims','{"role":"service_role"}',true);
+SELECT public.baran_admin_set_homscard_execution(
+  false,'$ACTOR_ID','CI global HomsCard execution disable race'
+);
+COMMIT;
+SQL
+execution_off_pid=$!
+sleep 0.3
+PGAPPNAME=hc-candidate-checkout-after-execution-off psql -X -v ON_ERROR_STOP=1 \
+  > /tmp/hc-candidate-checkout-after-execution-off.log 2>&1 <<SQL &
+SELECT public.baran_create_homscard_selected_order(
+  '$USER_ID','FREEFIRE_ROBOT_110',1,'USD','PLAYER-GLOBAL-EXECUTION-GATE','$REQ_BLOCKED',4.00
+);
+SQL
+execution_blocked_checkout_pid=$!
+wait_for_lock "hc-candidate-checkout-after-execution-off"
+wait "$execution_off_pid"
+set +e
+wait "$execution_blocked_checkout_pid"
+execution_blocked_status=$?
+set -e
+if [[ "$execution_blocked_status" -eq 0 ]]; then
+  echo "FAIL: checkout was accepted after global HomsCard execution was disabled" >&2
+  exit 1
+fi
+if ! grep -Eqi "الشراء متوقف|purchase stopped" /tmp/hc-candidate-checkout-after-execution-off.log; then
+  echo "FAIL: global execution gate rejected checkout for an unexpected reason" >&2
+  cat /tmp/hc-candidate-checkout-after-execution-off.log >&2
+  exit 1
+fi
+if ! psql -X -Atqc "SELECT
+  (SELECT execution_enabled=false FROM private.baran_supplier_api_configs WHERE supplier_id='$SUPPLIER_ID')
+  AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='freefire')
+  AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
+  AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')
+  AND (SELECT count(*)=7 FROM public.products WHERE product_code IN
+    ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+     'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
+      AND is_active=true AND catalog_visible=true)" | grep -qx t; then
+  echo "FAIL: global execution toggle changed game controls or product activation" >&2
+  exit 1
+fi
+if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_BLOCKED' LIMIT 1" | grep -qx 1; then
+  echo "FAIL: global execution rejection left an order row" >&2
+  exit 1
+fi
+if grep -qi "deadlock detected" /tmp/hc-candidate-execution-off-first.log /tmp/hc-candidate-checkout-after-execution-off.log; then
+  echo "FAIL: global execution toggle and checkout deadlocked" >&2
+  exit 1
+fi
+
+echo "PASS: scoped Free Fire stop and independent global HomsCard execution both serialize with checkout; unrelated game controls remain unchanged and blocked requests leave no order."
+
