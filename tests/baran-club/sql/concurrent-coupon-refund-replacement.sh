@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+USER_ID="00000000-0000-0000-0000-000000000001"
+ORDER_ID="20000000-0000-0000-0000-000000000099"
+COUPON_ID="30000000-0000-0000-0000-000000000099"
+
+psql -v ON_ERROR_STOP=1 <<SQL
+insert into public.orders(id,user_id,product_code,status,total_price_usd)
+values ('$ORDER_ID','$USER_ID','GAME-USD','completed',2.000000)
+on conflict (id) do nothing;
+insert into baran_club_private.coupons
+ (id,user_id,code_hash,points_spent,discount_amount_usd,status,reserved_order_id,reservation_token,redeemed_order_id,redeemed_at)
+values ('$COUPON_ID','$USER_ID',decode('99','hex'),1000,0.16,'redeemed',
+ '$ORDER_ID','40000000-0000-0000-0000-000000000099','$ORDER_ID',now())
+on conflict (id) do nothing;
+SQL
+
+call="select baran_club_private.issue_full_refund_coupon_replacement(
+ '$COUPON_ID','concurrent-final-settlement-99','intent-99','wallet-payment-99',
+ 216,0,216,216,'USD','USD',repeat('e',64),true,true,now(),now(),
+ 'concurrent-replacement-event-99'
+);"
+
+set +e
+psql -v ON_ERROR_STOP=1 -Atc "set role service_role; $call" > /tmp/replacement-a.out 2>&1 &
+pid_a=$!
+psql -v ON_ERROR_STOP=1 -Atc "set role service_role; $call" > /tmp/replacement-b.out 2>&1 &
+pid_b=$!
+wait "$pid_a"; status_a=$?
+wait "$pid_b"; status_b=$?
+set -e
+
+if [[ $status_a -ne 0 || $status_b -ne 0 ]]; then
+  cat /tmp/replacement-a.out /tmp/replacement-b.out
+  echo "FAIL: concurrent replacement calls did not both resolve safely"
+  exit 1
+fi
+
+count="$(psql -v ON_ERROR_STOP=1 -Atc "select count(*) from baran_club_private.coupon_replacement_issuances where original_coupon_id='$COUPON_ID';")"
+if [[ "$count" != "1" ]]; then
+  echo "FAIL: expected exactly one replacement issuance, found $count"
+  cat /tmp/replacement-a.out /tmp/replacement-b.out
+  exit 1
+fi
+
+ids="$(psql -v ON_ERROR_STOP=1 -Atc "select count(distinct replacement_coupon_id) from baran_club_private.coupon_replacement_issuances where original_coupon_id='$COUPON_ID';")"
+if [[ "$ids" != "1" ]]; then
+  echo "FAIL: concurrent calls created more than one replacement coupon"
+  exit 1
+fi
+
+echo "BARAN CLUB concurrent full-refund replacement issuance: PASS (one replacement)"
