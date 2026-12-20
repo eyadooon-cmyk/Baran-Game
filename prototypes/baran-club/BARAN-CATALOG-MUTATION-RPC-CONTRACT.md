@@ -6,7 +6,7 @@ Base reviewed: `b969c547b3cfa1b370248b912b428744d811d0ef`.
 
 ## 1. Scope
 
-This contract closes the partial-write gap across the five generic admin catalog actions and the two HomsCard connector mutations. It is intentionally limited to catalog records, supplier-product mappings, product purchase controls, server-owned fulfillment provenance, and admin audit records.
+This contract closes the partial-write gap across the four generic admin catalog actions and the three HomsCard connector mutation cases. It is intentionally limited to catalog records, supplier-product mappings, product purchase controls, server-owned fulfillment provenance, and admin audit records.
 
 Covered entry points:
 
@@ -103,7 +103,7 @@ This contract does not authorize a production migration, deployment, catalog cha
 
 ## 8. Security review — mandatory changes before implementation
 
-The candidate signature shown above includes `p_admin_id`. **Do not implement that parameter.** An actor UUID supplied by an Edge Function request is not proof of identity, even when the caller says it came from an admin session.
+An earlier draft briefly proposed a caller-supplied `p_admin_id`; that proposal is superseded and must not be implemented. The current candidate signature in section 2 deliberately omits it. An actor UUID supplied by an Edge Function request is not proof of identity, even when the caller says it came from an admin session.
 
 Preferred boundary:
 - Remove `p_admin_id` from the public RPC signature. Derive the actor only from `auth.uid()` in the database request context.
@@ -116,7 +116,7 @@ Preferred boundary:
 - Lock and re-read the authoritative admin record, selected product, supplier, mapping, purchase control, and route evidence in the same transaction. Preflight evidence from the Edge Function is only a locator; freshness and identity must be checked against trusted server-side records.
 - Make the audit event and idempotency receipt append-only, actor-bound, and written in the same transaction. Avoid storing secrets, raw authorization headers, full supplier credentials, or unnecessary customer data in audit payloads.
 - Add negative privilege tests for anonymous, ordinary authenticated, revoked admin, forged actor field, service-role direct wrapper invocation, and execution through an unexpected schema. Verify catalog tables remain non-writable directly by clients.
-- Add a test proving an Edge Function cannot turn a non-admin JWT into an admin mutation by supplying a different `p_admin_id`; after removing that parameter, prove the actor always equals `auth.uid()`.
+- Add a test proving an Edge Function cannot turn a non-admin JWT into an admin mutation by supplying a forged actor field in the JSON payload; prove the actor always equals `auth.uid()`.
 
 The existing handler implementation has not been changed by this review. These are implementation blockers and acceptance requirements, not evidence that the current production handlers or database already satisfy this proposed boundary.
 
