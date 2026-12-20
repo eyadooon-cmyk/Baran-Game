@@ -129,3 +129,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-evidence-boundary.integration.sql
       - name: Verify atomic HomsCard catalog sync promotion and rollback boundaries (disposable model)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-atomic-promotion.integration.sql
+      - name: Prepare disposable HomsCard promotion concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-race-fixture.integration.sql
+      - name: Verify two-session HomsCard sync promotion idempotency and payload conflict
+        run: bash tests/baran-club/sql/concurrent-homscard-sync-promotion.sh
