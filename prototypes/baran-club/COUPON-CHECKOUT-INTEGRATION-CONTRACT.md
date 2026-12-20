@@ -9,6 +9,7 @@ The active Supabase project was inspected through read-only PostgreSQL catalog q
 Confirmed production facts:
 
 - Active Edge Function `baran-order-gateway` is version 85. Its selected HomsCard create route calls `public.baran_create_homscard_selected_order` with seven named arguments, including `p_verified_supplier_unit_cost` from the live HomsCard product response.
+- Supabase production migration history records version `20261214165425` named `homscard_live_cost_checkout_contract_20261214` as applied. The exact versioned migration file is not present under the repository's normal `supabase/migrations` path; the matching transformation is represented by `supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql`, which is explicitly labelled candidate-only. The deployed definitions and grants are confirmed directly, but this source-file/history mismatch remains a migration-provenance documentation gap to reconcile before future schema changes. Do not reapply the candidate script.
 - Production contains both selected-checkout overloads:
   - six arguments: `(uuid, text, integer, text, text, uuid)`;
   - seven arguments: `(uuid, text, integer, text, text, uuid, numeric)`.
