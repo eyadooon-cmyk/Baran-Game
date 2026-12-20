@@ -16,19 +16,19 @@ ON CONFLICT(product_code) DO UPDATE SET
 INSERT INTO public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema)
 SELECT '31000000-0000-0000-0000-000000000002',p.id,v.sku,v.cost,'USD',true,v.input_schema
 FROM (VALUES
- ('PUBG_MOBILE_60_UC','60',2.00,'[{"label":"Player ID","required":true}]'::jsonb),
- ('JAWAKER_TOKENS','999',3.00,'[{"label":"Player ID","required":true}]'::jsonb),
- ('HOMSCARD_TEST_PHONE','888',4.00,'[{"label":"Phone Number","required":true}]'::jsonb)
+ ('PUBG_MOBILE_60_UC','9876543210',2.00,'[{"label":"Player ID","required":true}]'::jsonb),
+ ('JAWAKER_TOKENS','9876543211',3.00,'[{"label":"Player ID","required":true}]'::jsonb),
+ ('HOMSCARD_TEST_PHONE','9876543212',4.00,'[{"label":"Phone Number","required":true}]'::jsonb)
 ) AS v(code,sku,cost,input_schema)
 JOIN public.products p ON p.product_code=v.code
-ON CONFLICT DO UPDATE SET supplier_sku=excluded.supplier_sku,unit_cost=excluded.unit_cost,
+ON CONFLICT (supplier_id,product_id) DO UPDATE SET supplier_sku=excluded.supplier_sku,unit_cost=excluded.unit_cost,
  currency=excluded.currency,is_preferred=true,input_schema=excluded.input_schema;
 
 INSERT INTO public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status,updated_at)
 VALUES
- ('60','PUBG 60 UC','{"available":true,"product_type":"package","category":"PUBG","price":2.00,"params":["Player ID"]}'::jsonb,'{"text":"Player ID"}'::jsonb,'success',now()),
- ('999','Jawaker Tokens','{"available":true,"product_type":"quantity","category":"Jawaker","price":3.00,"params":["Player ID"],"qty_values":{"min":1,"max":1000}}'::jsonb,'{"text":"Player ID"}'::jsonb,'success',now()),
- ('888','Phone Top-up','{"available":true,"product_type":"package","category":"Telecom","price":4.00,"params":["Phone Number"]}'::jsonb,'{"text":"Phone Number"}'::jsonb,'success',now())
+ ('9876543210','PUBG 60 UC','{"available":true,"product_type":"package","category":"PUBG","price":2.00,"params":["Player ID"]}'::jsonb,'{"text":"Player ID"}'::jsonb,'success',now()),
+ ('9876543211','Jawaker Tokens','{"available":true,"product_type":"quantity","category":"Jawaker","price":3.00,"params":["Player ID"],"qty_values":{"min":1,"max":1000}}'::jsonb,'{"text":"Player ID"}'::jsonb,'success',now()),
+ ('9876543212','Phone Top-up','{"available":true,"product_type":"package","category":"Telecom","price":4.00,"params":["Phone Number"]}'::jsonb,'{"text":"Phone Number"}'::jsonb,'success',now())
 ON CONFLICT(product_id) DO UPDATE SET product_name=excluded.product_name,
  product_data=excluded.product_data,page_data=excluded.page_data,
  page_status='success',updated_at=now();
@@ -39,9 +39,9 @@ VALUES
  ('supplier','homscard',true,'CI scoped game controls'),
  ('game','pubg',true,'CI scoped game controls'),
  ('game','jawaker',true,'CI scoped game controls'),
- ('product','60',true,'CI scoped game controls'),
- ('product','999',true,'CI scoped game controls'),
- ('product','888',true,'CI scoped game controls')
+ ('product','9876543210',true,'CI scoped game controls'),
+ ('product','9876543211',true,'CI scoped game controls'),
+ ('product','9876543212',true,'CI scoped game controls')
 ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note='CI scoped game controls';
 
 DO $assert_setup$
@@ -52,9 +52,9 @@ BEGIN
     RAISE EXCEPTION 'FAIL: global HomsCard execution must be enabled for scoped game-control test';
   END IF;
   IF NOT public.baran_homscard_selected_purchase_allows('95')
-     OR NOT public.baran_homscard_selected_purchase_allows('60')
-     OR NOT public.baran_homscard_selected_purchase_allows('999')
-     OR NOT public.baran_homscard_selected_purchase_allows('888') THEN
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543210')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
     RAISE EXCEPTION 'FAIL: all four initial test routes should be allowed';
   END IF;
 END;
@@ -105,9 +105,9 @@ BEGIN
      OR public.baran_homscard_selected_purchase_allows('484') THEN
     RAISE EXCEPTION 'FAIL: a stopped Free Fire SKU remained purchasable';
   END IF;
-  IF NOT public.baran_homscard_selected_purchase_allows('60')
-     OR NOT public.baran_homscard_selected_purchase_allows('999')
-     OR NOT public.baran_homscard_selected_purchase_allows('888') THEN
+  IF NOT public.baran_homscard_selected_purchase_allows('9876543210')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
     RAISE EXCEPTION 'FAIL: PUBG, Jawaker, or telecom was blocked by the Free Fire stop';
   END IF;
 END;
@@ -137,9 +137,9 @@ BEGIN
      OR public.baran_homscard_selected_purchase_allows('484') THEN
     RAISE EXCEPTION 'FAIL: game-only Free Fire disable did not block all three SKU forms';
   END IF;
-  IF NOT public.baran_homscard_selected_purchase_allows('60')
-     OR NOT public.baran_homscard_selected_purchase_allows('999')
-     OR NOT public.baran_homscard_selected_purchase_allows('888') THEN
+  IF NOT public.baran_homscard_selected_purchase_allows('9876543210')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
     RAISE EXCEPTION 'FAIL: game-only Free Fire disable affected PUBG, Jawaker, or telecom';
   END IF;
 END;
