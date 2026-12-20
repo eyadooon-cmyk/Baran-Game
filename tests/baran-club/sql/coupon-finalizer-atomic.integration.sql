@@ -317,6 +317,9 @@ declare
  v_order_id uuid;
  v_final jsonb;
  v_award jsonb;
+ v_order_syp_id uuid;
+ v_final_syp jsonb;
+ v_award_syp jsonb;
 begin
  select reserved_order_id into v_order_id
  from baran_club_private.coupons
@@ -349,6 +352,39 @@ begin
   or baran_club_private.ci_earn_count(v_order_id)<>1
   or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>32 then
   raise exception 'FAIL: captured coupon checkout -> finalizer -> net finance -> award contract diverged: %',v_final;
+ end if;
+
+ select reserved_order_id into v_order_syp_id
+ from baran_club_private.coupons
+ where id='30000000-0000-0000-0000-000000009008' and status='reserved';
+ if v_order_syp_id is null then
+  raise exception 'FAIL: captured SYP coupon checkout did not reserve coupon 9008';
+ end if;
+ v_final_syp:=public.baran_supplier_finalize_order(
+  v_order_syp_id,'succeeded','SUPPLIER-E2E-CLUB-SYP',4.00,'USD',null
+ );
+ v_award_syp:=v_final_syp->'award';
+ if v_final_syp->>'result' is distinct from 'succeeded'
+  or v_final_syp->'coupon'->>'status' is distinct from 'redeemed'
+  or v_award_syp->>'status' is distinct from 'awarded'
+  or (v_award_syp->>'points')::numeric is distinct from 12
+  or (select status from public.orders where id=v_order_syp_id) is distinct from 'completed'
+  or (select total_price_usd from public.orders where id=v_order_syp_id) is distinct from 8.600939
+  or (select total_price_syp from public.orders where id=v_order_syp_id) is distinct from 1374
+  or (select amount from public.wallet_transactions where order_id=v_order_syp_id and transaction_type='order_payment') is distinct from 1374
+  or (select amount from private.baran_payment_intents where order_id=v_order_syp_id and provider_key='wallet') is distinct from 1374
+  or (select currency from private.baran_payment_intents where order_id=v_order_syp_id and provider_key='wallet') is distinct from 'SYP'
+  or (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD') is distinct from 8.600939
+  or (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='USD') is distinct from 8.00
+  or (select amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP') is distinct from 1374
+  or (select cost_amount from public.admin_finance_entries where order_id=v_order_syp_id and currency='SYP') is distinct from 1278
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_syp_id) is distinct from 0.19906103
+  or (select discount_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_syp_id) is distinct from 32
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009008') is distinct from 'redeemed'
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009008' and event_type='redeemed')<>1
+  or baran_club_private.ci_earn_count(v_order_syp_id)<>1
+  or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>44 then
+  raise exception 'FAIL: captured SYP coupon checkout -> finalizer -> net finance -> award contract diverged: %',v_final_syp;
  end if;
 end;
 $e2e$;
