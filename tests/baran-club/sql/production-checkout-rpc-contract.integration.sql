@@ -13,6 +13,7 @@ alter table public.orders
   add column if not exists total_price_syp numeric(18,2),
   add column if not exists exchange_rate numeric(18,4);
 alter table public.products
+  add column if not exists id uuid default gen_random_uuid(),
   add column if not exists name text not null default 'Test product',
   add column if not exists price_usd numeric(20,8) not null default 0,
   add column if not exists price_syp numeric(18,2) not null default 0,
@@ -20,6 +21,10 @@ alter table public.products
   add column if not exists catalog_visible boolean not null default true,
   add column if not exists catalog_group text,
   add column if not exists markup_percent numeric(6,3) not null default 10;
+update public.products set id=gen_random_uuid() where id is null;
+alter table public.products alter column id set default gen_random_uuid();
+alter table public.products alter column id set not null;
+create unique index if not exists products_test_id_unique on public.products(id);
 alter table public.order_fulfillment
   add column if not exists supplier_id uuid,
   add column if not exists supplier_order_uuid uuid,
