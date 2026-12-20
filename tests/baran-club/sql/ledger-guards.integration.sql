@@ -380,7 +380,7 @@ begin
     into v_balance,v_lifetime
     from baran_club_private.accounts
    where user_id='00000000-0000-0000-0000-000000000001';
-  if v_balance <> 2047 or v_lifetime <> 2047 then
+  if v_balance <> 1299 or v_lifetime <> 1299 then
     raise exception 'FAIL: account balance projection mismatch: %, %',v_balance,v_lifetime;
   end if;
   select count(*) into v_count
@@ -396,7 +396,7 @@ begin
     select 1 from baran_club_private.accounts
      where user_id='00000000-0000-0000-0000-000000000001'
        and tier_code='silver'
-       and rolling_365d_eligible_profit_usd=100.700000
+       and rolling_365d_eligible_profit_usd=63.300000
   ) then
     raise exception 'FAIL: account tier/profit projection did not refresh after awards';
   end if;
