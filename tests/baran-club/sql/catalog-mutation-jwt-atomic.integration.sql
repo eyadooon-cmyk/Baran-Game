@@ -1,6 +1,6 @@
 -- Unified disposable rehearsal: JWT identity + atomic product/link/control/provenance/price/audit/receipt.
 -- Isolated cm_full schema only. This is NOT a deployed BARAN RPC or production schema.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 DO $$
 BEGIN
