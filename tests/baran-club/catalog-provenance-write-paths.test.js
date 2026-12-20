@@ -43,6 +43,11 @@ test("HomsCard quick intake is read-only while prepare_link is a product and map
   assert.match(prepare, /from\("supplier_products"\)\.insert/);
   assert.match(prepare, /from\("supplier_products"\)\.update/);
   assert.match(prepare, /baran_set_purchase_control/);
+  assert.match(prepare, /\(existingMappings \?\? \[\]\)\.length === 1/);
+  assert.match(prepare, /existingMappings\[0\]\.is_preferred === true/);
+  assert.match(prepare, /inputSchemaReady/);
+  assert.match(prepare, /verified\.page_data\?\.text/);
+  assert.match(prepare, /\["package","quantity"\]/);
 });
 
 test("HomsCard purchase disable path is separately covered as a control and visibility mutation", () => {
