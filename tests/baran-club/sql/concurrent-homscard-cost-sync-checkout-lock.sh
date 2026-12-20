@@ -35,6 +35,11 @@ UPDATE private.baran_supplier_api_configs
 UPDATE private.baran_supplier_balance_snapshots
    SET balance=100,checked_at=now(),status='ok'
  WHERE supplier_id='31000000-0000-0000-0000-000000000002';
+UPDATE private.baran_purchase_controls
+   SET enabled=true
+ WHERE (scope='store' AND scope_key='checkout')
+    OR (scope='supplier' AND scope_key='homscard')
+    OR (scope='product' AND scope_key='12345');
 SQL
 }
 
