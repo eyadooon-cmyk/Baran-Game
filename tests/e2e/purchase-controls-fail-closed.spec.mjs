@@ -26,6 +26,7 @@ async function mountPurchaseControls(page, executionResult) {
   }, executionResult);
   await page.addScriptTag({ content: source });
   await expect(page.locator("#baranHomscardExecutionToggle")).toBeVisible();
+  await page.evaluate(() => window.showAdminPanel("purchase-controls"));
 }
 
 test.describe("HomsCard execution control fails closed in Chromium", () => {
