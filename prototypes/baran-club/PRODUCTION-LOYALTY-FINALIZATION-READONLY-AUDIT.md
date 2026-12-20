@@ -81,15 +81,16 @@ The order status update fires the enabled finance trigger and other enabled stat
 
 The PR already contains `tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql`, wired into `.github/workflows/baran-club-postgres-integration.yml` as **Verify legacy loyalty trigger exclusivity release gate**. It creates a disposable trigger with the exact legacy trigger name, proves the guard rejects an enabled trigger, disables the simulated trigger, proves the guard then passes, and removes the fixture. This is a useful CI guard, but it does not connect to or alter production and does not by itself prove a production cutover.
 
-The next implementation stage must remain branch/CI-only and must:
+The exact supplier-finalizer, finance-trigger, and failed-supplier-refund reproduction already exists in `tests/baran-club/sql/production-finalizer-contract.integration.sql` and runs in the same disposable PostgreSQL workflow as the separate legacy-loyalty exclusivity gate. The latest code-head PostgreSQL workflow completed successfully for both steps. These are isolated contract tests, not production execution.
 
-1. Reproduce the exact captured supplier-finalizer and finance-trigger behavior in disposable PostgreSQL.
-2. Keep the existing legacy-exclusivity release gate and make its requirement explicit in release documentation: the live legacy trigger must remain disabled or be formally retired in a separately approved cutover before any new award path is enabled.
-3. Assert that the proposed cutover cannot award both legacy and new points for the same order.
-4. Assert that automatic products from current and future categories can earn under the new policy after the cutover, while the retired BARO/manual catalog remains excluded.
-5. Preserve supplier failure, unknown result, duplicate finalization, finance idempotency, and existing one-refund-per-order behavior.
-6. Verify old customer loyalty data remains untouched until a separately approved reconciliation plan exists.
-7. Keep production grants, functions, triggers, migrations, orders, wallets, prices, and supplier paths unchanged.
+The remaining implementation stage must stay branch/CI-only and must:
+
+1. Keep the existing legacy-exclusivity release gate and make its requirement explicit in release documentation: the live legacy trigger must remain disabled or be formally retired in a separately approved cutover before any new award path is enabled.
+2. Assert that the proposed cutover cannot award both legacy and new points for the same order, ideally by combining the finalizer reproduction with the legacy-trigger gate in one end-to-end disposable scenario.
+3. Assert that automatic products from current and future categories can earn under the new policy after the cutover, while the retired BARO/manual catalog remains excluded.
+4. Preserve supplier failure, unknown result, duplicate finalization, finance idempotency, and existing one-refund-per-order behavior.
+5. Verify old customer loyalty data remains untouched until a separately approved reconciliation plan exists.
+6. Keep production grants, functions, triggers, migrations, orders, wallets, prices, and supplier paths unchanged.
 
 ## Current decision boundary
 
