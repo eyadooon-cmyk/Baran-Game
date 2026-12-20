@@ -292,6 +292,9 @@ BEGIN
   IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
     RAISE EXCEPTION 'service role required' USING errcode='42501';
   END IF;
+  IF p_enabled IS NULL THEN
+    RAISE EXCEPTION 'A boolean execution state is required' USING errcode='22023';
+  END IF;
   IF p_actor_id IS NULL OR NOT EXISTS (
     SELECT 1 FROM public.admin_users WHERE user_id=p_actor_id
   ) THEN
