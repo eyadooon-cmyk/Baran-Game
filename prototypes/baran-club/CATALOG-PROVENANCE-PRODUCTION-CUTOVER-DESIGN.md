@@ -206,3 +206,13 @@ This audit was source inspection only. No admin Edge Function, SQL migration, pr
 
 The HomsCard connector is not merely a cache synchronizer. Its `prepare_link` path can create a local product and supplier mapping or reactivate/update an existing mapped product, and can enable a product purchase control. Any production provenance design must integrate this path as well as the generic admin actions. The prior wording that the connector does not create/activate local products or mappings is superseded by this correction.
 
+## 19. Source-level regression coverage for all discovered write paths
+
+Added `tests/baran-club/catalog-provenance-write-paths.test.js`, included automatically by the existing `node --test tests/baran-club/*.test.js` workflow. It asserts:
+- Admin bulk product creation, single product create/update, activation/deactivation, and supplier mapping upsert remain explicitly inventoried.
+- These generic admin actions do not accept a client-supplied provenance classification.
+- HomsCard `quick_intake` remains read-only with respect to local products and supplier mappings.
+- HomsCard `prepare_link` is recognized as a real product/mapping create/update and purchase-control path.
+- HomsCard `set_product_purchase` is separately covered as a purchase-control and storefront-visibility mutation.
+
+These are source-shape regression tests, not proof that the real handlers are already integrated with a trusted provenance refresh. That production integration remains absent until a reviewed migration and server-side function are designed, tested, and explicitly authorized.
