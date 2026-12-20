@@ -14,6 +14,7 @@ declare
  v_order public.orders%rowtype;
  v_f public.order_fulfillment%rowtype;
  v_coupon baran_club_private.coupons%rowtype;
+ v_allocation private.baran_club_order_discount_allocations%rowtype;
  v_total_cost numeric;
  v_refund jsonb;
  v_coupon_result jsonb;
@@ -112,10 +113,15 @@ begin
   select * into v_coupon from baran_club_private.coupons
    where reserved_order_id=p_order_id and status='reserved' for update;
   if v_coupon.id is not null then
+   select * into v_allocation from private.baran_club_order_discount_allocations
+    where order_id=p_order_id for update;
+   if not found then
+    raise exception 'verified gross/discount/net allocation is required for coupon redemption';
+   end if;
    v_coupon_result:=baran_club_private.redeem_coupon(
     v_coupon.id,v_order.user_id,p_order_id,v_coupon.reservation_token,
-    v_coupon.discount_amount_usd,
-    v_order.total_price_usd+v_coupon.discount_amount_usd,
+    v_allocation.discount_amount_usd,
+    v_allocation.gross_amount_usd,
     'supplier-settlement:'||v_attempt_uuid::text,
     'coupon-redeem:'||p_order_id::text
    );
