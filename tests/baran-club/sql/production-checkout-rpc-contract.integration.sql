@@ -16,7 +16,9 @@ alter table public.orders
   add column if not exists unit_price_usd numeric(18,8),
   add column if not exists unit_price_syp numeric(18,6),
   add column if not exists total_price_syp numeric(18,2),
-  add column if not exists exchange_rate numeric(18,4);
+  add column if not exists exchange_rate numeric(18,4),
+  add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
 alter table public.products
   add column if not exists id uuid default gen_random_uuid(),
   add column if not exists name text not null default 'Test product',
@@ -25,7 +27,9 @@ alter table public.products
   add column if not exists is_active boolean not null default true,
   add column if not exists catalog_visible boolean not null default true,
   add column if not exists catalog_group text,
-  add column if not exists markup_percent numeric(6,3) not null default 10;
+  add column if not exists markup_percent numeric(6,3) not null default 10,
+  add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
 update public.products set id=gen_random_uuid() where id is null;
 alter table public.products alter column id set default gen_random_uuid();
 alter table public.products alter column id set not null;
@@ -537,6 +541,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
   END IF;
+  IF v_product.catalog_fulfillment_class IS DISTINCT FROM 'automatic_supplier' THEN
+    RAISE EXCEPTION 'BARAN CLUB: catalog item is not classified for automatic supplier fulfillment' USING errcode='55000';
+  END IF;
 
   SELECT s.id INTO v_supplier_id
     FROM public.suppliers s
@@ -644,8 +651,8 @@ BEGIN
   VALUES(p_user_id,0,0) ON CONFLICT(user_id) DO NOTHING;
 
   INSERT INTO public.orders(
-    user_id,product_code,player_id,quantity,payment_currency,client_request_id
-  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+    user_id,product_code,player_id,quantity,payment_currency,client_request_id,catalog_fulfillment_class
+  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id,v_product.catalog_fulfillment_class)
   RETURNING * INTO v_order;
 
   v_amount:=CASE WHEN p_payment_currency='USD' THEN v_order.total_price_usd ELSE v_order.total_price_syp END;
@@ -798,6 +805,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
   END IF;
+  IF v_product.catalog_fulfillment_class IS DISTINCT FROM 'automatic_supplier' THEN
+    RAISE EXCEPTION 'BARAN CLUB: catalog item is not classified for automatic supplier fulfillment' USING errcode='55000';
+  END IF;
 
   SELECT s.id INTO v_supplier_id
     FROM public.suppliers s
@@ -905,8 +915,8 @@ BEGIN
   VALUES(p_user_id,0,0) ON CONFLICT(user_id) DO NOTHING;
 
   INSERT INTO public.orders(
-    user_id,product_code,player_id,quantity,payment_currency,client_request_id
-  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+    user_id,product_code,player_id,quantity,payment_currency,client_request_id,catalog_fulfillment_class
+  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id,v_product.catalog_fulfillment_class)
   RETURNING * INTO v_order;
 
   SELECT * INTO v_coupon
@@ -1059,7 +1069,8 @@ begin
    raise exception 'FAIL: production checkout clone did not return expected USD queued order: %',v_usd;
  end if;
  v_order_usd:=(v_usd->>'order_id')::uuid;
- if (select total_price_usd from public.orders where id=v_order_usd) is distinct from 8.80
+ if (select catalog_fulfillment_class from public.orders where id=v_order_usd) is distinct from 'automatic_supplier'
+    or (select total_price_usd from public.orders where id=v_order_usd) is distinct from 8.80
     or (select total_price_syp from public.orders where id=v_order_usd) is distinct from 1406.00
     or (select exchange_rate from public.orders where id=v_order_usd) is distinct from 159.75
     or (select player_id from public.orders where id=v_order_usd) is distinct from 'PLAYER-TEST-USD'
@@ -1073,10 +1084,18 @@ begin
    raise exception 'FAIL: USD order, payment intent, wallet, fulfillment and supplier attempt did not reconcile';
  end if;
 
+ -- A later catalog classification change must not rewrite the existing order snapshot or duplicate replay.
+ update public.products set catalog_fulfillment_class='manual_only'
+  where product_code='HOMSCARD_TEST_ORDER';
  v_duplicate:=public.baran_create_homscard_selected_order(
   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
   'PLAYER-TEST-USD','00000000-0000-0000-0000-000000000401',4.00
  );
+ if (select catalog_fulfillment_class from public.orders where id=v_order_usd) is distinct from 'automatic_supplier' then
+   raise exception 'FAIL: catalog edit rewrote the immutable order-time provenance snapshot';
+ end if;
+ update public.products set catalog_fulfillment_class='automatic_supplier'
+  where product_code='HOMSCARD_TEST_ORDER';
  if v_duplicate->>'duplicate' is distinct from 'true'
     or (v_duplicate->>'order_id')::uuid is distinct from v_order_usd
     or (select count(*) from public.orders where client_request_id='00000000-0000-0000-0000-000000000401')<>1
@@ -1151,6 +1170,28 @@ begin
  end if;
  update public.products set price_usd=4.40,price_syp=703
  where product_code='HOMSCARD_TEST_ORDER';
+
+ -- Manual-only catalog records are rejected before order creation or wallet debit.
+ update public.products set catalog_fulfillment_class='manual_only'
+  where product_code='HOMSCARD_TEST_ORDER';
+ select balance_usd into v_before_usd from public.wallets
+  where user_id='00000000-0000-0000-0000-000000000021';
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-MANUAL-ONLY','00000000-0000-0000-0000-000000000409',4.00
+  );
+  raise exception 'FAIL: selected checkout accepted a manual-only catalog record';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+ if exists(select 1 from public.orders where client_request_id='00000000-0000-0000-0000-000000000409')
+    or exists(select 1 from public.wallet_transactions where order_id in (select id from public.orders where client_request_id='00000000-0000-0000-0000-000000000409'))
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_usd then
+  raise exception 'FAIL: manual-only checkout left order or wallet residue';
+ end if;
+ update public.products set catalog_fulfillment_class='automatic_supplier'
+  where product_code='HOMSCARD_TEST_ORDER';
 
  begin
   perform public.baran_create_homscard_selected_order(
