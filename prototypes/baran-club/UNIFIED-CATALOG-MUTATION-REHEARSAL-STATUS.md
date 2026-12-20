@@ -181,3 +181,26 @@ The PostgreSQL fixture now explicitly covers the production-source nuance that a
 Release Safety completed both full regression/syntax checks and the real mobile browser smoke job. Public mobile smoke and storefront responsive/accessibility audits passed; all 24 admin panels were inspected in isolated Chromium. Authenticated protected-admin inspection was skipped because no protected session was configured.
 
 PR #775 remains Draft/open/unmerged. This is disposable PostgreSQL test evidence and documentation only; it does not modify the production HomsCard sync worker, production schema, catalog mappings, supplier state, prices, orders, wallets, or purchase paths. No production cost evidence is being asserted from sync-run status alone.
+
+
+
+## Latest validation — HomsCard five-stage cost-evidence attestations — 2026-12-20
+
+Validated code head: `5061d87f30f190dfaaf10c70061fb24fe9a83126`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB isolated unit tests — run `50663055793`
+- BARAN master engineering control — run `50663055869`
+- HomsCard live-cost PostgreSQL integration — run `50663055815`
+- BARAN CLUB admin prototype browser tests — run `50663055749`
+- BARAN CLUB PostgreSQL integration — run `50663055905`
+- Release Safety gates — run `50663055763` (full regression/syntax and real mobile browser smoke both passed)
+- CodeQL security analysis — run `50663055810`
+
+The disposable HomsCard cost-evidence fixture now requires five successful, digest-bound stage attestations before a sync can produce verified cost evidence: supplier catalog validation, cache upsert completion, absent-item reconciliation, mapping-cost evaluation, and change-event persistence. A missing or failed stage blocks promotion. A successful change-event stage with zero rows is valid when there were no catalog changes. A generic sync success flag alone is insufficient.
+
+The PostgreSQL run initially exposed malformed PL/pgSQL dollar-quote delimiters in the new test function. Both the function opening and closing delimiters were corrected; the final PostgreSQL integration run passed. This was a test-fixture correction, not a production worker fix.
+
+Release Safety mobile coverage passed public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels. Authenticated protected-admin inspection remains skipped because no protected session was configured.
+
+This remains a disposable test model only. No production HomsCard worker, schema, evidence table, catalog mapping, supplier route, purchase flow, price, wallet, order, or refund path was changed. No production cost evidence is being asserted. PR #775 remains Draft/open/unmerged; do not merge or activate CLUB from these test results.
