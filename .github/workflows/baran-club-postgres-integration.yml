@@ -66,8 +66,6 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
       - name: Exercise conservative coupon currency rounding arithmetic
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-currency-rounding.integration.sql
-      - name: Verify full-refund replacement coupon issuance and replay guards
-        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-refund-replacement.integration.sql
       - name: Exercise points recovery-due contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/points-recovery-due.contract.integration.sql
       - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
@@ -86,6 +84,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
+      - name: Verify full-refund replacement coupon issuance and replay guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-refund-replacement.integration.sql
       - name: Verify concurrent duplicate earning is idempotent
         run: bash tests/baran-club/sql/concurrent-earn.sh
       - name: Verify concurrent recovery-due reversal is idempotent
