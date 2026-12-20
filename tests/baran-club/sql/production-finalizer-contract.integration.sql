@@ -9,6 +9,15 @@ alter table public.orders add column if not exists quantity integer not null def
  add column if not exists exchange_rate numeric(20,6) not null default 15000,
  add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
    check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
+-- Reconcile any check constraint inherited from the disposable schema bootstrap.
+-- IF NOT EXISTS above does not widen a constraint already attached to the column.
+alter table public.orders drop constraint if exists orders_catalog_fulfillment_class_check;
+alter table public.orders add constraint orders_catalog_fulfillment_class_check
+ check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
+alter table public.products drop constraint if exists products_catalog_fulfillment_class_check;
+alter table public.products add constraint products_catalog_fulfillment_class_check
+ check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
+
 alter table public.order_fulfillment add column if not exists supplier_id uuid,
  add column if not exists supplier_order_uuid uuid, add column if not exists supplier_reference text,
  add column if not exists supplier_unit_cost numeric(20,8), add column if not exists next_retry_at timestamptz,
