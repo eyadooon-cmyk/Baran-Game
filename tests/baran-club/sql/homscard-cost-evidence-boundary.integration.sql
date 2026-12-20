@@ -63,7 +63,7 @@ BEGIN
   SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
   IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
   IF p_supplier<>'homscard' OR p_sku !~ '^[0-9]{1,10}$'
-     OR p_cost IS NULL OR p_cost<=0 OR p_currency<>'USD'
+     OR p_cost IS NULL OR p_cost<=0 OR p_cost::text IN ('NaN','Infinity','-Infinity') OR p_currency<>'USD'
      OR p_available IS DISTINCT FROM true OR p_digest<>v_run.catalog_digest THEN
     RAISE EXCEPTION 'untrusted supplier cost input';
   END IF;
@@ -197,6 +197,13 @@ BEGIN
     RAISE EXCEPTION 'zero cost accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='zero cost accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(
+      invalid_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777','NaN'::numeric,'USD',true,'digest-invalid');
+    RAISE EXCEPTION 'non-finite cost accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='non-finite cost accepted' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(
