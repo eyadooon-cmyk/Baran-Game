@@ -7,6 +7,7 @@ CREATE TEMP TABLE provenance_products (
   name text NOT NULL,
   is_active boolean NOT NULL DEFAULT false,
   purchase_allowed boolean NOT NULL DEFAULT false,
+  catalog_visible boolean NOT NULL DEFAULT true,
   catalog_fulfillment_class text NOT NULL DEFAULT 'review_required'
     CHECK (catalog_fulfillment_class IN ('automatic_supplier','manual_only','review_required'))
 );
@@ -117,7 +118,24 @@ BEGIN
   IF p_fail_at='after_refresh' THEN RAISE EXCEPTION 'injected after provenance refresh'; END IF;
 END $$;
 
-DO $$
+
+CREATE FUNCTION pg_temp.atomic_set_purchase(
+  p_product_id text,
+  p_enabled boolean,
+  p_fail_at text DEFAULT NULL
+) RETURNS void LANGUAGE plpgsql AS $
+BEGIN
+  IF p_enabled THEN RAISE EXCEPTION 'this connector contract only supports disable'; END IF;
+  UPDATE provenance_products
+    SET purchase_allowed=false,catalog_visible=false
+    WHERE id=p_product_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'product not found'; END IF;
+  IF p_fail_at='after_control' THEN RAISE EXCEPTION 'injected after purchase disable'; END IF;
+  PERFORM pg_temp.refresh_provenance(p_product_id);
+  IF p_fail_at='after_refresh' THEN RAISE EXCEPTION 'injected after purchase provenance refresh'; END IF;
+END $;
+
+DO $
 DECLARE
   v_before_products jsonb;
   v_before_mappings jsonb;
@@ -165,6 +183,29 @@ BEGIN
      OR (SELECT supplier_sku FROM provenance_mappings WHERE product_id='old-b' AND supplier_id='homscard') <> 'SKU-B' THEN
     RAISE EXCEPTION 'FAIL: existing-product update escaped its product scope';
   END IF;
+
+  -- Disabling a HomsCard product must atomically hide it and demote its provenance.
+  SELECT jsonb_agg(to_jsonb(p) ORDER BY id) INTO v_before_products FROM provenance_products p;
+  SELECT jsonb_agg(to_jsonb(m) ORDER BY product_id,supplier_id) INTO v_before_mappings FROM provenance_mappings m;
+  BEGIN
+    PERFORM pg_temp.atomic_set_purchase('new-c',false,'after_control');
+    RAISE EXCEPTION 'FAIL: expected purchase-disable injection';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE 'injected after purchase disable' THEN RAISE; END IF;
+  END;
+  SELECT jsonb_agg(to_jsonb(p) ORDER BY id) INTO v_after_products FROM provenance_products p;
+  SELECT jsonb_agg(to_jsonb(m) ORDER BY product_id,supplier_id) INTO v_after_mappings FROM provenance_mappings m;
+  IF v_after_products IS DISTINCT FROM v_before_products OR v_after_mappings IS DISTINCT FROM v_before_mappings THEN
+    RAISE EXCEPTION 'FAIL: purchase-disable rollback was incomplete';
+  END IF;
+  PERFORM pg_temp.atomic_set_purchase('new-c',false,NULL);
+  IF (SELECT purchase_allowed OR catalog_visible OR catalog_fulfillment_class<>'review_required'
+      FROM provenance_products WHERE id='new-c') THEN
+    RAISE EXCEPTION 'FAIL: product disable did not hide and demote atomically';
+  END IF;
+
+  -- Re-prepare the same product through the trusted path before testing supplier-route disable.
+  PERFORM pg_temp.atomic_prepare_link('new-c','New C','SKU-C',3.75,true,NULL);
 
   -- A route/control failure must not retain automatic eligibility.
   UPDATE provenance_suppliers SET automatic_route_enabled=false WHERE id='homscard';
