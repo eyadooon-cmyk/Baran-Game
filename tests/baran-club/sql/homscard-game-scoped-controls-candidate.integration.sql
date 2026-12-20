@@ -50,6 +50,19 @@ VALUES
  ('product','9876543214',true,'CI scoped game controls')
 ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note='CI scoped game controls';
 
+DO $acl$
+BEGIN
+  IF has_function_privilege('anon','public.baran_admin_set_homscard_execution(boolean,uuid,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.baran_admin_set_homscard_execution(boolean,uuid,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.baran_admin_set_homscard_execution(boolean,uuid,text)','EXECUTE')
+     OR has_function_privilege('anon','public.baran_admin_homscard_execution_snapshot()','EXECUTE')
+     OR has_function_privilege('authenticated','public.baran_admin_homscard_execution_snapshot()','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.baran_admin_homscard_execution_snapshot()','EXECUTE') THEN
+    RAISE EXCEPTION 'FAIL: global HomsCard execution RPC ACL is not service-role-only';
+  END IF;
+END;
+$acl$;
+
 DO $assert_setup$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM private.baran_supplier_api_configs
