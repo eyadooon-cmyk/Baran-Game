@@ -293,6 +293,17 @@ BEGIN
  END LOOP;
 END $$;
 
+-- Snapshot non-catalog financial/shipping surfaces across successful create + repair calls.
+CREATE TEMP TABLE cm_full_non_interference_before(snapshot jsonb);
+INSERT INTO cm_full_non_interference_before
+SELECT jsonb_build_object(
+ 'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+ 'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+ 'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+ 'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+ 'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+ 'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x));
+
 -- Successful RPC invocation and replay are performed as the authenticated client role.
 SET ROLE authenticated;
 DO $$
@@ -320,7 +331,21 @@ BEGIN
  END;
 END $$;
 RESET ROLE;
-DO $$
+DO $
+DECLARE after_state jsonb;
+BEGIN
+ SELECT jsonb_build_object(
+  'orders',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.orders x),
+  'fulfillment',(SELECT jsonb_agg(to_jsonb(x) ORDER BY order_id) FROM cm_full.fulfillment x),
+  'wallets',(SELECT jsonb_agg(to_jsonb(x) ORDER BY user_id) FROM cm_full.wallets x),
+  'payment_intents',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.payment_intents x),
+  'supplier_attempts',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.supplier_attempts x),
+  'dispatch_logs',(SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM cm_full.dispatch_logs x)) INTO after_state;
+ IF after_state IS DISTINCT FROM (SELECT snapshot FROM cm_full_non_interference_before) THEN
+  RAISE EXCEPTION 'successful catalog create/repair changed a financial or shipping surface';
+ END IF;
+END $;
+DO $
 BEGIN
  IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'automatic_supplier'
  OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
