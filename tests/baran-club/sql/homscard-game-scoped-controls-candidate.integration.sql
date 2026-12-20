@@ -20,6 +20,10 @@ VALUES('31000000-0000-0000-0000-000000000002','health_check','info',
 -- Run only after applying both proposal SQL files to the disposable PostgreSQL job.
 -- No production database or real supplier call is involved.
 
+UPDATE public.products SET is_active=true,catalog_visible=true
+ WHERE product_code IN ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+   'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484');
+
 INSERT INTO public.products(product_code,category,name,price_usd,price_syp,is_active,catalog_visible,
   catalog_group,markup_percent)
 VALUES
@@ -58,8 +62,16 @@ INSERT INTO private.baran_purchase_controls(scope,scope_key,enabled,note)
 VALUES
  ('store','checkout',true,'CI scoped game controls'),
  ('supplier','homscard',true,'CI scoped game controls'),
+ ('game','freefire',true,'CI scoped game controls'),
  ('game','pubg',true,'CI scoped game controls'),
  ('game','jawaker',true,'CI scoped game controls'),
+ ('product','95',true,'CI scoped game controls'),
+ ('product','96',true,'CI scoped game controls'),
+ ('product','92',true,'CI scoped game controls'),
+ ('product','93',true,'CI scoped game controls'),
+ ('product','94',true,'CI scoped game controls'),
+ ('product','483',true,'CI scoped game controls'),
+ ('product','484',true,'CI scoped game controls'),
  ('product','9876543210',true,'CI scoped game controls'),
  ('product','9876543211',true,'CI scoped game controls'),
  ('product','9876543212',true,'CI scoped game controls'),
