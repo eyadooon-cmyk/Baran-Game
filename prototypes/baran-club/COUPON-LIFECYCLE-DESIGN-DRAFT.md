@@ -250,3 +250,18 @@ Do not overwrite product catalog price, supplier cost, or supplier settlement sn
 For BARAN CLUB reward calculation, revenue means `net_paid_amount`, not list amount. Realized profit is `net_paid_amount_usd - verified_supplier_cost_usd`. Points are calculated only from positive realized profit after discount. A coupon that reduces profit to zero or below must be rejected before checkout; no points are awarded on such an order. The pure reward calculator now validates that list amount less discount exactly equals net sale revenue when those snapshots are provided.
 
 The existing isolated reward calculator tests include a discounted sale and reject mismatched snapshots and discounts that consume all margin. This is a calculation-level guard only; it does not mean production order rows or checkout currently store coupon discounts.
+
+
+## 11. Owner-delegated conservative defaults — 2026-12-20
+
+For isolated design and tests, use these defaults when a future policy-enabled coupon flow is implemented:
+
+- Coupon validity: 30 calendar days from issuance; show the exact expiry to the customer.
+- Redemption: one CLUB coupon per order; no CLUB coupon stacking.
+- Margin ceiling: discount <= min(approved coupon face value, 25% of verified pre-discount gross profit), with strictly positive post-discount verified gross profit.
+- Eligibility: automatic-store products only, with verified supplier cost and positive profit; exclude manual-retired catalog items and unresolved fulfillment/refund states.
+- Settlement: reserve atomically during checkout; redeem only on authoritative successful supplier finalization; release only on confirmed failure with matching refund evidence. Unknown settlement stays reserved for reconciliation.
+- Recovery: never return both points and coupon value for the same discount. Full/partial recovery remains disabled until authoritative refund settlement and discount allocation exist.
+- First release: point-to-coupon issuance and checkout redemption remain disabled. No conversion rate or minimum redemption is a customer promise.
+
+These defaults do not authorize a production migration, checkout modification, coupon issuance, or activation. The existing managed HomsCard checkout/finalization path is financially critical and remains untouched.
