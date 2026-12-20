@@ -83,6 +83,9 @@ begin
   if coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'service role required' using errcode='42501';
   end if;
+  if p_enabled is null then
+    raise exception 'A boolean Free Fire launch state is required' using errcode='22023';
+  end if;
   if p_actor_id is null or not exists(select 1 from public.admin_users where user_id=p_actor_id) then
     raise exception 'Administrator access required' using errcode='42501';
   end if;
