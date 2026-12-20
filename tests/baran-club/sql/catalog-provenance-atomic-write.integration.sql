@@ -133,9 +133,9 @@ BEGIN
   IF p_fail_at='after_control' THEN RAISE EXCEPTION 'injected after purchase disable'; END IF;
   PERFORM pg_temp.refresh_provenance(p_product_id);
   IF p_fail_at='after_refresh' THEN RAISE EXCEPTION 'injected after purchase provenance refresh'; END IF;
-END $;
+END $$;
 
-DO $
+DO $$
 DECLARE
   v_before_products jsonb;
   v_before_mappings jsonb;
