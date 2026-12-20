@@ -104,3 +104,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql
       - name: Rehearse every catalog mutation with transactional rollback and idempotency guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-rpc-atomic.integration.sql
+      - name: Prepare shared PostgreSQL catalog mutation concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-concurrency-fixture.integration.sql
+      - name: Verify two-session catalog mutation idempotency and payload conflict
+        run: bash tests/baran-club/sql/concurrent-catalog-mutation.sh
