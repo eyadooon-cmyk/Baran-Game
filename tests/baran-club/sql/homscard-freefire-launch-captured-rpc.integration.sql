@@ -49,7 +49,9 @@ VALUES('00000000-0000-0000-0000-000000000099')
 ON CONFLICT DO NOTHING;
 
 UPDATE private.baran_supplier_api_configs
-SET adapter_key='homscard',auth_secret_name='HOMSCARD_API_TOKEN',
+SET adapter_key='homscard',api_base_url='https://api.homscard.test',
+    auth_header_name='api-token',auth_secret_name='HOMSCARD_API_TOKEN',
+    create_order_path='/order.php',order_status_path='/check.php',
     integration_enabled=true,execution_enabled=true,connection_status='ready',
     last_health_check_at=now(),last_balance_check_at=now(),
     last_balance=100,balance_currency='USD',low_balance_threshold=5
