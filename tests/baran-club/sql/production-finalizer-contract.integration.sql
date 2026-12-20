@@ -253,14 +253,14 @@ revoke all on function public.baran_supplier_finalize_order(uuid,text,text,numer
 grant execute on function public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text) to service_role;
 
 insert into auth.users(id) values
- ('00000000-0000-0000-0000-000000000021'),('00000000-0000-0000-0000-000000000022')
+ ('00000000-0000-0000-0000-000000000021'),('00000000-0000-0000-0000-000000000022'),('00000000-0000-0000-0000-000000000023')
 on conflict do nothing;
 insert into public.wallets(user_id,balance_usd,balance_syp) values
- ('00000000-0000-0000-0000-000000000021',10,0),('00000000-0000-0000-0000-000000000022',10,0)
+ ('00000000-0000-0000-0000-000000000021',10,0),('00000000-0000-0000-0000-000000000022',10,0),('00000000-0000-0000-0000-000000000023',10,0)
 on conflict do nothing;
 insert into public.admin_users(user_id) values ('00000000-0000-0000-0000-000000000022') on conflict do nothing;
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
- ('21000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',5,2,'USD',75000,15000),
+ ('21000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000023','TEST-GAME','awaiting_supplier',5,2,'USD',75000,15000),
  ('21000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',3,1,'USD',45000,15000),
  ('21000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',4.25,1,'USD',63750,15000),
  ('21000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',2,1,'USD',30000,15000);
