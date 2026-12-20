@@ -1,0 +1,94 @@
+# BARAN CLUB production finalization and legacy loyalty trigger audit
+
+Date: 2026-12-20  
+Scope: read-only inspection of the live Supabase production schema and deployed function definitions.  
+Project: `Baran-Game` (`yabpmdzsiuyxxkcqakfs`).  
+Boundary: no production DDL/DML, migration, function deployment, trigger change, order mutation, purchase, supplier request, or wallet action was performed.
+
+## Executive finding
+
+The live order-completion path is **not yet wired to the new BARAN CLUB engine**.
+
+The deployed `public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text)` function records supplier outcome and, on success, updates `order_fulfillment` then `orders.status='completed'`. The BEFORE UPDATE trigger `baran_sync_completed_order_finance` validates the fulfillment cost and posts the existing USD/SYP finance entries. The AFTER UPDATE trigger `baran_award_order_loyalty_points` still invokes the legacy loyalty award function.
+
+There is no call from the deployed supplier finalizer or finance trigger to the new draft `baran_club_private.award_completed_order(uuid)`. The new BARAN CLUB SQL in this PR remains isolated draft code.
+
+## Exact live trigger map
+
+On `public.orders`:
+
+- `baran_sync_completed_order_finance`: BEFORE UPDATE OF status; runs `public.baran_sync_completed_order_finance()`.
+- `baran_award_order_loyalty_points`: AFTER UPDATE OF status, when status becomes `completed`; runs `public.baran_award_order_loyalty_points()`.
+- Other status triggers observed: `baran_notify_order_update`, `trg_notify_admin_order_failed`, and `trg_qualify_customer_referral`.
+
+On `public.order_fulfillment`:
+
+- `baran_require_paid_order_before_fulfillment`: BEFORE INSERT OR UPDATE OF dispatch_state; runs `private.baran_require_paid_order_before_fulfillment()`.
+
+## Existing legacy points award behavior
+
+The live `public.baran_award_order_loyalty_points()` function:
+
+1. Runs when an order first changes to `completed`.
+2. Has a hard-coded product-category allowlist: `game`, `ai`, `vpn`, `app`. Other categories return without points.
+3. Requires completed supplier fulfillment and a recorded supplier cost; SYP costs are converted using the fulfillment FX snapshot.
+4. Computes points using sale value and realized profit with legacy lifetime-earned multipliers and legacy caps.
+5. Writes to `public.loyalty_transactions` and `public.customer_loyalty`, with one earn transaction per order.
+
+This is not the new BARAN CLUB policy. It is not the new all-automatic-categories rule, does not use the new rolling-365-day realized-profit tier ladder, and uses a separate legacy points ledger.
+
+## Critical double-award / migration hazard
+
+Do **not** simply add `baran_club_private.award_completed_order(uuid)` as another `orders.status='completed'` trigger or call it from the finalizer while the legacy trigger remains active. A completed eligible order could then earn in both systems, with separate ledgers and balances.
+
+Before any production integration, a separately reviewed cutover must define:
+
+- the exact retirement/disablement or replacement of the legacy award trigger/function;
+- preservation and read-only treatment of historical `loyalty_transactions` / `customer_loyalty` balances;
+- how old points are reconciled, migrated, or explicitly kept separate;
+- one authoritative award event per order across the old and new systems;
+- rollback behavior that cannot re-award or duplicate points;
+- an audited deployment order that preserves the existing checkout, supplier finalization, finance, and refund paths.
+
+No legacy trigger was disabled or modified during this audit.
+
+## Existing finance posting behavior
+
+The live `public.baran_sync_completed_order_finance()` trigger:
+
+- rejects changing a completed order back to a non-completed status;
+- requires a fulfillment row with supplier total cost, USD/SYP cost currency, and positive supplier FX;
+- converts supplier cost to USD and SYP using the stored fulfillment FX;
+- posts one USD and one SYP `admin_finance_entries` row, protected by the existing unique order/currency conflict target;
+- writes an admin audit record.
+
+This finance trigger does not award BARAN CLUB points and must not be casually replaced or bypassed.
+
+## Existing supplier finalizer behavior
+
+The live `public.baran_supplier_finalize_order(...)` function:
+
+- locks the order, fulfillment row, and latest supplier-attempt row;
+- validates supplier UUID mapping against the stored fulfillment row;
+- treats `unknown` as awaiting reconciliation without refund or resend;
+- routes confirmed supplier failure through the existing `baran_refund_failed_supplier_order` path;
+- on success validates supplier reference, unit cost, currency, and order FX;
+- records supplier cost and fulfillment success, then updates order status to completed.
+
+The order status update fires the finance and legacy-loyalty triggers described above. The finalizer itself contains no BARAN CLUB award call.
+
+## Required isolated verification before integration
+
+The next implementation stage must remain branch/CI-only and must:
+
+1. Reproduce the exact captured supplier-finalizer and finance-trigger behavior in disposable PostgreSQL.
+2. Include the currently active legacy award trigger in the reproduction, so the double-award hazard is observable rather than hidden.
+3. Assert that the proposed cutover cannot award both legacy and new points for the same order.
+4. Assert that automatic products from current and future categories can earn under the new policy after the cutover, while the retired BARO/manual catalog remains excluded.
+5. Preserve supplier failure, unknown result, duplicate finalization, finance idempotency, and existing one-refund-per-order behavior.
+6. Verify old customer loyalty data remains untouched until a separately approved reconciliation plan exists.
+7. Keep production grants, functions, triggers, migrations, orders, wallets, prices, and supplier paths unchanged.
+
+## Current decision boundary
+
+This audit is evidence and design documentation only. It does not authorize a migration, trigger disablement, new production RPC, checkout change, points award, coupon redemption, or customer-facing launch. PR #775 remains draft until the remaining production-parity and legacy-cutover work is completed and reviewed.
