@@ -261,3 +261,19 @@ The same transactional contract must cover the existing-mapping and new-product 
 ### Validation status
 
 This is a source audit and design correction only. No live Edge Function, migration, database RPC, mapping, purchase control, product, order, wallet, or supplier state was changed. The new source-level regression tests identify the real write paths and their current boundaries; they do not prove transactionality or provenance refresh exists. Keep this gap as a hard pre-production blocker until a disposable PostgreSQL implementation proves rollback across each injected failure point.
+
+## 21. Atomic catalogue write rehearsal added (disposable PostgreSQL)
+
+Added `tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql` and wired it into the BARAN CLUB PostgreSQL workflow.
+
+The rehearsal models the coupled database mutation in one PL/pgSQL function, using TEMP tables only. It injects failures after:
+- product create/update;
+- supplier mapping upsert and preferred-mapping displacement;
+- purchase-control update;
+- provenance refresh.
+
+For each injected failure it snapshots and compares the entire product and mapping state, requiring exact rollback. The success path checks that a new product starts as `review_required`, is promoted only after the trusted mapping/route/cost/control checks, and that **every** product displaced from preferred mapping is refreshed and demoted. It also checks route-disable demotion, manual-only non-promotion, and historical order snapshot independence.
+
+This is deliberately a transactional contract rehearsal, not yet a production implementation or an exact execution of the Edge Function handlers. The current `prepare_link` handler still performs independent PostgREST calls. Before any live cutover, the transaction must be implemented as a narrowly scoped server-only database operation and the Edge Function must delegate to it; the four generic admin write actions need the same trusted transaction boundary. Checkout must continue to re-check eligibility and persist its immutable order snapshot in its own transaction.
+
+Latest rehearsal commit: `1cc701a5f7201b421820c49623f94ad028128758`. CI was triggered and is pending; do not treat the rehearsal as passed until the PostgreSQL workflow completes successfully.
