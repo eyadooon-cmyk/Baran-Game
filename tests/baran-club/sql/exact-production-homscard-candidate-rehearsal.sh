@@ -47,15 +47,11 @@ VALUES('31000000-0000-0000-0000-000000000002','health_check','info',
 UPDATE public.wallets
    SET balance_usd=100000,balance_syp=100000000
  WHERE user_id='00000000-0000-0000-0000-000000000021';
-DO \$wallet_ready\$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public.wallets
-    WHERE user_id='00000000-0000-0000-0000-000000000021'
-      AND balance_usd>=100000 AND balance_syp>=100000000) THEN
-    RAISE EXCEPTION 'FAIL: disposable clone wallet fixture was not reset';
-  END IF;
-END;
-\$wallet_ready\$;
+SELECT 1 / CASE WHEN EXISTS (
+  SELECT 1 FROM public.wallets
+   WHERE user_id='00000000-0000-0000-0000-000000000021'
+     AND balance_usd>=100000 AND balance_syp>=100000000
+) THEN 1 ELSE 0 END AS disposable_wallet_fixture_assertion;
 SQL
 
 # This helper is a deliberate lock/pause instrument only. The checkout and
