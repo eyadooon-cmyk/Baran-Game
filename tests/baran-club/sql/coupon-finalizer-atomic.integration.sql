@@ -267,7 +267,14 @@ begin
   or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 45000
   or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 4.25
   or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 0.25 then
-  raise exception 'FAIL: success finalizer did not atomically redeem exactly once';
+  raise exception 'FAIL: success finalizer did not atomically redeem exactly once; result=% coupon=% event_count=% finance=% allocation=% earn_count=% points=%',
+   v,
+   (select to_jsonb(c) from baran_club_private.coupons c where id='30000000-0000-0000-0000-000000009001'),
+   (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed'),
+   (select coalesce(jsonb_agg(to_jsonb(f)),'[]'::jsonb) from public.admin_finance_entries f where order_id='21000000-0000-0000-0000-000000000005'),
+   (select to_jsonb(a) from private.baran_club_order_discount_allocations a where order_id='21000000-0000-0000-0000-000000000005'),
+   baran_club_private.ci_earn_count('21000000-0000-0000-0000-000000000005'),
+   baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021');
  end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
   'succeeded','SUPPLIER-5',3.00,'USD',null);
