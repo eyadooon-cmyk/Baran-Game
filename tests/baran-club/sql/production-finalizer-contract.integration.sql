@@ -552,6 +552,13 @@ begin
  values('23000000-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','completed',0.25,'USD',15000,'succeeded','not_required');
  begin
+  perform baran_club_private.award_completed_order('23000000-0000-0000-0000-000000000007');
+  raise exception 'FAIL: core award engine accepted a manual-only order';
+ exception when raise_exception then
+  if sqlerrm='FAIL: core award engine accepted a manual-only order' then raise; end if;
+  if sqlerrm<>'BARAN CLUB: order catalog fulfillment classification is not eligible' then raise; end if;
+ end;
+ begin
   perform public.baran_club_test_award_by_order('23000000-0000-0000-0000-000000000007');
   raise exception 'FAIL: manual-only order reached the award engine';
  exception when raise_exception then
