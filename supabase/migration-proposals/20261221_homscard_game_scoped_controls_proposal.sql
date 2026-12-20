@@ -15,7 +15,12 @@ DECLARE
   v_mapping_count integer := 0;
   v_controls_ok boolean := false;
 BEGIN
-  IF p_product_sku IS NULL OR p_product_sku !~ '^[0-9]{1,10}
+  IF p_product_sku IS NULL OR p_product_sku !~ '^[0-9]{1,10$' THEN
+    RETURN false;
+  END IF;
+
+  SELECT count(*),
+         max(CASE
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
              OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
