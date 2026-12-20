@@ -102,3 +102,5 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql
       - name: Rehearse atomic catalogue and supplier-link mutation rollback in temporary tables
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql
+      - name: Rehearse every catalog mutation with transactional rollback and idempotency guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-rpc-atomic.integration.sql
