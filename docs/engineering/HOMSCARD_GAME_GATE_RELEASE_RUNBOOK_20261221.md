@@ -70,3 +70,16 @@ The combined bundle and final ACL verification now pass in CI on code head `9285
 - The final verifier confirmed all six functions are SECURITY DEFINER and executable only by `service_role` plus owner; no PUBLIC, anon, or authenticated execution.
 
 The full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL gates also passed. This remains disposable-CI evidence only.
+
+
+## Rollback rehearsal completed in CI
+
+The exact production rollback snapshot now passes in disposable PostgreSQL:
+- The combined candidate bundle was applied atomically.
+- Candidate function signatures and service-role-only ACLs passed.
+- The rollback snapshot was then applied atomically.
+- The original four production RPC definitions and ACLs were restored, and the two candidate-only execution RPCs were removed.
+- PostgreSQL integration run `50686113207` passed all 73 workflow steps on code head `281117eca54c2ddc3adab899d94195764fcd1bc5`.
+- All other gates on that code head passed, including full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL.
+
+This validates the candidate and rollback SQL in disposable PostgreSQL only. The existing `Baran-Restore-Test` is still not a suitable matching Supabase staging environment.
