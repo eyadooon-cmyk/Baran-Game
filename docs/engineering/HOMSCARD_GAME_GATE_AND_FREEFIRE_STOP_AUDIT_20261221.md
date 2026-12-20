@@ -242,3 +242,18 @@ Exact workflow evidence on code head `52532ea677bfefa06a2c3fd9a35710fbd8edf83d`:
 - Unit tests `50690100127`, admin browser `50690100211`, master engineering `50690100153`, HomsCard live-cost `50690100188`, and CodeQL `50690100166`: all passed.
 
 The exact-source rehearsal remains isolated CI evidence, not a live Supabase staging test. No production function, ACL, control value, order, wallet, price, supplier setting, migration, or deployment was changed. PR #775 remains Draft and unmerged.
+
+
+## Read-only production preflight prepared — 2026-12-21
+
+Added `supabase/migration-proposals/20261221_homscard_scoped_controls_production_preflight_readonly.sql`. It uses `BEGIN READ ONLY` and SELECT statements only. It reports function signatures/ACLs, candidate-RPC presence, HomsCard readiness and health freshness, balance snapshot freshness, required purchase-control rows, seven Free Fire product states, duplicate preferred mappings, and game-code classification. It does not expose secret values or mutate anything. A CI step validates it against disposable PostgreSQL.
+
+Latest read-only production observation at database time `2026-12-20 22:46:55 UTC`:
+- HomsCard supplier active; integration enabled; global execution enabled; connection status ready.
+- Latest balance: `8.13 USD`, threshold `5.00 USD`; persisted balance snapshot age about 1 minute 50 seconds.
+- Last health check and successful health event: `2026-12-13 01:20:59 UTC`, age about 7 days 21 hours. This is stale for the launch RPC.
+- The existing Free Fire/global enable function requires both a health timestamp and a successful HTTP 200 health event within 10 minutes, plus a successful balance snapshot within 10 minutes. Therefore, do not toggle global execution or re-enable Free Fire until the admin profile check has refreshed health. The scheduled balance poll alone does not refresh this health event.
+- All required store/supplier/game/product control rows were present and enabled at the time of the query.
+- No duplicate preferred HomsCard SKU or product mappings were returned.
+
+No HomsCard profile request was made and no production setting was changed. The profile action can refresh health later, but it is an external supplier read and should be performed deliberately before a future enable operation.
