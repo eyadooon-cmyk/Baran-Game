@@ -1,0 +1,92 @@
+# BARAN CLUB catalog provenance and production cutover design
+
+Status: design only; not a production migration or release authorization.  
+Date: 2026-12-20  
+Project inspected read-only: `Baran-Game` (`yabpmdzsiuyxxkcqakfs`).
+
+## 1. Why this is the next release blocker
+
+Production `public.products` and `public.orders` do not currently contain a server-owned automatic/manual provenance field or an immutable order-time snapshot. The live HomsCard selected-order checkout and supplier finalizer are deployed and must remain unchanged until a separately reviewed cutover is prepared. The new BARAN CLUB schema and award RPCs are not deployed. The existing legacy loyalty award trigger is installed but disabled; the completed-order finance trigger remains enabled.
+
+An award engine cannot infer eligibility from product category, catalog group alone, later supplier assignment, or a customer-supplied value. Category must remain analytics only so new automatic categories and future suppliers are not accidentally excluded.
+
+## 2. Read-only production catalog evidence
+
+The live catalog query returned 58 products, grouped as follows:
+
+| Existing catalog group | Products | Active preferred HomsCard mappings | Active + visible |
+|---|---:|---:|---:|
+| `homscard_fixed` | 54 | 54 | 52 |
+| `homscard_variable` | 1 | 1 | 1 |
+| `homscard_wallet` | 3 | 3 | 0 |
+| **Total** | **58** | **58** | **53** |
+
+All 58 rows had a preferred mapping to an active HomsCard supplier. The 3 HomsCard wallet products are currently hidden from the storefront. No product rows with a separate legacy manual catalog group were found in the prior read-only audit. This is a snapshot of the current catalog, not a permanent assumption or a rule that all future rows are automatic.
+
+## 3. Proposed authoritative classification
+
+Use a constrained text field on the catalog record with exactly three states:
+
+- `automatic_supplier`: deliberately configured by a trusted server/admin workflow for automatic supplier fulfillment.
+- `manual_only`: intentionally manual and never eligible for CLUB earning.
+- `review_required`: missing, unknown, newly imported, or not yet reviewed; fail closed.
+
+The catalog field should be NOT NULL with a default of `review_required`. Never default a newly inserted or imported product to automatic. A trusted catalog approval workflow may set `automatic_supplier` only after it verifies an active preferred supplier-product mapping and the supplier route is enabled for automatic fulfillment. The decision must not be derived from category. Keep this supplier-agnostic so a future approved automatic supplier can qualify without category allowlists.
+
+## 4. Order-time immutable snapshot
+
+Add the same constrained classification to `public.orders`, also defaulting to `review_required`. In every trusted checkout RPC, read the classification from the authoritative product row while locking/validating the product, require `automatic_supplier` for the automatic checkout path, and copy it to the new order in the same transaction as the existing order creation. Do not add a client argument for this field.
+
+Protect the order snapshot against later UPDATE, including privileged application roles, with a narrow database guard. Product classification may change for future orders; existing order snapshots must never be rewritten. Missing, NULL, or unknown values are ineligible. The private award function itself—not only its wrapper or trigger—must require the order snapshot to equal `automatic_supplier`.
+
+The isolated checkout contract already models server-derived classification, client RPC ACLs, snapshot immutability, product changes after checkout, and rejection before wallet debit. The isolated finalizer contract now additionally tests that both `manual_only` and `review_required` orders are rejected even when they have otherwise-valid completed supplier fulfillment and cost evidence.
+
+## 5. Safe backfill policy for the current catalog
+
+A future migration may classify the 58 current product rows as `automatic_supplier` only after rechecking, inside the migration transaction, all of these conditions for each row:
+
+1. Existing catalog group is one of the currently supported HomsCard groups: `homscard_fixed`, `homscard_variable`, or `homscard_wallet`.
+2. Exactly one preferred mapping resolves to an active supplier and an active supplier-product mapping.
+3. That supplier's automatic execution route is enabled and the product has a non-empty supplier SKU.
+4. The product is not an explicitly retired/manual item and is not in an ambiguous duplicate-mapping state.
+
+Rows that fail any condition remain `review_required`; do not force them to `manual_only` or `automatic_supplier` without review. The current read-only evidence shows 58 preferred active HomsCard mappings, but it does not replace the migration-time validation of execution controls and SKU completeness.
+
+Do not backfill historical orders to automatic. Existing orders predate the immutable provenance snapshot and their catalog origin cannot be reconstructed safely from current product state. Set historical orders to `review_required` (or leave NULL treated as ineligible if schema compatibility requires) and exclude them from CLUB award until independent order-origin evidence is available. This avoids retroactive point grants.
+
+## 6. Checkout/finalizer integration boundaries
+
+- Preserve the active seven-argument HomsCard checkout RPC and its live supplier-cost validation chain.
+- Integrate the server-side classification read/snapshot into the checkout function transaction without changing payment amounts, wallet debit, FX, supplier SKU, cost validation, idempotency, or dispatch behavior.
+- Keep the supplier finalizer and completed-order finance trigger behavior intact. The CLUB award call must be a separate, idempotent post-finalization action after finance and fulfillment evidence are valid, and must not suppress or replace existing finance posting.
+- Ensure all trusted automatic supplier checkout paths (including future suppliers) set the same immutable snapshot; manual-only workflows must never be able to set automatic classification through client input.
+- Keep the legacy loyalty award trigger disabled or formally retire it in the same separately approved cutover before enabling the new award trigger. Prove one order cannot create both legacy and CLUB awards.
+- Do not use current catalog price, current FX, aggregate supplier balance, customer refund, or ShamCash deposit webhook as historical cost/payment/refund evidence.
+
+## 7. Rollback and staged release
+
+1. **Preparation:** add fields with fail-closed defaults and constraints; no points award trigger enabled. Verify product/order client write ACLs remain denied.
+2. **Backfill:** classify only rows that pass the trusted mapping/route/SKU checks. Persist a report of automatic/manual/review-required counts and product IDs.
+3. **Checkout rollout:** deploy the trusted checkout code that writes immutable snapshots. Keep CLUB earning disabled. Run shadow eligibility checks and compare expected counts.
+4. **Award rollout:** only after schema/RPC, refund evidence, supplier evidence, finance compatibility, legacy exclusivity, and full regression gates pass; enable award through a separately approved release.
+5. **Rollback:** disable only the new CLUB award trigger/RPC entry point; retain classification fields and immutable historical snapshots. Never delete ledger events or rewrite old orders. Do not roll back by re-enabling legacy points.
+
+## 8. Required tests before proposing production DDL
+
+- Every eligible existing product mapping is uniquely preferred, active, execution-enabled, and has supplier SKU.
+- Duplicate, inactive, disabled, missing, or ambiguous mappings remain `review_required`.
+- Client cannot submit or directly update classification; trusted checkout derives it from product state.
+- Order snapshot immutable after checkout even when product classification changes.
+- Future/unknown category + approved automatic supplier remains eligible.
+- `manual_only`, `review_required`, NULL, and unknown values fail closed inside the core award RPC even with valid supplier evidence.
+- Hidden HomsCard wallet products remain non-customer-visible; eligibility is not inferred from visibility alone.
+- Historical orders receive no retroactive award.
+- Existing wallet debit, payment intent, HomsCard supplier prep, cost validation, finalizer, finance trigger, refund index, notifications, and referrals remain unchanged.
+- Legacy trigger exclusivity and no dual award.
+- Migration runs against a disposable copy of the exact captured production definitions and has a reviewed rollback plan.
+
+## 9. Explicit non-goals and current status
+
+This document does not implement a production migration, alter a production function, grant, trigger, product, order, wallet, price, or supplier configuration. It does not activate points or coupons. Completed-order refund settlement ingestion and order-linked HomsCard supplier-credit evidence remain separate unresolved blockers. Legacy manual subsystem removal is deferred until the BARAN CLUB work is finished, as previously directed.
+
+The design is intentionally conservative: no production changes until the migration is reconstructed from the exact deployed function definitions and migration history, the above tests pass, and the production cutover is separately approved.
