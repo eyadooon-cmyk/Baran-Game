@@ -151,3 +151,21 @@ Extended `tests/baran-club/sql/production-finalizer-contract.integration.sql` on
 Important limitation: this is a contract test for the required trusted snapshot, not an implementation of the production catalog column or checkout RPC. Production still lacks that marker. No client-forgery/checkout ACL claim is made by this fixture. A production design must set the marker from server-side catalog state during checkout, make the order snapshot immutable to clients, reject null/unknown values, and test that clients cannot submit or update it. Until that is designed and independently reviewed, no production CLUB award trigger can be enabled.
 
 The test is covered by the existing PostgreSQL integration workflow path. The current code changes require a fresh CI run before they can be considered passed.
+
+
+## Core award-engine provenance guard — 2026-12-20
+
+A follow-up code review found that the earlier isolated finalizer test enforced `catalog_fulfillment_class` in a server-owned wrapper, but the private award engine itself did not independently enforce that classification. A privileged server caller could therefore have bypassed the wrapper if it retained direct EXECUTE access.
+
+The isolated SQL draft now checks the order-time snapshot inside `baran_club_private.award_completed_order(uuid)` itself, before its idempotent replay return:
+- Only exact `automatic_supplier` is eligible.
+- Missing, NULL, unknown, and `manual_only` values fail closed.
+- The check reads the order snapshot, not the current product row/category, so later catalog edits cannot change an existing order's eligibility.
+- Category remains analytics only; new automatic categories remain eligible.
+- The use of `to_jsonb(v_order)->>'catalog_fulfillment_class'` keeps the draft function parseable against older isolated fixtures; absent field is ineligible.
+
+The disposable PostgreSQL fixture adds a constrained order snapshot with an automatic default solely to model the trusted checkout's server-side assignment. The production design must not accept a client-supplied classification or silently default an order to automatic; the trusted checkout must derive it from a server-owned catalog field and persist it at order creation. Production currently lacks both fields, so no production integration is possible yet.
+
+The finalizer contract test now invokes the core award engine through a test-only SECURITY DEFINER probe that bypasses the wrapper, using a manual-only order that otherwise has valid completed supplier evidence. It expects the core engine itself to reject the order and confirms no CLUB earn or realized-profit row is created. The ordinary checked entrypoint and service-role ACL boundary are tested separately.
+
+Code changes are on the PR branch only. PostgreSQL and other CI runs for the new core-level guard are pending at the time this note was authored. No production schema, checkout, supplier finalizer, trigger, function, grant, wallet, order, or loyalty balance was changed.
