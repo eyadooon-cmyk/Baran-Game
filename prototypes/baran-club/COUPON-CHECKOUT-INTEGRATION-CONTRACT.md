@@ -84,7 +84,25 @@ Verified in CI:
 - A sale price below the verified-cost floor and a zero/missing verified cost are rejected before charge.
 - An insufficient supplier-balance snapshot causes the checkout transaction to roll back without order, wallet, payment-intent or fulfillment residue.
 
-This proves the isolated copy of the captured production checkout path, not a live production invocation. The Edge Function's external HomsCard HTTP dispatch is intentionally not called. The copied seven-argument function contains no coupon logic. The separate coupon-aware eight-argument test model described above has not yet been merged into this exact production-body clone.
+This proves the isolated copy of the captured production checkout path, not a live production invocation. The Edge Function's external HomsCard HTTP dispatch is intentionally not called. The copied seven-argument function contains no coupon logic. The disposable eight-argument overload now extends this exact seven-argument body with coupon hash validation, actual-discount calculation, reservation and allocation. No production overload was changed.
+
+### Coupon-aware overload on the captured production body — passing
+
+The same disposable SQL file also defines an eight-argument overload based on the exact captured seven-argument production function. The eighth parameter is a 32-byte coupon-code hash; the database reads and locks the coupon owned by the authenticated user. It never accepts a coupon face value or discount amount from the browser.
+
+The isolated extension:
+- applies `min(coupon face value, 25% of verified pre-discount gross profit)`;
+- for USD checkout, floors the discount to cents and calculates the corresponding SYP display total from the persisted FX snapshot;
+- for SYP checkout, floors both the converted coupon face cap and the 25%-profit cap to whole SYP, then derives the USD-equivalent net amount from the same FX snapshot;
+- records gross, actual discount, net, FX, coupon ID/hash, face value and reservation token in the immutable order-discount allocation;
+- reserves the coupon in the same transaction before wallet debit, payment-intent creation, fulfillment queueing and supplier preparation;
+- binds idempotent request replay to the same coupon hash.
+
+The end-to-end disposable PostgreSQL test passed with a $0.25 coupon face value capped to a $0.20 actual discount: gross $8.80, discount $0.20, net $8.60; at FX 159.75, SYP gross 1,406, discount 32, net 1,374. It also passed duplicate replay, different-coupon replay rejection, and supplier-balance failure rollback with no order, payment, wallet, allocation or coupon-reservation residue.
+
+The coupon-extended finalizer harness then redeemed the actual $0.20 allocation (not the $0.25 face value), posted net sale and supplier cost, and awarded 12 points. The trusted full-refund replacement test then issued a replacement coupon of $0.20, and the concurrent replay test confirmed exactly one replacement issuance.
+
+All of this runs only in disposable PostgreSQL with synthetic coupons, orders and supplier fixtures. It does not call production, invoke HomsCard HTTP, deploy the overload, or alter production schema/state.
 
 ## 4. Required request boundary
 
