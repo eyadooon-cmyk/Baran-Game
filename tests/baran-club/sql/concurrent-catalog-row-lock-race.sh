@@ -30,6 +30,12 @@ run_order() {
   fi
 }
 
+# Visibility is presentation-only and must not demote an otherwise eligible product.
+psql -v ON_ERROR_STOP=1 -c "UPDATE cm_lock_race.products SET visible=false WHERE id='p1'; SELECT cm_lock_race.refresh('p1');" >/dev/null
+visibility_class="$(psql -Atq -v ON_ERROR_STOP=1 -c "SELECT fulfillment_class FROM cm_lock_race.products WHERE id='p1';")"
+[[ "$visibility_class" == "automatic_supplier" ]] || { echo "visibility-only change incorrectly demoted product: $visibility_class"; exit 1; }
+psql -v ON_ERROR_STOP=1 -c "UPDATE cm_lock_race.products SET visible=true WHERE id='p1';" >/dev/null
+
 # Disable owns the product lock first; later activation is the final serialized action.
 run_order "disable-then-activate" \
   "SELECT cm_lock_race.disable_purchase('p1',1.0);" \
