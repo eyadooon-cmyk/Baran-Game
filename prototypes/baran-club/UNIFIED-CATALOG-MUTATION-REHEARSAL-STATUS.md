@@ -121,3 +121,23 @@ The unified disposable mutation function now applies the same deterministic cont
 It requires all three control rows to exist and refuses to promote provenance if the store or supplier gate is disabled. Missing/blank/non-positive verified cost is rejected before writes; an explicitly supplied currency other than USD is rejected. Blank cost parsing is normalized to NULL rather than throwing an unclassified cast error.
 
 This extends the SQL model only. The static assertions and PostgreSQL integration must pass on the resulting head before this increment is considered verified. The model still does not establish a production RPC or prove production handler migration.
+
+
+## Latest validation — HomsCard trusted cost-evidence boundary — 2026-12-20
+
+Validated PR head: `33a3431d9d31be33d62d9855ca6a3b4de3a02755`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB isolated unit tests — run `50653332300`
+- BARAN master engineering control — run `50653332310`
+- HomsCard live-cost PostgreSQL integration — run `50653332330`
+- BARAN CLUB admin prototype browser tests — run `50653332283`
+- BARAN CLUB PostgreSQL integration, including the trusted HomsCard cost-evidence lifecycle fixture — run `50653332355`
+- Release Safety gates, including full regression/syntax and real mobile browser smoke — run `50653332329`
+- CodeQL security analysis — run `50653332281`
+
+The new cost-evidence fixture passed its disposable PostgreSQL test. It rejects promotion while a sync is still running, creates immutable evidence only when the exact sync completes successfully, binds evidence to the exact completion timestamp and catalog digest, and rejects failed, stale, mismatched, invalid-cost, unsupported-currency, and unavailable-SKU cases. Mapping-cost changes do not rewrite historical evidence.
+
+Mobile coverage: public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected admin session was configured.
+
+This remains a disposable contract fixture. It does not create a production evidence table, alter the HomsCard sync worker, or promote production catalog provenance. The production mutation handlers remain unmigrated. PR #775 remains Draft/open/unmerged; no production database, supplier, purchase, wallet, order, or price changes were made.
