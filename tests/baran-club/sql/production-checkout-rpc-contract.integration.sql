@@ -212,7 +212,7 @@ BEGIN
 
   RETURN new;
 END;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.baran_record_wallet_order_payment()
@@ -237,7 +237,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION private.baran_require_paid_order_before_fulfillment()
@@ -265,7 +265,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.baran_homscard_selected_purchase_allows(p_product_sku text)
@@ -292,7 +292,7 @@ AS $function$
   WHERE (c.scope='store' AND c.scope_key='checkout')
      OR (c.scope='supplier' AND c.scope_key='homscard')
      OR (c.scope='product' AND c.scope_key=coalesce(p_product_sku,''));
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.baran_supplier_prepare_order(p_order_id uuid, p_verified_supplier_unit_cost numeric)
@@ -426,7 +426,7 @@ begin
     'balance',v_balance,'balance_currency',v_balance_currency,
     'message','تم تجهيز الطلب والتحقق من الرصيد. يلزم موصل API خارجي لإرساله فعلياً.');
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid, p_verified_supplier_unit_cost numeric)
