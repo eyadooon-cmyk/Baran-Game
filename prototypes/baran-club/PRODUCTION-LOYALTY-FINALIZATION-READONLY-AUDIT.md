@@ -186,3 +186,16 @@ The disposable production-shaped checkout contract in `tests/baran-club/sql/prod
 **Remaining production gap:** this is a disposable contract reproduction, not a deployed catalog column or production checkout change. Production still lacks the classification and order snapshot. The test does not claim client-forgery ACL verification against production. A future implementation must add the server-owned catalog field, derive and snapshot it inside the trusted checkout RPC, prevent client insert/update of the classification and order snapshot, and retain fail-closed behavior for missing/unknown values. The protected live-admin authenticated mobile check remains skipped because no protected session was configured.
 
 PR #775 remains Draft/open/unmerged. No production migration, schema change, RPC, grant, trigger, order, wallet, price, supplier call, point award, or coupon activation was performed.
+
+
+## Production client write-privilege baseline — read-only ACL check — 2026-12-20
+
+A fresh read-only query of production `information_schema.role_table_grants` and `has_table_privilege` returned:
+
+- `anon`: SELECT on `public.products`; no INSERT/UPDATE on products or orders.
+- `authenticated`: SELECT on `public.products` and `public.orders`; no INSERT/UPDATE on either table.
+- `service_role`: INSERT/UPDATE/DELETE on `public.products`; no INSERT/UPDATE on `public.orders` (it has SELECT plus non-row-write privileges shown in the grant listing).
+
+This is useful evidence that ordinary anon/authenticated clients currently cannot directly write catalog or order rows through table grants. The trusted checkout/finalization operations therefore rely on server-owned SECURITY DEFINER functions rather than client table INSERT/UPDATE.
+
+Limit: production still has no `catalog_fulfillment_class` column, so this query cannot prove column-level grants or immutability for a field that does not exist. It also does not constrain privileged service-role product writes. A future migration must explicitly preserve client write denial for the new classification and order snapshot, ensure only trusted server paths set them, and protect the order snapshot against later mutation. This was an ACL read only; no grants or policies were changed.
