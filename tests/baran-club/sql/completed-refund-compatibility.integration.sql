@@ -14,6 +14,14 @@ $setup$;
 insert into auth.users(id)
 values ('a1900000-0000-4000-8000-000000000091');
 
+-- Supply the order-price snapshot trigger with a valid disposable product.
+insert into public.products(product_code,category,name,price_usd,price_syp,is_active,catalog_visible,
+ catalog_group,markup_percent)
+values('REFUND-COMPAT-FIXTURE','game','Refund compatibility fixture',10,1598,true,true,'homscard_variable',0)
+on conflict(product_code) do update set category='game',name='Refund compatibility fixture',
+ price_usd=10,price_syp=1598,is_active=true,catalog_visible=true,
+ catalog_group='homscard_variable',markup_percent=0;
+
 insert into public.orders(id,user_id,product_code,status,total_price_usd)
 values ('a2900000-0000-4000-8000-000000000091',
         'a1900000-0000-4000-8000-000000000091',
