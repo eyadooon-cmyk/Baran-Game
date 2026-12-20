@@ -392,6 +392,53 @@ BEGIN
 END $$;
 SELECT set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',false);
 
+-- Invalid evidence and ambiguous preferred mapping must fail closed without side effects.
+DO $invalid_catalog$
+DECLARE before_products bigint;before_mappings bigint;
+BEGIN
+ SELECT count(*) INTO before_products FROM cm_full.products;
+ SELECT count(*) INTO before_mappings FROM cm_full.mappings;
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link('10101010-1010-4010-8010-101010101010',
+   '{"id":"missing-cost","product_code":"MISSING-COST","name":"Missing Cost","sku":"SKU-MISSING-COST","unit_cost":""}'::jsonb);
+  RAISE EXCEPTION 'missing verified cost unexpectedly passed';
+ EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link('20202020-2020-4020-8020-202020202020',
+   '{"id":"eur-cost","product_code":"EUR-COST","name":"Unsupported Currency","sku":"SKU-EUR","unit_cost":3,"currency":"EUR"}'::jsonb);
+  RAISE EXCEPTION 'unsupported currency unexpectedly passed';
+ EXCEPTION WHEN SQLSTATE '22023' THEN NULL; END;
+ INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
+ VALUES('missing-map','MISSING-MAP','Missing mapping',4,2,4.08);
+ BEGIN
+  PERFORM cm_full.catalog_prepare_link('30303030-3030-4030-8030-303030303030',
+   '{"operation":"repair","id":"missing-map","product_code":"MISSING-MAP","name":"Missing mapping","sku":"SKU-MAP-MISSING","unit_cost":4}'::jsonb);
+  RAISE EXCEPTION 'repair without preferred mapping unexpectedly passed';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM<>'preferred HomsCard mapping not found for repair' THEN RAISE; END IF;
+ END;
+ INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
+ VALUES('multi-pref','MULTI-PREF','Multiple preferred fixture',4,2,4.08);
+ INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+ VALUES('multi-pref','homscard','MULTI-HC',3,'USD',true);
+ BEGIN
+  INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+  VALUES('multi-pref','route-test','MULTI-ROUTE',3,'USD',true);
+  RAISE EXCEPTION 'multiple preferred mappings unexpectedly passed';
+ EXCEPTION WHEN unique_violation THEN NULL; END;
+ IF (SELECT count(*) FROM cm_full.products WHERE id IN ('missing-cost','eur-cost'))<>0
+ OR (SELECT count(*) FROM cm_full.mappings WHERE product_id IN ('missing-cost','eur-cost'))<>0
+ OR (SELECT count(*) FROM cm_full.mappings WHERE product_id='multi-pref' AND preferred)<>1
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id IN (
+  '10101010-1010-4010-8010-101010101010','20202020-2020-4020-8020-202020202020',
+  '30303030-3030-4030-8030-303030303030'))<>0
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id IN (
+  '10101010-1010-4010-8010-101010101010','20202020-2020-4020-8020-202020202020',
+  '30303030-3030-4030-8030-303030303030'))<>0 THEN
+  RAISE EXCEPTION 'invalid catalog evidence changed catalog, audit, or receipt state';
+ END IF;
+END $invalid_catalog$;
+
 -- Every injected failure must roll back all business rows, event, audit and receipt.
 -- Run the injected calls as the database owner while retaining the authenticated JWT claim;
 -- direct assertions remain outside the client role and do not weaken table grants.
