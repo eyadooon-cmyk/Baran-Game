@@ -58,7 +58,7 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
-    "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1"
+    "./baran-purchase-controls.js?v=20261221-homscard-execution-toggle-v1"
   ];
   for (const asset of adminAssets) {
     assert.ok(!html.includes(asset), "Admin-only script leaked into visitor HTML: "+asset);
