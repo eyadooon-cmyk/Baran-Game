@@ -253,10 +253,10 @@ revoke all on function public.baran_supplier_finalize_order(uuid,text,text,numer
 grant execute on function public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text) to service_role;
 
 insert into auth.users(id) values
- ('00000000-0000-0000-0000-000000000021'),('00000000-0000-0000-0000-000000000022'),('00000000-0000-0000-0000-000000000023')
+ ('00000000-0000-0000-0000-000000000021'),('00000000-0000-0000-0000-000000000022'),('00000000-0000-0000-0000-000000000023'),('00000000-0000-0000-0000-000000000024')
 on conflict do nothing;
 insert into public.wallets(user_id,balance_usd,balance_syp) values
- ('00000000-0000-0000-0000-000000000021',10,0),('00000000-0000-0000-0000-000000000022',10,0),('00000000-0000-0000-0000-000000000023',10,0)
+ ('00000000-0000-0000-0000-000000000021',10,0),('00000000-0000-0000-0000-000000000022',10,0),('00000000-0000-0000-0000-000000000023',10,0),('00000000-0000-0000-0000-000000000024',10,0)
 on conflict do nothing;
 insert into public.admin_users(user_id) values ('00000000-0000-0000-0000-000000000022') on conflict do nothing;
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
@@ -265,7 +265,7 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantit
  ('21000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',4.25,1,'USD',63750,15000),
  ('21000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',2,1,'USD',30000,15000);
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
- ('22000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
+ ('22000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000024','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
  ('22000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
 insert into private.baran_club_order_discount_allocations(
