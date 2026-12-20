@@ -29,8 +29,7 @@ AS $function$
   WHERE (c.scope='store' AND c.scope_key='checkout')
      OR (c.scope='supplier' AND c.scope_key='homscard')
      OR (c.scope='product' AND c.scope_key=coalesce(p_product_sku,''));
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.baran_admin_set_freefire_launch(p_enabled boolean, p_actor_id uuid, p_reason text)
  RETURNS jsonb
@@ -193,8 +192,7 @@ begin
     'freefire_products',7,'pubg_enabled',false,'jawaker_enabled',false,
     'variable_checkout_enabled',false,'reason',v_reason);
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid)
  RETURNS jsonb
@@ -440,8 +438,7 @@ BEGIN
     'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
     'wallet_transaction_id',v_transaction_id);
 END;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid, p_verified_supplier_unit_cost numeric)
  RETURNS jsonb
@@ -680,8 +677,7 @@ BEGIN
     'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
     'wallet_transaction_id',v_transaction_id);
 END;
-$function$
-
+$function$;
 
 -- Restore the production service_role-only execution boundary.
 REVOKE ALL ON FUNCTION public.baran_homscard_selected_purchase_allows(text) FROM PUBLIC, anon, authenticated;
