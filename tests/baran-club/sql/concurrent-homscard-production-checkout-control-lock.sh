@@ -79,7 +79,7 @@ SELECT pg_sleep(2);
 COMMIT;
 SQL
 disable_first_pid=$!
-wait_for_app_wait "hc-disable-first" "PgSleep" "UPDATE private.baran_purchase_controls"
+wait_for_app_wait "hc-disable-first" "PgSleep" "pg_sleep"
 
 PGAPPNAME=hc-checkout-after-disable psql -X -v ON_ERROR_STOP=1 > /tmp/hc-checkout-after-disable.log 2>&1 <<SQL &
 DO \$case2\$
