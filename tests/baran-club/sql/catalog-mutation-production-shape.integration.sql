@@ -7,7 +7,7 @@ CREATE TEMP TABLE ps_suppliers (
   api_ready boolean NOT NULL, connection_ready boolean NOT NULL
 );
 CREATE TEMP TABLE ps_products (
-  id text PRIMARY KEY, product_code text UNIQUE NOT NULL, sku text UNIQUE,
+  id text PRIMARY KEY, product_code text UNIQUE NOT NULL, sku text UNIQUE, name text NOT NULL,
   active boolean NOT NULL DEFAULT false, visible boolean NOT NULL DEFAULT false,
   class text NOT NULL DEFAULT 'review_required'
     CHECK (class IN ('automatic_supplier','manual_only','review_required')),
