@@ -6,7 +6,9 @@ create schema if not exists private;
 alter table public.orders add column if not exists quantity integer not null default 1,
  add column if not exists payment_currency text not null default 'USD',
  add column if not exists total_price_syp numeric(20,6) not null default 0,
- add column if not exists exchange_rate numeric(20,6) not null default 15000;
+ add column if not exists exchange_rate numeric(20,6) not null default 15000,
+ add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
+   check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
 alter table public.order_fulfillment add column if not exists supplier_id uuid,
  add column if not exists supplier_order_uuid uuid, add column if not exists supplier_reference text,
  add column if not exists supplier_unit_cost numeric(20,8), add column if not exists next_retry_at timestamptz,
@@ -31,7 +33,9 @@ create unique index if not exists wallet_transactions_one_order_refund on public
  where order_id is not null and transaction_type='order_refund';
 
 -- Exact production completed-order finance trigger captured read-only.
-alter table public.products add column if not exists name text not null default 'Test game';
+alter table public.products add column if not exists name text not null default 'Test game',
+ add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier'
+   check (catalog_fulfillment_class in ('automatic_supplier','manual_only'));
 create table if not exists public.admin_finance_entries (
  id uuid primary key default gen_random_uuid(),
  entry_type text not null,title text not null,product_name text not null,quantity integer not null,
@@ -360,7 +364,12 @@ create or replace function public.baran_club_test_award_after_finalization()
 returns trigger language plpgsql security definer
 set search_path=pg_catalog,public,baran_club_private
 as $award$
+declare v_class text;
 begin
+ select o.catalog_fulfillment_class into v_class from public.orders o where o.id=new.id;
+ if v_class is distinct from 'automatic_supplier' then
+   raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
+ end if;
  perform baran_club_private.award_completed_order(new.id);
  return new;
 end;
@@ -484,12 +493,17 @@ begin
  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
  then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
  -- A BARO/manual fixture without verified supplier fulfillment is not rewardable.
- insert into public.products(product_code,category,name)
- values('BARO-MANUAL-TEST','baro_manual','Retired manual item')
- on conflict(product_code) do update set category='baro_manual';
- insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate)
+ insert into public.products(product_code,category,name,catalog_fulfillment_class)
+ values('BARO-MANUAL-TEST','baro_manual','Retired manual item','manual_only')
+ on conflict(product_code) do update set category='baro_manual',catalog_fulfillment_class='manual_only';
+ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate,catalog_fulfillment_class)
  values('23000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000021',
-        'BARO-MANUAL-TEST','completed',1,1,'USD',15000,15000);
+        'BARO-MANUAL-TEST','completed',1,1,'USD',15000,15000,'manual_only');
+ -- Even if accidental supplier evidence exists, the immutable order-time class must fail closed.
+ insert into public.order_fulfillment(order_id,supplier_id,supplier_order_uuid,supplier_status,
+   supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,dispatch_state,refund_status)
+ values('23000000-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','completed',0.25,'USD',15000,'succeeded','not_required');
  begin
   perform baran_club_private.award_completed_order('23000000-0000-0000-0000-000000000007');
   raise exception 'FAIL: manual fixture without verified supplier fulfillment was rewardable';
