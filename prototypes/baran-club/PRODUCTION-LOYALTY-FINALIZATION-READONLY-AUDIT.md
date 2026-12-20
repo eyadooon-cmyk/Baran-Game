@@ -106,3 +106,15 @@ This audit is evidence and design documentation only. It does not authorize a mi
 - Existing finalizer finance posting, unknown-result hold, confirmed supplier-failure refund, refund idempotency, and supplier UUID mismatch assertions remain in the same SQL test.
 - The legacy and CLUB triggers/probe objects are test-only and dropped at the end of the fixture. No production schema, trigger, function, migration, order, wallet, supplier, or points data was changed.
 - Commit `ff42c5eaa2f6bdeb7bbc42e8d1d96cc2d2afd214` adds the combined scenario. PostgreSQL CI must pass on this commit before treating the combined test as verified.
+
+
+## Combined end-to-end verification result — 2026-12-20
+
+- Final tested code commit: `42a0f06c1df4419ee387170c83184cb46d5c95b9`.
+- PostgreSQL integration passed, including the combined production-shaped finalizer → isolated CLUB award → legacy-trigger exclusivity scenario, the separate coupon-extended finalizer harness, full-refund replacement, and all concurrency guards.
+- The combined scenario proves: active legacy trigger blocks the CLUB release guard; after disabling it, the captured supplier finalizer writes verified fulfillment and completes the order; the test-only CLUB completion trigger records exactly one earn and one realized-profit event; the legacy probe records zero awards; the future/unknown automatic category remains eligible; repeated award invocation is idempotent; and completed-order finance postings remain exactly two and unchanged.
+- The BARO/manual fixture without verified supplier fulfillment is rejected and creates no CLUB ledger/profit event. This is specifically a missing-fulfillment test, not proof of a universal automatic-vs-manual provenance discriminator. The production-shaped order contract currently lacks a reliable automatic/manual source marker; that remains a required cutover design gate before any production award trigger.
+- All seven workflows completed successfully on the tested code commit: BARAN CLUB PostgreSQL integration, isolated unit tests, admin prototype browser tests, HomsCard live-cost PostgreSQL integration, master engineering control, CodeQL, and release safety gates (including full regression/Deno checks and public mobile/responsive/accessibility checks).
+- Mobile coverage caveats remain explicit: all 24 admin panels were inspected in isolated Chromium, but authenticated protected live-admin acceptance was skipped because no protected session was configured; pixel comparison against main was skipped because no valid main baseline was available.
+- Follow-up fixture isolation: the finalizer integration uses dedicated synthetic users for its successful award cases so its points do not contaminate the separate coupon-finalizer balance assertions.
+- The subsequent documentation-only commit does not alter the tested SQL/code. PR #775 remains Draft/open/unmerged. No production migration, trigger, RPC, points award, coupon, order, wallet, or supplier action was performed.
