@@ -21,12 +21,9 @@ wait_for_app_wait() {
   return 1
 }
 
-before_usd="$(psql -X -Atqc "SELECT balance_usd FROM public.wallets WHERE user_id='$USER_ID'")"
-before_syp="$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_id='$USER_ID'")"
-
 # Case 1: the captured production checkout RPC obtains shared control locks first.
-# Supplier balance is intentionally insufficient, so the isolated checkout rolls
-# back before any lasting order or wallet mutation; the admin-style UPDATE must wait.
+# The isolated checkout succeeds and holds the transaction open; the admin-style
+# UPDATE must wait until the checkout commits.
 PGAPPNAME=hc-checkout-first psql -X -v ON_ERROR_STOP=1 > /tmp/hc-checkout-first.log 2>&1 <<SQL &
 DO \$case1\$
 BEGIN
@@ -110,9 +107,9 @@ if [[ "$(psql -X -Atqc "SELECT enabled FROM private.baran_purchase_controls WHER
   echo "Case 2 failed: supplier control is not disabled" >&2
   exit 1
 fi
-if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id IN ('$REQ_FIRST','$REQ_SECOND')
+if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_SECOND'
   UNION ALL SELECT 1 FROM public.wallet_transactions wt JOIN public.orders o ON o.id=wt.order_id
-  WHERE o.client_request_id IN ('$REQ_FIRST','$REQ_SECOND') LIMIT 1" | grep -qx 1; then
+  WHERE o.client_request_id='$REQ_SECOND' LIMIT 1" | grep -qx 1; then
   echo "Checkout rejection left order/payment residue" >&2
   exit 1
 fi
