@@ -70,6 +70,60 @@ $assert_setup$;
 
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',false);
 
+DO $execution_snapshot$
+DECLARE v jsonb;
+BEGIN
+  v:=public.baran_admin_homscard_execution_snapshot();
+  IF v->>'success' IS DISTINCT FROM 'true' OR v->>'execution_enabled' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'FAIL: global HomsCard execution snapshot is not accurate: %',v;
+  END IF;
+END;
+$execution_snapshot$;
+
+DO $execution_off$
+DECLARE v jsonb;
+BEGIN
+  v:=public.baran_admin_set_homscard_execution(false,
+    '00000000-0000-0000-0000-000000000099',
+    'CI verify separate global HomsCard execution stop');
+  IF v->>'success' IS DISTINCT FROM 'true' OR v->>'execution_enabled' IS DISTINCT FROM 'false'
+     OR v->>'purchase_controls_changed' IS DISTINCT FROM 'false' THEN
+    RAISE EXCEPTION 'FAIL: global execution stop changed an unexpected control: %',v;
+  END IF;
+  IF NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='freefire')
+     OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
+     OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')
+     OR (SELECT count(*) FROM public.products WHERE product_code LIKE 'FREEFIRE_ROBOT_%' AND is_active=true)<>5 THEN
+    RAISE EXCEPTION 'FAIL: global execution stop modified game controls or product activation';
+  END IF;
+END;
+$execution_off$;
+
+DO $launch_blocked$
+BEGIN
+  BEGIN
+    PERFORM public.baran_admin_set_freefire_launch(true,
+      '00000000-0000-0000-0000-000000000099',
+      'CI launch must require explicit global supplier execution');
+    RAISE EXCEPTION 'FAIL: Free Fire launch silently enabled global HomsCard execution';
+  EXCEPTION WHEN SQLSTATE '55000' THEN
+    NULL;
+  END;
+END;
+$launch_blocked$;
+
+DO $execution_on$
+DECLARE v jsonb;
+BEGIN
+  v:=public.baran_admin_set_homscard_execution(true,
+    '00000000-0000-0000-0000-000000000099',
+    'CI verify separate global HomsCard execution enable');
+  IF v->>'success' IS DISTINCT FROM 'true' OR v->>'execution_enabled' IS DISTINCT FROM 'true' THEN
+    RAISE EXCEPTION 'FAIL: fresh readiness did not permit explicit global execution enable: %',v;
+  END IF;
+END;
+$execution_on$;
+
 DO $stop$
 DECLARE v jsonb;
 BEGIN
