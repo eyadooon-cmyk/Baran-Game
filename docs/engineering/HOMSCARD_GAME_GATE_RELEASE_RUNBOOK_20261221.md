@@ -99,3 +99,15 @@ A new workflow step clones the bootstrapped disposable PostgreSQL database and r
 5. exact rollback snapshot and rollback verification.
 
 This clone is local to GitHub Actions and incurs no Supabase compute cost. Its result is pending; do not treat it as passed until the run completes.
+
+## Exact-source clone rehearsal result — 2026-12-21
+
+The no-cost GitHub Actions clone rehearsal passed on `52532ea677bfefa06a2c3fd9a35710fbd8edf83d`:
+- Exact live production function bodies were loaded into a second disposable PostgreSQL database.
+- The original deadlock schedule was reproduced; the candidate common lock order passed both cost-sync and Free Fire stop concurrency.
+- Both checkout overloads were tested against game-only Free Fire disable; missing game control fails closed and unrelated routes remain independent.
+- The candidate bundle and exact rollback snapshot both applied atomically; ACL and restoration verifiers passed.
+- PostgreSQL run `50690095396`: 74/74 steps; PR counterpart `50690100227` passed.
+- Full regression/syntax, real mobile browser smoke, unit, admin browser, master engineering, HomsCard live-cost, and CodeQL gates all passed.
+
+This clone uses the local GitHub Actions PostgreSQL service, not a paid Supabase branch. It does not replace a real Supabase staging rehearsal. PR #775 remains Draft; production remains untouched.
