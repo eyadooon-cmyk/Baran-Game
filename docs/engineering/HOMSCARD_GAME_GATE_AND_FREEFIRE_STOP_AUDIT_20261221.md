@@ -222,3 +222,23 @@ Read-only production catalog classification at the time of this check:
 - Wallet: 3 active mappings (remain on store/supplier/product controls).
 
 The exact-source clone workflow has been added but its latest run is still pending. No production data, function, ACL, control, supplier setting, order, wallet, price, or deployment was changed.
+
+## Exact-production-source clone rehearsal passed — 2026-12-21
+
+The separate disposable PostgreSQL clone rehearsal now passes. This closes the earlier source-fixture and clone-state gaps.
+
+- The clone was created from the local GitHub Actions PostgreSQL database; it did not create or bill a Supabase project.
+- It applied the four exact production function definitions captured from live PostgreSQL, then reproduced the original checkout/Free Fire lock inversion.
+- It applied the candidate bundle atomically and passed candidate checkout vs cost-sync, candidate checkout vs scoped Free Fire stop, and game-gate smoke tests.
+- Both six- and seven-argument checkout overloads reject Free Fire when only `game/freefire` is disabled, without order or wallet residue.
+- A missing `game/freefire` control row fails closed.
+- A different game whose display name contains “Free Fire” remains on its own route; classification now uses BARAN `product_code` only, not product display text.
+- The candidate ACL verification passed, then the exact rollback snapshot restored all four production RPC definitions and their service_role-only execution boundary; candidate-only RPCs were removed.
+
+Exact workflow evidence on code head `52532ea677bfefa06a2c3fd9a35710fbd8edf83d`:
+- PostgreSQL push run `50690095396`: 74/74 steps passed.
+- PostgreSQL PR run `50690100227`: passed.
+- Release safety `50690100112`: full regression/syntax and real mobile browser smoke passed.
+- Unit tests `50690100127`, admin browser `50690100211`, master engineering `50690100153`, HomsCard live-cost `50690100188`, and CodeQL `50690100166`: all passed.
+
+The exact-source rehearsal remains isolated CI evidence, not a live Supabase staging test. No production function, ACL, control value, order, wallet, price, supplier setting, migration, or deployment was changed. PR #775 remains Draft and unmerged.
