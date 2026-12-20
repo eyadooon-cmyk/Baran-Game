@@ -64,8 +64,8 @@ ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=false;
 DO $checkout_overloads$
 DECLARE
   v_user uuid := '00000000-0000-0000-0000-000000000021';
-  v_request_legacy uuid := '00000000-0000-0000-0000-000000000797';
-  v_request_live uuid := '00000000-0000-0000-0000-000000000798';
+  v_request_legacy uuid := '00000000-0000-0000-0000-000000000827';
+  v_request_live uuid := '00000000-0000-0000-0000-000000000828';
   v_before_wallet jsonb;
 BEGIN
   SELECT to_jsonb(w) INTO v_before_wallet FROM public.wallets w WHERE w.user_id=v_user;
