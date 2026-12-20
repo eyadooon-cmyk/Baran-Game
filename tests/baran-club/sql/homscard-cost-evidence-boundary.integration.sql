@@ -127,7 +127,7 @@ BEGIN
   INSERT INTO cost_evidence_test.sync_runs VALUES
     (failed_run,'running','digest-fail',now(),NULL),
     (good_run,'running','digest-good',now(),NULL),
-    (stale_run,'running','digest-stale',now()-interval '10 days',NULL);
+    (stale_run,'success','digest-stale',now()-interval '10 days',now()-interval '10 days');
 
   -- Reproduce the dangerous ordering: mapping cost changes, then later sync work fails.
   PERFORM cost_evidence_test.stage_cost(failed_run,mapping,'homscard','product-1','1290',1.25,'USD',true,'digest-fail');
@@ -165,12 +165,12 @@ BEGIN
   END IF;
 
   -- Stale evidence is rejected even when its run completed successfully.
-  PERFORM cost_evidence_test.stage_cost(stale_run,
-    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',2.00,'USD',true,'digest-stale');
-  PERFORM cost_evidence_test.finish_run(stale_run,true);
-  UPDATE cost_evidence_test.verified_cost_evidence
-    SET verified_at=now()-interval '10 days'
-    WHERE run_id=stale_run;
+  INSERT INTO cost_evidence_test.verified_cost_evidence(
+    run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at,verified_at
+  ) VALUES (
+    stale_run,'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',2.00,'USD',
+    'digest-stale',now()-interval '10 days',now()-interval '10 days'
+  );
   IF cost_evidence_test.is_eligible(
     'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',interval '24 hours'
   ) THEN RAISE EXCEPTION 'stale evidence was accepted'; END IF;
