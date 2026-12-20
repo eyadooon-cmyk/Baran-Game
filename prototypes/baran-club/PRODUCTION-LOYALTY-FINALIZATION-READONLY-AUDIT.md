@@ -328,3 +328,16 @@ The corrected code head is `0c3d3b87532d266fd16f56d6b24d5754a2f519e7`. Its isola
 After correcting the PL/pgSQL delimiter, the next PostgreSQL run reached the new test and failed because it asserted that the shared disposable `public.wallet_transactions` table was empty. Earlier tests in the same PostgreSQL job legitimately seed wallet transactions, so this was an invalid global-zero assumption, not a webhook side effect. The test now captures the wallet-transaction count after the isolated test ledger is created and compares it before/after webhook intake; payment-event count is likewise compared against the test's own baseline. This preserves existing suite fixtures while proving the webhook itself adds no wallet transaction and exactly one review-only event.
 
 Corrected code head: `f8cf48cb6910a880019026089f1aee672bfe22b9`. The isolated unit-test workflow was queued at the last status check; PostgreSQL integration run #817 was still queued/in progress initializing its container. The corrected contract has **not yet passed CI**. The previous failure was a test-fixture assumption only; production webhook and database were not modified.
+
+
+### Final ShamCash webhook-boundary CI result — 2026-12-20
+
+The fixture-baseline correction was verified on code commit `f8cf48cb6910a880019026089f1aee672bfe22b9`:
+
+- BARAN CLUB PostgreSQL integration run #817 (`50630514802`): **success**. The full job completed, including the ShamCash review-only boundary test, checkout/finalizer reproductions, refund replacement, concurrency guards, and legacy-loyalty exclusivity gate.
+- BARAN CLUB isolated unit tests run #828 (`50630514724`): **success**.
+- HomsCard live-cost PostgreSQL integration on the same code head family: success.
+
+The first failed ShamCash assertion was caused by checking for zero total wallet rows in a shared database after earlier fixtures had legitimately inserted rows. The corrected test captures a baseline and proves the webhook itself adds no wallet transaction while inserting one review-only event and deduplicating replays.
+
+Other workflows on the parallel commit attempt were cancelled before their test steps ran; they are not counted as passes. The later documentation-only commit `d47785d86cfccfb374ff744bfdab14806075f59e` records this result without changing tested code. PR #775 remains Draft/open/unmerged. Production is unchanged. The production blockers listed above remain: server-owned catalog provenance plus immutable order snapshot, deployment/review of the new CLUB schema and RPCs, trusted completed-order refund settlement ingestion, and authoritative supplier-credit evidence. No customer-facing activation is authorized by these CI results.
