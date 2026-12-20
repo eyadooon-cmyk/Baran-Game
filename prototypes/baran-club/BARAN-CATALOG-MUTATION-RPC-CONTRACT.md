@@ -248,3 +248,45 @@ This is a correction to the disposable test model only. Production catalog write
 The row-lock rehearsal now models the three production purchase-control scopes independently: store checkout, HomsCard supplier, and the selected product SKU. It locks those control rows in deterministic order and requires all three to exist and be enabled. It also models supplier active, integration-enabled, execution-enabled, and connection-ready gates as conjunctive requirements. Tests disable each scope and each supplier-readiness gate independently and assert fail-closed demotion. The visibility-only regression remains: hidden status alone does not demote an otherwise eligible product.
 
 This increases fidelity of the disposable model only. It still does not reproduce the exact production control-event table schema, production admin JWT identity in the same mutation transaction, actual supplier mapping/SKU locking, live price triggers, or the real production purchase gate implementation. Those remain blockers; no production function or handler has been changed.
+
+
+## 16. Exact production purchase-control event and admin boundary — read-only verification
+
+A fresh read-only inspection of the live PostgreSQL schema on 2026-12-20 verified the exact audit structures and current protection:
+
+### Event contract
+
+`private.baran_purchase_control_events` contains:
+- `id bigint` primary key
+- `scope text`, `scope_key text`
+- `old_enabled boolean NULL`, `new_enabled boolean NOT NULL`
+- `reason text NOT NULL`
+- `actor_id uuid NOT NULL`
+- `created_at timestamptz NOT NULL DEFAULT now()`
+
+The live table has only its primary-key index; no request-id/idempotency key, foreign key to the control row, or trigger was found. RLS is enabled, with no row policies. `service_role` has SELECT and INSERT only; no UPDATE or DELETE grant was found. The table therefore provides a useful append-oriented record for the service role, but immutability is not enforced against the table owner/database owner. The new RPC must not claim stronger immutability than this schema provides; a future candidate should make its audit receipt append-only by privilege design and explicit tests, without modifying the existing table or grants during this work.
+
+The live controls table has primary key `(scope, scope_key)`, scope/key checks, and RLS enabled. `service_role` has SELECT/INSERT/UPDATE. It has no DELETE grant in the inspected role grants. The existing function inserts a disabled row when absent, locks the row, updates it, then appends the event. Preserve this exact event shape and transactional ordering when reproducing control changes.
+
+### Current event history snapshot
+
+The table contained 99 events at inspection time, all with non-null actor IDs and one distinct actor; events span 2026-12-01 through 2026-12-04. This is a read-only aggregate, not a validation of the actor's current authorization or proof that every historical event has an idempotency receipt. No event rows were changed.
+
+### Admin identity and function ownership clarification
+
+`public.admin_users` has columns `user_id uuid` and `created_at`, RLS enabled, and an authenticated SELECT policy limited to `user_id = auth.uid()`. Both existing `public.admin_is_user(uuid)` and `public.baran_set_purchase_control(...)` are SECURITY DEFINER functions owned by `postgres`, with an empty search_path. Their EXECUTE grants remain service_role-only.
+
+The service-role-only grant means an authenticated client must not invoke `admin_is_user` directly. A new SECURITY DEFINER RPC owned by the trusted database owner can perform its own fully-qualified `EXISTS (SELECT 1 FROM public.admin_users WHERE user_id = auth.uid())` check inside the function; it must not grant authenticated access to the existing helper or change its grants. The RPC must derive the actor exclusively from `auth.uid()`, reject NULL/non-admin actors, and use that same value for both `updated_by` and the event `actor_id`. The current `baran_set_purchase_control` remains service_role-only and must not be called by the user-JWT path or have its role guard weakened.
+
+### Acceptance tests added to the required future rehearsal
+
+Before drafting a production migration, the combined disposable RPC rehearsal must assert:
+1. authenticated non-admin and missing JWT identity are rejected;
+2. authenticated admin identity is derived from JWT and cannot be forged through payload fields;
+3. a successful control change writes the exact event columns above in the same transaction, with old/new enabled values, bounded reason, and JWT-derived actor;
+4. any failure after control mutation rolls back both control and event;
+5. caller roles cannot UPDATE/DELETE audit events or directly write controls/events;
+6. duplicate request IDs replay the original outcome without duplicate control events, and conflicting payload reuse is rejected;
+7. existing service_role-only helper grants and role guard remain unchanged.
+
+This is live metadata and aggregate inspection only. No production DDL/DML, grants, RPC, trigger, Edge Function, purchase control, product, mapping, price, order, wallet, or supplier state was changed.
