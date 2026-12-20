@@ -105,7 +105,7 @@ WITH approved(sku,code,cost) AS (
 )
 INSERT INTO public.baran_homscard_audit_items(product_id,product_name,product_data,page_data,page_status,updated_at)
 SELECT sku,'CI '||code,
- jsonb_build_object('available',true,'product_type','package','price',cost,'params',jsonb_build_array('Player ID')),
+ jsonb_build_object('available',true,'product_type','package','price',cost,'category','فري فاير','params',jsonb_build_array('Player ID')),
  '{"text":"Player ID"}'::jsonb,'success',now()
 FROM approved
 ON CONFLICT(product_id) DO UPDATE SET product_data=excluded.product_data,
