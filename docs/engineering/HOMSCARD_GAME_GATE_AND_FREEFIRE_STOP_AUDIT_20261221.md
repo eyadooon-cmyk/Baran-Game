@@ -257,3 +257,16 @@ Latest read-only production observation at database time `2026-12-20 22:46:55 UT
 - No duplicate preferred HomsCard SKU or product mappings were returned.
 
 No HomsCard profile request was made and no production setting was changed. The profile action can refresh health later, but it is an external supplier read and should be performed deliberately before a future enable operation.
+
+
+## Critical production behavior clarified: Free Fire stop toggles global execution
+
+Correction based on the exact live `pg_get_functiondef` and captured production source: the current production `baran_admin_set_freefire_launch` writes `private.baran_supplier_api_configs.execution_enabled` to `true` when enabling Free Fire and to `false` when stopping it. This couples a single-game action to the global HomsCard execution switch.
+
+The candidate deliberately removes both writes:
+- Free Fire enable requires global HomsCard execution to already be enabled and healthy.
+- Free Fire stop changes only the seven Free Fire product states and the Free Fire game/product purchase controls.
+- A separate owner/admin RPC controls global HomsCard execution.
+- Tests verify stopping Free Fire leaves global execution, store/supplier controls, PUBG, Jawaker, and telecom unchanged.
+
+This is a material behavior correction, not merely a lock-order refactor. The exact-source baseline test preserves the old behavior for comparison; candidate tests assert the new scoped behavior. No production function was changed.
