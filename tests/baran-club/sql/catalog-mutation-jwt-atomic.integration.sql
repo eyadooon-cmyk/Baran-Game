@@ -278,23 +278,12 @@ BEGIN
  a:=cm_full.catalog_prepare_link(req,payload);
  b:=cm_full.catalog_prepare_link(req,payload);
  IF a IS DISTINCT FROM b THEN RAISE EXCEPTION 'same request replay changed result'; END IF;
- -- Repair the existing product and mapping through the same atomic function.
+ -- Repair existing product and mapping via the same RPC; table assertions run after RESET ROLE.
  a:=cm_full.catalog_prepare_link(
   'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
   '{"operation":"repair","id":"live-model","product_code":"LIVE-MODEL","name":"Unified repaired","sku":"SKU-UNIFIED","unit_cost":9.00}'::jsonb);
- IF (SELECT unit_cost FROM cm_full.mappings
-      WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
- OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
- OR (SELECT name FROM cm_full.products WHERE id='live-model')<>'Unified repaired' THEN
-  RAISE EXCEPTION 'existing product/mapping repair failed';
- END IF;
- IF (SELECT count(*) FROM cm_full.control_events
-      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
- OR (SELECT count(*) FROM cm_full.audit_events
-      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
- OR (SELECT count(*) FROM cm_full.receipts
-      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1 THEN
-  RAISE EXCEPTION 'existing repair audit/event/receipt contract failed';
+ IF a->>'product_id'<>'live-model' OR (a->>'price')::numeric<9.18 THEN
+  RAISE EXCEPTION 'existing product/mapping repair RPC result failed';
  END IF;
 
  BEGIN
@@ -322,7 +311,13 @@ BEGIN
  OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')
     <>'11111111-1111-4111-8111-111111111111'::uuid
- THEN RAISE EXCEPTION 'combined success/audit/idempotency contract failed'; END IF;
+ OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
+ OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
+ OR (SELECT name FROM cm_full.products WHERE id='live-model')<>'Unified repaired'
+ OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ THEN RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or repaired state mismatch'; END IF;
 END $$;
 
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
