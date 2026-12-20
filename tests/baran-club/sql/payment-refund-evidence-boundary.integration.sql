@@ -12,11 +12,6 @@ insert into private.baran_payment_provider_controls(provider_key,integration_ena
 values ('sham_cash',true)
 on conflict(provider_key) do update set integration_enabled=excluded.integration_enabled;
 
-create temporary table shamcash_test_baseline as
-select
-  (select count(*)::bigint from public.wallet_transactions) as wallet_transaction_count,
-  (select count(*)::bigint from private.baran_payment_events) as payment_event_count;
-
 create table private.baran_payment_events (
   id bigserial primary key,
   provider_key text not null,
@@ -31,6 +26,11 @@ create table private.baran_payment_events (
   unique(provider_key,provider_event_id),
   check (processing_status='review_required')
 );
+
+create temporary table shamcash_test_baseline as
+select
+  (select count(*)::bigint from public.wallet_transactions) as wallet_transaction_count,
+  0::bigint as payment_event_count;
 
 create or replace function public.baran_receive_shamcash_webhook(p_rows jsonb)
 returns jsonb
