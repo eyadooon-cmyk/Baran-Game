@@ -666,5 +666,159 @@ BEGIN
     'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
     'wallet_transaction_id',v_transaction_id);
 END;
-$function$
+$function$;
+;
+create trigger orders_set_price_snapshot
+before insert on public.orders
+for each row execute function public.set_order_price_snapshot();
+create trigger baran_wallet_order_payment_record
+after insert on public.wallet_transactions
+for each row execute function private.baran_record_wallet_order_payment();
+create trigger baran_require_paid_order_before_fulfillment
+before insert or update on public.order_fulfillment
+for each row execute function private.baran_require_paid_order_before_fulfillment();
 
+grant select,insert,update on public.products,public.suppliers,public.supplier_products,public.store_settings,
+ public.baran_homscard_audit_items,public.orders,public.wallets,public.wallet_transactions,
+ public.order_fulfillment,public.order_status_events to service_role;
+grant select,insert,update on private.baran_supplier_api_configs,private.baran_supplier_balance_snapshots,
+ private.baran_supplier_order_attempts,private.baran_supplier_events,private.baran_payment_intents,
+ private.baran_purchase_controls to service_role;
+grant execute on function public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric) to service_role;
+grant execute on function public.baran_supplier_prepare_order(uuid,numeric) to service_role;
+
+set role service_role;
+do $test$
+declare
+ v_usd jsonb;
+ v_syp jsonb;
+ v_duplicate jsonb;
+ v_order_usd uuid;
+ v_order_syp uuid;
+ v_before_usd numeric;
+ v_before_syp numeric;
+begin
+ v_usd:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+  'PLAYER-TEST-USD','00000000-0000-0000-0000-000000000401',4.00
+ );
+ if v_usd->>'success' is distinct from 'true'
+    or coalesce(v_usd->>'duplicate','false') is distinct from 'false'
+    or (v_usd->>'amount_charged')::numeric is distinct from 8.80
+    or v_usd->>'payment_currency' is distinct from 'USD'
+    or v_usd->>'status' is distinct from 'awaiting_supplier'
+    or coalesce(v_usd->>'supplier_order_uuid','')='' then
+   raise exception 'FAIL: production checkout clone did not return expected USD queued order: %',v_usd;
+ end if;
+ v_order_usd:=(v_usd->>'order_id')::uuid;
+ if (select total_price_usd from public.orders where id=v_order_usd) is distinct from 8.80
+    or (select total_price_syp from public.orders where id=v_order_usd) is distinct from 1406.00
+    or (select exchange_rate from public.orders where id=v_order_usd) is distinct from 159.75
+    or (select player_id from public.orders where id=v_order_usd) is distinct from 'PLAYER-TEST-USD'
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 91.20
+    or (select amount from private.baran_payment_intents where order_id=v_order_usd and provider_key='wallet') is distinct from 8.80
+    or (select status from private.baran_payment_intents where order_id=v_order_usd and provider_key='wallet') is distinct from 'paid'
+    or (select amount from public.wallet_transactions where order_id=v_order_usd and transaction_type='order_payment') is distinct from 8.80
+    or (select dispatch_state from public.order_fulfillment where order_id=v_order_usd) is distinct from 'queued'
+    or (select attempt_status from private.baran_supplier_order_attempts where order_id=v_order_usd) is distinct from 'prepared'
+    or (select supplier_order_uuid from private.baran_supplier_order_attempts where order_id=v_order_usd) is null then
+   raise exception 'FAIL: USD order, payment intent, wallet, fulfillment and supplier attempt did not reconcile';
+ end if;
+
+ v_duplicate:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+  'PLAYER-TEST-USD','00000000-0000-0000-0000-000000000401',4.00
+ );
+ if v_duplicate->>'duplicate' is distinct from 'true'
+    or (v_duplicate->>'order_id')::uuid is distinct from v_order_usd
+    or (select count(*) from public.orders where client_request_id='00000000-0000-0000-0000-000000000401')<>1
+    or (select count(*) from public.wallet_transactions where order_id=v_order_usd and transaction_type='order_payment')<>1
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 91.20 then
+   raise exception 'FAIL: duplicate selected checkout was not idempotent';
+ end if;
+
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-DIFFERENT','00000000-0000-0000-0000-000000000401',4.00
+  );
+  raise exception 'FAIL: selected checkout accepted a conflicting request payload';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+
+ v_syp:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'SYP',
+  'PLAYER-TEST-SYP','00000000-0000-0000-0000-000000000402',4.00
+ );
+ if v_syp->>'success' is distinct from 'true'
+    or (v_syp->>'amount_charged')::numeric is distinct from 1406.00
+    or v_syp->>'payment_currency' is distinct from 'SYP' then
+   raise exception 'FAIL: production checkout clone did not reconcile SYP payment: %',v_syp;
+ end if;
+ v_order_syp:=(v_syp->>'order_id')::uuid;
+ if (select balance_syp from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 98594.00
+    or (select amount from private.baran_payment_intents where order_id=v_order_syp and provider_key='wallet') is distinct from 1406.00
+    or (select currency from private.baran_payment_intents where order_id=v_order_syp and provider_key='wallet') is distinct from 'SYP' then
+   raise exception 'FAIL: SYP wallet debit and payment intent did not reconcile';
+ end if;
+
+ select balance_usd,balance_syp into v_before_usd,v_before_syp
+ from public.wallets where user_id='00000000-0000-0000-0000-000000000021';
+ update private.baran_supplier_balance_snapshots set balance=1,checked_at=now()
+ where supplier_id='31000000-0000-0000-0000-000000000002';
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-LOW-BALANCE','00000000-0000-0000-0000-000000000403',4.00
+  );
+  raise exception 'FAIL: selected checkout accepted insufficient supplier balance';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+ if (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_usd
+    or (select balance_syp from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_syp
+    or exists(select 1 from public.orders where client_request_id='00000000-0000-0000-0000-000000000403')
+    or exists(select 1 from public.wallet_transactions where order_id in (select id from public.orders where client_request_id='00000000-0000-0000-0000-000000000403'))
+    or exists(select 1 from private.baran_payment_intents where order_id in (select id from public.orders where client_request_id='00000000-0000-0000-0000-000000000403')) then
+   raise exception 'FAIL: supplier-balance failure left checkout/payment residue';
+ end if;
+
+ update private.baran_supplier_balance_snapshots set balance=100,checked_at=now()
+ where supplier_id='31000000-0000-0000-0000-000000000002';
+ update public.products set price_usd=4.39,price_syp=701
+ where product_code='HOMSCARD_TEST_ORDER';
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-STALE-PRICE','00000000-0000-0000-0000-000000000404',4.00
+  );
+  raise exception 'FAIL: selected checkout accepted sale price below live-cost floor';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+ if exists(select 1 from public.orders where client_request_id='00000000-0000-0000-0000-000000000404')
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_usd then
+   raise exception 'FAIL: sale-floor rejection created an order or changed wallet';
+ end if;
+ update public.products set price_usd=4.40,price_syp=703
+ where product_code='HOMSCARD_TEST_ORDER';
+
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-ZERO-COST','00000000-0000-0000-0000-000000000405',0
+  );
+  raise exception 'FAIL: selected checkout accepted zero verified supplier cost';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+end;
+$test$;
+reset role;
+
+drop trigger orders_set_price_snapshot on public.orders;
+drop trigger baran_wallet_order_payment_record on public.wallet_transactions;
+drop trigger baran_require_paid_order_before_fulfillment on public.order_fulfillment;
+
+select 'Captured production HomsCard selected-checkout RPC contract: PASS' as result;
