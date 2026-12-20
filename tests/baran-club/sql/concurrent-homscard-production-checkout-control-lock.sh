@@ -12,7 +12,8 @@ wait_for_app_wait() {
   for _ in $(seq 1 120); do
     if psql -X -Atqc "SELECT 1 FROM pg_stat_activity
       WHERE application_name='$app' AND state='active'
-        AND wait_event='$wait_event' AND query LIKE '%$query_fragment%' LIMIT 1" | grep -qx 1; then
+        AND (wait_event='$wait_event' OR wait_event_type='$wait_event')
+        AND query LIKE '%$query_fragment%' LIMIT 1" | grep -qx 1; then
       return 0
     fi
     sleep 0.1
