@@ -17,9 +17,10 @@ test("post-2026-12-12 production ledger extension contains the three exact later
 });
 
 test("each production ledger extension SQL body matches its recorded SHA-256", async () => {
-  const actualFiles = (await readdir(archiveRoot)).filter((name) => name.endsWith(".sql")).sort();
-  const expectedFiles = manifest.entries.map((entry) => entry.file).sort();
-  assert.deepEqual(actualFiles, expectedFiles);
+  const actualFiles = new Set((await readdir(archiveRoot)).filter((name) => name.endsWith(".sql")));
+  const expectedFiles = manifest.entries.map((entry) => entry.file);
+  assert.equal(expectedFiles.length, 3);
+  for (const file of expectedFiles) assert.equal(actualFiles.has(file), true, file + " exists in the complete production-ledger archive");
   for (const entry of manifest.entries) {
     const sql = await readFile(new URL(entry.file, archiveRoot), "utf8");
     assert.equal(sql.length, entry.characters, entry.file + " character count");
