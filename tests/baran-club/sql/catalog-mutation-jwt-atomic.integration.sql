@@ -44,10 +44,28 @@ INSERT INTO cm_full.controls VALUES
  ('store','checkout',true),('supplier','homscard',true),('supplier','route-test',true);
 CREATE TABLE cm_full.control_events(
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
- scope text NOT NULL,scope_key text NOT NULL,old_allowed boolean,
- new_allowed boolean NOT NULL,actor_id uuid NOT NULL,request_id uuid NOT NULL,
- created_at timestamptz NOT NULL DEFAULT now()
+ scope text NOT NULL,scope_key text NOT NULL,old_enabled boolean,
+ new_enabled boolean NOT NULL,
+ reason text NOT NULL CHECK(length(btrim(reason)) BETWEEN 1 AND 120),
+ actor_id uuid NOT NULL,created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Test-only correlation sidecar: request IDs are deliberately NOT added to the
+-- production-shaped event table, whose exact live columns have no request_id.
+CREATE TABLE cm_full.control_event_test_requests(
+ event_id bigint PRIMARY KEY REFERENCES cm_full.control_events(id),
+ actor_id uuid NOT NULL,request_id uuid NOT NULL,
+ UNIQUE(actor_id,request_id)
+);
+DO $event_shape$
+DECLARE cols text[];
+BEGIN
+ SELECT array_agg(column_name::text ORDER BY ordinal_position) INTO cols
+ FROM information_schema.columns
+ WHERE table_schema='cm_full' AND table_name='control_events';
+ IF cols IS DISTINCT FROM ARRAY['id','scope','scope_key','old_enabled','new_enabled','reason','actor_id','created_at']::text[] THEN
+  RAISE EXCEPTION 'catalog control event exact production columns mismatch: %',cols;
+ END IF;
+END $event_shape$;
 CREATE TABLE cm_full.audit_events(
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  actor_id uuid NOT NULL,request_id uuid NOT NULL,operation text NOT NULL,
@@ -102,7 +120,7 @@ DECLARE
  v_actor uuid:=auth.uid();
  v_prior cm_full.receipts%ROWTYPE;
  v_id text;v_code text;v_name text;v_sku text;v_cost numeric;
- v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;v_active boolean;v_affected integer;v_supplier_id text;v_old_supplier_control boolean;
+ v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;v_active boolean;v_affected integer;v_supplier_id text;v_old_supplier_control boolean;v_event_id bigint;
 BEGIN
  IF v_actor IS NULL OR NOT EXISTS(
    SELECT 1 FROM cm_full.admin_users WHERE user_id=v_actor AND is_admin
@@ -180,8 +198,10 @@ BEGIN
   UPDATE cm_full.products SET fulfillment_class='review_required'
    WHERE id IN (SELECT product_id FROM cm_full.mappings
      WHERE supplier_id='homscard' AND sku=v_sku);
-  INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
-   VALUES('product',v_sku,v_old,false,v_actor,p_request_id);
+  INSERT INTO cm_full.control_events(scope,scope_key,old_enabled,new_enabled,reason,actor_id)
+   VALUES('product',v_sku,v_old,false,'Selected supplier SKU purchase disabled',v_actor)
+   RETURNING id INTO v_event_id;
+  INSERT INTO cm_full.control_event_test_requests VALUES(v_event_id,v_actor,p_request_id);
   SELECT fulfillment_class INTO v_class FROM cm_full.products WHERE id=v_id;
   INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
    VALUES(v_actor,p_request_id,'disable_sku',v_id,v_class);
@@ -215,8 +235,10 @@ BEGIN
    WHERE scope='supplier' AND scope_key=v_supplier_id;
   UPDATE cm_full.products SET fulfillment_class='review_required'
    WHERE id IN (SELECT product_id FROM cm_full.mappings WHERE supplier_id=v_supplier_id);
-  INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
-   VALUES('supplier',v_supplier_id,v_old_supplier_control,false,v_actor,p_request_id);
+  INSERT INTO cm_full.control_events(scope,scope_key,old_enabled,new_enabled,reason,actor_id)
+   VALUES('supplier',v_supplier_id,v_old_supplier_control,false,'Automatic supplier route disabled',v_actor)
+   RETURNING id INTO v_event_id;
+  INSERT INTO cm_full.control_event_test_requests VALUES(v_event_id,v_actor,p_request_id);
   INSERT INTO cm_full.audit_events(actor_id,request_id,operation,product_id,fulfillment_class)
    SELECT v_actor,p_request_id,'disable_supplier_route',p.id,p.fulfillment_class
    FROM cm_full.products p
@@ -277,8 +299,10 @@ BEGIN
   WHERE scope='product' AND scope_key=v_sku FOR UPDATE;
  UPDATE cm_full.controls SET allowed=true WHERE scope='product' AND scope_key=v_sku;
  UPDATE cm_full.products SET active=true,visible=true WHERE id=v_id;
- INSERT INTO cm_full.control_events(scope,scope_key,old_allowed,new_allowed,actor_id,request_id)
- VALUES('product',v_sku,v_old,true,v_actor,p_request_id);
+ INSERT INTO cm_full.control_events(scope,scope_key,old_enabled,new_enabled,reason,actor_id)
+ VALUES('product',v_sku,v_old,true,'HomsCard product purchase enabled',v_actor)
+ RETURNING id INTO v_event_id;
+ INSERT INTO cm_full.control_event_test_requests VALUES(v_event_id,v_actor,p_request_id);
  IF p_fail_stage='after_control' THEN RAISE EXCEPTION 'injected after_control'; END IF;
 
  -- Provenance is server-computed from the complete three-scope gate and trusted supplier/mapping rows.
@@ -463,11 +487,11 @@ BEGIN
  OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='protected-ff' AND supplier_id='homscard')<>10
  OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='protected-pubg' AND supplier_id='homscard')<>20
  OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='SKU-UNIFIED') IS NOT TRUE
- OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
+ OR (SELECT count(*) FROM cm_full.control_events e JOIN cm_full.control_event_test_requests r ON r.event_id=e.id WHERE r.request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT actor_id FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>'11111111-1111-4111-8111-111111111111'::uuid
- OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ OR (SELECT count(*) FROM cm_full.control_events e JOIN cm_full.control_event_test_requests r ON r.event_id=e.id WHERE r.request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
  OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1 THEN
   RAISE EXCEPTION 'existing product/mapping repair failed: audit/event/receipt or protected state mismatch';
@@ -536,7 +560,7 @@ BEGIN
  OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='PUBG-PROTECTED-SKU') IS NOT TRUE THEN
   RAISE EXCEPTION 'selected SKU disable changed unrelated product state or failed demotion';
  END IF;
- IF (SELECT count(*) FROM cm_full.control_events WHERE request_id='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd' AND scope='product' AND scope_key='SKU-UNIFIED' AND new_allowed=false)<>1
+ IF (SELECT count(*) FROM cm_full.control_events e JOIN cm_full.control_event_test_requests r ON r.event_id=e.id WHERE r.request_id='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd' AND e.scope='product' AND e.scope_key='SKU-UNIFIED' AND e.new_enabled=false)<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id IN (
   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','ffffffff-ffff-4fff-8fff-ffffffffffff',
   'abababab-abab-4bab-8bab-abababababab','cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd'))<>4
@@ -593,8 +617,8 @@ BEGIN
  END IF;
  IF (SELECT route_enabled FROM cm_full.suppliers WHERE id='route-test') IS NOT FALSE
  OR (SELECT allowed FROM cm_full.controls WHERE scope='supplier' AND scope_key='route-test') IS NOT FALSE
- OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='abab0000-abab-4bab-8bab-abababababab'
-      AND scope='supplier' AND scope_key='route-test' AND new_allowed=false)<>1
+ OR (SELECT count(*) FROM cm_full.control_events e JOIN cm_full.control_event_test_requests r ON r.event_id=e.id WHERE r.request_id='abab0000-abab-4bab-8bab-abababababab'
+      AND e.scope='supplier' AND e.scope_key='route-test' AND e.new_enabled=false)<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='abab0000-abab-4bab-8bab-abababababab')<>2
  OR (SELECT count(*) FROM cm_full.receipts WHERE request_id='abab0000-abab-4bab-8bab-abababababab')<>1
  OR EXISTS(SELECT 1 FROM cm_full.products WHERE id IN ('route-prod-a','route-prod-b')
