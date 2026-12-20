@@ -91,3 +91,16 @@ On code head `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`, the PostgreSQL workflow
 - Release safety included the real mobile browser smoke test.
 
 The bundle is still a proposal and remains outside `supabase/migrations/`. `Baran-Restore-Test` was inspected and not used because it has only 132 migrations versus 282 in production and lacks the relevant live HomsCard migrations. No production changes were made.
+
+
+## Rollback rehearsal completed 2026-12-21
+
+On code head `281117eca54c2ddc3adab899d94195764fcd1bc5`, the PostgreSQL workflow:
+1. Applied the combined six-function candidate bundle in one transaction.
+2. Verified function signatures, SECURITY DEFINER, and exact owner + service_role execute ACLs.
+3. Applied the exact pre-change production rollback snapshot in one transaction.
+4. Verified the original helper, Free Fire stop RPC, and both checkout overloads were restored with their original ACLs, and the two candidate-only execution RPCs were removed.
+
+PostgreSQL run `50686113207` passed all 73 workflow steps. All unit, master engineering, HomsCard live-cost, admin browser, CodeQL, release safety, full regression, and real mobile browser smoke gates passed on the same code head.
+
+This remains isolated-CI evidence. PR #775 is still Draft and unmerged; no production migration, function, ACL, setting, order, wallet, price, or deployment was changed.
