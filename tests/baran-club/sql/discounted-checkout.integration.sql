@@ -231,7 +231,7 @@ begin
       '40000000-0000-0000-0000-000000000015',
       5.00,1.00,3.00,false
     );
-    raise exception 'FAIL: checkout accepted coupon above 25% gross-profit cap';
+    raise exception 'FAIL: checkout accepted coupon above 25%% gross-profit cap';
   exception when raise_exception then
     if sqlerrm='FAIL: checkout accepted coupon above 25% gross-profit cap' then raise; end if;
     if sqlerrm<>'TEST CHECKOUT: discount exceeds 25% verified gross profit cap' then raise; end if;
