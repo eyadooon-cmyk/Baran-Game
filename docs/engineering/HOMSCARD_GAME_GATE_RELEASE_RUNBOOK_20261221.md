@@ -58,3 +58,14 @@ Before any production rollout:
 ## Current safety boundary
 
 No production SQL, migration, Edge Function deployment, Pages deployment, supplier call, order, wallet, refund, price, or purchase-control change has been made. Both SQL proposals and the combined bundle remain under `supabase/migration-proposals/`. PR #775 remains Draft and unmerged.
+
+
+## Atomic bundle CI result (2026-12-21)
+
+The combined bundle and final ACL verification now pass in CI on code head `92850b73e6ccd8feb1c41d74a4459cc2bf5ad5ce`:
+- PostgreSQL integration push run `50685424720`: success.
+- PostgreSQL integration PR run `50685429182`: success.
+- The combined six-function bundle applied under `psql --single-transaction`.
+- The final verifier confirmed all six functions are SECURITY DEFINER and executable only by `service_role` plus owner; no PUBLIC, anon, or authenticated execution.
+
+The full regression, real mobile browser smoke, unit tests, admin browser, master engineering, HomsCard live-cost, and CodeQL gates also passed. This remains disposable-CI evidence only.
