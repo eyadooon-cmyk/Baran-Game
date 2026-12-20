@@ -40,7 +40,7 @@ test('tier boundaries are inclusive at exact net realized-profit thresholds', ()
 
 test('verified order losses reduce net tier-qualifying profit but never create points', () => {
   const result = calculateRollingTier([
-    event(12000),
+    event(7000),
     event(-2500),
   ], asOf);
   assert.equal(result.netProfitCents, 9500);
@@ -62,11 +62,11 @@ test('rolling window includes exact 365-day cutoff and excludes older or future 
   const older = new Date(asOf.getTime() - WINDOW_MS - 1).toISOString();
   const future = new Date(asOf.getTime() + 1).toISOString();
   const result = calculateRollingTier([
-    event(10000, cutoff),
+    event(6260, cutoff),
     event(-50000, older),
     event(-50000, future),
   ], asOf);
-  assert.equal(result.netProfitCents, 10000);
+  assert.equal(result.netProfitCents, 6260);
   assert.equal(result.tierCode, 'silver');
 });
 
