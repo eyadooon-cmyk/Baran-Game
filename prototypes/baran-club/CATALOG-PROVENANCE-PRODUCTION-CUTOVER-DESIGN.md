@@ -187,7 +187,7 @@ The current admin and connector handlers use the service-role client to write th
 Required production integration, once the migration history is reconciled and a reviewed migration is authorized:
 - New product rows must be initialized as `review_required`, including bulk-created rows, even if `is_active=true`.
 - After `product_save`, `product_bulk_save`, and `product_status`, a trusted server-side database function must evaluate the changed product using the actual supplier mapping, supplier readiness, selected-purchase route gate, product-level purchase control, retirement/manual flags, and SKU completeness. It must not trust a client-provided classification.
-- After `supplier_product_save`, refresh both the affected product and any product whose preferred mapping was displaced by the upsert; enforce exactly one preferred active mapping before promotion.
+- After `supplier_product_save`, refresh the affected product and reconcile any product whose preferred mapping actually changed under the database's mapping constraints; do not assume all supplier mappings are globally displaced. Enforce exactly one preferred active mapping before promotion.
 - Catalog-sync cache updates and mapped-cost refreshes must not promote a product solely because a supplier item appeared or its price changed. They may request a re-evaluation only after the mapping and purchase-control state are transactionally checked.
 - The refresh and product/mapping mutation must be atomic, or the refresh must fail closed until a retryable reconciliation job completes. A failed refresh must never leave a new/changed product implicitly eligible.
 - Checkout must independently re-check the trusted classification and write the immutable order-time snapshot in the same transaction. The core award function continues to require that snapshot; a current product flag alone is insufficient.
@@ -304,3 +304,11 @@ The rehearsal now checks:
 - route-disable demotion, manual-only protection, and immutable historical order snapshot remain covered.
 
 Updated SQL test commit: `2b38d41c1ca916652f839968f50a165e8a11d2f1`. Its PostgreSQL CI must pass before this revised test is considered validated. The earlier successful run on `0f07177` applies to the earlier, broader model only and must not be used as evidence for this corrected scope.
+
+## 24. Purchase-disable provenance transaction coverage
+
+The atomic-write rehearsal now also models the HomsCard connector's `set_product_purchase` disable path. This path first disables the product-level purchase control and then hides the locally mapped product; in the live handler these are separate database requests, and it currently has no BARAN CLUB provenance refresh.
+
+The disposable test adds `catalog_visible` and an `atomic_set_purchase` transaction model. It injects a failure immediately after the control is disabled and asserts that both product state and supplier mapping state roll back. The successful path requires all three outcomes together: purchase disabled, storefront visibility false, and provenance demoted to `review_required`. It then re-prepares through the trusted link path to ensure the positive path remains covered.
+
+This does not change the live handler. Before production cutover, the disable action must be moved into the same server-owned transaction as the purchase-control and visibility changes, with provenance demotion committed atomically. No live purchase control or storefront visibility was changed by this work.
