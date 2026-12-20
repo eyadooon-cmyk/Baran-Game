@@ -266,11 +266,15 @@ insert into public.orders(id,user_id,product_code,status,total_price_usd,quantit
  ('21000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000022','TEST-GAME','awaiting_supplier',2,1,'USD',30000,15000);
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
  ('22000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
+insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
+ ('22000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',4,2,'USD',60000,15000);
 insert into private.baran_club_order_discount_allocations(
  order_id,gross_amount_usd,discount_amount_usd,net_amount_usd,
  gross_amount_syp,discount_amount_syp,net_amount_syp,fx_snapshot
 ) values (
  '22000000-0000-0000-0000-000000000005',5,1,4,75000,15000,60000,15000
+), (
+ '22000000-0000-0000-0000-000000000006',5,1,4,75000,15000,60000,15000
 );
 insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,
  supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid) values
@@ -282,6 +286,10 @@ insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,ref
  supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid) values
  ('22000000-0000-0000-0000-000000000005','sent','sending','not_required',null,0,'USD',15000,
   '31000000-0000-0000-0000-000000000001','42000000-0000-0000-0000-000000000005');
+insert into public.order_fulfillment(order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,
+ supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid) values
+ ('22000000-0000-0000-0000-000000000006','sent','sending','not_required',null,0,'USD',15000,
+  '31000000-0000-0000-0000-000000000001','42000000-0000-0000-0000-000000000006');
 insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid) values
  ('51000000-0000-0000-0000-000000000001','21000000-0000-0000-0000-000000000001','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000001'),
  ('51000000-0000-0000-0000-000000000002','21000000-0000-0000-0000-000000000002','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000002'),
@@ -289,6 +297,8 @@ insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attemp
  ('51000000-0000-0000-0000-000000000004','21000000-0000-0000-0000-000000000004','31000000-0000-0000-0000-000000000001',1,'sent','41000000-0000-0000-0000-000000000004');
 insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid) values
  ('52000000-0000-0000-0000-000000000005','22000000-0000-0000-0000-000000000005','31000000-0000-0000-0000-000000000001',1,'sent','42000000-0000-0000-0000-000000000005');
+insert into private.baran_supplier_order_attempts(id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid) values
+ ('52000000-0000-0000-0000-000000000006','22000000-0000-0000-0000-000000000006','31000000-0000-0000-0000-000000000001',1,'sent','42000000-0000-0000-0000-000000000006');
 
 grant usage on schema private to service_role;
 grant select,insert,update on private.baran_supplier_order_attempts,private.baran_supplier_events to service_role;
@@ -365,7 +375,16 @@ begin
  if (select status from public.orders where id='21000000-0000-0000-0000-000000000004')<>'awaiting_supplier'
  or (select attempt_status from private.baran_supplier_order_attempts where order_id='21000000-0000-0000-0000-000000000004')<>'sent'
  then raise exception 'FAIL: mismatched supplier UUID changed order state'; end if;
+ -- Failed discounted order refunds the net paid amount, not the pre-discount gross.
+ v:=public.baran_supplier_finalize_order('22000000-0000-0000-0000-000000000006','failed',null,null,null,'supplier failed discounted order');
+ if v->>'result'<>'failed'
+ or (select amount from public.wallet_transactions where order_id='22000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>4.00
+ or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021')<>14.00
+ or (select status from public.orders where id='22000000-0000-0000-0000-000000000006')<>'rejected'
+ or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>5.00
+ or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
+ then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
 end;
-$$;
+$;
 reset role;
 select 'BARAN live production settlement + refund RPC contract: PASS' as result;
