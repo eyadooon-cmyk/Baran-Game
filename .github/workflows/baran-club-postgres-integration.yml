@@ -52,6 +52,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
       - name: Apply isolated daily tier snapshot refresh draft
         run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/002_tier_snapshot_refresh_draft.sql
+      - name: Apply isolated coupon refund replacement draft (not production)
+        run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/003_coupon_refund_replacement_draft.sql
       - name: Exercise database ledger guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
       - name: Exercise recovery-due settlement in the actual isolated award SQL
