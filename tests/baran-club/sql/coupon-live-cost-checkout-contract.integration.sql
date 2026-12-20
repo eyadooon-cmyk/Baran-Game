@@ -23,9 +23,8 @@ create table baran_club_live_cost_test.orders (
   quantity integer not null,
   player_id text not null,
   payment_currency text not null check (payment_currency='USD'),
-  gross_amount_usd numeric(20,6) not null,
-  coupon_discount_usd numeric(20,6) not null,
-  total_price_usd numeric(20,6) not null,
+  unit_price_usd numeric(20,6) not null default 0,
+  total_price_usd numeric(20,6) not null default 0,
   status text not null
 );
 create table baran_club_live_cost_test.wallet_transactions (
@@ -58,6 +57,30 @@ create table baran_club_live_cost_test.coupons (
   expires_at timestamptz not null,
   reserved_order_id uuid
 );
+create table baran_club_live_cost_test.coupon_allocations (
+  order_id uuid primary key references baran_club_live_cost_test.orders(id),
+  coupon_id uuid not null references baran_club_live_cost_test.coupons(id),
+  currency text not null check (currency='USD'),
+  gross_amount_usd numeric(20,6) not null check (gross_amount_usd>0),
+  discount_amount_usd numeric(20,6) not null check (discount_amount_usd>=0),
+  net_amount_usd numeric(20,6) not null check (net_amount_usd>0),
+  fx_snapshot numeric(20,8) not null check (fx_snapshot>0),
+  verified_supplier_unit_cost numeric(20,8) not null check (verified_supplier_unit_cost>0),
+  supplier_cost_currency text not null check (supplier_cost_currency='USD'),
+  created_at timestamptz not null default now(),
+  check (gross_amount_usd-discount_amount_usd=net_amount_usd)
+);
+create or replace function baran_club_live_cost_test.reject_coupon_allocation_mutation()
+returns trigger language plpgsql set search_path=''
+as $
+begin
+  raise exception 'TEST ALLOCATION: coupon checkout snapshot is append-only';
+end;
+$;
+create trigger coupon_allocations_append_only
+before update or delete on baran_club_live_cost_test.coupon_allocations
+for each row execute function baran_club_live_cost_test.reject_coupon_allocation_mutation();
+
 create table baran_club_live_cost_test.coupon_events (
   id bigint generated always as identity primary key,
   coupon_id uuid not null,
@@ -77,6 +100,23 @@ create table baran_club_live_cost_test.requests (
   payload_digest text not null,
   order_id uuid not null unique
 );
+
+create or replace function baran_club_live_cost_test.set_order_price_snapshot()
+returns trigger language plpgsql set search_path=''
+as $
+declare v_unit numeric(20,6);
+begin
+  select sale_price_usd into v_unit from baran_club_live_cost_test.products
+   where product_code=new.product_code;
+  if v_unit is null or v_unit<=0 then raise exception 'TEST SNAPSHOT: product price unavailable'; end if;
+  new.unit_price_usd:=v_unit;
+  new.total_price_usd:=v_unit*new.quantity;
+  return new;
+end;
+$;
+create trigger orders_set_price_snapshot
+before insert on baran_club_live_cost_test.orders
+for each row execute function baran_club_live_cost_test.set_order_price_snapshot();
 
 create or replace function baran_club_live_cost_test.record_payment_intent()
 returns trigger language plpgsql set search_path=''
@@ -241,12 +281,28 @@ begin
   end if;
 
   insert into baran_club_live_cost_test.orders(
-    id,request_id,user_id,product_code,quantity,player_id,payment_currency,
-    gross_amount_usd,coupon_discount_usd,total_price_usd,status
+    id,request_id,user_id,product_code,quantity,player_id,payment_currency,status
   ) values (
     v_order_id,p_request_id,p_user_id,p_product_code,p_quantity,p_player_id,p_payment_currency,
-    v_gross,v_discount,v_net,'awaiting_supplier'
+    'awaiting_supplier'
   );
+  -- The BEFORE INSERT price-snapshot trigger sets the ordinary gross total.
+  if (select total_price_usd from baran_club_live_cost_test.orders where id=v_order_id)
+       is distinct from v_gross then
+    raise exception 'TEST CHECKOUT: order price snapshot differs from verified gross';
+  end if;
+  if p_coupon_code_hash is not null then
+    -- The order total becomes the net amount used by existing refund and finance paths.
+    -- Gross/discount/FX/cost evidence is retained in a private append-only allocation row.
+    update baran_club_live_cost_test.orders set total_price_usd=v_net where id=v_order_id;
+    insert into baran_club_live_cost_test.coupon_allocations(
+      order_id,coupon_id,currency,gross_amount_usd,discount_amount_usd,net_amount_usd,
+      fx_snapshot,verified_supplier_unit_cost,supplier_cost_currency
+    ) values (
+      v_order_id,v_coupon.id,'USD',v_gross,v_discount,v_net,1.0,
+      p_verified_supplier_unit_cost,'USD'
+    );
+  end if;
 
   update baran_club_live_cost_test.wallets
      set balance_usd=balance_usd-v_net where user_id=p_user_id;
@@ -351,7 +407,9 @@ begin
     raise exception 'FAIL: no-coupon legacy contract changed: %',v;
   end if;
   v_order:=(v->>'order_id')::uuid;
-  if (select amount from baran_club_live_cost_test.payment_intents where order_id=v_order)<>8.80
+  if (select total_price_usd from baran_club_live_cost_test.orders where id=v_order)<>8.80
+     or exists(select 1 from baran_club_live_cost_test.coupon_allocations where order_id=v_order)
+     or (select amount from baran_club_live_cost_test.payment_intents where order_id=v_order)<>8.80
      or (select amount from baran_club_live_cost_test.wallet_transactions where order_id=v_order)<>8.80
      or (select verified_unit_cost from baran_club_live_cost_test.supplier_attempts where order_id=v_order)<>4.00 then
     raise exception 'FAIL: no-coupon payment and live supplier cost did not reconcile';
@@ -369,6 +427,10 @@ begin
   end if;
   v_order:=(v->>'order_id')::uuid;
   if (select total_price_usd from baran_club_live_cost_test.orders where id=v_order)<>8.60
+     or (select gross_amount_usd from baran_club_live_cost_test.coupon_allocations where order_id=v_order)<>8.80
+     or (select discount_amount_usd from baran_club_live_cost_test.coupon_allocations where order_id=v_order)<>0.20
+     or (select net_amount_usd from baran_club_live_cost_test.coupon_allocations where order_id=v_order)<>8.60
+     or (select verified_supplier_unit_cost from baran_club_live_cost_test.coupon_allocations where order_id=v_order)<>4.00
      or (select amount from baran_club_live_cost_test.wallet_transactions where order_id=v_order)<>8.60
      or (select amount from baran_club_live_cost_test.payment_intents where order_id=v_order)<>8.60
      or (select balance_usd from baran_club_live_cost_test.wallets
