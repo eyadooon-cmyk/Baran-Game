@@ -64,3 +64,17 @@ A separate read-only inspection found the operational state differs from the ori
 - The latest cron executions themselves returned `succeeded`; the Edge Function response determines whether a particular poll was performed or skipped.
 
 This confirms the poll is operationally enabled, not merely configured as an inactive job. It is a read-only balance-profile check; the reviewed RPC contract explicitly does not promote checkout health or execute purchases. No scheduler flag, secret, supplier setting, order, wallet, price, or database object was changed during this inspection. Do not disable or alter the poll as part of the migration-archive work without a separate explicit decision.
+
+
+## Production overload / privilege cross-check
+
+The current live catalog contains both the original and the additional HomsCard checkout/preparation signatures recorded by the final archived migration:
+
+- `baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)`
+- `baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)`
+- `baran_supplier_prepare_order(uuid)`
+- `baran_supplier_prepare_order(uuid,numeric)`
+
+A read-only `pg_proc`/ACL inspection found all four are `SECURITY DEFINER` and their execution ACL is limited to `postgres` and `service_role`; no `PUBLIC`, `anon`, or `authenticated` execute grant appeared. The three balance-poll RPCs and HMAC verifier are likewise service-role-only.
+
+The archived SQL body for `20261214165425` begins with the comment “Candidate only: not a deployable migration”, but that exact body is present in the production migration ledger and the overloads are present in the live catalog. Treat the comment as historical text, not evidence that the migration was unapplied. Before any future checkout change, review the live overload bodies, their Edge Function caller, and the precise argument source for the verified live cost. No function body or ACL was changed during this inspection.
