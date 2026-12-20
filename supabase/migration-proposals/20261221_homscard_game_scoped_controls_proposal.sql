@@ -231,3 +231,158 @@ $function$
 
 REVOKE ALL ON FUNCTION public.baran_admin_set_freefire_launch(boolean,uuid,text) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.baran_admin_set_freefire_launch(boolean,uuid,text) TO service_role;
+
+
+-- Explicit global HomsCard execution control. This is intentionally separate from
+-- the supplier purchase-control row and every individual game/product switch.
+CREATE OR REPLACE FUNCTION public.baran_admin_homscard_execution_snapshot()
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_config private.baran_supplier_api_configs%rowtype;
+BEGIN
+  IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
+    RAISE EXCEPTION 'service role required' USING errcode='42501';
+  END IF;
+
+  SELECT c.* INTO v_config
+    FROM public.suppliers s
+    JOIN private.baran_supplier_api_configs c ON c.supplier_id=s.id
+   WHERE lower(s.name)='homscard' AND s.is_active=true
+   LIMIT 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('success',false,'available',false);
+  END IF;
+
+  RETURN jsonb_build_object(
+    'success',true,'available',true,
+    'integration_enabled',v_config.integration_enabled,
+    'execution_enabled',v_config.execution_enabled,
+    'connection_status',v_config.connection_status,
+    'last_health_check_at',v_config.last_health_check_at,
+    'last_balance_check_at',v_config.last_balance_check_at
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.baran_admin_homscard_execution_snapshot() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_admin_homscard_execution_snapshot() TO service_role;
+
+CREATE OR REPLACE FUNCTION public.baran_admin_set_homscard_execution(
+  p_enabled boolean,
+  p_actor_id uuid,
+  p_reason text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_supplier_id uuid;
+  v_config private.baran_supplier_api_configs%rowtype;
+  v_balance private.baran_supplier_balance_snapshots%rowtype;
+  v_reason text := btrim(coalesce(p_reason,''));
+BEGIN
+  IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
+    RAISE EXCEPTION 'service role required' USING errcode='42501';
+  END IF;
+  IF p_actor_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.admin_users WHERE user_id=p_actor_id
+  ) THEN
+    RAISE EXCEPTION 'Administrator access required' USING errcode='42501';
+  END IF;
+  IF length(v_reason)<5 OR length(v_reason)>500 THEN
+    RAISE EXCEPTION 'A reason of 5-500 characters is required' USING errcode='22023';
+  END IF;
+
+  SELECT id INTO v_supplier_id
+    FROM public.suppliers
+   WHERE lower(name)='homscard' AND is_active=true
+   LIMIT 1;
+  IF v_supplier_id IS NULL THEN
+    RAISE EXCEPTION 'HomsCard supplier is missing or inactive' USING errcode='55000';
+  END IF;
+
+  -- Shared global lock order: supplier config first, before product/control rows.
+  SELECT * INTO v_config
+    FROM private.baran_supplier_api_configs
+   WHERE supplier_id=v_supplier_id
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'HomsCard API configuration is missing' USING errcode='55000';
+  END IF;
+
+  IF p_enabled THEN
+    IF NOT v_config.integration_enabled
+       OR v_config.adapter_key <> 'homscard'
+       OR v_config.auth_secret_name <> 'HOMSCARD_API_TOKEN'
+       OR v_config.connection_status <> 'ready'
+       OR v_config.last_health_check_at IS NULL
+       OR v_config.last_health_check_at < now()-interval '10 minutes'
+       OR v_config.last_balance_check_at IS NULL
+       OR v_config.last_balance_check_at < now()-interval '10 minutes'
+       OR v_config.last_balance IS NULL
+       OR v_config.balance_currency <> 'USD'
+       OR v_config.last_balance <= v_config.low_balance_threshold THEN
+      RAISE EXCEPTION 'Enable blocked: HomsCard integration, live health, or fresh safe balance is not ready'
+        USING errcode='55000';
+    END IF;
+
+    SELECT * INTO v_balance
+      FROM private.baran_supplier_balance_snapshots
+     WHERE supplier_id=v_supplier_id
+     ORDER BY checked_at DESC LIMIT 1;
+    IF NOT FOUND OR v_balance.status <> 'ok' OR v_balance.currency <> 'USD'
+       OR v_balance.balance <= v_balance.threshold
+       OR v_balance.checked_at < now()-interval '10 minutes' THEN
+      RAISE EXCEPTION 'Enable blocked: a fresh successful HomsCard balance snapshot is required'
+        USING errcode='55000';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM private.baran_supplier_events e
+       WHERE e.supplier_id=v_supplier_id AND e.event_type='health_check'
+         AND e.created_at >= now()-interval '10 minutes'
+         AND e.severity='info' AND (e.details->>'http_status')='200'
+    ) THEN
+      RAISE EXCEPTION 'Enable blocked: no successful live HomsCard health event in the last 10 minutes'
+        USING errcode='55000';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM private.baran_purchase_controls
+      WHERE scope='store' AND scope_key='checkout' AND enabled=true)
+       OR NOT EXISTS (SELECT 1 FROM private.baran_purchase_controls
+      WHERE scope='supplier' AND scope_key='homscard' AND enabled=true) THEN
+      RAISE EXCEPTION 'Enable blocked: store checkout and HomsCard supplier purchase controls must already be enabled'
+        USING errcode='55000';
+    END IF;
+  END IF;
+
+  UPDATE private.baran_supplier_api_configs
+     SET execution_enabled=p_enabled,updated_by=p_actor_id,updated_at=now()
+   WHERE supplier_id=v_supplier_id;
+
+  INSERT INTO private.baran_supplier_events(supplier_id,event_type,severity,message,details)
+  VALUES(v_supplier_id,'configuration',CASE WHEN p_enabled THEN 'warning' ELSE 'info' END,
+    CASE WHEN p_enabled THEN 'تم تفعيل تنفيذ HomsCard العام بعد فحص الجاهزية'
+         ELSE 'تم إيقاف تنفيذ HomsCard العام دون تغيير مفاتيح الألعاب أو المنتجات' END,
+    jsonb_build_object('execution_enabled',p_enabled,'reason',v_reason,'actor_id',p_actor_id));
+
+  INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)
+  VALUES(p_actor_id,CASE WHEN p_enabled THEN 'homscard_execution_enable' ELSE 'homscard_execution_disable' END,
+    'supplier',v_supplier_id::text,
+    jsonb_build_object('execution_enabled',p_enabled,'reason',v_reason));
+
+  RETURN jsonb_build_object('success',true,'execution_enabled',p_enabled,
+    'purchase_controls_changed',false,'reason',v_reason);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.baran_admin_set_homscard_execution(boolean,uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_admin_set_homscard_execution(boolean,uuid,text) TO service_role;
