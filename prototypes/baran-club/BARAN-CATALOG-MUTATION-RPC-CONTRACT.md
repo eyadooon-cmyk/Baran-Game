@@ -36,9 +36,10 @@ public.baran_admin_catalog_mutation(
 
 This signature is a design sketch, not a claim that the function exists. The implementation must:
 - Reject every operation outside the closed enum above.
-- Derive/verify the authenticated admin actor server-side; never trust `p_admin_id` merely because the Edge Function supplied it. Prefer `auth.uid()` inside the wrapper and verify `admin_is_user(auth.uid())`; if a service-role Edge Function is the only caller, pass a verified actor plus a server-only execution boundary that ordinary clients cannot invoke.
+- Derive the actor exclusively from `auth.uid()` inside the database request context; never accept an actor UUID, email, role, or admin boolean in the payload. Verify `admin_is_user(auth.uid())` before touching catalog rows.
+- The current Edge Functions already authenticate the end-user JWT and create a user-scoped client. The mutation path must call the RPC through a user-scoped client carrying that same original JWT, not through the service-role client. The Edge Function's prior admin check is an additional gate, not a substitute for the database check.
+- Grant EXECUTE to `authenticated` only after the function itself verifies the admin predicate before any catalog access. Revoke from `PUBLIC`, `anon`, and `service_role`. Do not grant direct table write access to clients.
 - Be `SECURITY DEFINER` only with a fixed safe `search_path`, fully qualified object references, explicit input validation, and narrowly scoped execution grants.
-- Revoke EXECUTE from `PUBLIC`, `anon`, and `authenticated`; grant only to the intended service execution role. Do not grant direct table write access to clients.
 - Never accept `catalog_fulfillment_class`, an automatic-eligibility boolean, supplier route status, supplier identity proof, or purchase-control authority as trusted client input.
 - Return a structured result only after the transaction commits; errors must roll back every affected row.
 
@@ -108,7 +109,7 @@ Preferred boundary:
 - Remove `p_admin_id` from the public RPC signature. Derive the actor only from `auth.uid()` in the database request context.
 - Forward the original end-user Authorization JWT from the authenticated Edge Function request to the database RPC; do not replace it with a service-role Authorization header for this call. The RPC must reject a null actor and independently verify the actor with the repository's authoritative admin predicate (confirm the exact predicate and its semantics in the isolated database before coding).
 - Grant EXECUTE to `authenticated` only if the function body performs the admin check before reading or mutating any catalog row. Revoke from `PUBLIC`, `anon`, and `service_role` unless a separately reviewed server-only entry point is introduced. This is safer than accepting a caller-provided actor ID.
-- If forwarding the user JWT is not technically compatible with the existing Edge Function architecture, stop and design a separate server-to-server authentication boundary. Do not fall back to trusting `p_admin_id`, a request-body role, an email, or an Edge Function-supplied boolean.
+- Both current Edge Functions already receive the original JWT and authenticate it. Ensure each creates or uses a user-scoped Supabase client with `Authorization: Bearer <original JWT>` for this RPC. If the connector's current client lacks that header, add a dedicated user-scoped client for the RPC; do not use its service-role client for the mutation.
 - Keep the implementation function in a non-exposed private schema where possible. If a public wrapper is required by PostgREST, make it a minimal checked wrapper delegating to a private implementation; schema exposure is not authorization.
 - Pin `search_path` to trusted schemas (or empty path where feasible), schema-qualify every relation/function/type, revoke default function privileges, and audit ownership. The function owner must be a narrowly privileged non-login role, not a broadly privileged application role, where the platform supports it.
 - Validate JSON keys and types against an operation-specific allowlist; reject unknown keys, duplicate/ambiguous identifiers, oversized batches, malformed UUIDs, non-finite numeric values, unsupported currencies, and unexpected nulls. Never accept provenance class or trusted supplier evidence as writable client fields.
