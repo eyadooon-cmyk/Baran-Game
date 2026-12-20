@@ -42,6 +42,7 @@ alter table public.order_fulfillment
   add column if not exists supplier_cost_currency text,
   add column if not exists supplier_cost_exchange_rate numeric(20,8);
 alter table public.wallet_transactions alter column id set default gen_random_uuid();
+alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
 alter table private.baran_supplier_order_attempts
   add column if not exists idempotency_key text;
 alter table private.baran_supplier_order_attempts
