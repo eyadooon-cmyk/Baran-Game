@@ -231,6 +231,22 @@ BEGIN
 END;
 $assert_stop$;
 
+-- Missing game control rows must fail closed rather than silently reverting to three-scope checks.
+DELETE FROM private.baran_purchase_controls
+ WHERE scope='game' AND scope_key='freefire';
+DO $missing_game_control$
+BEGIN
+  IF public.baran_homscard_selected_purchase_allows('95')
+     OR public.baran_homscard_selected_purchase_allows('483')
+     OR public.baran_homscard_selected_purchase_allows('484') THEN
+    RAISE EXCEPTION 'FAIL: missing game/freefire control did not fail closed';
+  END IF;
+END;
+$missing_game_control$;
+INSERT INTO private.baran_purchase_controls(scope,scope_key,enabled,note)
+VALUES('game','freefire',true,'CI restore after missing-control fail-closed test')
+ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note=excluded.note;
+
 -- Re-enable Free Fire using the exact launch readiness requirements, then prove a
 -- game-only switch is independently enforced by the candidate purchase gate.
 DO $launch$
@@ -267,6 +283,7 @@ $assert_game_only$;
 DO $checkout_guard$
 DECLARE
   v_request uuid := '00000000-0000-0000-0000-000000000793';
+  v_legacy_request uuid := '00000000-0000-0000-0000-000000000796';
   v_before_wallet jsonb;
 BEGIN
   SELECT to_jsonb(w) INTO v_before_wallet
@@ -278,13 +295,25 @@ BEGIN
       '00000000-0000-0000-0000-000000000021',
       'FREEFIRE_ROBOT_110',1,'USD','PLAYER-FREEFIRE-GAME-GATE',v_request,4.00
     );
-    RAISE EXCEPTION 'FAIL: checkout accepted Free Fire while game/freefire was disabled';
+    RAISE EXCEPTION 'FAIL: seven-argument checkout accepted Free Fire while game/freefire was disabled';
   EXCEPTION WHEN insufficient_privilege THEN
     NULL;
   END;
 
-  IF EXISTS (SELECT 1 FROM public.orders WHERE client_request_id=v_request)
-     OR EXISTS (SELECT 1 FROM public.wallet_transactions WHERE description LIKE '%PLAYER-FREEFIRE-GAME-GATE%') THEN
+  BEGIN
+    PERFORM public.baran_create_homscard_selected_order(
+      '00000000-0000-0000-0000-000000000021',
+      'FREEFIRE_ROBOT_110',1,'USD','PLAYER-FREEFIRE-GAME-GATE-LEGACY',v_legacy_request
+    );
+    RAISE EXCEPTION 'FAIL: six-argument checkout accepted Free Fire while game/freefire was disabled';
+  EXCEPTION WHEN insufficient_privilege THEN
+    NULL;
+  END;
+
+  IF EXISTS (SELECT 1 FROM public.orders WHERE client_request_id IN (v_request,v_legacy_request))
+     OR EXISTS (SELECT 1 FROM public.wallet_transactions
+       WHERE description LIKE '%PLAYER-FREEFIRE-GAME-GATE%'
+          OR description LIKE '%PLAYER-FREEFIRE-GAME-GATE-LEGACY%') THEN
     RAISE EXCEPTION 'FAIL: blocked game-only checkout left order or wallet transaction residue';
   END IF;
   IF (SELECT to_jsonb(w) FROM public.wallets w
