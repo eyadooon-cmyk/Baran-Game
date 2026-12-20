@@ -87,3 +87,19 @@ New disposable regression coverage checks:
 - The scoped stop and checkout serialize in both lock schedules.
 
 **Status:** these latest changes are committed to the Draft branch, but the new PostgreSQL/CI run has not yet been reviewed. Do not treat the candidate as validated or production-fixed until the run passes. No production object or data was changed.
+
+
+## Separate global supplier execution control
+
+A further read-only inspection found that `baran_admin_prepare_homscard_integration` intentionally sets `execution_enabled=false`, and the old Free Fire launch RPC was the only discovered admin action that re-enabled it. Therefore simply removing global execution changes from the Free Fire RPC would leave no explicit way to enable supplier execution after integration preparation.
+
+The candidate now adds a separate service-role-only, admin-authenticated global execution snapshot/set RPC pair and exposes it as a distinct control in the purchase-control admin panel. Enabling requires fresh successful HomsCard health and balance evidence plus enabled global store/supplier purchase controls. Disabling locks the supplier config and changes only `execution_enabled`; it does not change game/product controls or product visibility. The Free Fire launch/stop RPC requires global execution to already be enabled and never toggles it.
+
+This keeps three layers separate:
+1. global HomsCard execution (technical supplier execution);
+2. supplier/store purchase-control gates;
+3. individual game and product purchase-control gates.
+
+The candidate keeps non-mapped game products such as the currently active Yalla Ludo SKU 106 and Cash Ball SKU 139 on their existing store/supplier/product gate, while recognized Free Fire, PUBG, and Jawaker products also require their matching game switch. This avoids turning off those current routes merely because they do not have one of the three named game switches.
+
+The new UI and RPC are still proposal/branch work only. They are not deployed.
