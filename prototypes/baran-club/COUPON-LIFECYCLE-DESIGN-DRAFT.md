@@ -265,3 +265,19 @@ For isolated design and tests, use these defaults when a future policy-enabled c
 - First release: point-to-coupon issuance and checkout redemption remain disabled. No conversion rate or minimum redemption is a customer promise.
 
 These defaults do not authorize a production migration, checkout modification, coupon issuance, or activation. The existing managed HomsCard checkout/finalization path is financially critical and remains untouched.
+
+
+## 12. Owner-delegated completed-refund coupon restoration baseline — 2026-12-20
+
+For isolated design and tests, use this conservative replacement policy:
+
+- A coupon already redeemed on a successfully completed order is **not** changed back to available and its original event is never edited. If the entire order is later fully refunded, issue one new replacement coupon as a separately audited event.
+- Eligibility requires authoritative, final customer-refund settlement whose cumulative settled amount equals the original captured **net paid** amount in the original payment currency. A refund request, pending/failed event, wallet balance delta, supplier status, or admin-entered amount is not proof.
+- The replacement face value equals the exact discount actually applied to that order, not the original coupon's unused face value. It is one-use, non-cash, non-transferable, cannot stack with another CLUB coupon, and expires 30 calendar days after replacement issuance.
+- Never return the points used to issue the original coupon when issuing this replacement. The replacement coupon is the sole restoration of that coupon-funded benefit; do not also issue points or another coupon for the same discount.
+- Enforce one replacement per original redeemed coupon/order/refund-settlement identity with deterministic idempotency. Duplicate or concurrent settlement events return the same replacement; they never create a second one.
+- Partial refunds do not trigger coupon restoration. If multiple settled partial refunds cumulatively reach the full original net-paid amount, the one replacement may be issued once at that point. If line-level allocation or cumulative settlement cannot be proven, restoration stays pending and no coupon is issued.
+- This rule applies only to a redeemed coupon on a completed order. The existing verified failed-supplier path continues to release its reserved coupon under its existing matching-refund contract; do not route that case through this replacement rule.
+- Supplier cost recovery is not a prerequisite for restoring the customer's coupon, but it remains a separate unknown unless independently confirmed by supplier-side evidence. Coupon restoration must not be used as evidence of supplier recovery or profit correction.
+
+This is a design/test default only. It does not activate completed-order refunds, coupon replacement, points reversal, or production behavior.
