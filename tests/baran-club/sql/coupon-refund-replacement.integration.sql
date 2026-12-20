@@ -1,19 +1,31 @@
 \set ON_ERROR_STOP on
--- Disposable PostgreSQL only. Exercises the isolated replacement issuer.
--- The original coupon/order are created and redeemed by coupon-lifecycle.integration.sql.
+-- Disposable PostgreSQL only. Synthetic trusted-ingestion fixtures are inserted as owner.
+-- The issuer accepts only a settlement ID and reads evidence from its private ledger.
+
+insert into baran_club_private.refund_settlement_evidence(
+ settlement_id,provider_key,provider_event_id,original_coupon_id,original_order_id,
+ payment_intent_id,original_payment_transaction_id,original_captured_minor,
+ prior_settled_refund_minor,this_settled_refund_minor,cumulative_settled_refund_minor,
+ currency,original_currency,final_status,evidence_digest,evidence_source,
+ evidence_verified_at,settled_at
+) values
+ ('refund-partial-not-full','test-provider','evt-partial-1',
+  '30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',
+  'intent-original-1','wallet-payment-1',216,0,100,100,'USD','USD','settled',
+  repeat('a',64),'synthetic-ci-fixture',now(),now()),
+ ('refund-settlement-final-1','test-provider','evt-final-1',
+  '30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001',
+  'intent-original-1','wallet-payment-1',216,100,116,216,'USD','USD','settled',
+  repeat('c',64),'synthetic-ci-fixture',now(),now());
 
 set role service_role;
 do $$
-declare
-  v jsonb;
-  v_id uuid;
+declare v jsonb; v_id uuid;
 begin
   begin
     perform baran_club_private.issue_full_refund_coupon_replacement(
       '30000000-0000-0000-0000-000000000001',
-      'refund-partial-not-full','intent-original-1','wallet-payment-1',
-      216,0,100,100,'USD','USD',repeat('a',64),true,true,now(),now(),
-      'replacement:partial-rejected'
+      'refund-partial-not-full','replacement:partial-rejected',now()
     );
     raise exception 'FAIL: partial refund issued a replacement coupon';
   exception when raise_exception then
@@ -23,20 +35,16 @@ begin
   begin
     perform baran_club_private.issue_full_refund_coupon_replacement(
       '30000000-0000-0000-0000-000000000001',
-      'refund-missing-evidence','intent-original-1','wallet-payment-1',
-      216,0,216,216,'USD','USD',repeat('b',64),false,true,now(),now(),
-      'replacement:missing-proof'
+      'refund-missing-evidence','replacement:missing-proof',now()
     );
-    raise exception 'FAIL: unverified refund evidence issued a replacement coupon';
+    raise exception 'FAIL: missing settlement evidence issued a replacement coupon';
   exception when raise_exception then
-    if sqlerrm='FAIL: unverified refund evidence issued a replacement coupon' then raise; end if;
+    if sqlerrm='FAIL: missing settlement evidence issued a replacement coupon' then raise; end if;
   end;
 
   v:=baran_club_private.issue_full_refund_coupon_replacement(
     '30000000-0000-0000-0000-000000000001',
-    'refund-settlement-final-1','intent-original-1','wallet-payment-1',
-    216,0,216,216,'USD','USD',repeat('c',64),true,true,now(),now(),
-    'replacement:full-refund-1'
+    'refund-settlement-final-1','replacement:full-refund-1',now()
   );
   if v->>'status'<>'issued' or v->>'points_restored'<>'false'
      or (v->>'face_value_usd')::numeric<>0.16 then
@@ -46,9 +54,7 @@ begin
 
   v:=baran_club_private.issue_full_refund_coupon_replacement(
     '30000000-0000-0000-0000-000000000001',
-    'refund-settlement-final-1','intent-original-1','wallet-payment-1',
-    216,0,216,216,'USD','USD',repeat('c',64),true,true,now(),now(),
-    'replacement:full-refund-1-replay'
+    'refund-settlement-final-1','replacement:full-refund-1-replay',now()
   );
   if v->>'status'<>'already_issued' or (v->>'replacement_coupon_id')::uuid<>v_id then
     raise exception 'FAIL: replay did not return the same replacement coupon: %',v;
@@ -57,9 +63,7 @@ begin
   begin
     perform baran_club_private.issue_full_refund_coupon_replacement(
       '30000000-0000-0000-0000-000000000001',
-      'different-settlement-conflict','intent-original-1','wallet-payment-1',
-      216,0,216,216,'USD','USD',repeat('d',64),true,true,now(),now(),
-      'replacement:conflict'
+      'different-settlement-conflict','replacement:conflict',now()
     );
     raise exception 'FAIL: conflicting second settlement issued another replacement';
   exception when raise_exception then
@@ -85,7 +89,11 @@ begin
          where id='30000000-0000-0000-0000-000000000001')<>'redeemed' then
     raise exception 'FAIL: replacement projection, no-points-restoration, expiry, or original immutability failed';
   end if;
+  if has_table_privilege('service_role','baran_club_private.refund_settlement_evidence','SELECT')
+     or has_table_privilege('authenticated','baran_club_private.refund_settlement_evidence','SELECT') then
+    raise exception 'FAIL: untrusted roles can read private settlement evidence';
+  end if;
 end;
 $verify$;
 
-select 'BARAN CLUB isolated full-refund coupon replacement integration: PASS' as result;
+select 'BARAN CLUB trusted-evidence full-refund replacement integration: PASS' as result;
