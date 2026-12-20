@@ -104,3 +104,17 @@ On code head `281117eca54c2ddc3adab899d94195764fcd1bc5`, the PostgreSQL workflow
 PostgreSQL run `50686113207` passed all 73 workflow steps. All unit, master engineering, HomsCard live-cost, admin browser, CodeQL, release safety, full regression, and real mobile browser smoke gates passed on the same code head.
 
 This remains isolated-CI evidence. PR #775 is still Draft and unmerged; no production migration, function, ACL, setting, order, wallet, price, or deployment was changed.
+
+## Exact-production-source clone validation passed — 2026-12-21
+
+The separate PostgreSQL clone rehearsal passed on `52532ea677bfefa06a2c3fd9a35710fbd8edf83d`:
+- Exact production source bodies for the purchase gate helper, Free Fire launch/stop RPC, and both checkout overloads were installed in a disposable clone.
+- Original production lock inversion reproduced against those exact checkout and Free Fire RPC bodies.
+- Candidate bundle applied atomically; candidate lock-order tests against cost-sync and Free Fire stop passed.
+- Both checkout overloads rejected Free Fire while its game-only control was disabled, with no order/wallet residue.
+- Missing game control failed closed; misleading display-name text did not classify an unrelated game as Free Fire.
+- Candidate ACL checks passed; exact rollback restored the four original functions and service_role-only ACLs.
+
+PostgreSQL push run `50690095396`: 74/74 steps passed. PostgreSQL PR run `50690100227` passed. Full regression, real mobile browser smoke, unit, admin browser, master engineering, HomsCard live-cost, and CodeQL gates all passed on the same head.
+
+This remains local disposable PostgreSQL evidence only; no Supabase staging project or production deployment was created.
