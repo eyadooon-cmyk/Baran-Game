@@ -58,18 +58,21 @@ ON ps_products FOR EACH ROW EXECUTE FUNCTION pg_temp.ps_price_floor();
 CREATE FUNCTION pg_temp.ps_refresh(p_product text) RETURNS text
 LANGUAGE plpgsql AS $$
 DECLARE p ps_products%ROWTYPE; m ps_mappings%ROWTYPE; n integer;
-        controls_ok boolean; route_ok boolean;
+        controls_ok boolean; control_count integer; route_ok boolean;
 BEGIN
   SELECT * INTO p FROM ps_products WHERE id=p_product FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'product missing'; END IF;
   IF p.class='manual_only' THEN RETURN p.class; END IF;
   SELECT count(*) INTO n FROM ps_mappings WHERE product_id=p_product AND preferred;
   IF n=1 THEN SELECT * INTO m FROM ps_mappings WHERE product_id=p_product AND preferred; END IF;
-  SELECT coalesce(bool_and(allowed),false) INTO controls_ok
+  SELECT count(*), coalesce(bool_and(allowed),false)
+    INTO control_count,controls_ok
   FROM ps_controls
   WHERE (scope='store' AND scope_key='checkout')
      OR (scope='supplier' AND scope_key='homscard')
      OR (scope='product' AND scope_key=coalesce(m.sku,''));
+  -- Missing any one of the three authoritative scopes must fail closed.
+  controls_ok := control_count=3 AND controls_ok;
   SELECT active AND route_enabled AND api_ready AND connection_ready
     INTO route_ok FROM ps_suppliers WHERE id=m.supplier_id;
   IF p.active AND controls_ok AND coalesce(route_ok,false) AND n=1
@@ -188,6 +191,17 @@ DO $$ BEGIN
    RAISE EXCEPTION 'disabled SKU remained eligible';
  END IF;
 END $$;
+
+-- Missing product-scope control must fail closed; bool_and over only the
+-- remaining store/supplier rows must never accidentally approve the product.
+DELETE FROM ps_controls WHERE scope='product' AND scope_key='SKU-N';
+DO $ BEGIN
+ IF pg_temp.ps_refresh('new-product')<>'review_required' THEN
+   RAISE EXCEPTION 'missing product control did not fail closed';
+ END IF;
+END $;
+INSERT INTO ps_controls VALUES('product','SKU-N',true);
+SELECT pg_temp.ps_refresh('new-product');
 
 -- Supplier readiness and store-level controls are independent gates.
 UPDATE ps_suppliers SET connection_ready=false WHERE id='homscard';
