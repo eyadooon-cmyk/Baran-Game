@@ -295,7 +295,7 @@ begin
     raise exception 'BARAN CLUB: reservation does not match settlement';
   end if;
   if p_actual_discount_usd<=0
-     or round(p_actual_discount_usd,2)<>v_coupon.discount_amount_usd
+     or round(p_actual_discount_usd,2)>v_coupon.discount_amount_usd
      or p_sale_before_discount_usd<=0
      or p_sale_before_discount_usd-p_actual_discount_usd<=v_cost_usd
      or p_actual_discount_usd>least(
