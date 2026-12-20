@@ -179,7 +179,7 @@ insert into baran_club_private.policy_versions
 update public.products
    set price_usd=4.00,price_syp=60000,is_active=true,catalog_group='game'
  where product_code='TEST-GAME';
-do $
+DO $fixture$
 begin
  if not exists(select 1 from public.products where product_code='TEST-GAME'
    and is_active=true and price_usd>0) then
