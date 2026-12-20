@@ -311,3 +311,28 @@ The worker does not insert/update/delete `products`, does not write a CLUB prove
 Added a source-level regression assertion to `tests/baran-club/catalog-provenance-write-paths.test.js`: the sync worker may update cache and verified mapped cost, but must not directly mutate product activation/provenance or historical orders. This is intentionally a guard on the current boundary, not a claim that the worker performs a trusted provenance refresh. A supplier cost change alone must never promote an item; any future re-evaluation must be a separate trusted transaction that rechecks mapping, all purchase-control scopes, supplier readiness, and route eligibility.
 
 No production worker, supplier mapping, cost, customer price, product, order, provenance field, database function, or deployment was changed.
+
+
+## 19. Live catalog mutation entry-point audit — non-atomic legacy paths
+
+A source review of the current production handlers identifies two independent catalog mutation surfaces that must be migrated together only after the transactional contract and rehearsal are complete.
+
+### `baran-admin`
+
+- `product_bulk_save` performs per-item duplicate lookup followed by a direct `products.insert`; batches can partially succeed and return per-row results.
+- `product_save` directly inserts or updates `products`.
+- `product_status` directly updates `products.is_active`.
+- These operations do not currently create supplier mappings or a trusted CLUB provenance snapshot in the same transaction. The new RPC must preserve the existing admin validation and user-JWT identity, while making the product write and its audit/receipt atomic. Bulk save must either call the transactional operation per product with stable per-item request IDs or use an explicitly designed batch RPC with all-or-nothing semantics; do not silently change its current partial-success contract.
+
+### `baran-homscard-connector:prepare_link`
+
+- Existing mapping repair updates product attributes/visibility/activation first, then supplier mapping cost/schema, then calls the service-role-only `baran_set_purchase_control`, then performs a final selected-purchase gate read.
+- New mapping creation inserts the product, inserts the supplier mapping, optionally enables the product purchase control, then reads the selected-purchase gate.
+- These are sequential PostgREST operations, not one database transaction. Compensation is best-effort: a later failure can leave a partially changed product, mapping, or control if rollback itself fails. The handler also performs current category/Player-ID and supplier checks before writes; these checks must be repeated authoritatively inside the future DB transaction, not trusted from the Edge Function alone.
+- Do not route the new authenticated RPC through the existing `baran_set_purchase_control`: it is explicitly service_role-only and must remain so. The RPC should derive actor from `auth.uid()`, verify admin membership internally, lock all relevant records/control scopes, and append the purchase-control event itself.
+
+### Migration boundary
+
+The eventual migration must cover `product_save`, `product_status`, `product_bulk_save`, and `prepare_link` as one reviewed cutover. Until then, keep the current handlers untouched; do not partially switch one handler to the proposed RPC or make the old helpers more permissive. Catalog sync remains a cost/cache refresher only. Product price triggers and upward-only price protection must continue to run normally.
+
+No production handler, RPC, grant, product, mapping, purchase control, price, order, wallet, supplier state, or deployment was changed by this audit.
