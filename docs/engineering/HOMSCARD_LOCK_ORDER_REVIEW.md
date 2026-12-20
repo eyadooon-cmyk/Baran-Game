@@ -189,3 +189,26 @@ The checkout side executes the captured production RPC definition in a disposabl
 This result validates the reproduced lock hazard and the candidate product-first serialization behavior in the disposable harness. It does **not** implement or prove a production fix. No production function, trigger, migration, price, supplier setting, order, wallet, or purchase-control value was changed.
 
 The migration freeze in `MIGRATION_RECONCILIATION.md` remains an absolute blocker. Continue only with read-only source review, isolated test improvements, and preparation of a reviewable design. Do not add a production migration, run `db push` / `migration repair`, deploy an Edge Function, or alter live checkout until the pre-ledger bootstrap baseline is recovered and reconciled, and the full launch/stop RPC plus remaining catalog/activation races are covered.
+
+
+## Captured Free Fire launch/stop RPC race — 2026-12-20
+
+Validated on draft head `9cfc02cc8d8a5088e7324f455620abdacb58d664`:
+
+- Both PostgreSQL integration runs (pull request and push) completed successfully, with **63/63 steps passing** in each run.
+- The test now executes the full captured production `baran_admin_set_freefire_launch(boolean,uuid,text)` definition alongside the captured production selected-checkout RPC in a disposable PostgreSQL database.
+- The inverted lock order reproduced a deadlock, and the test verifies the transaction rollback leaves the seven product rows and eight Free Fire purchase-control rows in a consistent all-enabled or all-disabled state.
+- The supplier-config-first serialization phase completed both captured RPC transactions without a deadlock: checkout completed first, then the stop RPC disabled all seven products and all eight controls.
+- The eight controls are `game/freefire` and `product/95`, `product/96`, `product/92`, `product/93`, `product/94`, `product/483`, and `product/484`.
+- Purchase-control disable serialization, cost-sync/checkout lock tests, catalog promotion, coupon/refund lifecycle, and concurrent idempotency tests also passed in the same PostgreSQL workflow.
+- Release safety gates, admin prototype browser tests, CodeQL, master engineering control, HomsCard live-cost PostgreSQL integration, and isolated unit tests completed successfully on the same head.
+
+### Exactness boundary
+
+The selected-checkout and Free Fire launch/stop functions are captured from their reviewed production migration definitions and executed in the disposable test database. The test-only purchase-control gate helper is an override used only to make the lock interval deterministic; it is not the deployed production helper. The separate cost-sync trigger race uses a test-only copy of the reviewed production trigger function body with a controlled pause, not the live trigger object. The candidate supplier-config-first checkout lock is acquired by the disposable transaction wrapper before calling the unchanged captured checkout RPC. Therefore these results reproduce the production lock inversion and validate a candidate serialization order in the harness; they do **not** mean the production checkout function has been changed or that production is already deadlock-free.
+
+### Decision
+
+This is a passing concurrency proof in an isolated harness, not a production repair. No production SQL, migration, trigger, Edge Function, supplier setting, price, purchase-control value, order, or wallet was changed. PR #775 remains draft and unmerged.
+
+The migration freeze remains active because the pre-ledger bootstrap schema has not been recovered and reconciled. Do not add or apply a production migration, run `db push` / `migration repair`, or deploy a lock-order change. The next valid engineering step is to finish the bootstrap/migration baseline reconciliation, then prepare a separately reviewed migration and rehearse it against a clean isolated clone with the complete captured RPC and trigger tests.
