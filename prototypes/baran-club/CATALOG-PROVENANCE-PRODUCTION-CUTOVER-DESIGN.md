@@ -216,3 +216,48 @@ Added `tests/baran-club/catalog-provenance-write-paths.test.js`, included automa
 - HomsCard `set_product_purchase` is separately covered as a purchase-control and storefront-visibility mutation.
 
 These are source-shape regression tests, not proof that the real handlers are already integrated with a trusted provenance refresh. That production integration remains absent until a reviewed migration and server-side function are designed, tested, and explicitly authorized.
+
+## 20. `prepare_link` write atomicity audit — follow-up finding
+
+A deeper read of the exact `baran-homscard-connector` source shows that provenance refresh is not the only integration gap. `prepare_link` currently performs several independent PostgREST operations; they are not one database transaction.
+
+### Existing-mapping branch
+
+The current sequence is:
+1. Update the local `products` row (pricing, category, activation, visibility, catalog group).
+2. Update the existing `supplier_products` row (verified cost, USD currency, input schema).
+3. Enable the product-level purchase control.
+4. Read the selected-purchase gate and return the status.
+
+Failure compensation is best-effort rather than atomic:
+- If step 2 fails, the handler attempts to restore the product row, but does not check whether that compensating update succeeded.
+- If step 3 fails, the handler attempts to restore the product row, but the already-updated supplier mapping is not restored.
+- A failure at the final selected-purchase read can still return a response where the local product and product-level control have been updated; the global purchase gates may keep actual checkout blocked.
+
+### New-product branch
+
+The current sequence is:
+1. Insert the local product (possibly active/visible when the Player ID checks pass).
+2. Insert the preferred supplier mapping.
+3. Enable the product-level purchase control.
+4. Read the selected-purchase gate.
+
+The handler attempts compensating deletes when mapping/control creation fails, but these are separate requests, and a failed compensation can leave partial state. This is not equivalent to a transaction.
+
+### Required production architecture
+
+Do not solve this by adding another best-effort HTTP call after the existing writes. The durable design should move the coupled mutation into a narrowly scoped database transaction/RPC (or equivalent transactional database trigger contract) that:
+- creates/updates the product and mapping together;
+- evaluates the supplier route and product controls from authoritative DB state;
+- writes `catalog_fulfillment_class` as `automatic_supplier` only after all trusted checks pass, otherwise `review_required`;
+- refreshes both the new mapping target and any product displaced by a preferred-mapping change;
+- updates the product purchase control and provenance classification atomically with the mapping/product change;
+- leaves the whole prior state unchanged on any error;
+- does not accept a provenance class from the browser or Edge Function caller;
+- leaves wallet, orders, supplier dispatch, pricing policy, and master purchase controls untouched.
+
+The same transactional contract must cover the existing-mapping and new-product branches. Generic admin product writes need an equivalent server-owned transaction. Checkout must independently re-check current route eligibility and write the immutable order-time class snapshot in its own transaction. A later catalogue change must not rewrite that order snapshot.
+
+### Validation status
+
+This is a source audit and design correction only. No live Edge Function, migration, database RPC, mapping, purchase control, product, order, wallet, or supplier state was changed. The new source-level regression tests identify the real write paths and their current boundaries; they do not prove transactionality or provenance refresh exists. Keep this gap as a hard pre-production blocker until a disposable PostgreSQL implementation proves rollback across each injected failure point.
