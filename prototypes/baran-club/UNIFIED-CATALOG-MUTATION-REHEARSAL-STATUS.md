@@ -161,3 +161,23 @@ The cost-evidence PostgreSQL fixture verifies that a failed multi-mapping sync c
 Mobile coverage: public mobile smoke, storefront responsive/accessibility checks, and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected admin session was configured.
 
 This is still a disposable PostgreSQL contract model, not a production evidence ledger or worker implementation. No production migration, RPC, grant, Edge Function, catalog mapping, supplier request, purchase path, price, order, or wallet was changed. PR #775 remains Draft/open/unmerged.
+
+
+## Latest validation — HomsCard cost-evidence event-log failure is fail-closed — 2026-12-20
+
+Validated PR head: `86e31590cf44fc3938d7109dc5548e71d132affa`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB isolated unit tests — run `50661221763`
+- BARAN master engineering control — run `50661221685`
+- HomsCard live-cost PostgreSQL integration — run `50661221683`
+- BARAN CLUB admin prototype browser tests — run `50661221801`
+- BARAN CLUB PostgreSQL integration — run `50661221695`
+- Release Safety gates — run `50661221684`
+- CodeQL security analysis — run `50661221786`
+
+The PostgreSQL fixture now explicitly covers the production-source nuance that a HomsCard catalog sync can report `status='success'` even when change-event persistence failed. The fixture verifies that `change_events_saved=false` prevents verified cost-evidence creation and leaves the run failed/ineligible, even if the worker's general success flag is true. Evidence is created only when the sync's required success stages, including change-event persistence, are confirmed.
+
+Release Safety completed both full regression/syntax checks and the real mobile browser smoke job. Public mobile smoke and storefront responsive/accessibility audits passed; all 24 admin panels were inspected in isolated Chromium. Authenticated protected-admin inspection was skipped because no protected session was configured.
+
+PR #775 remains Draft/open/unmerged. This is disposable PostgreSQL test evidence and documentation only; it does not modify the production HomsCard sync worker, production schema, catalog mappings, supplier state, prices, orders, wallets, or purchase paths. No production cost evidence is being asserted from sync-run status alone.
