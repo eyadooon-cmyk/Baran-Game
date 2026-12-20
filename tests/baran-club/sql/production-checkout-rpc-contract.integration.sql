@@ -76,6 +76,16 @@ alter table private.baran_supplier_order_attempts
 create table if not exists public.suppliers(
  id uuid primary key,name text not null,is_active boolean not null default true
 );
+create table if not exists private.baran_supplier_events(
+ id uuid primary key default gen_random_uuid(),
+ supplier_id uuid,
+ order_id uuid,
+ event_type text not null check(event_type in ('configuration','health_check','balance_check','order_submit','order_status','refund','error','simulation')),
+ severity text not null default 'info' check(severity in ('info','warning','error','critical')),
+ message text not null check(length(message) between 2 and 500),
+ details jsonb not null default '{}'::jsonb,
+ created_at timestamptz not null default now()
+);
 create table if not exists public.supplier_products(
  id uuid primary key default gen_random_uuid(),
  supplier_id uuid not null,product_id uuid not null,supplier_sku text,
