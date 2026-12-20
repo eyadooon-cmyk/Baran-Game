@@ -103,3 +103,17 @@ This keeps three layers separate:
 The candidate keeps non-mapped game products such as the currently active Yalla Ludo SKU 106 and Cash Ball SKU 139 on their existing store/supplier/product gate, while recognized Free Fire, PUBG, and Jawaker products also require their matching game switch. This avoids turning off those current routes merely because they do not have one of the three named game switches.
 
 The new UI and RPC are still proposal/branch work only. They are not deployed.
+
+
+## Applied-migration root cause confirmed
+
+The production migration ledger contains all three relevant versions:
+- `20261202140330_homscard_selected_game_purchase_controls`
+- `20261202143432_remove_homscard_game_sku_exceptions`
+- `20261202173309_allow_homscard_telecom_phone_checkout`
+
+The first two installed a PL/pgSQL helper that resolved game identity and required four switches for known game products. The later telecom migration replaced it with a SQL helper that only counted store, supplier, and product switches. Its non-game checkout support was necessary for telecom, but it unintentionally removed the game check for every game category.
+
+The candidate therefore restores the game check only for the known independently controlled games (Free Fire, PUBG, Jawaker) and retains the three-switch path for other currently working HomsCard game products. A live read-only sample confirmed Yalla Ludo SKU 106 and Cash Ball SKU 139 are active, visible, and currently allowed; the candidate tests include representative unknown-game products so these routes are not accidentally blocked.
+
+The candidate adds a separate global HomsCard execution toggle because `baran_admin_prepare_homscard_integration` intentionally resets `execution_enabled=false`, and the old Free Fire RPC was the only discovered action that turned it back on. The new global toggle is explicit, audited, and readiness-gated; Free Fire launch/stop no longer doubles as a supplier-wide switch.
