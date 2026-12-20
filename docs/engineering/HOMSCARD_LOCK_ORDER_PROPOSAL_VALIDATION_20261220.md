@@ -65,3 +65,17 @@ Therefore:
 On 2026-12-21 the launch/stop fixture was replaced with the exact `pg_get_functiondef` text read from the live production database. The test now seeds all 12 control rows touched by the live function and checks the actual global side effects. A fresh PostgreSQL run is required before claiming that this corrected coverage passes.
 
 The separate audit report `HOMSCARD_GAME_GATE_AND_FREEFIRE_STOP_AUDIT_20261221.md` records the source mismatch, the applied migration that removed game-level purchase checks, and the scoped replacement proposal. No production changes were made.
+
+
+## Corrected revalidation completed 2026-12-21
+
+After replacing the mislabeled Free Fire fixture with the exact production function body and correcting the disposable test data, the full suite passed on `489fd5ded822536e48ffe03f69a21a296e5201bd`:
+
+- PostgreSQL push run `50684720650`: 66/66 passed.
+- PostgreSQL PR run `50684724718`: 66/66 passed.
+- Unit tests, master engineering, HomsCard live-cost PostgreSQL, admin browser, CodeQL, and release safety gates all passed.
+- Release safety included the real mobile browser smoke test.
+
+This new run **does** include the exact current production Free Fire launch/stop RPC captured from the live database (applied ledger migration `20261202132120`), its global side effects, and the proposed scoped replacement/global execution switch in a disposable PostgreSQL database. The earlier 66/66 result described in the original section above remains subject to the source-mismatch correction; use this 2026-12-21 run for the corrected evidence.
+
+The candidate migrations remain proposals only. No production migration, function, ACL, purchase control, supplier config, order, wallet, or price was changed. PR #775 remains Draft and unmerged.
