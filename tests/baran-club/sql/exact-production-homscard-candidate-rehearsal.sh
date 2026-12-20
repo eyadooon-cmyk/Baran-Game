@@ -16,7 +16,9 @@ trap cleanup EXIT
 
 export PGDATABASE="$DB"
 
-psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql
+# The cloned database already contains the seeded exact-Free-Fire readiness fixture.
+# Do not replay its non-idempotent catalog/audit inserts; only replace the four RPC
+# definitions with the exact production capture (no additional fixture rows).
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-production-checkout-source.integration.sql
 
 # This helper is a deliberate lock/pause instrument only. The checkout and
