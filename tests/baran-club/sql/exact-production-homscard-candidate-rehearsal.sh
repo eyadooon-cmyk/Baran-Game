@@ -32,7 +32,7 @@ psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-production-che
 psql -X -v ON_ERROR_STOP=1 <<SQL
 UPDATE private.baran_supplier_api_configs
    SET integration_enabled=true,execution_enabled=true,connection_status='ready',
-       adapter_key='homscard',api_base_url='https://api.homscard.test',
+       api_base_url='https://api.homscard.test',
        auth_header_name='api-token',auth_secret_name='HOMSCARD_API_TOKEN',
        create_order_path='/order.php',order_status_path='/check.php',
        last_health_check_at=now(),last_balance_check_at=now(),
