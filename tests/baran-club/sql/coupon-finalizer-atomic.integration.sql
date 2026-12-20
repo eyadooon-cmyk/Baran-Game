@@ -300,6 +300,117 @@ begin
  end if;
 end;
 $$;
+
+-- Cross-boundary checkout -> supplier settlement -> coupon redemption -> award.
+-- The selected-order call is the disposable live-cost/coupon contract model above;
+-- the production-shaped public finalizer/finance/refund copies run in this same DO
+-- transaction. This is still not an invocation of deployed production RPCs.
+do $e2e$
+declare
+ v_checkout jsonb;
+ v_order_id uuid;
+ v_gross numeric;
+ v_discount numeric;
+ v_net numeric;
+ v_award jsonb;
+ v_final jsonb;
+begin
+ v_checkout:=baran_club_live_cost_test.create_selected_order_v2(
+  '00000000-0000-0000-0000-000000000021',
+  'CLUB-LIVE-OK',2,'USD','PLAYER-E2E-CLUB',
+  '00000000-0000-0000-0000-000000000287',4.00,decode('aabbcc','hex')
+ );
+ if v_checkout->>'success'<>'true'
+  or (v_checkout->>'gross_usd')::numeric is distinct from 8.80
+  or (v_checkout->>'discount_usd')::numeric is distinct from 0.20
+  or (v_checkout->>'net_paid_usd')::numeric is distinct from 8.60 then
+  raise exception 'FAIL: integrated checkout contract did not calculate expected gross/discount/net: %',v_checkout;
+ end if;
+ v_order_id:=(v_checkout->>'order_id')::uuid;
+ v_gross:=(v_checkout->>'gross_usd')::numeric;
+ v_discount:=(v_checkout->>'discount_usd')::numeric;
+ v_net:=(v_checkout->>'net_paid_usd')::numeric;
+
+ -- Mirror the server-calculated net order snapshot into the isolated production-shaped
+ -- settlement tables, retaining the immutable gross/discount allocation separately.
+ update public.wallets set balance_usd=20
+  where user_id='00000000-0000-0000-0000-000000000021';
+ update public.wallets set balance_usd=balance_usd-v_net
+  where user_id='00000000-0000-0000-0000-000000000021' and balance_usd>=v_net;
+ if not found then raise exception 'FAIL: isolated customer wallet could not fund integrated checkout'; end if;
+
+ insert into public.orders(
+  id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate
+ ) values(
+  v_order_id,'00000000-0000-0000-0000-000000000021','TEST-GAME','awaiting_supplier',
+  v_net,2,'USD',129000,15000
+ );
+ insert into public.wallet_transactions(user_id,order_id,amount,currency,transaction_type)
+ values('00000000-0000-0000-0000-000000000021',v_order_id,v_net,'USD','order_payment');
+ insert into private.baran_club_order_discount_allocations(
+  order_id,gross_amount_usd,discount_amount_usd,net_amount_usd,
+  gross_amount_syp,discount_amount_syp,net_amount_syp,fx_snapshot
+ ) values(v_order_id,v_gross,v_discount,v_net,132000,3000,129000,15000);
+
+ insert into public.order_fulfillment(
+  order_id,supplier_status,dispatch_state,refund_status,refund_transaction_id,
+  supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,supplier_id,supplier_order_uuid
+ ) values(
+  v_order_id,'sent','sending','not_required',null,0,'USD',15000,
+  '31000000-0000-0000-0000-000000000001','42000000-0000-0000-0000-000000000009'
+ );
+ insert into private.baran_supplier_order_attempts(
+  id,order_id,supplier_id,attempt_number,attempt_status,supplier_order_uuid
+ ) values(
+  '52000000-0000-0000-0000-000000000009',v_order_id,
+  '31000000-0000-0000-0000-000000000001',1,'sent',
+  '42000000-0000-0000-0000-000000000009'
+ );
+
+ insert into baran_club_private.coupons(
+  id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at
+ ) values(
+  '30000000-0000-0000-0000-000000009005',
+  '00000000-0000-0000-0000-000000000021',decode('19','hex'),
+  1000,v_discount,'active',now()+interval '30 days'
+ );
+ perform baran_club_private.reserve_coupon(
+  '30000000-0000-0000-0000-000000009005',
+  '00000000-0000-0000-0000-000000000021',v_order_id,
+  '61000000-0000-0000-0000-000000000009',
+  now()+interval '5 minutes','coupon-finalizer-e2e-reserve'
+ );
+
+ v_final:=public.baran_supplier_finalize_order(
+  v_order_id,'succeeded','SUPPLIER-E2E-CLUB',4.00,'USD',null
+ );
+ v_award:=v_final->'award';
+ if v_final->>'result'<>'succeeded'
+  or v_final->'coupon'->>'status'<>'redeemed'
+  or v_award->>'status'<>'awarded'
+  or (v_award->>'points')::numeric<>12
+  or (select status from public.orders where id=v_order_id)<>'completed'
+  or (select total_price_usd from public.orders where id=v_order_id) is distinct from 8.60
+  or (select total_price_syp from public.orders where id=v_order_id) is distinct from 129000
+  or (select amount from public.wallet_transactions where order_id=v_order_id and transaction_type='order_payment') is distinct from 8.60
+  or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 11.40
+  or (select amount from public.admin_finance_entries where order_id=v_order_id and currency='USD') is distinct from 8.60
+  or (select cost_amount from public.admin_finance_entries where order_id=v_order_id and currency='USD') is distinct from 8.00
+  or (select amount from public.admin_finance_entries where order_id=v_order_id and currency='SYP') is distinct from 129000
+  or (select cost_amount from public.admin_finance_entries where order_id=v_order_id and currency='SYP') is distinct from 120000
+  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 8.80
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 0.20
+  or (select net_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 8.60
+  or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009005')<>'redeemed'
+  or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009005' and event_type='redeemed')<>1
+  or baran_club_private.ci_earn_count(v_order_id)<>1
+  or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>32 then
+  raise exception 'FAIL: integrated checkout/finalizer/finance/coupon/award contract diverged: checkout %, finalizer %',
+    v_checkout,v_final;
+ end if;
+end;
+$e2e$;
+
 reset role;
 
 select 'BARAN CLUB coupon + production-shaped finalizer atomic integration: PASS' as result;
