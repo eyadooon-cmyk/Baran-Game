@@ -650,6 +650,12 @@ begin
   select * into v_order from public.orders where id=p_order_id for update;
   if not found then raise exception 'BARAN CLUB: order not found'; end if;
 
+  -- Enforce trusted order-time catalog provenance inside the award engine itself.
+  -- to_jsonb keeps this isolated draft parseable against older fixtures; missing/null/unknown fails closed.
+  if (to_jsonb(v_order)->>'catalog_fulfillment_class') is distinct from 'automatic_supplier' then
+    raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
+  end if;
+
   select e.id into v_profit_event_id
     from baran_club_private.realized_profit_events e
    where e.source_order_id=p_order_id and e.event_type='realized';
