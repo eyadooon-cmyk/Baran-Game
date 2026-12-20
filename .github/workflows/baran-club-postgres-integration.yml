@@ -180,5 +180,7 @@ jobs:
         run: psql --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql
       - name: Verify rollback restores production HomsCard functions and ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-rollback-snapshot-verification.integration.sql
+      - name: Execute the read-only HomsCard production preflight against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_production_preflight_readonly.sql
       - name: Rehearse HomsCard candidate against exact production sources in a separate disposable PostgreSQL clone
         run: bash tests/baran-club/sql/exact-production-homscard-candidate-rehearsal.sh
