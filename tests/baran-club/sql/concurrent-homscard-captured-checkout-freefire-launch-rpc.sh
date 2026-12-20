@@ -112,6 +112,28 @@ state_check="$(psql -X -Atqc "SELECT jsonb_build_object(
   'enabled_controls',(SELECT count(*) FROM private.baran_purchase_controls WHERE (scope='game' AND scope_key='freefire' OR scope='product' AND scope_key IN ('95','96','92','93','94','483','484')) AND enabled=true),
   'disabled_controls',(SELECT count(*) FROM private.baran_purchase_controls WHERE (scope='game' AND scope_key='freefire' OR scope='product' AND scope_key IN ('95','96','92','93','94','483','484')) AND enabled=false)
 )")"
+if [[ "$launch_status" -eq 0 ]]; then
+  if ! psql -X -Atqc "SELECT
+    (SELECT execution_enabled=false FROM private.baran_supplier_api_configs WHERE supplier_id='$SUPPLIER_ID')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
+    AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
+    AND NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')" | grep -qx t; then
+    echo "FAIL: exact live stop RPC collateral state did not match the captured production behavior" >&2
+    exit 1
+  fi
+else
+  if ! psql -X -Atqc "SELECT
+    (SELECT execution_enabled=true FROM private.baran_supplier_api_configs WHERE supplier_id='$SUPPLIER_ID')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
+    AND (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')" | grep -qx t; then
+    echo "FAIL: deadlock rollback changed global supplier or unrelated game controls" >&2
+    exit 1
+  fi
+fi
+
 if ! psql -X -Atqc "SELECT
   (
     (SELECT count(*)=7 FROM public.products WHERE product_code IN
