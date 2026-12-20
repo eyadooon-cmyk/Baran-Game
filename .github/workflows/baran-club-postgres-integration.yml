@@ -84,6 +84,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-checkout-rpc-contract.integration.sql
       - name: Prepare lock-aware gate against captured production HomsCard checkout RPC (disposable)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-locked-helper.integration.sql
+      - name: Prepare exact captured production Free Fire launch/stop RPC fixture (disposable)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql
       - name: Verify captured production HomsCard checkout serializes with purchase-control disable
         run: bash tests/baran-club/sql/concurrent-homscard-production-checkout-control-lock.sh
       - name: Prepare disposable HomsCard cost-sync trigger lock fixture
@@ -92,6 +94,8 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-homscard-cost-sync-checkout-lock.sh
       - name: Reproduce HomsCard launch/checkout lock inversion with captured production checkout RPC
         run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-launch-race.sh
+      - name: Verify exact captured Free Fire launch/stop RPC serializes with captured HomsCard checkout
+        run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
