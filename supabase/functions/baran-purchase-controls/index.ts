@@ -59,6 +59,25 @@ Deno.serve(async (req: Request) => {
       return json({ ...(data ?? {}), next_step: "افحص الملف الشخصي من لوحة HomsCard، ثم أدر مفاتيح كل فئة ومنتج بشكل مستقل من مركز التحكم." });
     }
 
+    if (body?.action === "execution_snapshot") {
+      const { data, error } = await admin.rpc("baran_admin_homscard_execution_snapshot");
+      if (error) return json({ success: false, error: "تعذر قراءة حالة تنفيذ HomsCard." }, 500);
+      return json(data ?? { success: false, available: false });
+    }
+
+    if (body?.action === "set_execution") {
+      const enabled = body.enabled;
+      const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+      if (typeof enabled !== "boolean" || reason.length < 5 || reason.length > 500) {
+        return json({ success: false, error: "حدد حالة التنفيذ واكتب سبباً واضحاً من 5 إلى 500 حرف." }, 400);
+      }
+      const { data, error } = await admin.rpc("baran_admin_set_homscard_execution", {
+        p_enabled: enabled, p_reason: reason, p_actor_id: auth.user.id,
+      });
+      if (error) return json({ success: false, error: error.message }, 400);
+      return json(data ?? { success: false });
+    }
+
     if (body?.action === "set") {
       const scope = typeof body.scope === "string" ? body.scope : "";
       const scopeKey = typeof body.scope_key === "string" ? body.scope_key.trim().toLowerCase() : "";
