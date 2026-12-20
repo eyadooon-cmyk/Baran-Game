@@ -89,7 +89,7 @@ DECLARE
  v_actor uuid:=auth.uid();
  v_prior cm_full.receipts%ROWTYPE;
  v_id text;v_code text;v_name text;v_sku text;v_cost numeric;
- v_old boolean;v_class text;v_price numeric;v_result jsonb;
+ v_old boolean;v_class text;v_price numeric;v_result jsonb;v_operation text;v_existing_sku text;
 BEGIN
  IF v_actor IS NULL OR NOT EXISTS(
    SELECT 1 FROM cm_full.admin_users WHERE user_id=v_actor AND is_admin
@@ -111,8 +111,9 @@ BEGIN
  v_name:=btrim(coalesce(p_payload->>'name',''));
  v_sku:=btrim(coalesce(p_payload->>'sku',''));
  v_cost:=(p_payload->>'unit_cost')::numeric;
+ v_operation:=coalesce(p_payload->>'operation','create');
  IF v_id='' OR v_code='' OR v_name='' OR v_sku='' OR v_cost IS NULL OR v_cost<=0
-    OR (p_payload ? 'fulfillment_class') THEN
+    OR v_operation NOT IN ('create','repair') OR (p_payload ? 'fulfillment_class') THEN
    RAISE EXCEPTION 'invalid or caller-controlled catalog fields' USING ERRCODE='22023';
  END IF;
  IF NOT EXISTS(SELECT 1 FROM cm_full.suppliers
@@ -120,16 +121,39 @@ BEGIN
    RAISE EXCEPTION 'supplier route not ready' USING ERRCODE='55000';
  END IF;
 
- INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
- VALUES(v_id,v_code,v_name,v_cost,2,v_cost*1.02);
+ IF v_operation='create' THEN
+  INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
+  VALUES(v_id,v_code,v_name,v_cost,2,v_cost*1.02);
+ ELSE
+  PERFORM 1 FROM cm_full.products WHERE id=v_id AND product_code=v_code FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'existing product not found for repair'; END IF;
+  PERFORM 1 FROM cm_full.mappings WHERE product_id=v_id AND supplier_id='homscard' AND preferred FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'preferred HomsCard mapping not found for repair'; END IF;
+  SELECT sku INTO v_existing_sku FROM cm_full.mappings
+   WHERE product_id=v_id AND supplier_id='homscard' AND preferred;
+  IF v_existing_sku IS DISTINCT FROM v_sku THEN RAISE EXCEPTION 'repair SKU mismatch'; END IF;
+  PERFORM 1 FROM cm_full.suppliers WHERE id='homscard' FOR UPDATE;
+  PERFORM 1 FROM cm_full.controls
+   WHERE (scope='store' AND scope_key='checkout')
+      OR (scope='supplier' AND scope_key='homscard')
+      OR (scope='product' AND scope_key=v_sku)
+   ORDER BY scope,scope_key FOR UPDATE;
+  UPDATE cm_full.products SET name=v_name,base_price=v_cost,margin_pct=2,
+   price=greatest(price,v_cost*1.02) WHERE id=v_id;
+ END IF;
  IF p_fail_stage='after_product' THEN RAISE EXCEPTION 'injected after_product'; END IF;
 
- INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
- VALUES(v_id,'homscard',v_sku,v_cost,'USD',true);
+ IF v_operation='create' THEN
+  INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+  VALUES(v_id,'homscard',v_sku,v_cost,'USD',true);
+ ELSE
+  UPDATE cm_full.mappings SET unit_cost=v_cost,currency='USD'
+   WHERE product_id=v_id AND supplier_id='homscard' AND preferred;
+ END IF;
  IF p_fail_stage='after_mapping' THEN RAISE EXCEPTION 'injected after_mapping'; END IF;
 
  INSERT INTO cm_full.controls(scope,scope_key,allowed)
- VALUES('product',v_sku,false);
+ VALUES('product',v_sku,false) ON CONFLICT(scope,scope_key) DO NOTHING;
  SELECT allowed INTO v_old FROM cm_full.controls
   WHERE scope='product' AND scope_key=v_sku FOR UPDATE;
  UPDATE cm_full.controls SET allowed=true WHERE scope='product' AND scope_key=v_sku;
@@ -186,6 +210,16 @@ BEGIN
 END $$;
 
 -- Non-admin JWT cannot invoke the mutation.
+-- Protected catalog sentinels: a generic catalog mutation must never rewrite these rows.
+INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price,active,visible,fulfillment_class)
+VALUES
+ ('protected-ff','PROTECTED-FF','Free Fire sentinel',10,4,10.4,true,true,'automatic_supplier'),
+ ('protected-pubg','PROTECTED-PUBG','PUBG sentinel',20,4,20.8,true,true,'automatic_supplier');
+INSERT INTO cm_full.mappings(product_id,supplier_id,sku,unit_cost,currency,preferred)
+VALUES
+ ('protected-ff','homscard','FF-PROTECTED-SKU',10,'USD',true),
+ ('protected-pubg','homscard','PUBG-PROTECTED-SKU',20,'USD',true);
+
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false);
 DO $$
@@ -244,6 +278,25 @@ BEGIN
  a:=cm_full.catalog_prepare_link(req,payload);
  b:=cm_full.catalog_prepare_link(req,payload);
  IF a IS DISTINCT FROM b THEN RAISE EXCEPTION 'same request replay changed result'; END IF;
+ -- Repair the existing product and mapping through the same atomic function.
+ a:=cm_full.catalog_prepare_link(
+  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  '{"operation":"repair","id":"live-model","product_code":"LIVE-MODEL","name":"Unified repaired","sku":"SKU-UNIFIED","unit_cost":9.00}'::jsonb);
+ IF (SELECT unit_cost FROM cm_full.mappings
+      WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
+ OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
+ OR (SELECT name FROM cm_full.products WHERE id='live-model')<>'Unified repaired' THEN
+  RAISE EXCEPTION 'existing product/mapping repair failed';
+ END IF;
+ IF (SELECT count(*) FROM cm_full.control_events
+      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ OR (SELECT count(*) FROM cm_full.audit_events
+      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1
+ OR (SELECT count(*) FROM cm_full.receipts
+      WHERE request_id='dddddddd-dddd-4ddd-8ddd-dddddddddddd')<>1 THEN
+  RAISE EXCEPTION 'existing repair audit/event/receipt contract failed';
+ END IF;
+
  BEGIN
   PERFORM cm_full.catalog_prepare_link(req,
    '{"id":"live-model","product_code":"LIVE-MODEL","name":"Different","sku":"SKU-UNIFIED","unit_cost":8.00}'::jsonb);
@@ -256,6 +309,13 @@ RESET ROLE;
 DO $$
 BEGIN
  IF (SELECT fulfillment_class FROM cm_full.products WHERE id='live-model')<>'automatic_supplier'
+ OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='live-model' AND supplier_id='homscard')<>9.00
+ OR (SELECT price FROM cm_full.products WHERE id='live-model')<9.18
+ OR (SELECT name FROM cm_full.products WHERE id='live-model')<>'Unified repaired'
+ OR (SELECT name FROM cm_full.products WHERE id='protected-ff')<>'Free Fire sentinel'
+ OR (SELECT name FROM cm_full.products WHERE id='protected-pubg')<>'PUBG sentinel'
+ OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='protected-ff' AND supplier_id='homscard')<>10
+ OR (SELECT unit_cost FROM cm_full.mappings WHERE product_id='protected-pubg' AND supplier_id='homscard')<>20
  OR (SELECT allowed FROM cm_full.controls WHERE scope='product' AND scope_key='SKU-UNIFIED') IS NOT TRUE
  OR (SELECT count(*) FROM cm_full.control_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
  OR (SELECT count(*) FROM cm_full.audit_events WHERE request_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>1
