@@ -211,10 +211,10 @@ test("HomsCard global execution is a separate authenticated admin control", asyn
   assert.match(ui, /action:"set_execution"/);
   assert.match(ui, /مفتاح التنفيذ الفني لكل منتجات HomsCard/);
   assert.match(ui, /executionButton\.disabled=true/);
-  assert.match(ui, /data\?\.success===true&&data\?\.available===true/);
+  assert.match(ui, /data\?\.success===true&&data\?\.available===true&&typeof data\?\.integration_enabled==="boolean"&&typeof data\?\.execution_enabled==="boolean"/);
   assert.match(ui, /executionStateKnown=false/);
   assert.match(ui, /if\(!executionStateKnown\)return/);
-  assert.match(ui, /تعذر قراءة حالة تنفيذ HomsCard؛ الزر مقفول/);
+  assert.match(ui, /حالة تنفيذ HomsCard غير متاحة؛ الزر مقفول حتى نجاح القراءة/);
   assert.match(edge, /auth\.getUser\(token\)/);
   assert.match(edge, /admin_users/);
   assert.match(edge, /action === "execution_snapshot"/);
