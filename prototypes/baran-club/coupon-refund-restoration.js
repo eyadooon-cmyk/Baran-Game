@@ -37,6 +37,11 @@ function issueFullRefundCouponReplacement(originalCoupon, refund, existingReplac
       !validId(refund.orderId) || !validId(refund.settlementId)) {
     return reject('refund_identity_mismatch');
   }
+  if (!validId(refund.providerKey) || !validId(refund.providerEventId) ||
+      !validId(refund.originalPaymentIntentId) || !validId(refund.originalPaymentTransactionId) ||
+      !validId(refund.sourceDigest) || refund.evidenceVerified !== true) {
+    return reject('authoritative_refund_evidence_missing');
+  }
   if (refund.status !== 'settled' || refund.final !== true) {
     return reject('refund_not_finally_settled');
   }
@@ -78,6 +83,11 @@ function issueFullRefundCouponReplacement(originalCoupon, refund, existingReplac
     originalCouponId: originalCoupon.id,
     orderId: refund.orderId,
     settlementId: refund.settlementId,
+    providerKey: refund.providerKey,
+    providerEventId: refund.providerEventId,
+    originalPaymentIntentId: refund.originalPaymentIntentId,
+    originalPaymentTransactionId: refund.originalPaymentTransactionId,
+    sourceDigest: refund.sourceDigest,
     faceValueCents: originalCoupon.actualDiscountCents,
     currency: refund.currency,
     pointsSpentOnOriginal: originalCoupon.pointsSpent,
