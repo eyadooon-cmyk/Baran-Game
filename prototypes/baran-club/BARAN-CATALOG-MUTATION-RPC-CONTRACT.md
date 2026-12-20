@@ -465,3 +465,19 @@ The attestation must be created/committed by trusted server/database code, not s
 ### Safe boundary
 
 No worker change, schema change, migration, RPC, grant, or production write was made during this review. The disposable SQL fixture only tests the fail-closed rule for the known event-log failure. It does not yet model every stage above, prove a durable production stage ledger, or make current production mapping costs trustworthy evidence. PR #775 remains Draft/open/unmerged.
+
+
+## 23. Current HomsCard cost-refresh eligibility is narrower than the CLUB catalog policy
+
+Reviewed:
+- `supabase/functions/_shared/homscard-cost-sync-policy.mjs`
+- `supabase/functions/_shared/homscard-catalog-contract.mjs`
+- `supabase/functions/baran-homscard-catalog-sync/index.ts`
+
+The current catalog-cost refresh helper accepts local products only when category is `game` or `telecom`, and explicitly excludes `JAWAKER_PREMIUM_SILVER` and `JAWAKER_PREMIUM_PLUS`. The worker also selects preferred HomsCard mappings whose currency is USD, and only updates a mapping when the exact supplier SKU exists in the latest catalog, is explicitly `available === true`, has a finite positive supplier price, the local product passes that helper, and local `price_usd` is positive. Wallet mappings are explicitly outside this refresh path.
+
+This is a cost-refresh implementation scope, not the BARAN CLUB automatic catalog policy. Do not silently conclude that every future automatic product category (for example apps) has fresh HomsCard cost evidence merely because the product is eligible for automatic fulfillment. Any category added to the automatic catalog needs its own verified cost-refresh and evidence path before it can earn CLUB points.
+
+The normalizer also permits a supplier row with zero price or unknown availability into the cached catalog representation; those rows are not eligible for cost refresh. Catalog presence is therefore not equivalent to cost eligibility or purchase-route readiness.
+
+No category policy or cost-sync code was changed. Do not broaden this helper or alter the Free Fire/PUBG purchase path as part of this audit. A future scope expansion requires a separate per-category supplier cost and delivery-contract review, followed by isolated tests.
