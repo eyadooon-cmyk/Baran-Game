@@ -117,3 +117,25 @@ The first two installed a PL/pgSQL helper that resolved game identity and requir
 The candidate therefore restores the game check only for the known independently controlled games (Free Fire, PUBG, Jawaker) and retains the three-switch path for other currently working HomsCard game products. A live read-only sample confirmed Yalla Ludo SKU 106 and Cash Ball SKU 139 are active, visible, and currently allowed; the candidate tests include representative unknown-game products so these routes are not accidentally blocked.
 
 The candidate adds a separate global HomsCard execution toggle because `baran_admin_prepare_homscard_integration` intentionally resets `execution_enabled=false`, and the old Free Fire RPC was the only discovered action that turned it back on. The new global toggle is explicit, audited, and readiness-gated; Free Fire launch/stop no longer doubles as a supplier-wide switch.
+
+
+## Disposable validation completed 2026-12-21
+
+The corrected test suite passed on exact branch head `489fd5ded822536e48ffe03f69a21a296e5201bd`:
+
+- PostgreSQL integration push run `50684720650`: 66/66 passed.
+- PostgreSQL integration PR run `50684724718`: 66/66 passed.
+- Isolated unit tests: `50684724724` and `50684720619` passed.
+- Master engineering control: `50684724694` passed.
+- HomsCard live-cost PostgreSQL integration: `50684724693` passed.
+- Admin prototype browser tests: `50684724741` passed.
+- CodeQL: `50684724691` passed.
+- Release safety gates: `50684724717` passed, including full regression/syntax and real mobile browser smoke.
+
+Coverage includes the exact captured production Free Fire launch/stop function from applied ledger version `20261202132120`, its broad current side effects, the captured production checkout RPC, the candidate common lock order, the scoped Free Fire replacement, the independent global HomsCard execution toggle, game-only blocking, and preservation of PUBG, Jawaker, telecom, Yalla Ludo, and Cash Ball test routes.
+
+The exact production function was exercised only in a disposable PostgreSQL database. The proposed replacement functions and checkout changes were also applied only to that disposable database for testing. These passing runs validate the test models and proposal behavior; they do **not** mean the production database has been changed or that a deployable migration has been applied.
+
+## Release status
+
+PR #775 remains open, Draft, and unmerged. Both candidate SQL files remain under `supabase/migration-proposals/`, outside the deployable `supabase/migrations/` directory. No production function, ACL, purchase control, supplier config, order, wallet, price, or migration was changed.
