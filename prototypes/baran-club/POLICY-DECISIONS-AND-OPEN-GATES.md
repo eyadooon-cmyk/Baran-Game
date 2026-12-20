@@ -112,3 +112,18 @@ The owner delegated selection of a suitable BARAN CLUB policy baseline to the pr
 10. **Minimum redemption and points conversion:** intentionally not set yet. They remain disabled until a broader synthetic liability analysis includes realistic customer cohorts, redemption rates, FX treatment, per-order margin caps, and worst-case concentration. The prior 1,000 points = $1 fixture remains simulation-only.
 
 These choices are the selected engineering baseline for the next isolated design/test pass. Any production schema, checkout, wallet, order, points balance, customer promise, or deployment still requires a separate release decision and complete regression evidence.
+
+
+## 11. Syrian-pound display for tier thresholds — 2026-12-20
+
+The customer-facing tier prototype displays qualification thresholds in Syrian pounds (ل.س), using the fixed reference display rate of 159.75 SYP per USD for this presentation:
+
+| Tier | Display threshold (SYP) | Existing calculation threshold (USD) | Reward rate |
+|---|---:|---:|---:|
+| Bronze | 0 ل.س | $0 | 2.0% |
+| Silver | 15,975 ل.س | $100 | 2.1% |
+| Gold | 47,925 ل.س | $300 | 2.2% |
+| Platinum | 119,813 ل.س | $750 | 2.3% |
+| Diamond VIP | 239,625 ل.س | $1,500 | 2.4% |
+
+The half-SYP Platinum display result (119,812.5) is rounded up to the next whole SYP. This is a presentation conversion only: the underlying tier engine, immutable profit evidence, and accounting remain in integer USD cents. The display rate is not a live FX feed and must not revalue historical profit or change tier qualification when market FX moves. Any change to this fixed display rate requires a separate owner decision. This remains prototype-only and does not activate customer accounts or production loyalty behavior.
