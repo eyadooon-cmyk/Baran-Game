@@ -51,3 +51,16 @@ The PostgreSQL run executes the captured selected-checkout and Free Fire launch/
 ## Safety boundary
 
 No production SQL, migration history, schema, customer data, order, wallet, supplier state, price, or purchase-control value was changed during this refresh. PR #775 remains Draft/open/unmerged.
+
+
+## Live HomsCard balance-poll cross-check — 2026-12-20
+
+A separate read-only inspection found the operational state differs from the original scheduler migration's inactive-by-default setup:
+
+- Cron job `baran-homscard-balance-poll-every-five-minutes` exists with schedule `*/5 * * * *` and `active=true`.
+- HomsCard config currently has `balance_poll_enabled=true`; integration is enabled and connection status is `ready`.
+- The dedicated HMAC secret name exists in Vault (the secret value was not read).
+- Recent HTTP responses show successful scheduled profile-poll results with status `ok` at 20:30, 20:35, 20:45, and 20:50 UTC on 2026-12-20. The 20:40 and 20:55 calls returned `poll_throttled` with a retry time shortly after the five-minute boundary.
+- The latest cron executions themselves returned `succeeded`; the Edge Function response determines whether a particular poll was performed or skipped.
+
+This confirms the poll is operationally enabled, not merely configured as an inactive job. It is a read-only balance-profile check; the reviewed RPC contract explicitly does not promote checkout health or execute purchases. No scheduler flag, secret, supplier setting, order, wallet, price, or database object was changed during this inspection. Do not disable or alter the poll as part of the migration-archive work without a separate explicit decision.
