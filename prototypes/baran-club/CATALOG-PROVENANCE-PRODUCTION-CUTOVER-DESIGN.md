@@ -167,3 +167,32 @@ The disposable reproduction of the captured seven-argument production HomsCard c
 
 This closes a test gap in the checkout reproduction: both explicit manual-only and unreviewed/new catalog products are required to fail closed, not merely products marked manual-only. This remains a disposable reproduction, not the live production checkout implementation or a production migration. The production catalog still has no trusted provenance classification/snapshot fields, and the proposed migration must establish a `review_required` default for newly inserted rows before any automatic eligibility is assigned.
 
+## 18. Actual catalog write-path inventory — read-only code audit
+
+A read-only source audit of the current `baran-admin` Edge Function and HomsCard catalog-sync worker identified the concrete write entry points that a future trusted provenance refresh must cover:
+
+1. `product_save`: creates a product or updates its category, price, active state, and other catalog fields.
+2. `product_bulk_save`: creates products in batches; new rows may be active immediately.
+3. `product_status`: activates or deactivates an existing product.
+4. `supplier_product_save`: upserts the supplier/product mapping, supplier SKU, cost, currency, and preferred flag.
+5. HomsCard catalog sync worker: refreshes the supplier catalog cache and verified mapped supplier costs. It does **not** create or activate local `products` rows, and it does not create supplier mappings.
+
+The current admin write handlers use the service-role client to write these tables directly. They do not yet call a BARAN CLUB provenance refresh RPC, and the live schema has no provenance columns or refresh function. Therefore the TEMP-table event-trigger rehearsal proves the desired state machine only; it does not prove that the real admin write paths trigger it today.
+
+Required production integration, once the migration history is reconciled and a reviewed migration is authorized:
+- New product rows must be initialized as `review_required`, including bulk-created rows, even if `is_active=true`.
+- After `product_save`, `product_bulk_save`, and `product_status`, a trusted server-side database function must evaluate the changed product using the actual supplier mapping, supplier readiness, selected-purchase route gate, product-level purchase control, retirement/manual flags, and SKU completeness. It must not trust a client-provided classification.
+- After `supplier_product_save`, refresh both the affected product and any product whose preferred mapping was displaced by the upsert; enforce exactly one preferred active mapping before promotion.
+- Catalog-sync cache updates and mapped-cost refreshes must not promote a product solely because a supplier item appeared or its price changed. They may request a re-evaluation only after the mapping and purchase-control state are transactionally checked.
+- The refresh and product/mapping mutation must be atomic, or the refresh must fail closed until a retryable reconciliation job completes. A failed refresh must never leave a new/changed product implicitly eligible.
+- Checkout must independently re-check the trusted classification and write the immutable order-time snapshot in the same transaction. The core award function continues to require that snapshot; a current product flag alone is insufficient.
+
+Required tests before production:
+- Exercise all five write paths above, including bulk insert, reactivation, deactivation, mapping replacement, preferred-flag collision, supplier route disablement, and product-control disablement.
+- Prove that a new active product stays review-required until all gates pass, then becomes automatic only through the trusted server path.
+- Prove that an upsert which changes the preferred mapping refreshes both the new target and the displaced former target.
+- Prove rollback/refresh failure leaves the product review-required and creates no eligible order snapshot.
+- Prove the catalog sync worker cannot directly promote products and does not change order snapshots.
+- Prove no wallet debit, order creation, supplier dispatch, price mutation, or customer-facing product visibility change is caused by provenance refresh.
+
+This audit was source inspection only. No admin Edge Function, SQL migration, production catalog row, supplier mapping, purchase control, or deployment was changed.
