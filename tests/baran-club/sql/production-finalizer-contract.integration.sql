@@ -360,17 +360,46 @@ begin
 end;
 $gate$;
 
+-- Only this server-owned entrypoint may invoke the private award engine.
+-- The underlying engine is deliberately not executable by service_role directly.
+create or replace function public.baran_club_test_award_by_order(p_order_id uuid)
+returns jsonb language plpgsql security definer
+set search_path=pg_catalog,public,baran_club_private
+as $award_entry$
+declare v_class text; v_status text;
+begin
+ select o.catalog_fulfillment_class,o.status into v_class,v_status
+   from public.orders o where o.id=p_order_id for update;
+ if not found or v_class is distinct from 'automatic_supplier' then
+   raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
+ end if;
+ if v_status is distinct from 'completed' then
+   raise exception 'BARAN CLUB: order is not completed';
+ end if;
+ return baran_club_private.award_completed_order(p_order_id);
+end;
+$award_entry$;
+revoke all on function baran_club_private.award_completed_order(uuid) from public,anon,authenticated,service_role;
+revoke all on function public.baran_club_test_award_by_order(uuid) from public,anon,authenticated;
+grant execute on function public.baran_club_test_award_by_order(uuid) to service_role;
+
+do $award_acl$
+begin
+ if has_function_privilege('service_role','baran_club_private.award_completed_order(uuid)','EXECUTE') then
+   raise exception 'FAIL: service_role can bypass catalog provenance through the private award engine';
+ end if;
+ if not has_function_privilege('service_role','public.baran_club_test_award_by_order(uuid)','EXECUTE') then
+   raise exception 'FAIL: service_role cannot access the provenance-checked award entrypoint';
+ end if;
+end;
+$award_acl$;
+
 create or replace function public.baran_club_test_award_after_finalization()
 returns trigger language plpgsql security definer
 set search_path=pg_catalog,public,baran_club_private
 as $award$
-declare v_class text;
 begin
- select o.catalog_fulfillment_class into v_class from public.orders o where o.id=new.id;
- if v_class is distinct from 'automatic_supplier' then
-   raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
- end if;
- perform baran_club_private.award_completed_order(new.id);
+ perform public.baran_club_test_award_by_order(new.id);
  return new;
 end;
 $award$;
@@ -454,9 +483,14 @@ begin
   raise exception 'FAIL: CLUB award changed or duplicated existing completed-order finance postings'; end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','succeeded','SUPPLIER-ORDER-1',1.23456789,'USD',null);
  if v->>'duplicate'<>'true' then raise exception 'FAIL: successful finalization replay not idempotent'; end if;
- v:=baran_club_private.award_completed_order('21000000-0000-0000-0000-000000000001');
+ v:=public.baran_club_test_award_by_order('21000000-0000-0000-0000-000000000001');
  if v->>'status'<>'already_processed' then
-  raise exception 'FAIL: repeated CLUB award call was not idempotent'; end if;
+  raise exception 'FAIL: repeated provenance-checked CLUB award call was not idempotent'; end if;
+ begin
+  perform baran_club_private.award_completed_order('21000000-0000-0000-0000-000000000001');
+  raise exception 'FAIL: service_role directly invoked the private award engine';
+ exception when insufficient_privilege then null;
+ end;
  v:=public.baran_club_test_award_snapshot('21000000-0000-0000-0000-000000000001');
  if (v->>'earn_count')::integer<>1 then
   raise exception 'FAIL: repeated CLUB award created another ledger row'; end if;
@@ -518,13 +552,10 @@ begin
  values('23000000-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','completed',0.25,'USD',15000,'succeeded','not_required');
  begin
-  if (select catalog_fulfillment_class from public.orders
-       where id='23000000-0000-0000-0000-000000000007') is distinct from 'automatic_supplier' then
-    raise exception 'BARAN CLUB: order catalog fulfillment classification is not eligible';
-  end if;
-  raise exception 'FAIL: manual-only order classification was not rejected';
+  perform public.baran_club_test_award_by_order('23000000-0000-0000-0000-000000000007');
+  raise exception 'FAIL: manual-only order reached the award engine';
  exception when raise_exception then
-  if sqlerrm='FAIL: manual-only order classification was not rejected' then raise; end if;
+  if sqlerrm='FAIL: manual-only order reached the award engine' then raise; end if;
   if sqlerrm<>'BARAN CLUB: order catalog fulfillment classification is not eligible' then raise; end if;
  end;
  v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000007');
@@ -536,6 +567,7 @@ reset role;
 drop trigger if exists baran_club_test_award_completed_order on public.orders;
 drop trigger if exists baran_award_order_loyalty_points on public.orders;
 drop function if exists public.baran_club_test_award_after_finalization();
+drop function if exists public.baran_club_test_award_by_order(uuid);
 drop function if exists public.baran_club_test_legacy_award_trigger();
 drop function if exists public.baran_club_test_assert_legacy_retired();
 drop function if exists public.baran_club_test_award_snapshot(uuid);
