@@ -131,3 +131,21 @@ Reviewed current branch source without changing either handler:
 - Do not switch the existing direct-write operations to a partially configured user client. The migration must be atomic across the DB RPC and handler switch, tested on an isolated database, and separately approved before production deployment.
 
 This is a source-level integration finding only. No handler code, deployed Edge Function, production database, supplier route, order, wallet, price, or balance was changed.
+
+
+## 10. Verified generic bulk-save behavior — compatibility gate
+
+A read-only review of `supabase/functions/baran-admin/index.ts` at the reviewed branch head confirms that the current `product_bulk_save` handler is not an all-or-nothing transaction:
+- It validates and processes each product sequentially.
+- Invalid rows are appended to the response as `invalid` and processing continues.
+- Duplicate product codes are returned as `skipped_duplicate` and processing continues.
+- Successful inserts remain committed even if a later row fails; the response reports created, skipped, and failed counts.
+- Each product insert is a separate service-role PostgREST request.
+
+This differs from the proposed `save_batch` atomic contract in section 3. Do not silently change the admin UX or response semantics while replacing the handler. Before implementation, explicitly settle one of these contracts:
+1. Preserve current partial-result semantics with a transactional per-row RPC and clearly documented independent outcomes; or
+2. Adopt all-or-nothing batch semantics, update the admin UI to explain that one invalid/conflicting row rejects the complete batch, and add tests proving rollback of every earlier row.
+
+The existing draft contract currently chooses all-or-nothing, so option 2 remains the target unless the owner explicitly revises it. The isolated acceptance suite must test both the API response shape and the actual database rollback behavior. A loop of RPC calls is not an atomic batch.
+
+This finding is source evidence only. No handler or production behavior was changed. The current direct-write path remains in place until the complete transactional implementation, JWT boundary, connector integration, and isolated tests are ready together.
