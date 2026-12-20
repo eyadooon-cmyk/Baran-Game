@@ -47,9 +47,14 @@ function issueFullRefundCouponReplacement(originalCoupon, refund, existingReplac
   }
   if (!Number.isSafeInteger(refund.originalCapturedNetPaidMinor) ||
       refund.originalCapturedNetPaidMinor <= 0 ||
+      !Number.isSafeInteger(refund.priorCumulativeSettledRefundMinor) ||
+      refund.priorCumulativeSettledRefundMinor < 0 ||
+      !Number.isSafeInteger(refund.settledRefundMinor) ||
+      refund.settledRefundMinor <= 0 ||
       !Number.isSafeInteger(refund.cumulativeSettledRefundMinor) ||
-      refund.cumulativeSettledRefundMinor < 0 ||
-      refund.cumulativeSettledRefundMinor > refund.originalCapturedNetPaidMinor) {
+      refund.cumulativeSettledRefundMinor <= 0 ||
+      refund.cumulativeSettledRefundMinor > refund.originalCapturedNetPaidMinor ||
+      refund.priorCumulativeSettledRefundMinor + refund.settledRefundMinor !== refund.cumulativeSettledRefundMinor) {
     return reject('invalid_refund_amounts');
   }
   if (typeof refund.currency !== 'string' || !/^[A-Z]{3}$/.test(refund.currency) ||
