@@ -32,13 +32,12 @@ BEGIN
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
              OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
-             OR lower(p.name) ~* '(free[[:space:]]*fire|freefire|فري[[:space:]]*فاير|فريفاير)'
            ) THEN 'freefire'
            WHEN p.category='game' AND (
-             p.product_code LIKE 'PUBG_%' OR lower(p.name) ~* '(pubg|ببجي|ببجى)'
+             p.product_code LIKE 'PUBG_%'
            ) THEN 'pubg'
            WHEN p.category='game' AND (
-             p.product_code LIKE 'JAWAKER_%' OR lower(p.name) ~* '(jawaker|جواكر)'
+             p.product_code LIKE 'JAWAKER_%'
            ) THEN 'jawaker'
            ELSE NULL
          END)
@@ -554,19 +553,18 @@ BEGIN
     RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
   END IF;
 
-  -- Game scope is derived only from BARAN-owned product codes, never supplier-controlled names.
+  -- Game scope is derived only from BARAN-owned product_code values, never display names or supplier catalog text.
   -- Free Fire memberships 483/484 use HOMSCARD_483 and HOMSCARD_484.
   v_game_scope := CASE
     WHEN v_product.category='game' AND (
       v_product.product_code LIKE 'FREEFIRE_ROBOT_%'
       OR v_product.product_code IN ('HOMSCARD_483','HOMSCARD_484')
-      OR lower(v_product.name) ~* '(free[[:space:]]*fire|freefire|فري[[:space:]]*فاير|فريفاير)'
     ) THEN 'freefire'
     WHEN v_product.category='game' AND (
-      v_product.product_code LIKE 'PUBG_%' OR lower(v_product.name) ~* '(pubg|ببجي|ببجى)'
+      v_product.product_code LIKE 'PUBG_%'
     ) THEN 'pubg'
     WHEN v_product.category='game' AND (
-      v_product.product_code LIKE 'JAWAKER_%' OR lower(v_product.name) ~* '(jawaker|جواكر)'
+      v_product.product_code LIKE 'JAWAKER_%'
     ) THEN 'jawaker'
     ELSE NULL
   END;
