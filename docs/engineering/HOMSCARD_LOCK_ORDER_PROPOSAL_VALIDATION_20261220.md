@@ -1,0 +1,53 @@
+# HomsCard checkout lock-order proposal — validation record
+
+**Date:** 2026-12-20  
+**Branch:** `baran-club-visual-prototype`  
+**PR:** #775 — open, Draft, not merged  
+**Validated commit:** `0b36343a2d934ddbae6e1380954b0ebd15b908de`
+
+## Result
+
+The proposed checkout lock-order SQL compiled and passed its disposable PostgreSQL integration coverage. All seven PR workflows completed successfully on the validated commit.
+
+| Gate | Result |
+|---|---:|
+| BARAN CLUB PostgreSQL integration | 66/66 steps passed |
+| Full regression and syntax checks | 25/25 steps passed |
+| Real mobile browser smoke job | success |
+| HomsCard live-cost PostgreSQL integration | success |
+| BARAN CLUB isolated unit tests | success |
+| BARAN CLUB admin prototype browser coverage | success |
+| BARAN master engineering control | success |
+| CodeQL security analysis | success |
+
+Workflow run links:
+- PostgreSQL: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724604
+- Release safety gates: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724649
+- HomsCard live-cost PostgreSQL: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724599
+- Unit tests: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724607
+- Admin prototype browser: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724698
+- Master engineering control: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724654
+- CodeQL: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50679724602
+
+## What the disposable PostgreSQL run exercised
+
+- Existing captured production checkout RPC contracts and purchase-control disable serialization.
+- Reproduction of the prior lock inversion with the captured production checkout and Free Fire launch/stop RPCs.
+- Candidate checkout SQL applied only inside the disposable PostgreSQL workflow database.
+- Candidate checkout serialized against the exact captured Free Fire stop RPC; both transactions completed without deadlock and the seven managed products/eight controls ended disabled.
+- Candidate checkout serialized against the HomsCard cost-sync trigger in both tested schedules; mapping cost was committed before checkout, with the upward-only sale-price floor preserved.
+- Existing coupon, refund, idempotency, catalog mutation, and ledger guard tests continued through the full 66-step suite.
+
+## Evidence boundary
+
+The checkout and Free Fire launch/stop definitions are captured from production source for isolated testing. Test-only helper overrides and controlled pauses are used to make lock schedules observable. The candidate SQL is applied only to the disposable PostgreSQL service in CI. A passing test is evidence for the proposal, not proof of a production deployment.
+
+The mobile workflow passed, but no authenticated protected admin session was configured; its 24-panel admin inspection is isolated static DOM/mobile coverage, not live authenticated admin acceptance.
+
+## Release boundary
+
+- Candidate SQL remains under `supabase/migration-proposals/`, outside deployable `supabase/migrations/`.
+- No production migration was applied, no `db push`, no deployment, and no production function/ACL change.
+- No orders, wallets, supplier balances, prices, or customer data were modified.
+- PR #775 remains Draft and unmerged.
+- Any production migration must receive a separate source/ACL review and explicit approval before application.
