@@ -119,7 +119,9 @@ VALUES
  ('product','96',true,'CI launch fixture'),
  ('product','92',true,'CI launch fixture'),
  ('product','93',true,'CI launch fixture'),
- ('product','94',true,'CI launch fixture')
+ ('product','94',true,'CI launch fixture'),
+ ('product','483',true,'CI launch fixture'),
+ ('product','484',true,'CI launch fixture')
 ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true,note='CI launch fixture';
 
 CREATE OR REPLACE FUNCTION public.baran_admin_set_freefire_launch(
