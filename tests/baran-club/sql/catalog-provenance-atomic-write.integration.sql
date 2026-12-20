@@ -91,9 +91,6 @@ CREATE FUNCTION pg_temp.atomic_prepare_link(
   p_activate boolean,
   p_fail_at text DEFAULT NULL
 ) RETURNS void LANGUAGE plpgsql AS $$
-DECLARE
-  v_displaced_ids text[];
-  v_displaced text;
 BEGIN
   -- New local products are always born review_required; never trust a caller's class.
   INSERT INTO provenance_products(id,name,is_active,purchase_allowed,catalog_fulfillment_class)
@@ -102,20 +99,11 @@ BEGIN
 
   IF p_fail_at='after_product' THEN RAISE EXCEPTION 'injected after product'; END IF;
 
-  -- Identify any product losing this supplier's preferred mapping.
-  SELECT coalesce(array_agg(product_id ORDER BY product_id),'{}'::text[])
-    INTO v_displaced_ids
-  FROM provenance_mappings WHERE supplier_id='homscard' AND is_preferred
-    AND product_id<>p_product_id;
-
   INSERT INTO provenance_mappings(product_id,supplier_id,supplier_sku,verified_cost,currency,is_preferred)
   VALUES(p_product_id,'homscard',p_supplier_sku,p_cost,'USD',true)
   ON CONFLICT(product_id,supplier_id) DO UPDATE SET
     supplier_sku=excluded.supplier_sku,verified_cost=excluded.verified_cost,
     currency=excluded.currency,is_preferred=true;
-
-  UPDATE provenance_mappings SET is_preferred=false
-    WHERE supplier_id='homscard' AND product_id<>p_product_id AND is_preferred;
 
   IF p_fail_at='after_mapping' THEN RAISE EXCEPTION 'injected after mapping'; END IF;
 
@@ -125,9 +113,6 @@ BEGIN
   IF p_fail_at='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
 
   PERFORM pg_temp.refresh_provenance(p_product_id);
-  FOREACH v_displaced IN ARRAY v_displaced_ids LOOP
-    PERFORM pg_temp.refresh_provenance(v_displaced);
-  END LOOP;
 
   IF p_fail_at='after_refresh' THEN RAISE EXCEPTION 'injected after provenance refresh'; END IF;
 END $$;
@@ -164,12 +149,21 @@ BEGIN
     RAISE EXCEPTION 'FAIL: eligible new product was not promoted';
   END IF;
 
-  -- Preferred mapping displacement demotes the old product and promotes the new target.
-  IF (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-a') <> 'review_required' THEN
-    RAISE EXCEPTION 'FAIL: displaced preferred mapping product was not demoted';
+  -- Creating a mapping for one SKU must not disturb other products' preferred HomsCard links.
+  IF (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-a') <> 'automatic_supplier'
+     OR (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-b') <> 'automatic_supplier' THEN
+    RAISE EXCEPTION 'FAIL: unrelated products lost automatic eligibility';
   END IF;
-  IF (SELECT catalog_fulfillment_class FROM provenance_products WHERE id='old-b') <> 'review_required' THEN
-    RAISE EXCEPTION 'FAIL: second displaced preferred mapping product was not demoted';
+  IF (SELECT supplier_sku FROM provenance_mappings WHERE product_id='old-a' AND supplier_id='homscard') <> 'SKU-A'
+     OR (SELECT supplier_sku FROM provenance_mappings WHERE product_id='old-b' AND supplier_id='homscard') <> 'SKU-B' THEN
+    RAISE EXCEPTION 'FAIL: unrelated supplier mappings were modified';
+  END IF;
+
+  -- Existing-product repair updates only that product's single HomsCard mapping.
+  PERFORM pg_temp.atomic_prepare_link('old-a','Existing A Updated','SKU-A-UPDATED',1.50,true,NULL);
+  IF (SELECT supplier_sku FROM provenance_mappings WHERE product_id='old-a' AND supplier_id='homscard') <> 'SKU-A-UPDATED'
+     OR (SELECT supplier_sku FROM provenance_mappings WHERE product_id='old-b' AND supplier_id='homscard') <> 'SKU-B' THEN
+    RAISE EXCEPTION 'FAIL: existing-product update escaped its product scope';
   END IF;
 
   -- A route/control failure must not retain automatic eligibility.
@@ -194,4 +188,4 @@ BEGIN
   END IF;
 END $$;
 
-SELECT 'PASS: injected failures rolled back product, mapping, purchase control and provenance; successful mutation and displacement refresh passed' AS result;
+SELECT 'PASS: injected failures rolled back product, mapping, purchase control and provenance; successful new-product and existing-product scoped mutation passed' AS result;
