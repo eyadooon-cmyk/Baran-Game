@@ -79,19 +79,21 @@ END $$;
 CREATE FUNCTION cost_evidence_test.finish_run(p_run uuid,p_success boolean)
 RETURNS void LANGUAGE plpgsql AS $$
 DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
+  v_completed_at timestamptz;
 BEGIN
   SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
   IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
   IF p_success THEN
+    v_completed_at := clock_timestamp();
     INSERT INTO cost_evidence_test.verified_cost_evidence(
       run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at
     )
     SELECT p.run_id,p.mapping_id,p.supplier_id,p.product_id,p.sku,p.unit_cost,p.currency,
-           p.catalog_digest,clock_timestamp()
+           p.catalog_digest,v_completed_at
     FROM cost_evidence_test.pending_cost_evidence p
     WHERE p.run_id=p_run;
     UPDATE cost_evidence_test.sync_runs
-      SET status='success',completed_at=clock_timestamp() WHERE id=p_run;
+      SET status='success',completed_at=v_completed_at WHERE id=p_run;
   ELSE
     UPDATE cost_evidence_test.sync_runs
       SET status='failed',completed_at=clock_timestamp() WHERE id=p_run;
@@ -111,6 +113,7 @@ CREATE FUNCTION cost_evidence_test.is_eligible(
      AND m.supplier_id=e.supplier_id AND m.product_id=e.product_id
      AND m.sku=e.sku AND m.unit_cost=e.unit_cost AND m.currency=e.currency
      AND e.currency='USD' AND e.unit_cost>0
+     AND e.completed_at=r.completed_at
      AND e.verified_at >= now()-p_max_age
      AND e.catalog_digest=r.catalog_digest
  )
@@ -133,6 +136,9 @@ BEGIN
 
   -- Reproduce the dangerous ordering: mapping cost changes, then later sync work fails.
   PERFORM cost_evidence_test.stage_cost(failed_run,mapping,'homscard','product-1','1290',1.25,'USD',true,'digest-fail');
+  IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'running sync evidence was promoted before completion';
+  END IF;
   PERFORM cost_evidence_test.finish_run(failed_run,false);
   IF (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=failed_run)<>0
      OR (SELECT status FROM cost_evidence_test.sync_runs WHERE id=failed_run)<>'failed' THEN
