@@ -57,6 +57,17 @@ alter table public.wallet_transactions alter column id set default gen_random_uu
 alter table public.wallet_transactions add column if not exists description text;
 alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
 alter table public.wallet_transactions add column if not exists created_at timestamptz not null default now();
+create table if not exists private.baran_supplier_order_attempts (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null,
+  supplier_id uuid not null,
+  attempt_number integer not null,
+  idempotency_key text,
+  attempt_status text not null default 'prepared',
+  supplier_order_uuid uuid default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
 alter table private.baran_supplier_order_attempts
   add column if not exists idempotency_key text;
 alter table private.baran_supplier_order_attempts
