@@ -78,6 +78,8 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-coupon-live-cost-checkout.sh
       - name: Exercise live production settlement and refund RPC definitions in isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
+      - name: Verify ShamCash webhook remains review-only and is not refund settlement evidence
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/payment-refund-evidence-boundary.integration.sql
       - name: Exercise captured seven-argument production HomsCard checkout RPC in isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-checkout-rpc-contract.integration.sql
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
