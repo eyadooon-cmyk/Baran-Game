@@ -1,0 +1,113 @@
+# BARAN CLUB — coupon checkout integration contract
+
+Status: isolated design contract only. This document does not authorize a production migration, checkout change, coupon redemption, wallet movement, supplier request, or deployment.
+
+## 1. Verified current boundary
+
+The active HomsCard customer checkout remains the seven-argument server-side selected-product RPC, called by the active `baran-order-gateway` Edge Function with a verified live supplier unit cost. The deployed checkout writes the order and wallet payment and starts supplier preparation. The deployed checkout definition has no BARAN CLUB coupon or discount handling.
+
+The current checkout therefore charges the ordinary order amount. No customer-facing coupon redemption must be exposed until a separately reviewed production integration exists.
+
+The repository's `tests/baran-club/sql/discounted-checkout.integration.sql` is a disposable contract model. It defines a test-only checkout function and must not be described as invoking the deployed checkout RPC. The coupon-extended finalizer is also a test harness override, not a production finalizer.
+
+## 2. Required request boundary
+
+A future gateway request may carry a coupon code, but the browser must never be authoritative for:
+- coupon owner, status, face value, expiry, or reservation state;
+- discount amount or currency conversion;
+- supplier cost, realized profit, or margin cap;
+- net payable amount, wallet debit, or payment amount;
+- redemption/finalization state.
+
+The server must resolve the coupon by an unguessable code hash, bind it to the authenticated customer, and lock the coupon row before calculating or reserving it. Do not reveal whether another customer's coupon exists.
+
+The checkout idempotency identity must include a canonical payload digest covering at least customer, product/SKU, quantity, required product inputs, selected payment currency, coupon identity (or explicit no-coupon), and the immutable pricing/cost/FX snapshot used for the order. Reusing the same request ID with a different digest must fail without writes.
+
+## 3. Price, currency, and margin calculation
+
+Use the same authoritative live supplier quote and verified supplier unit cost already required by the active checkout. Never use a cached catalog cost as a substitute for the live cost where the current checkout requires the live quote.
+
+For a coupon-eligible order:
+1. Recompute the ordinary pre-discount sale amount from the authoritative server-side checkout inputs and current approved pricing policy.
+2. Resolve the coupon's approved face value from the private server-side record.
+3. Convert the coupon face value into the order's payment currency only using the exact FX snapshot selected and persisted by the checkout transaction. Do not use a later/current FX value to rewrite an existing order.
+4. Calculate verified pre-discount gross profit using the same cost and FX snapshot as the ordinary checkout.
+5. Apply no more than the lesser of the approved coupon face value and 25% of verified pre-discount gross profit.
+6. Require strictly positive verified post-discount gross profit. If cost, FX, currency, or profit cannot be established exactly, reject coupon application without changing the existing ordinary checkout behavior.
+7. Round only at explicitly defined currency-minor-unit boundaries. Persist enough precision and the exact conversion snapshot to reconcile the displayed discount, charged amount, wallet transaction, and payment intent.
+
+The current coupon draft stores face value in USD. Before implementation, the owner-approved rounding rule for converting a USD coupon into SYP payment minor units must be made explicit in the code contract and tests; do not silently assume a rounding direction.
+
+## 4. Atomic checkout transaction
+
+The future implementation must reserve the coupon and create the discounted order in one database transaction. A successful transaction must commit all of the following together:
+- one order whose immutable gross amount, discount amount, net payable amount, payment currency, and FX snapshot reconcile;
+- one wallet debit for exactly the net payable amount;
+- one `wallet_transactions` `order_payment` row for exactly that same net amount and currency;
+- the existing payment-intent trigger's matching paid intent, reconciled to that wallet transaction and order;
+- one fulfillment record and one supplier attempt using the existing live-cost contract;
+- one coupon reservation event bound to that customer, order, reservation token, and checkout idempotency identity.
+
+If any step fails, the entire transaction must roll back. There must be no partial wallet debit, order, payment intent, fulfillment, supplier attempt, coupon reservation, or event.
+
+A no-coupon checkout must continue through the existing behavior unchanged. The coupon path must not weaken or bypass the live-cost validation, sale-floor, supplier-balance sufficiency, paid-order fulfillment guard, or checkout idempotency.
+
+## 5. Supplier settlement lifecycle
+
+- **Queued / processing / unknown:** coupon remains reserved and bound to the order. Expiry must not release a reservation while supplier outcome is unresolved.
+- **Verified success:** the existing server-side finalizer writes authoritative successful fulfillment and cost data; within that same transaction, the coupon transitions from reserved to redeemed exactly once. If redemption validation fails, the finalizer transaction must roll back rather than leave a completed order with an inconsistent coupon.
+- **Verified supplier failure:** preserve the existing failed-supplier refund routine and its exact net-payment amount. Coupon release must be atomic with that verified refund and must reference the actual refund transaction ID. Do not create a second refund path or alter the existing unique one-refund-per-order guard.
+- **Conflicting terminal result:** reject and alert; never reverse a succeeded attempt or issue both a refund and redemption.
+- **Replay:** repeated gateway/finalizer delivery returns the existing terminal result without another debit, refund, reservation, redemption, or event.
+
+A customer completed-order refund is a different future workflow. The existing failed-supplier refund function rejects completed orders. Do not route completed-order refunds through the failed-supplier path.
+
+## 6. Required race and failure tests
+
+Use separate PostgreSQL sessions, not sequential calls, for concurrency tests.
+
+1. Two customers race to redeem one coupon: at most one checkout commits.
+2. Same customer submits the same idempotency key concurrently: exactly one logical order and debit.
+3. Same idempotency key with changed coupon, currency, quantity, SKU, or required input: reject with no additional writes.
+4. Coupon expires or is revoked while checkout waits for the row lock: checkout rechecks status/expiry after acquiring the lock and rejects.
+5. Two finalizer calls race: one terminal coupon transition and one matching order terminal state.
+6. Finalizer success races with a stale failure result: never both redeem and refund.
+7. Inject failure after each write boundary (order, wallet debit, wallet transaction/payment intent, fulfillment, supplier attempt, coupon event): all-or-nothing rollback.
+8. Supplier outcome unknown followed by delayed success: reservation stays intact until success; then redeem once.
+9. Supplier outcome unknown followed by verified failure: exact net refund and coupon release occur once.
+10. Missing/mismatched live cost, invalid FX, zero/negative post-discount profit, or missing payment currency: fail closed with no writes.
+11. Insufficient wallet: no order, payment, supplier attempt, or coupon reservation.
+12. Cross-customer attempts: no coupon existence leak and no ability to read/reserve/redeem another customer's coupon.
+13. Assert wallet balance, wallet transaction, payment intent, order snapshot, supplier attempt, fulfillment and coupon event ledgers together for every case.
+
+## 7. Mandatory proof before production-shaped implementation
+
+Before replacing the current test-only checkout model with a production-shaped disposable reproduction, capture from the active project through authorized read-only inspection:
+- exact deployed seven-argument checkout and two-argument supplier-preparation definitions;
+- exact wallet payment-intent trigger/function and fulfillment paid-order guard;
+- exact deployed supplier finalizer and failed-supplier refund definitions;
+- grants, RLS, triggers, unique constraints, indexes and all called dependencies;
+- the applied migration artifact/provenance, including the already documented 20261214 migration provenance gap.
+
+Install only reviewed copies of those definitions and dependencies into disposable PostgreSQL 17. Do not connect the test suite to either Supabase project. If any dependency is represented by an adapter or stub, list the divergence and keep the result labeled a contract reproduction, not production-RPC integration.
+
+The deployed production functions must remain untouched. No real purchase or supplier call is permitted as a test.
+
+## 8. Explicitly out of scope
+
+- Points-to-coupon redemption in the first release.
+- Any customer-facing coupon redemption toggle before production approval.
+- Coupon stacking with another CLUB coupon.
+- Completed-order or partial customer refund execution.
+- Supplier credit/recovery assumptions.
+- Changes to existing HomsCard shipping, wallet, payment, pricing, supplier or refund paths.
+- Production DDL/DML, migration, RPC, trigger, grants, or deployment.
+- Any claim that passing isolated tests authorizes merge or launch.
+
+## 9. Current implementation status
+
+- Existing coupon lifecycle, reservation, redemption, and refund-replacement models are isolated prototypes and tests.
+- Existing discounted-checkout SQL is a test-only function, not the deployed checkout RPC.
+- Existing coupon-finalizer SQL replaces the production finalizer only inside disposable CI fixtures.
+- Production HomsCard checkout has no BARAN CLUB coupon integration.
+- Therefore coupon checkout remains unavailable to customers and this contract is a design/test boundary only.
