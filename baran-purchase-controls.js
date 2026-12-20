@@ -101,7 +101,7 @@
     const status=document.getElementById("baranHomscardExecutionStatus");
     const button=document.getElementById("baranHomscardExecutionToggle");
     if(!status||!button)return;
-    executionStateKnown=data?.success===true&&data?.available===true;
+    executionStateKnown=data?.success===true&&data?.available===true&&typeof data?.integration_enabled==="boolean"&&typeof data?.execution_enabled==="boolean"&&typeof data?.connection_status==="string";
     if(!executionStateKnown){
       executionEnabled=false;integrationEnabled=false;
       status.textContent="حالة تنفيذ HomsCard غير متاحة؛ الزر مقفول حتى نجاح القراءة.";
