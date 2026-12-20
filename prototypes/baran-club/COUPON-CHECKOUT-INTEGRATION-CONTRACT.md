@@ -72,6 +72,20 @@ The new disposable integration test `tests/baran-club/sql/coupon-live-cost-check
 
 This remains a **contract model**, not an execution of the deployed production RPC body. It uses isolated test tables and adapters for the production payment-intent and paid-fulfillment guards. It does not call Supabase, HomsCard, or any production function, and does not authorize a production change.
 
+### Captured production checkout clone — passing disposable PostgreSQL contract
+
+`tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` now embeds the exact read-only `pg_get_functiondef` output for the deployed seven-argument `public.baran_create_homscard_selected_order`, its two-argument `public.baran_supplier_prepare_order`, and the deployed price-snapshot, wallet-payment-intent and paid-fulfillment guard trigger functions. The file supplies only disposable schema/table fixtures and temporary triggers; all temporary triggers are dropped after the assertions.
+
+Verified in CI:
+- USD and SYP selected checkout both create the expected order snapshot and debit only the matching wallet currency.
+- The wallet `order_payment` transaction creates a paid payment intent; fulfillment cannot enter the supplier queue without that paid intent.
+- The verified live supplier unit cost is passed through to supplier preparation; the prepared supplier attempt has its local UUID and idempotency key.
+- Replaying the same client request returns the same order and does not create a second debit; a conflicting payload is rejected.
+- A sale price below the verified-cost floor and a zero/missing verified cost are rejected before charge.
+- An insufficient supplier-balance snapshot causes the checkout transaction to roll back without order, wallet, payment-intent or fulfillment residue.
+
+This proves the isolated copy of the captured production checkout path, not a live production invocation. The Edge Function's external HomsCard HTTP dispatch is intentionally not called. The copied seven-argument function contains no coupon logic. The separate coupon-aware eight-argument test model described above has not yet been merged into this exact production-body clone.
+
 ## 4. Required request boundary
 
 A future gateway request may carry a coupon code, but the browser must never be authoritative for:
