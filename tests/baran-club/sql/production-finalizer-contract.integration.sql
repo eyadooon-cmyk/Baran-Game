@@ -413,6 +413,9 @@ begin
       where source_order_id='21000000-0000-0000-0000-000000000001' and event_type='earn')
       <> 'future_catalog_category' then
   raise exception 'FAIL: future automatic category was not included in CLUB earning'; end if;
+ if (select count(*) from public.admin_finance_entries
+      where order_id='21000000-0000-0000-0000-000000000001')<>2 then
+  raise exception 'FAIL: CLUB award changed or duplicated existing completed-order finance postings'; end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000001','succeeded','SUPPLIER-ORDER-1',1.23456789,'USD',null);
  if v->>'duplicate'<>'true' then raise exception 'FAIL: successful finalization replay not idempotent'; end if;
  v:=baran_club_private.award_completed_order('21000000-0000-0000-0000-000000000001');
