@@ -240,12 +240,13 @@ begin
   or v->'award'->>'status'<>'awarded' or (v->'award'->>'points')::numeric<>20
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009001')<>'redeemed'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009001' and event_type='redeemed')<>1
-  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>4.00
-  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD')<>3.00
-  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>60000
-  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP')<>45000
-  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>4.25
-  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005')<>0.25 then
+  or (select count(*) from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005')<>2
+  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 4.00
+  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 3.00
+  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 60000
+  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 45000
+  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 4.25
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 0.25 then
   raise exception 'FAIL: success finalizer did not atomically redeem exactly once';
  end if;
  v:=public.baran_supplier_finalize_order('21000000-0000-0000-0000-000000000005',
@@ -265,9 +266,9 @@ begin
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009002')<>'active'
   or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021')<>5
   or (select count(*) from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>1
-  or (select amount from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund')<>4.00
-  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006')<>4.25
-  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006')<>0.25
+  or (select amount from public.wallet_transactions where order_id='21000000-0000-0000-0000-000000000006' and transaction_type='order_refund') is distinct from 4.00
+  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006') is distinct from 4.25
+  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000006') is distinct from 0.25
   or exists(select 1 from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000006') then
   raise exception 'FAIL: failure finalizer did not atomically refund and release coupon';
  end if;
