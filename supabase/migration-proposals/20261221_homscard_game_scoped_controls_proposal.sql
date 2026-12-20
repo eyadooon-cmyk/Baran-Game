@@ -248,3 +248,6 @@ begin
 end;
 $function$
 ;
+
+REVOKE ALL ON FUNCTION public.baran_admin_set_freefire_launch(boolean,uuid,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.baran_admin_set_freefire_launch(boolean,uuid,text) TO service_role;
