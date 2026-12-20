@@ -4,13 +4,25 @@ Status: isolated design contract only. This document does not authorize a produc
 
 ## 1. Verified current boundary
 
-The active `baran-order-gateway` source calls `baran_create_homscard_selected_order` with seven named arguments, including `p_verified_supplier_unit_cost` obtained from the live HomsCard product response. The repository's ordinary selected-checkout migration defines the six-argument overload. A separate file under `supabase/migration-recovery/candidates/20261214120000_homscard_live_cost_checkout_contract.sql` proposes creating the seven-argument overload, but it is explicitly marked candidate-only, not a deployable migration. The migration/provenance record available in the repository does not by itself prove that this overload is currently installed in production. Therefore the exact deployed signature and definition remain **unverified** until read-only inspection of production `pg_proc`/`pg_get_functiondef` and grants confirms them. Do not infer production installation from the gateway call or candidate file.
+The active Supabase project was inspected through read-only PostgreSQL catalog queries and the deployed Edge Function source on 2026-12-20. No database writes, migrations, purchases, supplier calls, or secret retrieval were performed.
 
-The repository's known six-argument checkout definition writes the order and wallet payment and starts supplier preparation. The seven-argument candidate is designed to bind verified live supplier cost into that transaction. Neither source path contains BARAN CLUB coupon or discount handling.
+Confirmed production facts:
 
-The current checkout therefore charges the ordinary order amount. No customer-facing coupon redemption must be exposed until a separately reviewed production integration exists.
+- Active Edge Function `baran-order-gateway` is version 85. Its selected HomsCard create route calls `public.baran_create_homscard_selected_order` with seven named arguments, including `p_verified_supplier_unit_cost` from the live HomsCard product response.
+- Production contains both selected-checkout overloads:
+  - six arguments: `(uuid, text, integer, text, text, uuid)`;
+  - seven arguments: `(uuid, text, integer, text, text, uuid, numeric)`.
+- The active version-85 gateway call passes all seven names and therefore resolves to the seven-argument overload. That function validates the supplied live cost as present, positive, and finite; uses it for the sale-floor calculation; and passes it into `public.baran_supplier_prepare_order(order_id, verified_cost)`.
+- Production contains both supplier-preparation overloads: `(uuid)` and `(uuid, numeric)`. The seven-argument checkout calls the two-argument overload, which validates the supplied cost and uses it in the supplier-balance estimate. The one-argument overload remains used by the six-argument checkout overload.
+- All four inspected functions are `SECURITY DEFINER`. Read-only privilege checks showed `service_role` can execute them; `anon` and `authenticated` cannot execute them directly.
+- The six-argument selected-checkout overload remains installed and service-role-callable, but it is not the overload called by the active version-85 gateway route.
+- The selected-checkout definitions do not contain BARAN CLUB coupon or discount handling. Production checkout is still coupon-unaware and charges the ordinary order amount.
 
-The repository's `tests/baran-club/sql/discounted-checkout.integration.sql` is a disposable contract model. It defines a test-only checkout function and must not be described as invoking the deployed checkout RPC. The coupon-extended finalizer is also a test harness override, not a production finalizer.
+This resolves the previous uncertainty: the seven-argument live-cost overload is installed in production, not merely present as a recovery candidate. The earlier statement that its installation was unverified is superseded by this direct read-only production evidence.
+
+The repository's `tests/baran-club/sql/discounted-checkout.integration.sql` remains a disposable contract model. It does not invoke the deployed checkout RPC. The coupon-extended finalizer is also a test harness override, not a production finalizer.
+
+Safety boundary: this verification only read `pg_proc`, function definitions, execution privileges, and the deployed Edge Function source. It did not alter production. Any future coupon integration must be designed against the confirmed seven-argument checkout and two-argument supplier-preparation chain, preserve current live-cost and supplier checks, and be proven in disposable PostgreSQL before a separately approved production change.
 
 ## 2. Required request boundary
 
