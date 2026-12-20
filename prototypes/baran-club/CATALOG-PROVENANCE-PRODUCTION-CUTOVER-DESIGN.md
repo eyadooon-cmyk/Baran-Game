@@ -121,3 +121,18 @@ Validation on code commit `af954d6bc3cfe7d0fdc3ca9eb27ca12960a2e175`:
 - BARAN CLUB isolated unit tests — run #850, success.
 
 The NULL column relaxation exists only inside the disposable fixture. The proposed production schema remains NOT NULL with a `review_required` default. This test does not alter production.
+
+
+## 13. Production purchase-route eligibility cross-check — read-only
+
+A second read-only query on 2026-12-20 evaluated the actual `public.baran_homscard_selected_purchase_allows(supplier_sku)` function for every preferred active HomsCard mapping, in addition to checking supplier mapping and SKU completeness.
+
+Results:
+- All 58 mapped products have exactly one preferred active HomsCard mapping and a non-empty supplier SKU.
+- HomsCard supplier config is active, integration-enabled, execution-enabled, connection status `ready`, with the expected `/order.php` and `/check.php` paths and a configured secret-name reference.
+- Store checkout and HomsCard supplier purchase controls are enabled.
+- Actual per-SKU purchase-route gate returns allowed for 53 products: 52 `homscard_fixed` and 1 `homscard_variable`.
+- Five products are explicitly blocked by product-level purchase controls: two fixed Jawaker Premium products (SKUs 1289 and 1290) and all three hidden wallet products (SKUs 1217, 1218, 1219). Their product rows remain active but `catalog_visible=false`; the route gate is false because the per-product control is disabled/missing.
+- No purchase controls were changed and no supplier call was made.
+
+Therefore the previous 58-row TEMP-table rehearsal is only the positive synthetic case. It must not be interpreted as permission to backfill all 58 live products. Under the proposed conservative cutover, the five currently blocked SKUs remain `review_required` unless a separately approved policy review establishes a different trusted classification. The 53 currently route-allowed rows are candidates only; migration-time checks must still verify mapping uniqueness, route status, SKU, and any other required evidence in the same transaction. The function check is a current-state snapshot and can change later.
