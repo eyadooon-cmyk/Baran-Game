@@ -59,12 +59,21 @@ SELECT public.baran_create_homscard_selected_order(
 COMMIT;
 SQL
 checkout_pid=$!
+checkout_paused=false
 for _ in $(seq 1 100); do
   if psql -X -Atqc "SELECT 1 FROM pg_stat_activity
     WHERE application_name='hc-captured-checkout-launch-race'
-      AND state='active' AND wait_event='PgSleep' LIMIT 1" | grep -qx 1; then break; fi
+      AND state='active' AND wait_event='PgSleep' LIMIT 1" | grep -qx 1; then
+    checkout_paused=true
+    break
+  fi
   sleep 0.1
 done
+if [[ "$checkout_paused" != true ]]; then
+  echo "FAIL: captured checkout did not reach the deterministic purchase-gate pause" >&2
+  cat /tmp/hc-captured-checkout-launch-race.log >&2
+  exit 1
+fi
 
 PGAPPNAME=hc-captured-launch-rpc-race psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-captured-launch-rpc-race.log 2>&1 <<SQL &
@@ -96,14 +105,27 @@ fi
 # Either transaction may be selected as victim, but the launch RPC must be atomic:
 # all seven product/control rows are either enabled or disabled, never partially changed.
 if ! psql -X -Atqc "SELECT
-  (SELECT count(*)=7 FROM public.products WHERE product_code IN
-    ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
-     'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
-      AND is_active=true AND catalog_visible=true)
-  =
-  (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
-    (scope='game' AND scope_key='freefire' AND enabled=true) OR
-    (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true)" | grep -qx t; then
+  (
+    (SELECT count(*)=7 FROM public.products WHERE product_code IN
+      ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+       'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
+        AND is_active=true AND catalog_visible=true)
+    AND
+    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
+      (scope='game' AND scope_key='freefire' AND enabled=true) OR
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true))
+  )
+  OR
+  (
+    (SELECT count(*)=7 FROM public.products WHERE product_code IN
+      ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
+       'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
+        AND is_active=false AND catalog_visible=false)
+    AND
+    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
+      (scope='game' AND scope_key='freefire' AND enabled=false) OR
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
+  )" | grep -qx t; then
   echo "FAIL: deadlock victim rollback left Free Fire products and controls in a mixed state" >&2
   exit 1
 fi
@@ -123,12 +145,21 @@ SELECT public.baran_create_homscard_selected_order(
 COMMIT;
 SQL
 ordered_checkout_pid=$!
+checkout_paused=false
 for _ in $(seq 1 100); do
   if psql -X -Atqc "SELECT 1 FROM pg_stat_activity
     WHERE application_name='hc-captured-checkout-config-first'
-      AND state='active' AND wait_event='PgSleep' LIMIT 1" | grep -qx 1; then break; fi
+      AND state='active' AND wait_event='PgSleep' LIMIT 1" | grep -qx 1; then
+    checkout_paused=true
+    break
+  fi
   sleep 0.1
 done
+if [[ "$checkout_paused" != true ]]; then
+  echo "FAIL: config-first checkout did not reach the deterministic pause" >&2
+  cat /tmp/hc-captured-checkout-config-first.log >&2
+  exit 1
+fi
 
 PGAPPNAME=hc-captured-launch-config-queued psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-captured-launch-config-queued.log 2>&1 <<SQL &
