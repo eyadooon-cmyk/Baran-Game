@@ -94,3 +94,21 @@ The following are recommendations to make the remaining decisions easier. They a
 
 ### Approval gate
 No proposal in this section becomes confirmed until the owner explicitly approves it. No schema migration, production write, customer-facing redemption, coupon activation, or release may be inferred from this proposal section.
+
+
+## 10. Owner-delegated conservative launch baseline — 2026-12-20
+
+The owner delegated selection of a suitable BARAN CLUB policy baseline to the project assistant. The following defaults are selected for product design and isolated testing only. They do not authorize production activation or customer-facing promises.
+
+1. **Points expiry:** no expiry at initial launch. This avoids silently removing earned value. Reconsider only after per-earning-lot expiry tracking, customer-visible history, advance notifications, and an append-only expiry process exist.
+2. **Tier downgrade:** no extra grace period. Use the already-defined rolling 365-day verified net-realized-profit calculation. Recalculate after verified profit events and via a daily refresh; display progress clearly. Do not introduce a second grace clock.
+3. **First release redemption:** do not enable point-to-coupon conversion in the first release. Customers may see earned points and tier progress, but points are not spendable and no cash-equivalent conversion is promised until a separate economic review approves it.
+4. **Coupon expiry when redemption is later enabled:** 30 calendar days from issuance, with the exact expiry timestamp visible at issuance. No silent extension; any support exception must be an audited replacement/reissue, not mutation of the original event history.
+5. **Coupon stacking:** one BARAN CLUB coupon per order; no stacking with another CLUB coupon. Any compatibility with store promotions must be separately tested against the final order margin before being allowed.
+6. **Discount ceiling:** the applied CLUB discount must not exceed the lesser of the coupon's approved face value and 25% of the order's verified pre-discount gross profit. The order must retain strictly positive verified gross profit after discount. If reliable cost evidence is missing, reject the discount.
+7. **Eligibility:** only completed-eligible automatic-store catalog items with verified supplier cost and positive pre-discount profit. BARO/manual-retired items, uncosted items, pending fulfillment, and refund-pending orders are excluded. Supplier/category must not override the evidence gates.
+8. **Refund restoration:** never restore both coupon value and points for the same discount. For a full settled refund, restore one equivalent value only after an authoritative refund event and exact original discount allocation are available. Partial refunds remain blocked until line/item-level discount allocation is authoritative. The current production refund evidence gap keeps all redeemed-coupon recovery disabled.
+9. **Abuse and idempotency:** one coupon per order, one redemption per coupon, deterministic idempotency keys, server-only state transitions, append-only event history, and fail-closed handling for ambiguous settlement. Repeated callbacks must not issue, debit, redeem, release, or restore twice.
+10. **Minimum redemption and points conversion:** intentionally not set yet. They remain disabled until a broader synthetic liability analysis includes realistic customer cohorts, redemption rates, FX treatment, per-order margin caps, and worst-case concentration. The prior 1,000 points = $1 fixture remains simulation-only.
+
+These choices are the selected engineering baseline for the next isolated design/test pass. Any production schema, checkout, wallet, order, points balance, customer promise, or deployment still requires a separate release decision and complete regression evidence.
