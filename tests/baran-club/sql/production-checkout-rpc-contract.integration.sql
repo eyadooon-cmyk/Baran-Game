@@ -245,11 +245,6 @@ END;
 $function$;
 
 
-DROP TRIGGER IF EXISTS orders_set_price_snapshot ON public.orders;
-CREATE TRIGGER orders_set_price_snapshot
-BEFORE INSERT ON public.orders
-FOR EACH ROW EXECUTE FUNCTION public.set_order_price_snapshot();
-
 CREATE OR REPLACE FUNCTION private.baran_record_wallet_order_payment()
  RETURNS trigger
  LANGUAGE plpgsql
