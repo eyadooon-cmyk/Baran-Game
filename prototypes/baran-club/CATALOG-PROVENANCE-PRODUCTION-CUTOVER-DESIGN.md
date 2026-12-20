@@ -175,9 +175,14 @@ A read-only source audit of the current `baran-admin` Edge Function and HomsCard
 2. `product_bulk_save`: creates products in batches; new rows may be active immediately.
 3. `product_status`: activates or deactivates an existing product.
 4. `supplier_product_save`: upserts the supplier/product mapping, supplier SKU, cost, currency, and preferred flag.
-5. HomsCard catalog sync worker: refreshes the supplier catalog cache and verified mapped supplier costs. It does **not** create or activate local `products` rows, and it does not create supplier mappings.
+5. HomsCard connector has several distinct paths that must not be conflated:
+   - `quick_intake` is read-only assessment: it stores audit evidence only and explicitly does not change mappings, purchase controls, orders, supplier dispatch, or wallet balances.
+   - `prepare_link` is a real catalog write path. For an existing mapped product it may update product fields (including `is_active`, `catalog_visible`, and `catalog_group`), update supplier cost/input schema, and enable the product-level purchase control after its checks. For a new SKU it may insert a local `products` row, insert a preferred `supplier_products` mapping, and enable purchase control when its single-Player-ID contract passes. This path can therefore create and activate products.
+   - `set_product_purchase` disables the product purchase control and hides locally mapped products; it does not itself change supplier mapping.
+   - `catalog_snapshot` and monitor/audit actions update supplier cache or audit evidence, not the local product/mapping catalogue.
+6. Generic admin actions `product_save`, `product_bulk_save`, `product_status`, and `supplier_product_save` remain separate direct write paths.
 
-The current admin write handlers use the service-role client to write these tables directly. They do not yet call a BARAN CLUB provenance refresh RPC, and the live schema has no provenance columns or refresh function. Therefore the TEMP-table event-trigger rehearsal proves the desired state machine only; it does not prove that the real admin write paths trigger it today.
+The current admin and connector handlers use the service-role client to write these tables directly. They do not yet call a BARAN CLUB provenance refresh RPC, and the live schema has no provenance columns or refresh function. Therefore the TEMP-table event-trigger rehearsal proves the desired state machine only; it does not prove that the real admin and HomsCard connector write paths trigger it today.
 
 Required production integration, once the migration history is reconciled and a reviewed migration is authorized:
 - New product rows must be initialized as `review_required`, including bulk-created rows, even if `is_active=true`.
@@ -196,3 +201,8 @@ Required tests before production:
 - Prove no wallet debit, order creation, supplier dispatch, price mutation, or customer-facing product visibility change is caused by provenance refresh.
 
 This audit was source inspection only. No admin Edge Function, SQL migration, production catalog row, supplier mapping, purchase control, or deployment was changed.
+
+### Correction to the initial write-path inventory
+
+The HomsCard connector is not merely a cache synchronizer. Its `prepare_link` path can create a local product and supplier mapping or reactivate/update an existing mapped product, and can enable a product purchase control. Any production provenance design must integrate this path as well as the generic admin actions. The prior wording that the connector does not create/activate local products or mappings is superseded by this correction.
+
