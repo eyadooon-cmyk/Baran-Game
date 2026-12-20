@@ -166,7 +166,8 @@ on conflict(user_id) do update set balance_usd=100,balance_syp=100000;
 insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
  ('30000000-0000-0000-0000-000000009006','00000000-0000-0000-0000-000000000021',decode(repeat('a1',32),'hex'),1000,0.25,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000009007','00000000-0000-0000-0000-000000000021',decode(repeat('b2',32),'hex'),1000,0.25,'active',now()+interval '30 days')
+ ('30000000-0000-0000-0000-000000009007','00000000-0000-0000-0000-000000000021',decode(repeat('b2',32),'hex'),1000,0.25,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000009008','00000000-0000-0000-0000-000000000021',decode(repeat('c3',32),'hex'),1000,0.25,'active',now()+interval '30 days')
 on conflict(id) do nothing;
 
 CREATE OR REPLACE FUNCTION public.set_order_price_snapshot()
@@ -1165,7 +1166,7 @@ $test$;
 do $coupon_test$
 declare
  v_coupon_order jsonb; v_duplicate jsonb; v_order_id uuid;
- v_before_usd numeric; v_before_syp numeric;
+ v_before_usd numeric; v_before_syp numeric; v_order_syp_coupon uuid; v_coupon_syp jsonb;
 begin
  v_coupon_order:=public.baran_create_homscard_selected_order(
   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
@@ -1217,6 +1218,30 @@ begin
  exception when others then
   if sqlerrm like 'FAIL:%' then raise; end if;
  end;
+
+ v_coupon_syp:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'SYP',
+  'PLAYER-TEST-COUPON-SYP','00000000-0000-0000-0000-000000000408',4.00,
+  decode(repeat('c3',32),'hex')
+ );
+ if v_coupon_syp->>'success' is distinct from 'true'
+    or (v_coupon_syp->>'amount_charged')::numeric is distinct from 1374
+    or v_coupon_syp->>'payment_currency' is distinct from 'SYP' then
+  raise exception 'FAIL: SYP coupon checkout did not charge whole-SYP net amount: %',v_coupon_syp;
+ end if;
+ v_order_syp_coupon:=(v_coupon_syp->>'order_id')::uuid;
+ if (select total_price_syp from public.orders where id=v_order_syp_coupon) is distinct from 1374
+    or (select total_price_usd from public.orders where id=v_order_syp_coupon) is distinct from 8.60093897
+    or (select amount from public.wallet_transactions where order_id=v_order_syp_coupon and transaction_type='order_payment') is distinct from 1374
+    or (select amount from private.baran_payment_intents where order_id=v_order_syp_coupon and provider_key='wallet') is distinct from 1374
+    or (select currency from private.baran_payment_intents where order_id=v_order_syp_coupon and provider_key='wallet') is distinct from 'SYP'
+    or (select discount_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_syp_coupon) is distinct from 32
+    or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_syp_coupon) is distinct from 0.19906103
+    or (select coupon_face_value_usd from private.baran_club_order_discount_allocations where order_id=v_order_syp_coupon) is distinct from 0.25
+    or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009008') is distinct from 'reserved'
+    or (select balance_syp from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 97220 then
+  raise exception 'FAIL: SYP coupon conversion, net snapshot, payment, wallet or reservation diverged';
+ end if;
 
  select balance_usd,balance_syp into v_before_usd,v_before_syp from public.wallets
   where user_id='00000000-0000-0000-0000-000000000021';
