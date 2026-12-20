@@ -29,7 +29,6 @@ Prefer one narrowly scoped server-only function with a closed operation enum, or
 ```sql
 public.baran_admin_catalog_mutation(
   p_operation text,
-  p_admin_id uuid,
   p_request_id uuid,
   p_payload jsonb
 ) returns jsonb
