@@ -107,7 +107,7 @@
     status.textContent="التكامل: "+(integrationEnabled?"مفعّل":"غير مفعّل")+" · اتصال المورد: "+connection+" · تنفيذ API: "+(executionEnabled?"مفعّل":"متوقف");
     button.textContent=executionEnabled?"إيقاف تنفيذ HomsCard":"تفعيل تنفيذ HomsCard";
     button.setAttribute("aria-pressed",String(executionEnabled));
-    button.disabled=!executionEnabled&&!integrationEnabled;
+    button.disabled=!executionEnabled&&(!integrationEnabled||connection!=="ready");
   }
   async function setExecution(){
     const next=!executionEnabled;
