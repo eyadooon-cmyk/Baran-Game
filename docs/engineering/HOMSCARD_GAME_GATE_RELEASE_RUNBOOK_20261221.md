@@ -165,3 +165,21 @@ This section supersedes earlier pending-status notes above for the standalone re
 - CodeQL: success, run [50695576295](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695576295).
 
 Evidence boundary: the exact-source rehearsal, candidate SQL application, ACL verification, and rollback all ran in disposable GitHub Actions PostgreSQL. The mobile smoke did not establish an authenticated protected production-admin session. No matching Supabase staging database is available; the existing Baran-Restore-Test project is not a valid baseline. No production migration, SQL, Edge Function, Pages deployment, supplier request, purchase, order, wallet, refund, price, or purchase-control change was made. Do not merge or deploy until a matching staging rehearsal and explicit owner approval are complete.
+
+
+## Fail-closed execution-control UI follow-up — 2026-12-21
+
+The standalone PR #797 received a small UI safety hardening on exact head `8785bdbd41b6eb75b1d5a7e22a712dbe0e488ff4`:
+- The global HomsCard execution toggle starts disabled.
+- It becomes actionable only after the snapshot RPC returns both `success=true` and `available=true`.
+- A failed/unknown execution snapshot keeps the toggle disabled and clears its pressed-state indication.
+- Added regression assertions for these fail-closed conditions.
+
+Exact-head checks:
+- HomsCard scoped release candidate, including exact production-source/candidate/ACL/rollback rehearsal: success, [run 50697106661](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50697106661).
+- Release safety gates: success, [run 50697106667](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50697106667). Full regression/syntax **25/25**; free Chromium inspected all 24 admin panels and ran public storefront responsive/accessibility audits.
+- Master engineering control: success, [run 50697106654](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50697106654).
+- CodeQL: success, [run 50697106700](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50697106700).
+- Cloudflare Pages preview for this exact head: [https://homscard-scoped-release-cand.baran-game.pages.dev](https://homscard-scoped-release-cand.baran-game.pages.dev).
+
+Important coverage boundary: the isolated Chromium inspection used a test fixture and did not authenticate to the protected live admin session. The authenticated live-admin inspection step was skipped because no protected session was configured. No production SQL/migration/Edge Function deployment, supplier call, order, purchase, wallet or refund action occurred. PR #797 remains open, Draft, and unmerged. Matching staging and explicit owner approval remain required before any production rollout.
