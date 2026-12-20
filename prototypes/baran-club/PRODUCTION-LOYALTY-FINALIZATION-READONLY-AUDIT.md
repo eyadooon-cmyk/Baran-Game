@@ -118,3 +118,20 @@ This audit is evidence and design documentation only. It does not authorize a mi
 - Mobile coverage caveats remain explicit: all 24 admin panels were inspected in isolated Chromium, but authenticated protected live-admin acceptance was skipped because no protected session was configured; pixel comparison against main was skipped because no valid main baseline was available.
 - Follow-up fixture isolation: the finalizer integration uses dedicated synthetic users for its successful award cases so its points do not contaminate the separate coupon-finalizer balance assertions.
 - The subsequent documentation-only commit does not alter the tested SQL/code. PR #775 remains Draft/open/unmerged. No production migration, trigger, RPC, points award, coupon, order, wallet, or supplier action was performed.
+
+
+## Live catalog/order provenance marker audit — 2026-12-20
+
+A fresh read-only inspection of the production `information_schema.columns` and the deployed checkout/preparation RPCs confirmed the remaining eligibility blocker:
+
+- `public.products` has `catalog_group`, `catalog_visible`, category, active state, pricing, and markup, but no explicit immutable automatic-vs-manual fulfillment provenance or BARAN CLUB eligibility marker.
+- `public.orders` stores product code, user, quantity, status, prices, FX, payment currency, and client request ID, but no catalog-origin/fulfillment-mode snapshot.
+- `public.order_fulfillment` stores supplier ID, supplier reference/UUID, status, cost, dispatch state, and refund fields. These prove supplier execution evidence when populated, but are not an immutable declaration of how the catalog item was authorized at order creation.
+- The deployed HomsCard selected-order RPC checks active/visible product, allowed category, `catalog_group` in `homscard_fixed`/`homscard_variable`, preferred HomsCard supplier mapping, supplier SKU, audit availability, cost, and purchase gates. It inserts the order without recording a dedicated catalog-origin or fulfillment-mode field. The supplier preparation function later assigns `order_fulfillment.supplier_id` and creates a supplier attempt.
+- Therefore neither category, catalog group, supplier ID, nor presence of a later fulfillment row alone is a safe universal BARO/manual exclusion marker. Category must remain non-gating for all eligible automatic categories.
+
+### Required design before any production award trigger
+
+Introduce a server-owned catalog fulfillment classification (for example `automatic_supplier` vs `manual_only`) on the authoritative catalog record, and copy its value into an immutable order-time snapshot inside the trusted checkout RPC. The client must not submit or override this value. The award function must require the order snapshot to be `automatic_supplier` in addition to completed verified supplier fulfillment, trusted cost/FX, and positive realized profit. This preserves manually created catalog products that are deliberately configured for automatic supplier fulfillment, while excluding manual-only legacy items such as the retired BARO flow. It also remains supplier-agnostic for future automatic suppliers.
+
+This is a design recommendation only. No column, constraint, trigger, RPC, grant, migration, catalog row, or order was changed in production. The prototype's current BARO/manual test only proves rejection when verified fulfillment is absent; it must not be presented as a complete provenance test. Add isolated tests for forged client input, immutable order snapshot, automatic product across unknown category/future supplier, manual-only item with accidental supplier evidence, and missing/unknown classification fail-closed before proposing a production cutover.
