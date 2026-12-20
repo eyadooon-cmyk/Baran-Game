@@ -14,6 +14,7 @@ alter table public.orders add column if not exists quantity integer not null def
 alter table public.orders drop constraint if exists orders_catalog_fulfillment_class_check;
 alter table public.orders add constraint orders_catalog_fulfillment_class_check
  check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
+alter table public.products add column if not exists catalog_fulfillment_class text not null default 'automatic_supplier';
 alter table public.products drop constraint if exists products_catalog_fulfillment_class_check;
 alter table public.products add constraint products_catalog_fulfillment_class_check
  check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'));
