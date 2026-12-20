@@ -1173,6 +1173,8 @@ end;
 $client_write_probe$;
 reset role;
 
+grant usage on schema private, baran_club_private to service_role;
+
 set role service_role;
 do $test$
 declare
