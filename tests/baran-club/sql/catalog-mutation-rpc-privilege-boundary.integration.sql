@@ -1,6 +1,6 @@
 -- Isolated privilege-boundary rehearsal for the proposed catalog RPC.
 -- This models Supabase JWT identity and grants; it is NOT the production RPC.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 DO $$
 BEGIN
