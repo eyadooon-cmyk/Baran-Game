@@ -137,3 +137,7 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-homscard-sync-promotion.sh
       - name: Verify HomsCard route disable serializes before concurrent product creation
         run: bash tests/baran-club/sql/concurrent-homscard-route-disable-create.sh
+      - name: Prepare disposable HomsCard purchase-control lock contract
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-lock-fixture.integration.sql
+      - name: Verify HomsCard checkout and purchase-control disable serialize
+        run: bash tests/baran-club/sql/concurrent-homscard-purchase-control-lock.sh
