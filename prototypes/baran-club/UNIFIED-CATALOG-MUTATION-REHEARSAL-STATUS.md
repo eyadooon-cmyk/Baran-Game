@@ -225,3 +225,26 @@ The PostgreSQL fixture now also makes the five digest-bound sync-stage attestati
 Release Safety passed full regression/syntax checks and the real mobile browser smoke. Public storefront responsive/accessibility checks and isolated Chromium inspection of all 24 admin panels passed. Authenticated protected-admin inspection was skipped because no protected session was configured.
 
 This is disposable PostgreSQL test coverage only. No production HomsCard worker, schema, evidence table, mapping, supplier route, purchase flow, price, wallet, order, or refund path was changed. PR #775 remains Draft/open/unmerged; these results do not authorize production cutover.
+
+
+
+## Latest validation — atomic HomsCard promotion and two-session concurrency — 2026-12-20
+
+Validated code head: `d72fc503fdd9648363faa20bba0330f3d55940fb`.
+
+All seven PR workflows completed successfully on this exact head:
+- BARAN CLUB PostgreSQL integration — run `50664169563`
+- BARAN CLUB isolated unit tests — run `50664169587`
+- BARAN master engineering control — run `50664169592`
+- HomsCard live-cost PostgreSQL integration — run `50664169577`
+- BARAN CLUB admin prototype browser tests — run `50664169634`
+- Release Safety gates — run `50664169572` (full regression/syntax and real mobile browser smoke both passed)
+- CodeQL security analysis — run `50664169596`
+
+The disposable atomic-promotion PostgreSQL fixture passed its injected rollback cases, complete multi-chunk promotion, explicit zero-change run, digest/stage/chunk validation, stale or disabled supplier and mapping-conflict guards, idempotent replay, and protected-commerce non-interference assertions.
+
+A separate real two-session PostgreSQL race test also passed. Two concurrent sessions attempted to promote the same run and digest; the assertions confirmed one complete cache/mapping/event/evidence result and one finalization receipt, with a conflicting digest rejected. The shell variable expansion in the race runner was corrected before this successful run.
+
+Release Safety completed both required jobs: full regression/syntax checks and the real mobile browser smoke test. Both passed.
+
+These are disposable PostgreSQL contract-model tests, not the production HomsCard worker, schema, or finalizer. They do not prove a production cutover is implemented. No production migration, RPC, grant, Edge Function, catalog mapping, supplier state, price, order, wallet, refund, or purchase path was changed. PR #775 remains Draft/open/unmerged; do not merge or activate CLUB from these results.
