@@ -277,3 +277,17 @@ For each injected failure it snapshots and compares the entire product and mappi
 This is deliberately a transactional contract rehearsal, not yet a production implementation or an exact execution of the Edge Function handlers. The current `prepare_link` handler still performs independent PostgREST calls. Before any live cutover, the transaction must be implemented as a narrowly scoped server-only database operation and the Edge Function must delegate to it; the four generic admin write actions need the same trusted transaction boundary. Checkout must continue to re-check eligibility and persist its immutable order snapshot in its own transaction.
 
 Latest rehearsal commit: `1cc701a5f7201b421820c49623f94ad028128758`. CI was triggered and is pending; do not treat the rehearsal as passed until the PostgreSQL workflow completes successfully.
+
+## 22. Atomic write rehearsal — correction and successful PostgreSQL run
+
+The first CI execution of the new atomic-write rehearsal failed before reaching its assertions because a declaration line break had been inserted as a literal `\\n` in the PL/pgSQL source. This was a test-file syntax defect, not a transaction-behavior failure. The declaration was corrected, and the fixture was improved so `new-c` does not exist before the test: each injected failure now exercises rollback of an actual product INSERT, mapping write, purchase-control update, and provenance refresh.
+
+On code commit `0f0717787b3178472815608a8877d2bf58793f28`, the BARAN CLUB PostgreSQL integration workflow completed successfully. The final job had 35 successful steps and no failed steps, including:
+- all prior ledger, reward, checkout, finalizer, refund, and concurrency checks;
+- legacy loyalty exclusivity gate;
+- catalog provenance migration/rollback rehearsal;
+- the new atomic catalogue/supplier-link mutation rollback rehearsal.
+
+The isolated unit-test workflow and Master Engineering Control also completed successfully on this code commit. Release safety, CodeQL, HomsCard live-cost integration, and admin browser checks were still running at the time of this note and must be checked separately before describing the full gate set as green.
+
+This confirms only the disposable PostgreSQL contract rehearsal. It does not mean the production Edge Function handlers have been converted to a transaction, and it does not authorize or perform a production migration, deploy, purchase, or supplier action.
