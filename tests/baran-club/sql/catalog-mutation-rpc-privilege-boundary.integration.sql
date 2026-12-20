@@ -45,6 +45,8 @@ BEGIN
   RETURN actor;
 END $$;
 
+GRANT USAGE ON SCHEMA auth, cm_security TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
 REVOKE ALL ON FUNCTION cm_security.catalog_mutation_identity(uuid,jsonb) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION cm_security.catalog_mutation_identity(uuid,jsonb) TO authenticated;
 REVOKE ALL ON TABLE cm_security.admin_users FROM PUBLIC, anon, authenticated, service_role;
