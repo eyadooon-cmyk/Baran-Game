@@ -169,8 +169,10 @@ BEGIN
   END IF;
   IF NOT public.baran_homscard_selected_purchase_allows('9876543210')
      OR NOT public.baran_homscard_selected_purchase_allows('9876543211')
-     OR NOT public.baran_homscard_selected_purchase_allows('9876543212') THEN
-    RAISE EXCEPTION 'FAIL: PUBG, Jawaker, or telecom was blocked by the Free Fire stop';
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543212')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543213')
+     OR NOT public.baran_homscard_selected_purchase_allows('9876543214') THEN
+    RAISE EXCEPTION 'FAIL: PUBG, Jawaker, telecom, Yalla Ludo, or Cash Ball was blocked by the Free Fire stop';
   END IF;
 END;
 $assert_stop$;
