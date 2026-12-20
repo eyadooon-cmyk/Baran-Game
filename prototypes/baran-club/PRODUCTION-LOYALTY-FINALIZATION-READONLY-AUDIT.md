@@ -314,3 +314,10 @@ Added `tests/baran-club/sql/payment-refund-evidence-boundary.integration.sql` an
 - webhook intake creates no wallet transaction and exposes no settled amount/timestamp fields.
 
 This test is deliberately not a completed-order refund implementation. It guards against treating ShamCash deposit/manual-review events as proof of a store-order refund. CI for code head `90036bf7942c19965679ab6b43d5c5e853d5701c` was started; unit tests passed, while PostgreSQL integration, HomsCard live-cost integration, CodeQL, release safety and browser checks were still running at the time of this note. Do not mark the new SQL test passed until the PostgreSQL workflow finishes successfully.
+
+
+### ShamCash evidence test — syntax correction and rerun — 2026-12-20
+
+The first CI attempt of the new review-only webhook test failed at the test script itself: the anonymous PL/pgSQL block delimiter had been written as a single-dollar `DO $` block, so PostgreSQL stopped with a syntax error before executing the webhook assertions. The test did not expose a production function defect. The delimiter was corrected to the explicit `$webhook_test$` tag for both role-scoped response assertions.
+
+The corrected code head is `0c3d3b87532d266fd16f56d6b24d5754a2f519e7`. Its isolated unit-test workflow completed successfully. The new PostgreSQL integration run #813 was still in progress at the last status check (13:18:46 UTC); therefore the corrected webhook contract test is **pending verification**, not yet passed. Other relevant workflows for that head were also still running/queued. Do not treat the first failed attempt as a production failure or claim the corrected test passed until run #813 completes.
