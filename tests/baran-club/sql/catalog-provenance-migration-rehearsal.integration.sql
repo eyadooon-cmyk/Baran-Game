@@ -48,7 +48,15 @@ returns text language plpgsql as $refresh$
 declare
   v_class text := 'review_required';
 begin
+  -- Explicitly retired/manual catalog rows remain manual_only; the refresh
+  -- routine must not silently downgrade their declared fulfillment class.
   if exists (
+    select 1 from rehearsal_products p
+    where p.product_code=p_product_code
+      and p.catalog_group='manual_retired'
+  ) then
+    v_class := 'manual_only';
+  elsif exists (
     select 1
     from rehearsal_products p
     where p.product_code=p_product_code
