@@ -178,8 +178,8 @@ values('12345','HomsCard test order',
 on conflict(product_id) do update set product_data=excluded.product_data,page_data=excluded.page_data,
  page_status='success',updated_at=now();
 
-insert into public.profiles(id,full_name)
-values('00000000-0000-0000-0000-000000000021','HomsCard CI customer')
+insert into auth.users(id)
+values('00000000-0000-0000-0000-000000000021')
 on conflict(id) do nothing;
 
 insert into public.wallets(user_id,balance_usd,balance_syp)
