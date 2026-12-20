@@ -61,7 +61,7 @@ test("current direct-write gap remains explicit until transactional RPC wiring i
 
 
 test("RPC security boundary derives actor from JWT and forbids caller-supplied admin identity", () => {
-  const signature = contract.match(/public\\.baran_admin_catalog_mutation\\([\\s\\S]*?\\) returns jsonb/);
+  const signature = contract.match(/public\.baran_admin_catalog_mutation\([\s\S]*?\) returns jsonb/);
   assert.ok(signature, "candidate RPC signature must remain documented");
   assert.doesNotMatch(signature[0], /p_admin_id/i, "public RPC must not accept a caller-supplied actor UUID");
   for (const requirement of [
