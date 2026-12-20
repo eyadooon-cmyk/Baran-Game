@@ -281,3 +281,18 @@ For isolated design and tests, use this conservative replacement policy:
 - Supplier cost recovery is not a prerequisite for restoring the customer's coupon, but it remains a separate unknown unless independently confirmed by supplier-side evidence. Coupon restoration must not be used as evidence of supplier recovery or profit correction.
 
 This is a design/test default only. It does not activate completed-order refunds, coupon replacement, points reversal, or production behavior.
+
+## 13. Owner-delegated conservative coupon policy baseline — 2026-12-20
+
+This section supersedes the earlier open-policy wording in sections 1, 6, and 8 for isolated design and testing. It does not authorize production activation.
+
+- No points expiry at launch. The tier remains based on the rolling 365-day verified net-realized-profit window; no separate grace period is added.
+- Do not launch points-to-coupon redemption in the first release. Do not promise 1,000 points = $1; that remains a simulation-only sensitivity.
+- Tier benefit in the first release design is limited to the owner-confirmed reward-rate schedule. No free-product or support-service promises are included.
+- If CLUB coupons are introduced in a later separately approved phase, each issued coupon is valid for 30 calendar days from issuance, with an explicit expiry timestamp and an audited replacement event rather than mutation of an expired/redeemed coupon.
+- At most one CLUB coupon may be applied to an order. CLUB coupons do not stack with another CLUB coupon. Compatibility with general store promotions must be separately tested and approved.
+- Discount ceiling: the lesser of the approved coupon face value and 25% of the order's verified pre-discount gross profit. Post-discount verified gross profit must remain strictly positive. Reject if reliable supplier cost or FX evidence is missing.
+- Eligibility covers all BARAN automatic-store products, independent of category or supplier, only when supplier cost is verified and pre-discount profit is positive. Exclude retired manual flows, uncosted items, and unresolved fulfillment/refund states. Do not introduce category allowlists.
+- Never restore both coupon value and points for the same discount. Completed-order replacement remains limited to the fully settled full-refund evidence contract in the refund design; partial refunds remain blocked pending authoritative allocation. The existing verified failed-supplier release path remains separate and unchanged.
+- These defaults are conservative design decisions only. They do not authorize a coupon issuance system, redemption checkout integration, migration, production RPC, or customer-facing promise. The first release still requires a separate production decision and implementation review.
+
