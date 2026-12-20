@@ -21,6 +21,52 @@ UPDATE public.products SET is_active=true,catalog_visible=true,
  WHERE product_code IN ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484');
 
+-- Seed unrelated preferred mappings and their product controls. These are
+-- intentionally non-Free-Fire product codes; one display name contains the
+-- words "Free Fire" to prove classification never relies on display text.
+WITH unrelated(sku,code,label) AS (
+  VALUES
+    ('9876543210','HOMSCARD_TEST_UNRELATED_0','Other game bundle'),
+    ('9876543211','HOMSCARD_TEST_UNRELATED_1','Free Fire display-name spoof'),
+    ('9876543212','HOMSCARD_TEST_UNRELATED_2','Other app credit'),
+    ('9876543213','HOMSCARD_TEST_UNRELATED_3','Other game top-up'),
+    ('9876543214','HOMSCARD_TEST_UNRELATED_4','Other digital service'),
+    ('9876543215','HOMSCARD_TEST_UNRELATED_5','Other telecom item')
+)
+INSERT INTO public.products(product_code,category,name,price_usd,price_syp,is_active,
+                            catalog_visible,catalog_group,markup_percent)
+SELECT code,'game',label,8.00,1400,true,true,'homscard_fixed',10
+FROM unrelated
+ON CONFLICT(product_code) DO UPDATE SET category='game',name=excluded.name,
+  price_usd=excluded.price_usd,price_syp=excluded.price_syp,is_active=true,
+  catalog_visible=true,catalog_group='homscard_fixed',markup_percent=10;
+
+WITH unrelated(sku,code) AS (
+  VALUES
+    ('9876543210','HOMSCARD_TEST_UNRELATED_0'),
+    ('9876543211','HOMSCARD_TEST_UNRELATED_1'),
+    ('9876543212','HOMSCARD_TEST_UNRELATED_2'),
+    ('9876543213','HOMSCARD_TEST_UNRELATED_3'),
+    ('9876543214','HOMSCARD_TEST_UNRELATED_4'),
+    ('9876543215','HOMSCARD_TEST_UNRELATED_5')
+)
+INSERT INTO public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,
+                                     is_preferred,input_schema)
+SELECT '31000000-0000-0000-0000-000000000002',p.id,u.sku,7.00,'USD',true,
+       '[{"label":"Player ID","required":true}]'::jsonb
+FROM unrelated u JOIN public.products p ON p.product_code=u.code
+ON CONFLICT DO NOTHING;
+
+INSERT INTO private.baran_purchase_controls(scope,scope_key,enabled,note)
+VALUES
+  ('product','9876543210',true,'CI unrelated product'),
+  ('product','9876543211',true,'CI unrelated product'),
+  ('product','9876543212',true,'CI unrelated product'),
+  ('product','9876543213',true,'CI unrelated product'),
+  ('product','9876543214',true,'CI unrelated product'),
+  ('product','9876543215',true,'CI unrelated product')
+ON CONFLICT(scope,scope_key) DO UPDATE SET enabled=true;
+
 UPDATE private.baran_purchase_controls SET enabled=true
  WHERE (scope='store' AND scope_key='checkout')
     OR (scope='supplier' AND scope_key='homscard')
