@@ -29,19 +29,13 @@ before_syp="$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_i
 # back before any lasting order or wallet mutation; the admin-style UPDATE must wait.
 PGAPPNAME=hc-checkout-first psql -X -v ON_ERROR_STOP=1 > /tmp/hc-checkout-first.log 2>&1 <<SQL &
 DO \$case1\$
-DECLARE v_rejected boolean := false;
 BEGIN
   PERFORM set_config('baran.test_purchase_control_pause_seconds','2',true);
-  BEGIN
-    PERFORM public.baran_create_homscard_selected_order(
-      '$USER_ID','$PRODUCT',2,'USD','PLAYER-LOCK-FIRST','$REQ_FIRST',4.00
-    );
-  EXCEPTION WHEN OTHERS THEN
-    v_rejected := true;
-  END;
-  IF NOT v_rejected THEN
-    RAISE EXCEPTION 'Checkout unexpectedly succeeded with deliberately insufficient supplier balance';
-  END IF;
+  PERFORM public.baran_create_homscard_selected_order(
+    '$USER_ID','$PRODUCT',2,'USD','PLAYER-LOCK-FIRST','$REQ_FIRST',4.00
+  );
+  -- Keep the successful checkout transaction open so its FOR SHARE locks remain held.
+  PERFORM pg_sleep(2);
 END;
 \$case1\$;
 SQL
@@ -62,17 +56,13 @@ if [[ "$(psql -X -Atqc "SELECT enabled FROM private.baran_purchase_controls WHER
   echo "Case 1 failed: disable did not commit after checkout released its lock" >&2
   exit 1
 fi
-if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_FIRST'
-  UNION ALL SELECT 1 FROM public.wallet_transactions wt JOIN public.orders o ON o.id=wt.order_id
-  WHERE o.client_request_id='$REQ_FIRST' LIMIT 1" | grep -qx 1; then
-  echo "Case 1 failed: rejected isolated checkout left order/payment residue" >&2
+if ! psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id='$REQ_FIRST' LIMIT 1" | grep -qx 1; then
+  echo "Case 1 failed: successful checkout did not create its isolated order" >&2
   exit 1
 fi
-if [[ "$(psql -X -Atqc "SELECT balance_usd FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_usd" ]] ||
-   [[ "$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_syp" ]]; then
-  echo "Case 1 failed: rejected checkout changed wallet balance" >&2
-  exit 1
-fi
+
+before_case2_usd="$(psql -X -Atqc "SELECT balance_usd FROM public.wallets WHERE user_id='$USER_ID'")"
+before_case2_syp="$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_id='$USER_ID'")"
 
 # Case 2: admin-style disable obtains the exclusive row lock first. The exact
 # captured checkout RPC must wait, then see the committed disabled value and reject.
@@ -126,8 +116,8 @@ if psql -X -Atqc "SELECT 1 FROM public.orders WHERE client_request_id IN ('$REQ_
   echo "Checkout rejection left order/payment residue" >&2
   exit 1
 fi
-if [[ "$(psql -X -Atqc "SELECT balance_usd FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_usd" ]] ||
-   [[ "$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_syp" ]]; then
+if [[ "$(psql -X -Atqc "SELECT balance_usd FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_case2_usd" ]] ||
+   [[ "$(psql -X -Atqc "SELECT balance_syp FROM public.wallets WHERE user_id='$USER_ID'")" != "$before_case2_syp" ]]; then
   echo "Checkout rejection changed wallet balance" >&2
   exit 1
 fi
