@@ -414,6 +414,6 @@ The disposable combined rehearsal must include:
 4. stale evidence, absent cache item, available=false, zero/negative/non-finite cost, unsupported currency, duplicate preferred mapping, and mapping/SKU mismatch: fail closed;
 5. evidence replay or same run/SKU duplicate: deterministic idempotent result;
 6. cost changes after evidence creation: old evidence remains attributable to its source run; new evidence is separately versioned;
-7. checkout snapshots the verified cost actually used, and later sync cannot alter the historical order/fulfillment snapshot.
+7. checkout snapshots the verified cost actually used, and later sync cannot alter the historical order/fulfillment snapshot; the cost-evidence boundary fixture now includes an immutable order-cost snapshot sentinel and proves a later mapping-cost update does not rewrite it.
 
 This is a source-review finding and a future acceptance contract only. No catalog sync worker, mapping cost, catalog cache, database schema, Edge Function, supplier request, purchase path, price, order, wallet, or production state was changed.
