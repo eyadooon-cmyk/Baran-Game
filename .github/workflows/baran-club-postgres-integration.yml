@@ -98,6 +98,8 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
       - name: Apply proposed HomsCard checkout lock-order migration to disposable PostgreSQL only
         run: psql -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261220_homscard_checkout_global_lock_order_proposal.sql
+      - name: Verify proposed HomsCard checkout lock order against cost-sync trigger
+        run: bash tests/baran-club/sql/concurrent-homscard-candidate-cost-sync-checkout.sh
       - name: Verify proposed HomsCard checkout lock order against captured Free Fire stop RPC
         run: bash tests/baran-club/sql/concurrent-homscard-candidate-checkout-freefire-stop.sh
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
