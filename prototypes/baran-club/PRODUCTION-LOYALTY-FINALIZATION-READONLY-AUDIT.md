@@ -268,3 +268,36 @@ The PostgreSQL and checkout tests remain disposable CI contract reproductions. P
 Mobile/release caveat: public storefront responsive/accessibility checks and isolated inspection of all 24 admin panels passed in the relevant release-gate workflow. Authenticated protected-live-admin acceptance was skipped because no protected admin session was configured. No claim is made that the protected live-admin session was tested.
 
 PR #775 remains Draft/open/unmerged. No production DDL/DML, migration, grants, trigger/function deployment, order, wallet, supplier request, points award, coupon issuance or customer-facing activation occurred.
+
+
+## Payment-provider and supplier-credit evidence audit — read-only — 2026-12-20
+
+A further read-only inspection was performed against production project `yabpmdzsiuyxxkcqakfs`. No database writes, provider requests, webhook deliveries, or supplier calls were made.
+
+### Order payment evidence actually present
+
+- Production has `private.baran_payment_intents` and `private.baran_payment_events`.
+- The current order-payment trigger `private.baran_record_wallet_order_payment()` creates a `provider_key='wallet'`, `status='paid'` intent from an actual `wallet_transactions` row where `transaction_type='order_payment'` and `order_id` is present. It stores the wallet transaction ID as `provider_transaction_id` and uses `wallet-order:<order_id>` as idempotency key.
+- Read-only grouped counts showed 11 payment intents, all `wallet/paid`, all linked to orders. No provider-originated order payment intent was found.
+- The payment event ledger had no rows at the time of this query. This does not invalidate the original wallet debit record; it means no external payment-provider settlement events were available in that ledger.
+
+### ShamCash webhook is not a completed-order refund evidence source
+
+- The deployed `baran-shamcash-webhook` Edge Function (version 13) verifies HMAC signature and records sanitized incoming transaction/invoice events through `baran_receive_shamcash_webhook`.
+- The database RPC inserts events with `processing_status='review_required'`, deduplicates by provider/event ID, and explicitly returns `automatic_credit=false`.
+- The provider control row currently reports `integration_enabled=true`; this only permits webhook event intake. It does not mean automatic wallet credit, completed-order refund settlement, or a customer-order payment integration is active.
+- The webhook payload maps ShamCash account transactions/invoices and deposit-oriented identifiers. It does not reconcile a completed store order against its original wallet order-payment intent and settled refund amount. Do not repurpose this deposit/manual-review webhook as completed-order refund proof.
+
+### Supplier credit evidence actually present
+
+- Read-only grouped counts in `private.baran_supplier_events` showed only `balance_check`, `configuration`, `health_check`, and `order_submit` event types. There were 11 `order_submit` events linked to orders; no supplier credit-note, supplier refund, cancellation-credit, or order-linked recovery event type was present.
+- Existing supplier profile/balance telemetry and the current order cost snapshots are not evidence of a supplier credit for a specific order.
+
+### Consequence for BARAN CLUB
+
+- The original wallet payment can be reconciled to its order and wallet transaction for accounting, but there is currently no authoritative completed-order refund settlement event to support coupon replacement or point reversal.
+- No HomsCard supplier credit evidence source was found. Supplier-side recovery remains unknown and must not be inferred from aggregate balance movement or customer refunds.
+- The refund-replacement SQL tests remain synthetic evidence-ledger contract tests; they do not prove a live provider ingestion path exists.
+- The safe next implementation task is a provider-neutral evidence-ingestion design and contract suite only after the actual order-refund provider/source is identified. Until then, completed-order refund replacement and supplier recovery remain disabled. Preserve the existing failed-supplier refund flow and its one-refund-per-order guard unchanged.
+
+This was read-only inspection and documentation only. No provider controls, webhooks, payment intents/events, supplier events, wallet transactions, orders, balances, or production functions were changed.
