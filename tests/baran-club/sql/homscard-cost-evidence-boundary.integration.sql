@@ -200,21 +200,21 @@ BEGIN
   END;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(
-      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'EUR',true,'digest-good');
+      invalid_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'EUR',true,'digest-good');
     RAISE EXCEPTION 'unsupported currency accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='unsupported currency accepted' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(
-      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',false,'digest-good');
+      invalid_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',false,'digest-good');
     RAISE EXCEPTION 'unavailable SKU accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='unavailable SKU accepted' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM cost_evidence_test.stage_cost(
-      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',true,'wrong-digest');
+      invalid_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',true,'wrong-digest');
     RAISE EXCEPTION 'digest mismatch accepted';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM='digest mismatch accepted' THEN RAISE; END IF;
