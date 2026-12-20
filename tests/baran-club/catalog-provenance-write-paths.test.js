@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const admin = readFileSync(new URL("../../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 const connector = readFileSync(new URL("../../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
+const catalogSync = readFileSync(new URL("../../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 
 function actionBlock(source, marker, nextMarkers) {
   const start = source.indexOf(marker);
@@ -57,4 +58,15 @@ test("HomsCard purchase disable path is separately covered as a control and visi
   assert.match(disable, /order_created: false/);
   assert.match(disable, /supplier_order_sent: false/);
   assert.match(disable, /wallet_charged: false/);
+});
+
+
+test("HomsCard catalog sync may refresh cache and verified mapped cost but cannot promote provenance or mutate orders", () => {
+  assert.match(catalogSync, /from\("baran_homscard_catalog_cache"\)\s*\.upsert/);
+  assert.match(catalogSync, /from\("supplier_products"\)\s*\.update\(\{ unit_cost: supplierCost, currency: "USD"/);
+  assert.match(catalogSync, /mode: "catalog_sync_only"/);
+  assert.doesNotMatch(catalogSync, /from\("products"\)\s*\.(insert|update|upsert|delete)/,
+    "catalog sync must not write product activation or provenance directly");
+  assert.doesNotMatch(catalogSync, /catalog_fulfillment_class|baran_club|order_time_snapshot|from\("orders"\)/i,
+    "catalog sync must not promote CLUB eligibility or rewrite historical order snapshots");
 });
