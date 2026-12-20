@@ -149,7 +149,9 @@ begin
      or v_membership->>'next_tier_code'<>'silver'
      or (v_membership->>'next_tier_threshold_usd')::numeric<>62.60
      or (v_membership->>'profit_to_next_tier_usd')::numeric<>59.60
-     or (v_membership->>'tier_progress_percent')::numeric<>4.7923\n     or (v_membership->>'next_tier_threshold_syp')::integer<>10000\n     or (v_membership->>'profit_to_next_tier_syp')::integer<>9521 then
+     or (v_membership->>'tier_progress_percent')::numeric<>4.7923
+     or (v_membership->>'next_tier_threshold_syp')::integer<>10000
+     or (v_membership->>'profit_to_next_tier_syp')::integer<>9521 then
     raise exception 'FAIL: customer membership tier progress is incorrect: %',v_membership;
   end if;
 end;
