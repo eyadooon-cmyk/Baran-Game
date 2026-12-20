@@ -110,5 +110,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-concurrency-fixture.integration.sql
       - name: Verify two-session catalog mutation idempotency and payload conflict
         run: bash tests/baran-club/sql/concurrent-catalog-mutation.sh
+      - name: Prepare disposable catalog unique-constraint race fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-unique-race-fixture.integration.sql
+      - name: Verify concurrent product code, supplier SKU, and preferred mapping uniqueness
+        run: bash tests/baran-club/sql/concurrent-catalog-unique-constraints.sh
       - name: Rehearse catalog RPC JWT identity and least-privilege grants (isolated model)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-rpc-privilege-boundary.integration.sql
