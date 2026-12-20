@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const root = new URL("../../", import.meta.url);
+const contract = readFileSync(new URL("prototypes/baran-club/BARAN-CATALOG-MUTATION-RPC-CONTRACT.md", root), "utf8");
+const admin = readFileSync(new URL("supabase/functions/baran-admin/index.ts", root), "utf8");
+const connector = readFileSync(new URL("supabase/functions/baran-homscard-connector/index.ts", root), "utf8");
+
+function block(source, marker, nextMarker) {
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, `missing source action: ${marker}`);
+  const end = source.indexOf(nextMarker, start + marker.length);
+  return source.slice(start, end < 0 ? source.length : end);
+}
+
+test("atomic catalog RPC contract covers every current catalog mutation entry point", () => {
+  for (const action of [
+    "baran-admin.product_save",
+    "baran-admin.product_bulk_save",
+    "baran-admin.product_status",
+    "baran-admin.supplier_product_save",
+    "baran-homscard-connector.prepare_link",
+    "baran-homscard-connector.set_product_purchase(false)",
+  ]) assert.ok(contract.includes(action), `contract omits ${action}`);
+  for (const invariant of [
+    "all-or-nothing",
+    "review_required",
+    "manual_only",
+    "SECURITY DEFINER",
+    "p_request_id",
+    "unrelated product",
+    "historic order snapshots",
+    "temporary tables/functions only",
+    "does not authorize a production migration",
+  ]) assert.ok(contract.toLowerCase().includes(invariant.toLowerCase()), `contract omits invariant: ${invariant}`);
+});
+
+test("current direct-write gap remains explicit until transactional RPC wiring is separately approved", () => {
+  const bulk = block(admin, 'if (body.action === "product_bulk_save")', 'if (body.action === "product_save")');
+  const save = block(admin, 'if (body.action === "product_save")', 'if (body.action === "product_status")');
+  const status = block(admin, 'if (body.action === "product_status")', 'if (body.action === "supplier_api_config_save")');
+  const mapping = block(admin, 'if (body.action === "supplier_product_save")', 'if (body.action === "order_fulfillment_update")');
+  const prepare = block(connector, 'if (action === "prepare_link")', 'if (action === "profile")');
+  const disable = block(connector, 'if (action === "set_product_purchase")', 'if (action === "quick_intake")');
+
+  assert.match(bulk, /from\("products"\)\.insert/);
+  assert.match(save, /from\("products"\)\.(insert|update)/);
+  assert.match(status, /from\("products"\)\s*\n\s*\.update/);
+  assert.match(mapping, /from\("supplier_products"\)\.upsert/);
+  assert.match(prepare, /from\("products"\)\.(insert|update)/);
+  assert.match(prepare, /from\("supplier_products"\)\.(insert|update)/);
+  assert.match(disable, /baran_set_purchase_control/);
+  assert.match(disable, /from\("products"\)\.update/);
+
+  for (const sourceBlock of [bulk, save, status, mapping, prepare, disable]) {
+    assert.doesNotMatch(sourceBlock, /rpc\(["']baran_admin_catalog_mutation["']/,
+      "do not claim production RPC wiring before its implementation and rollout");
+  }
+});
