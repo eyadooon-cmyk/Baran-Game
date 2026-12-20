@@ -189,3 +189,70 @@ test('rejects unknown tier when a tier-specific reward rate is requested', () =>
   assert.equal(result.eligible, false);
   assert.equal(result.reason, 'invalid_policy');
 });
+
+
+const { calculateCouponDiscount } = require('../../prototypes/baran-club/coupon-currency-rounding');
+
+test('USD coupon discount is capped at 25% of verified gross profit in cents', () => {
+  const result = calculateCouponDiscount({
+    currency: 'USD', faceValueMinor: 100, grossProfitMinor: 80,
+  });
+  assert.equal(result.faceCapMinor, 100);
+  assert.equal(result.marginCapMinor, 20);
+  assert.equal(result.discountMinor, 20);
+  assert.equal(result.rounding, 'floor');
+});
+
+test('USD coupon face value remains the tighter cap when below the profit cap', () => {
+  const result = calculateCouponDiscount({
+    currency: 'USD', faceValueMinor: 10, grossProfitMinor: 800,
+  });
+  assert.equal(result.marginCapMinor, 200);
+  assert.equal(result.discountMinor, 10);
+});
+
+test('SYP conversion and margin cap both floor to whole pounds', () => {
+  const result = calculateCouponDiscount({
+    currency: 'SYP', faceValueMinor: 100, grossProfitMinor: 639,
+    fxSypPerUsd: '159.75',
+  });
+  assert.equal(result.faceCapMinor, 159);
+  assert.equal(result.marginCapMinor, 159);
+  assert.equal(result.discountMinor, 159);
+});
+
+test('SYP conversion never rounds upward around a whole-pound boundary', () => {
+  for (const fxSypPerUsd of ['159.749', '159.75', '159.751']) {
+    const result = calculateCouponDiscount({
+      currency: 'SYP', faceValueMinor: 100, grossProfitMinor: 1000,
+      fxSypPerUsd,
+    });
+    assert.equal(result.faceCapMinor, 159, fxSypPerUsd);
+    assert.equal(result.discountMinor, 159, fxSypPerUsd);
+  }
+});
+
+test('USD margin cap floors to the nearest cent', () => {
+  const result = calculateCouponDiscount({
+    currency: 'USD', faceValueMinor: 1000, grossProfitMinor: 639,
+  });
+  assert.equal(result.marginCapMinor, 159);
+  assert.equal(result.discountMinor, 159);
+});
+
+test('coupon rounding rejects invalid money, FX, and unsupported currency', () => {
+  assert.throws(() => calculateCouponDiscount({
+    currency: 'USD', faceValueMinor: 0, grossProfitMinor: 100,
+  }), /positive integer/);
+  assert.throws(() => calculateCouponDiscount({
+    currency: 'SYP', faceValueMinor: 100, grossProfitMinor: 100,
+    fxSypPerUsd: '0',
+  }), /positive/);
+  assert.throws(() => calculateCouponDiscount({
+    currency: 'SYP', faceValueMinor: 100, grossProfitMinor: 100,
+    fxSypPerUsd: '159,75',
+  }), /decimal string/);
+  assert.throws(() => calculateCouponDiscount({
+    currency: 'EUR', faceValueMinor: 100, grossProfitMinor: 100,
+  }), /Unsupported/);
+});
