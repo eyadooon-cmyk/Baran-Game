@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS public.admin_audit_log(
   created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE private.baran_supplier_api_configs
+  ADD COLUMN IF NOT EXISTS api_base_url text,
+  ADD COLUMN IF NOT EXISTS auth_header_name text,
+  ADD COLUMN IF NOT EXISTS create_order_path text,
+  ADD COLUMN IF NOT EXISTS order_status_path text,
   ADD COLUMN IF NOT EXISTS adapter_key text,
   ADD COLUMN IF NOT EXISTS last_health_check_at timestamptz,
   ADD COLUMN IF NOT EXISTS last_balance_check_at timestamptz,
