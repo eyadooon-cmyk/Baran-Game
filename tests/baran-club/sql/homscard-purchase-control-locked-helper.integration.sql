@@ -6,6 +6,8 @@
 -- The compact CLUB fixture intentionally starts with a reduced supplier-config table.
 ALTER TABLE private.baran_supplier_api_configs
   ADD COLUMN IF NOT EXISTS adapter_key text,
+  ADD COLUMN IF NOT EXISTS api_base_url text,
+  ADD COLUMN IF NOT EXISTS auth_header_name text,
   ADD COLUMN IF NOT EXISTS auth_secret_name text,
   ADD COLUMN IF NOT EXISTS balance_currency text,
   ADD COLUMN IF NOT EXISTS connection_status text,
