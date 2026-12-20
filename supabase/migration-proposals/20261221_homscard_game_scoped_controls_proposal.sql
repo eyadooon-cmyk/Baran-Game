@@ -337,7 +337,7 @@ BEGIN
   IF p_enabled THEN
     IF NOT v_config.integration_enabled
        OR v_config.adapter_key <> 'homscard'
-       OR v_config.api_base_url IS NULL OR v_config.api_base_url !~ '^https://'
+       OR v_config.api_base_url IS NULL OR v_config.api_base_url NOT LIKE 'https://%'
        OR v_config.auth_secret_name <> 'HOMSCARD_API_TOKEN'
        OR v_config.auth_header_name <> 'api-token'
        OR v_config.create_order_path <> '/order.php'
