@@ -241,9 +241,7 @@ begin
     'freefire_products',7,
     'pubg_enabled',coalesce((select enabled from private.baran_purchase_controls where scope='game' and scope_key='pubg'),false),
     'jawaker_enabled',coalesce((select enabled from private.baran_purchase_controls where scope='game' and scope_key='jawaker'),false),
-    'variable_checkout_enabled',v_config.execution_enabled
-      AND coalesce((select enabled from private.baran_purchase_controls where scope='store' and scope_key='checkout'),false)
-      AND coalesce((select enabled from private.baran_purchase_controls where scope='supplier' and scope_key='homscard'),false),
+    'variable_checkout_enabled',false,
     'reason',v_reason);
 end;
 $function$
