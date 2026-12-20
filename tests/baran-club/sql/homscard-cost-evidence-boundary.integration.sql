@@ -1,0 +1,219 @@
+-- Disposable model for trusted HomsCard cost evidence.
+-- This does NOT alter production catalog sync, mappings, or order records.
+\set ON_ERROR_STOP on
+BEGIN;
+
+CREATE SCHEMA cost_evidence_test;
+CREATE TABLE cost_evidence_test.sync_runs(
+  id uuid PRIMARY KEY,
+  status text NOT NULL CHECK(status IN ('running','success','failed')),
+  catalog_digest text NOT NULL,
+  started_at timestamptz NOT NULL,
+  completed_at timestamptz
+);
+CREATE TABLE cost_evidence_test.mapping_costs(
+  mapping_id uuid PRIMARY KEY,
+  supplier_id text NOT NULL,
+  product_id text NOT NULL,
+  sku text NOT NULL,
+  unit_cost numeric NOT NULL,
+  currency text NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+CREATE TABLE cost_evidence_test.pending_cost_evidence(
+  run_id uuid NOT NULL REFERENCES cost_evidence_test.sync_runs(id),
+  mapping_id uuid NOT NULL,
+  supplier_id text NOT NULL,
+  product_id text NOT NULL,
+  sku text NOT NULL,
+  unit_cost numeric NOT NULL,
+  currency text NOT NULL,
+  available boolean NOT NULL,
+  catalog_digest text NOT NULL,
+  observed_at timestamptz NOT NULL,
+  PRIMARY KEY(run_id,mapping_id)
+);
+CREATE TABLE cost_evidence_test.verified_cost_evidence(
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  run_id uuid NOT NULL REFERENCES cost_evidence_test.sync_runs(id),
+  mapping_id uuid NOT NULL,
+  supplier_id text NOT NULL,
+  product_id text NOT NULL,
+  sku text NOT NULL,
+  unit_cost numeric NOT NULL CHECK(unit_cost>0),
+  currency text NOT NULL CHECK(currency='USD'),
+  catalog_digest text NOT NULL,
+  completed_at timestamptz NOT NULL,
+  verified_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(run_id,mapping_id)
+);
+CREATE FUNCTION cost_evidence_test.reject_evidence_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'verified evidence is append-only'; END $$;
+CREATE TRIGGER verified_evidence_append_only
+BEFORE UPDATE OR DELETE ON cost_evidence_test.verified_cost_evidence
+FOR EACH ROW EXECUTE FUNCTION cost_evidence_test.reject_evidence_mutation();
+
+CREATE FUNCTION cost_evidence_test.stage_cost(
+  p_run uuid,p_mapping uuid,p_supplier text,p_product text,p_sku text,
+  p_cost numeric,p_currency text,p_available boolean,p_digest text
+) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
+BEGIN
+  SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
+  IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
+  IF p_supplier<>'homscard' OR p_sku !~ '^[0-9]{1,10}$'
+     OR p_cost IS NULL OR p_cost<=0 OR p_currency<>'USD'
+     OR p_available IS DISTINCT FROM true OR p_digest<>v_run.catalog_digest THEN
+    RAISE EXCEPTION 'untrusted supplier cost input';
+  END IF;
+  INSERT INTO cost_evidence_test.mapping_costs
+    VALUES(p_mapping,p_supplier,p_product,p_sku,p_cost,p_currency,now())
+  ON CONFLICT(mapping_id) DO UPDATE SET
+    supplier_id=excluded.supplier_id,product_id=excluded.product_id,sku=excluded.sku,
+    unit_cost=excluded.unit_cost,currency=excluded.currency,updated_at=excluded.updated_at;
+  INSERT INTO cost_evidence_test.pending_cost_evidence
+    VALUES(p_run,p_mapping,p_supplier,p_product,p_sku,p_cost,p_currency,p_available,p_digest,now());
+END $$;
+
+CREATE FUNCTION cost_evidence_test.finish_run(p_run uuid,p_success boolean)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE v_run cost_evidence_test.sync_runs%ROWTYPE;
+BEGIN
+  SELECT * INTO v_run FROM cost_evidence_test.sync_runs WHERE id=p_run FOR UPDATE;
+  IF NOT FOUND OR v_run.status<>'running' THEN RAISE EXCEPTION 'sync run is not running'; END IF;
+  IF p_success THEN
+    INSERT INTO cost_evidence_test.verified_cost_evidence(
+      run_id,mapping_id,supplier_id,product_id,sku,unit_cost,currency,catalog_digest,completed_at
+    )
+    SELECT p.run_id,p.mapping_id,p.supplier_id,p.product_id,p.sku,p.unit_cost,p.currency,
+           p.catalog_digest,clock_timestamp()
+    FROM cost_evidence_test.pending_cost_evidence p
+    WHERE p.run_id=p_run;
+    UPDATE cost_evidence_test.sync_runs
+      SET status='success',completed_at=clock_timestamp() WHERE id=p_run;
+  ELSE
+    UPDATE cost_evidence_test.sync_runs
+      SET status='failed',completed_at=clock_timestamp() WHERE id=p_run;
+  END IF;
+END $$;
+
+CREATE FUNCTION cost_evidence_test.is_eligible(
+  p_mapping uuid,p_supplier text,p_product text,p_sku text,p_max_age interval
+) RETURNS boolean LANGUAGE sql STABLE AS $$
+ SELECT EXISTS(
+   SELECT 1
+   FROM cost_evidence_test.verified_cost_evidence e
+   JOIN cost_evidence_test.sync_runs r ON r.id=e.run_id AND r.status='success'
+   JOIN cost_evidence_test.mapping_costs m ON m.mapping_id=e.mapping_id
+   WHERE e.mapping_id=p_mapping AND e.supplier_id=p_supplier
+     AND e.product_id=p_product AND e.sku=p_sku
+     AND m.supplier_id=e.supplier_id AND m.product_id=e.product_id
+     AND m.sku=e.sku AND m.unit_cost=e.unit_cost AND m.currency=e.currency
+     AND e.currency='USD' AND e.unit_cost>0
+     AND e.verified_at >= now()-p_max_age
+     AND e.catalog_digest=r.catalog_digest
+ )
+$$;
+
+DO $$
+DECLARE
+  failed_run uuid := 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  good_run uuid := 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  stale_run uuid := 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  mapping uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  before_count integer;
+BEGIN
+  INSERT INTO cost_evidence_test.sync_runs VALUES
+    (failed_run,'running','digest-fail',now(),NULL),
+    (good_run,'running','digest-good',now(),NULL),
+    (stale_run,'running','digest-stale',now()-interval '10 days',NULL);
+
+  -- Reproduce the dangerous ordering: mapping cost changes, then later sync work fails.
+  PERFORM cost_evidence_test.stage_cost(failed_run,mapping,'homscard','product-1','1290',1.25,'USD',true,'digest-fail');
+  PERFORM cost_evidence_test.finish_run(failed_run,false);
+  IF (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=failed_run)<>0
+     OR (SELECT status FROM cost_evidence_test.sync_runs WHERE id=failed_run)<>'failed' THEN
+    RAISE EXCEPTION 'failed run created trusted evidence';
+  END IF;
+  IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'failed run cost was promoted';
+  END IF;
+
+  -- A fully completed run creates one immutable evidence record.
+  PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.30,'USD',true,'digest-good');
+  PERFORM cost_evidence_test.finish_run(good_run,true);
+  IF NOT cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'completed fresh evidence was not accepted';
+  END IF;
+  SELECT count(*) INTO before_count FROM cost_evidence_test.verified_cost_evidence;
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(good_run,mapping,'homscard','product-1','1290',1.31,'USD',true,'digest-good');
+    RAISE EXCEPTION 'completed run accepted a second staged cost';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='completed run accepted a second staged cost' THEN RAISE; END IF;
+  END;
+  IF (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence)<>before_count THEN
+    RAISE EXCEPTION 'duplicate stage changed verified evidence';
+  END IF;
+
+  -- Evidence is bound to the exact supplier/product/SKU and cannot authorize a different mapping.
+  IF cost_evidence_test.is_eligible(mapping,'homscard','other-product','1290',interval '24 hours')
+     OR cost_evidence_test.is_eligible(mapping,'homscard','product-1','1288',interval '24 hours')
+     OR cost_evidence_test.is_eligible(mapping,'other-supplier','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'evidence authorized a mismatched mapping';
+  END IF;
+
+  -- Stale evidence is rejected even when its run completed successfully.
+  PERFORM cost_evidence_test.stage_cost(stale_run,
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',2.00,'USD',true,'digest-stale');
+  PERFORM cost_evidence_test.finish_run(stale_run,true);
+  UPDATE cost_evidence_test.verified_cost_evidence
+    SET verified_at=now()-interval '10 days'
+    WHERE run_id=stale_run;
+  IF cost_evidence_test.is_eligible(
+    'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','homscard','product-2','1288',interval '24 hours'
+  ) THEN RAISE EXCEPTION 'stale evidence was accepted'; END IF;
+
+  -- A subsequent cost change invalidates the old evidence for current eligibility,
+  -- while the immutable historical evidence remains available for audit.
+  UPDATE cost_evidence_test.mapping_costs SET unit_cost=1.40 WHERE mapping_id=mapping;
+  IF cost_evidence_test.is_eligible(mapping,'homscard','product-1','1290',interval '24 hours') THEN
+    RAISE EXCEPTION 'old evidence authorized a changed current mapping cost';
+  END IF;
+  IF (SELECT count(*) FROM cost_evidence_test.verified_cost_evidence WHERE run_id=good_run)<>1 THEN
+    RAISE EXCEPTION 'historical evidence was overwritten';
+  END IF;
+
+  -- Invalid cost, unsupported currency, unavailable SKU, and digest mismatch all fail closed.
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(
+      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',0,'USD',true,'digest-good');
+    RAISE EXCEPTION 'zero cost accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='zero cost accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(
+      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'EUR',true,'digest-good');
+    RAISE EXCEPTION 'unsupported currency accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='unsupported currency accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(
+      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',false,'digest-good');
+    RAISE EXCEPTION 'unavailable SKU accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='unavailable SKU accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM cost_evidence_test.stage_cost(
+      good_run,'ffffffff-ffff-4fff-8fff-ffffffffffff','homscard','product-3','777',1,'USD',true,'wrong-digest');
+    RAISE EXCEPTION 'digest mismatch accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM='digest mismatch accepted' THEN RAISE; END IF;
+  END;
+END $$;
+
+ROLLBACK;
