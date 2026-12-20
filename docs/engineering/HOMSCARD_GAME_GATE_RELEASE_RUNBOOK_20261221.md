@@ -131,3 +131,7 @@ No profile request was made, and no supplier or production settings were changed
 The exact live production Free Fire launch/stop RPC currently toggles the global HomsCard `execution_enabled` flag: enabling Free Fire sets it true; stopping Free Fire sets it false. This is the source of unintended cross-game shutdown.
 
 The candidate removes that coupling. Free Fire enable requires global execution to already be on; Free Fire stop changes only Free Fire's seven products and eight scoped purchase controls. Global execution has its own separate RPC. Do not merge this change with a policy that auto-enables the supplier globally.
+
+## Final CI confirmation
+
+The latest PostgreSQL PR run `50690952087` on code/workflow head `c887ad` passed **75/75 steps**, including both the read-only preflight SQL check and the exact-production-source clone rehearsal. The preflight SQL has only been executed against disposable PostgreSQL, not against production.
