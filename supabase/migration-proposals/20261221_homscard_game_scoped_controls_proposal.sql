@@ -19,34 +19,16 @@ BEGIN
          max(CASE
            WHEN p.category='game' AND (
              p.product_code LIKE 'FREEFIRE_ROBOT_%'
-             OR coalesce(a.product_name,'') ~* '(free\s*fire|فري\s*فاير)'
-             OR coalesce(a.product_data->>'category','') ~* '(free\s*fire|فري\s*فاير)'
-             OR coalesce(a.page_data->>'text','') ~* '(free\s*fire|فري\s*فاير)'
+             OR p.product_code IN ('HOMSCARD_483','HOMSCARD_484')
            ) THEN 'freefire'
-           WHEN p.category='game' AND (
-             p.product_code LIKE 'PUBG_%'
-             OR coalesce(a.product_name,'') ~* '(pubg|ببجي)'
-             OR coalesce(a.product_data->>'category','') ~* '(pubg|ببجي)'
-             OR coalesce(a.page_data->>'text','') ~* '(pubg|ببجي)'
-           ) THEN 'pubg'
-           WHEN p.category='game' AND (
-             p.product_code LIKE 'JAWAKER_%'
-             OR coalesce(a.product_name,'') ~* '(jawaker|جواكر)'
-             OR coalesce(a.product_data->>'category','') ~* '(jawaker|جواكر)'
-             OR coalesce(a.page_data->>'text','') ~* '(jawaker|جواكر)'
-           ) THEN 'jawaker'
+           WHEN p.category='game' AND p.product_code LIKE 'PUBG_%' THEN 'pubg'
+           WHEN p.category='game' AND p.product_code LIKE 'JAWAKER_%' THEN 'jawaker'
            ELSE NULL
          END)
     INTO v_mapping_count,v_game_scope
     FROM public.supplier_products sp
     JOIN public.products p ON p.id=sp.product_id
     JOIN public.suppliers s ON s.id=sp.supplier_id
-    LEFT JOIN LATERAL (
-      SELECT ai.product_name,ai.product_data,ai.page_data
-        FROM public.baran_homscard_audit_items ai
-       WHERE ai.product_id=sp.supplier_sku AND ai.page_status='success'
-       ORDER BY ai.updated_at DESC LIMIT 1
-    ) a ON true
    WHERE sp.supplier_sku=coalesce(p_product_sku,'')
      AND sp.is_preferred=true AND sp.currency='USD' AND sp.unit_cost>0
      AND lower(s.name)='homscard' AND s.is_active=true;
