@@ -250,7 +250,7 @@ Do not solve this by adding another best-effort HTTP call after the existing wri
 - creates/updates the product and mapping together;
 - evaluates the supplier route and product controls from authoritative DB state;
 - writes `catalog_fulfillment_class` as `automatic_supplier` only after all trusted checks pass, otherwise `review_required`;
-- refreshes both the new mapping target and any product displaced by a preferred-mapping change;
+- refreshes only the product being created or repaired; it must not demote or rewrite unrelated products' preferred HomsCard mappings;
 - updates the product purchase control and provenance classification atomically with the mapping/product change;
 - leaves the whole prior state unchanged on any error;
 - does not accept a provenance class from the browser or Edge Function caller;
@@ -268,15 +268,15 @@ Added `tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql` and
 
 The rehearsal models the coupled database mutation in one PL/pgSQL function, using TEMP tables only. It injects failures after:
 - product create/update;
-- supplier mapping upsert and preferred-mapping displacement;
+- supplier mapping upsert scoped to that product;
 - purchase-control update;
 - provenance refresh.
 
-For each injected failure it snapshots and compares the entire product and mapping state, requiring exact rollback. The success path checks that a new product starts as `review_required`, is promoted only after the trusted mapping/route/cost/control checks, and that **every** product displaced from preferred mapping is refreshed and demoted. It also checks route-disable demotion, manual-only non-promotion, and historical order snapshot independence.
+For each injected failure it snapshots and compares the entire product and mapping state, requiring exact rollback. The success path checks that a new product starts as `review_required`, is promoted only after the trusted mapping/route/cost/control checks, and that other products' HomsCard mappings and eligibility remain unchanged. It also checks existing-product repair scope, route-disable demotion, manual-only non-promotion, and historical order snapshot independence.
 
 This is deliberately a transactional contract rehearsal, not yet a production implementation or an exact execution of the Edge Function handlers. The current `prepare_link` handler still performs independent PostgREST calls. Before any live cutover, the transaction must be implemented as a narrowly scoped server-only database operation and the Edge Function must delegate to it; the four generic admin write actions need the same trusted transaction boundary. Checkout must continue to re-check eligibility and persist its immutable order snapshot in its own transaction.
 
-Latest rehearsal commit: `1cc701a5f7201b421820c49623f94ad028128758`. CI was triggered and is pending; do not treat the rehearsal as passed until the PostgreSQL workflow completes successfully.
+The first rehearsal version contained an over-broad model of preferred-mapping displacement; it was corrected after re-reading the actual `prepare_link` handler. HomsCard mapping writes are scoped to the selected product, so the rehearsal now asserts that unrelated products' mappings and classes are untouched. The initial corrected syntax version passed PostgreSQL, but that is not the final test version; see section 23 for the updated scoped test and its pending CI.
 
 ## 22. Atomic write rehearsal — correction and successful PostgreSQL run
 
@@ -291,3 +291,16 @@ On code commit `0f0717787b3178472815608a8877d2bf58793f28`, the BARAN CLUB Postgr
 The isolated unit-test workflow and Master Engineering Control also completed successfully on this code commit. Release safety, CodeQL, HomsCard live-cost integration, and admin browser checks were still running at the time of this note and must be checked separately before describing the full gate set as green.
 
 This confirms only the disposable PostgreSQL contract rehearsal. It does not mean the production Edge Function handlers have been converted to a transaction, and it does not authorize or perform a production migration, deploy, purchase, or supplier action.
+
+## 23. Scope correction after re-reading the live HomsCard connector
+
+A final source re-check of `supabase/functions/baran-homscard-connector/index.ts` showed that `prepare_link` updates the one selected product and its one selected HomsCard mapping. It does **not** globally displace other products' preferred mappings. The previous rehearsal model that demoted all other products for the same supplier was therefore too broad and has been removed.
+
+The rehearsal now checks:
+- a genuinely new product INSERT is rolled back at every injected failure point;
+- the new product's mapping, product-level purchase control, and provenance classification roll back together;
+- creating a new SKU leaves the existing `old-a` and `old-b` products, their preferred HomsCard mappings, and their automatic classifications untouched;
+- repairing an existing product updates only that product's mapping and leaves the other product unchanged;
+- route-disable demotion, manual-only protection, and immutable historical order snapshot remain covered.
+
+Updated SQL test commit: `2b38d41c1ca916652f839968f50a165e8a11d2f1`. Its PostgreSQL CI must pass before this revised test is considered validated. The earlier successful run on `0f07177` applies to the earlier, broader model only and must not be used as evidence for this corrected scope.
