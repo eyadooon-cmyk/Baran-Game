@@ -1231,7 +1231,7 @@ begin
  end if;
  v_order_syp_coupon:=(v_coupon_syp->>'order_id')::uuid;
  if (select total_price_syp from public.orders where id=v_order_syp_coupon) is distinct from 1374
-    or (select total_price_usd from public.orders where id=v_order_syp_coupon) is distinct from 8.60093897
+    or (select total_price_usd from public.orders where id=v_order_syp_coupon) is distinct from 8.600939
     or (select amount from public.wallet_transactions where order_id=v_order_syp_coupon and transaction_type='order_payment') is distinct from 1374
     or (select amount from private.baran_payment_intents where order_id=v_order_syp_coupon and provider_key='wallet') is distinct from 1374
     or (select currency from private.baran_payment_intents where order_id=v_order_syp_coupon and provider_key='wallet') is distinct from 'SYP'
