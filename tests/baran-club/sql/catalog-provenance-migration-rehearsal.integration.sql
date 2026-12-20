@@ -99,11 +99,13 @@ insert into rehearsal_suppliers values
 -- Rehearse the observed catalog mix (54 fixed, 1 variable, 3 wallet).
 insert into rehearsal_products(product_code,catalog_group)
 select 'FIX-'||g,'homscard_fixed' from generate_series(1,54) g;
-insert into rehearsal_products values
- ('VAR-1','homscard_variable',false,true,'review_required'),
- ('WAL-1','homscard_wallet',false,false,'review_required'),
- ('WAL-2','homscard_wallet',false,false,'review_required'),
- ('WAL-3','homscard_wallet',false,false,'review_required');
+insert into rehearsal_products
+  (product_code,catalog_group,is_retired,is_active,purchase_allowed,catalog_fulfillment_class)
+values
+ ('VAR-1','homscard_variable',false,true,true,'review_required'),
+ ('WAL-1','homscard_wallet',false,true,false,'review_required'),
+ ('WAL-2','homscard_wallet',false,true,false,'review_required'),
+ ('WAL-3','homscard_wallet',false,true,false,'review_required');
 
 -- Two fixed Jawaker products and all three wallet products are currently blocked
 -- by explicit per-product purchase controls in the live HomsCard route gate.
@@ -116,13 +118,15 @@ select product_code,'homscard',true,true,'SKU-'||product_code
 from rehearsal_products;
 
 -- Additional negative/ambiguous fixtures.
-insert into rehearsal_products values
- ('MANUAL-1','manual_retired',true,true,'manual_only'),
- ('NO-MAP','homscard_fixed',false,true,'review_required'),
- ('NO-SKU','homscard_fixed',false,true,'review_required'),
- ('DUP-MAP','homscard_fixed',false,true,'review_required'),
- ('INACTIVE-SUPPLIER','homscard_fixed',false,true,'review_required'),
- ('ROUTE-OFF','homscard_fixed',false,true,'review_required');
+insert into rehearsal_products
+  (product_code,catalog_group,is_retired,is_active,purchase_allowed,catalog_fulfillment_class)
+values
+ ('MANUAL-1','manual_retired',true,true,true,'manual_only'),
+ ('NO-MAP','homscard_fixed',false,true,true,'review_required'),
+ ('NO-SKU','homscard_fixed',false,true,true,'review_required'),
+ ('DUP-MAP','homscard_fixed',false,true,true,'review_required'),
+ ('INACTIVE-SUPPLIER','homscard_fixed',false,true,true,'review_required'),
+ ('ROUTE-OFF','homscard_fixed',false,true,true,'review_required');
 
 insert into rehearsal_supplier_products values
  ('NO-SKU','homscard',true,true,null),
@@ -162,7 +166,7 @@ begin
    where catalog_fulfillment_class='review_required';
   select count(*) into v_manual from rehearsal_products
    where catalog_fulfillment_class='manual_only';
-  if v_auto<>54 then raise exception 'expected 53 current route-allowed plus 1 newly activated automatic fixture, got %',v_auto; end if;
+  if v_auto<>53 then raise exception 'expected 53 currently route-allowed base fixtures, got %',v_auto; end if;
   if (select count(*) from rehearsal_products
       where product_code not like 'FUTURE-%' and catalog_fulfillment_class='automatic_supplier')<>53 then
     raise exception 'expected exactly 53 currently route-allowed base fixtures';
@@ -206,6 +210,14 @@ begin
   end if;
 end
 $future_refresh$;
+
+do $future_count$
+begin
+  if (select count(*) from rehearsal_products where catalog_fulfillment_class='automatic_supplier')<>54 then
+    raise exception 'expected 53 baseline plus 1 future activated automatic product';
+  end if;
+end
+$future_count$;
 
 -- Historical orders never inherit today's catalog classification.
 insert into rehearsal_orders(order_id,product_code,created_before_cutover)
