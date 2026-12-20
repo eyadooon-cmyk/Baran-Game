@@ -9,10 +9,10 @@ Membership is based on BARAN's signed, verified net realized profit from the cus
 | Tier | Rolling 365-day realized profit | Reward rate on the eligible order's realized profit |
 |---|---:|---:|
 | Bronze | Starting tier | 2.0% |
-| Silver | $100 | 2.1% |
-| Gold | $300 | 2.2% |
-| Platinum | $750 | 2.3% |
-| Diamond VIP | $1,500 | 2.4% |
+| Silver | 10,000 ل.س (عرض) | 2.1% |
+| Gold | 30,000 ل.س (عرض) | 2.2% |
+| Platinum | 75,000 ل.س (عرض) | 2.3% |
+| Diamond VIP | 150,000 ل.س (عرض) | 2.4% |
 
 Thresholds are inclusive: reaching the exact threshold qualifies for that tier. Tier is calculated before the current order's earning is awarded; the order's own profit affects the next tier evaluation, not its own reward rate. No retroactive repricing of earlier reward events.
 
@@ -121,9 +121,14 @@ The customer-facing tier prototype displays qualification thresholds in Syrian p
 | Tier | Display threshold (SYP) | Existing calculation threshold (USD) | Reward rate |
 |---|---:|---:|---:|
 | Bronze | 0 ل.س | $0 | 2.0% |
-| Silver | 15,975 ل.س | $100 | 2.1% |
-| Gold | 47,925 ل.س | $300 | 2.2% |
-| Platinum | 119,813 ل.س | $750 | 2.3% |
-| Diamond VIP | 239,625 ل.س | $1,500 | 2.4% |
+| Silver | 10,000 ل.س | $62.60 تقريباً | 2.1% |
+| Gold | 30,000 ل.س | $187.80 تقريباً | 2.2% |
+| Platinum | 75,000 ل.س | $469.50 تقريباً | 2.3% |
+| Diamond VIP | 150,000 ل.س | $939.00 تقريباً | 2.4% |
 
 The half-SYP Platinum display result (119,812.5) is rounded up to the next whole SYP. This is a presentation conversion only: the underlying tier engine, immutable profit evidence, and accounting remain in integer USD cents. The display rate is not a live FX feed and must not revalue historical profit or change tier qualification when market FX moves. Any change to this fixed display rate requires a separate owner decision. This remains prototype-only and does not activate customer accounts or production loyalty behavior.
+
+
+## 12. Revised Syrian-pound tier thresholds — 2026-12-20
+
+The owner confirmed Silver begins at 10,000 new Syrian pounds, equivalent to one million old Syrian pounds after removing two zeros. The development ladder now uses these customer-facing thresholds: Bronze 0; Silver 10,000; Gold 30,000; Platinum 75,000; Diamond VIP 150,000 SYP. Reward rates remain 2.0%, 2.1%, 2.2%, 2.3%, and 2.4% respectively. The 159.75 SYP/USD reference is fixed for display and conversion only. Because the calculation engine stores USD cents, the isolated SQL thresholds use nearest-cent equivalents ($62.60, $187.80, $469.50, $939.00); the customer-facing display uses the canonical SYP thresholds above. This small cent-rounding difference is documented and does not change the rolling 365-day signed realized-profit basis. No production policy or account has been changed.
