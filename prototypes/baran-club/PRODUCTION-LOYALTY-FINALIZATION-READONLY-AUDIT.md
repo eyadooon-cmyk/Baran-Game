@@ -9,16 +9,16 @@ Boundary: no production DDL/DML, migration, function deployment, trigger change,
 
 The live order-completion path is **not yet wired to the new BARAN CLUB engine**.
 
-The deployed `public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text)` function records supplier outcome and, on success, updates `order_fulfillment` then `orders.status='completed'`. The BEFORE UPDATE trigger `baran_sync_completed_order_finance` validates the fulfillment cost and posts the existing USD/SYP finance entries. The AFTER UPDATE trigger `baran_award_order_loyalty_points` still invokes the legacy loyalty award function.
+The deployed `public.baran_supplier_finalize_order(uuid,text,text,numeric,text,text)` function records supplier outcome and, on success, updates `order_fulfillment` then `orders.status='completed'`. The BEFORE UPDATE trigger `baran_sync_completed_order_finance` is enabled and validates the fulfillment cost and posts the existing USD/SYP finance entries. The AFTER UPDATE trigger `baran_award_order_loyalty_points` is installed but its live `tgenabled='D'` state is **disabled**; it does not currently run for order completion.
 
-There is no call from the deployed supplier finalizer or finance trigger to the new draft `baran_club_private.award_completed_order(uuid)`. The new BARAN CLUB SQL in this PR remains isolated draft code.
+There is no call from the deployed supplier finalizer or finance trigger to the new draft `baran_club_private.award_completed_order(uuid)`. A separate read-only catalog check confirmed the `baran_club_private` schema, `baran_club_get_my_membership()`, and `baran_club_private.award_completed_order(uuid)` do not exist in production. The new BARAN CLUB SQL in this PR remains isolated draft code.
 
 ## Exact live trigger map
 
 On `public.orders`:
 
 - `baran_sync_completed_order_finance`: BEFORE UPDATE OF status; runs `public.baran_sync_completed_order_finance()`.
-- `baran_award_order_loyalty_points`: AFTER UPDATE OF status, when status becomes `completed`; runs `public.baran_award_order_loyalty_points()`.
+- `baran_award_order_loyalty_points`: AFTER UPDATE OF status, when status becomes `completed`; trigger is installed but **disabled** (`tgenabled='D'`), so it currently does not run.
 - Other status triggers observed: `baran_notify_order_update`, `trg_notify_admin_order_failed`, and `trg_qualify_customer_referral`.
 
 On `public.order_fulfillment`:
@@ -27,7 +27,7 @@ On `public.order_fulfillment`:
 
 ## Existing legacy points award behavior
 
-The live `public.baran_award_order_loyalty_points()` function:
+The installed legacy `public.baran_award_order_loyalty_points()` function (its trigger is disabled in production):
 
 1. Runs when an order first changes to `completed`.
 2. Has a hard-coded product-category allowlist: `game`, `ai`, `vpn`, `app`. Other categories return without points.
@@ -35,15 +35,15 @@ The live `public.baran_award_order_loyalty_points()` function:
 4. Computes points using sale value and realized profit with legacy lifetime-earned multipliers and legacy caps.
 5. Writes to `public.loyalty_transactions` and `public.customer_loyalty`, with one earn transaction per order.
 
-This is not the new BARAN CLUB policy. It is not the new all-automatic-categories rule, does not use the new rolling-365-day realized-profit tier ladder, and uses a separate legacy points ledger.
+This is not the new BARAN CLUB policy. It is not the new all-automatic-categories rule, does not use the new rolling-365-day realized-profit tier ladder, and uses a separate legacy points ledger. The function remains installed, but its associated production trigger is disabled at the time of this audit.
 
 ## Critical double-award / migration hazard
 
-Do **not** simply add `baran_club_private.award_completed_order(uuid)` as another `orders.status='completed'` trigger or call it from the finalizer while the legacy trigger remains active. A completed eligible order could then earn in both systems, with separate ledgers and balances.
+Do **not** re-enable the legacy trigger or add `baran_club_private.award_completed_order(uuid)` as an `orders.status='completed'` trigger without a reviewed cutover. The legacy trigger is currently disabled, but its function and trigger object remain installed. Re-enabling it alongside a new award path could cause duplicate awards in separate ledgers.
 
 Before any production integration, a separately reviewed cutover must define:
 
-- the exact retirement/disablement or replacement of the legacy award trigger/function;
+- the exact permanent retirement/replacement strategy for the already-disabled legacy award trigger/function;
 - preservation and read-only treatment of historical `loyalty_transactions` / `customer_loyalty` balances;
 - how old points are reconciled, migrated, or explicitly kept separate;
 - one authoritative award event per order across the old and new systems;
