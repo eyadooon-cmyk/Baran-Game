@@ -169,3 +169,20 @@ The disposable PostgreSQL fixture adds a constrained order snapshot with an auto
 The finalizer contract test now invokes the core award engine through a test-only SECURITY DEFINER probe that bypasses the wrapper, using a manual-only order that otherwise has valid completed supplier evidence. It expects the core engine itself to reject the order and confirms no CLUB earn or realized-profit row is created. The ordinary checked entrypoint and service-role ACL boundary are tested separately.
 
 Code changes are on the PR branch only. PostgreSQL and other CI runs for the new core-level guard are pending at the time this note was authored. No production schema, checkout, supplier finalizer, trigger, function, grant, wallet, order, or loyalty balance was changed.
+
+
+## Trusted checkout catalog snapshot — isolated verification result — 2026-12-20
+
+The disposable production-shaped checkout contract in `tests/baran-club/sql/production-checkout-rpc-contract.integration.sql` now models the required provenance boundary:
+
+- Both the captured seven-argument HomsCard checkout clone and the coupon-extended test-only overload read `catalog_fulfillment_class` from the authoritative product row. Neither function accepts this classification as a client argument.
+- The checkout copies the trusted product classification into the order-time snapshot when creating the order.
+- A later catalog edit to `manual_only` does not rewrite the already-created order snapshot; an idempotent retry still resolves to that same original order.
+- A new manual-only checkout is rejected before order creation or wallet debit, with no payment/checkout residue.
+- The same disposable scenario retains USD and SYP checkout/payment reconciliation, coupon allocation/reservation, duplicate-request idempotency, supplier-balance rollback, and sale-floor checks.
+
+**CI result:** code commit `c53796d1cb64bec26fb6e51f00fb653d7c55ab12` passed the PostgreSQL integration workflow, including all 29 steps through the captured checkout/provenance and coupon/finalizer/concurrency cases. Unit tests, admin prototype browser tests, HomsCard live-cost PostgreSQL tests, Master Engineering Control, CodeQL, full regression/Deno checks, and the mobile smoke/reponsive/accessibility workflow also completed successfully.
+
+**Remaining production gap:** this is a disposable contract reproduction, not a deployed catalog column or production checkout change. Production still lacks the classification and order snapshot. The test does not claim client-forgery ACL verification against production. A future implementation must add the server-owned catalog field, derive and snapshot it inside the trusted checkout RPC, prevent client insert/update of the classification and order snapshot, and retain fail-closed behavior for missing/unknown values. The protected live-admin authenticated mobile check remains skipped because no protected session was configured.
+
+PR #775 remains Draft/open/unmerged. No production migration, schema change, RPC, grant, trigger, order, wallet, price, supplier call, point award, or coupon activation was performed.
