@@ -795,7 +795,10 @@ declare
   v_next_tier_code text;
   v_next_threshold numeric(20,6);
   v_remaining numeric(20,6);
-  v_progress numeric(9,4);\n  v_display_threshold integer;\n  v_next_display_threshold integer;\n  v_display_remaining integer;
+  v_progress numeric(9,4);
+  v_display_threshold integer;
+  v_next_display_threshold integer;
+  v_display_remaining integer;
 begin
   if v_user_id is null then
     raise exception 'BARAN CLUB: authenticated customer session is required';
@@ -824,7 +827,8 @@ begin
   v_balance := coalesce(v_balance,0);
   v_recovery_due := coalesce(v_recovery_due,0);
   v_lifetime := coalesce(v_lifetime,0);
-  v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;\n  v_display_threshold := (v_policy.tier_display_thresholds_syp->>v_tier.tier_code)::integer;
+  v_threshold := (v_policy.tier_profit_thresholds->>v_tier.tier_code)::numeric;
+  v_display_threshold := (v_policy.tier_display_thresholds_syp->>v_tier.tier_code)::integer;
   v_next_tier_code := case v_tier.tier_code
     when 'bronze' then 'silver'
     when 'silver' then 'gold'
@@ -833,7 +837,9 @@ begin
     else null
   end;
   if v_next_tier_code is not null then
-    v_next_threshold := (v_policy.tier_profit_thresholds->>v_next_tier_code)::numeric;\n    v_next_display_threshold := (v_policy.tier_display_thresholds_syp->>v_next_tier_code)::integer;\n    v_display_remaining := greatest(v_next_display_threshold - round(v_tier.rolling_profit_usd * v_policy.display_syp_per_usd)::integer,0);
+    v_next_threshold := (v_policy.tier_profit_thresholds->>v_next_tier_code)::numeric;
+    v_next_display_threshold := (v_policy.tier_display_thresholds_syp->>v_next_tier_code)::integer;
+    v_display_remaining := greatest(v_next_display_threshold - round(v_tier.rolling_profit_usd * v_policy.display_syp_per_usd)::integer,0);
     v_remaining := greatest(v_next_threshold-v_tier.rolling_profit_usd,0);
     v_progress := greatest(0,least(100,
       round(((v_tier.rolling_profit_usd-v_threshold)
@@ -851,9 +857,13 @@ begin
     'lifetime_earned_points',v_lifetime,
     'rolling_365d_profit_usd',v_tier.rolling_profit_usd,
     'tier_code',v_tier.tier_code,
-    'tier_threshold_usd',v_threshold,\n    'tier_threshold_syp',v_display_threshold,\n    'display_syp_per_usd',v_policy.display_syp_per_usd,
+    'tier_threshold_usd',v_threshold,
+    'tier_threshold_syp',v_display_threshold,
+    'display_syp_per_usd',v_policy.display_syp_per_usd,
     'next_tier_code',v_next_tier_code,
-    'next_tier_threshold_usd',v_next_threshold,\n    'next_tier_threshold_syp',v_next_display_threshold,\n    'profit_to_next_tier_syp',v_display_remaining,
+    'next_tier_threshold_usd',v_next_threshold,
+    'next_tier_threshold_syp',v_next_display_threshold,
+    'profit_to_next_tier_syp',v_display_remaining,
     'profit_to_next_tier_usd',v_remaining,
     'tier_progress_percent',v_progress,
     'reward_rate',v_tier.reward_rate,
