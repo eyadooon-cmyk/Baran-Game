@@ -45,9 +45,9 @@ Keep PR #775 Draft/open. Do not deploy migrations/RPCs, change grants, or switch
 No production schema, data, function, grant, trigger, handler, price, order, wallet, supplier state, or live purchase path was changed.
 
 
-## Current head verification — 2026-12-20
+## Previously verified head before non-interference extension — 2026-12-20
 
-Current PR head: `5e8fd7f75203589886ce7b52ae1db78da872649c`.
+Previously verified PR head: `5e8fd7f75203589886ce7b52ae1db78da872649c` (the subsequent non-interference extension is a newer commit and must pass CI independently).
 
 All seven required workflows completed successfully on this exact head:
 - BARAN CLUB isolated unit tests — run `50649673045`
