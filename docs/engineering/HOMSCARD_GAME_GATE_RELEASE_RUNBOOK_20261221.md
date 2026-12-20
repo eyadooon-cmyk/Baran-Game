@@ -124,3 +124,10 @@ A live read-only check found:
 - Before a future attempt to re-enable Free Fire or global execution, an administrator must deliberately run the existing HomsCard profile check. The scheduled balance poll is not a substitute for that health event.
 
 No profile request was made, and no supplier or production settings were changed.
+
+
+## Critical behavior change to preserve during rollout
+
+The exact live production Free Fire launch/stop RPC currently toggles the global HomsCard `execution_enabled` flag: enabling Free Fire sets it true; stopping Free Fire sets it false. This is the source of unintended cross-game shutdown.
+
+The candidate removes that coupling. Free Fire enable requires global execution to already be on; Free Fire stop changes only Free Fire's seven products and eight scoped purchase controls. Global execution has its own separate RPC. Do not merge this change with a policy that auto-enables the supplier globally.
