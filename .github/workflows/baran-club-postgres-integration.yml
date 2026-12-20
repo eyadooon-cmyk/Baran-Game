@@ -96,6 +96,10 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-launch-race.sh
       - name: Verify exact captured Free Fire launch/stop RPC serializes with captured HomsCard checkout
         run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
+      - name: Apply proposed HomsCard checkout lock-order migration to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261220_homscard_checkout_global_lock_order_proposal.sql
+      - name: Verify proposed HomsCard checkout lock order against captured Free Fire stop RPC
+        run: bash tests/baran-club/sql/concurrent-homscard-candidate-checkout-freefire-stop.sh
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
