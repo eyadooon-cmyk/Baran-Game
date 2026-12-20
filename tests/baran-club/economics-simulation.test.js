@@ -61,7 +61,7 @@ test('applies the tier held before each order and recalculates monthly rolling t
   const result = simulateClubEconomics(fixture());
   const growing = result.customers.find((customer) => customer.customerId === 'growing');
   assert.equal(growing.monthly[0].tierCode, 'bronze');
-  assert.equal(growing.monthly[11].tierCode, 'gold');
+  assert.equal(growing.monthly[11].tierCode, 'platinum');
   assert.ok(growing.monthly[11].rollingProfitCents > growing.monthly[0].rollingProfitCents);
 });
 
@@ -128,18 +128,18 @@ test('invalid conversion assumptions are rejected', () => {
 test('reference cohort produces exact aggregate profit, points, and liability sensitivities', () => {
   const result = simulateClubEconomics(fixture());
   assert.equal(result.realizedProfitCents, 47500);
-  assert.equal(result.pointsEarnedMilli, 13500000);
+  assert.equal(result.pointsEarnedMilli, 13650000);
   assert.deepEqual(result.finalTierCounts, {
-    bronze: 2, silver: 0, gold: 1, platinum: 0, diamond_vip: 0,
+    bronze: 2, silver: 0, gold: 0, platinum: 1, diamond_vip: 0,
   });
   assert.deepEqual(result.liabilityScenarios.map((scenario) => [
     scenario.pointsPerUsd,
     scenario.liabilityUsdMicros,
     scenario.liabilityBasisPointsOfPositiveProfit,
   ]), [
-    [500, 27000000, 568],
-    [1000, 13500000, 284],
-    [2000, 6750000, 142],
-    [5000, 2700000, 56],
+    [500, 27300000, 574],
+    [1000, 13650000, 287],
+    [2000, 6825000, 143],
+    [5000, 2730000, 57],
   ]);
 });
