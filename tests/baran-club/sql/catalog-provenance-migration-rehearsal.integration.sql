@@ -39,6 +39,21 @@ create temporary table rehearsal_award_control (
 ) on commit drop;
 insert into rehearsal_award_control values(false);
 
+-- The order-time classification is immutable after insert, even if a caller can
+-- otherwise update the disposable order fixture.
+create function pg_temp.reject_order_provenance_change()
+returns trigger language plpgsql as $guard$
+begin
+  if new.catalog_fulfillment_class is distinct from old.catalog_fulfillment_class then
+    raise exception 'BARAN CLUB: order catalog provenance is immutable';
+  end if;
+  return new;
+end
+$guard$;
+create trigger rehearsal_order_provenance_immutable
+before update of catalog_fulfillment_class on rehearsal_orders
+for each row execute function pg_temp.reject_order_provenance_change();
+
 insert into rehearsal_suppliers values
  ('homscard',true,true),
  ('inactive_supplier',false,true),
@@ -140,6 +155,23 @@ select 'NEW-ORDER-1',product_code,catalog_fulfillment_class
 from rehearsal_products where product_code='FIX-1';
 update rehearsal_products set catalog_fulfillment_class='review_required'
 where product_code='FIX-1';
+
+-- Attempting to rewrite the existing order snapshot must fail closed.
+do $immutability$
+begin
+  begin
+    update rehearsal_orders
+    set catalog_fulfillment_class='review_required'
+    where order_id='NEW-ORDER-1';
+    raise exception 'order provenance mutation unexpectedly succeeded';
+  exception when others then
+    if sqlerrm not like 'BARAN CLUB: order catalog provenance is immutable' then
+      raise;
+    end if;
+  end;
+end
+$immutability$;
+
 do $snapshot$
 begin
   if (select catalog_fulfillment_class from rehearsal_orders
