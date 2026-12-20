@@ -547,7 +547,7 @@ begin
  or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>5.00
  or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='22000000-0000-0000-0000-000000000006')<>1.00
  then raise exception 'FAIL: failed discounted order refunded gross instead of exact net paid amount'; end if;
- -- A BARO/manual fixture without verified supplier fulfillment is not rewardable.
+ -- A BARO/manual fixture remains ineligible even with otherwise valid verified supplier fulfillment evidence.
  insert into public.products(product_code,category,name,catalog_fulfillment_class)
  values('BARO-MANUAL-TEST','baro_manual','Retired manual item','manual_only')
  on conflict(product_code) do update set category='baro_manual',catalog_fulfillment_class='manual_only';
@@ -575,7 +575,7 @@ begin
  end;
  v:=public.baran_club_test_award_snapshot('23000000-0000-0000-0000-000000000007');
  if (v->>'earn_exists')::boolean or (v->>'profit_exists')::boolean then
-  raise exception 'FAIL: manual fixture created CLUB records without supplier evidence'; end if;
+  raise exception 'FAIL: manual-only fixture created CLUB records despite valid supplier evidence'; end if;
 end;
 $club_finalizer_test$;
 reset role;
