@@ -36,6 +36,7 @@ DECLARE
   v_supplier_sku text;
   v_transaction_id uuid;
   v_scope record;
+  v_game_scope text;
   v_product_id uuid;
 BEGIN
   IF p_user_id IS NULL OR p_request_id IS NULL
@@ -135,15 +136,45 @@ BEGIN
     RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
   END IF;
 
-  -- Lock control rows in the same order used by the Free Fire launch RPC.
-  -- The helper below still evaluates the authoritative three required gates.
+  -- Resolve the independent game switch from the product code and the latest successful supplier audit.
+  -- Free Fire memberships use HOMSCARD_483/484, so the supplier audit category is authoritative for them.
+  SELECT CASE
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'FREEFIRE_ROBOT_%'
+      OR coalesce(a.product_name,'') ~* '(free\\s*fire|فري\\s*فاير)'
+      OR coalesce(a.product_data->>'category','') ~* '(free\\s*fire|فري\\s*فاير)'
+      OR coalesce(a.page_data->>'text','') ~* '(free\\s*fire|فري\\s*فاير)'
+    ) THEN 'freefire'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'PUBG_%'
+      OR coalesce(a.product_name,'') ~* '(pubg|ببجي)'
+      OR coalesce(a.product_data->>'category','') ~* '(pubg|ببجي)'
+      OR coalesce(a.page_data->>'text','') ~* '(pubg|ببجي)'
+    ) THEN 'pubg'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'JAWAKER_%'
+      OR coalesce(a.product_name,'') ~* '(jawaker|جواكر)'
+      OR coalesce(a.product_data->>'category','') ~* '(jawaker|جواكر)'
+      OR coalesce(a.page_data->>'text','') ~* '(jawaker|جواكر)'
+    ) THEN 'jawaker'
+    ELSE NULL
+  END
+  INTO v_game_scope
+  FROM (SELECT 1) seed
+  LEFT JOIN LATERAL (
+    SELECT ai.product_name,ai.product_data,ai.page_data
+      FROM public.baran_homscard_audit_items ai
+     WHERE ai.product_id=v_mapping.supplier_sku AND ai.page_status='success'
+     ORDER BY ai.updated_at DESC LIMIT 1
+  ) a ON true;
+
+  -- Lock game controls in the same global order as the scoped admin stop RPC.
   FOR v_scope IN
     SELECT c.scope,c.scope_key
       FROM private.baran_purchase_controls c
      WHERE (c.scope='store' AND c.scope_key='checkout')
         OR (c.scope='supplier' AND c.scope_key='homscard')
-        OR (c.scope='game' AND c.scope_key='freefire'
-            AND v_mapping.supplier_sku IN ('95','96','92','93','94','483','484'))
+        OR (v_game_scope IS NOT NULL AND c.scope='game' AND c.scope_key=v_game_scope)
         OR (c.scope='product' AND c.scope_key=v_mapping.supplier_sku)
      ORDER BY CASE c.scope
        WHEN 'store' THEN 1
@@ -335,6 +366,7 @@ DECLARE
   v_supplier_sku text;
   v_transaction_id uuid;
   v_scope record;
+  v_game_scope text;
   v_product_id uuid;
 BEGIN
   IF p_user_id IS NULL OR p_request_id IS NULL
@@ -434,15 +466,45 @@ BEGIN
     RAISE EXCEPTION 'المنتج غير معتمد أو غير ظاهر للبيع حالياً' USING errcode='55000';
   END IF;
 
-  -- Lock control rows in the same order used by the Free Fire launch RPC.
-  -- The helper below still evaluates the authoritative three required gates.
+  -- Resolve the independent game switch from the product code and the latest successful supplier audit.
+  -- Free Fire memberships use HOMSCARD_483/484, so the supplier audit category is authoritative for them.
+  SELECT CASE
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'FREEFIRE_ROBOT_%'
+      OR coalesce(a.product_name,'') ~* '(free\\s*fire|فري\\s*فاير)'
+      OR coalesce(a.product_data->>'category','') ~* '(free\\s*fire|فري\\s*فاير)'
+      OR coalesce(a.page_data->>'text','') ~* '(free\\s*fire|فري\\s*فاير)'
+    ) THEN 'freefire'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'PUBG_%'
+      OR coalesce(a.product_name,'') ~* '(pubg|ببجي)'
+      OR coalesce(a.product_data->>'category','') ~* '(pubg|ببجي)'
+      OR coalesce(a.page_data->>'text','') ~* '(pubg|ببجي)'
+    ) THEN 'pubg'
+    WHEN v_product.category='game' AND (
+      v_product.product_code LIKE 'JAWAKER_%'
+      OR coalesce(a.product_name,'') ~* '(jawaker|جواكر)'
+      OR coalesce(a.product_data->>'category','') ~* '(jawaker|جواكر)'
+      OR coalesce(a.page_data->>'text','') ~* '(jawaker|جواكر)'
+    ) THEN 'jawaker'
+    ELSE NULL
+  END
+  INTO v_game_scope
+  FROM (SELECT 1) seed
+  LEFT JOIN LATERAL (
+    SELECT ai.product_name,ai.product_data,ai.page_data
+      FROM public.baran_homscard_audit_items ai
+     WHERE ai.product_id=v_mapping.supplier_sku AND ai.page_status='success'
+     ORDER BY ai.updated_at DESC LIMIT 1
+  ) a ON true;
+
+  -- Lock game controls in the same global order as the scoped admin stop RPC.
   FOR v_scope IN
     SELECT c.scope,c.scope_key
       FROM private.baran_purchase_controls c
      WHERE (c.scope='store' AND c.scope_key='checkout')
         OR (c.scope='supplier' AND c.scope_key='homscard')
-        OR (c.scope='game' AND c.scope_key='freefire'
-            AND v_mapping.supplier_sku IN ('95','96','92','93','94','483','484'))
+        OR (v_game_scope IS NOT NULL AND c.scope='game' AND c.scope_key=v_game_scope)
         OR (c.scope='product' AND c.scope_key=v_mapping.supplier_sku)
      ORDER BY CASE c.scope
        WHEN 'store' THEN 1
