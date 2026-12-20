@@ -1,6 +1,6 @@
 -- Disposable unique-constraint model for catalog race conditions.
 -- This is NOT a production schema or RPC.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 DROP SCHEMA IF EXISTS cm_constraints CASCADE;
 CREATE SCHEMA cm_constraints;
 CREATE TABLE cm_constraints.products (
