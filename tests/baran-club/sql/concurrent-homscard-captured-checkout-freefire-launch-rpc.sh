@@ -37,7 +37,7 @@ UPDATE private.baran_purchase_controls SET enabled=true
  WHERE (scope='store' AND scope_key='checkout')
     OR (scope='supplier' AND scope_key='homscard')
     OR (scope='game' AND scope_key='freefire')
-    OR (scope='product' AND scope_key IN ('95','96','92','93','94'));
+    OR (scope='product' AND scope_key IN ('95','96','92','93','94','483','484'));
 UPDATE public.products SET is_active=true,catalog_visible=true
  WHERE product_code IN ('FREEFIRE_ROBOT_110','FREEFIRE_ROBOT_210','FREEFIRE_ROBOT_583',
    'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484');
@@ -111,9 +111,9 @@ if ! psql -X -Atqc "SELECT
        'FREEFIRE_ROBOT_1188','FREEFIRE_ROBOT_2420','HOMSCARD_483','HOMSCARD_484')
         AND is_active=true AND catalog_visible=true)
     AND
-    (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
+    (SELECT count(*)=8 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=true) OR
-      (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=true))
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true))
   )
   OR
   (
@@ -124,7 +124,7 @@ if ! psql -X -Atqc "SELECT
     AND
     (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
       (scope='game' AND scope_key='freefire' AND enabled=false) OR
-      (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=false))
+      (scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=false))
   )" | grep -qx t; then
   echo "FAIL: deadlock victim rollback left Free Fire products and controls in a mixed state" >&2
   exit 1
@@ -187,7 +187,7 @@ if ! psql -X -Atqc "SELECT
   (SELECT count(*)=6 FROM private.baran_purchase_controls WHERE
     (scope='game' AND scope_key='freefire' AND enabled=false) OR
     (scope='product' AND scope_key IN ('95','96','92','93','94') AND enabled=false)" | grep -qx t; then
-  echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and eight controls after checkout" >&2
+  echo "FAIL: exact captured Free Fire stop RPC did not disable all seven products and all eight Free Fire purchase-control rows after checkout" >&2
   exit 1
 fi
 if grep -qi "deadlock detected" /tmp/hc-captured-checkout-config-first.log /tmp/hc-captured-launch-config-queued.log; then
