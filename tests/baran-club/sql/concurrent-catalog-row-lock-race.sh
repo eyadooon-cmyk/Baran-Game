@@ -43,7 +43,7 @@ run_order "disable-then-activate" \
   "true:true:true:automatic_supplier"
 
 # Reset baseline. Activation owns the lock first; later disable must win and demote.
-psql -v ON_ERROR_STOP=1 -c "UPDATE cm_lock_race.products SET active=true,visible=true,fulfillment_class='automatic_supplier' WHERE id='p1'; UPDATE cm_lock_race.controls SET purchase_allowed=true WHERE product_id='p1';" >/dev/null
+psql -v ON_ERROR_STOP=1 -c "UPDATE cm_lock_race.products SET active=true,visible=true,fulfillment_class='automatic_supplier' WHERE id='p1'; UPDATE cm_lock_race.controls SET purchase_allowed=true WHERE scope='product' AND scope_key='SKU-P1';" >/dev/null
 run_order "activate-then-disable" \
   "SELECT cm_lock_race.activate('p1',1.0);" \
   "SELECT cm_lock_race.disable_purchase('p1',0);" \
