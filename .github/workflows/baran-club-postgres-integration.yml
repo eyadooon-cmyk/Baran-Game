@@ -86,6 +86,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-locked-helper.integration.sql
       - name: Verify captured production HomsCard checkout serializes with purchase-control disable
         run: bash tests/baran-club/sql/concurrent-homscard-production-checkout-control-lock.sh
+      - name: Reproduce HomsCard launch/checkout lock inversion with captured production checkout RPC
+        run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-launch-race.sh
       - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
       - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
