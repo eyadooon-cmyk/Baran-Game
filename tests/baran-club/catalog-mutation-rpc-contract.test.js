@@ -169,3 +169,23 @@ test("unified catalog mutation rehearsal covers existing HomsCard mapping repair
     "Unified repaired",
   ]) assert.ok(sql.includes(evidence), `existing mapping repair rehearsal omits: ${evidence}`);
 });
+
+
+test("unified catalog mutation rehearsal snapshots financial and shipping surfaces for non-interference", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  for (const evidence of [
+    "CREATE TABLE cm_full.orders",
+    "CREATE TABLE cm_full.fulfillment",
+    "CREATE TABLE cm_full.wallets",
+    "CREATE TABLE cm_full.payment_intents",
+    "CREATE TABLE cm_full.supplier_attempts",
+    "CREATE TABLE cm_full.dispatch_logs",
+    "'orders',(SELECT jsonb_agg",
+    "'fulfillment',(SELECT jsonb_agg",
+    "'wallets',(SELECT jsonb_agg",
+    "'payment_intents',(SELECT jsonb_agg",
+    "'supplier_attempts',(SELECT jsonb_agg",
+    "'dispatch_logs',(SELECT jsonb_agg",
+    "before_state IS DISTINCT FROM after_state",
+  ]) assert.ok(sql.includes(evidence), `catalog non-interference snapshot omits: ${evidence}`);
+});
