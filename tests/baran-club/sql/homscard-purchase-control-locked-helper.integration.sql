@@ -35,10 +35,10 @@ BEGIN
          OR EXISTS (
            SELECT 1 FROM public.baran_homscard_audit_items ai
             WHERE ai.product_id=sp.supplier_sku AND ai.page_status='success'
-              AND (coalesce(ai.product_name,'') ~* '(فري\\s*فاير|free\\s*fire)'
-                OR coalesce(ai.product_data->>'category','') ~* '(فري\\s*فاير|free\\s*fire)'
-                OR coalesce(ai.product_data->>'name','') ~* '(فري\\s*فاير|free\\s*fire)'
-                OR coalesce(ai.page_data->>'text','') ~* '(فري\\s*فاير|free\\s*fire)')
+              AND (coalesce(ai.product_name,'') ~* '(فري\s*فاير|free\s*fire)'
+                OR coalesce(ai.product_data->>'category','') ~* '(فري\s*فاير|free\s*fire)'
+                OR coalesce(ai.product_data->>'name','') ~* '(فري\s*فاير|free\s*fire)'
+                OR coalesce(ai.page_data->>'text','') ~* '(فري\s*فاير|free\s*fire)')
          )
        )
   ) INTO v_is_freefire;
