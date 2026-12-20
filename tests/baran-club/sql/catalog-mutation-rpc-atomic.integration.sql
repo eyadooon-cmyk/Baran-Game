@@ -75,7 +75,7 @@ CREATE FUNCTION pg_temp.cm_mutate(
 ) RETURNS jsonb LANGUAGE plpgsql AS $$
 DECLARE actor_id constant text := 'test-admin';
         prior cm_receipts%ROWTYPE; item jsonb; ids text[] := ARRAY[]::text[];
-        product_id text; supplier_id text; result jsonb;
+        v_pid text; v_supplier_id text; result jsonb;
 BEGIN
   IF p_operation NOT IN ('save_one','save_batch','set_active','save_supplier_mapping',
       'prepare_homscard_link','disable_homscard_purchase') THEN
@@ -92,38 +92,38 @@ BEGIN
       RAISE EXCEPTION 'invalid batch';
     END IF;
     FOR item IN SELECT value FROM jsonb_array_elements(p_payload->'items') LOOP
-      product_id := item->>'id';
-      IF product_id IS NULL OR coalesce(item->>'name','')='' THEN RAISE EXCEPTION 'invalid batch row'; END IF;
-      INSERT INTO cm_products(id,name) VALUES(product_id,item->>'name')
+      v_pid := item->>'id';
+      IF v_pid IS NULL OR coalesce(item->>'name','')='' THEN RAISE EXCEPTION 'invalid batch row'; END IF;
+      INSERT INTO cm_products(id,name) VALUES(v_pid,item->>'name')
       ON CONFLICT(id) DO UPDATE SET name=excluded.name;
-      INSERT INTO cm_controls(product_id,purchase_allowed) VALUES(product_id,false)
+      INSERT INTO cm_controls(product_id,purchase_allowed) VALUES(v_pid,false)
       ON CONFLICT(product_id) DO NOTHING;
-      ids := array_append(ids,product_id);
+      ids := array_append(ids,v_pid);
       IF p_fail='after_product' THEN RAISE EXCEPTION 'injected after product'; END IF;
-      PERFORM pg_temp.cm_refresh(product_id);
+      PERFORM pg_temp.cm_refresh(v_pid);
     END LOOP;
   ELSE
-    product_id := p_payload->>'product_id';
-    IF product_id IS NULL THEN RAISE EXCEPTION 'product_id required'; END IF;
-    ids := ARRAY[product_id];
+    v_pid := p_payload->>'product_id';
+    IF v_pid IS NULL THEN RAISE EXCEPTION 'product_id required'; END IF;
+    ids := ARRAY[v_pid];
 
     IF p_operation IN ('save_one','prepare_homscard_link') THEN
       IF coalesce(p_payload->>'name','')='' THEN RAISE EXCEPTION 'name required'; END IF;
-      INSERT INTO cm_products(id,name) VALUES(product_id,p_payload->>'name')
+      INSERT INTO cm_products(id,name) VALUES(v_pid,p_payload->>'name')
       ON CONFLICT(id) DO UPDATE SET name=excluded.name;
       INSERT INTO cm_controls(product_id,purchase_allowed) VALUES(product_id,false)
       ON CONFLICT(product_id) DO NOTHING;
       IF p_fail='after_product' THEN RAISE EXCEPTION 'injected after product'; END IF;
       IF p_operation='prepare_homscard_link' THEN
         INSERT INTO cm_mappings(product_id,supplier_id,sku,cost,currency,preferred)
-        VALUES(product_id,'homscard',p_payload->>'sku',(p_payload->>'cost')::numeric,'USD',true)
+        VALUES(v_pid,'homscard',p_payload->>'sku',(p_payload->>'cost')::numeric,'USD',true)
         ON CONFLICT(product_id,supplier_id) DO UPDATE SET
           sku=excluded.sku,cost=excluded.cost,currency=excluded.currency,preferred=true;
         IF p_fail='after_mapping' THEN RAISE EXCEPTION 'injected after mapping'; END IF;
         UPDATE cm_products SET active=coalesce((p_payload->>'active')::boolean,false),
-          visible=coalesce((p_payload->>'active')::boolean,false) WHERE id=product_id;
+          visible=coalesce((p_payload->>'active')::boolean,false) WHERE id=v_pid;
         UPDATE cm_controls SET purchase_allowed=coalesce((p_payload->>'active')::boolean,false)
-          WHERE product_id=product_id;
+          WHERE cm_controls.product_id=v_pid;
         IF p_fail='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
       END IF;
     ELSIF p_operation='set_active' THEN
@@ -133,10 +133,10 @@ BEGIN
       UPDATE cm_controls SET purchase_allowed=(p_payload->>'active')::boolean WHERE product_id=product_id;
       IF p_fail='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
     ELSIF p_operation='save_supplier_mapping' THEN
-      supplier_id := p_payload->>'supplier_id';
+      v_supplier_id := p_payload->>'supplier_id';
       IF NOT EXISTS(SELECT 1 FROM cm_products WHERE id=product_id) THEN RAISE EXCEPTION 'product not found'; END IF;
       INSERT INTO cm_mappings(product_id,supplier_id,sku,cost,currency,preferred)
-      VALUES(product_id,supplier_id,p_payload->>'sku',(p_payload->>'cost')::numeric,
+      VALUES(v_pid,v_supplier_id,p_payload->>'sku',(p_payload->>'cost')::numeric,
         coalesce(p_payload->>'currency','USD'),coalesce((p_payload->>'preferred')::boolean,false))
       ON CONFLICT(product_id,supplier_id) DO UPDATE SET sku=excluded.sku,cost=excluded.cost,
         currency=excluded.currency,preferred=excluded.preferred;
