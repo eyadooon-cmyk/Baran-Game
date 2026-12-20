@@ -103,9 +103,12 @@ BEGIN
      OR v->>'purchase_controls_changed' IS DISTINCT FROM 'false' THEN
     RAISE EXCEPTION 'FAIL: global execution stop changed an unexpected control: %',v;
   END IF;
-  IF NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='freefire')
+  IF NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='store' AND scope_key='checkout')
+     OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='supplier' AND scope_key='homscard')
+     OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='freefire')
      OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='pubg')
      OR NOT (SELECT enabled FROM private.baran_purchase_controls WHERE scope='game' AND scope_key='jawaker')
+     OR (SELECT count(*) FROM private.baran_purchase_controls WHERE scope='product' AND scope_key IN ('95','96','92','93','94','483','484') AND enabled=true)<>7
      OR (SELECT count(*) FROM public.products WHERE product_code LIKE 'FREEFIRE_ROBOT_%' AND is_active=true)<>5 THEN
     RAISE EXCEPTION 'FAIL: global execution stop modified game controls or product activation';
   END IF;
