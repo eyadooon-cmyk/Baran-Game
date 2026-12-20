@@ -149,6 +149,15 @@ test('enforces the lesser of coupon face value and 25% of verified pre-discount 
     })).reason,
     'discount_exceeds_face_or_margin_cap'
   );
+  assert.equal(
+    transitionCoupon(coupon(), reserve({
+      couponFaceValueCents: 10,
+      preDiscountGrossProfitCents: 80,
+      actualDiscountCents: 11,
+      postDiscountProfitCents: 69,
+    })).reason,
+    'discount_exceeds_face_or_margin_cap'
+  );
 });
 
 test('rejects inconsistent post-discount profit arithmetic', () => {
