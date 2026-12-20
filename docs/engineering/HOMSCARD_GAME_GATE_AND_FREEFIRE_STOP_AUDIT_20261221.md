@@ -270,3 +270,12 @@ The candidate deliberately removes both writes:
 - Tests verify stopping Free Fire leaves global execution, store/supplier controls, PUBG, Jawaker, and telecom unchanged.
 
 This is a material behavior correction, not merely a lock-order refactor. The exact-source baseline test preserves the old behavior for comparison; candidate tests assert the new scoped behavior. No production function was changed.
+
+## Final preflight + exact-source rehearsal CI — 2026-12-21
+
+On code/workflow head `c887ad`, PostgreSQL integration completed **75/75 steps successfully**:
+- The read-only production preflight SQL executed successfully against disposable PostgreSQL.
+- The separate exact-production-source clone rehearsal passed.
+- The candidate bundle, game/cost-sync concurrency, both checkout overloads, ACL checks, and exact rollback verification all passed.
+
+Run: `50690952087` (PR PostgreSQL integration). This validates the read-only preflight syntax and disposable clone only; the SQL preflight has not been run against production.
