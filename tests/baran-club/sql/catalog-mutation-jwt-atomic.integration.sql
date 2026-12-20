@@ -433,7 +433,7 @@ BEGIN
 END $$;
 -- Exercise visibility, activation, and selected-SKU disable independently under the same JWT RPC.
 SET ROLE authenticated;
-DO $
+DO $op$
 BEGIN
  PERFORM cm_full.catalog_prepare_link(
   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
@@ -447,9 +447,9 @@ BEGIN
  PERFORM cm_full.catalog_prepare_link(
   'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd',
   '{"operation":"disable_sku","sku":"SKU-UNIFIED"}'::jsonb);
-END $;
+END $op$;
 RESET ROLE;
-DO $
+DO $op$
 BEGIN
  IF (SELECT visible FROM cm_full.products WHERE id='protected-ff') IS NOT FALSE
  OR (SELECT active FROM cm_full.products WHERE id='protected-ff') IS NOT TRUE
@@ -480,7 +480,7 @@ BEGIN
   'abababab-abab-4bab-8bab-abababababab','cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd'))<>4 THEN
   RAISE EXCEPTION 'visibility/activation/SKU disable audit, event, or receipt mismatch';
  END IF;
-END $;
+END $op$;
 
 -- Monotonic price trigger must not let a later lower margin/cost lower the saved customer price.
 UPDATE cm_full.products SET margin_pct=0,base_price=1,price=1 WHERE id='live-model';
