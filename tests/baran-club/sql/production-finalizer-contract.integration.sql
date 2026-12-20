@@ -383,6 +383,14 @@ revoke all on function baran_club_private.award_completed_order(uuid) from publi
 revoke all on function public.baran_club_test_award_by_order(uuid) from public,anon,authenticated;
 grant execute on function public.baran_club_test_award_by_order(uuid) to service_role;
 
+-- Test-only SECURITY DEFINER probe bypasses the wrapper, proving the core engine enforces provenance itself.
+create or replace function public.baran_club_test_call_core_unchecked(p_order_id uuid)
+returns jsonb language sql security definer
+set search_path=pg_catalog,public,baran_club_private
+as $core_probe$ select baran_club_private.award_completed_order(p_order_id); $core_probe$;
+revoke all on function public.baran_club_test_call_core_unchecked(uuid) from public,anon,authenticated;
+grant execute on function public.baran_club_test_call_core_unchecked(uuid) to service_role;
+
 do $award_acl$
 begin
  if has_function_privilege('service_role','baran_club_private.award_completed_order(uuid)','EXECUTE') then
@@ -552,7 +560,7 @@ begin
  values('23000000-0000-0000-0000-000000000007','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','completed',0.25,'USD',15000,'succeeded','not_required');
  begin
-  perform baran_club_private.award_completed_order('23000000-0000-0000-0000-000000000007');
+  perform public.baran_club_test_call_core_unchecked('23000000-0000-0000-0000-000000000007');
   raise exception 'FAIL: core award engine accepted a manual-only order';
  exception when raise_exception then
   if sqlerrm='FAIL: core award engine accepted a manual-only order' then raise; end if;
@@ -575,6 +583,7 @@ drop trigger if exists baran_club_test_award_completed_order on public.orders;
 drop trigger if exists baran_award_order_loyalty_points on public.orders;
 drop function if exists public.baran_club_test_award_after_finalization();
 drop function if exists public.baran_club_test_award_by_order(uuid);
+drop function if exists public.baran_club_test_call_core_unchecked(uuid);
 drop function if exists public.baran_club_test_legacy_award_trigger();
 drop function if exists public.baran_club_test_assert_legacy_retired();
 drop function if exists public.baran_club_test_award_snapshot(uuid);
