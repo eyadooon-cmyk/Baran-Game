@@ -21,6 +21,25 @@ export PGDATABASE="$DB"
 # definitions with the exact production capture (no additional fixture rows).
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-exact-production-checkout-source.integration.sql
 
+# The source database clone may contain a stopped supplier state from earlier
+# disposable tests. Re-establish readiness only in this throwaway clone.
+psql -X -v ON_ERROR_STOP=1 <<SQL
+UPDATE private.baran_supplier_api_configs
+   SET integration_enabled=true,execution_enabled=true,connection_status='ready',
+       adapter_key='homscard',api_base_url='https://api.homscard.test',
+       auth_header_name='api-token',auth_secret_name='HOMSCARD_API_TOKEN',
+       create_order_path='/order.php',order_status_path='/check.php',
+       last_health_check_at=now(),last_balance_check_at=now(),
+       last_balance=100,balance_currency='USD',low_balance_threshold=5
+ WHERE supplier_id='31000000-0000-0000-0000-000000000002';
+UPDATE private.baran_supplier_balance_snapshots
+   SET balance=100,currency='USD',status='ok',checked_at=now(),threshold=5
+ WHERE supplier_id='31000000-0000-0000-0000-000000000002';
+INSERT INTO private.baran_supplier_events(supplier_id,event_type,severity,message,details,created_at)
+VALUES('31000000-0000-0000-0000-000000000002','health_check','info',
+  'CI exact-source clone readiness','{"http_status":200}'::jsonb,now());
+SQL
+
 # This helper is a deliberate lock/pause instrument only. The checkout and
 # Free Fire RPC bodies above remain byte-for-byte captured production sources.
 psql -X -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-locked-helper.integration.sql
