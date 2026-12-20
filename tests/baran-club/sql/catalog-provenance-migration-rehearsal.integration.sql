@@ -22,6 +22,7 @@ create temporary table rehearsal_products (
   product_code text primary key,
   catalog_group text not null,
   is_retired boolean not null default false,
+  is_active boolean not null default true,
   purchase_allowed boolean not null default true,
   catalog_fulfillment_class text not null default 'review_required'
     check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'))
@@ -39,6 +40,40 @@ create temporary table rehearsal_award_control (
   award_entry_enabled boolean not null default false
 ) on commit drop;
 insert into rehearsal_award_control values(false);
+
+-- A server-owned refresh routine models ongoing eligibility for products added or
+-- activated after the initial catalog backfill. It is not a storefront visibility rule.
+create function pg_temp.refresh_product_provenance(p_product_code text)
+returns text language plpgsql as $refresh$
+declare
+  v_class text := 'review_required';
+begin
+  if exists (
+    select 1
+    from rehearsal_products p
+    where p.product_code=p_product_code
+      and p.is_active
+      and p.purchase_allowed
+      and not p.is_retired
+      and p.catalog_group in ('homscard_fixed','homscard_variable','homscard_wallet')
+      and (
+        select count(*)
+        from rehearsal_supplier_products sp
+        join rehearsal_suppliers s on s.supplier_id=sp.supplier_id
+        where sp.product_code=p.product_code
+          and sp.is_preferred and sp.is_active
+          and nullif(btrim(sp.supplier_sku),'') is not null
+          and s.is_active and s.automatic_route_enabled
+      )=1
+  ) then
+    v_class := 'automatic_supplier';
+  end if;
+  update rehearsal_products
+    set catalog_fulfillment_class=v_class
+    where product_code=p_product_code;
+  return v_class;
+end
+$refresh$;
 
 -- The order-time classification is immutable after insert, even if a caller can
 -- otherwise update the disposable order fixture.
@@ -142,6 +177,31 @@ begin
   end if;
 end
 $test$;
+
+-- Future catalog lifecycle: a newly added inactive product remains review_required.
+-- Once activated with one trusted active HomsCard mapping and a valid purchase route,
+-- the server-owned refresh classifies it automatically without any static SKU allowlist.
+insert into rehearsal_products(product_code,catalog_group,is_active,purchase_allowed)
+values('FUTURE-ADDED-AFTER-CUTOVER','homscard_fixed',false,true);
+insert into rehearsal_supplier_products
+values('FUTURE-ADDED-AFTER-CUTOVER','homscard',true,true,'SKU-FUTURE-001');
+do $future_before$
+begin
+  if (select catalog_fulfillment_class from rehearsal_products
+      where product_code='FUTURE-ADDED-AFTER-CUTOVER')<>'review_required' then
+    raise exception 'new inactive product did not default to review_required';
+  end if;
+end
+$future_before$;
+update rehearsal_products set is_active=true
+where product_code='FUTURE-ADDED-AFTER-CUTOVER';
+do $future_refresh$
+begin
+  if pg_temp.refresh_product_provenance('FUTURE-ADDED-AFTER-CUTOVER')<>'automatic_supplier' then
+    raise exception 'newly activated eligible product was not classified automatically';
+  end if;
+end
+$future_refresh$;
 
 -- Historical orders never inherit today's catalog classification.
 insert into rehearsal_orders(order_id,product_code,created_before_cutover)
