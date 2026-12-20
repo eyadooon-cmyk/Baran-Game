@@ -107,6 +107,9 @@ create table if not exists private.baran_purchase_controls(
  note text not null default '',updated_by uuid,updated_at timestamptz not null default now(),
  primary key(scope,scope_key)
 );
+create table if not exists private.baran_club_order_discount_allocations (
+ id uuid primary key default gen_random_uuid()
+);
 alter table private.baran_club_order_discount_allocations
  add column if not exists coupon_id uuid,
  add column if not exists coupon_code_hash bytea,
