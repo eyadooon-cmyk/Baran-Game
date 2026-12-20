@@ -138,3 +138,32 @@ For new SKU intake, the order is safer by construction only if missing/disabled 
 ### Scope correction
 
 The earlier proposed checkout order (supplier config → product → preferred mapping → exact purchase-control rows → existing order/wallet/fulfillment work) remains a candidate for the selected checkout, not a global lock protocol. It must be validated against the complete captured launch function, supplier preparation function, all catalog mutation paths, and the above race tests. Do not treat this review as implementation approval.
+
+
+## Critical additional finding — catalog cost trigger has a reverse row-lock edge
+
+The source review found a second concrete lock-order inversion, separate from the Free Fire launch path:
+
+- The selected checkout RPC locks the local product row first and then the preferred supplier_products mapping row.
+- The production trigger function public.sync_homscard_product_usd_price() is attached AFTER INSERT OR UPDATE OF unit_cost, currency, is_preferred, supplier_id, product_id on public.supplier_products.
+- That trigger updates public.products for the mapping's product_id to preserve the upward-only retail price floor and synchronize eligible HomsCard game/app/telecom prices.
+- The scheduled catalog sync updates supplier_products.unit_cost. Therefore its transaction can lock the mapping row first and then, through the trigger, wait for the local product row.
+
+This creates a second possible cycle:
+
+1. Checkout holds product row and waits for mapping row.
+2. Catalog sync holds mapping row and its AFTER trigger waits for product row.
+3. PostgreSQL may detect a deadlock and abort one transaction.
+
+This is source-level lock-order evidence, not yet a reproduced failure. It is materially important because the cost-sync trigger must remain active to preserve the approved upward-only pricing behavior. Do not disable or bypass it as a workaround.
+
+### Required follow-up
+
+- Add a disposable two-session PostgreSQL test using the captured selected-checkout RPC and the actual production cost-sync trigger function body.
+- Pause checkout after it locks product but before it locks mapping; run the supplier_products cost update in the second session and prove whether the trigger waits on product while checkout waits on mapping.
+- Then test a safe candidate ordering or serialization mechanism without changing the pricing trigger's upward-only semantics.
+- Verify unchanged USD/SYP customer price floors, existing markup rules, and exact supplier-cost evidence.
+- Assert no order, wallet, fulfillment, supplier-attempt, or dispatch residue on the rejected/deadlock-aborted checkout.
+- Include this trigger edge in the global lock inventory alongside Free Fire launch/stop and purchase-control updates.
+
+The current candidate protocol is therefore incomplete until this trigger interaction has been tested. The migration freeze remains active; no production change is authorized.
