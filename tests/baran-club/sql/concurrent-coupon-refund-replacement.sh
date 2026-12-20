@@ -7,18 +7,18 @@ COUPON_ID="30000000-0000-0000-0000-000000000099"
 
 psql -v ON_ERROR_STOP=1 <<SQL
 -- Use the product already seeded by the coupon-finalizer fixture, with a
--- matching disposable price snapshot for this $2.00 refund scenario.
+-- matching disposable price snapshot for this 2.00 refund scenario.
 update public.products
  set price_usd=2.00,price_syp=30000,is_active=true
  where product_code='TEST-GAME';
-do $fixture$
+do \$fixture\$
 begin
  if not exists(select 1 from public.products where product_code='TEST-GAME'
    and is_active=true and price_usd=2.00) then
   raise exception 'FAIL: concurrent refund replacement product fixture is unavailable';
  end if;
 end;
-$fixture$;
+\$fixture\$;
 insert into public.orders(id,user_id,product_code,status,total_price_usd)
 values ('$ORDER_ID','$USER_ID','TEST-GAME','completed',2.000000)
 on conflict (id) do nothing;
