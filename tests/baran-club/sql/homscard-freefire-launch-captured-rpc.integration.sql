@@ -32,6 +32,10 @@ ALTER TABLE private.baran_supplier_api_configs
   ADD COLUMN IF NOT EXISTS balance_currency text,
   ADD COLUMN IF NOT EXISTS low_balance_threshold numeric(18,4) NOT NULL DEFAULT 5;
 
+INSERT INTO auth.users(id)
+VALUES('00000000-0000-0000-0000-000000000099')
+ON CONFLICT DO NOTHING;
+
 INSERT INTO public.admin_users(user_id)
 VALUES('00000000-0000-0000-0000-000000000099')
 ON CONFLICT DO NOTHING;
