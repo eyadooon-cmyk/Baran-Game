@@ -131,3 +131,19 @@ The HomsCard-only source package was extracted from PR #775 head `5cb205909625d5
 The companion release-safety, CodeQL, HomsCard live-cost, unit, admin-browser, and master-engineering workflows also completed successfully (run IDs: 50691247622, 50691247621, 50691247624, 50691247695, 50691247652, 50691247733).
 
 These are source-branch test results, not tests run on this extracted branch. The SQL rehearsal used disposable GitHub Actions PostgreSQL only. No Supabase staging or production changes occurred. Authenticated protected-admin browser acceptance was unavailable because no protected session was configured.
+
+
+## Standalone HomsCard PR #797 validation — 2026-12-21
+
+This section supersedes earlier pending-status notes above for the standalone release candidate. The historical PR #775 results remain historical evidence only.
+
+- Standalone PR: https://github.com/eyadooon-cmyk/Baran-Game/pull/797
+- Exact validated head: `111f8358828509df3d2412f14efae64f2818c0ad`
+- PR state at verification: open, Draft, unmerged.
+- HomsCard isolated exact-source/candidate/ACL/rollback rehearsal: success, run [50695570819](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695570819).
+- PR HomsCard candidate workflow: success, run [50695576344](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695576344).
+- Release safety gates: regression/syntax and mobile browser smoke both success, run [50695576257](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695576257).
+- Master engineering control: success, run [50695576269](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695576269).
+- CodeQL: success, run [50695576295](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50695576295).
+
+Evidence boundary: the exact-source rehearsal, candidate SQL application, ACL verification, and rollback all ran in disposable GitHub Actions PostgreSQL. The mobile smoke did not establish an authenticated protected production-admin session. No matching Supabase staging database is available; the existing Baran-Restore-Test project is not a valid baseline. No production migration, SQL, Edge Function, Pages deployment, supplier request, purchase, order, wallet, refund, price, or purchase-control change was made. Do not merge or deploy until a matching staging rehearsal and explicit owner approval are complete.
