@@ -72,11 +72,11 @@ create table baran_club_live_cost_test.coupon_allocations (
 );
 create or replace function baran_club_live_cost_test.reject_coupon_allocation_mutation()
 returns trigger language plpgsql set search_path=''
-as $
+as $$
 begin
   raise exception 'TEST ALLOCATION: coupon checkout snapshot is append-only';
 end;
-$;
+$$;
 create trigger coupon_allocations_append_only
 before update or delete on baran_club_live_cost_test.coupon_allocations
 for each row execute function baran_club_live_cost_test.reject_coupon_allocation_mutation();
@@ -103,7 +103,7 @@ create table baran_club_live_cost_test.requests (
 
 create or replace function baran_club_live_cost_test.set_order_price_snapshot()
 returns trigger language plpgsql set search_path=''
-as $
+as $$
 declare v_unit numeric(20,6);
 begin
   select sale_price_usd into v_unit from baran_club_live_cost_test.products
@@ -113,7 +113,7 @@ begin
   new.total_price_usd:=v_unit*new.quantity;
   return new;
 end;
-$;
+$$;
 create trigger orders_set_price_snapshot
 before insert on baran_club_live_cost_test.orders
 for each row execute function baran_club_live_cost_test.set_order_price_snapshot();
