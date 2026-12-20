@@ -312,3 +312,16 @@ The atomic-write rehearsal now also models the HomsCard connector's `set_product
 The disposable test adds `catalog_visible` and an `atomic_set_purchase` transaction model. It injects a failure immediately after the control is disabled and asserts that both product state and supplier mapping state roll back. The successful path requires all three outcomes together: purchase disabled, storefront visibility false, and provenance demoted to `review_required`. It then re-prepares through the trusted link path to ensure the positive path remains covered.
 
 This does not change the live handler. Before production cutover, the disable action must be moved into the same server-owned transaction as the purchase-control and visibility changes, with provenance demotion committed atomically. No live purchase control or storefront visibility was changed by this work.
+
+
+## 24. Visual/mobile acceptance review — 2026-12-20
+
+Release Safety run `50637296172` on commit `2fe05afe6a9de17beb06737adb8cd2eb48275e42` completed successfully. The public mobile smoke test passed (HTTP 200, 390x844 viewport); no horizontal overflow, no broken images, zero axe violations, and no page errors. Public storefront responsive/accessibility tests passed (mobile and desktop). All 24 admin panels were inspected in isolated Chromium; authenticated live-admin inspection was skipped because no protected session was configured. This is not authenticated admin acceptance.
+
+The visual comparison used the successful main baseline at commit `970eb6b0b1e7085a0946ad3dd94f13d939134fea`: 24 baseline and 24 current screenshots compared, no missing screenshots, no invalid PNGs, and three screenshots with pixel differences (331,532 changed pixels total). The differences were manually inspected:
+
+- `loyalty.png`: the large intentional change is the legacy BARAN CLUB administration panel being replaced by the explicit safe-disabled notice for the retired legacy loyalty system while the new BARAN CLUB remains in preparation. This removes old points-editing/member/coupon controls from the prototype route; it does not activate the new loyalty system or wire production data. Keep this as an intentional safety change, not an unexplained visual regression.
+- `recovery.png`: 1,016 changed pixels; visual inspection shows the same recovery screen and controls, with a small icon/rendering difference only.
+- `security.png`: 5,827 changed pixels; visual inspection shows the same security/deposit screen and controls, with minor sticky bottom-navigation positioning/rendering differences only.
+
+The remaining 21 panels are pixel-identical to the selected main baseline. This is a review record, not a blanket claim that all 24 screenshots are identical. The visual artifact is retained as workflow evidence. No production changes, live admin session, purchase, supplier call, wallet/order mutation, migration, or deployment were performed by this review.
