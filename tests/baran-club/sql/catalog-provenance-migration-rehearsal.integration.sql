@@ -1,0 +1,166 @@
+\set ON_ERROR_STOP on
+-- Synthetic migration rehearsal only. Uses TEMP tables; never alters production-shaped
+-- public.products/public.orders and never performs a production backfill.
+begin;
+
+create temporary table rehearsal_suppliers (
+  supplier_id text primary key,
+  is_active boolean not null,
+  automatic_route_enabled boolean not null
+) on commit drop;
+
+create temporary table rehearsal_supplier_products (
+  product_code text not null,
+  supplier_id text not null,
+  is_preferred boolean not null,
+  is_active boolean not null,
+  supplier_sku text,
+  primary key (product_code, supplier_id)
+) on commit drop;
+
+create temporary table rehearsal_products (
+  product_code text primary key,
+  catalog_group text not null,
+  is_retired boolean not null default false,
+  catalog_fulfillment_class text not null default 'review_required'
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required'))
+) on commit drop;
+
+create temporary table rehearsal_orders (
+  order_id text primary key,
+  product_code text not null,
+  catalog_fulfillment_class text not null default 'review_required'
+    check (catalog_fulfillment_class in ('automatic_supplier','manual_only','review_required')),
+  created_before_cutover boolean not null default false
+) on commit drop;
+
+create temporary table rehearsal_award_control (
+  award_entry_enabled boolean not null default false
+) on commit drop;
+insert into rehearsal_award_control values(false);
+
+insert into rehearsal_suppliers values
+ ('homscard',true,true),
+ ('inactive_supplier',false,true),
+ ('route_disabled',true,false);
+
+-- Rehearse the observed catalog mix (54 fixed, 1 variable, 3 wallet).
+insert into rehearsal_products(product_code,catalog_group)
+select 'FIX-'||g,'homscard_fixed' from generate_series(1,54) g;
+insert into rehearsal_products values
+ ('VAR-1','homscard_variable',false,'review_required'),
+ ('WAL-1','homscard_wallet',false,'review_required'),
+ ('WAL-2','homscard_wallet',false,'review_required'),
+ ('WAL-3','homscard_wallet',false,'review_required');
+
+-- Valid preferred mappings for all 58 observed rows; wallet visibility is intentionally
+-- not represented here because visibility must not determine fulfillment provenance.
+insert into rehearsal_supplier_products
+select product_code,'homscard',true,true,'SKU-'||product_code
+from rehearsal_products;
+
+-- Additional negative/ambiguous fixtures.
+insert into rehearsal_products values
+ ('MANUAL-1','manual_retired',true,'manual_only'),
+ ('NO-MAP','homscard_fixed',false,'review_required'),
+ ('NO-SKU','homscard_fixed',false,'review_required'),
+ ('DUP-MAP','homscard_fixed',false,'review_required'),
+ ('INACTIVE-SUPPLIER','homscard_fixed',false,'review_required'),
+ ('ROUTE-OFF','homscard_fixed',false,'review_required');
+
+insert into rehearsal_supplier_products values
+ ('NO-SKU','homscard',true,true,null),
+ ('DUP-MAP','homscard',true,true,'SKU-DUP-A'),
+ ('DUP-MAP','inactive_supplier',true,true,'SKU-DUP-B'),
+ ('INACTIVE-SUPPLIER','inactive_supplier',true,true,'SKU-INACTIVE'),
+ ('ROUTE-OFF','route_disabled',true,true,'SKU-ROUTE-OFF');
+
+-- Backfill only catalog rows with exactly one preferred active mapping to an active
+-- supplier whose automatic route is enabled and with a non-empty supplier SKU.
+with eligible as (
+  select p.product_code
+  from rehearsal_products p
+  join rehearsal_supplier_products sp on sp.product_code=p.product_code
+    and sp.is_preferred and sp.is_active and nullif(btrim(sp.supplier_sku),'') is not null
+  join rehearsal_suppliers s on s.supplier_id=sp.supplier_id
+    and s.is_active and s.automatic_route_enabled
+  where not p.is_retired
+    and p.catalog_group in ('homscard_fixed','homscard_variable','homscard_wallet')
+  group by p.product_code
+  having count(*)=1
+)
+update rehearsal_products p
+set catalog_fulfillment_class='automatic_supplier'
+from eligible e
+where e.product_code=p.product_code;
+
+do $test$
+declare
+  v_auto integer;
+  v_review integer;
+  v_manual integer;
+begin
+  select count(*) into v_auto from rehearsal_products
+   where catalog_fulfillment_class='automatic_supplier';
+  select count(*) into v_review from rehearsal_products
+   where catalog_fulfillment_class='review_required';
+  select count(*) into v_manual from rehearsal_products
+   where catalog_fulfillment_class='manual_only';
+  if v_auto<>58 then raise exception 'expected 58 eligible automatic fixtures, got %',v_auto; end if;
+  if v_review<>5 then raise exception 'expected 5 fail-closed review fixtures, got %',v_review; end if;
+  if v_manual<>1 then raise exception 'expected 1 manual fixture, got %',v_manual; end if;
+  if exists(select 1 from rehearsal_products where product_code like 'WAL-%'
+    and catalog_fulfillment_class<>'automatic_supplier') then
+    raise exception 'hidden wallet products were incorrectly excluded from provenance';
+  end if;
+  if exists(select 1 from rehearsal_products where product_code in
+    ('NO-MAP','NO-SKU','DUP-MAP','INACTIVE-SUPPLIER','ROUTE-OFF')
+    and catalog_fulfillment_class<>'review_required') then
+    raise exception 'unsafe catalog fixture was incorrectly auto-approved';
+  end if;
+end
+$test$;
+
+-- Historical orders never inherit today's catalog classification.
+insert into rehearsal_orders(order_id,product_code,created_before_cutover)
+values ('OLD-ORDER-1','FIX-1',true),('OLD-ORDER-MANUAL','MANUAL-1',true);
+do $history$
+begin
+  if exists(select 1 from rehearsal_orders
+    where created_before_cutover and catalog_fulfillment_class<>'review_required') then
+    raise exception 'historical order was retroactively marked eligible';
+  end if;
+end
+$history$;
+
+-- New order snapshot is copied from the approved product at checkout time.
+insert into rehearsal_orders(order_id,product_code,catalog_fulfillment_class)
+select 'NEW-ORDER-1',product_code,catalog_fulfillment_class
+from rehearsal_products where product_code='FIX-1';
+update rehearsal_products set catalog_fulfillment_class='review_required'
+where product_code='FIX-1';
+do $snapshot$
+begin
+  if (select catalog_fulfillment_class from rehearsal_orders
+      where order_id='NEW-ORDER-1')<>'automatic_supplier' then
+    raise exception 'order-time snapshot changed after catalog edit';
+  end if;
+end
+$snapshot$;
+
+-- Rollback rehearsal: only the new award entry point is disabled. Provenance snapshots
+-- and all legacy finance/order records remain untouched.
+update rehearsal_award_control set award_entry_enabled=false;
+do $rollback$
+begin
+  if (select award_entry_enabled from rehearsal_award_control) then
+    raise exception 'new award entry point remained enabled after rollback';
+  end if;
+  if (select catalog_fulfillment_class from rehearsal_orders
+      where order_id='NEW-ORDER-1')<>'automatic_supplier' then
+    raise exception 'rollback rewrote immutable order provenance';
+  end if;
+end
+$rollback$;
+
+rollback;
