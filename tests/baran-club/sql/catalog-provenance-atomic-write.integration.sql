@@ -93,7 +93,7 @@ CREATE FUNCTION pg_temp.atomic_prepare_link(
   p_fail_at text DEFAULT NULL
 ) RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
-  v_displaced text;
+  v_displaced_ids text[];\n  v_displaced text;
 BEGIN
   -- New local products are always born review_required; never trust a caller's class.
   INSERT INTO provenance_products(id,name,is_active,purchase_allowed,catalog_fulfillment_class)
@@ -103,9 +103,10 @@ BEGIN
   IF p_fail_at='after_product' THEN RAISE EXCEPTION 'injected after product'; END IF;
 
   -- Identify any product losing this supplier's preferred mapping.
-  SELECT product_id INTO v_displaced
+  SELECT coalesce(array_agg(product_id ORDER BY product_id),'{}'::text[])
+    INTO v_displaced_ids
   FROM provenance_mappings WHERE supplier_id='homscard' AND is_preferred
-    AND product_id<>p_product_id ORDER BY product_id LIMIT 1;
+    AND product_id<>p_product_id;
 
   INSERT INTO provenance_mappings(product_id,supplier_id,supplier_sku,verified_cost,currency,is_preferred)
   VALUES(p_product_id,'homscard',p_supplier_sku,p_cost,'USD',true)
@@ -124,7 +125,9 @@ BEGIN
   IF p_fail_at='after_control' THEN RAISE EXCEPTION 'injected after control'; END IF;
 
   PERFORM pg_temp.refresh_provenance(p_product_id);
-  IF v_displaced IS NOT NULL THEN PERFORM pg_temp.refresh_provenance(v_displaced); END IF;
+  FOREACH v_displaced IN ARRAY v_displaced_ids LOOP
+    PERFORM pg_temp.refresh_provenance(v_displaced);
+  END LOOP;
 
   IF p_fail_at='after_refresh' THEN RAISE EXCEPTION 'injected after provenance refresh'; END IF;
 END $$;
