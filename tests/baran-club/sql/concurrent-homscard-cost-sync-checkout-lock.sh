@@ -52,7 +52,7 @@ UPDATE public.supplier_products SET unit_cost=4.10,updated_at=now()
 COMMIT;
 SQL
 sync_inverted_pid=$!
-wait_for_activity "hc-cost-sync-inverted" "PgSleep" "pg_sleep"
+wait_for_activity "hc-cost-sync-inverted" "PgSleep" "UPDATE public.supplier_products"
 
 PGAPPNAME=hc-cost-checkout-inverted psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-cost-checkout-inverted.log 2>&1 <<SQL &
@@ -103,7 +103,7 @@ UPDATE public.supplier_products SET unit_cost=4.10,updated_at=now()
 COMMIT;
 SQL
 sync_ordered_pid=$!
-wait_for_activity "hc-cost-sync-ordered" "PgSleep" "pg_sleep"
+wait_for_activity "hc-cost-sync-ordered" "PgSleep" "UPDATE public.supplier_products"
 
 PGAPPNAME=hc-cost-checkout-ordered psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-cost-checkout-ordered.log 2>&1 <<SQL &
