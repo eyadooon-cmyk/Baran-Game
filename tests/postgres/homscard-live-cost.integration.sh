@@ -303,5 +303,73 @@ END
 $balance_block$;
 SELECT 'PASS: insufficient supplier balance uses live cost and rolls back order and wallet transaction.' AS result;
 
+
+-- Case 5: identical request replay must return the original order without a
+-- second wallet debit, transaction, supplier attempt, or order row.
+UPDATE public.wallets SET balance_usd=20 WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+UPDATE public.products SET price_usd=8,price_syp=1200 WHERE product_code='TEST_GAME_1';
+UPDATE private.baran_supplier_balance_snapshots SET balance=7.5 WHERE supplier_id='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+DO $idempotent_replay$
+DECLARE
+  first_result jsonb;
+  replay_result jsonb;
+  first_order uuid;
+  replay_order uuid;
+BEGIN
+  first_result := public.baran_create_homscard_selected_order(
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc','TEST_GAME_1',1,'USD','PLAYER-REPLAY',
+    'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa',7
+  );
+  first_order := (first_result->>'order_id')::uuid;
+  IF coalesce((first_result->>'success')::boolean,false) IS NOT TRUE
+     OR coalesce((first_result->>'duplicate')::boolean,false) IS TRUE THEN
+    RAISE EXCEPTION 'Initial idempotency fixture checkout failed: %',first_result;
+  END IF;
+
+  replay_result := public.baran_create_homscard_selected_order(
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc','TEST_GAME_1',1,'USD','PLAYER-REPLAY',
+    'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa',7
+  );
+  replay_order := (replay_result->>'order_id')::uuid;
+  IF coalesce((replay_result->>'success')::boolean,false) IS NOT TRUE
+     OR coalesce((replay_result->>'duplicate')::boolean,false) IS NOT TRUE
+     OR replay_order IS DISTINCT FROM first_order THEN
+    RAISE EXCEPTION 'Same request replay did not return the original order: %',replay_result;
+  END IF;
+
+  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>12
+     OR (SELECT count(*) FROM public.orders)<>3
+     OR (SELECT count(*) FROM public.wallet_transactions)<>3
+     OR (SELECT count(*) FROM private.baran_supplier_order_attempts)<>3 THEN
+    RAISE EXCEPTION 'Idempotent replay duplicated a debit, order, transaction, or supplier attempt';
+  END IF;
+END
+$idempotent_replay$;
+SELECT 'PASS: identical checkout replay returns the original order without a second debit or supplier attempt.' AS result;
+
+-- Reusing the request ID for different customer input must be rejected and
+-- must leave all previously committed fixture state unchanged.
+DO $idempotency_conflict$
+DECLARE caught boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.baran_create_homscard_selected_order(
+      'cccccccc-cccc-4ccc-8ccc-cccccccccccc','TEST_GAME_1',1,'USD','PLAYER-DIFFERENT',
+      'aaaaaaaa-9999-4999-8999-aaaaaaaaaaaa',7
+    );
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM NOT LIKE '%معرّف الطلب مستخدم لطلب مختلف%' THEN RAISE; END IF;
+    caught := true;
+  END;
+  IF NOT caught THEN RAISE EXCEPTION 'Conflicting request-ID replay was accepted'; END IF;
+  IF (SELECT balance_usd FROM public.wallets WHERE user_id='cccccccc-cccc-4ccc-8ccc-cccccccccccc')<>12
+     OR (SELECT count(*) FROM public.orders)<>3
+     OR (SELECT count(*) FROM public.wallet_transactions)<>3 THEN
+    RAISE EXCEPTION 'Conflicting request replay changed committed checkout state';
+  END IF;
+END
+$idempotency_conflict$;
+SELECT 'PASS: request-ID reuse with different input is rejected without side effects.' AS result;
+
 SELECT 'ALL HOMSCARD LIVE-COST POSTGRESQL ASSERTIONS PASSED.' AS result;
 SQL

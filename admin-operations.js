@@ -201,7 +201,7 @@ function renderOperationsDashboard(data){
   renderOpsOrders(data.orders||[]);
   renderOpsSuppliers(data.suppliers||[],data.supplier_products||[],data.products||[]);
   renderOpsSupplierIntegration(data.supplier_integration||{},data.suppliers||[]);
-  renderOpsLoyalty(data.customers||[],data.loyalty_customers||[]);
+
   renderOpsAuditLog(data.audit_log||[]);
   renderOpsNotifications(data.notifications||[]);
 }
@@ -605,40 +605,6 @@ async function opsSimulateSupplierApi(){
   }catch(error){message.textContent="تعذر الفحص المحلي: "+error.message;}
 }
 
-function renderOpsLoyalty(customers,loyaltyRows){
-  const select=document.getElementById("opsLoyaltyCustomer");
-  const box=document.getElementById("opsLoyaltyCustomers");
-  const statsBox=document.getElementById("opsLoyaltyStats");
-  const balances=new Map(loyaltyRows.map(row=>[row.user_id,row]));
-  if(statsBox){
-    const totalPoints=loyaltyRows.reduce((sum,row)=>sum+Number(row.points_balance||0),0);
-    const lifetimePoints=loyaltyRows.reduce((sum,row)=>sum+Number(row.lifetime_earned||0),0);
-    const activeMembers=loyaltyRows.filter(row=>Number(row.points_balance||0)>0).length;
-    statsBox.replaceChildren();
-    [["أعضاء البرنامج",customers.length],["أعضاء لديهم نقاط",activeMembers],["إجمالي النقاط الحالية",totalPoints],["النقاط المكتسبة تاريخياً",lifetimePoints]].forEach(([label,value])=>{
-      const card=opsNode("div","ops-card");
-      card.append(opsNode("div","ops-muted",label),opsNode("div","ops-value",Number(value).toLocaleString("en-US")));
-      statsBox.appendChild(card);
-    });
-  }
-  if(select){
-    const old=select.value;select.replaceChildren();opsOption(select,"","اختر الزبون");
-    customers.forEach(c=>opsOption(select,c.id,opsCustomerDisplayName(c)));
-    if(old)select.value=old;
-  }
-  if(box){
-    box.replaceChildren();
-    if(!customers.length){box.textContent="لا توجد حسابات لعرضها.";return;}
-    customers.forEach(c=>{
-      const points=balances.get(c.id);
-      const card=opsNode("div","ops-item");
-      card.append(opsNode("strong","",opsCustomerDisplayName(c)));
-      card.append(opsNode("div","","النقاط الحالية: "+Number(points?.points_balance||0).toLocaleString("en-US")));
-      card.append(opsNode("div","ops-muted","إجمالي النقاط المكتسبة: "+Number(points?.lifetime_earned||0).toLocaleString("en-US")));
-      box.appendChild(card);
-    });
-  }
-}
 async function opsSaveSupplier(){
   const message=document.getElementById("opsSupplierMessage");
   const name=document.getElementById("opsSupplierName").value.trim();
@@ -709,20 +675,10 @@ async function opsUpdateOrder(orderId){
   }catch(error){document.getElementById("adminMessage").textContent="تعذر تحديث الطلب: "+error.message;}
 }
 async function opsAdjustLoyalty(){
-  const customer=document.getElementById("opsLoyaltyCustomer").value;
-  const delta=Number(document.getElementById("opsPointsDelta").value);
-  const reason=document.getElementById("opsPointsReason").value.trim();
   const message=document.getElementById("opsLoyaltyMessage");
-  if(!customer||!Number.isInteger(delta)||delta===0||reason.length<2){message.textContent="اختر زبوناً وأدخل نقاطاً صحيحة وسبب التعديل.";return;}
-  if(!confirm("تأكيد "+(delta>0?"إضافة ":"خصم ")+Math.abs(delta)+" نقطة؟"))return;
-  try{
-    const result=await callAdminApi("POST",{action:"loyalty_adjust",target_user_id:customer,points_delta:delta,description:reason});
-    message.textContent="تم تحديث النقاط. الرصيد الجديد: "+result.loyalty.points_balance;
-    document.getElementById("opsPointsDelta").value="";
-    document.getElementById("opsPointsReason").value="";
-    await loadAdminPanel("loyalty");
-  }catch(error){message.textContent="تعذر تعديل النقاط: "+error.message;}
+  if(message)message.textContent="تم إيقاف تعديل نقاط النظام القديم. إدارة BARAN CLUB الجديدة ستُتاح بعد اعتماد وربط النظام.";
 }
+
 
 
 function filterMyOrders(){
@@ -856,60 +812,10 @@ async function loadMyRewards(){
   const balanceBox=document.getElementById("customerLoyaltyBalance");
   const historyBox=document.getElementById("customerLoyaltyHistory");
   const tierBox=document.getElementById("customerLoyaltyTier");
-  if(!balanceBox||!historyBox||!currentUser)return;
-  balanceBox.textContent="جاري تحميل رصيد النقاط...";
-  if(tierBox)tierBox.textContent="جاري تحميل مستوى عضويتك...";
-  try{
-    const [{data:account,error},{data:history,error:historyError},{data:tiers,error:tiersError}]=await Promise.all([
-      sb.from("customer_loyalty").select("points_balance,lifetime_earned,updated_at").eq("user_id",currentUser.id).maybeSingle(),
-      sb.from("loyalty_transactions").select("points,transaction_type,description,created_at")
-        .eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50),
-      sb.from("loyalty_tiers").select("tier_code,tier_name,min_lifetime_points,sort_order,badge_emoji,benefits")
-        .eq("is_active",true).order("sort_order",{ascending:true})
-    ]);
-    if(error)throw error;if(historyError)throw historyError;if(tiersError)throw tiersError;
-    const lifetime=Number(account?.lifetime_earned||0);
-    const ordered=Array.isArray(tiers)?tiers:[];
-    const current=[...ordered].reverse().find(t=>lifetime>=Number(t.min_lifetime_points))||ordered[0];
-    const next=ordered.find(t=>Number(t.min_lifetime_points)>lifetime);
-    if(tierBox){
-      tierBox.replaceChildren();
-      const head=opsNode("div","ops-muted","مستوى عضويتك في BARAN VIP");
-      const name=opsNode("div","ops-value",(current?.badge_emoji||"⭐")+" "+(current?.tier_name||"برونزي"));
-      const progress=opsNode("div","ops-muted",next
-        ? "تحتاج "+Math.max(0,Number(next.min_lifetime_points)-lifetime).toLocaleString("en-US")+" نقطة مكتسبة للوصول إلى "+next.tier_name
-        : "وصلت إلى أعلى مستوى عضوية!");
-      tierBox.append(head,name,progress);
-      if(current?.benefits?.length){
-        const benefits=opsNode("div","ops-list");
-        current.benefits.forEach(item=>benefits.appendChild(opsNode("div","ops-muted","✓ "+item)));
-        tierBox.appendChild(benefits);
-      }
-      if(next){
-        const track=opsNode("div","ops-muted","التقدم: "+Math.min(100,Math.floor(lifetime/Math.max(1,Number(next.min_lifetime_points))*100))+"%");
-        tierBox.appendChild(track);
-      }
-    }
-    balanceBox.replaceChildren();
-    balanceBox.append(opsNode("div","ops-muted","رصيد نقاطك الحالي"),
-      opsNode("div","ops-value",Number(account?.points_balance||0).toLocaleString("en-US")+" نقطة"),
-      opsNode("div","ops-muted","إجمالي النقاط المكتسبة: "+lifetime.toLocaleString("en-US")),
-      opsNode("div","ops-muted","كل 1,000 نقطة = قسيمة 1$. اكتساب النقاط يتضاعف حسب مستوى VIP، بسقف ربح يبدأ من 5% في Bronze ويصل إلى 10% في Platinum حسب مستوى VIP."));
-    historyBox.replaceChildren();
-    if(!history?.length){historyBox.textContent="لا توجد حركات نقاط مسجلة حتى الآن.";return;}
-    history.forEach(item=>{
-      const card=opsNode("div","ops-item");
-      const sign=item.transaction_type==="redeem"?"−":"+";
-      card.append(opsNode("strong","",sign+Number(item.points).toLocaleString("en-US")+" نقطة"));
-      card.append(opsNode("div","",item.description));
-      card.append(opsNode("div","ops-muted",opsDate(item.created_at)));
-      historyBox.appendChild(card);
-    });
-  }catch(error){
-    balanceBox.textContent="تعذر تحميل النقاط: "+error.message;
-    if(tierBox)tierBox.textContent="تعذر تحميل مستوى العضوية.";
-    historyBox.replaceChildren();
-  }
+  const message="نظام BARAN CLUB الجديد قيد التجهيز. تم إيقاف عرض بيانات برنامج الولاء السابق.";
+  if(balanceBox)balanceBox.textContent=message;
+  if(historyBox)historyBox.textContent=message;
+  if(tierBox)tierBox.textContent=message;
 }
 
 async function opsSaveFulfillment(orderId){

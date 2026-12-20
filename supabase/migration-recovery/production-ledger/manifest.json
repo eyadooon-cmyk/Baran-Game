@@ -1,0 +1,30 @@
+{
+  "status": "read_only_production_ledger_extension_not_deployable",
+  "snapshot_date": "2026-12-20",
+  "source": "Supabase production supabase_migrations.schema_migrations.statements",
+  "migration_count": 3,
+  "entries": [
+    {
+      "version": "20261214163646",
+      "name": "homscard_balance_poll_fenced_contract_20261213210000",
+      "file": "20261214163646_homscard_balance_poll_fenced_contract_20261213210000.sql",
+      "sha256": "830cd13039d6f7f2e402b04ff1fedefff5ca5b4f5ac92dadd0663120b38c3b9b",
+      "characters": 15010
+    },
+    {
+      "version": "20261214163659",
+      "name": "homscard_balance_poll_scheduler_inactive_20261213210500",
+      "file": "20261214163659_homscard_balance_poll_scheduler_inactive_20261213210500.sql",
+      "sha256": "5162d5b34768952cfc240e662b1db07740837a2908294ab5d811a715845dfa76",
+      "characters": 2774
+    },
+    {
+      "version": "20261214165425",
+      "name": "homscard_live_cost_checkout_contract_20261214",
+      "file": "20261214165425_homscard_live_cost_checkout_contract_20261214.sql",
+      "sha256": "44361bd83cd8240c6f6a49c5754a8f3fc3ea1249a8607fb42452adc2b86bc1bc",
+      "characters": 5817
+    }
+  ],
+  "total_sql_characters": 23601
+}

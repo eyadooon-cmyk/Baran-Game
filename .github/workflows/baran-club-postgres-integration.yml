@@ -1,0 +1,186 @@
+name: BARAN CLUB PostgreSQL integration
+# Keep isolated settlement contract checks in the same disposable PostgreSQL gate.
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/baran-club/sql/**'
+      - 'tests/baran-club/sql/**'
+      - '.github/workflows/baran-club-postgres-integration.yml'
+  push:
+    branches:
+      - baran-club-visual-prototype
+    paths:
+      - 'prototypes/baran-club/sql/**'
+      - 'tests/baran-club/sql/**'
+      - '.github/workflows/baran-club-postgres-integration.yml'
+permissions:
+  contents: read
+
+jobs:
+  postgres-ledger-guards:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: baran_club_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d baran_club_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: baran_club_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Create isolated production-shaped fixtures
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/bootstrap.sql
+      - name: Apply isolated BARAN CLUB draft schema
+        run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/001_isolated_schema_draft.sql
+      - name: Apply isolated daily tier snapshot refresh draft
+        run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/002_tier_snapshot_refresh_draft.sql
+      - name: Apply isolated coupon refund replacement draft (not production)
+        run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/003_coupon_refund_replacement_draft.sql
+      - name: Exercise database ledger guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
+      - name: Exercise recovery-due settlement in the actual isolated award SQL
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/recovery-due-award.integration.sql
+      - name: Exercise customer-safe paginated activity read
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/customer-activity-read.integration.sql
+      - name: Exercise bounded daily tier snapshot refresh
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/tier-snapshot-refresh.integration.sql
+      - name: Exercise isolated coupon lifecycle guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-lifecycle.integration.sql
+      - name: Exercise conservative coupon currency rounding arithmetic
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-currency-rounding.integration.sql
+      - name: Exercise points recovery-due contract model (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/points-recovery-due.contract.integration.sql
+      - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
+      - name: Exercise live-cost checkout contract reproduction (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/live-cost-checkout-contract.integration.sql
+      - name: Exercise coupon + live-cost atomic checkout contract (not production RPC integration)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-live-cost-checkout-contract.integration.sql
+      - name: Verify concurrent live-cost coupon checkout has exactly one winner
+        run: bash tests/baran-club/sql/concurrent-coupon-live-cost-checkout.sh
+      - name: Exercise live production settlement and refund RPC definitions in isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-finalizer-contract.integration.sql
+      - name: Verify ShamCash webhook remains review-only and is not refund settlement evidence
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/payment-refund-evidence-boundary.integration.sql
+      - name: Exercise captured seven-argument production HomsCard checkout RPC in isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/production-checkout-rpc-contract.integration.sql
+      - name: Prepare lock-aware gate against captured production HomsCard checkout RPC (disposable)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-locked-helper.integration.sql
+      - name: Prepare exact captured production Free Fire launch/stop RPC fixture (disposable)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql
+      - name: Verify captured production HomsCard checkout serializes with purchase-control disable
+        run: bash tests/baran-club/sql/concurrent-homscard-production-checkout-control-lock.sh
+      - name: Prepare disposable HomsCard cost-sync trigger lock fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-sync-trigger-lock-fixture.integration.sql
+      - name: Verify HomsCard cost-sync trigger serializes with captured production checkout
+        run: bash tests/baran-club/sql/concurrent-homscard-cost-sync-checkout-lock.sh
+      - name: Reproduce HomsCard launch/checkout lock inversion with captured production checkout RPC
+        run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-launch-race.sh
+      - name: Verify exact captured Free Fire launch/stop RPC serializes with captured HomsCard checkout
+        run: bash tests/baran-club/sql/concurrent-homscard-captured-checkout-freefire-launch-rpc.sh
+      - name: Apply proposed HomsCard checkout lock-order migration to disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261220_homscard_checkout_global_lock_order_proposal.sql
+      - name: Verify proposed HomsCard checkout lock order against cost-sync trigger
+        run: bash tests/baran-club/sql/concurrent-homscard-candidate-cost-sync-checkout.sh
+      - name: Verify proposed HomsCard checkout lock order against captured Free Fire stop RPC
+        run: bash tests/baran-club/sql/concurrent-homscard-candidate-checkout-freefire-stop.sh
+      - name: Verify current one-refund-per-order compatibility limit (disposable PostgreSQL)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/completed-refund-compatibility.integration.sql
+      - name: Verify coupon transitions with the isolated coupon-extended finalizer harness
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-finalizer-atomic.integration.sql
+      - name: Verify full-refund replacement coupon issuance and replay guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-refund-replacement.integration.sql
+      - name: Verify concurrent duplicate earning is idempotent
+        run: bash tests/baran-club/sql/concurrent-earn.sh
+      - name: Verify concurrent recovery-due reversal is idempotent
+        run: bash tests/baran-club/sql/concurrent-recovery-due.sh
+      - name: Verify concurrent coupon reservation has exactly one winner
+        run: bash tests/baran-club/sql/concurrent-coupon-reserve.sh
+      - name: Verify concurrent full-refund replacement issues exactly one coupon
+        run: bash tests/baran-club/sql/concurrent-coupon-refund-replacement.sh
+      - name: Verify legacy loyalty trigger exclusivity release gate
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/legacy-loyalty-exclusivity.integration.sql
+      - name: Rehearse catalog provenance migration and rollback in temporary tables
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-migration-rehearsal.integration.sql
+      - name: Rehearse atomic catalogue and supplier-link mutation rollback in temporary tables
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-provenance-atomic-write.integration.sql
+      - name: Rehearse every catalog mutation with transactional rollback and idempotency guards
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-rpc-atomic.integration.sql
+      - name: Rehearse production-shaped catalog control and price-trigger semantics (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-production-shape.integration.sql
+      - name: Prepare shared PostgreSQL catalog mutation concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-concurrency-fixture.integration.sql
+      - name: Verify two-session catalog mutation idempotency and payload conflict
+        run: bash tests/baran-club/sql/concurrent-catalog-mutation.sh
+      - name: Prepare disposable catalog unique-constraint race fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-unique-race-fixture.integration.sql
+      - name: Verify concurrent product code, supplier SKU, and preferred mapping uniqueness
+        run: bash tests/baran-club/sql/concurrent-catalog-unique-constraints.sh
+      # This disposable contract model checks all three purchase-control scopes, supplier readiness, and visibility-independent eligibility.
+      - name: Prepare three-scope catalog row-lock and provenance fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-row-lock-race-fixture.integration.sql
+      - name: Verify activation and purchase-disable serialize under product row locks
+        run: bash tests/baran-club/sql/concurrent-catalog-row-lock-race.sh
+      - name: Rehearse catalog RPC JWT identity and least-privilege grants (isolated model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-rpc-privilege-boundary.integration.sql
+      - name: Verify concurrent JWT-bound catalog RPC retries replay one event and receipt
+        run: bash tests/baran-club/sql/concurrent-catalog-rpc-jwt-replay.sh
+      - name: Verify unified JWT-bound atomic product and supplier catalog mutation (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql
+      - name: Verify concurrent unified JWT-bound catalog mutations serialize across shared control locks
+        run: bash tests/baran-club/sql/concurrent-catalog-mutation-jwt-atomic.sh
+      - name: Verify trusted HomsCard cost evidence lifecycle and failed-sync rejection (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-evidence-boundary.integration.sql
+      - name: Verify atomic HomsCard catalog sync promotion and rollback boundaries (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-atomic-promotion.integration.sql
+      - name: Prepare disposable HomsCard promotion concurrency fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-sync-race-fixture.integration.sql
+      - name: Verify two-session HomsCard sync promotion idempotency and payload conflict
+        run: bash tests/baran-club/sql/concurrent-homscard-sync-promotion.sh
+      - name: Verify HomsCard route disable serializes before concurrent product creation
+        run: bash tests/baran-club/sql/concurrent-homscard-route-disable-create.sh
+      - name: Prepare disposable HomsCard purchase-control lock contract
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-purchase-control-lock-fixture.integration.sql
+      - name: Verify HomsCard checkout and purchase-control disable serialize
+        run: bash tests/baran-club/sql/concurrent-homscard-purchase-control-lock.sh
+
+      - name: Prepare disposable HomsCard launch/checkout lock-order fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-launch-checkout-lock-order-fixture.integration.sql
+      - name: Reproduce inverted lock-order deadlock and verify common-order serialization
+        run: bash tests/baran-club/sql/concurrent-homscard-launch-checkout-lock-order.sh
+      - name: Apply proposed game-scoped HomsCard controls in disposable PostgreSQL only
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_game_scoped_controls_proposal.sql
+      - name: Verify Free Fire stop preserves global HomsCard, PUBG, Jawaker, and telecom
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-game-scoped-controls-candidate.integration.sql
+      - name: Verify scoped Free Fire stop serializes with HomsCard checkout
+        run: bash tests/baran-club/sql/concurrent-homscard-candidate-scoped-freefire-stop.sh
+      - name: Apply combined HomsCard scoped-controls and lock-order bundle atomically (disposable PostgreSQL only)
+        run: psql --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql
+      - name: Verify combined HomsCard bundle signatures and least-privilege ACLs
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-combined-proposal-acl-verification.integration.sql
+      - name: Apply exact production HomsCard rollback snapshot (disposable PostgreSQL only)
+        run: psql --single-transaction -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql
+      - name: Verify rollback restores production HomsCard functions and ACLs
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-rollback-snapshot-verification.integration.sql
+      - name: Execute the read-only HomsCard production preflight against disposable PostgreSQL
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migration-proposals/20261221_homscard_scoped_controls_production_preflight_readonly.sql
+      - name: Rehearse HomsCard candidate against exact production sources in a separate disposable PostgreSQL clone
+        run: bash tests/baran-club/sql/exact-production-homscard-candidate-rehearsal.sh

@@ -25,7 +25,7 @@
 
 
     "./baran-admin-lazy-tools.js?v=20261206-admin-lazy-v1",
-    "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1",
+    "./baran-purchase-controls.js?v=20261221-homscard-execution-toggle-v2",
     "./baran-storefront-manager.js?v=20261202-dynamic-categories-v1"
   ];
   const sectionModules={
