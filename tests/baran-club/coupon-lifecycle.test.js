@@ -89,12 +89,16 @@ test('keeps an expired reservation held until the supplier outcome is verified',
   assert.equal(released.coupon.status, 'expired');
 });
 
-test('releases cancelled checkout and keeps unexpired coupon available', () => {
+test('rejects pre-dispatch cancellation release until an authoritative no-charge proof contract exists', () => {
   const reserved = transitionCoupon(coupon(), reserve()).coupon;
-  const released = transitionCoupon(reserved, { type: 'release', orderId: 'order-1', now: NOW, settlementConfirmed: true, settlementOutcome: 'cancelled', proofId: 'checkout-cancel-1' });
-  assert.equal(released.ok, true);
-  assert.equal(released.coupon.status, 'available');
-  assert.equal(released.coupon.reservedOrderId, null);
+  const released = transitionCoupon(reserved, {
+    type: 'release', orderId: 'order-1', now: NOW,
+    settlementConfirmed: true, settlementOutcome: 'cancelled', proofId: 'checkout-cancel-1',
+  });
+  assert.equal(released.ok, false);
+  assert.equal(released.reason, 'settlement_not_verified');
+  assert.equal(released.coupon.status, 'reserved');
+  assert.equal(released.coupon.reservedOrderId, 'order-1');
 });
 
 test('does not release a reservation from a timer or an unverified outcome', () => {
