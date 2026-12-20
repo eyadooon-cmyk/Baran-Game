@@ -264,6 +264,16 @@ BEGIN
    RAISE EXCEPTION 'supplier route not ready' USING ERRCODE='55000';
  END IF;
 
+ -- Acquire the supplier row lock before touching product/mapping rows.
+ -- Mapping inserts take an FK key-share lock on suppliers; upgrading that
+ -- lock afterwards from two concurrent sessions can deadlock. Route-disable
+ -- uses the same supplier-first order, then locks mappings and products.
+ PERFORM 1 FROM cm_full.suppliers WHERE id='homscard' FOR UPDATE;
+ IF NOT FOUND OR NOT EXISTS(SELECT 1 FROM cm_full.suppliers
+   WHERE id='homscard' AND active AND api_ready AND route_enabled AND connection_ready) THEN
+   RAISE EXCEPTION 'supplier route changed or is not ready' USING ERRCODE='55000';
+ END IF;
+
  IF v_operation='create' THEN
   INSERT INTO cm_full.products(id,product_code,name,base_price,margin_pct,price)
   VALUES(v_id,v_code,v_name,v_cost,2,v_cost*1.02);
@@ -290,9 +300,8 @@ BEGIN
  END IF;
  IF p_fail_stage='after_mapping' THEN RAISE EXCEPTION 'injected after_mapping'; END IF;
 
- -- Lock supplier after product/mapping, then all three purchase-control rows
- -- in deterministic scope/key order, for both create and repair.
- PERFORM 1 FROM cm_full.suppliers WHERE id='homscard' FOR UPDATE;
+ -- Supplier row is already locked before product/mapping writes; now lock
+ -- all three purchase-control rows in deterministic scope/key order.
  INSERT INTO cm_full.controls(scope,scope_key,allowed)
  VALUES('product',v_sku,false) ON CONFLICT(scope,scope_key) DO NOTHING;
  PERFORM 1 FROM cm_full.controls
