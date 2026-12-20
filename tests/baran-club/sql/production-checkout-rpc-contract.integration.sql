@@ -197,6 +197,15 @@ create table if not exists baran_club_private.coupons (
  created_at timestamptz not null default now()
 );
 
+create table if not exists public.order_status_events (
+ id uuid primary key default gen_random_uuid(),
+ order_id uuid not null,
+ old_status text,
+ new_status text not null,
+ customer_message text,
+ created_at timestamptz not null default now()
+);
+
 insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at)
 values
  ('30000000-0000-0000-0000-000000009006','00000000-0000-0000-0000-000000000021',decode(repeat('a1',32),'hex'),1000,0.25,'active',now()+interval '30 days'),
