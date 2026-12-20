@@ -194,7 +194,8 @@ insert into baran_club_private.coupons(id,user_id,code_hash,points_spent,discoun
  ('30000000-0000-0000-0000-000000009001','00000000-0000-0000-0000-000000000021',decode('15','hex'),1000,0.25,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000009002','00000000-0000-0000-0000-000000000021',decode('16','hex'),1000,0.25,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000009003','00000000-0000-0000-0000-000000000021',decode('17','hex'),1000,0.25,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000009004','00000000-0000-0000-0000-000000000021',decode('18','hex'),1000,0.25,'active',now()+interval '30 days');
+ ('30000000-0000-0000-0000-000000009004','00000000-0000-0000-0000-000000000021',decode('18','hex'),1000,0.25,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000009005','00000000-0000-0000-0000-000000000021',decode('19','hex'),1000,0.20,'active',now()+interval '30 days');
 -- Same net-order totals feed existing finance/refund code; gross and discount stay in the private allocation ledger.
 insert into private.baran_club_order_discount_allocations(
  order_id,gross_amount_usd,discount_amount_usd,net_amount_usd,
@@ -367,13 +368,6 @@ begin
   '42000000-0000-0000-0000-000000000009'
  );
 
- insert into baran_club_private.coupons(
-  id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at
- ) values(
-  '30000000-0000-0000-0000-000000009005',
-  '00000000-0000-0000-0000-000000000021',decode('19','hex'),
-  1000,v_discount,'active',now()+interval '30 days'
- );
  perform baran_club_private.reserve_coupon(
   '30000000-0000-0000-0000-000000009005',
   '00000000-0000-0000-0000-000000000021',v_order_id,
