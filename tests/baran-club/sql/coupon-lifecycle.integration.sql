@@ -32,7 +32,7 @@ values
  ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',decode('01','hex'),1000,0.16,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001',decode('02','hex'),1000,0.16,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001',decode('03','hex'),1000,0.16,'active',now()+interval '30 days'),
- ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,0.16,'active',now()+interval '30 days'),
+ ('30000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000001',decode('04','hex'),1000,0.18,'active',now()+interval '30 days'),
  ('30000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000001',decode('05','hex'),1000,0.16,'active',now()+interval '30 days');
 
 do $$
@@ -124,7 +124,7 @@ begin
       0.18,1.18,'supplier-success-4','redeem:bad-margin');
     raise exception 'FAIL: 25-percent gross-profit cap violation was accepted';
   exception when raise_exception then
-    if sqlerrm='FAIL: non-positive post-discount profit was accepted' then raise; end if;
+    if sqlerrm='FAIL: 25-percent gross-profit cap violation was accepted' then raise; end if;
   end;
   v:=baran_club_private.redeem_coupon(
     '30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001',
