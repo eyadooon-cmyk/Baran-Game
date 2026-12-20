@@ -59,7 +59,6 @@ test("current direct-write gap remains explicit until transactional RPC wiring i
   }
 });
 
-
 test("RPC security boundary derives actor from JWT and forbids caller-supplied admin identity", () => {
   const signature = contract.match(/public\.baran_admin_catalog_mutation\([\s\S]*?\) returns jsonb/);
   assert.ok(signature, "candidate RPC signature must remain documented");
@@ -76,7 +75,6 @@ test("RPC security boundary derives actor from JWT and forbids caller-supplied a
   ]) assert.ok(contract.toLowerCase().includes(requirement.toLowerCase()), `security review omits ${requirement}`);
 });
 
-
 test("RPC security contract uses end-user JWT identity and no service-role bypass", () => {
   for (const requirement of [
     "auth.uid()",
@@ -90,7 +88,6 @@ test("RPC security contract uses end-user JWT identity and no service-role bypas
   assert.doesNotMatch(section, /p_admin_id|grant only to the intended service execution role/i);
 });
 
-
 test("JWT-bound mutation serializes concurrent retries before checking the idempotency receipt", () => {
   const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-rpc-privilege-boundary.integration.sql", root), "utf8");
   const start = sql.indexOf("CREATE OR REPLACE FUNCTION cm_security.catalog_control_mutation(");
@@ -102,7 +99,6 @@ test("JWT-bound mutation serializes concurrent retries before checking the idemp
   assert.ok(lock >= 0 && receiptLookup > lock,
     "same actor/request retries must serialize before receipt lookup");
 });
-
 
 test("combined high-fidelity rehearsal acceptance gate is documented before implementation", () => {
   const section = contract.slice(contract.indexOf("## 20."));
@@ -121,4 +117,35 @@ test("combined high-fidelity rehearsal acceptance gate is documented before impl
     "production migration and handler cutover remain blocked",
   ]) assert.ok(section.toLowerCase().includes(requirement.toLowerCase()),
     `combined rehearsal contract omits: ${requirement}`);
+});
+
+
+test("unified rehearsal status records the exact current coverage and prevents overclaiming", () => {
+  const sql = readFileSync(new URL("tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql", root), "utf8");
+  const status = readFileSync(new URL("prototypes/baran-club/UNIFIED-CATALOG-MUTATION-REHEARSAL-STATUS.md", root), "utf8");
+  for (const evidence of [
+    "auth.uid()",
+    "pg_advisory_xact_lock",
+    "cm_full.controls",
+    "cm_full.control_events",
+    "cm_full.audit_events",
+    "cm_full.receipts",
+    "after_product",
+    "after_mapping",
+    "after_control",
+    "after_provenance",
+    "after_audit",
+    "after_receipt",
+    "price_floor",
+  ]) assert.ok(sql.includes(evidence), `unified fixture omits evidence: ${evidence}`);
+  for (const limitation of [
+    "first-pass model",
+    "does not yet model",
+    "existing product",
+    "telecom 2%",
+    "Free Fire/PUBG",
+    "wallets",
+    "does not make the catalog mutation RPC implementation-ready",
+  ]) assert.ok(status.toLowerCase().includes(limitation.toLowerCase()),
+    `status report omits limitation: ${limitation}`);
 });
