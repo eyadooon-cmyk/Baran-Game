@@ -125,3 +125,5 @@ jobs:
         run: bash tests/baran-club/sql/concurrent-catalog-rpc-jwt-replay.sh
       - name: Verify unified JWT-bound atomic product and supplier catalog mutation (disposable model)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/catalog-mutation-jwt-atomic.integration.sql
+      - name: Verify trusted HomsCard cost evidence lifecycle and failed-sync rejection (disposable model)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-cost-evidence-boundary.integration.sql
