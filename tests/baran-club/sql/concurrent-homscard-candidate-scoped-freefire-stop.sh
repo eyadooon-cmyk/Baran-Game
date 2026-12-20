@@ -59,6 +59,22 @@ SELECT public.baran_create_homscard_selected_order(
 COMMIT;
 SQL
 checkout_pid=$!
+checkout_paused=false
+for _ in $(seq 1 100); do
+  if psql -X -Atqc "SELECT 1 FROM pg_stat_activity
+    WHERE application_name='hc-candidate-checkout-config-first'
+      AND state='active' AND wait_event='PgSleep' LIMIT 1" | grep -qx 1; then
+    checkout_paused=true
+    break
+  fi
+  sleep 0.1
+done
+if [[ "$checkout_paused" != true ]]; then
+  echo "FAIL: checkout did not acquire the supplier-config lock before the scoped stop test" >&2
+  cat /tmp/hc-candidate-checkout-config-first.log >&2
+  exit 1
+fi
+
 PGAPPNAME=hc-candidate-stop-waits psql -X -v ON_ERROR_STOP=1 \
   > /tmp/hc-candidate-stop-waits.log 2>&1 <<SQL &
 SELECT set_config('request.jwt.claims','{"role":"service_role"}',false);
