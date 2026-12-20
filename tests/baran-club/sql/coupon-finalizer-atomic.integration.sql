@@ -186,7 +186,7 @@ begin
   raise exception 'FAIL: TEST-GAME price fixture is not valid for order snapshots';
  end if;
 end;
-$;
+$fixture$;
 
 -- Four independent orders: success, failure, unresolved, and forced coupon rejection.
 insert into public.orders(id,user_id,product_code,status,total_price_usd,quantity,payment_currency,total_price_syp,exchange_rate) values
