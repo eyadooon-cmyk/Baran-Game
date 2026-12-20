@@ -329,12 +329,12 @@ begin
   end;
 
   select count(*) into n from baran_refund_evidence_contract.points_correction_applications;
-  if n<>3 then raise exception 'FAIL expected 3 applied point corrections, got %',n; end if;
+  if n<>4 then raise exception 'FAIL expected 4 applied point corrections, got %',n; end if;
   select count(*) into n from baran_refund_evidence_contract.club_recovery_due_events;
-  if n<>4 then raise exception 'FAIL expected create/create/settle/settle due events, got %',n; end if;
+  if n<>5 then raise exception 'FAIL expected two creates and three due settlements, got %',n; end if;
   select count(*) into n from baran_refund_evidence_contract.club_points_events
    where event_type='correction';
-  if n<>3 then raise exception 'FAIL expected 3 append-only correction point events, got %',n; end if;
+  if n<>4 then raise exception 'FAIL expected 4 append-only correction point events, got %',n; end if;
 
   -- Append-only protections apply to both points and recovery-due history.
   begin
