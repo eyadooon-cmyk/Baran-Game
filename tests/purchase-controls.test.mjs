@@ -11,6 +11,8 @@ const launchMigration = await readFile(new URL("../supabase/migrations/202612010
 const launchFunction = await readFile(new URL("../supabase/functions/baran-purchase-controls/index.ts", import.meta.url), "utf8");
 const adminOps = (await readFile(new URL("../admin-operations.js", import.meta.url), "utf8")) + "\n" + (await readFile(new URL("../homscard-admin-workspace.js", import.meta.url), "utf8"));
 const adminLoader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const scopedProposal = await readFile(new URL("../supabase/migration-proposals/20261221_homscard_game_scoped_controls_proposal.sql", import.meta.url), "utf8");
+const lockOrderProposal = await readFile(new URL("../supabase/migration-proposals/20261220_homscard_checkout_global_lock_order_proposal.sql", import.meta.url), "utf8");
 
 test("selected HomsCard game products use local approval and game-level controls without SKU allowlists", () => {
   assert.match(gateway, /catalog_group === "homscard_fixed"/);
@@ -62,6 +64,9 @@ test("admin control UI calls the protected Edge Function and keeps reasons for a
   assert.match(ui, /baran-purchase-controls/);
   assert.match(ui, /action:"snapshot"/);
   assert.match(ui, /action:"set"/);
+  assert.match(ui, /action:"execution_snapshot"/);
+  assert.match(ui, /action:"set_execution"/);
+  assert.match(ui, /baranHomscardExecutionToggle/);
   assert.match(ui, /scope==="product"/);
   assert.match(ui, /إيقاف شراء SKU /);
   assert.match(ui, /تفعيل شراء SKU /);
@@ -84,19 +89,17 @@ test("HomsCard launch is fail-closed and requires fresh live profile and balance
   assert.match(launchMigration, /revoke all on function public\.baran_admin_set_freefire_launch[\s\S]*from public,anon,authenticated/i);
 });
 
-test("launch RPC enables all seven audited Free Fire products and explicitly leaves PUBG and Jawaker closed", async () => {
-  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420"]) {
-    assert.ok(launchMigration.includes(code));
+test("candidate Free Fire launch/stop isolates seven products and never changes PUBG, Jawaker, or global HomsCard execution", async () => {
+  for (const code of ["FREEFIRE_ROBOT_110","FREEFIRE_ROBOT_210","FREEFIRE_ROBOT_583","FREEFIRE_ROBOT_1188","FREEFIRE_ROBOT_2420","HOMSCARD_483","HOMSCARD_484"]) {
+    assert.ok(scopedProposal.includes(code));
   }
-  assert.match(launchMigration, /\('game','pubg',false\)/);
-  assert.match(launchMigration, /\('game','jawaker',false\)/);
-  const membershipMigration = await readFile(new URL("../supabase/migrations/20261202000100_freefire_membership_launch.sql", import.meta.url), "utf8");
-  for (const code of ["HOMSCARD_483","HOMSCARD_484"]) assert.ok(membershipMigration.includes(code));
-  assert.match(membershipMigration, /v_verified_count <> 7/);
-  assert.match(membershipMigration, /'freefire_products',7/);
-  assert.match(launchMigration, /variable_checkout_enabled',false/);
-  assert.match(launchMigration, /baran_purchase_control_events/);
-  assert.match(launchMigration, /admin_audit_log/);
+  assert.match(scopedProposal, /\('game','freefire',true\)/);
+  assert.doesNotMatch(scopedProposal, /\('game','pubg',false\)|\('game','jawaker',false\)/);
+  assert.doesNotMatch(scopedProposal, /set execution_enabled=false/i);
+  assert.match(scopedProposal, /supplier_execution_enabled',v_config\.execution_enabled/);
+  assert.match(scopedProposal, /baran_admin_set_homscard_execution/);
+  assert.match(scopedProposal, /purchase_controls_changed',false/);
+  assert.match(lockOrderProposal, /v_game_scope IS NOT NULL AND c\.scope='game'/);
 });
 
 test("admin controls API keeps authenticated preparation and independent toggles, but removes the global Free Fire action", () => {
@@ -104,6 +107,9 @@ test("admin controls API keeps authenticated preparation and independent toggles
   assert.match(launchFunction, /admin_users/);
   assert.match(launchFunction, /baran_admin_prepare_homscard_integration/);
   assert.match(launchFunction, /action === "snapshot"/);
+  assert.match(launchFunction, /action === "execution_snapshot"/);
+  assert.match(launchFunction, /action === "set_execution"/);
+  assert.match(launchFunction, /baran_admin_set_homscard_execution/);
   assert.match(launchFunction, /action === "set"/);
   assert.doesNotMatch(launchFunction, /launch_freefire|baran_admin_set_freefire_launch/);
   assert.doesNotMatch(launchFunction, /SERVICE_ROLE_KEY.{0,30}return json|serviceKey.{0,30}json\(/i);
