@@ -677,7 +677,23 @@ BEGIN
 
   v_attempt_id:=nullif(v_prepare->>'attempt_id','')::uuid;
   SELECT a.supplier_order_uuid INTO v_supplier_uuid
-    FROMCREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid, p_verified_supplier_unit_cost numeric, p_coupon_code_hash bytea)
+    FROM private.baran_supplier_order_attempts a WHERE a.id=v_attempt_id;
+  IF v_attempt_id IS NULL OR v_supplier_uuid IS NULL THEN
+    RAISE EXCEPTION 'تعذر إنشاء محاولة مورد أو UUID صالح؛ ألغينا الطلب والخصم' USING errcode='55000';
+  END IF;
+
+  UPDATE public.order_fulfillment SET supplier_order_uuid=v_supplier_uuid,updated_at=now()
+   WHERE order_id=v_order.id;
+
+  RETURN jsonb_build_object('success',true,'duplicate',false,'order_id',v_order.id,
+    'status','awaiting_supplier','amount_charged',v_amount,'payment_currency',p_payment_currency,
+    'supplier_order_uuid',v_supplier_uuid,'supplier_sku',v_mapping.supplier_sku,
+    'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
+    'wallet_transaction_id',v_transaction_id);
+END;
+$function$;
+;
+CREATE OR REPLACE FUNCTION public.baran_create_homscard_selected_order(p_user_id uuid, p_product_code text, p_quantity integer, p_payment_currency text, p_player_id text, p_request_id uuid, p_verified_supplier_unit_cost numeric, p_coupon_code_hash bytea)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -998,22 +1014,6 @@ END;
 $function$;
 ;
 
- private.baran_supplier_order_attempts a WHERE a.id=v_attempt_id;
-  IF v_attempt_id IS NULL OR v_supplier_uuid IS NULL THEN
-    RAISE EXCEPTION 'تعذر إنشاء محاولة مورد أو UUID صالح؛ ألغينا الطلب والخصم' USING errcode='55000';
-  END IF;
-
-  UPDATE public.order_fulfillment SET supplier_order_uuid=v_supplier_uuid,updated_at=now()
-   WHERE order_id=v_order.id;
-
-  RETURN jsonb_build_object('success',true,'duplicate',false,'order_id',v_order.id,
-    'status','awaiting_supplier','amount_charged',v_amount,'payment_currency',p_payment_currency,
-    'supplier_order_uuid',v_supplier_uuid,'supplier_sku',v_mapping.supplier_sku,
-    'attempt_id',v_attempt_id,'quantity',p_quantity,'product_name',v_product.name,
-    'wallet_transaction_id',v_transaction_id);
-END;
-$function$;
-;
 create trigger orders_set_price_snapshot
 before insert on public.orders
 for each row execute function public.set_order_price_snapshot();
@@ -1162,6 +1162,89 @@ begin
  end;
 end;
 $test$;
+do $coupon_test$
+declare
+ v_coupon_order jsonb; v_duplicate jsonb; v_order_id uuid;
+ v_before_usd numeric; v_before_syp numeric;
+begin
+ v_coupon_order:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+  'PLAYER-TEST-COUPON','00000000-0000-0000-0000-000000000406',4.00,
+  decode(repeat('a1',32),'hex')
+ );
+ if v_coupon_order->>'success' is distinct from 'true'
+    or (v_coupon_order->>'amount_charged')::numeric is distinct from 8.60
+    or v_coupon_order->>'payment_currency' is distinct from 'USD' then
+  raise exception 'FAIL: coupon-aware captured checkout did not charge net USD amount: %',v_coupon_order;
+ end if;
+ v_order_id:=(v_coupon_order->>'order_id')::uuid;
+ if (select total_price_usd from public.orders where id=v_order_id) is distinct from 8.60
+    or (select total_price_syp from public.orders where id=v_order_id) is distinct from 1374
+    or (select amount from public.wallet_transactions where order_id=v_order_id and transaction_type='order_payment') is distinct from 8.60
+    or (select amount from private.baran_payment_intents where order_id=v_order_id and provider_key='wallet') is distinct from 8.60
+    or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 8.80
+    or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 0.20
+    or (select net_amount_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 8.60
+    or (select gross_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 1406
+    or (select discount_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 32
+    or (select net_amount_syp from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 1374
+    or (select coupon_face_value_usd from private.baran_club_order_discount_allocations where order_id=v_order_id) is distinct from 0.25
+    or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009006') is distinct from 'reserved'
+    or (select reserved_order_id from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009006') is distinct from v_order_id
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 82.60 then
+  raise exception 'FAIL: coupon checkout gross/discount/net, wallet, payment, allocation or reservation diverged';
+ end if;
+
+ v_duplicate:=public.baran_create_homscard_selected_order(
+  '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+  'PLAYER-TEST-COUPON','00000000-0000-0000-0000-000000000406',4.00,
+  decode(repeat('a1',32),'hex')
+ );
+ if v_duplicate->>'duplicate' is distinct from 'true'
+    or (v_duplicate->>'order_id')::uuid is distinct from v_order_id
+    or (select count(*) from public.wallet_transactions where order_id=v_order_id and transaction_type='order_payment')<>1
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from 82.60 then
+  raise exception 'FAIL: coupon checkout replay was not idempotent';
+ end if;
+
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-TEST-COUPON','00000000-0000-0000-0000-000000000406',4.00,
+   decode(repeat('b2',32),'hex')
+  );
+  raise exception 'FAIL: coupon checkout accepted a different coupon on replay';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+
+ select balance_usd,balance_syp into v_before_usd,v_before_syp from public.wallets
+  where user_id='00000000-0000-0000-0000-000000000021';
+ update private.baran_supplier_balance_snapshots set balance=1,checked_at=now()
+  where supplier_id='31000000-0000-0000-0000-000000000002';
+ begin
+  perform public.baran_create_homscard_selected_order(
+   '00000000-0000-0000-0000-000000000021','HOMSCARD_TEST_ORDER',2,'USD',
+   'PLAYER-COUPON-ROLLBACK','00000000-0000-0000-0000-000000000407',4.00,
+   decode(repeat('b2',32),'hex')
+  );
+  raise exception 'FAIL: coupon checkout accepted insufficient supplier balance';
+ exception when others then
+  if sqlerrm like 'FAIL:%' then raise; end if;
+ end;
+ if (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009007') is distinct from 'active'
+    or (select reserved_order_id from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009007') is not null
+    or exists(select 1 from private.baran_club_order_discount_allocations where coupon_id='30000000-0000-0000-0000-000000009007')
+    or exists(select 1 from public.orders where client_request_id='00000000-0000-0000-0000-000000000407')
+    or (select balance_usd from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_usd
+    or (select balance_syp from public.wallets where user_id='00000000-0000-0000-0000-000000000021') is distinct from v_before_syp then
+  raise exception 'FAIL: failed coupon checkout left wallet, order, allocation or reservation residue';
+ end if;
+ update private.baran_supplier_balance_snapshots set balance=100,checked_at=now()
+  where supplier_id='31000000-0000-0000-0000-000000000002';
+end;
+$coupon_test$;
+
 reset role;
 
 drop trigger orders_set_price_snapshot on public.orders;
