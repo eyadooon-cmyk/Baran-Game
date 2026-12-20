@@ -15,7 +15,8 @@ DECLARE
   v_mapping_count integer := 0;
   v_controls_ok boolean := false;
 BEGIN
-  IF p_product_sku IS NULL OR p_product_sku !~ '^[0-9]{1,10}$' THEN
+  IF p_product_sku IS NULL OR length(p_product_sku)<1 OR length(p_product_sku)>10
+     OR p_product_sku ~ '[^0-9]' THEN
     RETURN false;
   END IF;
 
