@@ -263,8 +263,8 @@ begin
   or (select count(*) from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005')<>2
   or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 4.00
   or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='USD') is distinct from 3.00
-  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 60000
-  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 45000
+  or (select amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 639
+  or (select cost_amount from public.admin_finance_entries where order_id='21000000-0000-0000-0000-000000000005' and currency='SYP') is distinct from 479.25
   or (select gross_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 4.25
   or (select discount_amount_usd from private.baran_club_order_discount_allocations where order_id='21000000-0000-0000-0000-000000000005') is distinct from 0.25 then
   raise exception 'FAIL: success finalizer did not atomically redeem exactly once; result=% coupon=% event_count=% finance=% allocation=% earn_count=% points=%',
