@@ -99,3 +99,23 @@ Assertions must prove:
 5. Wire Edge Functions only after the database RPC is deployed and verified. Keep a compatibility/rollback plan that does not re-enable the legacy loyalty trigger.
 
 This contract does not authorize a production migration, deployment, catalog change, supplier API call, purchase, or BARAN CLUB activation. The existing handlers still use sequential PostgREST writes; this design document does not pretend the atomic implementation already exists.
+
+
+## 8. Security review — mandatory changes before implementation
+
+The candidate signature shown above includes `p_admin_id`. **Do not implement that parameter.** An actor UUID supplied by an Edge Function request is not proof of identity, even when the caller says it came from an admin session.
+
+Preferred boundary:
+- Remove `p_admin_id` from the public RPC signature. Derive the actor only from `auth.uid()` in the database request context.
+- Forward the original end-user Authorization JWT from the authenticated Edge Function request to the database RPC; do not replace it with a service-role Authorization header for this call. The RPC must reject a null actor and independently verify the actor with the repository's authoritative admin predicate (confirm the exact predicate and its semantics in the isolated database before coding).
+- Grant EXECUTE to `authenticated` only if the function body performs the admin check before reading or mutating any catalog row. Revoke from `PUBLIC`, `anon`, and `service_role` unless a separately reviewed server-only entry point is introduced. This is safer than accepting a caller-provided actor ID.
+- If forwarding the user JWT is not technically compatible with the existing Edge Function architecture, stop and design a separate server-to-server authentication boundary. Do not fall back to trusting `p_admin_id`, a request-body role, an email, or an Edge Function-supplied boolean.
+- Keep the implementation function in a non-exposed private schema where possible. If a public wrapper is required by PostgREST, make it a minimal checked wrapper delegating to a private implementation; schema exposure is not authorization.
+- Pin `search_path` to trusted schemas (or empty path where feasible), schema-qualify every relation/function/type, revoke default function privileges, and audit ownership. The function owner must be a narrowly privileged non-login role, not a broadly privileged application role, where the platform supports it.
+- Validate JSON keys and types against an operation-specific allowlist; reject unknown keys, duplicate/ambiguous identifiers, oversized batches, malformed UUIDs, non-finite numeric values, unsupported currencies, and unexpected nulls. Never accept provenance class or trusted supplier evidence as writable client fields.
+- Lock and re-read the authoritative admin record, selected product, supplier, mapping, purchase control, and route evidence in the same transaction. Preflight evidence from the Edge Function is only a locator; freshness and identity must be checked against trusted server-side records.
+- Make the audit event and idempotency receipt append-only, actor-bound, and written in the same transaction. Avoid storing secrets, raw authorization headers, full supplier credentials, or unnecessary customer data in audit payloads.
+- Add negative privilege tests for anonymous, ordinary authenticated, revoked admin, forged actor field, service-role direct wrapper invocation, and execution through an unexpected schema. Verify catalog tables remain non-writable directly by clients.
+- Add a test proving an Edge Function cannot turn a non-admin JWT into an admin mutation by supplying a different `p_admin_id`; after removing that parameter, prove the actor always equals `auth.uid()`.
+
+The existing handler implementation has not been changed by this review. These are implementation blockers and acceptance requirements, not evidence that the current production handlers or database already satisfy this proposed boundary.
