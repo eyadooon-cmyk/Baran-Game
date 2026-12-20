@@ -162,7 +162,11 @@ begin
    where catalog_fulfillment_class='review_required';
   select count(*) into v_manual from rehearsal_products
    where catalog_fulfillment_class='manual_only';
-  if v_auto<>53 then raise exception 'expected 53 route-allowed automatic fixtures, got %',v_auto; end if;
+  if v_auto<>54 then raise exception 'expected 53 current route-allowed plus 1 newly activated automatic fixture, got %',v_auto; end if;
+  if (select count(*) from rehearsal_products
+      where product_code not like 'FUTURE-%' and catalog_fulfillment_class='automatic_supplier')<>53 then
+    raise exception 'expected exactly 53 currently route-allowed base fixtures';
+  end if;
   if v_review<>10 then raise exception 'expected 10 fail-closed review fixtures, got %',v_review; end if;
   if v_manual<>1 then raise exception 'expected 1 manual fixture, got %',v_manual; end if;
   if exists(select 1 from rehearsal_products where product_code in
