@@ -5,6 +5,7 @@
 
 create schema if not exists private;
 alter table public.orders alter column id set default gen_random_uuid();
+alter table public.orders alter column status set default 'pending';
 alter table public.orders
   add column if not exists player_id text,
   add column if not exists client_request_id uuid,
