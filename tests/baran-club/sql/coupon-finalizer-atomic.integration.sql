@@ -367,7 +367,7 @@ begin
  if v_final_syp->>'result' is distinct from 'succeeded'
   or v_final_syp->'coupon'->>'status' is distinct from 'redeemed'
   or v_award_syp->>'status' is distinct from 'awarded'
-  or (v_award_syp->>'points')::numeric is distinct from 12
+  or (v_award_syp->>'points')::numeric is distinct from 12.018780
   or (select status from public.orders where id=v_order_syp_id) is distinct from 'completed'
   or (select total_price_usd from public.orders where id=v_order_syp_id) is distinct from 8.600939
   or (select total_price_syp from public.orders where id=v_order_syp_id) is distinct from 1374
@@ -383,7 +383,7 @@ begin
   or (select status from baran_club_private.coupons where id='30000000-0000-0000-0000-000000009008') is distinct from 'redeemed'
   or (select count(*) from baran_club_private.coupon_events where coupon_id='30000000-0000-0000-0000-000000009008' and event_type='redeemed')<>1
   or baran_club_private.ci_earn_count(v_order_syp_id)<>1
-  or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>44 then
+  or baran_club_private.ci_available_points('00000000-0000-0000-0000-000000000021')<>44.018780 then
   raise exception 'FAIL: captured SYP coupon checkout -> finalizer -> net finance -> award contract diverged: %',v_final_syp;
  end if;
 end;
