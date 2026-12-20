@@ -63,6 +63,8 @@ declare
   v_evidence baran_club_private.refund_settlement_evidence%rowtype;
   v_existing baran_club_private.coupon_replacement_issuances%rowtype;
   v_replacement_id uuid;
+  v_actual_discount_usd numeric;
+  v_replacement_face_value numeric;
 begin
   if p_original_coupon_id is null
      or coalesce(length(btrim(p_refund_settlement_id)),0)<3
@@ -116,13 +118,28 @@ begin
     raise exception 'BARAN CLUB: trusted full-refund settlement evidence is missing or invalid';
   end if;
 
+  select (e.metadata->>'discount_usd')::numeric into v_actual_discount_usd
+    from baran_club_private.coupon_events e
+   where e.coupon_id=p_original_coupon_id and e.event_type='redeemed'
+   order by e.created_at desc limit 1;
+  if v_actual_discount_usd is null or v_actual_discount_usd<=0
+     or v_actual_discount_usd>v_original.discount_amount_usd then
+    raise exception 'BARAN CLUB: actual redeemed discount evidence is missing or exceeds coupon face value';
+  end if;
+  -- Replacement coupons are issued only for the actual applied discount,
+  -- rounded down to cents so a replacement can never exceed the refunded benefit.
+  v_replacement_face_value:=floor(v_actual_discount_usd*100)/100;
+  if v_replacement_face_value<=0 then
+    raise exception 'BARAN CLUB: actual applied discount is below the replacement currency precision';
+  end if;
+
   v_replacement_id:=gen_random_uuid();
   insert into baran_club_private.coupons(
     id,user_id,code_hash,points_spent,discount_amount_usd,status,expires_at
   ) values (
     v_replacement_id,v_original.user_id,
     decode(md5(gen_random_uuid()::text),'hex'),0,
-    v_original.discount_amount_usd,'active',p_issued_at+interval '30 days'
+    v_replacement_face_value,'active',p_issued_at+interval '30 days'
   );
 
   insert into baran_club_private.coupon_replacement_issuances(
@@ -145,12 +162,13 @@ begin
     jsonb_build_object('original_coupon_id',p_original_coupon_id,
       'original_order_id',v_original.redeemed_order_id,
       'refund_settlement_id',v_evidence.settlement_id,
-      'replacement_for_actual_discount_usd',v_original.discount_amount_usd,
+      'replacement_for_actual_discount_usd',v_actual_discount_usd,
+      'replacement_face_value_usd',v_replacement_face_value,
       'points_restored',false,'valid_days',30)
   );
 
   return jsonb_build_object('status','issued','replacement_coupon_id',v_replacement_id,
-    'face_value_usd',v_original.discount_amount_usd,'points_restored',false);
+    'face_value_usd',v_replacement_face_value,'actual_discount_usd',v_actual_discount_usd,'points_restored',false);
 end;
 $function$;
 
