@@ -1,15 +1,42 @@
 -- BARAN CLUB coupon replacement after a fully settled completed-order refund.
 -- Disposable CI/design contract ONLY. Not a production migration or RPC.
+-- A trusted ingestion service must validate provider settlement + original payment intent
+-- + original wallet transaction before inserting evidence. No client/service caller may
+-- manufacture evidence by passing booleans or amounts to the issuer.
 begin;
+
+create table if not exists baran_club_private.refund_settlement_evidence (
+  settlement_id text primary key check (length(btrim(settlement_id)) >= 3),
+  provider_key text not null check (length(btrim(provider_key)) >= 2),
+  provider_event_id text not null check (length(btrim(provider_event_id)) >= 3),
+  original_coupon_id uuid not null references baran_club_private.coupons(id) on delete restrict,
+  original_order_id uuid not null references public.orders(id) on delete restrict,
+  payment_intent_id text not null check (length(btrim(payment_intent_id)) >= 3),
+  original_payment_transaction_id text not null check (length(btrim(original_payment_transaction_id)) >= 3),
+  original_captured_minor bigint not null check (original_captured_minor > 0),
+  prior_settled_refund_minor bigint not null check (prior_settled_refund_minor >= 0),
+  this_settled_refund_minor bigint not null check (this_settled_refund_minor > 0),
+  cumulative_settled_refund_minor bigint not null check (cumulative_settled_refund_minor > 0),
+  currency text not null check (currency ~ '^[A-Z]{3}$'),
+  original_currency text not null check (original_currency ~ '^[A-Z]{3}$'),
+  final_status text not null check (final_status in ('settled','pending','failed','cancelled','review')),
+  evidence_digest text not null check (length(btrim(evidence_digest)) >= 32),
+  evidence_source text not null check (length(btrim(evidence_source)) >= 3),
+  evidence_verified_at timestamptz,
+  settled_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique(provider_key,provider_event_id),
+  check (prior_settled_refund_minor + this_settled_refund_minor = cumulative_settled_refund_minor)
+);
 
 create table if not exists baran_club_private.coupon_replacement_issuances (
   id uuid primary key default gen_random_uuid(),
   original_coupon_id uuid not null references baran_club_private.coupons(id) on delete restrict,
   original_order_id uuid not null references public.orders(id) on delete restrict,
   replacement_coupon_id uuid not null unique references baran_club_private.coupons(id) on delete restrict,
-  refund_settlement_id text not null unique check (length(btrim(refund_settlement_id)) >= 3),
-  payment_intent_id text not null check (length(btrim(payment_intent_id)) >= 3),
-  original_payment_transaction_id text not null check (length(btrim(original_payment_transaction_id)) >= 3),
+  refund_settlement_id text not null unique references baran_club_private.refund_settlement_evidence(settlement_id) on delete restrict,
+  payment_intent_id text not null,
+  original_payment_transaction_id text not null,
   original_captured_minor bigint not null check (original_captured_minor > 0),
   prior_settled_refund_minor bigint not null check (prior_settled_refund_minor >= 0),
   this_settled_refund_minor bigint not null check (this_settled_refund_minor > 0),
@@ -26,46 +53,22 @@ create table if not exists baran_club_private.coupon_replacement_issuances (
 create or replace function baran_club_private.issue_full_refund_coupon_replacement(
   p_original_coupon_id uuid,
   p_refund_settlement_id text,
-  p_payment_intent_id text,
-  p_original_payment_transaction_id text,
-  p_original_captured_minor bigint,
-  p_prior_settled_refund_minor bigint,
-  p_this_settled_refund_minor bigint,
-  p_cumulative_settled_refund_minor bigint,
-  p_currency text,
-  p_original_currency text,
-  p_evidence_digest text,
-  p_evidence_verified boolean,
-  p_provider_final boolean,
-  p_settled_at timestamptz,
-  p_issued_at timestamptz,
-  p_event_key text
+  p_event_key text,
+  p_issued_at timestamptz
 ) returns jsonb
 language plpgsql security definer set search_path=''
 as $function$
 declare
   v_original baran_club_private.coupons%rowtype;
+  v_evidence baran_club_private.refund_settlement_evidence%rowtype;
   v_existing baran_club_private.coupon_replacement_issuances%rowtype;
   v_replacement_id uuid;
 begin
   if p_original_coupon_id is null
      or coalesce(length(btrim(p_refund_settlement_id)),0)<3
-     or coalesce(length(btrim(p_payment_intent_id)),0)<3
-     or coalesce(length(btrim(p_original_payment_transaction_id)),0)<3
      or coalesce(length(btrim(p_event_key)),0)<3
-     or coalesce(length(btrim(p_evidence_digest)),0)<32
-     or p_evidence_verified is distinct from true
-     or p_provider_final is distinct from true
-     or p_original_captured_minor is null or p_original_captured_minor<=0
-     or p_prior_settled_refund_minor is null or p_prior_settled_refund_minor<0
-     or p_this_settled_refund_minor is null or p_this_settled_refund_minor<=0
-     or p_cumulative_settled_refund_minor is null
-     or p_prior_settled_refund_minor+p_this_settled_refund_minor<>p_cumulative_settled_refund_minor
-     or p_cumulative_settled_refund_minor<>p_original_captured_minor
-     or p_currency is null or p_currency !~ '^[A-Z]{3}$'
-     or p_currency is distinct from p_original_currency
-     or p_settled_at is null or p_issued_at is null or p_settled_at>p_issued_at then
-    raise exception 'BARAN CLUB: full authoritative refund settlement evidence is invalid';
+     or p_issued_at is null then
+    raise exception 'BARAN CLUB: replacement request identity is invalid';
   end if;
 
   select * into v_original
@@ -83,13 +86,34 @@ begin
       or refund_settlement_id=p_refund_settlement_id;
   if found then
     if v_existing.original_coupon_id=p_original_coupon_id
-       and v_existing.refund_settlement_id=p_refund_settlement_id
-       and v_existing.cumulative_settled_refund_minor=p_cumulative_settled_refund_minor
-       and v_existing.currency=p_currency then
+       and v_existing.refund_settlement_id=p_refund_settlement_id then
       return jsonb_build_object('status','already_issued',
         'replacement_coupon_id',v_existing.replacement_coupon_id);
     end if;
     raise exception 'BARAN CLUB: conflicting coupon replacement replay';
+  end if;
+
+  select * into v_evidence
+    from baran_club_private.refund_settlement_evidence
+   where settlement_id=p_refund_settlement_id
+     and original_coupon_id=p_original_coupon_id
+   for share;
+  if not found
+     or v_evidence.original_order_id is distinct from v_original.redeemed_order_id
+     or v_evidence.final_status<>'settled'
+     or v_evidence.evidence_verified_at is null
+     or v_evidence.settled_at is null
+     or v_evidence.evidence_source is null
+     or length(v_evidence.evidence_digest)<32
+     or v_evidence.payment_intent_id is null
+     or v_evidence.original_payment_transaction_id is null
+     or v_evidence.original_captured_minor<=0
+     or v_evidence.prior_settled_refund_minor+v_evidence.this_settled_refund_minor
+        <>v_evidence.cumulative_settled_refund_minor
+     or v_evidence.cumulative_settled_refund_minor<>v_evidence.original_captured_minor
+     or v_evidence.currency is distinct from v_evidence.original_currency
+     or v_evidence.settled_at>p_issued_at then
+    raise exception 'BARAN CLUB: trusted full-refund settlement evidence is missing or invalid';
   end if;
 
   v_replacement_id:=gen_random_uuid();
@@ -108,9 +132,10 @@ begin
     cumulative_settled_refund_minor,currency,evidence_digest,settled_at,issued_at
   ) values (
     p_original_coupon_id,v_original.redeemed_order_id,v_replacement_id,
-    p_refund_settlement_id,p_payment_intent_id,p_original_payment_transaction_id,
-    p_original_captured_minor,p_prior_settled_refund_minor,p_this_settled_refund_minor,
-    p_cumulative_settled_refund_minor,p_currency,p_evidence_digest,p_settled_at,p_issued_at
+    v_evidence.settlement_id,v_evidence.payment_intent_id,v_evidence.original_payment_transaction_id,
+    v_evidence.original_captured_minor,v_evidence.prior_settled_refund_minor,v_evidence.this_settled_refund_minor,
+    v_evidence.cumulative_settled_refund_minor,v_evidence.currency,v_evidence.evidence_digest,
+    v_evidence.settled_at,p_issued_at
   );
 
   insert into baran_club_private.coupon_events(
@@ -119,7 +144,7 @@ begin
     v_replacement_id,p_event_key,'issued','verified_full_refund_replacement',
     jsonb_build_object('original_coupon_id',p_original_coupon_id,
       'original_order_id',v_original.redeemed_order_id,
-      'refund_settlement_id',p_refund_settlement_id,
+      'refund_settlement_id',v_evidence.settlement_id,
       'replacement_for_actual_discount_usd',v_original.discount_amount_usd,
       'points_restored',false,'valid_days',30)
   );
@@ -129,11 +154,11 @@ begin
 end;
 $function$;
 
-revoke all on function baran_club_private.issue_full_refund_coupon_replacement(
- uuid,text,text,text,bigint,bigint,bigint,bigint,text,text,text,boolean,boolean,timestamptz,timestamptz,text
-) from public,anon,authenticated;
-grant execute on function baran_club_private.issue_full_refund_coupon_replacement(
- uuid,text,text,text,bigint,bigint,bigint,bigint,text,text,text,boolean,boolean,timestamptz,timestamptz,text
-) to service_role;
+revoke all on table baran_club_private.refund_settlement_evidence from public,anon,authenticated,service_role;
+revoke all on table baran_club_private.coupon_replacement_issuances from public,anon,authenticated,service_role;
+revoke all on function baran_club_private.issue_full_refund_coupon_replacement(uuid,text,text,timestamptz)
+  from public,anon,authenticated;
+grant execute on function baran_club_private.issue_full_refund_coupon_replacement(uuid,text,text,timestamptz)
+  to service_role;
 
 commit;
