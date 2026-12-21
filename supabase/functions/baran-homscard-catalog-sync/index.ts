@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
@@ -137,13 +137,77 @@ Deno.serve(async (req: Request) => {
     }
     if (payload.data.length > 10000) throw new Error("Supplier catalog exceeded the safety limit");
 
-    const products = normalizeHomsCardCatalog(payload);
-    const ids = products.map((product) => product.id);
+    const catalogProducts = normalizeHomsCardCatalog(payload);
+    // The bulk catalog is authoritative for ordinary sync. A missing row is NOT proof
+    // of deletion: recover only previously cached, active preferred mappings through
+    // the same per-product read endpoint used by checkout before refreshing their cache.
+    const products = [...catalogProducts];
 
     const { data: existing, error: existingError } = await admin.from("baran_homscard_catalog_cache")
       .select("product_id,product_name,product_data,content_hash,is_present,first_seen_at,last_changed_at").limit(10000);
     if (existingError) throw new Error("Unable to compare the previous catalog");
     const old = new Map((existing ?? []).map((r: any) => [String(r.product_id), r]));
+
+    let recoveredMappedProducts = 0;
+    const { data: fallbackSupplier, error: fallbackSupplierError } = await admin.from("suppliers")
+      .select("id,is_active").eq("name", "HomsCard").maybeSingle();
+    if (fallbackSupplierError) throw new Error("Unable to identify HomsCard for mapped-product verification");
+    if (fallbackSupplier?.id && fallbackSupplier.is_active === true) {
+      const { data: fallbackMappings, error: fallbackMappingsError } = await admin.from("supplier_products")
+        .select("product_id,supplier_sku").eq("supplier_id", fallbackSupplier.id).eq("is_preferred", true);
+      if (fallbackMappingsError) throw new Error("Unable to load preferred HomsCard mappings for recovery");
+      const fallbackProductIds = [...new Set((fallbackMappings ?? []).map((m: any) => m.product_id).filter(Boolean))];
+      const { data: fallbackLocalProducts, error: fallbackLocalError } = fallbackProductIds.length
+        ? await admin.from("products").select("id,is_active,catalog_visible").in("id", fallbackProductIds)
+        : { data: [], error: null };
+      if (fallbackLocalError) throw new Error("Unable to validate locally approved HomsCard mappings");
+      const eligibleProductIds = new Set((fallbackLocalProducts ?? [])
+        .filter((p: any) => p.is_active === true && p.catalog_visible === true).map((p: any) => String(p.id)));
+      const bulkIds = new Set(catalogProducts.map((p: any) => String(p.id)));
+      const missingMappedSkus = [...new Set((fallbackMappings ?? [])
+        .filter((m: any) => eligibleProductIds.has(String(m.product_id)))
+        .map((m: any) => String(m.supplier_sku ?? "").trim())
+        .filter((sku: string) => /^\d{1,10}$/.test(sku) && !bulkIds.has(sku) && old.has(sku)))].slice(0, 20);
+
+      const fetchMappedProduct = async (sku: string) => {
+        const detailPath = "/products.php?products_id=" + encodeURIComponent(sku);
+        try {
+          const detailHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
+          if (hmacSecret) {
+            const detailTimestamp = homscardHmacTimestamp();
+            detailHeaders["X-Timestamp"] = detailTimestamp;
+            detailHeaders["X-Signature"] = await signHmac(hmacSecret,
+              detailTimestamp + "\nGET\n/reseller" + detailPath + "\n");
+          }
+          const detailResponse = await fetch("https://homscard.com/reseller" + detailPath, {
+            method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
+          });
+          const detailRaw = await detailResponse.text();
+          let detailPayload: any;
+          try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
+          catch { return null; }
+          if (!detailResponse.ok || detailPayload?.status !== "OK") return null;
+          const detailRows = Array.isArray(detailPayload.data)
+            ? detailPayload.data
+            : detailPayload.data && typeof detailPayload.data === "object" ? [detailPayload.data] : [];
+          const matchingRow = detailRows.find((item: any) => String(item?.id ?? "").trim() === sku);
+          return matchingRow ? normalizeHomsCardCatalogProduct(matchingRow) : null;
+        } catch (error) {
+          console.error("HOMSCARD_MAPPED_SKU_RECOVERY_FAILED", { sku, message: String(error).slice(0, 120) });
+          return null;
+        }
+      };
+      // Bound concurrency to avoid turning a sync into a supplier request burst.
+      for (let offset = 0; offset < missingMappedSkus.length; offset += 5) {
+        const recovered = await Promise.all(missingMappedSkus.slice(offset, offset + 5).map(fetchMappedProduct));
+        for (const product of recovered) {
+          if (!product) continue;
+          products.push(product);
+          recoveredMappedProducts++;
+        }
+      }
+    }
+    const ids = products.map((product) => product.id);
     const now = new Date().toISOString();
     const rows = [];
     const changeEvents: any[] = [];
@@ -189,21 +253,12 @@ Deno.serve(async (req: Request) => {
       if (error) throw new Error("Unable to save the supplier catalog");
     }
     const present = new Set(ids);
-    const removedRows = (existing ?? []).filter((r: any) => r.is_present && !present.has(String(r.product_id)));
-    const removed = removedRows.length;
-    for (const previous of removedRows) {
-      const oldData = previous.product_data ?? {};
-      changeEvents.push({ sync_run_id: run.id, product_id: String(previous.product_id),
-        product_name: previous.product_name ?? oldData.name ?? ("منتج " + previous.product_id),
-        event_type: "product_removed",
-        old_value: { price: oldData.price ?? null, available: oldData.available ?? null },
-        new_value: null, detected_at: now });
-    }
-    if (ids.length) {
-      const { error: absentError } = await admin.from("baran_homscard_catalog_cache")
-        .update({ is_present: false }).not("product_id", "in", "(" + ids.join(",") + ")");
-      if (absentError) throw new Error("Unable to mark products missing from the latest catalog");
-    }
+    // A single successful-looking bulk response can still be partial. Keep prior cache
+    // state for every omitted SKU; stale rows are already excluded by the storefront's
+    // last_seen_at freshness gate. Only a positively re-read mapped SKU is refreshed above.
+    const missingFromSnapshot = (existing ?? [])
+      .filter((r: any) => r.is_present === true && !present.has(String(r.product_id))).length;
+    const removed = 0;
 
     // Sync only verified, already-priced HomsCard game and telecom mappings into supplier_products.
     // Wallet mappings stay excluded. Database triggers preserve upward-only customer pricing
@@ -227,7 +282,7 @@ Deno.serve(async (req: Request) => {
         : { data: [], error: null };
       if (localProductsError) throw new Error("Unable to validate local game and telecom products");
       const localById = new Map((localProducts ?? []).map((p: any) => [p.id, p]));
-      const liveBySku = new Map<string, any>(products.map((p: any): [string, any] => [String(p.id), p.data]));
+      const liveBySku = new Map<string, any>(catalogProducts.map((p: any): [string, any] => [String(p.id), p.data]));
       for (const mapping of mappings ?? []) {
         const sku = String(mapping.supplier_sku ?? "");
         const live = liveBySku.get(sku);
@@ -275,7 +330,8 @@ Deno.serve(async (req: Request) => {
     }).eq("id", run.id);
     if (finishError) throw new Error("Unable to finalize catalog sync log");
     return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
-      added, changed, removed, mapped_costs_updated: mappedCostsUpdated,
+      added, changed, removed, missing_from_snapshot: missingFromSnapshot,
+      recovered_mapped_products: recoveredMappedProducts, mapped_costs_updated: mappedCostsUpdated,
       mapped_costs_skipped: mappedCostsSkipped,
       change_events_saved: changeEventsSaved, change_events_count: changeEventsSaved ? changeEvents.length : 0,
       duration_ms: duration, checked_at: new Date().toISOString() });

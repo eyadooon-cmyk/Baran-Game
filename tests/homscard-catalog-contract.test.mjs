@@ -52,3 +52,26 @@ test("catalog sync and admin connector consume the same canonical contract", () 
   assert.match(syncSource, /normalizeHomsCardCatalog\(payload\)/);
   assert.match(connectorSource, /normalizeHomsCardCatalog\(data\)/);
 });
+
+
+
+test("catalog sync never globally removes cache rows from a single bulk snapshot", () => {
+  assert.ok(syncSource.includes("missing_from_snapshot: missingFromSnapshot"));
+  assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
+  assert.ok(syncSource.includes("/products.php?products_id="));
+  assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
+  assert.ok(!syncSource.includes(".update({ is_present: false })"));
+  assert.ok(!syncSource.includes('event_type: "product_removed"'));
+});
+
+test("catalog fallback is restricted to active, visible preferred mappings and exact SKU matches", () => {
+  assert.ok(syncSource.includes('.eq("is_preferred", true)'));
+  assert.ok(syncSource.includes("p.is_active === true && p.catalog_visible === true"));
+  assert.ok(syncSource.includes('String(item?.id ?? "").trim() === sku'));
+  assert.ok(syncSource.includes("normalizeHomsCardCatalogProduct(matchingRow)"));
+  assert.ok(syncSource.includes(".slice(0, 20)"));
+});
+
+test("supplier cost refresh remains based only on the complete bulk catalog", () => {
+  assert.ok(syncSource.includes("catalogProducts.map((p: any): [string, any] => [String(p.id), p.data])"));
+});
