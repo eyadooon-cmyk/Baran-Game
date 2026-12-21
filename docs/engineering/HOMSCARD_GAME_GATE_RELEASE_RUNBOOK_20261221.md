@@ -308,4 +308,13 @@ A dedicated design document now specifies a separate, token-fenced HomsCard heal
 - The probe is limited to authenticated HTTPS profile/health GET. No order, catalog mutation, purchase, or balance-snapshot write is permitted.
 - Required disposable tests cover expired-worker fencing, parallel claims, 429 handling, failure classification, ACL, low-balance preservation, and absence of commerce side effects.
 
-This is a design document only. No worker code, SQL migration, production data, cron schedule, supplier request, or deployment was changed. PR #797 remains Draft/open/unmerged. The new design has not yet been implemented or CI-validated.
+Implementation and candidate CI validation — 2026-12-21:
+
+- Implemented the disabled-by-default prototype in `supabase/functions/baran-homscard-health-probe/`, with its independent claim/lease/token and fenced result persistence contract.
+- Added the candidate-only SQL proposal `supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql`; it remains outside `supabase/migrations/`.
+- Added worker contract tests in `tests/homscard-health-probe.core.test.mjs` and disposable PostgreSQL integration tests in `tests/postgres/homscard-health-probe.integration.sh`.
+- Wired those tests into the standalone HomsCard candidate workflow. Run 50884822925 completed successfully on exact head `559d2d56b2c616acb08409f5c8534db7247cb351`; both the separate health-probe PostgreSQL rehearsal and worker contract-test steps passed.
+- The same exact head also passed full regression/syntax, real mobile browser smoke, Master Engineering Control, CodeQL, isolated admin-session Chromium, and Cloudflare Pages preview checks.
+- These results validate candidate code and disposable CI databases only. They do not mean the probe is deployed, scheduled, enabled, or has contacted HomsCard. No production SQL, Edge Function deployment, schedule, supplier request, purchase, order, wallet, refund, price, or purchase-control change was made.
+
+PR #797 remains Draft/open/unmerged. Matching Supabase staging and explicit owner approval remain required before any production rollout.
