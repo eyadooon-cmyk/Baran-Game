@@ -375,7 +375,8 @@ Deno.serve(async (req: Request) => {
       added_count: added, changed_count: changed, removed_count: removed, duration_ms: duration,
     }).eq("id", run.id);
     if (finishError) throw new Error("Unable to finalize catalog sync log");
-    return json({ success: true, mode: "catalog_sync_and_full_import", product_count: rows.length,\n      full_import: importResult ?? null,
+    return json({ success: true, mode: "catalog_sync_and_full_import", product_count: rows.length,
+      full_import: importResult ?? null,
       added, changed, removed, missing_from_snapshot: missingFromSnapshot,
       recovery_candidates: recoveryCandidateCount,
       recovered_mapped_products: recoveredMappedProducts,
