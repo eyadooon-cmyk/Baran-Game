@@ -8,6 +8,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://64f38ad6.baran-game.pages.dev",
   "https://feature-homscard-auto-produc.baran-game.pages.dev",
   "https://feature-homscard-one-minute.baran-game.pages.dev",
+  "https://feat-homscard-full-catalog-i.baran-game.pages.dev",
 ]);
 const json = (body: unknown, status = 200, origin = "https://baran-game.pages.dev") =>
   new Response(JSON.stringify(body), {
@@ -161,6 +162,60 @@ Deno.serve(async (req: Request) => {
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400, origin); }
     const action = body?.action;
     requestedAction = String(action ?? "");
+    if (action === "import_registry_list") {
+      const { data: supplier, error: supplierError } = await admin.from("suppliers")
+        .select("id").eq("name", "HomsCard").maybeSingle();
+      if (supplierError || !supplier?.id) return json({ success:false,error:"تعذر تحديد مورد HomsCard." },500,origin);
+      const { data: registry, error: registryError } = await admin.from("baran_homscard_import_registry")
+        .select("supplier_sku,product_id,source_name,source_category,source_type,classification_status,supplier_available,supplier_availability,pricing_ready,delivery_ready,input_ready,admin_enabled,admin_stopped,sale_enabled,source_params,source_qty_values,last_imported_at,updated_at")
+        .eq("supplier_id",supplier.id).order("supplier_sku").limit(2000);
+      if (registryError) {
+        console.error("HOMSCARD_IMPORT_REGISTRY_READ_FAILED",registryError.message);
+        return json({success:false,error:"سجل الاستيراد غير متاح بعد؛ تأكد من اعتماد migration المرشح."},503,origin);
+      }
+      const ids=[...new Set((registry??[]).map((row:any)=>row.product_id).filter(Boolean))];
+      const skus=[...new Set((registry??[]).map((row:any)=>row.supplier_sku).filter(Boolean))];
+      const [productsResult, mappingsResult, cacheResult]=await Promise.all([
+        ids.length?admin.from("products").select("id,product_code,name,category,is_active,catalog_visible,price_usd,price_syp,markup_percent").in("id",ids):Promise.resolve({data:[],error:null}),
+        skus.length?admin.from("supplier_products").select("product_id,supplier_sku,unit_cost,currency,is_preferred,input_schema").eq("supplier_id",supplier.id).in("supplier_sku",skus):Promise.resolve({data:[],error:null}),
+        skus.length?admin.from("baran_homscard_catalog_cache").select("product_id,product_name,product_data,last_seen_at,is_present").in("product_id",skus):Promise.resolve({data:[],error:null})
+      ]);
+      if(productsResult.error||mappingsResult.error||cacheResult.error)return json({success:false,error:"تعذر إكمال بيانات سجل الاستيراد."},500,origin);
+      const productById=new Map((productsResult.data??[]).map((row:any)=>[row.id,row]));
+      const mappingBySku=new Map((mappingsResult.data??[]).map((row:any)=>[row.supplier_sku,row]));
+      const cacheBySku=new Map((cacheResult.data??[]).map((row:any)=>[row.product_id,row]));
+      const rows=(registry??[]).map((row:any)=>{
+        const product=productById.get(row.product_id)??{};
+        const mapping=mappingBySku.get(row.supplier_sku)??{};
+        const cached=cacheBySku.get(row.supplier_sku)??{};
+        const source=cached.product_data??{};
+        return {...row,name:row.source_name??cached.product_name??source.name??product.name??("HomsCard SKU "+row.supplier_sku),
+          local_category:product.category??null,product_code:product.product_code??null,
+          unit_cost:mapping.unit_cost??null,currency:mapping.currency??null,
+          input_schema:mapping.input_schema??[],local_active:product.is_active===true,
+          catalog_visible:product.catalog_visible===true,cache_present:cached.is_present===true,
+          cache_last_seen_at:cached.last_seen_at??null,source_price:source.price??null};
+      });
+      return json({success:true,action,count:rows.length,data:rows,
+        summary:{available:rows.filter((r:any)=>r.supplier_availability==="available").length,
+          unavailable:rows.filter((r:any)=>r.supplier_availability==="unavailable").length,
+          unknown:rows.filter((r:any)=>r.supplier_availability==="unknown").length,
+          unclassified:rows.filter((r:any)=>r.classification_status==="unclassified").length,
+          admin_stopped:rows.filter((r:any)=>r.admin_stopped===true).length,
+          sale_enabled:rows.filter((r:any)=>r.sale_enabled===true).length}},200,origin);
+    }
+    if (action === "import_registry_set_stop") {
+      const sku=String(body.supplier_sku??"").trim();
+      if(!/^\d{1,10}$/.test(sku)||typeof body.stopped!=="boolean")return json({success:false,error:"بيانات إيقاف المنتج غير صالحة."},400,origin);
+      const {data:supplier,error:supplierError}=await admin.from("suppliers").select("id").eq("name","HomsCard").maybeSingle();
+      if(supplierError||!supplier?.id)return json({success:false,error:"تعذر تحديد مورد HomsCard."},500,origin);
+      const {data:result,error}=await admin.rpc("baran_homscard_set_import_admin_state",{
+        p_supplier_id:supplier.id,p_supplier_sku:sku,p_stopped:body.stopped
+      });
+      if(error){console.error("HOMSCARD_IMPORT_ADMIN_STATE_FAILED",error.message);return json({success:false,error:"تعذر حفظ حالة المنتج الإدارية."},409,origin);}
+      return json({success:true,action,result,
+        note:"تم تغيير الإيقاف الإداري فقط؛ لم يتم تفعيل البيع أو تعديل السعر أو مسار الشحن."},200,origin);
+    }
     if (action === "monitor_snapshot") {
       const { data: snapshot, error: snapshotError } = await admin.rpc("baran_homscard_admin_monitor_snapshot");
       if (snapshotError || !snapshot || snapshot.success !== true) {
@@ -231,7 +286,7 @@ Deno.serve(async (req: Request) => {
       const offset = Number.isInteger(body.offset) ? Math.max(0, Math.min(body.offset, 10000)) : 0;
       const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 50;
       const rawSearch = String(body.search ?? "").trim().slice(0, 80);
-      const search = rawSearch.replace(/[%_\\\\,()]/g, " ").replace(/[^0-9A-Za-z\\u0600-\\u06FF .-]/g, "").trim();
+      const search = rawSearch.replace(/[%_\\,()]/g, " ").replace(/[^0-9A-Za-z\u0600-\u06FF .-]/g, "").trim();
       const category = String(body.category ?? "").trim().slice(0, 100);
       const availability = ["yes", "no", "unknown"].includes(body.availability) ? body.availability : "";
       let query = admin.from("baran_homscard_catalog_cache")
@@ -500,7 +555,7 @@ Deno.serve(async (req: Request) => {
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         // Supplier identity is authoritative for telecom: repair legacy local products
         // incorrectly classified as games when the current supplier category/name says Syriatel or MTN.
-        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\\s*تي\\s*ان|telecom|اتصالات|رصيد\\s*(?:هاتف|موبايل|خلوي)|mobile\\s*credit|cellular)/i.test(rawCategory);
+        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory);
         if (supplierTelecomIdentity) category = "telecom";
         // A single preferred USD mapping with a matching local product is repairable even
         // when its sale price is zero, hidden, or carries a stale game category that the

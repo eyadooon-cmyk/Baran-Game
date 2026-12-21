@@ -599,7 +599,7 @@ test("Live audit button is available before loading the full catalog", () => {
   assert.match(indexHtml, /opsHomsLiveGamesAuditStatus/);
   assert.match(indexHtml, /opsHomsLiveGamesAuditResults/);
   assert.match(adminLoader, /admin-operations\.js\?v=20261217-audit-pagination-v1/);
-  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-db-snapshot-v1/);
+  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261222-full-import-registry-v1/);
 });
 
 test("Supplier price monitor reads only supplier-price events and stays separate from FX and retail prices", () => {

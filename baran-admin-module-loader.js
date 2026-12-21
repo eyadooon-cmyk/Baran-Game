@@ -33,7 +33,7 @@
     homscard:[
       "./homscard-analysis.js?v=20261127-api-package-v2",
       "./homscard-intelligence.js?v=20261202-smart-controls-v3",
-      "./homscard-admin-workspace.js?v=20261212-homscard-db-snapshot-v1",
+      "./homscard-admin-workspace.js?v=20261222-full-import-registry-v1",
       "./homscard-diagnostics-link.js?v=20261216-readonly-notebook-v1"
     ],
     "guest-support":["./baran-guest-support-admin.js?v=20261204-guest-ticket-target-v3"],

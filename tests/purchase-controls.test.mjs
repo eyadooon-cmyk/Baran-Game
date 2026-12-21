@@ -127,7 +127,7 @@ test("HomsCard workspace presents accurate monitoring copy and one approved-prod
   assert.match(html, /مفاتيح الشراء لكل فئة ومنتج تُدار بشكل مستقل/);
   assert.doesNotMatch(html, /opsHomsAgreedPageAuditTopButton|opsHomsAgreedPageAuditTopStatus/);
   assert.match(adminLoader, /admin-operations\.js\?v=20261217-audit-pagination-v1/);
-  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261212-homscard-db-snapshot-v1/);
+  assert.match(adminLoader, /homscard-admin-workspace\.js\?v=20261222-full-import-registry-v1/);
   assert.match(adminOps, /function renderOpsHomsAdminActions\(configs,suppliers\)/);
   assert.match(adminOps, /renderOpsHomsAdminActions\(configs,suppliers\)/);
   assert.match(adminOps, /فتح مفاتيح الشراء المستقلة/);

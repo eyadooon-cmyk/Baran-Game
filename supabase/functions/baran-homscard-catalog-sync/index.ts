@@ -1,9 +1,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { planHomsCardImport } from "../_shared/homscard-full-import-policy.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 import { inspectHomsCardMappedProductBatch, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
+const ALLOWED_ORIGINS = new Set([
+  allowedOrigin,
+  "https://feat-homscard-full-catalog-i.baran-game.pages.dev",
+]);
 const headers = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -42,12 +47,17 @@ function stableJson(value: any): string {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
+  const responseOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : allowedOrigin;
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status,
+    headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin },
+  });
   if (req.method === "OPTIONS") {
-    if (origin && origin !== allowedOrigin) return new Response("Forbidden", { status: 403 });
-    return new Response("ok", { headers });
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+    return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin } });
   }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (origin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -280,6 +290,23 @@ Deno.serve(async (req: Request) => {
         .upsert(rows.slice(offset, offset + 100), { onConflict: "product_id" });
       if (error) throw new Error("Unable to save the supplier catalog");
     }
+    // Full import is an atomic, service-role-only RPC. It creates hidden, inactive
+    // local identities and non-preferred mappings; it never opens checkout or reprices.
+    const { data: importSupplier, error: importSupplierError } = await admin
+      .from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
+    if (importSupplierError || !importSupplier?.id) {
+      throw new Error("Unable to identify HomsCard for full catalog import");
+    }
+    const importPlan = planHomsCardImport(products);
+    const { data: importResult, error: importError } = await admin.rpc("baran_import_homscard_catalog", {
+      p_supplier_id: importSupplier.id,
+      p_products: importPlan,
+    });
+    if (importError) {
+      console.error("HOMSCARD_FULL_IMPORT_FAILED", importError.message);
+      throw new Error("Full HomsCard catalog import failed; cache snapshot was retained");
+    }
+
     const present = new Set(ids);
     // A single successful-looking bulk response can still be partial. Keep prior cache
     // state for every omitted SKU; stale rows are already excluded by the storefront's
@@ -357,7 +384,8 @@ Deno.serve(async (req: Request) => {
       added_count: added, changed_count: changed, removed_count: removed, duration_ms: duration,
     }).eq("id", run.id);
     if (finishError) throw new Error("Unable to finalize catalog sync log");
-    return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
+    return json({ success: true, mode: "catalog_sync_and_full_import", product_count: rows.length,
+      full_import: importResult ?? null,
       added, changed, removed, missing_from_snapshot: missingFromSnapshot,
       recovery_candidates: recoveryCandidateCount,
       recovered_mapped_products: recoveredMappedProducts,

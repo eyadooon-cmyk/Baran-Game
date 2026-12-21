@@ -1011,3 +1011,122 @@ async function opsTestHomsCard(action){
     ["opsHomsProfileButton","opsHomsProductsButton"].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=false;});
   }
 }
+
+
+let homscardImportRegistryRows=[];
+let homscardImportRegistryPage=0;
+const HOMSCARD_IMPORT_REGISTRY_PAGE_SIZE=30;
+function homscardRenderImportRegistry(){
+  const results=document.getElementById("opsHomsImportRegistryResults");
+  const count=document.getElementById("opsHomsImportRegistryCount");
+  const summary=document.getElementById("opsHomsImportRegistrySummary");
+  const search=document.getElementById("opsHomsImportRegistrySearch");
+  const filter=document.getElementById("opsHomsImportRegistryFilter");
+  const refresh=document.getElementById("opsHomsImportRegistryRefresh");
+  if(refresh)refresh.onclick=homscardLoadImportRegistry;
+  if(!results||!count||!summary||!search||!filter)return;
+  const term=String(search.value||"").trim().toLocaleLowerCase();
+  const mode=filter.value;
+  const rows=homscardImportRegistryRows.filter(row=>{
+    const hay=[row.name,row.supplier_sku,row.source_category,row.source_type,row.product_code,row.local_category].join(" ").toLocaleLowerCase();
+    if(term&&!hay.includes(term))return false;
+    if(mode==="available"&&row.supplier_availability!=="available")return false;
+    if(mode==="unavailable"&&row.supplier_availability!=="unavailable")return false;
+    if(mode==="unknown"&&row.supplier_availability!=="unknown")return false;
+    if(mode==="unclassified"&&row.classification_status!=="unclassified")return false;
+    if(mode==="stopped"&&row.admin_stopped!==true)return false;
+    if(mode==="pending"&&row.sale_enabled===true)return false;
+    return true;
+  });
+  const pages=Math.max(1,Math.ceil(rows.length/HOMSCARD_IMPORT_REGISTRY_PAGE_SIZE));
+  homscardImportRegistryPage=Math.min(homscardImportRegistryPage,pages-1);
+  const shown=rows.slice(homscardImportRegistryPage*HOMSCARD_IMPORT_REGISTRY_PAGE_SIZE,(homscardImportRegistryPage+1)*HOMSCARD_IMPORT_REGISTRY_PAGE_SIZE);
+  count.textContent=rows.length+" من "+homscardImportRegistryRows.length+" سجل · صفحة "+(homscardImportRegistryPage+1)+"/"+pages;
+  summary.replaceChildren();
+  const totals=[
+    ["إجمالي المستورد",homscardImportRegistryRows.length],
+    ["متاح لدى المورد",homscardImportRegistryRows.filter(x=>x.supplier_availability==="available").length],
+    ["غير متاح",homscardImportRegistryRows.filter(x=>x.supplier_availability==="unavailable").length],
+    ["غير مصنف",homscardImportRegistryRows.filter(x=>x.classification_status==="unclassified").length],
+    ["موقوف إدارياً",homscardImportRegistryRows.filter(x=>x.admin_stopped).length],
+    ["مفعّل للبيع",homscardImportRegistryRows.filter(x=>x.sale_enabled).length]
+  ];
+  totals.forEach(([label,value])=>{const card=opsNode("div","ops-card");card.append(opsNode("strong","",String(value)),opsNode("div","ops-muted",label));summary.appendChild(card);});
+  results.replaceChildren();
+  if(!shown.length){results.appendChild(opsNode("div","homscard-empty","لا توجد نتائج مطابقة."));return;}
+  shown.forEach(row=>{
+    const card=opsNode("article","ops-item");
+    const title=opsNode("strong","",row.name+" · SKU "+row.supplier_sku);
+    card.appendChild(title);
+    const availability=row.supplier_availability==="available"?"متاح لدى المورد":row.supplier_availability==="unavailable"?"غير متاح لدى المورد":"توفر المورد غير معروف";
+    const readiness=[
+      "التصنيف: "+(row.classification_status==="classified"?"مصنف":"غير مصنف"),
+      "السعر: "+(row.pricing_ready?"جاهز":"بانتظار الاعتماد"),
+      "التسليم: "+(row.delivery_ready?"جاهز":"غير متحقق"),
+      "المدخلات: "+(row.input_ready?"جاهزة":"غير متحققة")
+    ];
+    card.append(
+      opsNode("div","ops-muted","تصنيف المورد: "+(row.source_category||"غير محدد")+" · النوع: "+(row.source_type||"غير محدد")),
+      opsNode("div","ops-muted",availability+" · تكلفة المورد: "+(row.unit_cost??row.source_price??"غير متاحة")+" "+(row.currency||"USD")),
+      opsNode("div","ops-muted",readiness.join(" · ")),
+      opsNode("div","ops-muted","الحالة الإدارية: "+(row.admin_stopped?"موقوف إدارياً":row.admin_enabled?"مسموح بمتابعة المراجعة":"بانتظار قرار الإدارة")+" · البيع: "+(row.sale_enabled?"مفعّل":"مغلق")),
+      opsNode("div","ops-muted","حقول المورد: "+JSON.stringify(row.source_params??[]).slice(0,700)+" · خيارات الكمية: "+JSON.stringify(row.source_qty_values??null).slice(0,500)),
+      opsNode("div","ops-muted","المنتج المحلي: "+(row.product_code||"غير مربوط")+" · آخر ظهور بالكاش: "+(row.cache_present?"موجود":"غير موجود حالياً"))
+    );
+    const button=opsNode("button","secondary",row.admin_stopped?"رفع الإيقاف الإداري":"إيقاف إدارياً");
+    button.type="button";
+    button.disabled=row._busy===true;
+    button.onclick=()=>homscardSetImportAdminStop(row,!row.admin_stopped,button);
+    card.appendChild(button);
+    results.appendChild(card);
+  });
+  if(pages>1){
+    const nav=opsNode("div","homscard-gallery-pagination");
+    const prev=opsNode("button","secondary","السابق"),next=opsNode("button","secondary","التالي");
+    prev.type=next.type="button";prev.disabled=homscardImportRegistryPage===0;next.disabled=homscardImportRegistryPage>=pages-1;
+    prev.onclick=()=>{homscardImportRegistryPage=Math.max(0,homscardImportRegistryPage-1);homscardRenderImportRegistry();};
+    next.onclick=()=>{homscardImportRegistryPage=Math.min(pages-1,homscardImportRegistryPage+1);homscardRenderImportRegistry();};
+    nav.append(prev,opsNode("span","","صفحة "+(homscardImportRegistryPage+1)+" من "+pages),next);results.appendChild(nav);
+  }
+}
+async function homscardLoadImportRegistry(){
+  const status=document.getElementById("opsHomsImportRegistryStatus");
+  const button=document.getElementById("opsHomsImportRegistryRefresh");
+  if(button)button.disabled=true;
+  if(status)status.textContent="جارٍ تحميل سجل الاستيراد...";
+  try{
+    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{body:{action:"import_registry_list"}});
+    if(error||!data?.success)throw new Error(data?.error||error?.message||"تعذر تحميل سجل الاستيراد");
+    homscardImportRegistryRows=Array.isArray(data.data)?data.data:[];
+    homscardImportRegistryPage=0;
+    homscardRenderImportRegistry();
+    if(status)status.textContent="تم تحميل "+homscardImportRegistryRows.length+" سجل استيراد. لم يتم تفعيل البيع لأي منتج.";
+  }catch(error){
+    if(status)status.textContent="تعذر تحميل سجل الاستيراد: "+(error?.message||"خطأ غير معروف")+". إذا لم تُعتمد migration بعد فهذه نتيجة متوقعة.";
+  }finally{if(button)button.disabled=false;}
+}
+async function homscardSetImportAdminStop(row,stopped,button){
+  const status=document.getElementById("opsHomsImportRegistryStatus");
+  if(!row||row._busy)return;
+  row._busy=true;if(button)button.disabled=true;
+  if(status)status.textContent="جارٍ حفظ الحالة الإدارية للمنتج "+row.supplier_sku+"...";
+  try{
+    const {data,error}=await sb.functions.invoke("baran-homscard-connector",{
+      body:{action:"import_registry_set_stop",supplier_sku:String(row.supplier_sku),stopped}
+    });
+    if(error||!data?.success)throw new Error(data?.error||error?.message||"تعذر حفظ الحالة");
+    row.admin_stopped=stopped;row.admin_enabled=!stopped;row.sale_enabled=false;row._busy=false;
+    homscardRenderImportRegistry();
+    if(status)status.textContent=(stopped?"تم إيقاف":"تم رفع الإيقاف عن")+" SKU "+row.supplier_sku+" إدارياً فقط؛ البيع ما زال مغلقاً.";
+  }catch(error){
+    row._busy=false;if(button)button.disabled=false;
+    if(status)status.textContent="لم تتغير حالة المنتج: "+(error?.message||"خطأ غير معروف");
+  }
+}
+(function homscardBindImportRegistryFilters(){
+  const search=document.getElementById("opsHomsImportRegistrySearch");
+  const filter=document.getElementById("opsHomsImportRegistryFilter");
+  if(search)search.addEventListener("input",()=>{homscardImportRegistryPage=0;homscardRenderImportRegistry();});
+  if(filter)filter.addEventListener("change",()=>{homscardImportRegistryPage=0;homscardRenderImportRegistry();});
+})();
+window.homscardLoadImportRegistry=homscardLoadImportRegistry;
