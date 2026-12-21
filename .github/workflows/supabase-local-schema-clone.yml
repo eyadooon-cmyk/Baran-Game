@@ -80,7 +80,7 @@ jobs:
           node scripts/engineering/build-schema-inventory.mjs \
             "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql" \
             "$RUNNER_TEMP/baran-supabase-clone/production-inventory.json"
-          echo "Schema-only dump created in ephemeral runner storage; no artifact will be uploaded."
+          echo "Schema-only dump created in ephemeral runner storage; no artifact will be uploaded or retained."
 
       - name: Initialize isolated local Supabase project
         shell: bash
