@@ -26,6 +26,7 @@ form.addEventListener("submit",async event=>{
  try{
   const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
   if(error)throw error;
+  form.hidden=true;logout.hidden=false;
   await verifyAdmin();
  }catch(error){show("تعذر إكمال الفحص.\n"+(error?.message||"خطأ غير معروف."));}
  finally{submit.disabled=false;}
