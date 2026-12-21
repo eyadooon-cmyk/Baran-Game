@@ -64,12 +64,21 @@ assert_counts() {
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
 assert_counts 4 4 3
 
+# Supplier cost and source name refresh on non-preferred mappings only.
+BATCH_REFRESHED="${BATCH/\\\"unit_cost\\\":3/\\\"unit_cost\\\":4}"
+BATCH_REFRESHED="${BATCH_REFRESHED/VPN Premium/VPN Premium Updated}"
+PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH_REFRESHED'::jsonb)"
+BATCH="$BATCH_REFRESHED"
+assert_counts 4 4 3
+
 CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
  not exists(select 1 from public.products where is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0),
  not exists(select 1 from public.supplier_products where is_preferred),
+ (select unit_cost from public.supplier_products where supplier_sku='91001')=4,
+ (select source_name from public.baran_homscard_import_registry where supplier_sku='91001')='VPN Premium Updated',
  (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002'),
  exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%')")"
-[[ "$CHECKS" == "t|t|unclassified|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
+[[ "$CHECKS" == "t|t|t|t|unclassified|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
 
 # Exact repeat is idempotent.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
