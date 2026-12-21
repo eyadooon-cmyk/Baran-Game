@@ -183,3 +183,21 @@ Exact-head checks:
 - Cloudflare Pages preview for this exact head: [https://homscard-scoped-release-cand.baran-game.pages.dev](https://homscard-scoped-release-cand.baran-game.pages.dev).
 
 Important coverage boundary: the isolated Chromium inspection used a test fixture and did not authenticate to the protected live admin session. The authenticated live-admin inspection step was skipped because no protected session was configured. No production SQL/migration/Edge Function deployment, supplier call, order, purchase, wallet or refund action occurred. PR #797 remains open, Draft, and unmerged. Matching staging and explicit owner approval remain required before any production rollout.
+
+
+## Independent fail-closed browser acceptance — 2026-12-21
+
+Validated HomsCard execution-control UI hardening on exact code/test head `b9af064de3b2aca740cac64afdbbd2076ad22db3`:
+- Global execution control starts disabled and requires a complete snapshot: `success=true`, `available=true`, boolean `integration_enabled`, boolean `execution_enabled`, and string `connection_status`.
+- An unavailable, malformed, or failed execution snapshot leaves the execution toggle disabled.
+- Purchase-control snapshot failure is isolated: the independently verified execution snapshot can still render; an unavailable execution snapshot does not prevent the independent purchase-control list from loading.
+- Added real Chromium interaction tests using a local mock Supabase client only (no network, supplier, production database, wallet, order, or purchase activity). Five cases passed: unavailable snapshot, incomplete snapshot, execution RPC error, purchase-controls RPC error with independent execution success, and complete valid snapshot.
+
+Exact-head CI evidence:
+- HomsCard exact-production-source/candidate/ACL/rollback rehearsal: success, [run 50698223682](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50698223682).
+- Release safety gates: success, [run 50698223717](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50698223717). Full regression/syntax checks completed **25/25**; free Chromium static inspection of all 24 admin panels and the five HomsCard fail-closed interaction cases passed; visual baseline comparison passed; public mobile smoke and storefront responsive/accessibility audits passed.
+- Master engineering control: success, [run 50698223686](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50698223686).
+- CodeQL: success, [run 50698223750](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50698223750).
+- Exact code preview: [https://422b531c.baran-game.pages.dev](https://422b531c.baran-game.pages.dev).
+
+Coverage boundary remains unchanged: no authenticated protected admin session was configured, so the real live-admin acceptance step was skipped. The isolated Chromium tests use mock data and do not establish production admin permissions. The candidate remains Draft/unmerged; no production migration, SQL, Edge Function deployment, supplier request, purchase, order, wallet, refund, or control change was made. Matching staging and explicit owner approval remain required before production rollout.
