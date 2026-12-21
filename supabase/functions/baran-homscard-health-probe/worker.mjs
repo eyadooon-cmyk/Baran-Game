@@ -111,17 +111,25 @@ export function createHealthProbeHandler({
       return json({ success: false, error: "Supplier health endpoint configuration is invalid" }, 503);
     }
 
-    const random = new Uint32Array(1);
-    cryptoImpl.getRandomValues(random);
-    const supplierTimestamp = createHomsCardHmacTimestamp(now() / 1000, random[0]);
-    const headers = {
-      [request.authHeader]: request.authPrefix + apiToken,
-      Accept: "application/json",
-    };
-    const hmacSecret = env.get("HOMSCARD_HMAC_SECRET") ?? "";
-    if (hmacSecret) {
-      headers["X-Timestamp"] = supplierTimestamp;
-      headers["X-Signature"] = await signSupplierRequest(supplierTimestamp, request.signingPath, hmacSecret, cryptoImpl);
+    let headers;
+    try {
+      const random = new Uint32Array(1);
+      cryptoImpl.getRandomValues(random);
+      const supplierTimestamp = createHomsCardHmacTimestamp(now() / 1000, random[0]);
+      headers = {
+        [request.authHeader]: request.authPrefix + apiToken,
+        Accept: "application/json",
+      };
+      const hmacSecret = env.get("HOMSCARD_HMAC_SECRET") ?? "";
+      if (hmacSecret) {
+        headers["X-Timestamp"] = supplierTimestamp;
+        headers["X-Signature"] = await signSupplierRequest(supplierTimestamp, request.signingPath, hmacSecret, cryptoImpl);
+      }
+    } catch (error) {
+      console.error("BARAN_HOMSCARD_HEALTH_REQUEST_SIGNING_FAILED",
+        error instanceof Error ? error.message : "request signing failed");
+      const saved = await commit("local_error", null, "supplier_request_signing_failed");
+      return json({ success: false, error: "Supplier request signing is unavailable", recorded: saved }, 503);
     }
 
     let response;
