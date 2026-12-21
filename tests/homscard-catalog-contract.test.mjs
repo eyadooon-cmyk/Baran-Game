@@ -62,7 +62,7 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
   assert.ok(syncSource.includes("/products.php?products_id="));
   assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
-  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductBatch"));
   assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
   assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
   assert.ok(syncSource.includes("Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)"));
