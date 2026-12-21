@@ -207,9 +207,9 @@ test("source-level guard: Deno adapter only wires dependencies into the tested h
 test("source-level guard: worker verifies signature before claim and has a single fixed GET supplier call", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/worker.mjs", import.meta.url), "utf8");
-  const verify = source.indexOf('admin.rpc("baran_verify_homscard_health_probe_signature"');
+  const verify = source.indexOf('invokeRpc("baran_verify_homscard_health_probe_signature"');
   const reject = source.indexOf("if (verified.data !== true)");
-  const claimIndex = source.indexOf('admin.rpc("baran_homscard_health_probe_claim"');
+  const claimIndex = source.indexOf('invokeRpc("baran_homscard_health_probe_claim"');
   const supplierFetch = source.indexOf("response = await fetchImpl(request.url");
   assert.ok(verify >= 0 && reject > verify && claimIndex > reject && supplierFetch > claimIndex);
   assert.match(source, /method: "GET", headers, redirect: "manual", signal: timeoutSignal\(15000\)/);
