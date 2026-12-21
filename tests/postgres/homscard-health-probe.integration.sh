@@ -165,4 +165,9 @@ definer_config=$("${PSQL[@]}" -At -c "SELECT count(*)=3 AND bool_and(prosecdef A
 [[ "$definer_config" == t ]] || { echo 'A health probe RPC is missing SECURITY DEFINER or an empty search_path.'; exit 1; }
 echo 'PASS: all three health probe RPCs are SECURITY DEFINER with an empty search_path.'
 
+
+owner_check=$("${PSQL[@]}" -At -c "SELECT count(*)=3 AND bool_and(pg_get_userbyid(proowner)='postgres') FROM pg_proc WHERE oid IN ('public.baran_verify_homscard_health_probe_signature(text,text,text)'::regprocedure,'public.baran_homscard_health_probe_claim()'::regprocedure,'public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)'::regprocedure)")
+[[ "$owner_check" == t ]] || { echo 'A SECURITY DEFINER health probe RPC is not owned by postgres.'; exit 1; }
+echo 'PASS: all SECURITY DEFINER RPCs are owned by the trusted postgres migration role.'
+
 echo 'ALL HEALTH PROBE POSTGRESQL ASSERTIONS PASSED.'
