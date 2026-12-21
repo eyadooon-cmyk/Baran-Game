@@ -62,7 +62,7 @@ commit_result() {
   local status_sql="$status" code_sql="$code"
   [[ -n "$status_sql" ]] || status_sql="NULL"
   [[ -n "$code_sql" ]] && code_sql="'$code_sql'" || code_sql="NULL"
-  "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-11111111-1111-4111-8111-111111111111','$token','$outcome',$status_sql,$code_sql,$retry);"
+  "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-1111-4111-8111-111111111111','$token','$outcome',$status_sql,$code_sql,$retry);"
 }
 
 disabled=$(claim)
