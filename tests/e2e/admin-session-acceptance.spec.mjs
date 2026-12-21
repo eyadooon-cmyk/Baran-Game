@@ -49,9 +49,10 @@ async function openAcceptancePage(page, isAdmin = true) {
 test.describe("isolated read-only admin session acceptance page", () => {
   test("passes the Turnstile token to Supabase and invokes only the read-only snapshot", async ({ page }) => {
     await openAcceptancePage(page, true);
-    await expect(page.locator("#submit")).toBeEnabled();
+    await expect(page.locator("#submit")).toBeDisabled();
     await page.locator("#email").fill("admin@example.invalid");
     await page.locator("#password").fill("not-a-real-password");
+    await expect(page.locator("#submit")).toBeEnabled();
     await page.locator("#submit").click();
     await expect(page.locator("#status")).toContainText("نجح فحص جلسة الإدارة");
     await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 2");
