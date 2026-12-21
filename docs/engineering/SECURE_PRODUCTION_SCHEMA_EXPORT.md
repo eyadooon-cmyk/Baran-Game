@@ -44,5 +44,5 @@ Keep the decrypted SQL private. It contains database structure, function definit
 - This is a manually dispatched, read-only export. It does not apply migrations, alter schema, change data, run `db push`, or enable a cron job.
 - It does not export table rows or custom roles.
 - The Supabase CLI excludes managed schemas such as `auth`, `storage`, and extension-owned schemas by default. This is not a full disaster-recovery backup.
-- A successful artifact is evidence of the current live schema, not by itself proof of the historical pre-ledger bootstrap schema. We will compare it with the 279 archived migrations and the production catalog before drafting any migration.
+- A successful artifact is evidence of the current live schema, not by itself proof of the historical pre-ledger bootstrap schema. We will compare it with the 283 archived migrations and the production catalog before drafting any migration.
 - Never restore this dump directly to production or use it as an apply script.

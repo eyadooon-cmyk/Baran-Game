@@ -1,6 +1,6 @@
-# Supabase Migration Reconciliation — Required Before Further DDL
+# Supabase Migration Reconciliation
 
-**Status: BLOCKED — read-only investigation only**
+**Status: PARTIALLY RECONCILED — exact production ledger archived; historical blank-database replay remains blocked**
 
 **Snapshot date:** 2026-12-11
 
@@ -374,3 +374,14 @@ Verification performed against the Git object database:
 The companion inventory is `docs/engineering/production-migration-ledger-manifest.json`. It records each production version/name, statement count, character count, and MD5 inventory fingerprint.
 
 **Important limitation:** this archive recovers the SQL bodies for the 279 recorded migrations. It does not recover the pre-migration bootstrap schema that existed before the first recorded migration, and it does not prove a clean-room replay can start from an empty database. The migration freeze remains active. Do not move these archive files into `supabase/migrations/`, run them, use `migration repair`, or change the production ledger as part of this recovery step.
+
+
+---
+
+## Exact production ledger refresh — 2026-12-21
+
+A read-only export from the live `supabase_migrations.schema_migrations` table recovered the three production migrations missing from the 2026-12-12 archive. After the HomsCard full-catalog registry migration was applied, the live ledger contains **283** rows. The recovery archive now contains the exact stored SQL body for all 283 rows, with each version, name, character count, and SHA-256 recorded in `supabase/migration-recovery/manifest.json`.
+
+The HomsCard full-catalog migration was applied as version `20261221233259` (`homscard_full_catalog_import_20261222140000`) after the current-production-schema disposable clone workflow successfully restored and exercised the candidate. The live schema was then checked read-only: the registry table and both service-role RPCs exist; RLS is enabled; `anon` and `authenticated` have no table read access; only `service_role` has RPC execution grants.
+
+**Important remaining boundary:** this recovers the exact applied production ledger; it does not make the 123-file `supabase/migrations/` directory a canonical replay source, and it does not reconstruct the pre-ledger bootstrap schema. The historical blank-database replay workflow must remain blocked until that baseline is independently recovered. Do not use `db push`, `migration repair`, mass renames, or reapply historical SQL as a shortcut. For future additive work, validate against the current production schema clone and record the exact applied migration body in the recovery archive.

@@ -1,6 +1,6 @@
--- Candidate migration: complete HomsCard catalog import registry.
--- Kept outside active migrations while the production migration-provenance gate is frozen.
--- This file is NOT applied to production by this PR.
+-- Applied production migration source: complete HomsCard catalog import registry.
+-- Applied through Supabase migration runner on 2026-12-21 as version 20261221233259.
+-- Exact production statement is archived under migration-recovery/production/ and manifest.json.
 begin;
 
 create table if not exists public.baran_homscard_import_registry (
