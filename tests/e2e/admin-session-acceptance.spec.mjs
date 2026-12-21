@@ -58,6 +58,7 @@ test.describe("isolated read-only admin session acceptance page", () => {
     await page.locator("#password").fill("not-a-real-password");
     await page.locator("#submit").click();
     await expect(page.locator("#status")).toContainText("لم يتم إثبات صلاحية الإدارة");
+    await expect(page.locator("#logout")).toBeVisible();
     const calls = await page.evaluate(() => window.__acceptanceCalls);
     expect(calls).toEqual([{ action: "snapshot" }]);
   });
