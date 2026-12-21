@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
+import { planHomsCardImport } from "../_shared/homscard-full-import-policy.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 import { inspectHomsCardMappedProductBatch, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
@@ -280,6 +281,23 @@ Deno.serve(async (req: Request) => {
         .upsert(rows.slice(offset, offset + 100), { onConflict: "product_id" });
       if (error) throw new Error("Unable to save the supplier catalog");
     }
+    // Full import is an atomic, service-role-only RPC. It creates hidden, inactive
+    // local identities and non-preferred mappings; it never opens checkout or reprices.
+    const { data: importSupplier, error: importSupplierError } = await admin
+      .from("suppliers").select("id").eq("name", "HomsCard").maybeSingle();
+    if (importSupplierError || !importSupplier?.id) {
+      throw new Error("Unable to identify HomsCard for full catalog import");
+    }
+    const importPlan = planHomsCardImport(products);
+    const { data: importResult, error: importError } = await admin.rpc("baran_import_homscard_catalog", {
+      p_supplier_id: importSupplier.id,
+      p_products: importPlan,
+    });
+    if (importError) {
+      console.error("HOMSCARD_FULL_IMPORT_FAILED", importError.message);
+      throw new Error("Full HomsCard catalog import failed; cache snapshot was retained");
+    }
+
     const present = new Set(ids);
     // A single successful-looking bulk response can still be partial. Keep prior cache
     // state for every omitted SKU; stale rows are already excluded by the storefront's
@@ -357,7 +375,7 @@ Deno.serve(async (req: Request) => {
       added_count: added, changed_count: changed, removed_count: removed, duration_ms: duration,
     }).eq("id", run.id);
     if (finishError) throw new Error("Unable to finalize catalog sync log");
-    return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
+    return json({ success: true, mode: "catalog_sync_and_full_import", product_count: rows.length,\n      full_import: importResult ?? null,
       added, changed, removed, missing_from_snapshot: missingFromSnapshot,
       recovery_candidates: recoveryCandidateCount,
       recovered_mapped_products: recoveredMappedProducts,
