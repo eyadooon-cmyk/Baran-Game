@@ -10,6 +10,8 @@ on:
       - 'supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql'
       - 'tests/postgres/homscard-health-probe.integration.sh'
       - 'tests/homscard-health-probe.core.test.mjs'
+      - 'supabase/functions/baran-homscard-health-probe/**'
+      - 'supabase/functions/baran-homscard-balance-poll/core.mjs'
       - 'supabase/functions/baran-homscard-catalog-sync/**'
       - 'supabase/functions/_shared/homscard-catalog-recovery-policy.mjs'
       - 'tests/homscard-catalog-contract.test.mjs'
