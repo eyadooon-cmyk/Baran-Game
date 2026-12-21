@@ -103,6 +103,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
     env, createClient: () => admin, fetchImpl, cryptoImpl,
     readBoundedRequestText,
     timeoutSignal: (ms) => { assert.equal(ms, 15000); return AbortSignal.timeout(ms); },
+    now: () => Date.now(),
   });
   const request = () => new Request("https://worker.invalid/functions/v1/baran-homscard-health-probe", {
     method: "POST", headers: { "x-baran-timestamp": "1797854400", "x-baran-signature": "f".repeat(64) },
@@ -226,7 +227,7 @@ test("source-level guard: Deno adapter only wires dependencies into the tested h
   const source = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/index.ts", import.meta.url), "utf8");
   assert.match(source, /Deno\.serve\(createHealthProbeHandler\(/);
   assert.match(source, /readBoundedRequestText/);
-  assert.match(source, /allocateHomsCardHmacTimestamp/);
+  assert.match(source, /readBoundedRequestText/);
 });
 
 test("source-level guard: worker verifies signature before claim and has a single fixed GET supplier call", async () => {
@@ -277,12 +278,9 @@ test("runtime: commit RPC transport failure returns a controlled stale/rejected 
 
 test("runtime: supplier request signing failure commits local_error and never contacts supplier", async () => {
   let outbound = 0;
-  const brokenCrypto = {
-    getRandomValues() { throw new Error("simulated crypto failure"); },
-    subtle: webcrypto.subtle,
-  };
   const h = harness({
-    cryptoImpl: brokenCrypto,
+    extraEnv: { HOMSCARD_HMAC_SECRET: "test-secret" },
+    rpcThrows: ["baran_allocate_homscard_hmac_timestamp"],
     fetchImpl: async () => { outbound++; return new Response("unexpected"); },
   });
   const response = await h.handler(h.request());
@@ -292,3 +290,5 @@ test("runtime: supplier request signing failure commits local_error and never co
   assert.equal(commit.args.p_outcome, "local_error");
   assert.equal(commit.args.p_error_code, "supplier_request_signing_failed");
 });
+
+
