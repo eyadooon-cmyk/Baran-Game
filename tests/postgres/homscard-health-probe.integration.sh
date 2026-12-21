@@ -161,7 +161,7 @@ acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.
 [[ "$acl" == t ]] || { echo 'Health probe commit RPC ACL is not service-role-only.'; exit 1; }
 echo 'PASS: commit RPC is service-role-only.'
 
-definer_config=$("${PSQL[@]}" -At -c "SELECT count(*)=3 AND bool_and(prosecdef AND coalesce(proconfig,'{}'::text[]) @> ARRAY['search_path=""']) FROM pg_proc WHERE oid IN ('public.baran_verify_homscard_health_probe_signature(text,text,text)'::regprocedure,'public.baran_homscard_health_probe_claim()'::regprocedure,'public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)'::regprocedure)")
+definer_config=$("${PSQL[@]}" -At -c "SELECT count(*)=3 AND bool_and(prosecdef AND coalesce(proconfig,ARRAY[]::text[]) @> ARRAY['search_path=' || chr(34) || chr(34)]) FROM pg_proc WHERE oid IN ('public.baran_verify_homscard_health_probe_signature(text,text,text)'::regprocedure,'public.baran_homscard_health_probe_claim()'::regprocedure,'public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)'::regprocedure)")
 [[ "$definer_config" == t ]] || { echo 'A health probe RPC is missing SECURITY DEFINER or an empty search_path.'; exit 1; }
 echo 'PASS: all three health probe RPCs are SECURITY DEFINER with an empty search_path.'
 
