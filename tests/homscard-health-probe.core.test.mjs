@@ -148,7 +148,7 @@ test("runtime: configured supplier HMAC secret signs the exact fixed GET path", 
     "raw", new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const expected = new Uint8Array(await webcrypto.subtle.sign(
-    "HMAC", key, new TextEncoder().encode(supplierTimestamp + "\\nGET\\n/reseller/profile.php\\n")));
+    "HMAC", key, new TextEncoder().encode(supplierTimestamp + "\nGET\n/reseller/profile.php\n")));
   const expectedHex = Array.from(expected, (byte) => byte.toString(16).padStart(2, "0")).join("");
   assert.equal(requestOptions.headers["X-Signature"], expectedHex);
 });
