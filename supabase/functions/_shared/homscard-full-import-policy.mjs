@@ -11,7 +11,7 @@ const CATEGORY_RULES = [
   [/ai|ذكاء|openai|claude|gemini|muse/i, "ai"],
   [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho/i, "app"],
 ];
-const GAME_RULE = /لعبة|game|ببجي|pubg|فري\s*فاير|free\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;
+const GAME_RULE = /ألعاب|العاب|لعبة|game|ببجي|pubg|فري\s*فاير|free\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;
 export function classifyHomsCardProduct(data = {}) {
   const haystack = [data.category, data.product_type, data.name].map(v => String(v ?? "")).join(" ");
   for (const [pattern, category] of CATEGORY_RULES) if (pattern.test(haystack)) return category;
