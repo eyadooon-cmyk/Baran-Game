@@ -123,13 +123,14 @@ row=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_error FROM priva
 [[ "$row" == "offline|رصيد المورد أقل من الحد المحدد" ]] || { echo "Upstream failure overwrote low-balance warning: $row"; exit 1; }
 echo 'PASS: real upstream failure marks offline while preserving low-balance warning precedence.'
 
-"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET connection_status='ready',last_health_check_at='2026-12-21 10:00:00+00',health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 local_claim=$(claim); local_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$local_claim")
+before=$( "${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
 local_result=$(commit_result "$local_token" local_error  '' invalid_health_endpoint)
 grep -q '"recorded": true' <<<"$local_result" || { echo "Local error was not recorded: $local_result"; exit 1; }
-status=$("${PSQL[@]}" -At -c "SELECT connection_status FROM private.baran_supplier_api_configs")
-[[ "$status" == offline ]] || { echo "Local error changed connection status: $status"; exit 1; }
-echo 'PASS: local configuration errors are diagnostic-only and do not change connection status.'
+after=$( "${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+[[ "$before" == "$after" ]] || { echo "Local error changed supplier readiness/health timestamp: $before -> $after"; exit 1; }
+echo 'PASS: local configuration errors preserve supplier readiness and last successful health timestamp.'
 
 # Supplier-side rejection means the endpoint responded; do not mark the supplier offline.
 "${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
