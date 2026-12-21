@@ -1,20 +1,15 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildCheckPath, parseHomsCardCheck, retryDelaySeconds } from "./core.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
 });
 
-function homscardHmacTimestamp(): string {
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
-}
-
-async function signedGet(path: string, token: string, secret: string): Promise<{ response: Response; payload: unknown }> {
-  const timestamp = homscardHmacTimestamp();
+async function signedGet(path: string, token: string, secret: string, admin: any): Promise<{ response: Response; payload: unknown }> {
   const headers: Record<string, string> = { "api-token": token, "Accept": "application/json" };
   if (secret) {
+    const timestamp = await allocateHomsCardHmacTimestamp((name, args) => admin.rpc(name, args), "GET", path);
     const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
       { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const message = timestamp + "\nGET\n" + path + "\n";
@@ -93,7 +88,7 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const { response, payload } = await signedGet(path, token, hmacSecret);
+      const { response, payload } = await signedGet(path, token, hmacSecret, admin);
       if (response.status === 429) {
         const delay = retryDelaySeconds("rate_limited", response.headers.get("Retry-After"));
         await admin.from("order_fulfillment").update({
