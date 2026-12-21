@@ -227,7 +227,6 @@ test("source-level guard: Deno adapter only wires dependencies into the tested h
   const source = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/index.ts", import.meta.url), "utf8");
   assert.match(source, /Deno\.serve\(createHealthProbeHandler\(/);
   assert.match(source, /readBoundedRequestText/);
-  assert.match(source, /readBoundedRequestText/);
 });
 
 test("source-level guard: worker verifies signature before claim and has a single fixed GET supplier call", async () => {
