@@ -14,7 +14,7 @@ test("allocates a server-issued timestamp for the exact HomsCard method and rout
   }, "GET", "/reseller/products.php?available=1");
   assert.equal(value, expected);
   assert.equal(call.name, "baran_allocate_homscard_hmac_timestamp");
-  assert.deepEqual(call.args, { p_method: "GET", p_path: "/reseller/products.php?available=1" });
+  assert.deepEqual(call.args, { p_method: "GET", p_path: "/reseller/products.php" });
 });
 
 test("rejects invalid routes, unsupported methods, RPC errors and malformed timestamps", async () => {
