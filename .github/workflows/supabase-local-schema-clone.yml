@@ -174,6 +174,9 @@ jobs:
           test -s "$candidate"
           # This connection points only to the local Supabase clone, never production.
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
+          # The schema-only clone has no settings rows; seed the minimum disposable FX setting
+          # required by the existing products price trigger. This never touches production settings.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "insert into public.store_settings (id,exchange_rate,market_exchange_rate,fx_buffer_percent) values ('main',10000,10000,0) on conflict (id) do nothing"
           # The schema-only clone intentionally has no production rows; create a disposable supplier fixture locally.
           supplier_id="$(psql "$DB_URL" -Atqc "insert into public.suppliers(name) values ('HomsCard disposable schema smoke') returning id")"
           test -n "$supplier_id"
