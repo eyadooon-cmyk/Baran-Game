@@ -39,14 +39,20 @@ create table public.supplier_products(
  updated_at timestamptz not null default now(),
  unique(supplier_id,product_id)
 );
-insert into public.suppliers(name) values('HomsCard');
+insert into public.suppliers(name) values('HomsCard'),('Other supplier');
+insert into public.products(product_code,category,name,description,price_usd,price_syp,is_active,sort_order,catalog_group,catalog_visible,markup_percent)
+values('HOMSCARD_91003','game','Legacy collision','',0,0,false,9000,'legacy',false,0);
+insert into public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred)
+select s.id,p.id,'legacy-91003',1,'USD',false from public.suppliers s cross join public.products p
+where s.name='Other supplier' and p.product_code='HOMSCARD_91003';
 SQL
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "set request.jwt.claim.role='service_role';" -f supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql
 SUPPLIER_ID="$(psql "$DATABASE_URL" -Atqc "select id from public.suppliers where name='HomsCard'")"
 BATCH='[
  {"sku":"91001","name":"VPN Premium","source_category":"VPN","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":3,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false},
- {"sku":"91002","name":"Future category item","source_category":"New supplier category","source_type":"package","supplier_available":false,"supplier_availability":"unavailable","unit_cost":0,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false}
+ {"sku":"91002","name":"Future category item","source_category":"New supplier category","source_type":"package","supplier_available":false,"supplier_availability":"unavailable","unit_cost":0,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false},
+ {"sku":"91003","name":"New identity despite code collision","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":1,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false}
 ]'
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
 assert_counts() {
@@ -55,7 +61,7 @@ assert_counts() {
   actual="$(psql "$DATABASE_URL" -Atqc "select (select count(*) from public.products),(select count(*) from public.supplier_products),(select count(*) from public.baran_homscard_import_registry)")"
   [[ "$actual" == "$products|$mappings|$registry" ]] || { echo "Unexpected counts: $actual"; exit 1; }
 }
-assert_counts 2 2 2
+assert_counts 4 4 3
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
 do $$
 begin
@@ -68,7 +74,10 @@ begin
  if (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002') <> 'unclassified' then
    raise exception 'Unknown category must remain explicitly unclassified';
  end if;
-end $$;
+ if not exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%') then
+   raise exception 'Supplier SKU must survive unrelated local product_code collision';
+ end if;
+end $;
 SQL
 
 # Exact repeat is idempotent.
