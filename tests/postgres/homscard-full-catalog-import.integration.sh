@@ -94,7 +94,8 @@ assert_counts 5 5 4
 # Admin stop persists through subsequent supplier syncs.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_homscard_set_import_admin_state('$SUPPLIER_ID','91001',true)"
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select case when (select admin_stopped and not admin_enabled and not sale_enabled from public.baran_homscard_import_registry where supplier_sku='91001') then 1 else 1/0 end;"
+STOP_STATE="$(psql "$DATABASE_URL" -At -F '|' -c "select admin_stopped,admin_enabled,sale_enabled from public.baran_homscard_import_registry where supplier_sku='91001'")"
+[[ "$STOP_STATE" == "t|f|f" ]] || { echo "Admin stop state was not preserved: $STOP_STATE"; exit 1; }
 assert_counts 5 5 4
 
 # Malformed and duplicate identities reject the whole batch.
