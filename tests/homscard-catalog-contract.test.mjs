@@ -108,6 +108,24 @@ test("mapped recovery selects only cached, preferred, active, visible SKUs omitt
   }), ["92"]);
 });
 
+test("the five known missing Free Fire SKUs are eligible for mapped recovery", () => {
+  const skus = ["92", "93", "94", "95", "96"];
+  const mappings = skus.map((supplier_sku, index) => ({
+    product_id: "freefire-" + index,
+    supplier_sku,
+    is_preferred: true,
+  }));
+  const localProducts = skus.map((_, index) => ({
+    id: "freefire-" + index,
+    is_active: true,
+    catalog_visible: true,
+  }));
+  const cachedProducts = skus.map((product_id) => ({ product_id }));
+  assert.deepEqual(selectHomsCardMappedRecoverySkus({
+    mappings, localProducts, cachedProducts, bulkProducts: [],
+  }), skus);
+});
+
 test("mapped recovery enforces the hard 20-SKU cap even when caller requests more", () => {
   const mappings = Array.from({ length: 25 }, (_, i) => ({
     product_id: String(i), supplier_sku: String(100 + i), is_preferred: true,
