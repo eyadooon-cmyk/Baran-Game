@@ -5,7 +5,9 @@ create table if not exists private.baran_homscard_hmac_timestamp_state (
   request_path text not null check (
     request_path like '/reseller/%'
     and length(request_path) between 10 and 2048
-    and request_path !~ E'[\\r\\n#]'
+    and pg_catalog.strpos(request_path, pg_catalog.chr(10)) = 0
+    and pg_catalog.strpos(request_path, pg_catalog.chr(13)) = 0
+    and pg_catalog.strpos(request_path, '#') = 0
   ),
   last_timestamp bigint not null,
   updated_at timestamptz not null default pg_catalog.clock_timestamp(),
@@ -28,7 +30,9 @@ begin
   if p_method not in ('GET', 'POST') or p_path is null
      or p_path not like '/reseller/%'
      or length(p_path) not between 10 and 2048
-     or p_path ~ E'[\\r\\n#]' then
+     or pg_catalog.strpos(p_path, pg_catalog.chr(10)) > 0
+     or pg_catalog.strpos(p_path, pg_catalog.chr(13)) > 0
+     or pg_catalog.strpos(p_path, '#') > 0
     raise exception using errcode = '22023', message = 'Invalid HomsCard signing route';
   end if;
 
