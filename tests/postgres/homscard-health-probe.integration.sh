@@ -168,6 +168,38 @@ events_after=$("${PSQL[@]}" -At -c "SELECT count(*) FROM private.baran_supplier_
 [[ "$events_before" == "$events_after" ]] || { echo 'Stale claim wrote a health event.'; exit 1; }
 echo 'PASS: expired claim is rejected with zero health-event writes.'
 
+# Disabling the probe after claim must release the lease without persisting a result.
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_enabled=true,health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes',connection_status='ready',last_health_check_at='2026-12-21 10:00:00+00',last_error='keep this diagnostic';" >/dev/null
+disable_claim=$(claim); disable_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$disable_claim")
+disable_before=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text,last_error FROM private.baran_supplier_api_configs")
+disable_events_before=$("${PSQL[@]}" -At -c "SELECT count(*) FROM private.baran_supplier_events")
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_enabled=false;" >/dev/null
+disable_result=$(commit_result "$disable_token" healthy 200 '')
+grep -q '"recorded": false' <<<"$disable_result" && grep -q '"reason": "probe_disabled_during_flight"' <<<"$disable_result" || { echo "Disable-during-flight was not rejected: $disable_result"; exit 1; }
+disable_after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text,last_error FROM private.baran_supplier_api_configs")
+disable_events_after=$("${PSQL[@]}" -At -c "SELECT count(*) FROM private.baran_supplier_events")
+disable_claim_released=$("${PSQL[@]}" -At -c "SELECT health_probe_claim_token IS NULL AND health_probe_lease_expires_at IS NULL FROM private.baran_supplier_api_configs")
+[[ "$disable_before" == "$disable_after" && "$disable_events_before" == "$disable_events_after" && "$disable_claim_released" == t ]] || {
+  echo "Disable-during-flight changed health state or retained claim: $disable_before -> $disable_after"; exit 1;
+}
+echo 'PASS: disabling the probe in flight releases the claim without health writes.'
+
+# Deactivating the supplier after claim must have the same fail-closed behavior.
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_enabled=true,health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes'; UPDATE public.suppliers SET is_active=true;" >/dev/null
+inactive_claim=$(claim); inactive_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$inactive_claim")
+inactive_before=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text,last_error FROM private.baran_supplier_api_configs")
+inactive_events_before=$("${PSQL[@]}" -At -c "SELECT count(*) FROM private.baran_supplier_events")
+"${PSQL[@]}" -c "UPDATE public.suppliers SET is_active=false;" >/dev/null
+inactive_result=$(commit_result "$inactive_token" healthy 200 '')
+grep -q '"recorded": false' <<<"$inactive_result" && grep -q '"reason": "supplier_inactive_during_probe"' <<<"$inactive_result" || { echo "Inactive-supplier flight was not rejected: $inactive_result"; exit 1; }
+inactive_after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text,last_error FROM private.baran_supplier_api_configs")
+inactive_events_after=$("${PSQL[@]}" -At -c "SELECT count(*) FROM private.baran_supplier_events")
+inactive_claim_released=$("${PSQL[@]}" -At -c "SELECT health_probe_claim_token IS NULL AND health_probe_lease_expires_at IS NULL FROM private.baran_supplier_api_configs")
+[[ "$inactive_before" == "$inactive_after" && "$inactive_events_before" == "$inactive_events_after" && "$inactive_claim_released" == t ]] || {
+  echo "Inactive-supplier flight changed health state or retained claim: $inactive_before -> $inactive_after"; exit 1;
+}
+echo 'PASS: supplier deactivation in flight releases the claim without health writes.'
+
 acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.baran_homscard_health_probe_claim()','EXECUTE') AND NOT has_function_privilege('authenticated','public.baran_homscard_health_probe_claim()','EXECUTE') AND NOT has_function_privilege('anon','public.baran_homscard_health_probe_claim()','EXECUTE')")
 [[ "$acl" == t ]] || { echo 'Health probe claim RPC ACL is not service-role-only.'; exit 1; }
 echo 'PASS: claim RPC is service-role-only.'

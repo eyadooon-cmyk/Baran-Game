@@ -211,6 +211,7 @@ DECLARE
   v_message text;
   v_severity text;
   v_retry integer;
+  v_supplier_active boolean;
 BEGIN
   IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
     RAISE EXCEPTION 'Service role required' USING errcode='42501';
@@ -253,13 +254,30 @@ BEGIN
     RAISE EXCEPTION 'HomsCard health probe claim is stale or expired' USING errcode='40001';
   END IF;
 
-  IF v_config.integration_enabled IS NOT TRUE THEN
+  SELECT s.is_active INTO v_supplier_active
+    FROM public.suppliers s
+   WHERE s.id=p_supplier_id
+   FOR SHARE;
+
+  -- Re-check the opt-in and supplier activation after the outbound request.
+  -- A disable/deactivation during flight must release the lease without
+  -- writing health status, timestamps, notifications, or events.
+  IF v_config.health_probe_enabled IS NOT TRUE
+     OR v_config.integration_enabled IS NOT TRUE
+     OR coalesce(v_supplier_active,false) IS NOT TRUE THEN
     UPDATE private.baran_supplier_api_configs
        SET health_probe_claim_token=NULL,
            health_probe_lease_expires_at=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
-    RETURN jsonb_build_object('success',true,'recorded',false,'reason','integration_disabled_during_probe');
+    RETURN jsonb_build_object(
+      'success',true,'recorded',false,
+      'reason',CASE
+        WHEN v_config.health_probe_enabled IS NOT TRUE THEN 'probe_disabled_during_flight'
+        WHEN v_config.integration_enabled IS NOT TRUE THEN 'integration_disabled_during_probe'
+        ELSE 'supplier_inactive_during_probe'
+      END
+    );
   END IF;
 
   v_old_status:=v_config.connection_status;
