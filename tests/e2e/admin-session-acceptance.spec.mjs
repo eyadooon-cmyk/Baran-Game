@@ -3,7 +3,8 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.html"), "utf8"))
-  .replace(/<script src="[^"]+"><\/script>/g, "")
+  .replace(/<script src="[^"]+"><\\/script>/g, "")
+  .replace(/<script defer src="[^"]+"><\\/script>/g, "")
   .replace(/<link rel="stylesheet" href="[^"]+">/g, "");
 const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
@@ -12,12 +13,18 @@ async function openAcceptancePage(page, isAdmin = true) {
     const calls = [];
     let session = null;
     window.__acceptanceCalls = calls;
+    window.__signInArgs = null;
+    window.turnstile = {
+      render: (_selector, options) => { options.callback("mock-turnstile-token"); return "mock-widget"; },
+      reset: () => {}
+    };
     window.supabase = {
       createClient: () => ({
         auth: {
           getSession: async () => ({ data: { session }, error: null }),
           getUser: async () => ({ data: { user: session ? { id: "admin-test-user" } : null }, error: null }),
-          signInWithPassword: async () => {
+          signInWithPassword: async (args) => {
+            window.__signInArgs = args;
             session = { access_token: "mock-token" };
             return { data: { session }, error: null };
           },
@@ -39,8 +46,9 @@ async function openAcceptancePage(page, isAdmin = true) {
 }
 
 test.describe("isolated read-only admin session acceptance page", () => {
-  test("verifies admin session using only the read-only snapshot action", async ({ page }) => {
+  test("passes the Turnstile token to Supabase and invokes only the read-only snapshot", async ({ page }) => {
     await openAcceptancePage(page, true);
+    await expect(page.locator("#submit")).toBeEnabled();
     await page.locator("#email").fill("admin@example.invalid");
     await page.locator("#password").fill("not-a-real-password");
     await page.locator("#submit").click();
@@ -48,6 +56,8 @@ test.describe("isolated read-only admin session acceptance page", () => {
     await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 2");
     const calls = await page.evaluate(() => window.__acceptanceCalls);
     expect(calls).toEqual([{ action: "snapshot" }]);
+    const signInArgs = await page.evaluate(() => window.__signInArgs);
+    expect(signInArgs.options.captchaToken).toBe("mock-turnstile-token");
     await expect(page.locator("button")).toHaveCount(2);
     await expect(page.locator("#submit")).toBeHidden();
     await expect(page.locator("#logout")).toBeVisible();
@@ -62,5 +72,7 @@ test.describe("isolated read-only admin session acceptance page", () => {
     await expect(page.locator("#logout")).toBeVisible();
     const calls = await page.evaluate(() => window.__acceptanceCalls);
     expect(calls).toEqual([{ action: "snapshot" }]);
+    const signInArgs = await page.evaluate(() => window.__signInArgs);
+    expect(signInArgs.options.captchaToken).toBe("mock-turnstile-token");
   });
 });
