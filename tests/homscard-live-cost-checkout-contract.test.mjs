@@ -34,6 +34,20 @@ test("new overloads are service-role-only and existing signatures remain untouch
   assert.match(candidate, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)\s+TO service_role/i);
 });
 
+test("the application gateway calls only the verified-cost seven-argument checkout contract", () => {
+  const calls = [...gateway.matchAll(/admin\.rpc\(["']baran_create_homscard_selected_order["']/g)];
+  assert.equal(calls.length, 1, "expected one HomsCard checkout RPC call site");
+  const callStart = calls[0].index;
+  const callBlock = gateway.slice(callStart, gateway.indexOf("});", callStart) + 3);
+  assert.match(callBlock, /p_verified_supplier_unit_cost\s*:\s*cost/);
+});
+
+test("candidate proposal removes the cache-priced legacy six-argument checkout overload", async () => {
+  const bundle = await readFile(new URL("../supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql", import.meta.url), "utf8");
+  assert.match(bundle, /DROP FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid\)/);
+  assert.doesNotMatch(bundle, /GRANT EXECUTE ON FUNCTION public\.baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid\)\s+TO service_role/i);
+});
+
 test("selected catalog products remain eligible when the live cost differs from the sync mapping", () => {
   const start = gateway.indexOf("const selectedLocalVariable =");
   const end = gateway.indexOf("const cost = Number(item?.price);", start);

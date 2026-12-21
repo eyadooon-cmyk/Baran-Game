@@ -1,0 +1,42 @@
+name: Admin session acceptance Chromium
+on:
+  pull_request:
+    paths:
+      - 'admin-session-acceptance.html'
+      - 'admin-session-acceptance.js'
+      - 'tests/e2e/admin-session-acceptance.spec.mjs'
+      - '.github/workflows/admin-session-acceptance.yml'
+  push:
+    branches:
+      - 'fix/**'
+    paths:
+      - 'admin-session-acceptance.html'
+      - 'admin-session-acceptance.js'
+      - 'tests/e2e/admin-session-acceptance.spec.mjs'
+      - '.github/workflows/admin-session-acceptance.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-session-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-acceptance:
+    name: Isolated admin acceptance Chromium tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install Playwright test runner
+        run: npm install --no-save @playwright/test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run isolated acceptance-page tests
+        run: npx playwright test tests/e2e/admin-session-acceptance.spec.mjs --reporter=line
