@@ -1,0 +1,186 @@
+name: BARAN free Supabase environment clone
+
+on:
+  push:
+    branches:
+      - ci/free-supabase-schema-clone-mainline
+    paths:
+      - '.github/workflows/supabase-local-schema-clone.yml'
+      - 'scripts/engineering/build-schema-inventory.mjs'
+      - 'tests/schema-inventory-parser.test.mjs'
+      - 'tests/supabase-local-schema-clone.safety.test.mjs'
+      - 'tests/homscard-health-probe.core.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-free-supabase-local-clone
+  cancel-in-progress: false
+
+jobs:
+  local-supabase-clone:
+    name: Read-only production schema to disposable local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SUPABASE_PRODUCTION_DB_URL: ${{ secrets.SUPABASE_PRODUCTION_DB_URL || secrets.SUPABASE_DB_URL }}
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+      SUPABASE_NO_UPDATE_NOTIFIER: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate read-only source target
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$SUPABASE_PRODUCTION_DB_URL" ]]; then
+            echo "::error::Missing SUPABASE_PRODUCTION_DB_URL or SUPABASE_DB_URL repository secret."
+            exit 1
+          fi
+          if [[ "$SUPABASE_PRODUCTION_DB_URL" != *"yabpmdzsiuyxxkcqakfs"* ]]; then
+            echo "::error::Database URL does not identify BARAN production. No connection attempted."
+            exit 1
+          fi
+          echo "::add-mask::$SUPABASE_PRODUCTION_DB_URL"
+          echo "Confirmed expected BARAN source project. The source is used only by schema-only pg_dump."
+
+      - name: Install pinned Supabase CLI v3
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      - name: Verify Supabase CLI and schema inventory parser
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase db dump --help
+          node --test tests/schema-inventory-parser.test.mjs
+          node --test tests/supabase-local-schema-clone.safety.test.mjs
+          node --test tests/homscard-health-probe.core.test.mjs
+
+      - name: Export current production schema only (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baran-supabase-clone"
+          supabase db dump \
+            --remote="$SUPABASE_PRODUCTION_DB_URL" \
+            --schema=public,private,baran_private,baran_private_backup \
+            --file="$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
+          test -s "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
+          # Supabase CLI db dump is schema-only by default; do not pass --data-only.
+          # SQL function bodies can legitimately contain INSERT/COPY text, so grep-based row detection is unsafe.
+          node scripts/engineering/build-schema-inventory.mjs \
+            "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql" \
+            "$RUNNER_TEMP/baran-supabase-clone/production-inventory.json"
+          echo "Schema-only dump created in ephemeral runner storage; no artifact will be uploaded."
+
+      - name: Initialize isolated local Supabase project
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/baran-supabase-clone"
+          supabase init --force
+          supabase start
+          supabase status -o env > "$RUNNER_TEMP/baran-supabase-local.env"
+          chmod 600 "$RUNNER_TEMP/baran-supabase-local.env"
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          test -n "${DB_URL:-}"
+          test -n "${API_URL:-}"
+          test -n "${ANON_KEY:-}"
+          test -n "${SERVICE_ROLE_KEY:-}"
+
+      - name: Restore schema into the disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db_baran-supabase-clone' --format '{{.Names}}' | head -n1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS private;
+          CREATE SCHEMA IF NOT EXISTS baran_private;
+          CREATE SCHEMA IF NOT EXISTS baran_private_backup;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          SQL
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
+
+      - name: Compare restored schema structure with production snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/baran-supabase-clone"
+          supabase db dump \
+            --schema=public,private,baran_private,baran_private_backup \
+            --file=restored-local-schema.sql
+          node "$GITHUB_WORKSPACE/scripts/engineering/build-schema-inventory.mjs" restored-local-schema.sql restored-local-inventory.json
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import assert from "node:assert/strict";
+            const a = JSON.parse(fs.readFileSync("production-inventory.json", "utf8"));
+            const b = JSON.parse(fs.readFileSync("restored-local-inventory.json", "utf8"));
+            for (const key of ["schemas","tables","indexes","policies","triggers","sequences","functions","ddl_counts"]) {
+              assert.deepEqual(b[key], a[key], "Restored local schema differs in " + key);
+            }
+            console.log(JSON.stringify({
+              result: "PASS",
+              production_tables: a.table_count,
+              restored_tables: b.table_count,
+              functions: b.functions.length,
+              policies: b.policies.length,
+              indexes: b.indexes.length,
+              triggers: b.triggers.length,
+              note: "Structural inventory equality only; managed Supabase services and production data are not cloned."
+            }));
+          '
+
+      - name: Smoke-test local Auth, REST and Storage APIs
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          curl --fail --silent --show-error "$API_URL/auth/v1/health" >/dev/null
+          curl --fail --silent --show-error \
+            -H "apikey: $ANON_KEY" \
+            "$API_URL/rest/v1/" >/dev/null
+          curl --fail --silent --show-error \
+            -H "apikey: $SERVICE_ROLE_KEY" \
+            -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            "$API_URL/storage/v1/bucket" >/dev/null
+          echo "PASS: local Auth, PostgREST and Storage endpoints responded."
+
+      - name: Remove schema and stop disposable stack
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/baran-supabase-clone/supabase/config.jsonc" || -f "$RUNNER_TEMP/baran-supabase-clone/supabase/config.toml" ]]; then
+            cd "$RUNNER_TEMP/baran-supabase-clone"
+            supabase stop --no-backup
+          fi
+          rm -rf "$RUNNER_TEMP/baran-supabase-clone"
+          rm -f "$RUNNER_TEMP/baran-supabase-local.env"
