@@ -129,6 +129,30 @@ test("runtime: successful signed invocation performs one GET and commits healthy
   assert.equal(h.calls.filter((c) => c.name === "baran_homscard_health_probe_commit")[0].args.p_outcome, "healthy");
 });
 
+test("runtime: configured supplier HMAC secret signs the exact fixed GET path", async () => {
+  let requestOptions;
+  const secret = "test-supplier-hmac-secret-material";
+  const supplierTimestamp = "1700000000";
+  const h = harness({
+    extraEnv: { HOMSCARD_HMAC_SECRET: secret },
+    createTimestamp: () => supplierTimestamp,
+    fetchImpl: async (_url, options) => {
+      requestOptions = options;
+      return new Response(JSON.stringify({ status: "OK", data: {} }), { status: 200 });
+    },
+  });
+  const response = await h.handler(h.request());
+  assert.equal(response.status, 200);
+  assert.equal(requestOptions.headers["X-Timestamp"], supplierTimestamp);
+  const key = await webcrypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const expected = new Uint8Array(await webcrypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(supplierTimestamp + "\\nGET\\n/reseller/profile.php\\n")));
+  const expectedHex = Array.from(expected, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  assert.equal(requestOptions.headers["X-Signature"], expectedHex);
+});
+
 test("runtime: HTTP 429 commits rate limit with bounded Retry-After and does not mislabel offline", async () => {
   const h = harness({ fetchImpl: async () => new Response("slow down", {
     status: 429, headers: { "Retry-After": "120" },
