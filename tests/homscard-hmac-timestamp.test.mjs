@@ -7,11 +7,12 @@ const migration = await readFile(new URL("../supabase/migrations/20261222150000_
 
 test("allocates a server-issued timestamp for the exact HomsCard method and route", async () => {
   let call;
+  const expected = String(Math.floor(Date.now() / 1000));
   const value = await allocateHomsCardHmacTimestamp(async (name, args) => {
     call = { name, args };
-    return { data: "1797854400" };
+    return { data: expected };
   }, "GET", "/reseller/products.php?available=1");
-  assert.equal(value, "1797854400");
+  assert.equal(value, expected);
   assert.equal(call.name, "baran_allocate_homscard_hmac_timestamp");
   assert.deepEqual(call.args, { p_method: "GET", p_path: "/reseller/products.php?available=1" });
 });
@@ -25,10 +26,11 @@ test("rejects invalid routes, unsupported methods, RPC errors and malformed time
 });
 
 test("SQL allocator is atomic per method/path and restricted to service_role", () => {
-  assert.match(migration, /primary key \\(request_method, request_path\\)/i);
-  assert.match(migration, /on conflict \\(request_method, request_path\\)/i);
-  assert.match(migration, /greatest\\(state\\.last_timestamp \\+ 1, excluded\\.last_timestamp\\)/i);
-  assert.match(migration, /v_timestamp > v_now \\+ 240/i);
+  const normalized = migration.toLowerCase();
+  assert.ok(normalized.includes("primary key (request_method, request_path)"));
+  assert.ok(normalized.includes("on conflict (request_method, request_path)"));
+  assert.ok(normalized.includes("greatest(state.last_timestamp + 1, excluded.last_timestamp)"));
+  assert.ok(normalized.includes("v_timestamp > v_now + 240"));
   assert.match(migration, /security definer/i);
   assert.match(migration, /set search_path = ''/i);
   assert.match(migration, /revoke all on function .* from public, anon, authenticated/i);
