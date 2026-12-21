@@ -8,6 +8,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://64f38ad6.baran-game.pages.dev",
   "https://feature-homscard-auto-produc.baran-game.pages.dev",
   "https://feature-homscard-one-minute.baran-game.pages.dev",
+  "https://feat-homscard-full-catalog-i.baran-game.pages.dev",
 ]);
 const json = (body: unknown, status = 200, origin = "https://baran-game.pages.dev") =>
   new Response(JSON.stringify(body), {
