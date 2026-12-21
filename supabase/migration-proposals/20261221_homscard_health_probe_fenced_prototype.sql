@@ -137,6 +137,7 @@ BEGIN
   END IF;
   IF p_supplier_id IS NULL OR p_claim_token IS NULL
      OR p_claim_token !~ '^[0-9a-f]{64}$'
+     OR p_outcome IS NULL
      OR p_outcome NOT IN ('healthy','upstream_unavailable','upstream_rejected','rate_limited','local_error')
      OR p_retry_after_seconds IS NULL OR p_retry_after_seconds<0 THEN
     RAISE EXCEPTION 'Invalid health probe result' USING errcode='22023';
@@ -148,13 +149,13 @@ BEGIN
     RAISE EXCEPTION 'Rate-limited outcome requires HTTP 429' USING errcode='22023';
   END IF;
   IF p_outcome IN ('upstream_unavailable','upstream_rejected','local_error')
-     AND p_error_code NOT IN (
+     AND (p_error_code IS NULL OR p_error_code NOT IN (
        'supplier_timeout','supplier_network_error','supplier_http_5xx',
        'supplier_auth_rejected','supplier_profile_rejected',
        'invalid_profile_json','invalid_profile_payload',
        'invalid_health_endpoint','missing_api_token',
        'invalid_auth_configuration','supplier_redirect_rejected'
-     ) THEN
+     )) THEN
     RAISE EXCEPTION 'Unsupported health probe error code' USING errcode='22023';
   END IF;
 
@@ -244,6 +245,7 @@ BEGIN
       'outcome',p_outcome,
       'http_status',p_http_status,
       'error_code',p_error_code,
+      'retry_after_seconds',CASE WHEN p_outcome='rate_limited' THEN v_retry ELSE NULL END,
       'connection_status',v_new_status
     )
   );
