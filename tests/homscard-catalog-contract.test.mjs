@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
-import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
+import { inspectHomsCardMappedProductDetail, normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
 
 const syncSource = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const connectorSource = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
@@ -62,11 +62,14 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
   assert.ok(syncSource.includes("/products.php?products_id="));
   assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
-  assert.ok(syncSource.includes("normalizeHomsCardMappedProductDetail"));
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
   assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.provider_status++"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.invalid_product++"));
+  assert.ok(syncSource.includes("Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)"));
+  for (const reason of ["provider_status", "data_missing", "exact_sku_missing", "invalid_row_type", "invalid_name", "invalid_price", "normalization_error"]) {
+    assert.ok(syncSource.includes(`${reason}: 0`));
+  }
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
   assert.ok(!syncSource.includes('event_type: "product_removed"'));
@@ -75,7 +78,7 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
 test("catalog fallback policy is wired into the Edge Function and enforces its eligibility guards", () => {
   assert.ok(recoverySource.includes("mapping?.is_preferred !== true"));
   assert.ok(recoverySource.includes("product?.is_active === true && product?.catalog_visible === true"));
-  assert.ok(recoverySource.includes('String(row?.id ?? "").trim() === expectedSku'));
+  assert.ok(recoverySource.includes('String(row.id ?? "").trim() === expectedSku'));
   assert.ok(recoverySource.includes("normalizeHomsCardCatalogProduct(exactMatch)"));
   assert.ok(recoverySource.includes("Math.min(20"));
 });
@@ -160,4 +163,17 @@ test("mapped detail recovery accepts a single-object response only for the exact
   }, "95");
   assert.equal(recovered.id, "95");
   assert.equal(recovered.data.price, 0.97);
+});
+
+
+test("mapped detail recovery exposes precise safe rejection reasons without returning supplier payloads", () => {
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [] }, "92").reason, "data_missing");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: ["malformed"] }, "92").reason, "invalid_row_type");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ product_id: "92", name: "Free Fire", price: 1 }] }, "92").reason, "exact_sku_missing");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", price: 1 }] }, "92").reason, "invalid_name");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", name: "Free Fire", price: "bad" }] }, "92").reason, "invalid_price");
+  const accepted = inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: 92, name: "Free Fire", price: "1.25" }] }, "92");
+  assert.equal(accepted.reason, null);
+  assert.equal(accepted.product.id, "92");
+  assert.deepEqual(Object.keys(accepted), ["product", "reason"]);
 });
