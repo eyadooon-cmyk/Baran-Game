@@ -3,15 +3,15 @@
  * Every valid supplier SKU is retained; readiness is intentionally fail-closed.
  */
 const CATEGORY_RULES = [
-  [/اتصالات|تشريج مباشر|اكواد\\s*تشريج|أيام\\s*بدون\\s*دولارات|ميغات|سيرياتيل|ام\\s*تي\\s*ان|syriatel|mtn|\\balfa\\b|\\btouch\\b|validity|credit/i, "telecom"],
+  [/اتصالات|تشريج مباشر|اكواد\s*تشريج|أيام\s*بدون\s*دولارات|ميغات|سيرياتيل|ام\s*تي\s*ان|syriatel|mtn|\balfa\b|\btouch\b|validity|credit/i, "telecom"],
   [/محافظ|wallet|تحويل دولارات|دولارات الفا/i, "wallet"],
-  [/اشتراك|subscription|netflix|شاهد|iptv|\\blook\\b|\\bwatch\\b|شامنا/i, "subscription"],
+  [/اشتراك|subscription|netflix|شاهد|iptv|\blook\b|\bwatch\b|شامنا/i, "subscription"],
   [/vpn/i, "vpn"],
-  [/بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|شي\\s*ان|shein|roblox/i, "gift_card"],
+  [/بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|شي\s*ان|shein|roblox/i, "gift_card"],
   [/ai|ذكاء|openai|chatgpt|claude|gemini|muse/i, "ai"],
-  [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho|tumile|mixu|ddlive|yalla\\s*live|weplay|نجوم\\s*تيلجرام|telegram\\s*stars/i, "app"],
+  [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho|tumile|mixu|ddlive|yalla\s*live|weplay|نجوم\s*تيلجرام|telegram\s*stars/i, "app"],
 ];
-const GAME_RULE = /ألعاب|العاب|لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends|انتقام\\s*السلاطين|whiteout survival/i;
+const GAME_RULE = /ألعاب|العاب|لعبة|game|ببجي|pubg|فري\s*فاير|free\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends|انتقام\s*السلاطين|whiteout survival/i;
 export function classifyHomsCardProduct(data = {}) {
   const haystack = [data.category, data.product_type, data.name].map(v => String(v ?? "")).join(" ");
   for (const [pattern, category] of CATEGORY_RULES) if (pattern.test(haystack)) return category;
