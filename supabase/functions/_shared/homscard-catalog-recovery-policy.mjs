@@ -86,7 +86,7 @@ export function inspectHomsCardMappedProductBatch(payload, skus) {
   };
   const products = [];
   const validSkus = expected.filter((sku) => {
-    if (/^\\d{1,10}$/.test(sku)) return true;
+    if (/^\d{1,10}$/.test(sku)) return true;
     failureCounts.invalid_expected_sku++;
     return false;
   });
@@ -105,7 +105,7 @@ export function inspectHomsCardMappedProductBatch(payload, skus) {
     if (!row || typeof row !== "object" || Array.isArray(row)) continue;
     objectRows++;
     const id = String(row.id ?? "").trim();
-    if (!/^\\d{1,10}$/.test(id)) continue;
+    if (!/^\d{1,10}$/.test(id)) continue;
     const matches = rowsBySku.get(id) ?? [];
     matches.push(row);
     rowsBySku.set(id, matches);
