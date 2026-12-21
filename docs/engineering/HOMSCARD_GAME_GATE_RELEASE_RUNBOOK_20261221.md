@@ -239,3 +239,19 @@ Exact-head workflow evidence:
 4. After staging is available, complete the runbook staging steps, verify the exact function/ACL diff and rollback, then obtain explicit owner approval before any production rollout.
 
 PR #797 remains open, Draft, and unmerged. No production SQL/migration, Edge Function deployment, purchase-control change, supplier request, purchase, order, wallet, refund, or price change was performed by this validation.
+
+
+## Clarification: scheduled profile poll is live health evidence — 2026-12-21
+
+A further read-only production inspection clarifies the earlier health-freshness note above:
+
+- The configured HomsCard `health_path` and `balance_path` are both `/profile.php`, under `https://homscard.com/reseller`.
+- The active `baran-homscard-balance-poll` Edge Function performs a real authenticated `GET` to that profile endpoint. It rejects non-2xx responses, invalid JSON, a non-`OK` profile status, missing/invalid balance, and currency mismatch before persisting a balance snapshot.
+- Production records show repeated successful profile polls with HTTP 200 and a validated balance of `8.13 USD` against the `5.00 USD` threshold. The latest inspected snapshot was `2026-12-21 01:20:04 UTC`.
+- Therefore, the old statement that the scheduled balance poll is not a substitute for contacting the profile endpoint is too broad: the poll already contacts the same configured profile endpoint and provides fresh network/profile-response evidence.
+- However, this worker records balance-poll success and does **not** call `baran_supplier_record_health_check`; consequently `last_health_check_at` remains `2026-12-13` and the separate health-event gate remains stale. This is a health-evidence bookkeeping/integration gap, not evidence that the supplier profile endpoint is currently unreachable.
+- The service-health monitor itself reports `direct_health_checks_configured=1` and `direct_health_checks_performed=0`; it monitors recent order attempts/events rather than issuing direct supplier health requests.
+
+Safe next engineering step: update the **candidate only** so a successful, fully validated profile poll also records the corresponding health-success evidence (or deliberately use the existing health-recording path), with tests for both success and failure. Do not change production functions, timestamps, health events, supplier settings, or schedules as part of this proposal. No additional supplier request is needed merely to prove recent profile connectivity: the scheduled poll already supplies that evidence.
+
+This clarification supersedes the earlier blanket wording that the scheduled balance poll is not a substitute for a profile check. The candidate readiness gate must still be satisfied by correctly recorded fresh health evidence, not by manually editing timestamps or weakening the gate.
