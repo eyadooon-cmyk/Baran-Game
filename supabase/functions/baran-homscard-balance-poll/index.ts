@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedRequestText, readBoundedResponseText } from "./core.mjs";
+import { buildProfileRequest, normalizeHomsCardProfile, parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedRequestText, readBoundedResponseText } from "./core.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -118,15 +119,13 @@ Deno.serve(async (req: Request) => {
       await recordFailure("invalid_supplier_profile_endpoint", null);
       return json({ success: false, error: "Supplier profile endpoint configuration is invalid" }, 503);
     }
-    const randomTimestamp = new Uint32Array(1);
-    crypto.getRandomValues(randomTimestamp);
-    const requestTimestamp = createHomsCardHmacTimestamp(Date.now() / 1000, randomTimestamp[0]);
     const headers: Record<string, string> = {
       [config.auth_header_name]: String(config.auth_prefix ?? "") + apiToken,
       "Accept": "application/json",
     };
     const hmacSecret = Deno.env.get("HOMSCARD_HMAC_SECRET") ?? "";
     if (hmacSecret) {
+      const requestTimestamp = await allocateHomsCardHmacTimestamp((name, args) => admin.rpc(name, args), "GET", request.signingPath);
       headers["X-Timestamp"] = requestTimestamp;
       headers["X-Signature"] = await signSupplierRequest(requestTimestamp, request.signingPath, hmacSecret);
     }

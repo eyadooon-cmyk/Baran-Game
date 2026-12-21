@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 import { inspectHomsCardMappedProductBatch, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -13,12 +14,6 @@ const headers = {
   "Cache-Control": "no-store",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
-
-function homscardHmacTimestamp(): string {
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
-}
 
 function toHex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -122,7 +117,7 @@ Deno.serve(async (req: Request) => {
     const path = "/reseller/products.php";
     const requestHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
     if (hmacSecret) {
-      const ts = homscardHmacTimestamp();
+      const ts = await allocateHomsCardHmacTimestamp((name, args) => admin.rpc(name, args), "GET", path);
       requestHeaders["X-Timestamp"] = ts;
       requestHeaders["X-Signature"] = await signHmac(hmacSecret, ts + "\nGET\n" + path + "\n");
     }
@@ -193,7 +188,7 @@ Deno.serve(async (req: Request) => {
         try {
           const detailHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
           if (hmacSecret) {
-            const detailTimestamp = homscardHmacTimestamp();
+            const detailTimestamp = await allocateHomsCardHmacTimestamp((name, args) => admin.rpc(name, args), "GET", "/reseller" + detailPath);
             detailHeaders["X-Timestamp"] = detailTimestamp;
             detailHeaders["X-Signature"] = await signHmac(hmacSecret,
               detailTimestamp + "\nGET\n/reseller" + detailPath + "\n");

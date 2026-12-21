@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
-  buildProfileRequest, createHomsCardHmacTimestamp, normalizeHomsCardProfile,
+  buildProfileRequest, normalizeHomsCardProfile,
   parseRetryAfterSeconds, persistBalanceSnapshot, readBoundedRequestText, readBoundedResponseText,
 } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 
@@ -60,13 +60,6 @@ test("thrown success and failure RPC errors are contained",async()=>{
     "supplier-1","claim-token-123456789012345",{balance:10,currency:"USD",discount:null},200);
   assert.equal(result.success,false);
   assert.equal(result.failureRecorded,false);
-});
-test("HomsCard HMAC timestamps remain within documented five-minute window",()=>{
-  const now=1797119400;
-  assert.equal(createHomsCardHmacTimestamp(now,0),String(now));
-  assert.equal(createHomsCardHmacTimestamp(now,239),String(now-239));
-  assert.equal(createHomsCardHmacTimestamp(now,240),String(now));
-  assert.throws(()=>createHomsCardHmacTimestamp(now,-1),TypeError);
 });
 test("claim contract requires a fenced token before supplier work",()=>{
   assert.match(worker,/baran_homscard_balance_poll_claim/);

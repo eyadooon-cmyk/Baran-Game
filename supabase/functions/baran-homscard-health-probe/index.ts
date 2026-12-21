@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createHealthProbeHandler } from "./worker.mjs";
-import { createHomsCardHmacTimestamp, readBoundedRequestText } from "../baran-homscard-balance-poll/core.mjs";
+import { readBoundedRequestText } from "../baran-homscard-balance-poll/core.mjs";
 
 Deno.serve(createHealthProbeHandler({
   env: Deno.env,
@@ -8,5 +8,4 @@ Deno.serve(createHealthProbeHandler({
   fetchImpl: fetch,
   cryptoImpl: crypto,
   readBoundedRequestText,
-  createHomsCardHmacTimestamp,
 }));
