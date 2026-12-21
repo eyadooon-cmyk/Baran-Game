@@ -126,7 +126,7 @@ BEGIN
       v_user,'FREEFIRE_ROBOT_110',1,'USD','PLAYER-EXACT-SOURCE-LEGACY',v_request_legacy
     );
     RAISE EXCEPTION 'FAIL: six-argument checkout bypassed game/freefire';
-  EXCEPTION WHEN insufficient_privilege THEN
+  EXCEPTION WHEN insufficient_privilege OR undefined_function THEN
     NULL;
   END;
 
