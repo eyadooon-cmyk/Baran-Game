@@ -5,6 +5,10 @@ import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync
 import { inspectHomsCardMappedProductBatch, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
+const ALLOWED_ORIGINS = new Set([
+  allowedOrigin,
+  "https://feat-homscard-full-catalog-i.baran-game.pages.dev",
+]);
 const headers = {
   "Access-Control-Allow-Origin": allowedOrigin,
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -43,12 +47,17 @@ function stableJson(value: any): string {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
+  const responseOrigin = origin && ALLOWED_ORIGINS.has(origin) ? origin : allowedOrigin;
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status,
+    headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin },
+  });
   if (req.method === "OPTIONS") {
-    if (origin && origin !== allowedOrigin) return new Response("Forbidden", { status: 403 });
-    return new Response("ok", { headers });
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+    return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin } });
   }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
-  if (origin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403);
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
