@@ -6,10 +6,10 @@ import { normalizeHomsCardCatalogProduct } from "./homscard-catalog-contract.mjs
  * A single incomplete bulk response must never turn into a global catalog deletion.
  */
 export function selectHomsCardMappedRecoverySkus({
-  mappings = [],
-  localProducts = [],
-  bulkProducts = [],
-  cachedProducts = [],
+  mappings = /** @type {Array<Record<string, unknown>>} */ ([]),
+  localProducts = /** @type {Array<Record<string, unknown>>} */ ([]),
+  bulkProducts = /** @type {Array<Record<string, unknown>>} */ ([]),
+  cachedProducts = /** @type {Array<Record<string, unknown>>} */ ([]),
   limit = 20,
 } = {}) {
   const safeLimit = Math.max(0, Math.min(20, Number.isInteger(limit) ? limit : 20));
