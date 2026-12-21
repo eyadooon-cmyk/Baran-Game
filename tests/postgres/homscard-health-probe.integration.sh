@@ -92,7 +92,7 @@ rate_claim=$(claim); rate_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\
 before=$("${PSQL[@]}" -At -c "SELECT last_health_check_at::text FROM private.baran_supplier_api_configs")
 rate=$(commit_result "$rate_token" rate_limited 429 '' 99999)
 grep -q '"recorded": true' <<<"$rate" || { echo "429 result failed: $rate"; exit 1; }
-rate_row=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text=:'before',health_probe_retry_after_until>clock_timestamp(),health_probe_retry_after_until<=clock_timestamp()+interval '1 hour'+interval '5 seconds' FROM private.baran_supplier_api_configs" -v before="$before")
+rate_row=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text='$before',health_probe_retry_after_until>clock_timestamp(),health_probe_retry_after_until<=clock_timestamp()+interval '1 hour'+interval '5 seconds' FROM private.baran_supplier_api_configs")
 [[ "$rate_row" == "ready|t|t|t" ]] || { echo "429 changed readiness/timestamp or missed bounded backoff: $rate_row"; exit 1; }
 echo 'PASS: HTTP 429 preserves readiness and successful timestamp; Retry-After is capped at one hour.'
 
