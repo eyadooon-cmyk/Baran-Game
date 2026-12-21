@@ -27,12 +27,13 @@ declare
   v_now bigint;
   v_timestamp bigint;
 begin
-  if p_method not in ('GET', 'POST') or p_path is null
+  if p_method is null or p_method not in ('GET', 'POST')
+     or p_path is null
      or p_path not like '/reseller/%'
      or length(p_path) not between 10 and 2048
      or pg_catalog.strpos(p_path, pg_catalog.chr(10)) > 0
      or pg_catalog.strpos(p_path, pg_catalog.chr(13)) > 0
-     or pg_catalog.strpos(p_path, '#') > 0
+     or pg_catalog.strpos(p_path, '#') > 0 then
     raise exception using errcode = '22023', message = 'Invalid HomsCard signing route';
   end if;
 
