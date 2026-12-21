@@ -42,10 +42,15 @@ create table public.supplier_products(
 );
 insert into public.suppliers(name) values('HomsCard'),('Other supplier');
 insert into public.products(product_code,category,name,description,price_usd,price_syp,is_active,sort_order,catalog_group,catalog_visible,markup_percent)
-values('HOMSCARD_91003','game','Legacy collision','',0,0,false,9000,'legacy',false,0);
+values
+ ('HOMSCARD_91003','game','Legacy collision','',0,0,false,9000,'legacy',false,0),
+ ('APPROVED_EXISTING','game','Existing approved product','',10,100,true,10,'homscard_fixed',true,4);
 insert into public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred)
 select s.id,p.id,'legacy-91003',1,'USD',false from public.suppliers s cross join public.products p
 where s.name='Other supplier' and p.product_code='HOMSCARD_91003';
+insert into public.supplier_products(supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred)
+select s.id,p.id,'91004',2,'USD',true from public.suppliers s cross join public.products p
+where s.name='HomsCard' and p.product_code='APPROVED_EXISTING';
 SQL
 
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql
@@ -53,7 +58,8 @@ SUPPLIER_ID="$(psql "$DATABASE_URL" -Atqc "select id from public.suppliers where
 BATCH='[
  {"sku":"91001","name":"VPN Premium","source_category":"VPN","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":3,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false},
  {"sku":"91002","name":"Future category item","source_category":"New supplier category","source_type":"package","supplier_available":false,"supplier_availability":"unavailable","unit_cost":0,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false},
- {"sku":"91003","name":"New identity despite code collision","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":1,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false}
+ {"sku":"91003","name":"New identity despite code collision","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":1,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false},
+ {"sku":"91004","name":"Existing approved SKU","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":5,"params":[],"pricing_ready":false,"delivery_ready":false,"input_ready":false,"sale_enabled":false}
 ]'
 assert_counts() {
   local products="$1" mappings="$2" registry="$3"
@@ -62,7 +68,7 @@ assert_counts() {
   [[ "$actual" == "$products|$mappings|$registry" ]] || { echo "Unexpected counts: $actual"; exit 1; }
 }
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
-assert_counts 4 4 3
+assert_counts 6 6 4
 
 # Supplier cost and source name refresh on non-preferred mappings only.
 BATCH_REFRESHED="$(printf '%s' "$BATCH" | sed 's/"unit_cost":3/"unit_cost":4/; s/VPN Premium/VPN Premium Updated/')"
@@ -71,13 +77,15 @@ BATCH="$BATCH_REFRESHED"
 assert_counts 4 4 3
 
 CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
- not exists(select 1 from public.products where is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0),
- not exists(select 1 from public.supplier_products where is_preferred),
+ not exists(select 1 from public.products where catalog_group='homscard_imported' and (is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0)),
+ not exists(select 1 from public.supplier_products where supplier_sku in ('91001','91002','91003') and is_preferred),
  (select unit_cost from public.supplier_products where supplier_sku='91001')=4,
  (select source_name from public.baran_homscard_import_registry where supplier_sku='91001')='VPN Premium Updated',
  (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002'),
- exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%')")"
-[[ "$CHECKS" == "t|t|t|t|unclassified|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
+ exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%'),
+ (select unit_cost from public.supplier_products where supplier_sku='91004')=2,
+ (select price_usd from public.products where product_code='APPROVED_EXISTING')=10")"
+[[ "$CHECKS" == "t|t|t|t|unclassified|t|t|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
 
 # Exact repeat is idempotent.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
