@@ -65,8 +65,7 @@ PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ER
 assert_counts 4 4 3
 
 # Supplier cost and source name refresh on non-preferred mappings only.
-BATCH_REFRESHED="${BATCH/\\\"unit_cost\\\":3/\\\"unit_cost\\\":4}"
-BATCH_REFRESHED="${BATCH_REFRESHED/VPN Premium/VPN Premium Updated}"
+BATCH_REFRESHED="$(printf '%s' "$BATCH" | sed 's/"unit_cost":3/"unit_cost":4/; s/VPN Premium/VPN Premium Updated/')"
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH_REFRESHED'::jsonb)"
 BATCH="$BATCH_REFRESHED"
 assert_counts 4 4 3
