@@ -7,6 +7,8 @@ on:
       - 'supabase/migration-recovery/candidates/20261213210000_homscard_balance_poll_fenced_contract.sql'
       - 'supabase/migration-recovery/candidates/20261213210500_homscard_balance_poll_scheduler_inactive.sql'
       - 'tests/postgres/homscard-poller.integration.sh'
+      - 'supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql'
+      - 'tests/postgres/homscard-health-probe.integration.sh'
       - '.github/workflows/homscard-postgres-integration.yml'
   workflow_dispatch:
 
@@ -47,3 +49,4 @@ jobs:
           docker exec "$container_id" mkdir -p /tmp/baran
           docker cp "$GITHUB_WORKSPACE/." "$container_id:/tmp/baran"
           docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres -w /tmp/baran "$container_id" bash tests/postgres/homscard-poller.integration.sh
+          docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres -w /tmp/baran "$container_id" bash tests/postgres/homscard-health-probe.integration.sh
