@@ -90,16 +90,6 @@ export async function persistBalanceSnapshot(rpc, supplierId, claimToken, profil
   return { success: true, balanceResult: success.data };
 }
 
-export function createHomsCardHmacTimestamp(nowSeconds, randomValue) {
-  const now = Math.floor(Number(nowSeconds));
-  const random = Math.floor(Number(randomValue));
-  if (!Number.isSafeInteger(now) || now < 0 || !Number.isSafeInteger(random) || random < 0) {
-    throw new TypeError("Invalid HomsCard HMAC timestamp inputs");
-  }
-  return String(now - (random % 240));
-}
-
-
 export async function readBoundedResponseText(response, maxBytes = 100000) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new TypeError("Invalid response size limit");
   const declaredLength = Number(response.headers?.get?.("Content-Length"));

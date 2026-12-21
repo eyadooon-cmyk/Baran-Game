@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { buildHealthRequest, classifyHealthResponse, readHealthResponse, retryAfterSeconds } from "../supabase/functions/baran-homscard-health-probe/core.mjs";
 import { createHealthProbeHandler } from "../supabase/functions/baran-homscard-health-probe/worker.mjs";
-import { createHomsCardHmacTimestamp, readBoundedRequestText } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
+import { readBoundedRequestText } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 
 test("accepts only a successful HomsCard profile envelope", () => {
   assert.deepEqual(classifyHealthResponse(200, { status: "OK", data: { balance: 8.13 } }),
@@ -83,8 +83,7 @@ const claim = {
 
 function harness({ verified = true, claimed = claim, commit = { recorded: true },
   fetchImpl = async () => new Response(JSON.stringify({ status: "OK", data: { balance: 8.13 } }), { status: 200 }),
-  apiToken = "test-token", extraEnv = {}, rpcThrows = [], cryptoImpl = webcrypto,
-  createTimestamp = createHomsCardHmacTimestamp } = {}) {
+  apiToken = "test-token", extraEnv = {}, rpcThrows = [], cryptoImpl = webcrypto } = {}) {
   const calls = [];
   const envValues = {
     SUPABASE_URL: "https://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
@@ -94,6 +93,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   const admin = { rpc: async (name, args) => {
     calls.push({ name, args });
     if (rpcThrows.includes(name)) throw new Error("simulated RPC transport failure");
+    if (name === "baran_allocate_homscard_hmac_timestamp") return { data: String(Math.floor(Date.now() / 1000)) };
     if (name === "baran_verify_homscard_health_probe_signature") return { data: verified };
     if (name === "baran_homscard_health_probe_claim") return { data: claimed };
     if (name === "baran_homscard_health_probe_commit") return { data: commit };
@@ -101,9 +101,9 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   } };
   const handler = createHealthProbeHandler({
     env, createClient: () => admin, fetchImpl, cryptoImpl,
-    readBoundedRequestText, createHomsCardHmacTimestamp: createTimestamp,
-    now: () => 1797854400000,
+    readBoundedRequestText,
     timeoutSignal: (ms) => { assert.equal(ms, 15000); return AbortSignal.timeout(ms); },
+    now: () => Date.now(),
   });
   const request = () => new Request("https://worker.invalid/functions/v1/baran-homscard-health-probe", {
     method: "POST", headers: { "x-baran-timestamp": "1797854400", "x-baran-signature": "f".repeat(64) },
@@ -134,10 +134,8 @@ test("runtime: successful signed invocation performs one GET and commits healthy
 test("runtime: configured supplier HMAC secret signs the exact fixed GET path", async () => {
   let requestOptions;
   const secret = "test-supplier-hmac-secret-material";
-  const supplierTimestamp = "1700000000";
   const h = harness({
     extraEnv: { HOMSCARD_HMAC_SECRET: secret },
-    createTimestamp: () => supplierTimestamp,
     fetchImpl: async (_url, options) => {
       requestOptions = options;
       return new Response(JSON.stringify({ status: "OK", data: {} }), { status: 200 });
@@ -145,7 +143,8 @@ test("runtime: configured supplier HMAC secret signs the exact fixed GET path", 
   });
   const response = await h.handler(h.request());
   assert.equal(response.status, 200);
-  assert.equal(requestOptions.headers["X-Timestamp"], supplierTimestamp);
+  const supplierTimestamp = requestOptions.headers["X-Timestamp"];
+  assert.match(supplierTimestamp, /^[0-9]{10}$/);
   const key = await webcrypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -228,7 +227,6 @@ test("source-level guard: Deno adapter only wires dependencies into the tested h
   const source = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/index.ts", import.meta.url), "utf8");
   assert.match(source, /Deno\.serve\(createHealthProbeHandler\(/);
   assert.match(source, /readBoundedRequestText/);
-  assert.match(source, /createHomsCardHmacTimestamp/);
 });
 
 test("source-level guard: worker verifies signature before claim and has a single fixed GET supplier call", async () => {
@@ -279,12 +277,9 @@ test("runtime: commit RPC transport failure returns a controlled stale/rejected 
 
 test("runtime: supplier request signing failure commits local_error and never contacts supplier", async () => {
   let outbound = 0;
-  const brokenCrypto = {
-    getRandomValues() { throw new Error("simulated crypto failure"); },
-    subtle: webcrypto.subtle,
-  };
   const h = harness({
-    cryptoImpl: brokenCrypto,
+    extraEnv: { HOMSCARD_HMAC_SECRET: "test-secret" },
+    rpcThrows: ["baran_allocate_homscard_hmac_timestamp"],
     fetchImpl: async () => { outbound++; return new Response("unexpected"); },
   });
   const response = await h.handler(h.request());
@@ -294,3 +289,5 @@ test("runtime: supplier request signing failure commits local_error and never co
   assert.equal(commit.args.p_outcome, "local_error");
   assert.equal(commit.args.p_error_code, "supplier_request_signing_failed");
 });
+
+
