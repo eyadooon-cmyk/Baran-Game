@@ -3,8 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.html"), "utf8"))
-  .replace(/<script src="[^"]+"><\\/script>/g, "")
-  .replace(/<script defer src="[^"]+"><\\/script>/g, "")
+  .replace(/<script[^>]*><\\/script>/g, "")
   .replace(/<link rel="stylesheet" href="[^"]+">/g, "");
 const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
