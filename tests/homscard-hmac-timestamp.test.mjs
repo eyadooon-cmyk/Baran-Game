@@ -36,3 +36,8 @@ test("SQL allocator is atomic per method/path and restricted to service_role", (
   assert.match(migration, /revoke all on function .* from public, anon, authenticated/i);
   assert.match(migration, /grant execute on function .* to service_role/i);
 });
+  const normalized = migration.toLowerCase();
+  assert.ok(normalized.includes("primary key (request_method, request_path)"));
+  assert.ok(normalized.includes("on conflict (request_method, request_path)"));
+  assert.ok(normalized.includes("greatest(state.last_timestamp + 1, excluded.last_timestamp)"));
+  assert.ok(normalized.includes("v_timestamp > v_now + 240"));
