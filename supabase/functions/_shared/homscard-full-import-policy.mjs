@@ -43,7 +43,7 @@ export function planHomsCardImport(products = []) {
       delivery_ready: false,
       input_ready: false,
       sale_enabled: false,
-      params: Array.isArray(data.params) ? data.params.slice(0, 12) : [],
+      params: data.params ?? [],
       qty_values: data.qty_values ?? null,
     };
   });
