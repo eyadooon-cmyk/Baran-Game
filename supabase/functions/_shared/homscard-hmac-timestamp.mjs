@@ -2,7 +2,7 @@ export async function allocateHomsCardHmacTimestamp(rpc, method, path) {
   if (typeof rpc !== "function") throw new TypeError("HomsCard timestamp RPC is unavailable");
   if (method !== "GET" && method !== "POST") throw new TypeError("Unsupported HomsCard request method");
   if (typeof path !== "string" || !path.startsWith("/reseller/") || path.length > 2048 ||
-      /[\\r\\n#]/.test(path)) throw new TypeError("Invalid HomsCard signing path");
+      path.includes("\\r") || path.includes("\\n") || path.includes("#")) throw new TypeError("Invalid HomsCard signing path");
   let result;
   try {
     result = await rpc("baran_allocate_homscard_hmac_timestamp", { p_method: method, p_path: path });
