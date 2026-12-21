@@ -1,6 +1,6 @@
-# Supabase Migration Reconciliation — Required Before Further DDL
+# Supabase Migration Reconciliation
 
-**Status: BLOCKED — read-only investigation only**
+**Status: PARTIALLY RECONCILED — exact production ledger archived; historical blank-database replay remains blocked**
 
 **Snapshot date:** 2026-12-11
 
