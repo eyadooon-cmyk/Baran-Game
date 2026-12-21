@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
-import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
+import { inspectHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -155,7 +155,13 @@ Deno.serve(async (req: Request) => {
       http_status: 0,
       invalid_json: 0,
       provider_status: 0,
-      invalid_product: 0,
+      data_missing: 0,
+      exact_sku_missing: 0,
+      invalid_row_type: 0,
+      invalid_name: 0,
+      invalid_price: 0,
+      invalid_expected_sku: 0,
+      normalization_error: 0,
       network_error: 0,
     };
     const { data: fallbackSupplier, error: fallbackSupplierError } = await admin.from("suppliers")
@@ -203,16 +209,17 @@ Deno.serve(async (req: Request) => {
             recoveryFailureCounts.invalid_json++;
             return null;
           }
-          if (detailPayload?.status !== "OK") {
-            recoveryFailureCounts.provider_status++;
+          const inspected = inspectHomsCardMappedProductDetail(detailPayload, sku);
+          if (!inspected.product) {
+            const reason = inspected.reason ?? "normalization_error";
+            if (Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)) {
+              recoveryFailureCounts[reason as keyof typeof recoveryFailureCounts]++;
+            } else {
+              recoveryFailureCounts.normalization_error++;
+            }
             return null;
           }
-          const recovered = normalizeHomsCardMappedProductDetail(detailPayload, sku);
-          if (!recovered) {
-            recoveryFailureCounts.invalid_product++;
-            return null;
-          }
-          return recovered;
+          return inspected.product;
         } catch (error) {
           recoveryFailureCounts.network_error++;
           console.error("HOMSCARD_MAPPED_SKU_RECOVERY_FAILED", { sku, message: String(error).slice(0, 120) });
