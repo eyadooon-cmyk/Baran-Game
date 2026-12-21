@@ -32,6 +32,10 @@ alter table public.baran_homscard_import_registry enable row level security;
 revoke all on table public.baran_homscard_import_registry from public,anon,authenticated;
 grant all on table public.baran_homscard_import_registry to service_role;
 
+-- Existing supplier SKU duplicates were checked against the current production data: none found.
+create unique index if not exists supplier_products_supplier_sku_unique
+  on public.supplier_products(supplier_id,supplier_sku);
+
 create index if not exists baran_homscard_import_registry_product_idx
   on public.baran_homscard_import_registry(product_id);
 create index if not exists baran_homscard_import_registry_readiness_idx
