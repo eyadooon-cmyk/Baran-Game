@@ -1070,6 +1070,7 @@ function homscardRenderImportRegistry(){
       opsNode("div","ops-muted",availability+" · تكلفة المورد: "+(row.unit_cost??row.source_price??"غير متاحة")+" "+(row.currency||"USD")),
       opsNode("div","ops-muted",readiness.join(" · ")),
       opsNode("div","ops-muted","الحالة الإدارية: "+(row.admin_stopped?"موقوف إدارياً":row.admin_enabled?"مسموح بمتابعة المراجعة":"بانتظار قرار الإدارة")+" · البيع: "+(row.sale_enabled?"مفعّل":"مغلق")),
+      opsNode("div","ops-muted","حقول المورد: "+JSON.stringify(row.source_params??[]).slice(0,700)+" · خيارات الكمية: "+JSON.stringify(row.source_qty_values??null).slice(0,500)),
       opsNode("div","ops-muted","المنتج المحلي: "+(row.product_code||"غير مربوط")+" · آخر ظهور بالكاش: "+(row.cache_present?"موجود":"غير موجود حالياً"))
     );
     const button=opsNode("button","secondary",row.admin_stopped?"رفع الإيقاف الإداري":"إيقاف إدارياً");
