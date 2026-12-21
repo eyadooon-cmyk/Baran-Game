@@ -93,7 +93,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   const admin = { rpc: async (name, args) => {
     calls.push({ name, args });
     if (rpcThrows.includes(name)) throw new Error("simulated RPC transport failure");
-    if (name === "baran_allocate_homscard_hmac_timestamp") return { data: "1700000000" };
+    if (name === "baran_allocate_homscard_hmac_timestamp") return { data: String(Math.floor(Date.now() / 1000)) };
     if (name === "baran_verify_homscard_health_probe_signature") return { data: verified };
     if (name === "baran_homscard_health_probe_claim") return { data: claimed };
     if (name === "baran_homscard_health_probe_commit") return { data: commit };
@@ -133,7 +133,7 @@ test("runtime: successful signed invocation performs one GET and commits healthy
 test("runtime: configured supplier HMAC secret signs the exact fixed GET path", async () => {
   let requestOptions;
   const secret = "test-supplier-hmac-secret-material";
-  const supplierTimestamp = "1700000000";
+  const supplierTimestamp = String(Math.floor(Date.now() / 1000));
   const h = harness({
     extraEnv: { HOMSCARD_HMAC_SECRET: secret },
     fetchImpl: async (_url, options) => {
