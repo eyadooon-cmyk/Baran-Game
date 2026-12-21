@@ -48,6 +48,8 @@ test("rejects missing, oversized and structurally invalid successful response bo
   const invalidEnvelope = await readHealthResponse(
     new Response(JSON.stringify({ status: "OK", data: [] }), { status: 200 }));
   assert.deepEqual(invalidEnvelope, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
+  const invalidUtf8 = await readHealthResponse(new Response(new Uint8Array([0xff, 0xfe]), { status: 200 }));
+  assert.deepEqual(invalidUtf8, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
 });
 
 test("locks the worker to the known HomsCard profile endpoint and auth contract", () => {
