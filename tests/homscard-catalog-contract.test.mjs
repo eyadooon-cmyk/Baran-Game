@@ -62,7 +62,7 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
   assert.ok(syncSource.includes("/products.php?products_id="));
   assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
-  assert.ok(syncSource.includes("normalizeHomsCardMappedProductDetail"));
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
   assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
   assert.ok(syncSource.includes("recoveryFailureCounts.provider_status++"));
@@ -168,6 +168,7 @@ test("mapped detail recovery accepts a single-object response only for the exact
 
 test("mapped detail recovery exposes precise safe rejection reasons without returning supplier payloads", () => {
   assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [] }, "92").reason, "data_missing");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: ["malformed"] }, "92").reason, "invalid_row_type");
   assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ product_id: "92", name: "Free Fire", price: 1 }] }, "92").reason, "exact_sku_missing");
   assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", price: 1 }] }, "92").reason, "invalid_name");
   assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", name: "Free Fire", price: "bad" }] }, "92").reason, "invalid_price");
