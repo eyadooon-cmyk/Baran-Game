@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
 import { buildHealthRequest, classifyHealthResponse, readHealthResponse, retryAfterSeconds } from "../supabase/functions/baran-homscard-health-probe/core.mjs";
 import { createHealthProbeHandler } from "../supabase/functions/baran-homscard-health-probe/worker.mjs";
-import { createHomsCardHmacTimestamp, readBoundedRequestText } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
+import { readBoundedRequestText } from "../supabase/functions/baran-homscard-balance-poll/core.mjs";
 
 test("accepts only a successful HomsCard profile envelope", () => {
   assert.deepEqual(classifyHealthResponse(200, { status: "OK", data: { balance: 8.13 } }),
@@ -83,8 +83,7 @@ const claim = {
 
 function harness({ verified = true, claimed = claim, commit = { recorded: true },
   fetchImpl = async () => new Response(JSON.stringify({ status: "OK", data: { balance: 8.13 } }), { status: 200 }),
-  apiToken = "test-token", extraEnv = {}, rpcThrows = [], cryptoImpl = webcrypto,
-  createTimestamp = createHomsCardHmacTimestamp } = {}) {
+  apiToken = "test-token", extraEnv = {}, rpcThrows = [], cryptoImpl = webcrypto } = {}) {
   const calls = [];
   const envValues = {
     SUPABASE_URL: "https://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
@@ -94,6 +93,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   const admin = { rpc: async (name, args) => {
     calls.push({ name, args });
     if (rpcThrows.includes(name)) throw new Error("simulated RPC transport failure");
+    if (name === "baran_allocate_homscard_hmac_timestamp") return { data: "1700000000" };
     if (name === "baran_verify_homscard_health_probe_signature") return { data: verified };
     if (name === "baran_homscard_health_probe_claim") return { data: claimed };
     if (name === "baran_homscard_health_probe_commit") return { data: commit };
@@ -101,8 +101,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   } };
   const handler = createHealthProbeHandler({
     env, createClient: () => admin, fetchImpl, cryptoImpl,
-    readBoundedRequestText, createHomsCardHmacTimestamp: createTimestamp,
-    now: () => 1797854400000,
+    readBoundedRequestText,
     timeoutSignal: (ms) => { assert.equal(ms, 15000); return AbortSignal.timeout(ms); },
   });
   const request = () => new Request("https://worker.invalid/functions/v1/baran-homscard-health-probe", {
@@ -137,7 +136,6 @@ test("runtime: configured supplier HMAC secret signs the exact fixed GET path", 
   const supplierTimestamp = "1700000000";
   const h = harness({
     extraEnv: { HOMSCARD_HMAC_SECRET: secret },
-    createTimestamp: () => supplierTimestamp,
     fetchImpl: async (_url, options) => {
       requestOptions = options;
       return new Response(JSON.stringify({ status: "OK", data: {} }), { status: 200 });
