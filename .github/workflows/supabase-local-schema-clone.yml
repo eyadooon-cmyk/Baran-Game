@@ -53,16 +53,6 @@ jobs:
         with:
           version: 3.4.0
 
-      - name: Install PostgreSQL client
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Avoid intermittent 403 responses from the optional Microsoft apt feed on hosted runners.
-          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-          psql --version
-
       - name: Verify Supabase CLI and schema inventory parser
         shell: bash
         run: |
@@ -112,7 +102,9 @@ jobs:
           set -a
           source "$RUNNER_TEMP/baran-supabase-local.env"
           set +a
-          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DB_CONTAINER="$(docker ps --filter 'name=supabase_db_baran-supabase-clone' --format '{{.Names}}' | head -n1)"
+          test -n "$DB_CONTAINER"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
           CREATE SCHEMA IF NOT EXISTS private;
           CREATE SCHEMA IF NOT EXISTS baran_private;
           CREATE SCHEMA IF NOT EXISTS baran_private_backup;
@@ -129,7 +121,7 @@ jobs:
           ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
           ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON SEQUENCES FROM anon, authenticated;
           SQL
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
+          docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
 
       - name: Compare restored schema structure with production snapshot
         shell: bash
