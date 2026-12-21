@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseHomsCardCheck, normalizeHomsCardCreate } from "../_shared/homscard-validation.mjs";
 import { dispatchHomsCardOrder } from "../_shared/homscard-dispatch.mjs";
+import { inspectRecentCompleteHomsCardSnapshot } from "../_shared/homscard-catalog-snapshot-policy.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -121,6 +122,42 @@ async function getHomscardFullCatalog() {
   });
   homscardFullCatalogPending = pending;
   return pending;
+}
+
+// Display-only recovery: use a recent, complete, successfully committed sync snapshot
+// when the live bulk catalog is unavailable. Checkout continues to call the selected-SKU
+// endpoint directly and never consumes this fallback.
+async function getRecentCompleteHomsCardCatalog(admin: any) {
+  const { data: run, error: runError } = await admin.from("baran_homscard_catalog_sync_runs")
+    .select("status,product_count,started_at,completed_at")
+    .eq("status", "success").not("completed_at", "is", null)
+    .order("completed_at", { ascending: false }).limit(1).maybeSingle();
+  if (runError || !run) return null;
+  const { data: rows, error: rowsError } = await admin.from("baran_homscard_catalog_cache")
+    .select("product_id,product_data,last_seen_at,is_present")
+    .eq("is_present", true)
+    .gte("last_seen_at", run.started_at)
+    .lte("last_seen_at", run.completed_at)
+    .order("product_id", { ascending: true })
+    .range(0, 9999);
+  if (rowsError) return null;
+  const inspected = inspectRecentCompleteHomsCardSnapshot({ run, rows: rows ?? [], now: Date.now() });
+  if (!inspected.valid) {
+    console.info("HOMSCARD_RECENT_CATALOG_SNAPSHOT_REJECTED", {
+      reason: inspected.reason,
+      expected_count: inspected.expectedCount,
+      actual_count: inspected.actualCount,
+    });
+    return null;
+  }
+  return {
+    http_status: 200,
+    payload: {
+      status: "OK",
+      data: (rows ?? []).map((row: any) => ({ ...row.product_data, id: String(row.product_id) })),
+    },
+    snapshot_age_ms: inspected.ageMs,
+  };
 }
 
 
@@ -612,22 +649,44 @@ Deno.serve(async (req: Request) => {
       if (!allowedCatalogSections.has(catalogSection) && !isCustomSection) {
         return json({ success: false, error: "قسم الكتالوج المطلوب غير معروف." }, 400);
       }
-      // Games (variable quantity), apps, and wallets read the live reseller catalog.
-      // Saved page audits are only fallbacks for fields absent from the live API.
-      let liveResponse: { http_status: number; payload: any };
+      // Live HomsCard remains the primary source. Only game storefront sections may
+      // fall back to a fully validated successful sync snapshot no older than 35 minutes.
+      // This is display enrichment only; selected-product checkout still performs a live SKU read.
+      const allowRecentGameSnapshot = body?.action === "homscard_variable_catalog" &&
+        ["games", "pubg", "freefire", "jawaker"].includes(catalogSection);
+      let liveResponse: { http_status: number; payload: any; snapshot_age_ms?: number };
+      let catalogSource = "live_supplier";
+      const useRecentSnapshot = async (failureReason: string) => {
+        if (!allowRecentGameSnapshot) return false;
+        const snapshot = await getRecentCompleteHomsCardCatalog(admin);
+        if (!snapshot) return false;
+        liveResponse = snapshot;
+        catalogSource = "recent_complete_sync_snapshot";
+        console.info("HOMSCARD_RECENT_CATALOG_SNAPSHOT_USED", {
+          reason: failureReason,
+          age_ms: snapshot.snapshot_age_ms,
+          product_count: snapshot.payload.data.length,
+        });
+        return true;
+      };
       try {
         liveResponse = await getHomscardFullCatalog();
       } catch (error) {
-        console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", error instanceof Error ? error.message : String(error));
-        return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر الآن. لم نعرض بيانات قديمة." }, 503);
+        const reason = error instanceof Error ? error.message.slice(0, 120) : "network_error";
+        console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", reason);
+        if (!(await useRecentSnapshot("live_request_failed"))) {
+          return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+        }
       }
       if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !Array.isArray(liveResponse.payload?.data)) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
           http_status: liveResponse.http_status,
           supplier_status: liveResponse.payload?.status ?? null,
-          supplier_error_code: liveResponse.payload?.error?.code ?? null,
+          supplier_error_code: liveResponse.payload?.error?.code == null ? null : String(liveResponse.payload.error.code).slice(0, 40),
         });
-        return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
+        if (!(await useRecentSnapshot("live_response_invalid"))) {
+          return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+        }
       }
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
@@ -1205,6 +1264,8 @@ Deno.serve(async (req: Request) => {
         fixed_products: scopedFixed,
         fetched_at: new Date().toISOString(),
         mode: "live_read_only_unified_catalog",
+        catalog_source: catalogSource,
+        catalog_snapshot_age_ms: liveResponse.snapshot_age_ms ?? null,
         scope: catalogSection,
         category_name: isCustomSection ? customCategoryName : null,
         can_purchase: false,
