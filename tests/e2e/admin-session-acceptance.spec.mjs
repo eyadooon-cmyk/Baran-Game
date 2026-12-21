@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.html"), "utf8"))
-  .replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"><\/script>/, "");
+  .replace(/<script src="[^"]+"><\/script>/g, "")
+  .replace(/<link rel="stylesheet" href="[^"]+">/g, "");
+const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
 async function openAcceptancePage(page, isAdmin = true) {
   await page.addInitScript((admin) => {
@@ -32,7 +34,7 @@ async function openAcceptancePage(page, isAdmin = true) {
       })
     };
   }, isAdmin);
-  await page.setContent(html);
+  await page.setContent(html);\n  await page.addScriptTag({ content: clientSource });
 }
 
 test.describe("isolated read-only admin session acceptance page", () => {
