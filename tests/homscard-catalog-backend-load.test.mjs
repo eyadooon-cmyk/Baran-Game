@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { inspectRecentCompleteHomsCardSnapshot } from "../supabase/functions/_shared/homscard-catalog-snapshot-policy.mjs";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const catalogStart = gateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))');
@@ -77,7 +78,6 @@ test("HomsCard catalog diagnostics keep review states informational and supplier
   assert.doesNotMatch(requestBlock, /console\.error\([^\n]*token\b/i);
 });
 
-import { inspectRecentCompleteHomsCardSnapshot } from "../supabase/functions/_shared/homscard-catalog-snapshot-policy.mjs";
 
 test("game catalog can use only a complete successful sync snapshot within 35 minutes", () => {
   const now = Date.parse("2026-12-22T12:35:00.000Z");
