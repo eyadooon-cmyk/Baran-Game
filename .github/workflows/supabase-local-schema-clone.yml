@@ -131,7 +131,7 @@ jobs:
           supabase db dump \
             --schema=public,private,baran_private,baran_private_backup \
             --file=restored-local-schema.sql
-          node scripts/engineering/build-schema-inventory.mjs restored-local-schema.sql restored-local-inventory.json
+          node "$GITHUB_WORKSPACE/scripts/engineering/build-schema-inventory.mjs" restored-local-schema.sql restored-local-inventory.json
           node --input-type=module -e '
             import fs from "node:fs";
             import assert from "node:assert/strict";
