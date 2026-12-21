@@ -2,10 +2,12 @@
 set -euo pipefail
 : "${DATABASE_URL:?DATABASE_URL is required}"
 
+for role_name in anon authenticated service_role; do
+  role_exists="$(psql "$DATABASE_URL" -Atqc "select exists(select 1 from pg_roles where rolname='$role_name')")"
+  if [[ "$role_exists" != "t" ]]; then psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role $role_name nologin"; fi
+done
+
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
-create role anon nologin;
-create role authenticated nologin;
-create role service_role nologin;
 create schema auth;
 create function auth.role() returns text language sql stable
 as 'select current_setting(''request.jwt.claim.role'',true)';
