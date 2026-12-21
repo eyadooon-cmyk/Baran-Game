@@ -183,7 +183,7 @@ jobs:
             echo "::error::Disposable smoke SKU already exists; refusing to overwrite cloned supplier identity."
             exit 1
           fi
-          batch="$(printf '[{"sku":"%s","name":"BARAN disposable schema smoke","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":1,"params":[],"qty_values":[1}]' "$sku")"
+          batch="$(printf '[{"sku":"%s","name":"BARAN disposable schema smoke","source_category":"Game","source_type":"package","supplier_available":true,"supplier_availability":"available","unit_cost":1,"params":[],"qty_values":[1]}]' "$sku")"
           export PGOPTIONS="-c request.jwt.claim.role=service_role"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$supplier_id','$batch'::jsonb)"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$supplier_id','$batch'::jsonb)"
