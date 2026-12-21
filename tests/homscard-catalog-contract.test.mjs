@@ -63,6 +63,10 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("/products.php?products_id="));
   assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
   assert.ok(syncSource.includes("normalizeHomsCardMappedProductDetail"));
+  assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
+  assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
+  assert.ok(syncSource.includes("recoveryFailureCounts.provider_status++"));
+  assert.ok(syncSource.includes("recoveryFailureCounts.invalid_product++"));
   assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
   assert.ok(!syncSource.includes('event_type: "product_removed"'));
