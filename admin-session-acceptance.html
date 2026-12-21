@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100b16">
+<title>BARAN — فحص جلسة الإدارة الآمن</title>
+<style>
+:root{color-scheme:dark;font-family:Arial,sans-serif;background:#100b16;color:#f3eafa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 20%,#30203e,#100b16 68%)}
+main{width:min(100%,460px);padding:22px;border:1px solid #665078;border-radius:18px;background:#1a1422;box-shadow:0 16px 48px #0007}
+h1{font-size:21px;margin:0 0 8px;color:#e8d4f7}p{line-height:1.7;color:#c7b7d3;font-size:13px}
+label{display:block;margin:14px 0 6px;font-size:13px;color:#d9c8e5}
+input{width:100%;padding:13px;border:1px solid #554064;border-radius:10px;background:#0d0912;color:white;font-size:16px}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:10px;background:#a77ac5;color:#170e20;font-weight:800;font-size:14px}
+button.secondary{background:#33243f;color:#eee}
+button:disabled{opacity:.5}
+#status{padding:12px;margin-top:14px;border:1px solid #554064;border-radius:10px;background:#100b16;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:11px;color:#a997b8}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+</head>
+<body>
+<main>
+<h1>فحص جلسة BARAN الإدارية</h1>
+<p>صفحة اختبار منفصلة؛ لا تحتوي أزرار تشغيل أو إيقاف، ولا تنفّذ أي تعديل على الطلبات أو المحفظة أو المورد.</p>
+<form id="login">
+<label for="email">البريد الإلكتروني لحساب الإدارة</label>
+<input id="email" type="email" autocomplete="username" required>
+<label for="password">كلمة المرور</label>
+<input id="password" type="password" autocomplete="current-password" required>
+<button id="submit" type="submit">تسجيل الدخول وفحص صلاحية الإدارة</button>
+</form>
+<button id="logout" class="secondary" type="button" hidden>إنهاء جلسة هذه المعاينة</button>
+<div id="status" role="status" aria-live="polite">لم يبدأ الفحص بعد.</div>
+<p class="note">الفحص يستخدم تسجيل الدخول الرسمي لـSupabase ثم يطلب لقطة مفاتيح التحكم للقراءة فقط. لا تشارك كلمة المرور أو رمز التحقق مع أي شخص. تسجيل الدخول ينشئ جلسة على نطاق المعاينة فقط.</p>
+</main>
+<script>
+(()=> {
+"use strict";
+const SUPABASE_URL="https://yabpmdzsiuyxxkcqakfs.supabase.co";
+const SUPABASE_KEY="sb_publishable_lAcsTuoMnqyAv8jAz-SCVg_Jyc6T6Un";
+const status=document.getElementById("status");
+const form=document.getElementById("login");
+const submit=document.getElementById("submit");
+const logout=document.getElementById("logout");
+const client=window.supabase?.createClient?.(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+function show(message){status.textContent=message;}
+if(!client){show("تعذر تحميل مكتبة تسجيل الدخول. حدّث الصفحة وحاول مجدداً.");submit.disabled=true;return;}
+async function verifyAdmin(){
+ const {data:sessionData,error:sessionError}=await client.auth.getSession();
+ if(sessionError||!sessionData.session){show("لا توجد جلسة دخول صالحة.");return;}
+ const {data:userData,error:userError}=await client.auth.getUser();
+ if(userError||!userData.user){show("تعذر تأكيد هوية الحساب.");return;}
+ show("تم تأكيد تسجيل الدخول. جاري فحص صلاحية الإدارة للقراءة فقط…");
+ const {data,error}=await client.functions.invoke("baran-purchase-controls",{body:{action:"snapshot"}});
+ if(error||!data?.success){
+  show("لم يتم إثبات صلاحية الإدارة.\n"+(data?.error||error?.message||"استجابة غير مكتملة."));
+  return;
+ }
+ const count=Array.isArray(data.controls)?data.controls.length:0;
+ show("نجح فحص جلسة الإدارة.\nتم التحقق من الحساب بواسطة خادم BARAN.\nمفاتيح التحكم المقروءة: "+count+"\nهذا الفحص للقراءة فقط؛ لم يتم تغيير أي مفتاح.");
+ form.hidden=true;logout.hidden=false;
+}
+form.addEventListener("submit",async event=>{
+ event.preventDefault();submit.disabled=true;show("جاري تسجيل الدخول…");
+ try{
+  const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+  if(error)throw error;
+  await verifyAdmin();
+ }catch(error){show("تعذر إكمال الفحص.\n"+(error?.message||"خطأ غير معروف."));}
+ finally{submit.disabled=false;}
+});
+logout.addEventListener("click",async()=>{
+ logout.disabled=true;
+ try{await client.auth.signOut();form.hidden=false;logout.hidden=true;show("تم إنهاء جلسة المعاينة.");}
+ catch(error){show("تعذر إنهاء الجلسة: "+(error?.message||""));}
+ finally{logout.disabled=false;}
+});
+client.auth.getSession().then(({data,error})=>{
+ if(!error&&data?.session){form.hidden=true;logout.hidden=false;verifyAdmin();}
+});
+})();
+</script>
+</body>
+</html>
