@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyHomsCardProduct, planHomsCardImport } from "../supabase/functions/_shared/homscard-full-import-policy.mjs";
+import { planHomsCardImport } from "../supabase/functions/_shared/homscard-full-import-policy.mjs";
 
 test("imports every supplier category without legacy exclusions", () => {
   const categories = ["تطبيقات","تشريج مباشر","محافظ","بطاقات هدايا","اشتراكات","VPN","ذكاء اصطناعي","فئة مستقبلية"];
