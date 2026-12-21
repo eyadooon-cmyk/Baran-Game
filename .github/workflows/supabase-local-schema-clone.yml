@@ -8,6 +8,7 @@ on:
       - '.github/workflows/supabase-local-schema-clone.yml'
       - 'scripts/engineering/build-schema-inventory.mjs'
       - 'tests/schema-inventory-parser.test.mjs'
+      - 'tests/homscard-health-probe.core.test.mjs'
   workflow_dispatch:
 
 permissions:
@@ -60,6 +61,7 @@ jobs:
           supabase --version
           supabase db dump --help
           node --test tests/schema-inventory-parser.test.mjs
+          node --test tests/homscard-health-probe.core.test.mjs
 
       - name: Export current production schema only (read-only)
         shell: bash
