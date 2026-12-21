@@ -67,8 +67,7 @@ commit_result() {
   "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-1111-4111-8111-111111111111','$token','$outcome',$status_sql,$code_sql,$retry);"
 }
 
-INSERT INTO vault.decrypted_secrets(name,decrypted_secret)
-VALUES('baran_homscard_health_probe_hmac','test-secret-material-longer-than-32-bytes');
+"${PSQL[@]}" -c "INSERT INTO vault.decrypted_secrets(name,decrypted_secret) VALUES('baran_homscard_health_probe_hmac','test-secret-material-longer-than-32-bytes');" >/dev/null
 
 timestamp=$(date +%s)
 body='{"source": "cron"}'
