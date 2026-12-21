@@ -48,3 +48,14 @@ H. Explicit owner approval before production migration/deployment or PR merge.
 - Existing product IDs, prices, mappings, checkout and delivery behavior remain unchanged unless separately approved.
 - Partial snapshots never trigger bulk deletion or false retirement.
 - Tests prove concurrency safety, retry safety, idempotence, and no financial/order side effects.
+
+
+## Admin registry implementation update
+
+- The HomsCard admin workspace now has a separate imported-registry view with search and filters for supplier availability, unknown category, administrative stop, and pending sale readiness.
+- The authenticated connector reads registry rows only after the existing `admin_is_user` gate.
+- The admin stop/resume action changes only `admin_stopped` and `admin_enabled`; it explicitly keeps `sale_enabled=false`. It does not modify product prices, visibility, checkout mappings, wallet, or supplier orders.
+- Registry refresh is manual and bounded to 2,000 records (the current catalog snapshot is substantially smaller); the UI paginates 30 rows at a time.
+- The candidate migration now adds a unique supplier/SKU index after a read-only duplicate check returned no existing duplicates. It serializes importer transactions, rejects malformed/duplicate SKU batches before writes, and rolls back on mapping identity conflicts.
+- New product rows are created with zero sale price, zero markup, inactive and hidden; mappings are non-preferred. The live trigger definitions were inspected: the preferred-mapping condition prevents the supplier-cost trigger from repricing these new rows.
+- This is still a review candidate. The registry table/RPCs and updated Edge Function are not deployed; the UI action will correctly report that the registry is unavailable until the migration and function are separately approved and released.
