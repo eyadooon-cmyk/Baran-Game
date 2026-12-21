@@ -39,17 +39,31 @@ export function selectHomsCardMappedRecoverySkus({
  * Accept a detail response only when the provider positively confirms the exact SKU.
  * Malformed payloads and normalization failures are treated as no recovery.
  */
-export function normalizeHomsCardMappedProductDetail(payload, sku) {
+export function inspectHomsCardMappedProductDetail(payload, sku) {
   const expectedSku = String(sku ?? "").trim();
-  if (!/^\d{1,10}$/.test(expectedSku) || payload?.status !== "OK") return null;
+  if (!/^\d{1,10}$/.test(expectedSku)) return { product: null, reason: "invalid_expected_sku" };
+  if (payload?.status !== "OK") return { product: null, reason: "provider_status" };
   const rows = Array.isArray(payload.data)
     ? payload.data
     : payload.data && typeof payload.data === "object" ? [payload.data] : [];
+  if (rows.length === 0) return { product: null, reason: "data_missing" };
   const exactMatch = rows.find((row) => String(row?.id ?? "").trim() === expectedSku);
-  if (!exactMatch) return null;
-  try {
-    return normalizeHomsCardCatalogProduct(exactMatch);
-  } catch {
-    return null;
+  if (!exactMatch) return { product: null, reason: "exact_sku_missing" };
+  if (!exactMatch || typeof exactMatch !== "object" || Array.isArray(exactMatch)) {
+    return { product: null, reason: "invalid_row_type" };
   }
+  if (typeof exactMatch.name !== "string" || !exactMatch.name.trim() || exactMatch.name.length > 500) {
+    return { product: null, reason: "invalid_name" };
+  }
+  const price = Number(exactMatch.price);
+  if (!Number.isFinite(price) || price < 0) return { product: null, reason: "invalid_price" };
+  try {
+    return { product: normalizeHomsCardCatalogProduct(exactMatch), reason: null };
+  } catch {
+    return { product: null, reason: "normalization_error" };
+  }
+}
+
+export function normalizeHomsCardMappedProductDetail(payload, sku) {
+  return inspectHomsCardMappedProductDetail(payload, sku).product;
 }
