@@ -7,7 +7,9 @@ export async function allocateHomsCardHmacTimestamp(rpc, method, path) {
   }
   let result;
   try {
-    result = await rpc("baran_allocate_homscard_hmac_timestamp", { p_method: method, p_path: path });
+    // Key by endpoint path rather than query string so variable SKU filters do not grow the state table.
+    const allocatorPath = path.split("?", 1)[0];
+    result = await rpc("baran_allocate_homscard_hmac_timestamp", { p_method: method, p_path: allocatorPath });
   } catch {
     throw new Error("HOMSCARD_HMAC_TIMESTAMP_ALLOCATION_FAILED");
   }
