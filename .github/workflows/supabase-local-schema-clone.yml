@@ -1,6 +1,12 @@
 name: BARAN free Supabase environment clone
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/supabase-local-schema-clone.yml'
+      - 'supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql'
+      - 'tests/postgres/homscard-full-catalog-import.integration.sh'
   push:
     branches:
       - ci/free-supabase-schema-clone-mainline
@@ -126,6 +132,34 @@ jobs:
           ALTER DEFAULT PRIVILEGES IN SCHEMA baran_private_backup REVOKE ALL ON SEQUENCES FROM anon, authenticated;
           SQL
           docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 < "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
+
+      - name: Apply HomsCard candidate and exercise it only on disposable schema clone
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql"
+          test -s "$candidate"
+          # This connection points only to the local Supabase clone, never production.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
+          supplier_id="$(psql "$DB_URL" -Atqc "select id from public.suppliers where name='HomsCard' order by created_at limit 1")"
+          test -n "$supplier_id"
+          sku="9999999999"
+          exists="$(psql "$DB_URL" -Atqc "select exists(select 1 from public.supplier_products where supplier_id='$supplier_id' and supplier_sku='$sku')")"
+          if [[ "$exists" == "t" ]]; then
+            echo "::error::Disposable smoke SKU already exists; refusing to overwrite cloned supplier identity."
+            exit 1
+          fi
+          batch="[{\\"sku\\":\\"$sku\\",\\"name\\":\\"BARAN disposable schema smoke\\",\\"source_category\\":\\"Game\\",\\"source_type\\":\\"package\\",\\"supplier_available\\":true,\\"supplier_availability\\":\\"available\\",\\"unit_cost\\":1,\\"params\\":[],\\"qty_values\\":[1]}]"
+          export PGOPTIONS="-c request.jwt.claim.role=service_role"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$supplier_id','$batch'::jsonb)"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$supplier_id','$batch'::jsonb)"
+          result="$(psql "$DB_URL" -Atqc "select count(*) || '|' || count(*) filter (where p.is_active=false and p.catalog_visible=false and p.price_usd=0 and coalesce(p.price_syp,0)=0 and p.markup_percent=0 and sp.is_preferred=false and r.sale_enabled=false) from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id join public.supplier_products sp on sp.supplier_id=r.supplier_id and sp.supplier_sku=r.supplier_sku where r.supplier_id='$supplier_id' and r.supplier_sku='$sku'")"
+          [[ "$result" == "1|1" ]] || { echo "::error::Candidate failed actual-schema hidden/non-sale/idempotence smoke: $result"; exit 1; }
+          echo "PASS: candidate migration and repeat import ran on a disposable clone of the current production schema; production was only schema-dumped read-only."
 
       - name: Compare restored schema structure with production snapshot
         shell: bash
