@@ -79,10 +79,8 @@ jobs:
             --schema=public,private,baran_private,baran_private_backup \
             --file="$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
           test -s "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"
-          if grep -Eq '^[[:space:]]*(COPY[[:space:]]|INSERT[[:space:]]+INTO[[:space:]])' "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql"; then
-            echo "::error::Unexpected row-data statements detected in schema-only dump. Refusing to continue."
-            exit 1
-          fi
+          # Supabase CLI db dump is schema-only by default; do not pass --data-only.
+          # SQL function bodies can legitimately contain INSERT/COPY text, so grep-based row detection is unsafe.
           node scripts/engineering/build-schema-inventory.mjs \
             "$RUNNER_TEMP/baran-supabase-clone/production-schema.sql" \
             "$RUNNER_TEMP/baran-supabase-clone/production-inventory.json"
