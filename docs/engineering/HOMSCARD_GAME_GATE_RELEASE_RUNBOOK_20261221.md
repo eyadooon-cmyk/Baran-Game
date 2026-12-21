@@ -255,3 +255,20 @@ A further read-only production inspection clarifies the earlier health-freshness
 Safe next engineering step: update the **candidate only** so a successful, fully validated profile poll also records the corresponding health-success evidence (or deliberately use the existing health-recording path), with tests for both success and failure. Do not change production functions, timestamps, health events, supplier settings, or schedules as part of this proposal. No additional supplier request is needed merely to prove recent profile connectivity: the scheduled poll already supplies that evidence.
 
 This clarification supersedes the earlier blanket wording that the scheduled balance poll is not a substitute for a profile check. The candidate readiness gate must still be satisfied by correctly recorded fresh health evidence, not by manually editing timestamps or weakening the gate.
+
+
+## Poller fencing clarification — 2026-12-21
+
+A source-level review of the current scheduled worker and its hardening contract narrows the proposed health-evidence integration:
+
+- The worker validates the signed request, obtains a claim token, fetches only the HomsCard `/profile.php` endpoint, validates HTTP success plus the JSON profile status, configured currency, and non-negative balance, then commits the snapshot through the token-fenced `baran_supplier_commit_balance_poll_success` RPC.
+- The successful snapshot details already include `source=homscard_scheduled_profile_poll` and the actual `http_status`. The balance snapshot is therefore attributable to a validated profile poll.
+- The worker intentionally does not call `baran_supplier_record_health_check`. The existing hardening contract requires the poll's success and failure writes to be fenced by the current claim token; the shared health RPC is not fenced and also changes checkout `connection_status` / `last_health_check_at`. Calling it directly would bypass the poller's stale-worker protection and could let an expired worker overwrite newer health state.
+- The interactive connector's health-then-balance sequence is a separate, existing path. Its behavior must not be copied into the scheduled poll without redesigning the fencing contract.
+- Do not weaken the candidate readiness gate, manually update timestamps, or call the shared health RPC from the poll worker.
+
+Required next design step, candidate only: choose and test one of two explicit contracts before changing SQL:
+1. Add a narrow health-evidence write to the poll's existing token-fenced success transaction, with a matching fenced failure rule for genuine upstream connectivity failures only. Database persistence failures, local configuration errors, invalid payloads, and expired claims must not mark transport health offline. Preserve low-balance warning precedence and do not let stale claims write health.
+2. Keep checkout health state independent, and make the launch gate accept a recent, token-committed profile snapshot only as profile-endpoint evidence while retaining the existing `connection_status='ready'` requirement. This must not claim that the separate health timestamp was refreshed.
+
+The preferred design must be selected by comparing the live RPC semantics, snapshot details, lock order, and all current poller tests. Add regression tests for stale-token rejection, profile success, upstream failure, persistence failure, low-balance warning preservation, and no wallet/order/settlement side effects. No production function, migration, schedule, supplier request, or database record is changed by this clarification.
