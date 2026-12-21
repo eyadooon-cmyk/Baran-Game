@@ -34,9 +34,19 @@ async function verifyAdmin(){
  if(userError||!userData.user){show("تعذر تأكيد هوية الحساب.");return;}
  show("تم تأكيد تسجيل الدخول. جاري فحص صلاحية الإدارة للقراءة فقط…");
  const {data,error}=await client.functions.invoke("baran-purchase-controls",{body:{action:"snapshot"}});
- if(error||!data?.success){show("لم يتم إثبات صلاحية الإدارة.\n"+(data?.error||error?.message||"استجابة غير مكتملة."));return;}
- const count=Array.isArray(data.controls)?data.controls.length:0;
- show("نجح فحص جلسة الإدارة.\nتم التحقق من الحساب بواسطة خادم BARAN.\nمفاتيح التحكم المقروءة: "+count+"\nهذا الفحص للقراءة فقط؛ لم يتم تغيير أي مفتاح.");
+ const controls=data?.controls;
+ const validScopes=new Set(["store","supplier","game","product"]);
+ const complete=Array.isArray(controls)&&controls.length>=60&&controls.every(item=>
+  item&&typeof item==="object"&&!Array.isArray(item)&&
+  validScopes.has(item.scope)&&typeof item.scope_key==="string"&&item.scope_key.trim().length>0&&
+  typeof item.enabled==="boolean"
+ );
+ if(error||data?.success!==true||!complete){
+  show("لم يتم إثبات صلاحية الإدارة.\\n"+(data?.error||error?.message||"استجابة صلاحيات ناقصة أو غير صالحة؛ لم يتم قبول الحساب."));
+  return;
+ }
+ const count=controls.length;
+ show("نجح فحص جلسة الإدارة.\\nتم التحقق من الحساب بواسطة خادم BARAN.\\nمفاتيح التحكم المقروءة: "+count+"\\nهذا الفحص للقراءة فقط؛ لم يتم تغيير أي مفتاح.");
  form.hidden=true;logout.hidden=false;
 }
 form.addEventListener("submit",async event=>{
