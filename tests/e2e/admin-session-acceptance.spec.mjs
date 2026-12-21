@@ -1,0 +1,61 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+
+const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.html"), "utf8"))
+  .replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@[^"]+"><\/script>/, "");
+
+async function openAcceptancePage(page, isAdmin = true) {
+  await page.addInitScript((admin) => {
+    const calls = [];
+    let session = null;
+    window.__acceptanceCalls = calls;
+    window.supabase = {
+      createClient: () => ({
+        auth: {
+          getSession: async () => ({ data: { session }, error: null }),
+          getUser: async () => ({ data: { user: session ? { id: "admin-test-user" } : null }, error: null }),
+          signInWithPassword: async () => {
+            session = { access_token: "mock-token" };
+            return { data: { session }, error: null };
+          },
+          signOut: async () => { session = null; return { error: null }; }
+        },
+        functions: {
+          invoke: async (_name, { body }) => {
+            calls.push(body);
+            if (body.action !== "snapshot") throw new Error("Non-read-only action attempted");
+            if (!admin) return { data: null, error: { message: "403 administrator access required" } };
+            return { data: { success: true, controls: [{ scope: "store" }, { scope: "supplier" }] }, error: null };
+          }
+        }
+      })
+    };
+  }, isAdmin);
+  await page.setContent(html);
+}
+
+test.describe("isolated read-only admin session acceptance page", () => {
+  test("verifies admin session using only the read-only snapshot action", async ({ page }) => {
+    await openAcceptancePage(page, true);
+    await page.locator("#email").fill("admin@example.invalid");
+    await page.locator("#password").fill("not-a-real-password");
+    await page.locator("#submit").click();
+    await expect(page.locator("#status")).toContainText("نجح فحص جلسة الإدارة");
+    await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 2");
+    const calls = await page.evaluate(() => window.__acceptanceCalls);
+    expect(calls).toEqual([{ action: "snapshot" }]);
+    await expect(page.locator("button")).toHaveCount(1);
+    await expect(page.locator("#logout")).toBeVisible();
+  });
+
+  test("does not claim admin acceptance when the server rejects the account", async ({ page }) => {
+    await openAcceptancePage(page, false);
+    await page.locator("#email").fill("not-admin@example.invalid");
+    await page.locator("#password").fill("not-a-real-password");
+    await page.locator("#submit").click();
+    await expect(page.locator("#status")).toContainText("لم يتم إثبات صلاحية الإدارة");
+    const calls = await page.evaluate(() => window.__acceptanceCalls);
+    expect(calls).toEqual([{ action: "snapshot" }]);
+  });
+});
