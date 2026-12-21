@@ -25,7 +25,7 @@ export function inspectRecentCompleteHomsCardSnapshot({
     const sku = String(row?.product_id ?? "");
     const data = row?.product_data;
     const seenAt = Date.parse(String(row?.last_seen_at ?? ""));
-    if (row?.is_present !== true || !/^\\d{1,10}$/.test(sku) || seen.has(sku)) return result(false, "invalid_or_duplicate_row");
+    if (row?.is_present !== true || !/^\d{1,10}$/.test(sku) || seen.has(sku)) return result(false, "invalid_or_duplicate_row");
     if (!Number.isFinite(seenAt) || seenAt < startedAt || seenAt > completedAt) return result(false, "row_outside_sync_window");
     if (!data || typeof data !== "object" || Array.isArray(data) || String(data.id ?? "") !== sku ||
         typeof data.name !== "string" || !data.name.trim() || !Number.isFinite(Number(data.price)) || Number(data.price) < 0) {
