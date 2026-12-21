@@ -5,6 +5,10 @@ on:
       - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql'
       - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql'
       - 'supabase/functions/baran-purchase-controls/**'
+      - 'supabase/functions/baran-homscard-health-probe/**'
+      - 'supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql'
+      - 'tests/postgres/homscard-health-probe.integration.sh'
+      - 'tests/homscard-health-probe.core.test.mjs'
       - 'baran-purchase-controls.js'
       - 'baran-admin-module-loader.js'
       - 'tests/baran-club/sql/**'
@@ -16,6 +20,10 @@ on:
       - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_bundle.sql'
       - 'supabase/migration-proposals/20261221_homscard_scoped_controls_and_lock_order_rollback_snapshot.sql'
       - 'supabase/functions/baran-purchase-controls/**'
+      - 'supabase/functions/baran-homscard-health-probe/**'
+      - 'supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql'
+      - 'tests/postgres/homscard-health-probe.integration.sh'
+      - 'tests/homscard-health-probe.core.test.mjs'
       - 'baran-purchase-controls.js'
       - 'baran-admin-module-loader.js'
       - 'tests/baran-club/sql/**'
@@ -63,3 +71,12 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/homscard-freefire-launch-captured-rpc.integration.sql
       - name: Rehearse exact production sources, candidate lock/game gates, ACLs, and rollback in a separate disposable clone
         run: bash tests/baran-club/sql/exact-production-homscard-candidate-rehearsal.sh
+      - name: Rehearse independent HomsCard health probe in a separate disposable database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/homscard_health_probe_ci
+        run: |
+          set -euo pipefail
+          createdb -h localhost -U postgres homscard_health_probe_ci
+          bash tests/postgres/homscard-health-probe.integration.sh
+      - name: Run HomsCard health probe worker contract tests
+        run: node --test tests/homscard-health-probe.core.test.mjs
