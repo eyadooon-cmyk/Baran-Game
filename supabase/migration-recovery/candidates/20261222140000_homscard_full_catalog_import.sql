@@ -94,7 +94,7 @@ begin
     v_source_type := left(coalesce(v_item->>'source_type',''),80);
     v_name := left(coalesce(nullif(btrim(v_item->>'name'),''),'HomsCard SKU ' || v_sku),120);
     v_cost := case
-      when coalesce(v_item->>'unit_cost','') ~ '^[0-9]+(\\.[0-9]+)?$'
+      when coalesce(v_item->>'unit_cost','') ~ '^[0-9]+(\.[0-9]+)?$'
         then (v_item->>'unit_cost')::numeric
       else 0
     end;
