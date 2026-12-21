@@ -81,7 +81,8 @@ const claim = {
 
 function harness({ verified = true, claimed = claim, commit = { recorded: true },
   fetchImpl = async () => new Response(JSON.stringify({ status: "OK", data: { balance: 8.13 } }), { status: 200 }),
-  apiToken = "test-token", extraEnv = {}, rpcThrows = [] } = {}) {
+  apiToken = "test-token", extraEnv = {}, rpcThrows = [], cryptoImpl = webcrypto,
+  createTimestamp = createHomsCardHmacTimestamp } = {}) {
   const calls = [];
   const envValues = {
     SUPABASE_URL: "https://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
@@ -97,8 +98,8 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
     throw new Error("Unexpected RPC: " + name);
   } };
   const handler = createHealthProbeHandler({
-    env, createClient: () => admin, fetchImpl, cryptoImpl: webcrypto,
-    readBoundedRequestText, createHomsCardHmacTimestamp,
+    env, createClient: () => admin, fetchImpl, cryptoImpl,
+    readBoundedRequestText, createHomsCardHmacTimestamp: createTimestamp,
     now: () => 1797854400000,
     timeoutSignal: (ms) => { assert.equal(ms, 15000); return AbortSignal.timeout(ms); },
   });
@@ -248,4 +249,22 @@ test("runtime: commit RPC transport failure returns a controlled stale/rejected 
   const h = harness({ rpcThrows: ["baran_homscard_health_probe_commit"] });
   const response = await h.handler(h.request());
   assert.equal(response.status, 409);
+});
+
+test("runtime: supplier request signing failure commits local_error and never contacts supplier", async () => {
+  let outbound = 0;
+  const brokenCrypto = {
+    getRandomValues() { throw new Error("simulated crypto failure"); },
+    subtle: webcrypto.subtle,
+  };
+  const h = harness({
+    cryptoImpl: brokenCrypto,
+    fetchImpl: async () => { outbound++; return new Response("unexpected"); },
+  });
+  const response = await h.handler(h.request());
+  const commit = h.calls.find((c) => c.name === "baran_homscard_health_probe_commit");
+  assert.equal(response.status, 503);
+  assert.equal(outbound, 0);
+  assert.equal(commit.args.p_outcome, "local_error");
+  assert.equal(commit.args.p_error_code, "supplier_request_signing_failed");
 });
