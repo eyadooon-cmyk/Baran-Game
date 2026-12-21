@@ -125,7 +125,7 @@ status=$("${PSQL[@]}" -At -c "SELECT connection_status FROM private.baran_suppli
 [[ "$status" == offline ]] || { echo "Local error changed connection status: $status"; exit 1; }
 echo 'PASS: local configuration errors are diagnostic-only and do not change connection status.'
 "${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
-signing_claim=$(claim); signing_token=$(sed -n 's/.*"claim_token": "\\([0-9a-f]*\\)".*/\\1/p' <<<"$signing_claim")
+signing_claim=$(claim); signing_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$signing_claim")
 signing_result=$(commit_result "$signing_token" local_error '' supplier_request_signing_failed)
 grep -q '"recorded": true' <<<"$signing_result" || { echo "Supplier signing failure was not recorded: $signing_result"; exit 1; }
 status=$("${PSQL[@]}" -At -c "SELECT connection_status FROM private.baran_supplier_api_configs")
