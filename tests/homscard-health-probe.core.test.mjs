@@ -81,7 +81,7 @@ const claim = {
 
 function harness({ verified = true, claimed = claim, commit = { recorded: true },
   fetchImpl = async () => new Response(JSON.stringify({ status: "OK", data: { balance: 8.13 } }), { status: 200 }),
-  apiToken = "test-token", extraEnv = {} } = {}) {
+  apiToken = "test-token", extraEnv = {}, rpcThrows = [] } = {}) {
   const calls = [];
   const envValues = {
     SUPABASE_URL: "https://supabase.invalid", SUPABASE_SERVICE_ROLE_KEY: "test-service-key",
@@ -90,6 +90,7 @@ function harness({ verified = true, claimed = claim, commit = { recorded: true }
   const env = { get: (key) => envValues[key] ?? undefined };
   const admin = { rpc: async (name, args) => {
     calls.push({ name, args });
+    if (rpcThrows.includes(name)) throw new Error("simulated RPC transport failure");
     if (name === "baran_verify_homscard_health_probe_signature") return { data: verified };
     if (name === "baran_homscard_health_probe_claim") return { data: claimed };
     if (name === "baran_homscard_health_probe_commit") return { data: commit };
@@ -221,4 +222,30 @@ test("source-level guard: worker persists only through the fenced commit RPC", a
   assert.match(source, /admin\.rpc\("baran_homscard_health_probe_commit"/);
   assert.doesNotMatch(source, /admin\.from\s*\(/);
   assert.match(source, /p_claim_token:\s*config\.claim_token/);
+});
+
+
+test("runtime: signature verifier RPC transport failure returns 503 without claiming or contacting supplier", async () => {
+  let outbound = 0;
+  const h = harness({ rpcThrows: ["baran_verify_homscard_health_probe_signature"],
+    fetchImpl: async () => { outbound++; return new Response("unexpected"); } });
+  const response = await h.handler(h.request());
+  assert.equal(response.status, 503);
+  assert.equal(outbound, 0);
+  assert.equal(h.calls.some((c) => c.name === "baran_homscard_health_probe_claim"), false);
+});
+
+test("runtime: claim RPC transport failure returns 503 without contacting supplier", async () => {
+  let outbound = 0;
+  const h = harness({ rpcThrows: ["baran_homscard_health_probe_claim"],
+    fetchImpl: async () => { outbound++; return new Response("unexpected"); } });
+  const response = await h.handler(h.request());
+  assert.equal(response.status, 503);
+  assert.equal(outbound, 0);
+});
+
+test("runtime: commit RPC transport failure returns a controlled stale/rejected result", async () => {
+  const h = harness({ rpcThrows: ["baran_homscard_health_probe_commit"] });
+  const response = await h.handler(h.request());
+  assert.equal(response.status, 409);
 });
