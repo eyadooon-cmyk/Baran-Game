@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
-import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
+import { inspectHomsCardMappedProductDetail, normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
 
 const syncSource = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const connectorSource = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
@@ -160,4 +160,16 @@ test("mapped detail recovery accepts a single-object response only for the exact
   }, "95");
   assert.equal(recovered.id, "95");
   assert.equal(recovered.data.price, 0.97);
+});
+
+
+test("mapped detail recovery exposes precise safe rejection reasons without returning supplier payloads", () => {
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [] }, "92").reason, "data_missing");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ product_id: "92", name: "Free Fire", price: 1 }] }, "92").reason, "exact_sku_missing");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", price: 1 }] }, "92").reason, "invalid_name");
+  assert.equal(inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", name: "Free Fire", price: "bad" }] }, "92").reason, "invalid_price");
+  const accepted = inspectHomsCardMappedProductDetail({ status: "OK", data: [{ id: 92, name: "Free Fire", price: "1.25" }] }, "92");
+  assert.equal(accepted.reason, null);
+  assert.equal(accepted.product.id, "92");
+  assert.deepEqual(Object.keys(accepted), ["product", "reason"]);
 });
