@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { planHomsCardImport } from "../supabase/functions/_shared/homscard-full-import-policy.mjs";
+import { classifyHomsCardProduct, planHomsCardImport } from "../supabase/functions/_shared/homscard-full-import-policy.mjs";
 
 test("imports every supplier category without legacy exclusions", () => {
   const categories = ["تطبيقات","تشريج مباشر","محافظ","بطاقات هدايا","اشتراكات","VPN","ذكاء اصطناعي","فئة مستقبلية"];
@@ -28,4 +28,20 @@ test("zero and invalid costs remain imported but price-pending", () => {
 test("rejects duplicate or malformed supplier SKU", () => {
   assert.throws(()=>planHomsCardImport([{id:"1",data:{}},{id:"1",data:{}}]),/DUPLICATE/);
   assert.throws(()=>planHomsCardImport([{id:"x",data:{}}]),/INVALID_SKU/);
+});
+
+test("classifies observed HomsCard source categories and product names", () => {
+  const samples = [
+    [{ category: "اكواد تشريج", name: "Credit 1$" }, "telecom"],
+    [{ category: "أيام بدون دولارات", name: "Touch validity" }, "telecom"],
+    [{ category: "ميغات", name: "1GB Gift" }, "telecom"],
+    [{ category: "نجوم تيلجرام", name: "100 Telegram star" }, "app"],
+    [{ category: "شي ان", name: "SHEIN GIFT 800" }, "gift_card"],
+    [{ category: "شامنا", name: "اشتراك شامنا" }, "subscription"],
+    [{ category: "Look", name: "Look اشتراك 3 اشهر" }, "subscription"],
+    [{ category: "وي بلاي", name: "Weplay 10000" }, "app"],
+    [{ category: "روبلكس", name: "Roblox 10$ US" }, "gift_card"],
+    [{ category: "النجاة في السقيع", name: "Whiteout Survival 99 D" }, "game"],
+  ];
+  for (const [data, expected] of samples) assert.equal(classifyHomsCardProduct(data), expected);
 });
