@@ -110,13 +110,13 @@ begin
     end;
 
     v_category := case
-      when lower(v_source_category || ' ' || v_source_type) ~ 'اتصالات|تشريج مباشر|سيرياتيل|ام تي ان|syriatel|mtn' then 'telecom'
-      when lower(v_source_category || ' ' || v_source_type) ~ 'محافظ|wallet|تحويل دولارات' then 'wallet'
+      when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'اتصالات|تشريج مباشر|سيرياتيل|ام تي ان|syriatel|mtn' then 'telecom'
+      when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'محافظ|wallet|تحويل دولارات' then 'wallet'
       when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'اشتراك|subscription|netflix|شاهد|iptv' then 'subscription'
-      when lower(v_source_category || ' ' || v_source_type) ~ 'vpn' then 'vpn'
+      when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'vpn' then 'vpn'
       when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا' then 'gift_card'
       when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'ai|ذكاء|openai|claude|gemini|muse' then 'ai'
-      when lower(v_source_category || ' ' || v_source_type) ~ 'تطبيق|app|domains|livu|sugo|imo|meyo|yoho' then 'app'
+      when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'تطبيق|app|domains|livu|sugo|imo|meyo|yoho' then 'app'
       else 'game'
     end;
     v_classification_status := case
@@ -135,15 +135,19 @@ begin
       v_code := 'HOMSCARD_' || v_sku;
       select p.id into v_product_id from public.products p where p.product_code=v_code;
 
-      if v_product_id is not null and exists (
+      if v_product_id is not null and not exists (
         select 1 from public.supplier_products sp
-         where sp.product_id=v_product_id and sp.supplier_id<>p_supplier_id
+         where sp.supplier_id=p_supplier_id and sp.supplier_sku=v_sku
+           and sp.product_id=v_product_id
       ) then
-        -- Keep the supplier SKU importable even if an unrelated legacy product
-        -- occupied the short product_code. The fallback remains deterministic.
+        -- Never attach a supplier SKU to an unrelated legacy product merely
+        -- because its local product_code happens to match the generated code.
         v_product_id := null;
         v_code := 'HOMSCARD_' || v_sku || '_' || upper(substr(md5(p_supplier_id::text),1,8));
         select p.id into v_product_id from public.products p where p.product_code=v_code;
+        if v_product_id is not null then
+          raise exception 'HOMSCARD_IMPORT_DETERMINISTIC_CODE_COLLISION for SKU %',v_sku;
+        end if;
       end if;
       if v_product_id is not null and exists (
         select 1 from public.supplier_products sp
