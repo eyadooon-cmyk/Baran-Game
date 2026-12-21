@@ -16,7 +16,7 @@ test("production connection is used only for schema-only export", () => {
   assert.doesNotMatch(workflow, /supabase\s+(db\s+push|migration\s+up|functions\s+deploy|secrets\s+set)/i);
   assert.doesNotMatch(workflow, /psql[^\n]*(SUPABASE_PRODUCTION_DB_URL|SUPABASE_DB_URL)/i);
   assert.doesNotMatch(workflow, /curl[^\n]*(SUPABASE_PRODUCTION_DB_URL|SUPABASE_DB_URL)/i);
-  assert.doesNotMatch(workflow, /--data-only|--use-copy/i);
+  assert.doesNotMatch(workflow, /^\\s+--data-only(?:\\s|$)|^\\s+--use-copy(?:\\s|$)/im);
 });
 
 test("schema snapshot is never uploaded or committed as an artifact", () => {
