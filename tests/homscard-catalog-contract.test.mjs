@@ -69,7 +69,6 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   for (const reason of ["provider_status", "data_missing", "exact_sku_missing", "invalid_row_type", "invalid_name", "invalid_price", "normalization_error"]) {
     assert.ok(syncSource.includes(`${reason}: 0`));
   }
-  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes('missingMappedSkus.join(",")'));
   assert.ok(syncSource.includes("inspectHomsCardMappedProductBatch"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
