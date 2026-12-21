@@ -219,7 +219,7 @@ test("source-level guard: worker verifies signature before claim and has a singl
 test("source-level guard: worker persists only through the fenced commit RPC", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/worker.mjs", import.meta.url), "utf8");
-  assert.match(source, /admin\.rpc\("baran_homscard_health_probe_commit"/);
+  assert.match(source, /invokeRpc\("baran_homscard_health_probe_commit"/);
   assert.doesNotMatch(source, /admin\.from\s*\(/);
   assert.match(source, /p_claim_token:\s*config\.claim_token/);
 });
