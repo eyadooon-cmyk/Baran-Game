@@ -150,13 +150,14 @@ grep -q '"recorded": true' <<<"$payload_result" || { echo "Invalid profile diagn
 after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
 [[ "$before" == "$after" ]] || { echo "Invalid profile payload changed supplier readiness/health timestamp: $before -> $after"; exit 1; }
 echo 'PASS: invalid profile payload is diagnostic-only and preserves readiness and last successful health timestamp.'
-"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET connection_status='ready',last_health_check_at='2026-12-21 10:00:00+00',health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 signing_claim=$(claim); signing_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$signing_claim")
+before=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
 signing_result=$(commit_result "$signing_token" local_error '' supplier_request_signing_failed)
 grep -q '"recorded": true' <<<"$signing_result" || { echo "Supplier signing failure was not recorded: $signing_result"; exit 1; }
-status=$("${PSQL[@]}" -At -c "SELECT connection_status FROM private.baran_supplier_api_configs")
-[[ "$status" == offline ]] || { echo "Signing diagnostic changed connection status: $status"; exit 1; }
-echo 'PASS: supplier request signing failures are accepted as local diagnostics without changing connection status.'
+after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+[[ "$before" == "$after" ]] || { echo "Signing diagnostic changed supplier readiness/health timestamp: $before -> $after"; exit 1; }
+echo 'PASS: supplier request signing failures preserve readiness and last successful health timestamp.'
 
 "${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 stale_claim=$(claim); stale_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$stale_claim")
