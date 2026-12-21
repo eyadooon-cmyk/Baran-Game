@@ -1,4 +1,5 @@
 import { buildHealthRequest, readHealthResponse, retryAfterSeconds } from "./core.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
@@ -24,12 +25,10 @@ export function createHealthProbeHandler({
   fetchImpl = fetch,
   cryptoImpl = crypto,
   readBoundedRequestText,
-  createHomsCardHmacTimestamp,
-  now = () => Date.now(),
   timeoutSignal = (milliseconds) => AbortSignal.timeout(milliseconds),
 }) {
   if (!env || typeof env.get !== "function" || typeof createClient !== "function" ||
-      typeof readBoundedRequestText !== "function" || typeof createHomsCardHmacTimestamp !== "function") {
+      typeof readBoundedRequestText !== "function") {
     throw new TypeError("Health probe worker dependencies are incomplete");
   }
 
@@ -113,15 +112,13 @@ export function createHealthProbeHandler({
 
     let headers;
     try {
-      const random = new Uint32Array(1);
-      cryptoImpl.getRandomValues(random);
-      const supplierTimestamp = createHomsCardHmacTimestamp(now() / 1000, random[0]);
       headers = {
         [request.authHeader]: request.authPrefix + apiToken,
         Accept: "application/json",
       };
       const hmacSecret = env.get("HOMSCARD_HMAC_SECRET") ?? "";
       if (hmacSecret) {
+        const supplierTimestamp = await allocateHomsCardHmacTimestamp(invokeRpc, "GET", request.signingPath);
         headers["X-Timestamp"] = supplierTimestamp;
         headers["X-Signature"] = await signSupplierRequest(supplierTimestamp, request.signingPath, hmacSecret, cryptoImpl);
       }
