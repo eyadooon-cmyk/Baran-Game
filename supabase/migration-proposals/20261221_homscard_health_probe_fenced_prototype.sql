@@ -38,8 +38,8 @@ CREATE TABLE IF NOT EXISTS private.baran_homscard_health_probe_replays (
 CREATE INDEX IF NOT EXISTS baran_homscard_health_probe_replays_expires_idx
   ON private.baran_homscard_health_probe_replays(expires_at);
 
-// The replay ledger is used only by the SECURITY DEFINER verifier. No API role
-// needs direct table access; keep it inaccessible even to service_role.
+-- The replay ledger is used only by the SECURITY DEFINER verifier. No API role
+-- needs direct table access; keep it inaccessible even to service_role.
 ALTER TABLE private.baran_homscard_health_probe_replays ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE private.baran_homscard_health_probe_replays
   FROM PUBLIC, anon, authenticated, service_role;
