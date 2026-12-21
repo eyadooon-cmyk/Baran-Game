@@ -52,9 +52,15 @@ export function createHealthProbeHandler({
     }
 
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const invokeRpc = async (name, args) => {
+      try { return await admin.rpc(name, args); }
+      catch (error) {
+        return { error: { message: error instanceof Error ? error.message : "RPC request failed" } };
+      }
+    };
     const timestamp = req.headers.get("x-baran-timestamp") ?? "";
     const signature = req.headers.get("x-baran-signature") ?? "";
-    const verified = await admin.rpc("baran_verify_homscard_health_probe_signature", {
+    const verified = await invokeRpc("baran_verify_homscard_health_probe_signature", {
       p_timestamp: timestamp, p_body: rawBody, p_signature: signature,
     });
     if (verified.error) {
@@ -63,7 +69,7 @@ export function createHealthProbeHandler({
     }
     if (verified.data !== true) return json({ success: false, error: "Unauthorized" }, 401);
 
-    const claimed = await admin.rpc("baran_homscard_health_probe_claim");
+    const claimed = await invokeRpc("baran_homscard_health_probe_claim", {});
     if (claimed.error || !claimed.data?.success) {
       console.error("BARAN_HOMSCARD_HEALTH_CLAIM_FAILED", claimed.error?.message ?? claimed.data?.error ?? "missing claim");
       return json({ success: false, error: "Health probe claim unavailable" }, 503);
@@ -78,7 +84,7 @@ export function createHealthProbeHandler({
     }
 
     const commit = async (outcome, httpStatus, errorCode, retryAfter = 0) => {
-      const result = await admin.rpc("baran_homscard_health_probe_commit", {
+      const result = await invokeRpc("baran_homscard_health_probe_commit", {
         p_supplier_id: config.supplier_id,
         p_claim_token: config.claim_token,
         p_outcome: outcome,
