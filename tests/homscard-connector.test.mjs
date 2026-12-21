@@ -45,12 +45,10 @@ test("HomsCard account history RPC is restricted to service_role and returns bou
   assert.match(supplierMonitorMigration, /grant execute on function .* to service_role/i);
 });
 
-test("HomsCard signed requests avoid deterministic same-second replay signatures", () => {
+test("HomsCard signed requests use the shared database-backed timestamp allocator", () => {
   for (const candidate of [source, catalogSyncWorker, orderGateway, reconcileWorker]) {
-    assert.match(candidate, /function homscardHmacTimestamp\(\): string/);
-    assert.match(candidate, /crypto\.getRandomValues\(random\)/);
-    assert.match(candidate, /Math\.floor\(Date\.now\(\) \/ 1000\) - \(random\[0\] % 240\)/);
-    assert.match(candidate, /homscardHmacTimestamp\(\)/);
+    assert.match(candidate, /allocateHomsCardHmacTimestamp/);
+    assert.doesNotMatch(candidate, /random\[0\] % 240/);
   }
 });
 
