@@ -9,7 +9,6 @@ test("imports every supplier category without legacy exclusions", () => {
   assert.deepEqual(result.map(x=>x.sku), categories.map((_,i)=>String(i+1)));
   assert.ok(result.every(x=>x.sale_enabled===false && x.pricing_ready===false && x.delivery_ready===false));
   assert.equal(result.at(-1).classification_status,"unclassified");
-  assert.equal(result.at(-1).classification_status,"unclassified");
 });
 
 test("classifies metadata but preserves original supplier labels", () => {
