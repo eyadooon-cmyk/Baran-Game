@@ -1,9 +1,9 @@
 /**
  * Full HomsCard import policy.
- * Import identity is exact supplier SKU; classification never excludes a row.
+ * Every valid supplier SKU is retained; readiness is intentionally fail-closed.
  */
 const CATEGORY_RULES = [
-  [/اتصالات|تشريج مباشر|سيرياتيل|ام\s*تي\s*ان|syriatel|mtn/i, "telecom"],
+  [/اتصالات|تشريج مباشر|سيرياتيل|ام\\s*تي\\s*ان|syriatel|mtn/i, "telecom"],
   [/محافظ|wallet|تحويل دولارات/i, "wallet"],
   [/اشتراك|subscription|netflix|شاهد|iptv/i, "subscription"],
   [/vpn/i, "vpn"],
@@ -11,30 +11,32 @@ const CATEGORY_RULES = [
   [/ai|ذكاء|openai|claude|gemini|muse/i, "ai"],
   [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho/i, "app"],
 ];
+const GAME_RULE = /لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;
 export function classifyHomsCardProduct(data = {}) {
-  const sourceCategory = String(data.category ?? "").trim();
-  const sourceType = String(data.product_type ?? "").trim();
-  const haystack = [sourceCategory, sourceType, data.name].join(" ");
+  const haystack = [data.category, data.product_type, data.name].map(v => String(v ?? "")).join(" ");
   for (const [pattern, category] of CATEGORY_RULES) if (pattern.test(haystack)) return category;
   return "game";
 }
-const GAME_RULE = /لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;\nexport function planHomsCardImport(products = []) {
+export function planHomsCardImport(products = []) {
+  if (!Array.isArray(products)) throw new Error("HOMSCARD_IMPORT_INVALID_BATCH");
   const seen = new Set();
   return products.map((item) => {
     const sku = String(item?.id ?? item?.product_id ?? "").trim();
-    if (!/^\d{1,10}$/.test(sku)) throw new Error("HOMSCARD_IMPORT_INVALID_SKU");
+    if (!/^\\d{1,10}$/.test(sku)) throw new Error("HOMSCARD_IMPORT_INVALID_SKU");
     if (seen.has(sku)) throw new Error("HOMSCARD_IMPORT_DUPLICATE_SKU");
     seen.add(sku);
     const data = item.data ?? item.product_data ?? item;
+    const haystack = [data.category, data.product_type, data.name].map(v => String(v ?? "")).join(" ");
     const cost = Number(data.price);
     const validCost = Number.isFinite(cost) && cost > 0;
     return {
       sku,
       name: String(item.name ?? data.name ?? "").trim().slice(0, 120),
       category: classifyHomsCardProduct(data),
+      classification_status: CATEGORY_RULES.some(([pattern]) => pattern.test(haystack)) || GAME_RULE.test(haystack) ? "classified" : "unclassified",
       source_category: String(data.category ?? "").slice(0, 120),
       source_type: String(data.product_type ?? "").slice(0, 80),
-      supplier_available: data.available === true,
+      supplier_available: data.available === true ? true : data.available === false ? false : null,
       supplier_availability: data.available === true ? "available" : data.available === false ? "unavailable" : "unknown",
       unit_cost: validCost ? cost : 0,
       pricing_ready: false,
@@ -43,7 +45,6 @@ const GAME_RULE = /لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|�
       sale_enabled: false,
       params: Array.isArray(data.params) ? data.params.slice(0, 12) : [],
       qty_values: data.qty_values ?? null,
-      raw: data,
     };
   });
 }
