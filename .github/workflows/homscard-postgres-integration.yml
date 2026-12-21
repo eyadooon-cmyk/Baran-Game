@@ -51,3 +51,4 @@ jobs:
           docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/postgres -w /tmp/baran "$container_id" bash tests/postgres/homscard-poller.integration.sh
           docker exec "$container_id" createdb -U postgres baran_health_probe_test
           docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/baran_health_probe_test -w /tmp/baran "$container_id" bash tests/postgres/homscard-health-probe.integration.sh
+          node --test tests/homscard-health-probe.core.test.mjs
