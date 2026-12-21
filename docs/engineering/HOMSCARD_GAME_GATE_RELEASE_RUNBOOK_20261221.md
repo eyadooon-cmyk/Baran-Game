@@ -272,3 +272,25 @@ Required next design step, candidate only: choose and test one of two explicit c
 2. Keep checkout health state independent, and make the launch gate accept a recent, token-committed profile snapshot only as profile-endpoint evidence while retaining the existing `connection_status='ready'` requirement. This must not claim that the separate health timestamp was refreshed.
 
 The preferred design must be selected by comparing the live RPC semantics, snapshot details, lock order, and all current poller tests. Add regression tests for stale-token rejection, profile success, upstream failure, persistence failure, low-balance warning preservation, and no wallet/order/settlement side effects. No production function, migration, schedule, supplier request, or database record is changed by this clarification.
+
+
+## Decision: keep scheduled balance polling separate from checkout health — 2026-12-21
+
+The current poller contract and SQL design documentation were compared with the candidate global-execution readiness gate. The decision is to **keep checkout health independent**; do not implement either a direct health-RPC call from the balance worker or a readiness shortcut based only on the balance snapshot.
+
+Reasons:
+- The scheduled worker is specifically a balance/profile poll. Its atomic success RPC verifies the current unexpired claim token and records the balance through the existing balance RPC only.
+- The worker's successful profile response is useful evidence that the profile endpoint answered and returned a valid balance. It is not, under the established poller contract, a checkout connectivity probe and must not promote or overwrite checkout `connection_status`.
+- The shared `baran_supplier_record_health_check` RPC is not claim-token fenced and changes checkout readiness, health timestamps, health events, and error state. Calling it from the poll worker could let an expired worker overwrite newer health state.
+- Treating the profile snapshot as a substitute for the independent health event would silently weaken the existing launch gate and blur two different readiness signals.
+
+Required next candidate-only work:
+1. Keep the existing ten-minute `connection_status='ready'`, health timestamp, successful health-event, and safe-balance requirements unchanged.
+2. If automated health freshness is required, design a **separate health-probe workflow** with its own atomic claim/lease/token and token-fenced success/failure persistence. It must not reuse the balance poller's claim or call the unfenced shared health RPC after its lease expires.
+3. Failure classification must distinguish genuine upstream transport/connectivity failures from local configuration errors, malformed payloads, rate limiting, database persistence failures, and stale claims. Only a current, valid health-probe claim may write its health result.
+4. Preserve low-balance warning precedence and the existing low-balance-but-sufficient checkout policy. Do not write wallet/order/settlement state.
+5. Add concurrency tests proving that an expired health-probe worker cannot change health state after a newer claim, plus success/failure classification, low-balance preservation, ACL, and no-commerce-side-effect tests.
+
+Until a separately fenced health probe exists and passes its tests, a stale health event remains a legitimate fail-closed launch blocker even when recent balance snapshots exist. Do not manually refresh timestamps, weaken readiness checks, alter production functions, deploy, or change schedules under this candidate-only task.
+
+This is a documentation/design decision only. No worker code, SQL, production data, supplier request, cron schedule, checkout path, wallet, order, refund, or price was changed.
