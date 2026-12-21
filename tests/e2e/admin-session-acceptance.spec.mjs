@@ -47,7 +47,7 @@ test.describe("isolated read-only admin session acceptance page", () => {
     await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 2");
     const calls = await page.evaluate(() => window.__acceptanceCalls);
     expect(calls).toEqual([{ action: "snapshot" }]);
-    await expect(page.locator("button")).toHaveCount(1);
+    await expect(page.locator("button")).toHaveCount(2);\n    await expect(page.locator("#submit")).toBeHidden();
     await expect(page.locator("#logout")).toBeVisible();
   });
 
