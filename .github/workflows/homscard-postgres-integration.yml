@@ -9,6 +9,7 @@ on:
       - 'tests/postgres/homscard-poller.integration.sh'
       - 'supabase/migration-proposals/20261221_homscard_health_probe_fenced_prototype.sql'
       - 'tests/postgres/homscard-health-probe.integration.sh'
+      - 'tests/homscard-health-probe.core.test.mjs'
       - '.github/workflows/homscard-postgres-integration.yml'
   workflow_dispatch:
 
