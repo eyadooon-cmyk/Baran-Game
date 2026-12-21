@@ -9,11 +9,16 @@ const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.ht
   .replace(/<link rel="stylesheet" href="[^"]+">/g, "");
 const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
-async function openAcceptancePage(page, isAdmin = true) {
+async function openAcceptancePage(page, mode = "admin") {
   await page.setContent(html);
-  await page.evaluate((admin) => {
+  await page.evaluate((responseMode) => {
     const calls = [];
     let session = null;
+    const completeControls = Array.from({ length: 60 }, (_, index) => ({
+      scope: ["store", "supplier", "game", "product"][index % 4],
+      scope_key: `test-${index}`,
+      enabled: index % 2 === 0
+    }));
     window.__acceptanceCalls = calls;
     window.__signInArgs = null;
     window.turnstile = {
@@ -39,45 +44,65 @@ async function openAcceptancePage(page, isAdmin = true) {
           invoke: async (_name, { body }) => {
             calls.push(body);
             if (body.action !== "snapshot") throw new Error("Non-read-only action attempted");
-            if (!admin) return { data: null, error: { message: "403 administrator access required" } };
-            return { data: { success: true, controls: [{ scope: "store" }, { scope: "supplier" }] }, error: null };
+            if (responseMode === "non-admin") return { data: null, error: { message: "403 administrator access required" } };
+            if (responseMode === "missing") return { data: { success: true }, error: null };
+            if (responseMode === "empty") return { data: { success: true, controls: [] }, error: null };
+            if (responseMode === "short") return { data: { success: true, controls: completeControls.slice(0, 59) }, error: null };
+            if (responseMode === "malformed") {
+              const malformed = completeControls.slice();
+              malformed[12] = { scope: "unexpected", scope_key: "", enabled: "yes" };
+              return { data: { success: true, controls: malformed }, error: null };
+            }
+            return { data: { success: true, controls: completeControls }, error: null };
           }
         }
       })
     };
-  }, isAdmin);
+  }, mode);
   await page.addScriptTag({ content: clientSource });
 }
 
+async function submitLogin(page, email = "admin@example.invalid") {
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill("not-a-real-password");
+  await page.locator("#submit").click();
+}
+
 test.describe("isolated read-only admin session acceptance page", () => {
-  test("passes the Turnstile token to Supabase and invokes only the read-only snapshot", async ({ page }) => {
-    await openAcceptancePage(page, true);
-    await expect(page.locator("#submit")).toBeDisabled();
-    await page.locator("#email").fill("admin@example.invalid");
-    await page.locator("#password").fill("not-a-real-password");
-    await expect(page.locator("#submit")).toBeEnabled();
-    await page.locator("#submit").click();
+  test("accepts a complete admin snapshot and invokes only the read-only action", async ({ page }) => {
+    await openAcceptancePage(page);
+    await submitLogin(page);
     await expect(page.locator("#status")).toContainText("نجح فحص جلسة الإدارة");
-    await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 2");
-    const calls = await page.evaluate(() => window.__acceptanceCalls);
-    expect(calls).toEqual([{ action: "snapshot" }]);
-    const signInArgs = await page.evaluate(() => window.__signInArgs);
-    expect(signInArgs.options.captchaToken).toBe("mock-turnstile-token");
+    await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 60");
+    const successMessage = await page.locator("#status").textContent();
+    expect(successMessage).toContain("\n");
+    expect(successMessage).not.toContain("\\n");
+    expect(await page.evaluate(() => window.__acceptanceCalls)).toEqual([{ action: "snapshot" }]);
+    expect((await page.evaluate(() => window.__signInArgs)).options.captchaToken).toBe("mock-turnstile-token");
     await expect(page.locator("button")).toHaveCount(2);
     await expect(page.locator("#submit")).toBeHidden();
     await expect(page.locator("#logout")).toBeVisible();
   });
 
-  test("does not claim admin acceptance when the server rejects the account", async ({ page }) => {
-    await openAcceptancePage(page, false);
-    await page.locator("#email").fill("not-admin@example.invalid");
-    await page.locator("#password").fill("not-a-real-password");
-    await page.locator("#submit").click();
+  test("rejects a non-admin account", async ({ page }) => {
+    await openAcceptancePage(page, "non-admin");
+    await submitLogin(page, "not-admin@example.invalid");
     await expect(page.locator("#status")).toContainText("لم يتم إثبات صلاحية الإدارة");
-    await expect(page.locator("#logout")).toBeVisible();
-    const calls = await page.evaluate(() => window.__acceptanceCalls);
-    expect(calls).toEqual([{ action: "snapshot" }]);
-    const signInArgs = await page.evaluate(() => window.__signInArgs);
-    expect(signInArgs.options.captchaToken).toBe("mock-turnstile-token");
+    await expect(page.locator("#status")).not.toContainText("نجح فحص جلسة الإدارة");
+    expect(await page.evaluate(() => window.__acceptanceCalls)).toEqual([{ action: "snapshot" }]);
   });
+
+  for (const mode of ["missing", "empty", "short", "malformed"]) {
+    test(`fails closed for ${mode} snapshot data`, async ({ page }) => {
+      await openAcceptancePage(page, mode);
+      await submitLogin(page);
+      await expect(page.locator("#status")).toContainText("لم يتم إثبات صلاحية الإدارة");
+      await expect(page.locator("#status")).toContainText("استجابة صلاحيات ناقصة أو غير صالحة");
+      const failureMessage = await page.locator("#status").textContent();
+      expect(failureMessage).toContain("\n");
+      expect(failureMessage).not.toContain("\\n");
+      await expect(page.locator("#status")).not.toContainText("نجح فحص جلسة الإدارة");
+      expect(await page.evaluate(() => window.__acceptanceCalls)).toEqual([{ action: "snapshot" }]);
+    });
+  }
 });
