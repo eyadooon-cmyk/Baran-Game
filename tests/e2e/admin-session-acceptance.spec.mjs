@@ -10,13 +10,17 @@ const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.ht
 const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
 async function openAcceptancePage(page, isAdmin = true) {
-  await page.addInitScript((admin) => {
+  await page.setContent(html);
+  await page.evaluate((admin) => {
     const calls = [];
     let session = null;
     window.__acceptanceCalls = calls;
     window.__signInArgs = null;
     window.turnstile = {
-      render: (_selector, options) => { options.callback("mock-turnstile-token"); return "mock-widget"; },
+      render: (_selector, options) => {
+        options.callback("mock-turnstile-token");
+        return "mock-widget";
+      },
       reset: () => {}
     };
     window.supabase = {
@@ -42,7 +46,6 @@ async function openAcceptancePage(page, isAdmin = true) {
       })
     };
   }, isAdmin);
-  await page.setContent(html);
   await page.addScriptTag({ content: clientSource });
 }
 
