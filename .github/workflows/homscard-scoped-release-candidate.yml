@@ -20,6 +20,7 @@ on:
       - 'baran-admin-module-loader.js'
       - 'tests/baran-club/sql/**'
       - '.github/workflows/homscard-scoped-release-candidate.yml'
+# Candidate SQL rehearsal also verifies that the cache-priced six-argument checkout RPC is retired.
 permissions:
   contents: read
 jobs:
