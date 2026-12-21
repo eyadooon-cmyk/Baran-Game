@@ -2,6 +2,7 @@ import { buildProfileRequest, parseRetryAfterSeconds, readBoundedResponseText } 
 
 export function classifyHealthResponse(status, payload) {
   if (status === 429) return { outcome: "rate_limited", errorCode: null };
+  if (status === 401 || status === 403) return { outcome: "upstream_rejected", errorCode: "supplier_auth_rejected" };
   if (status >= 500 || status === 408 || status === 425) {
     return { outcome: "upstream_unavailable", errorCode: status === 408 ? "supplier_timeout" : "supplier_http_5xx" };
   }
@@ -16,6 +17,11 @@ export function classifyHealthResponse(status, payload) {
 }
 
 export async function readHealthResponse(response, maxBytes = 100000) {
+  if (response.status < 200 || response.status > 299) {
+    const result = classifyHealthResponse(response.status, null);
+    return { ok: false, ...result };
+  }
+  if (!response.body) return { ok: false, outcome: "upstream_rejected", errorCode: "invalid_profile_payload" };
   let raw;
   try {
     raw = await readBoundedResponseText(response, maxBytes);
