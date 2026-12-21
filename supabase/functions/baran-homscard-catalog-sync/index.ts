@@ -222,6 +222,8 @@ Deno.serve(async (req: Request) => {
               recoveryFailureCounts.invalid_json += missingMappedSkus.length;
             }
             if (detailJsonOk) {
+              recoveryProviderStatus = typeof detailPayload?.status === "string"
+                ? detailPayload.status.slice(0, 32) : null;
               const inspected = inspectHomsCardMappedProductBatch(detailPayload, missingMappedSkus);
               for (const product of inspected.products) {
                 products.push(product);
