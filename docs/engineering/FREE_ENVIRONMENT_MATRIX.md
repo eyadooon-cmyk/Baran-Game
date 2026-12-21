@@ -12,10 +12,10 @@ This design replaces the need for a paid Supabase staging branch for repeatable 
 | Supabase Auth | Local GoTrue/Auth service in the same stack | Local auth endpoint and synthetic test identities | No production users, sessions, MFA or provider secrets |
 | Supabase Data API | Local PostgREST endpoint | REST availability and schema exposure smoke checks | No production traffic or network path |
 | Supabase Storage | Local Storage API | Endpoint and local bucket API smoke checks | No production objects or provider integration |
-| Supabase Edge Functions | Deno checks and local function runtime tests | Function type/syntax and mock-backed route behavior | No live supplier/payment calls |
-| SQL integration DB | Disposable PostgreSQL service in GitHub Actions | Transactions, locks, constraints, RPCs, ACLs and rollback | Does not emulate Auth/Storage by itself |
+| Supabase Edge Functions | Deno checks and targeted mock-backed runtime tests | Function type/syntax plus selected isolated route behavior | Not every function has a local runtime integration test; no live supplier/payment calls |
+| SQL integration DB | Disposable PostgreSQL service in GitHub Actions | Targeted transactions, locks, constraints, RPCs, ACLs and rollback assertions | Does not emulate Auth/Storage by itself |
 | Browser / customer UI | Cloudflare Pages Preview + Playwright | Responsive UI and browser smoke tests | Preview is not production traffic |
-| Admin browser | Isolated admin acceptance + authenticated preview session | Protected read-only admin snapshot flow | Does not authorize commerce writes |
+| Admin browser | Isolated admin acceptance + authenticated preview session | Isolated DOM/mobile inspection of 24 panels; authenticated live admin session remains unverified | Protected read-only admin snapshot flow still needs a real protected session |
 | CI / security | GitHub Actions regression, CodeQL and repository controls | Repeatable automated gates | Hosted secrets are only used by explicit read-only jobs |
 | Restore rehearsal | Disposable local Supabase restore from a schema-only snapshot | Schema restore and structural parity | Not a historical pre-ledger migration replay or full disaster-recovery backup |
 
@@ -51,7 +51,7 @@ Therefore two distinct test modes are required:
 
 The workflow requires the existing GitHub Actions secret `SUPABASE_PRODUCTION_DB_URL` or `SUPABASE_DB_URL`. It never prints that value. If neither secret exists, it fails before connecting.
 
-## Verified run (2026-12-21)
+## Verified current-schema clone
 
 GitHub Actions run: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50855379930
 
@@ -62,12 +62,21 @@ GitHub Actions run: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/508
 - Local Auth, PostgREST and Storage endpoints responded successfully.
 - The dump remained in ephemeral runner storage and was removed; no artifact was uploaded.
 
-## Remaining verification gates before calling the full replacement matrix complete
+## Additional verification on PR #804 head
 
-1. Run existing SQL/checkout concurrency tests separately against disposable PostgreSQL.
-2. Expand local Edge Function runtime coverage using synthetic/mock secrets only; no supplier or payment calls.
-3. Keep existing Deno, regression, Playwright and mobile-preview checks passing.
-4. Add explicit negative tests proving the local workflow never writes to the remote database and never retains a schema artifact.
-5. Historical migration replay remains blocked until the true pre-ledger bootstrap schema and complete exact migration history are recovered.
+Head: `d30c56163332eb9d4fb156a499f6192eed2964c8`.
+
+- [HomsCard disposable PostgreSQL integration](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50860379483): passed targeted concurrency/lease, stale-token rejection, readiness preservation, retry cap, disable-during-flight, scheduler guard, replay/signature, ACL and health-probe assertions.
+- [Release safety gates](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50860379492): passed 803 top-level Node tests, tracked JavaScript checks, all tracked Edge Function Deno type-checks, isolated Chromium inspection of 24 admin panels, public storefront mobile smoke and responsive/accessibility audits.
+- [CodeQL](https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50860379548): completed successfully.
+- The authenticated live admin session step was skipped because no protected session was configured. Isolated panel inspection is not a substitute for that check.
+- These PostgreSQL and runtime tests use disposable/test infrastructure; they do not call the live supplier or write to production.
+
+## Remaining verification gates
+
+1. Perform a protected, read-only admin browser acceptance check using a real authorized session. Do not capture or expose secrets, customer balances, or unrelated personal data.
+2. Add explicit negative tests proving the local schema-clone workflow never writes to the remote database and never retains a schema artifact.
+3. Expand local Edge Function runtime coverage incrementally with synthetic/mock secrets only; do not call suppliers or payment providers.
+4. Historical migration replay remains blocked until the true pre-ledger bootstrap schema and complete exact migration history are recovered.
 
 A passing run proves a useful free current-state test environment. It does not prove a full production clone: managed Supabase service versions, production secrets, customer data, real external providers and the historical bootstrap chain are intentionally excluded.
