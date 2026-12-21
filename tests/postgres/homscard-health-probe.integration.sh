@@ -130,6 +130,25 @@ grep -q '"recorded": true' <<<"$local_result" || { echo "Local error was not rec
 status=$("${PSQL[@]}" -At -c "SELECT connection_status FROM private.baran_supplier_api_configs")
 [[ "$status" == offline ]] || { echo "Local error changed connection status: $status"; exit 1; }
 echo 'PASS: local configuration errors are diagnostic-only and do not change connection status.'
+
+# Supplier-side rejection means the endpoint responded; do not mark the supplier offline.
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+auth_claim=$(claim); auth_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$auth_claim")
+before=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+auth_result=$(commit_result "$auth_token" upstream_degraded 401 supplier_auth_rejected)
+grep -q '"recorded": true' <<<"$auth_result" || { echo "Authentication diagnostic was not recorded: $auth_result"; exit 1; }
+after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+[[ "$before" == "$after" ]] || { echo "Authentication rejection changed supplier readiness/health timestamp: $before -> $after"; exit 1; }
+echo 'PASS: supplier authentication rejection is diagnostic-only and preserves readiness and last successful health timestamp.'
+
+"${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
+payload_claim=$(claim); payload_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$payload_claim")
+before=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+payload_result=$(commit_result "$payload_token" upstream_degraded 200 invalid_profile_payload)
+grep -q '"recorded": true' <<<"$payload_result" || { echo "Invalid profile diagnostic was not recorded: $payload_result"; exit 1; }
+after=$("${PSQL[@]}" -At -F '|' -c "SELECT connection_status,last_health_check_at::text FROM private.baran_supplier_api_configs")
+[[ "$before" == "$after" ]] || { echo "Invalid profile payload changed supplier readiness/health timestamp: $before -> $after"; exit 1; }
+echo 'PASS: invalid profile payload is diagnostic-only and preserves readiness and last successful health timestamp.'
 "${PSQL[@]}" -c "UPDATE private.baran_supplier_api_configs SET health_probe_last_attempt_at=clock_timestamp()-interval '6 minutes';" >/dev/null
 signing_claim=$(claim); signing_token=$(sed -n 's/.*"claim_token": "\([0-9a-f]*\)".*/\1/p' <<<"$signing_claim")
 signing_result=$(commit_result "$signing_token" local_error '' supplier_request_signing_failed)
@@ -153,7 +172,7 @@ echo 'PASS: claim RPC is service-role-only.'
 acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE') AND NOT has_function_privilege('anon','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE')")
 [[ "$acl" == t ]] || { echo 'Health probe signature RPC ACL is not service-role-only.'; exit 1; }
 echo 'PASS: signature verifier is service-role-only.'
-replay_acl=$("${PSQL[@]}" -At -c "SELECT relrowsecurity AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','INSERT') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','SELECT') FROM pg_class WHERE oid='private.baran_homscard_health_probe_replays'::regclass")
+replay_acl=$("${PSQL[@]}" -At -c "SELECT relrowsecurity AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','INSERT') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','UPDATE') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','DELETE') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','TRUNCATE') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','REFERENCES') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','TRIGGER') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','INSERT') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','UPDATE') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','DELETE') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','INSERT') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','UPDATE') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','DELETE') FROM pg_class WHERE oid='private.baran_homscard_health_probe_replays'::regclass")
 [[ "$replay_acl" == t ]] || { echo 'Replay ledger is not RLS-enabled and inaccessible to API roles.'; exit 1; }
 echo 'PASS: replay ledger has RLS enabled and no direct API-role table access.'
 
