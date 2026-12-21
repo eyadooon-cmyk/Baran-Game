@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../baran-admin-module-loader.js", import.meta.url), "utf8");
+const lazyTools = await readFile(new URL("../baran-admin-lazy-tools.js", import.meta.url), "utf8");
 const adminAssistant = await readFile(new URL("../admin-assistant.js", import.meta.url), "utf8");
 const homscardAnalysis = await readFile(new URL("../homscard-analysis.js", import.meta.url), "utf8");
 const homscardIntelligence = await readFile(new URL("../homscard-intelligence.js", import.meta.url), "utf8");
@@ -36,6 +37,20 @@ test("section-only admin modules are registered in deferred groups and load afte
   assert.ok(loader.includes("await appendScript(src)"));
   assert.ok(loader.includes("window.loadBaranAdminSectionModules=loadBaranAdminSectionModules"));
   assert.ok(loader.includes("window.baranAdminModuleAuthorization!==true"));
+});
+
+test("HomsCard admin panel becomes visible before its deferred modules finish loading", () => {
+  const start = lazyTools.indexOf("async function showAdminPanel");
+  const end = lazyTools.indexOf("function closeAdminPanel", start);
+  const show = lazyTools.slice(start, end);
+  const startDeferred = show.indexOf('deferredSectionModules=window.loadBaranAdminSectionModules(id)');
+  const revealPanel = show.indexOf('homsPanel.classList.remove("hidden")');
+  const awaitModules = show.indexOf("const ready=await deferredSectionModules");
+  assert.ok(startDeferred >= 0 && revealPanel > startDeferred);
+  assert.ok(awaitModules > revealPanel, "HomsCard must be revealed before awaiting its heavy scripts");
+  assert.match(show, /homscardModuleLoadStatus/);
+  assert.match(show, /setAttribute\("aria-live","polite"\)/);
+  assert.match(show, /ظهرت لوحة حمص كارد، لكن تعذّر تحميل بعض الأدوات/);
 });
 
 test("gated admin assistant starts after Supabase client setup and server authorization", () => {
