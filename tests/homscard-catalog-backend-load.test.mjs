@@ -76,3 +76,28 @@ test("HomsCard catalog diagnostics keep review states informational and supplier
   assert.doesNotMatch(requestBlock, /console\.error\([^\n]*raw\b/);
   assert.doesNotMatch(requestBlock, /console\.error\([^\n]*token\b/i);
 });
+
+import { inspectRecentCompleteHomsCardSnapshot } from "../supabase/functions/_shared/homscard-catalog-snapshot-policy.mjs";
+
+test("game catalog can use only a complete successful sync snapshot within 35 minutes", () => {
+  const now = Date.parse("2026-12-22T12:35:00.000Z");
+  const run = { status: "success", product_count: 2, started_at: "2026-12-22T12:00:00.000Z", completed_at: "2026-12-22T12:05:00.000Z" };
+  const rows = ["92", "94"].map(product_id => ({
+    product_id, is_present: true, last_seen_at: "2026-12-22T12:04:00.000Z",
+    product_data: { id: Number(product_id), name: "Free Fire", price: 1.25, available: true, product_type: "package", params: ["Player ID"] },
+  }));
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run, rows, now }).valid, true);
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run: { ...run, completed_at: "2026-12-22T11:59:00.000Z" }, rows, now }).reason, "invalid_run_window");
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run: { ...run, completed_at: "2026-12-22T11:59:00.000Z", started_at: "2026-12-22T11:50:00.000Z" }, rows, now }).reason, "snapshot_expired");
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run: { ...run, product_count: 3 }, rows, now }).reason, "incomplete_row_count");
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run: { ...run, status: "failed" }, rows, now }).reason, "run_not_successful");
+  assert.equal(inspectRecentCompleteHomsCardSnapshot({ run, rows: [rows[0], { ...rows[1], product_data: { ...rows[1].product_data, id: 999 } }], now }).reason, "invalid_cached_product");
+});
+
+test("recent snapshot fallback is game-catalog display-only and does not replace live checkout preflight", () => {
+  assert.match(gateway, /allowRecentGameSnapshot = body\?\.action === "homscard_variable_catalog"/);
+  assert.match(gateway, /\["games", "pubg", "freefire", "jawaker"\]\.includes\(catalogSection\)/);
+  assert.match(gateway, /catalog_source: catalogSource/);
+  assert.match(gateway, /HOMSCARD_SELECTED_PRODUCT_PREFLIGHT_FAILED/);
+  assert.match(gateway, /homscardRequest\("\/products\.php\?products_id="/);
+});
