@@ -142,7 +142,7 @@ begin
         -- Keep the supplier SKU importable even if an unrelated legacy product
         -- occupied the short product_code. The fallback remains deterministic.
         v_product_id := null;
-        v_code := 'HOMSCARD_' || v_sku || '_' || substr(md5(p_supplier_id::text),1,8);
+        v_code := 'HOMSCARD_' || v_sku || '_' || upper(substr(md5(p_supplier_id::text),1,8));
         select p.id into v_product_id from public.products p where p.product_code=v_code;
       end if;
       if v_product_id is not null and exists (
@@ -151,7 +151,7 @@ begin
            and sp.supplier_sku is distinct from v_sku
       ) then
         v_product_id := null;
-        v_code := 'HOMSCARD_' || v_sku || '_' || substr(md5(p_supplier_id::text),1,8);
+        v_code := 'HOMSCARD_' || v_sku || '_' || upper(substr(md5(p_supplier_id::text),1,8));
         select p.id into v_product_id from public.products p where p.product_code=v_code;
       end if;
       if v_product_id is not null and exists (
