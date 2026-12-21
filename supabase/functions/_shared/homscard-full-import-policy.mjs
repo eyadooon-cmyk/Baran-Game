@@ -3,7 +3,7 @@
  * Every valid supplier SKU is retained; readiness is intentionally fail-closed.
  */
 const CATEGORY_RULES = [
-  [/اتصالات|تشريج مباشر|سيرياتيل|ام\\s*تي\\s*ان|syriatel|mtn/i, "telecom"],
+  [/اتصالات|تشريج مباشر|سيرياتيل|ام\s*تي\s*ان|syriatel|mtn/i, "telecom"],
   [/محافظ|wallet|تحويل دولارات/i, "wallet"],
   [/اشتراك|subscription|netflix|شاهد|iptv/i, "subscription"],
   [/vpn/i, "vpn"],
@@ -11,7 +11,7 @@ const CATEGORY_RULES = [
   [/ai|ذكاء|openai|claude|gemini|muse/i, "ai"],
   [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho/i, "app"],
 ];
-const GAME_RULE = /لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;
+const GAME_RULE = /لعبة|game|ببجي|pubg|فري\s*فاير|free\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;
 export function classifyHomsCardProduct(data = {}) {
   const haystack = [data.category, data.product_type, data.name].map(v => String(v ?? "")).join(" ");
   for (const [pattern, category] of CATEGORY_RULES) if (pattern.test(haystack)) return category;
@@ -22,7 +22,7 @@ export function planHomsCardImport(products = []) {
   const seen = new Set();
   return products.map((item) => {
     const sku = String(item?.id ?? item?.product_id ?? "").trim();
-    if (!/^\\d{1,10}$/.test(sku)) throw new Error("HOMSCARD_IMPORT_INVALID_SKU");
+    if (!/^\d{1,10}$/.test(sku)) throw new Error("HOMSCARD_IMPORT_INVALID_SKU");
     if (seen.has(sku)) throw new Error("HOMSCARD_IMPORT_DUPLICATE_SKU");
     seen.add(sku);
     const data = item.data ?? item.product_data ?? item;
