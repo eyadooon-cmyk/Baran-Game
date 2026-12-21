@@ -58,7 +58,7 @@ Before any production rollout:
 
 ## Current safety boundary
 
-No production SQL, migration, Edge Function deployment, Pages deployment, supplier call, order, wallet, refund, price, or purchase-control change has been made. Both SQL proposals and the combined bundle remain under `supabase/migration-proposals/`. PR #775 remains Draft and unmerged.
+No production SQL, migration, Edge Function deployment, Pages deployment, supplier call, order, wallet, refund, price, or purchase-control change has been made. All SQL proposals and the combined bundle remain under `supabase/migration-proposals/`. PR #797 remains Draft and unmerged.
 
 
 ## Atomic bundle CI result (2026-12-21)
@@ -235,7 +235,7 @@ Exact-head workflow evidence:
 
 1. No matching Supabase staging database is available. `Baran-Restore-Test` remains unsuitable (132 applied migrations versus 282 in production). The exact-source GitHub Actions clone is no-cost and passed, but is not a Supabase staging rehearsal.
 2. Creating a matching Supabase branch/project may incur compute charges. Do not create one without explicit owner approval of any nonzero cost.
-3. The last read-only production health evidence recorded above was stale (2026-12-13). A fresh HomsCard profile/health check and balance snapshot are required by the candidate readiness gate before enabling global execution or launching Free Fire. Do not make a supplier request merely to refresh evidence without explicit authorization.
+3. The separate checkout health-event evidence remained stale (last_health_check_at was 2026-12-13 in the read-only inspection). A successful scheduled profile/balance poll is a distinct signal and must not be treated as a checkout health event. The independent fenced health-probe prototype is now implemented and passed its disposable PostgreSQL and worker contract tests on candidate CI, but remains proposal-only, disabled by default, undeployed, unscheduled, and has not contacted HomsCard. It therefore has not refreshed production health evidence. After a matching staging rehearsal and explicit approval, the probe would need a separately approved deployment/activation and a successful real health result; the readiness gate and independent balance-safety requirement must remain unchanged. Do not issue a supplier request or deploy/activate the probe merely to refresh evidence without explicit authorization.
 4. After staging is available, complete the runbook staging steps, verify the exact function/ACL diff and rollback, then obtain explicit owner approval before any production rollout.
 
 PR #797 remains open, Draft, and unmerged. No production SQL/migration, Edge Function deployment, purchase-control change, supplier request, purchase, order, wallet, refund, or price change was performed by this validation.
