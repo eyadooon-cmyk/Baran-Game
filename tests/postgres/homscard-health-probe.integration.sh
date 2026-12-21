@@ -59,7 +59,9 @@ claim() {
 }
 commit_result() {
   local token="$1" outcome="$2" status="$3" code="$4" retry="${5:-0}"
-  "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-1111-4111-8111-111111111111','$token','$outcome',$status,'$code',$retry);"
+  local status_sql="$status"
+  [[ -n "$status_sql" ]] || status_sql="NULL"
+  "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-1111-4111-8111-111111111111','$token','$outcome',$status_sql,'$code',$retry);"
 }
 
 disabled=$(claim)
