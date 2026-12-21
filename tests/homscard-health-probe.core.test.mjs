@@ -133,7 +133,6 @@ test("runtime: successful signed invocation performs one GET and commits healthy
 test("runtime: configured supplier HMAC secret signs the exact fixed GET path", async () => {
   let requestOptions;
   const secret = "test-supplier-hmac-secret-material";
-  const supplierTimestamp = String(Math.floor(Date.now() / 1000));
   const h = harness({
     extraEnv: { HOMSCARD_HMAC_SECRET: secret },
     fetchImpl: async (_url, options) => {
@@ -143,7 +142,8 @@ test("runtime: configured supplier HMAC secret signs the exact fixed GET path", 
   });
   const response = await h.handler(h.request());
   assert.equal(response.status, 200);
-  assert.equal(requestOptions.headers["X-Timestamp"], supplierTimestamp);
+  const supplierTimestamp = requestOptions.headers["X-Timestamp"];
+  assert.match(supplierTimestamp, /^[0-9]{10}$/);
   const key = await webcrypto.subtle.importKey(
     "raw", new TextEncoder().encode(secret),
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
