@@ -65,11 +65,11 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
   assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.provider_status++"));
+  assert.ok(syncSource.includes("Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)"));
+  for (const reason of ["provider_status", "data_missing", "exact_sku_missing", "invalid_row_type", "invalid_name", "invalid_price", "normalization_error"]) {
+    assert.ok(syncSource.includes(`${reason}: 0`));
+  }
   assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.exact_sku_missing"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.invalid_name"));
-  assert.ok(syncSource.includes("recoveryFailureCounts.invalid_price"));
   assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
   assert.ok(!syncSource.includes('event_type: "product_removed"'));
@@ -78,7 +78,7 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
 test("catalog fallback policy is wired into the Edge Function and enforces its eligibility guards", () => {
   assert.ok(recoverySource.includes("mapping?.is_preferred !== true"));
   assert.ok(recoverySource.includes("product?.is_active === true && product?.catalog_visible === true"));
-  assert.ok(recoverySource.includes('String(row?.id ?? "").trim() === expectedSku'));
+  assert.ok(recoverySource.includes('String(row.id ?? "").trim() === expectedSku'));
   assert.ok(recoverySource.includes("normalizeHomsCardCatalogProduct(exactMatch)"));
   assert.ok(recoverySource.includes("Math.min(20"));
 });
