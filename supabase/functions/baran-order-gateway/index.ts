@@ -141,7 +141,7 @@ async function getRecentCompleteHomsCardCatalog(admin: any) {
     .order("product_id", { ascending: true })
     .range(0, 9999);
   if (rowsError) return null;
-  const inspected = inspectRecentCompleteHomsCardSnapshot({ run, rows: rows ?? [], now: Date.now() });
+  const inspected = inspectRecentCompleteHomsCardSnapshot({ run, rows: rows ?? [], now: Date.now() } as any);
   if (!inspected.valid) {
     console.info("HOMSCARD_RECENT_CATALOG_SNAPSHOT_REJECTED", {
       reason: inspected.reason,
@@ -156,7 +156,7 @@ async function getRecentCompleteHomsCardCatalog(admin: any) {
       status: "OK",
       data: (rows ?? []).map((row: any) => ({ ...row.product_data, id: String(row.product_id) })),
     },
-    snapshot_age_ms: inspected.ageMs,
+    snapshot_age_ms: inspected.ageMs ?? 0,
   };
 }
 
