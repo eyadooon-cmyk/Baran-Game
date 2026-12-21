@@ -1042,10 +1042,10 @@ $function$
 -- overload selection, cost checks, and existing grants.
 
 -- Preserve the production service-role-only RPC boundary explicitly in the candidate.
-REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)
-  TO service_role;
+-- Remove the cache-priced legacy overload: the only live application caller passes
+-- the verified supplier unit cost to the seven-argument RPC. No CASCADE: any
+-- unexpected database dependency must stop this proposal safely.
+DROP FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid);
 
 REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)
   FROM PUBLIC, anon, authenticated;
