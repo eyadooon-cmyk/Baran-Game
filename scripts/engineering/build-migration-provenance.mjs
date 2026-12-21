@@ -93,7 +93,7 @@ function maskNonCode(sql) {
 const index = new Map();
 
 // Exact current public-table inventory captured read-only from production
-// pg_catalog on 2026-12-13. This makes coverage explicit (73/73), while
+// pg_catalog on 2026-12-21. This makes coverage explicit (74/74), while
 // structural matches may additionally include historical tables no longer live.
 const knownCurrentTables = [
   'account_recovery_audit','admin_audit_log','admin_finance_entries','admin_treasury_entries',
