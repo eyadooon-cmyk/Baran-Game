@@ -74,6 +74,9 @@ test.describe("isolated read-only admin session acceptance page", () => {
     await submitLogin(page);
     await expect(page.locator("#status")).toContainText("نجح فحص جلسة الإدارة");
     await expect(page.locator("#status")).toContainText("مفاتيح التحكم المقروءة: 60");
+    const successMessage = await page.locator("#status").textContent();
+    expect(successMessage).toContain("\n");
+    expect(successMessage).not.toContain("\\n");
     expect(await page.evaluate(() => window.__acceptanceCalls)).toEqual([{ action: "snapshot" }]);
     expect((await page.evaluate(() => window.__signInArgs)).options.captchaToken).toBe("mock-turnstile-token");
     await expect(page.locator("button")).toHaveCount(2);
@@ -95,6 +98,9 @@ test.describe("isolated read-only admin session acceptance page", () => {
       await submitLogin(page);
       await expect(page.locator("#status")).toContainText("لم يتم إثبات صلاحية الإدارة");
       await expect(page.locator("#status")).toContainText("استجابة صلاحيات ناقصة أو غير صالحة");
+      const failureMessage = await page.locator("#status").textContent();
+      expect(failureMessage).toContain("\n");
+      expect(failureMessage).not.toContain("\\n");
       await expect(page.locator("#status")).not.toContainText("نجح فحص جلسة الإدارة");
       expect(await page.evaluate(() => window.__acceptanceCalls)).toEqual([{ action: "snapshot" }]);
     });
