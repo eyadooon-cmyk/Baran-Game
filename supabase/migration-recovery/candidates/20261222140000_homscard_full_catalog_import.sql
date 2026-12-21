@@ -50,7 +50,6 @@ declare
   v_available boolean;
   v_product_id uuid;
   v_code text;
-  v_existing boolean;
   v_inserted integer := 0;
   v_linked integer := 0;
   v_updated integer := 0;
@@ -97,18 +96,18 @@ begin
 
     if v_product_id is null then
       v_code := 'HOMSCARD_' || v_sku;
-      if exists(select 1 from public.products p where p.product_code=v_code) then
-        v_conflicts := v_conflicts + 1;
-        continue;
+      -- Reuse only the exact deterministic supplier identity if a previous partial
+      -- import created the local row before its supplier mapping. Never fuzzy-match.
+      select p.id into v_product_id from public.products p where p.product_code=v_code;
+      if v_product_id is null then
+        insert into public.products
+          (product_code,category,name,description,price_usd,price_syp,is_active,sort_order,
+           catalog_group,catalog_visible,markup_percent)
+        values
+          (v_code,v_category,v_name,'',0,0,false,9000,'homscard_imported',false,4)
+        returning id into v_product_id;
+        v_inserted := v_inserted + 1;
       end if;
-
-      insert into public.products
-        (product_code,category,name,description,price_usd,price_syp,is_active,sort_order,
-         catalog_group,catalog_visible,markup_percent)
-      values
-        (v_code,v_category,v_name,'',0,0,false,9000,'homscard_imported',false,4)
-      returning id into v_product_id;
-      v_inserted := v_inserted + 1;
 
       -- Non-preferred by design: this avoids all automatic customer repricing triggers.
       insert into public.supplier_products
