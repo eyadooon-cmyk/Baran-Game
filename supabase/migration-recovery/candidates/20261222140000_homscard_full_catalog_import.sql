@@ -28,6 +28,10 @@ create table if not exists public.baran_homscard_import_registry (
   unique (product_id)
 );
 
+alter table public.baran_homscard_import_registry enable row level security;
+revoke all on table public.baran_homscard_import_registry from public, anon, authenticated;
+grant all on table public.baran_homscard_import_registry to service_role;
+
 create index if not exists baran_homscard_import_registry_readiness_idx
   on public.baran_homscard_import_registry
   (supplier_availability, pricing_ready, delivery_ready, input_ready, sale_enabled);
@@ -104,6 +108,14 @@ begin
       -- Reuse only the exact deterministic supplier identity if a previous partial
       -- import created the local row before its supplier mapping. Never fuzzy-match.
       select p.id into v_product_id from public.products p where p.product_code=v_code;
+      if v_product_id is not null and exists (
+        select 1 from public.supplier_products sp
+         where sp.supplier_id=p_supplier_id and sp.product_id=v_product_id
+           and sp.supplier_sku is distinct from v_sku
+      ) then
+        v_conflicts := v_conflicts + 1;
+        continue;
+      end if;
       if v_product_id is null then
         insert into public.products
           (product_code,category,name,description,price_usd,price_syp,is_active,sort_order,
@@ -122,7 +134,13 @@ begin
         (p_supplier_id,v_product_id,v_sku,greatest(v_cost,0),'USD',false,
          'Imported from HomsCard; sale disabled pending readiness review.', '[]'::jsonb)
       on conflict do nothing;
-      v_linked := v_linked + 1;
+      if exists(select 1 from public.supplier_products sp
+        where sp.supplier_id=p_supplier_id and sp.supplier_sku=v_sku and sp.product_id=v_product_id) then
+        v_linked := v_linked + 1;
+      else
+        v_conflicts := v_conflicts + 1;
+        continue;
+      end if;
     end if;
 
     insert into public.baran_homscard_import_registry
