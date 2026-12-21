@@ -2,7 +2,7 @@ name: Release safety gates
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, homscard-health-probe-ci]
   push:
     branches: [main]
   workflow_dispatch:
