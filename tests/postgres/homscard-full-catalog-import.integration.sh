@@ -64,12 +64,12 @@ assert_counts() {
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
 assert_counts 4 4 3
 
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select case
- when not exists(select 1 from public.products where is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0)
-  and not exists(select 1 from public.supplier_products where is_preferred)
-  and (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002')='unclassified'
-  and exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%')
- then 1 else 1/0 end;"
+CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
+ not exists(select 1 from public.products where is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0),
+ not exists(select 1 from public.supplier_products where is_preferred),
+ (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002'),
+ exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%')")"
+[[ "$CHECKS" == "t|t|unclassified|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
 
 # Exact repeat is idempotent.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
