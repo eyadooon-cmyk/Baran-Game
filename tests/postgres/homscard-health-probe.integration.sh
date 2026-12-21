@@ -14,6 +14,8 @@ $roles$;
 CREATE SCHEMA private;
 CREATE SCHEMA auth;
 CREATE SCHEMA extensions;
+CREATE SCHEMA vault;
+CREATE TABLE vault.decrypted_secrets(name text,decrypted_secret text);
 CREATE EXTENSION pgcrypto WITH SCHEMA extensions;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb
@@ -64,6 +66,18 @@ commit_result() {
   [[ -n "$code_sql" ]] && code_sql="'$code_sql'" || code_sql="NULL"
   "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_homscard_health_probe_commit('11111111-1111-4111-8111-111111111111','$token','$outcome',$status_sql,$code_sql,$retry);"
 }
+
+INSERT INTO vault.decrypted_secrets(name,decrypted_secret)
+VALUES('baran_homscard_health_probe_hmac','test-secret-material-longer-than-32-bytes');
+
+timestamp=$(date +%s)
+body='{"source": "cron"}'
+signature=$("${PSQL[@]}" -At -c "SELECT encode(extensions.hmac(convert_to('$timestamp'||chr(10)||'POST'||chr(10)||'/functions/v1/baran-homscard-health-probe'||chr(10)||'$body','UTF8'),convert_to('test-secret-material-longer-than-32-bytes','UTF8'),'sha256'),'hex')")
+verified=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_verify_homscard_health_probe_signature('$timestamp','$body','$signature');" | tail -n 1)
+[[ "$verified" == t ]] || { echo 'Valid independent health probe signature was rejected.'; exit 1; }
+replayed=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_verify_homscard_health_probe_signature('$timestamp','$body','$signature');" | tail -n 1)
+[[ "$replayed" == f ]] || { echo 'Health probe signature replay was accepted.'; exit 1; }
+echo 'PASS: health probe uses a separate HMAC domain and rejects replay.'
 
 disabled=$(claim)
 grep -q '"reason": "probe_disabled"' <<<"$disabled" || { echo "Disabled-by-default gate failed: $disabled"; exit 1; }
@@ -124,4 +138,7 @@ echo 'PASS: expired claim is rejected with zero health-event writes.'
 acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.baran_homscard_health_probe_claim()','EXECUTE') AND NOT has_function_privilege('authenticated','public.baran_homscard_health_probe_claim()','EXECUTE') AND NOT has_function_privilege('anon','public.baran_homscard_health_probe_claim()','EXECUTE')")
 [[ "$acl" == t ]] || { echo 'Health probe claim RPC ACL is not service-role-only.'; exit 1; }
 echo 'PASS: claim RPC is service-role-only.'
+acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE') AND NOT has_function_privilege('authenticated','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE') AND NOT has_function_privilege('anon','public.baran_verify_homscard_health_probe_signature(text,text,text)','EXECUTE')")
+[[ "$acl" == t ]] || { echo 'Health probe signature RPC ACL is not service-role-only.'; exit 1; }
+echo 'PASS: signature verifier is service-role-only.'
 echo 'ALL HEALTH PROBE POSTGRESQL ASSERTIONS PASSED.'
