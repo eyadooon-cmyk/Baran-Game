@@ -228,7 +228,8 @@ BEGIN
        'supplier_auth_rejected','supplier_profile_rejected',
        'invalid_profile_json','invalid_profile_payload',
        'invalid_health_endpoint','missing_api_token',
-       'invalid_auth_configuration','supplier_redirect_rejected'
+       'invalid_auth_configuration','supplier_redirect_rejected',
+       'supplier_request_signing_failed'
      )) THEN
     RAISE EXCEPTION 'Unsupported health probe error code' USING errcode='22023';
   END IF;
