@@ -84,7 +84,7 @@ CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
  (select classification_status from public.baran_homscard_import_registry where supplier_sku='91002'),
  exists(select 1 from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id where r.supplier_sku='91003' and p.product_code like 'HOMSCARD_91003_%'),
  (select unit_cost from public.supplier_products where supplier_sku='91004')=2,
- (select price_usd from public.products where product_code='APPROVED_EXISTING')=10")"
+ (select price_usd=10 from public.products where product_code='APPROVED_EXISTING')")"
 [[ "$CHECKS" == "t|t|t|t|unclassified|t|t|t" ]] || { echo "Importer safety assertions failed: $CHECKS"; exit 1; }
 
 # Exact repeat is idempotent.
