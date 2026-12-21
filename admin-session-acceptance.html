@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#100b16">
 <title>BARAN — فحص جلسة الإدارة الآمن</title>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
 <script defer src="./admin-session-acceptance.js"></script>
 </head>
 <body>
@@ -15,10 +15,12 @@
 <form id="login">
 <label for="email">البريد الإلكتروني لحساب الإدارة</label><input id="email" type="email" autocomplete="username" required>
 <label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required>
-<button id="submit" type="submit">تسجيل الدخول وفحص صلاحية الإدارة</button>
+<p>أكمل فحص الحماية قبل تسجيل الدخول:</p>
+<div id="turnstile-widget" aria-label="Cloudflare Turnstile"></div>
+<button id="submit" type="submit" disabled>تسجيل الدخول وفحص صلاحية الإدارة</button>
 </form>
 <button id="logout" class="secondary" type="button" hidden>إنهاء جلسة هذه المعاينة</button>
 <div id="status" role="status" aria-live="polite">لم يبدأ الفحص بعد.</div>
-<p class="note">الفحص يستخدم تسجيل الدخول الرسمي لـSupabase ثم يطلب لقطة مفاتيح التحكم للقراءة فقط. لا تشارك كلمة المرور أو رمز التحقق مع أي شخص. تسجيل الدخول ينشئ جلسة على نطاق المعاينة فقط.</p>
+<p class="note">الفحص يستخدم تسجيل الدخول الرسمي لـSupabase مع رمز Cloudflare Turnstile، ثم يطلب لقطة مفاتيح التحكم للقراءة فقط. لا تشارك كلمة المرور أو رمز التحقق مع أي شخص. تسجيل الدخول يتصل بمصادقة Supabase الإنتاجية؛ أما جلسة المتصفح فتبقى على نطاق المعاينة.</p>
 </main>
 </body></html>
