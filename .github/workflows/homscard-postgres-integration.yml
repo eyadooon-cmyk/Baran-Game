@@ -2,7 +2,7 @@ name: HomsCard PostgreSQL integration
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, homscard-health-probe-ci]
     paths:
       - 'supabase/migration-recovery/candidates/20261213210000_homscard_balance_poll_fenced_contract.sql'
       - 'supabase/migration-recovery/candidates/20261213210500_homscard_balance_poll_scheduler_inactive.sql'
