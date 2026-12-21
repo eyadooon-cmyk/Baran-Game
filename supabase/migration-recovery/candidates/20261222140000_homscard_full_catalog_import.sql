@@ -174,4 +174,46 @@ $function$;
 revoke all on function public.baran_import_homscard_catalog(uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.baran_import_homscard_catalog(uuid,jsonb) to service_role;
 
+
+create or replace function public.baran_homscard_set_import_admin_state(
+  p_supplier_id uuid,
+  p_supplier_sku text,
+  p_stopped boolean
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_row public.baran_homscard_import_registry%rowtype;
+begin
+  if auth.role() <> 'service_role' then
+    raise exception 'Service role required' using errcode='42501';
+  end if;
+  if p_supplier_id is null or p_supplier_sku !~ '^[0-9]{1,10}
+ or p_stopped is null then
+    raise exception 'Invalid HomsCard admin state request';
+  end if;
+  update public.baran_homscard_import_registry
+     set admin_stopped=p_stopped,
+         admin_enabled=not p_stopped,
+         sale_enabled=false,
+         updated_at=now()
+   where supplier_id=p_supplier_id and supplier_sku=p_supplier_sku
+   returning * into v_row;
+  if not found then
+    raise exception 'HomsCard import SKU not found' using errcode='P0002';
+  end if;
+  return jsonb_build_object(
+    'supplier_sku',v_row.supplier_sku,
+    'admin_stopped',v_row.admin_stopped,
+    'admin_enabled',v_row.admin_enabled,
+    'sale_enabled',v_row.sale_enabled,
+    'updated_at',v_row.updated_at
+  );
+end;
+$function$;
+revoke all on function public.baran_homscard_set_import_admin_state(uuid,text,boolean) from public, anon, authenticated;
+grant execute on function public.baran_homscard_set_import_admin_state(uuid,text,boolean) to service_role;
+
 commit;
