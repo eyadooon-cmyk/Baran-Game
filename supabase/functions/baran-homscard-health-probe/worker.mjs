@@ -26,6 +26,7 @@ export function createHealthProbeHandler({
   cryptoImpl = crypto,
   readBoundedRequestText,
   timeoutSignal = (milliseconds) => AbortSignal.timeout(milliseconds),
+  now = () => Date.now(),
 }) {
   if (!env || typeof env.get !== "function" || typeof createClient !== "function" ||
       typeof readBoundedRequestText !== "function") {
