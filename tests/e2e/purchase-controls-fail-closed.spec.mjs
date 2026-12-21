@@ -7,7 +7,16 @@ const source = await readFile(resolve(process.cwd(), "baran-purchase-controls.js
 async function mountPurchaseControls(page, executionResult) {
   await page.setContent('<main id="admin"><div id="adminHub"></div></main>');
   await page.evaluate((result) => {
-    window.showAdminPanel = () => {};
+    window.showAdminPanel = (id) => {
+      if (id === "purchase-controls") {
+        const panel = document.querySelector('[data-admin-panel="purchase-controls"]');
+        if (panel) {
+          panel.hidden = false;
+          panel.classList.remove("hidden");
+          panel.style.display = "block";
+        }
+      }
+    };
     window.__purchaseControlCalls = [];
     window.baranSupabaseClient = {
       functions: {
