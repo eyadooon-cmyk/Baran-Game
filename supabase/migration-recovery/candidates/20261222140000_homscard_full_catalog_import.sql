@@ -9,6 +9,7 @@ create table if not exists public.baran_homscard_import_registry (
   product_id uuid not null references public.products(id) on delete restrict,
   source_category text not null default '',
   source_type text not null default '',
+  classification_status text not null default 'unclassified' check (classification_status in ('classified','unclassified')),
   supplier_available boolean,
   supplier_availability text not null default 'unknown'
     check (supplier_availability in ('available','unavailable','unknown')),
@@ -44,6 +45,7 @@ declare
   v_sku text;
   v_name text;
   v_category text;
+  v_classification_status text;
   v_source_category text;
   v_source_type text;
   v_cost numeric;
@@ -88,6 +90,9 @@ begin
       when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'ai|ذكاء|openai|claude|gemini|muse' then 'ai'
       when lower(v_source_category || ' ' || v_source_type) ~ 'تطبيق|app|domains|livu|sugo|imo|meyo|yoho' then 'app'
       else 'game' end;
+    v_classification_status := case
+      when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~ 'اتصالات|تشريج مباشر|سيرياتيل|ام تي ان|syriatel|mtn|محافظ|wallet|تحويل دولارات|اشتراك|subscription|netflix|شاهد|iptv|vpn|بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|ai|ذكاء|openai|claude|gemini|muse|تطبيق|app|domains|livu|sugo|imo|meyo|yoho|لعبة|game|ببجي|فري فاير|جواكر|لودو|بلياردو' then 'classified'
+      else 'unclassified' end;
 
     select sp.product_id into v_product_id
       from public.supplier_products sp
@@ -121,17 +126,18 @@ begin
     end if;
 
     insert into public.baran_homscard_import_registry
-      (supplier_id,supplier_sku,product_id,source_category,source_type,
+      (supplier_id,supplier_sku,product_id,source_category,source_type,classification_status,
        supplier_available,supplier_availability,pricing_ready,delivery_ready,input_ready,
        admin_enabled,admin_stopped,sale_enabled,source_params,source_qty_values,last_imported_at,updated_at)
     values
-      (p_supplier_id,v_sku,v_product_id,v_source_category,v_source_type,
+      (p_supplier_id,v_sku,v_product_id,v_source_category,v_source_type,v_classification_status,
        v_available,coalesce(v_item->>'supplier_availability','unknown'),
        false,false,false,false,false,false,
        coalesce(v_item->'params','[]'::jsonb),v_item->'qty_values',now(),now())
     on conflict (supplier_id,supplier_sku) do update set
       source_category=excluded.source_category,
       source_type=excluded.source_type,
+      classification_status=excluded.classification_status,
       supplier_available=excluded.supplier_available,
       supplier_availability=excluded.supplier_availability,
       source_params=excluded.source_params,
