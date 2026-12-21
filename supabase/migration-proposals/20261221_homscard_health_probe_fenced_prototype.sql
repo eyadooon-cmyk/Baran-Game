@@ -283,7 +283,7 @@ BEGIN
            health_probe_retry_after_until=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
-  ELSIF p_outcome IN ('upstream_unavailable','upstream_degraded') THEN
+  ELSIF p_outcome='upstream_unavailable' THEN
     v_new_status:='offline';
     v_message:='فشل فحص اتصال HomsCard المستقل ('||p_error_code||')';
     v_severity:='error';
@@ -342,7 +342,7 @@ BEGIN
     )
   );
 
-  IF p_outcome IN ('healthy','upstream_unavailable','upstream_degraded')
+  IF p_outcome IN ('healthy','upstream_unavailable')
      AND v_new_status IS DISTINCT FROM v_old_status
      AND v_new_status IN ('offline','ready') THEN
     INSERT INTO public.baran_notifications(
