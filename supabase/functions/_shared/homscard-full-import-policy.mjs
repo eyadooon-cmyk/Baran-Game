@@ -8,7 +8,7 @@ const CATEGORY_RULES = [
   [/اشتراك|subscription|netflix|شاهد|iptv|\\blook\\b|\\bwatch\\b|شامنا/i, "subscription"],
   [/vpn/i, "vpn"],
   [/بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|شي\\s*ان|shein|roblox/i, "gift_card"],
-  [/ai|ذكاء|openai|claude|gemini|muse/i, "ai"],
+  [/ai|ذكاء|openai|chatgpt|claude|gemini|muse/i, "ai"],
   [/تطبيق|app|domains|livu|sugo|imo|meyo|yoho|tumile|mixu|ddlive|yalla\\s*live|weplay|نجوم\\s*تيلجرام|telegram\\s*stars/i, "app"],
 ];
 const GAME_RULE = /ألعاب|العاب|لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends|انتقام\\s*السلاطين|whiteout survival/i;
