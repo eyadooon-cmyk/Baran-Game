@@ -13,6 +13,8 @@ on:
       - 'supabase/functions/baran-homscard-health-probe/**'
       - 'supabase/functions/baran-homscard-balance-poll/core.mjs'
       - 'supabase/functions/baran-homscard-catalog-sync/**'
+      - 'supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql'
+      - 'tests/postgres/homscard-full-catalog-import.integration.sh'
       - 'supabase/functions/_shared/homscard-catalog-recovery-policy.mjs'
       - 'tests/homscard-catalog-contract.test.mjs'
       - '.github/workflows/homscard-postgres-integration.yml'
@@ -58,5 +60,7 @@ jobs:
           docker exec "$container_id" createdb -U postgres baran_health_probe_test
           docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/baran_health_probe_test -w /tmp/baran "$container_id" bash tests/postgres/homscard-health-probe.integration.sh
           node --test tests/homscard-health-probe.core.test.mjs
+          docker exec "$container_id" createdb -U postgres baran_full_catalog_test
+          docker exec -e DATABASE_URL=postgresql://postgres:postgres@localhost:5432/baran_full_catalog_test -w /tmp/baran "$container_id" bash tests/postgres/homscard-full-catalog-import.integration.sh
       - name: Run HomsCard catalog recovery policy regression tests
         run: node --test tests/homscard-catalog-contract.test.mjs
