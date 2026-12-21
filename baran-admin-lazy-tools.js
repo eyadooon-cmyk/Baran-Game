@@ -241,9 +241,15 @@ function filterAdminHub(query){
 function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
 async function showAdminPanel(id){
   if(id==="user-directory")id="users";
+  let deferredSectionModules=null;
   if(typeof window.loadBaranAdminSectionModules==="function"){
-    const ready=await window.loadBaranAdminSectionModules(id);
-    if(!ready)throw new Error("تعذر تحميل وحدات هذا القسم. حدّث الصفحة وحاول مجدداً.");
+    if(id==="homscard"){
+      // أظهر مساحة HomsCard أولاً؛ تحميل أدواتها الثقيلة يجري بعد ظهور اللوحة.
+      deferredSectionModules=window.loadBaranAdminSectionModules(id);
+    }else{
+      const ready=await window.loadBaranAdminSectionModules(id);
+      if(!ready)throw new Error("تعذر تحميل وحدات هذا القسم. حدّث الصفحة وحاول مجدداً.");
+    }
   }
   if(id==="baro-finance"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel==="baro-finance";panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});if(typeof window.loadBaroFinanceWorkspace==="function")return window.loadBaroFinanceWorkspace();const mount=document.getElementById("baroFinanceStandaloneMount");if(mount)mount.innerHTML='<div class="deposit-card" role="alert">تعذر تحميل ملف مالية BARO. حدّث الصفحة، وإذا استمرت المشكلة أرسل لنا هذه الرسالة.</div>';return Promise.resolve();}
   if(id==="baro"||id==="baro-orders"){const admin=document.getElementById("admin");if(!admin||!currentUser)return Promise.resolve();const hub=document.getElementById("adminHub");if(hub)hub.classList.add("hidden");admin.querySelectorAll(".admin-subpanel").forEach(panel=>{const active=panel.dataset.adminPanel===id;panel.classList.toggle("hidden",!active);panel.hidden=!active;panel.style.setProperty("display",active?"block":"none","important");});window.scrollTo({top:0,behavior:"smooth"});return typeof loadBaroAdmin==="function"?Promise.resolve(loadBaroAdmin()):Promise.resolve();}
@@ -258,6 +264,28 @@ async function showAdminPanel(id){
     const providerCard=document.getElementById("homscardProviderPanel");
     if(homsPanel){homsPanel.hidden=false;homsPanel.classList.remove("hidden");homsPanel.style.removeProperty("display");}
     if(providerCard){providerCard.hidden=false;providerCard.removeAttribute("hidden");providerCard.classList.remove("hidden");providerCard.style.setProperty("display","block","important");providerCard.style.setProperty("visibility","visible","important");providerCard.style.setProperty("opacity","1","important");}
+    window.scrollTo({top:0,behavior:"auto"});
+    if(deferredSectionModules){
+      let loading=document.getElementById("homscardModuleLoadStatus");
+      if(!loading){
+        loading=document.createElement("div");
+        loading.id="homscardModuleLoadStatus";
+        loading.className="deposit-card";
+        loading.setAttribute("role","status");
+        loading.setAttribute("aria-live","polite");
+        loading.style.cssText="margin:12px 0;padding:12px;border:1px solid #8b6ba8;border-radius:12px";
+        loading.textContent="جاري تجهيز أدوات حمص كارد...";
+        const host=document.getElementById("homscardHubSection")||homsPanel;
+        host.prepend(loading);
+      }
+      const ready=await deferredSectionModules;
+      if(!ready){
+        loading.setAttribute("role","alert");
+        loading.textContent="ظهرت لوحة حمص كارد، لكن تعذّر تحميل بعض الأدوات. حدّث الصفحة وحاول مجدداً.";
+        return Promise.resolve();
+      }
+      loading.remove();
+    }
   }
   buildAdminSectionNav(admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]'),id);
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
