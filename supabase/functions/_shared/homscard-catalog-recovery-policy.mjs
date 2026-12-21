@@ -27,7 +27,7 @@ export function selectHomsCardMappedRecoverySkus({
     if (mapping?.is_preferred !== true) continue;
     if (!eligibleProductIds.has(String(mapping.product_id ?? ""))) continue;
     const sku = String(mapping.supplier_sku ?? "").trim();
-    if (!/^\\d{1,10}$/.test(sku) || bulkIds.has(sku) || !cachedIds.has(sku) || seen.has(sku)) continue;
+    if (!/^\d{1,10}$/.test(sku) || bulkIds.has(sku) || !cachedIds.has(sku) || seen.has(sku)) continue;
     seen.add(sku);
     selected.push(sku);
     if (selected.length >= safeLimit) break;
@@ -41,7 +41,7 @@ export function selectHomsCardMappedRecoverySkus({
  */
 export function normalizeHomsCardMappedProductDetail(payload, sku) {
   const expectedSku = String(sku ?? "").trim();
-  if (!/^\\d{1,10}$/.test(expectedSku) || payload?.status !== "OK") return null;
+  if (!/^\d{1,10}$/.test(expectedSku) || payload?.status !== "OK") return null;
   const rows = Array.isArray(payload.data)
     ? payload.data
     : payload.data && typeof payload.data === "object" ? [payload.data] : [];
