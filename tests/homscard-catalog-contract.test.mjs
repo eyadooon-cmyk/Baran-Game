@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
-import { inspectHomsCardMappedProductDetail, normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
+import { inspectHomsCardMappedProductBatch, inspectHomsCardMappedProductDetail, normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
 
 const syncSource = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const connectorSource = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
@@ -62,15 +62,15 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
   assert.ok(syncSource.includes("/products.php?products_id="));
   assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
-  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductBatch"));
   assert.ok(syncSource.includes("recovery_candidates: recoveryCandidateCount"));
   assert.ok(syncSource.includes("recovery_failure_counts: recoveryFailureCounts"));
   assert.ok(syncSource.includes("Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)"));
   for (const reason of ["provider_status", "data_missing", "exact_sku_missing", "invalid_row_type", "invalid_name", "invalid_price", "normalization_error"]) {
     assert.ok(syncSource.includes(`${reason}: 0`));
   }
-  assert.ok(syncSource.includes("inspectHomsCardMappedProductDetail"));
-  assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
+  assert.ok(syncSource.includes('missingMappedSkus.join(",")'));
+  assert.ok(syncSource.includes("inspectHomsCardMappedProductBatch"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
   assert.ok(!syncSource.includes('event_type: "product_removed"'));
 });
@@ -176,4 +176,44 @@ test("mapped detail recovery exposes precise safe rejection reasons without retu
   assert.equal(accepted.reason, null);
   assert.equal(accepted.product.id, "92");
   assert.deepEqual(Object.keys(accepted), ["product", "reason"]);
+});
+
+
+test("batch mapped recovery restores only exact, unique supplier SKU rows", () => {
+  const skus = ["92", "93", "94", "95", "96"];
+  const payload = {
+    status: "OK",
+    data: [
+      ...skus.map((id, index) => ({ id, name: "Free Fire " + id, price: String(index + 1), available: true })),
+      { id: "999", name: "Unrequested product", price: 1 },
+    ],
+  };
+  const result = inspectHomsCardMappedProductBatch(payload, skus);
+  assert.deepEqual(result.products.map((product) => product.id), skus);
+  assert.equal(Object.values(result.failureCounts).reduce((sum, count) => sum + count, 0), 0);
+});
+
+test("batch mapped recovery rejects missing, duplicate, malformed and provider-error rows", () => {
+  const result = inspectHomsCardMappedProductBatch({
+    status: "OK",
+    data: [
+      { id: "92", name: "Duplicate A", price: 1 },
+      { id: "92", name: "Duplicate B", price: 1 },
+      { id: "93", name: "Bad price", price: "not-a-price" },
+      { id: "other", name: "Wrong identity", price: 1 },
+    ],
+  }, ["92", "93", "94"]);
+  assert.deepEqual(result.products, []);
+  assert.equal(result.failureCounts.duplicate_sku, 1);
+  assert.equal(result.failureCounts.invalid_price, 1);
+  assert.equal(result.failureCounts.data_missing, 1);
+
+  const rejected = inspectHomsCardMappedProductBatch({ status: "ERROR", data: [] }, ["92", "93"]);
+  assert.equal(rejected.failureCounts.provider_status, 2);
+});
+
+test("catalog sync uses one documented comma-separated products_id recovery request", () => {
+  assert.ok(syncSource.includes('"/products.php?products_id=" + missingMappedSkus.join(",")'));
+  assert.match(syncSource, /inspectHomsCardMappedProductBatch\(detailPayload, missingMappedSkus\)/);
+  assert.doesNotMatch(syncSource, /missingMappedSkus\.slice\(offset, offset \+ 5\)/);
 });

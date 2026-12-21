@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
-import { inspectHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
+import { inspectHomsCardMappedProductBatch, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -162,6 +162,7 @@ Deno.serve(async (req: Request) => {
       invalid_price: 0,
       invalid_expected_sku: 0,
       normalization_error: 0,
+      duplicate_sku: 0,
       network_error: 0,
     };
     const { data: fallbackSupplier, error: fallbackSupplierError } = await admin.from("suppliers")
@@ -185,8 +186,10 @@ Deno.serve(async (req: Request) => {
       });
       recoveryCandidateCount = missingMappedSkus.length;
 
-      const fetchMappedProduct = async (sku: string) => {
-        const detailPath = "/products.php?products_id=" + encodeURIComponent(sku);
+      // HomsCard documents products_id as a comma-separated SKU filter.
+      // Batch the bounded candidates in one read-only request; accept only exact IDs.
+      if (missingMappedSkus.length) {
+        const detailPath = "/products.php?products_id=" + missingMappedSkus.join(",");
         try {
           const detailHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
           if (hmacSecret) {
@@ -198,41 +201,37 @@ Deno.serve(async (req: Request) => {
           const detailResponse = await fetch("https://homscard.com/reseller" + detailPath, {
             method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
           });
-          const detailRaw = await detailResponse.text();
           if (!detailResponse.ok) {
-            recoveryFailureCounts.http_status++;
-            return null;
-          }
-          let detailPayload: any;
-          try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
-          catch {
-            recoveryFailureCounts.invalid_json++;
-            return null;
-          }
-          const inspected = inspectHomsCardMappedProductDetail(detailPayload, sku);
-          if (!inspected.product) {
-            const reason = inspected.reason ?? "normalization_error";
-            if (Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)) {
-              recoveryFailureCounts[reason as keyof typeof recoveryFailureCounts]++;
-            } else {
-              recoveryFailureCounts.normalization_error++;
+            recoveryFailureCounts.http_status += missingMappedSkus.length;
+          } else {
+            const detailRaw = await detailResponse.text();
+            let detailPayload: any;
+            let detailJsonOk = true;
+            try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
+            catch {
+              detailJsonOk = false;
+              recoveryFailureCounts.invalid_json += missingMappedSkus.length;
             }
-            return null;
+            if (detailJsonOk) {
+              const inspected = inspectHomsCardMappedProductBatch(detailPayload, missingMappedSkus);
+              for (const product of inspected.products) {
+                products.push(product);
+                recoveredMappedProducts++;
+              }
+              for (const [reason, count] of Object.entries(inspected.failureCounts)) {
+                if (Object.prototype.hasOwnProperty.call(recoveryFailureCounts, reason)) {
+                  recoveryFailureCounts[reason as keyof typeof recoveryFailureCounts] += count;
+                } else {
+                  recoveryFailureCounts.normalization_error += count;
+                }
+              }
+            }
           }
-          return inspected.product;
-        } catch (error) {
-          recoveryFailureCounts.network_error++;
-          console.error("HOMSCARD_MAPPED_SKU_RECOVERY_FAILED", { sku, message: String(error).slice(0, 120) });
-          return null;
-        }
-      };
-      // Bound concurrency to avoid turning a sync into a supplier request burst.
-      for (let offset = 0; offset < missingMappedSkus.length; offset += 5) {
-        const recovered = await Promise.all(missingMappedSkus.slice(offset, offset + 5).map(fetchMappedProduct));
-        for (const product of recovered) {
-          if (!product) continue;
-          products.push(product);
-          recoveredMappedProducts++;
+        } catch {
+          recoveryFailureCounts.network_error += missingMappedSkus.length;
+          console.error("HOMSCARD_MAPPED_SKU_BATCH_RECOVERY_FAILED", {
+            candidate_count: missingMappedSkus.length,
+          });
         }
       }
     }
