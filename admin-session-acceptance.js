@@ -42,11 +42,11 @@ async function verifyAdmin(){
   typeof item.enabled==="boolean"
  );
  if(error||data?.success!==true||!complete){
-  show("لم يتم إثبات صلاحية الإدارة.\\n"+(data?.error||error?.message||"استجابة صلاحيات ناقصة أو غير صالحة؛ لم يتم قبول الحساب."));
+  show("لم يتم إثبات صلاحية الإدارة.\n"+(data?.error||error?.message||"استجابة صلاحيات ناقصة أو غير صالحة؛ لم يتم قبول الحساب."));
   return;
  }
  const count=controls.length;
- show("نجح فحص جلسة الإدارة.\\nتم التحقق من الحساب بواسطة خادم BARAN.\\nمفاتيح التحكم المقروءة: "+count+"\\nهذا الفحص للقراءة فقط؛ لم يتم تغيير أي مفتاح.");
+ show("نجح فحص جلسة الإدارة.\nتم التحقق من الحساب بواسطة خادم BARAN.\nمفاتيح التحكم المقروءة: "+count+"\nهذا الفحص للقراءة فقط؛ لم يتم تغيير أي مفتاح.");
  form.hidden=true;logout.hidden=false;
 }
 form.addEventListener("submit",async event=>{
