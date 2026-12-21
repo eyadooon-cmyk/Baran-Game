@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { parseHomsCardCheck, normalizeHomsCardCreate } from "../_shared/homscard-validation.mjs";
 import { dispatchHomsCardOrder } from "../_shared/homscard-dispatch.mjs";
 import { inspectRecentCompleteHomsCardSnapshot } from "../_shared/homscard-catalog-snapshot-policy.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,20 +41,23 @@ function readKeyObject(name: string): string | undefined {
   try { return JSON.parse(raw).default; } catch { return undefined; }
 }
 
-function homscardHmacTimestamp(): string {
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
+let homscardHmacAllocatorClient: any = null;
+async function homscardHmacTimestamp(method: "GET" | "POST", path: string): Promise<string> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) throw new Error("HOMSCARD_HMAC_TIMESTAMP_ALLOCATOR_UNAVAILABLE");
+  if (!homscardHmacAllocatorClient) homscardHmacAllocatorClient = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  return allocateHomsCardHmacTimestamp((name, args) => homscardHmacAllocatorClient.rpc(name, args), method, path);
 }
 
 async function homscardRequest(path: string, method: "GET" | "POST", data?: Record<string, unknown>) {
   const token = Deno.env.get("HOMSCARD_API_TOKEN");
   if (!token) throw new Error("HOMSCARD_API_TOKEN_MISSING");
   const body = data ? JSON.stringify(data) : "";
-  const timestamp = homscardHmacTimestamp();
   const headers: Record<string,string> = { "api-token": token, "Accept": "application/json" };
   const secret = Deno.env.get("HOMSCARD_HMAC_SECRET") ?? "";
   if (secret) {
+    const timestamp = await homscardHmacTimestamp(method, "/reseller" + path);
     const key = await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),
       {name:"HMAC",hash:"SHA-256"},false,["sign"]);
     const signedPath = "/reseller" + path;
