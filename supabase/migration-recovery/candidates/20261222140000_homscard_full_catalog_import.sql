@@ -24,15 +24,14 @@ create table if not exists public.baran_homscard_import_registry (
   last_imported_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  primary key (supplier_id, supplier_sku),
-  unique (product_id)
+  primary key (supplier_id, supplier_sku)
 );
 
 alter table public.baran_homscard_import_registry enable row level security;
 revoke all on table public.baran_homscard_import_registry from public, anon, authenticated;
 grant all on table public.baran_homscard_import_registry to service_role;
 
-create index if not exists baran_homscard_import_registry_readiness_idx
+create index if not exists baran_homscard_import_registry_product_idx on public.baran_homscard_import_registry(product_id);\n\ncreate index if not exists baran_homscard_import_registry_readiness_idx
   on public.baran_homscard_import_registry
   (supplier_availability, pricing_ready, delivery_ready, input_ready, sale_enabled);
 
@@ -121,7 +120,7 @@ begin
           (product_code,category,name,description,price_usd,price_syp,is_active,sort_order,
            catalog_group,catalog_visible,markup_percent)
         values
-          (v_code,v_category,v_name,'',0,0,false,9000,'homscard_imported',false,4)
+          (v_code,v_category,v_name,'',0,0,false,9000,'homscard_imported',false,0)
         returning id into v_product_id;
         v_inserted := v_inserted + 1;
       end if;
