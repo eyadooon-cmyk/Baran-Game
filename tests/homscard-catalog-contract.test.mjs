@@ -2,9 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../supabase/functions/_shared/homscard-catalog-contract.mjs";
+import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs";
 
 const syncSource = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
 const connectorSource = await readFile(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
+const recoverySource = await readFile(new URL("../supabase/functions/_shared/homscard-catalog-recovery-policy.mjs", import.meta.url), "utf8");
 
 test("canonical contract preserves unknown provider semantics", () => {
   const product = normalizeHomsCardCatalogProduct({ id: 95, name: "Free Fire 110", price: "0.97" });
@@ -59,19 +61,81 @@ test("catalog sync never globally removes cache rows from a single bulk snapshot
   assert.ok(syncSource.includes("missing_from_snapshot: missingFromSnapshot"));
   assert.ok(syncSource.includes("recovered_mapped_products: recoveredMappedProducts"));
   assert.ok(syncSource.includes("/products.php?products_id="));
+  assert.ok(syncSource.includes("selectHomsCardMappedRecoverySkus"));
+  assert.ok(syncSource.includes("normalizeHomsCardMappedProductDetail"));
   assert.ok(syncSource.includes("Bound concurrency to avoid turning a sync into a supplier request burst"));
   assert.ok(!syncSource.includes(".update({ is_present: false })"));
   assert.ok(!syncSource.includes('event_type: "product_removed"'));
 });
 
-test("catalog fallback is restricted to active, visible preferred mappings and exact SKU matches", () => {
-  assert.ok(syncSource.includes('.eq("is_preferred", true)'));
-  assert.ok(syncSource.includes("p.is_active === true && p.catalog_visible === true"));
-  assert.ok(syncSource.includes('String(item?.id ?? "").trim() === sku'));
-  assert.ok(syncSource.includes("normalizeHomsCardCatalogProduct(matchingRow)"));
-  assert.ok(syncSource.includes(".slice(0, 20)"));
+test("catalog fallback policy is wired into the Edge Function and enforces its eligibility guards", () => {
+  assert.ok(recoverySource.includes("mapping?.is_preferred !== true"));
+  assert.ok(recoverySource.includes("product?.is_active === true && product?.catalog_visible === true"));
+  assert.ok(recoverySource.includes('String(row?.id ?? "").trim() === expectedSku'));
+  assert.ok(recoverySource.includes("normalizeHomsCardCatalogProduct(exactMatch)"));
+  assert.ok(recoverySource.includes("Math.min(20"));
 });
 
 test("supplier cost refresh remains based only on the complete bulk catalog", () => {
   assert.ok(syncSource.includes("catalogProducts.map((p: any): [string, any] => [String(p.id), p.data])"));
+});
+
+
+test("mapped recovery selects only cached, preferred, active, visible SKUs omitted from bulk", () => {
+  const mappings = [
+    { product_id: "active", supplier_sku: "92", is_preferred: true },
+    { product_id: "active", supplier_sku: "92", is_preferred: true },
+    { product_id: "active", supplier_sku: "93", is_preferred: false },
+    { product_id: "inactive", supplier_sku: "94", is_preferred: true },
+    { product_id: "hidden", supplier_sku: "95", is_preferred: true },
+    { product_id: "active", supplier_sku: "96", is_preferred: true },
+    { product_id: "active", supplier_sku: "97", is_preferred: true },
+    { product_id: "active", supplier_sku: "../1", is_preferred: true },
+  ];
+  const localProducts = [
+    { id: "active", is_active: true, catalog_visible: true },
+    { id: "inactive", is_active: false, catalog_visible: true },
+    { id: "hidden", is_active: true, catalog_visible: false },
+  ];
+  const bulkProducts = [{ id: "96" }];
+  const cachedProducts = ["92", "93", "94", "95", "96"].map((product_id) => ({ product_id }));
+  assert.deepEqual(selectHomsCardMappedRecoverySkus({
+    mappings, localProducts, bulkProducts, cachedProducts,
+  }), ["92"]);
+});
+
+test("mapped recovery enforces the hard 20-SKU cap even when caller requests more", () => {
+  const mappings = Array.from({ length: 25 }, (_, i) => ({
+    product_id: String(i), supplier_sku: String(100 + i), is_preferred: true,
+  }));
+  const localProducts = Array.from({ length: 25 }, (_, i) => ({
+    id: String(i), is_active: true, catalog_visible: true,
+  }));
+  const cachedProducts = Array.from({ length: 25 }, (_, i) => ({ product_id: String(100 + i) }));
+  const selected = selectHomsCardMappedRecoverySkus({
+    mappings, localProducts, cachedProducts, limit: 50,
+  });
+  assert.equal(selected.length, 20);
+  assert.equal(selected[0], "100");
+  assert.equal(selected.at(-1), "119");
+});
+
+test("mapped detail recovery requires successful status and exact SKU identity", () => {
+  const valid = { status: "OK", data: [{ id: "92", name: "Free Fire 583", price: "1.25" }] };
+  assert.equal(normalizeHomsCardMappedProductDetail({ status: "ERROR", data: valid.data }, "92"), null);
+  assert.equal(normalizeHomsCardMappedProductDetail({ status: "OK", data: [{ id: "93", name: "Wrong SKU", price: 1 }] }, "92"), null);
+  assert.equal(normalizeHomsCardMappedProductDetail({ status: "OK", data: [{ id: "92", name: "Bad price", price: "NaN" }] }, "92"), null);
+  assert.equal(normalizeHomsCardMappedProductDetail(valid, "../92"), null);
+  const recovered = normalizeHomsCardMappedProductDetail(valid, "92");
+  assert.equal(recovered.id, "92");
+  assert.equal(recovered.data.name, "Free Fire 583");
+  assert.equal(recovered.data.price, 1.25);
+});
+
+test("mapped detail recovery accepts a single-object response only for the exact SKU", () => {
+  const recovered = normalizeHomsCardMappedProductDetail({
+    status: "OK", data: { id: 95, name: "Free Fire 110", price: "0.97" },
+  }, "95");
+  assert.equal(recovered.id, "95");
+  assert.equal(recovered.data.price, 0.97);
 });
