@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildHealthRequest, readHealthResponse, retryAfterSeconds } from "./core.mjs";
-import { createHomsCardHmacTimestamp } from "../baran-homscard-balance-poll/core.mjs";
+import { createHomsCardHmacTimestamp, readBoundedRequestText } from "../baran-homscard-balance-poll/core.mjs";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
@@ -26,9 +26,11 @@ Deno.serve(async (req: Request) => {
 
   let rawBody: string;
   try {
-    if (Number(req.headers.get("Content-Length") ?? "0") > 2000) return json({ success: false, error: "Payload too large" }, 413);
-    rawBody = await req.text();
-  } catch { return json({ success: false, error: "Invalid request body" }, 400); }
+    rawBody = await readBoundedRequestText(req, 2000);
+  } catch (error) {
+    if (error instanceof RangeError) return json({ success: false, error: "Payload too large" }, 413);
+    return json({ success: false, error: "Invalid request body" }, 400);
+  }
   if (rawBody.length > 2000 || rawBody !== '{"source": "cron"}') {
     return json({ success: false, error: "Invalid worker payload" }, 400);
   }
