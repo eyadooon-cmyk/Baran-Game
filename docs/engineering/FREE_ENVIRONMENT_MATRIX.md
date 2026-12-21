@@ -1,6 +1,6 @@
 # BARAN free environment matrix
 
-Status: current-schema clone implemented and verified in GitHub Actions on 2026-12-21. The branch remains a Draft PR; no production changes were made.
+Status: current-schema clone implemented; isolation guards added; latest branch checks are being rerun. No production changes were made.
 
 This design replaces the need for a paid Supabase staging branch for repeatable engineering tests. It does not claim that a local stack is identical to the hosted production platform.
 
@@ -19,22 +19,11 @@ This design replaces the need for a paid Supabase staging branch for repeatable 
 | CI / security | GitHub Actions regression, CodeQL and repository controls | Repeatable automated gates | Hosted secrets are only used by explicit read-only jobs |
 | Restore rehearsal | Disposable local Supabase restore from a schema-only snapshot | Schema restore and structural parity | Not a historical pre-ledger migration replay or full disaster-recovery backup |
 
-## Why the current schema clone is separate from migration replay
+## Selected free isolation strategy
 
-Production has 282 applied migration versions. The archived exact SQL snapshot currently has 279 migration bodies. The three later production versions are:
+The accepted alternative is a **read-only current-production-schema export restored into a disposable local Supabase stack in GitHub Actions**. This is the working environment strategy for current BARAN/HomsCard engineering tests; it avoids a paid hosted Supabase branch and does not depend on replaying the historical migration chain.
 
-- `20261214163646` — `homscard_balance_poll_fenced_contract_20261213210000`
-- `20261214163659` — `homscard_balance_poll_scheduler_inactive_20261213210500`
-- `20261214165425` — `homscard_live_cost_checkout_contract_20261214`
-
-The three SQL bodies are present in the candidate recovery folder, but that folder is evidence/proposal material, not the deployable migration directory. Their presence does not repair the historical migration chain.
-
-The recovered 279 migrations also cannot be replayed from an empty database: the first tracked migration expects pre-existing BARAN core tables such as `public.orders`, `public.profiles`, `public.wallets`, and `public.wallet_transactions`. The original pre-ledger bootstrap schema has not been recovered. Do not invent it.
-
-Therefore two distinct test modes are required:
-
-1. **Current-schema clone** — dump only the current production schema (never rows), restore it into a disposable local Supabase stack, and compare structural inventories. This supports current-state regression testing without replaying old migrations.
-2. **Historical migration replay** — remain blocked until the true pre-ledger bootstrap schema and complete exact migration history are recovered and verified.
+The workflow intentionally does not reconstruct production customer data, hosted secrets, real provider connections, or production sessions. It clones the current database structure only, then tests against the isolated local stack. Historical migration replay is not a prerequisite or a remaining blocker for this selected workflow.
 
 ## Safety controls in the new workflow
 
@@ -72,11 +61,10 @@ Head: `d30c56163332eb9d4fb156a499f6192eed2964c8`.
 - The authenticated live admin session step was skipped because no protected session was configured. Isolated panel inspection is not a substitute for that check.
 - These PostgreSQL and runtime tests use disposable/test infrastructure; they do not call the live supplier or write to production.
 
-## Remaining verification gates
+## Remaining scope (not blockers for the isolated schema-clone workflow)
 
-1. Perform a protected, read-only admin browser acceptance check using a real authorized session. Do not capture or expose secrets, customer balances, or unrelated personal data.
-2. Add explicit negative tests proving the local schema-clone workflow never writes to the remote database and never retains a schema artifact.
-3. Expand local Edge Function runtime coverage incrementally with synthetic/mock secrets only; do not call suppliers or payment providers.
-4. Historical migration replay remains blocked until the true pre-ledger bootstrap schema and complete exact migration history are recovered.
+- A protected, read-only admin browser acceptance check can be performed when an authorized session is available. The isolated 24-panel DOM/mobile inspection is already green; it is not represented as an authenticated admin-session test.
+- Local Edge Function runtime coverage can be expanded incrementally with synthetic/mock secrets only; this is follow-on HomsCard test coverage, not a prerequisite for the schema-clone workflow.
+- The dedicated safety test `tests/supabase-local-schema-clone.safety.test.mjs` guards the workflow contract: production URL is used for schema-only dump, no remote mutation command is introduced, no schema/data artifact upload is configured, and temporary files are removed in an always-run cleanup step.
 
 A passing run proves a useful free current-state test environment. It does not prove a full production clone: managed Supabase service versions, production secrets, customer data, real external providers and the historical bootstrap chain are intentionally excluded.
