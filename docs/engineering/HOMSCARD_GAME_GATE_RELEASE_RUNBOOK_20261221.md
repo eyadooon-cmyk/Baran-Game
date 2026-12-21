@@ -201,3 +201,41 @@ Exact-head CI evidence:
 - Exact code preview: [https://422b531c.baran-game.pages.dev](https://422b531c.baran-game.pages.dev).
 
 Coverage boundary remains unchanged: no authenticated protected admin session was configured, so the real live-admin acceptance step was skipped. The isolated Chromium tests use mock data and do not establish production admin permissions. The candidate remains Draft/unmerged; no production migration, SQL, Edge Function deployment, supplier request, purchase, order, wallet, refund, or control change was made. Matching staging and explicit owner approval remain required before production rollout.
+
+
+
+## Final standalone candidate validation and protected session acceptance — 2026-12-21
+
+Validated exact PR #797 head `f6d4a5388631503962bface8d98b301f5b20255d`:
+- Full regression and syntax checks: success.
+- Real mobile browser smoke: success.
+- CodeQL: success.
+- Master engineering control: success.
+- HomsCard exact-production-source/candidate/ACL/rollback rehearsal: success.
+- Cloudflare Pages preview deployment: success.
+- The previous admin-session acceptance test failure was isolated to the Playwright test harness: the Turnstile/Supabase mocks were initialized before `page.setContent`. The test now installs mocks after document setup and before loading the acceptance-page script. This changed only the test harness, not production authentication or application logic.
+
+Manual protected-admin session acceptance was then completed by the owner on the preview page:
+- Cloudflare Turnstile challenge and Supabase production Auth login completed successfully.
+- The BARAN server verified the signed-in account as an administrator.
+- The read-only `snapshot` action returned 60 control keys.
+- No control key was changed. The acceptance page has no execution toggle or commerce write controls.
+- The authentication request contacted production Supabase Auth; the browser session remained scoped to the Cloudflare Pages preview hostname.
+- This validates the acceptance-page authentication and snapshot flow only. It is not evidence that all protected admin panels were manually inspected in a live session.
+
+Exact-head workflow evidence:
+- Release safety gates run: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50706317681
+- CodeQL run: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50706317730
+- HomsCard candidate rehearsal: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50706317692
+- Master engineering control: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50706317685
+- Cloudflare Pages deployment: https://github.com/eyadooon-cmyk/Baran-Game/runs/156466600681
+- Preview acceptance page: https://homscard-scoped-release-cand.baran-game.pages.dev/admin-session-acceptance.html
+
+## Remaining production-release blockers
+
+1. No matching Supabase staging database is available. `Baran-Restore-Test` remains unsuitable (132 applied migrations versus 282 in production). The exact-source GitHub Actions clone is no-cost and passed, but is not a Supabase staging rehearsal.
+2. Creating a matching Supabase branch/project may incur compute charges. Do not create one without explicit owner approval of any nonzero cost.
+3. The last read-only production health evidence recorded above was stale (2026-12-13). A fresh HomsCard profile/health check and balance snapshot are required by the candidate readiness gate before enabling global execution or launching Free Fire. Do not make a supplier request merely to refresh evidence without explicit authorization.
+4. After staging is available, complete the runbook staging steps, verify the exact function/ACL diff and rollback, then obtain explicit owner approval before any production rollout.
+
+PR #797 remains open, Draft, and unmerged. No production SQL/migration, Edge Function deployment, purchase-control change, supplier request, purchase, order, wallet, refund, or price change was performed by this validation.
