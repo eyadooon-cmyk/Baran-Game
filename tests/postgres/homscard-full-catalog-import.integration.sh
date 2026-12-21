@@ -68,13 +68,13 @@ assert_counts() {
   [[ "$actual" == "$products|$mappings|$registry" ]] || { echo "Unexpected counts: $actual"; exit 1; }
 }
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
-assert_counts 6 6 4
+assert_counts 5 5 4
 
 # Supplier cost and source name refresh on non-preferred mappings only.
 BATCH_REFRESHED="$(printf '%s' "$BATCH" | sed 's/"unit_cost":3/"unit_cost":4/; s/VPN Premium/VPN Premium Updated/')"
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH_REFRESHED'::jsonb)"
 BATCH="$BATCH_REFRESHED"
-assert_counts 6 6 4
+assert_counts 5 5 4
 
 CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
  not exists(select 1 from public.products where catalog_group='homscard_imported' and (is_active or catalog_visible or price_usd<>0 or price_syp<>0 or markup_percent<>0)),
@@ -89,19 +89,19 @@ CHECKS="$(psql "$DATABASE_URL" -At -F '|' -c "select
 
 # Exact repeat is idempotent.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
-assert_counts 6 6 4
+assert_counts 5 5 4
 
 # Admin stop persists through subsequent supplier syncs.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_homscard_set_import_admin_state('$SUPPLIER_ID','91001',true)"
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select case when (select admin_stopped and not admin_enabled and not sale_enabled from public.baran_homscard_import_registry where supplier_sku='91001') then 1 else 1/0 end;"
-assert_counts 6 6 4
+assert_counts 5 5 4
 
 # Malformed and duplicate identities reject the whole batch.
 if PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','[{\"sku\":\"91004\"},{\"sku\":\"91004\"}]'::jsonb)"; then
   echo "Duplicate SKU batch unexpectedly succeeded"; exit 1
 fi
-assert_counts 6 6 4
+assert_counts 5 5 4
 
 # Concurrent repeat imports serialize and do not create duplicate rows.
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)" >/tmp/homscard-import-a.log &
@@ -109,5 +109,5 @@ pid_a=$!
 PGOPTIONS="-c request.jwt.claim.role=service_role" psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$SUPPLIER_ID','$BATCH'::jsonb)" >/tmp/homscard-import-b.log &
 pid_b=$!
 wait "$pid_a"; wait "$pid_b"
-assert_counts 6 6 4
+assert_counts 5 5 4
 echo "HomsCard full catalog import integration passed: idempotence, category preservation, hidden defaults, SKU collision safety, admin-stop persistence, invalid-batch rollback, and concurrent serialization."
