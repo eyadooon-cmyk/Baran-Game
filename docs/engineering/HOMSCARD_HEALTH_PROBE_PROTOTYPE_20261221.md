@@ -32,7 +32,7 @@ Status: candidate-only, not deployed, not scheduled, disabled by default.
 
 ## Current validation
 
-The disposable PostgreSQL integration suite verifies signature replay protection, disabled-by-default behavior, concurrent claims, lease fencing, 429 handling, low-balance preservation, upstream/local failure distinctions, and service-role-only RPC ACLs.
+The disposable PostgreSQL integration suite verifies signature replay protection, strict canonical timestamp/signature lengths, disabled-by-default behavior, concurrent claims, lease fencing, 429 handling, low-balance preservation, upstream/local failure distinctions, and service-role-only RPC ACLs.
 
 The Node unit suite verifies response classification, bounded Retry-After, and the fixed HomsCard endpoint/auth contract.
 
