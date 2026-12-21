@@ -218,7 +218,7 @@ BEGIN
   IF p_supplier_id IS NULL OR p_claim_token IS NULL
      OR p_claim_token !~ '^[0-9a-f]{64}$'
      OR p_outcome IS NULL
-     OR p_outcome NOT IN ('healthy','upstream_unavailable','upstream_rejected','rate_limited','local_error')
+     OR p_outcome NOT IN ('healthy','upstream_unavailable','upstream_degraded','rate_limited','local_error')
      OR p_retry_after_seconds IS NULL OR p_retry_after_seconds<0 THEN
     RAISE EXCEPTION 'Invalid health probe result' USING errcode='22023';
   END IF;
@@ -228,7 +228,7 @@ BEGIN
   IF p_outcome='rate_limited' AND p_http_status IS DISTINCT FROM 429 THEN
     RAISE EXCEPTION 'Rate-limited outcome requires HTTP 429' USING errcode='22023';
   END IF;
-  IF p_outcome IN ('upstream_unavailable','upstream_rejected','local_error')
+  IF p_outcome IN ('upstream_unavailable','upstream_degraded','local_error')
      AND (p_error_code IS NULL OR p_error_code NOT IN (
        'supplier_timeout','supplier_network_error','supplier_http_5xx',
        'supplier_auth_rejected','supplier_profile_rejected',
@@ -283,7 +283,7 @@ BEGIN
            health_probe_retry_after_until=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
-  ELSIF p_outcome IN ('upstream_unavailable','upstream_rejected') THEN
+  ELSIF p_outcome IN ('upstream_unavailable','upstream_degraded') THEN
     v_new_status:='offline';
     v_message:='فشل فحص اتصال HomsCard المستقل ('||p_error_code||')';
     v_severity:='error';
@@ -292,6 +292,17 @@ BEGIN
            last_health_check_at=clock_timestamp(),
            last_error=CASE WHEN v_low_balance THEN last_error ELSE left(v_message,500) END,
            health_probe_claim_token=NULL,
+           health_probe_lease_expires_at=NULL,
+           updated_at=now()
+     WHERE supplier_id=p_supplier_id;
+  ELSIF p_outcome='upstream_degraded' THEN
+    -- The endpoint responded, but its credentials, redirect, or payload were rejected.
+    -- Record a diagnostic without declaring the supplier offline or refreshing health.
+    v_new_status:=v_old_status;
+    v_message:='استجاب HomsCard لكن نتيجة فحص الصحة غير صالحة ('||p_error_code||')';
+    v_severity:='warning';
+    UPDATE private.baran_supplier_api_configs
+       SET health_probe_claim_token=NULL,
            health_probe_lease_expires_at=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
@@ -331,7 +342,7 @@ BEGIN
     )
   );
 
-  IF p_outcome IN ('healthy','upstream_unavailable','upstream_rejected')
+  IF p_outcome IN ('healthy','upstream_unavailable','upstream_degraded')
      AND v_new_status IS DISTINCT FROM v_old_status
      AND v_new_status IN ('offline','ready') THEN
     INSERT INTO public.baran_notifications(
