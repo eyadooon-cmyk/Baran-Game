@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate repository owner, PR head, and completed required checks
+        id: validate
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
@@ -32,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ "$REPOSITORY" != "eyadooon-cmyk/Baran-Game" ]]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
             echo "Skip: unexpected repository."
             exit 0
           fi
@@ -44,11 +46,14 @@ jobs:
              .headRepository.owner.login == "eyadooon-cmyk" and
              .isDraft == false and
              .headRefOid == $sha' >/dev/null || {
+               echo "eligible=false" >> "$GITHUB_OUTPUT"
                echo "Skip: PR is not an owner-authored, same-repository, non-draft PR at the exact tested commit."
                exit 0
              }
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
           gh pr checks "$PR_NUMBER" --repo "$REPOSITORY" --required
       - name: Require successful BARAN master engineering control for the exact tested commit
+        if: steps.validate.outputs.eligible == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -76,6 +81,7 @@ jobs:
           echo "::error::BARAN master engineering control did not finish successfully within 10 minutes; PR will not be auto-merged."
           exit 1
       - name: Require successful CodeQL analysis for the exact tested commit
+        if: steps.validate.outputs.eligible == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -103,6 +109,7 @@ jobs:
           echo "::error::CodeQL did not finish successfully within 10 minutes; PR will not be auto-merged."
           exit 1
       - name: Merge only after GitHub confirms required checks and ruleset
+        if: steps.validate.outputs.eligible == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
