@@ -656,37 +656,38 @@ Deno.serve(async (req: Request) => {
         ["games", "pubg", "freefire", "jawaker"].includes(catalogSection);
       let liveResponse: { http_status: number; payload: any; snapshot_age_ms?: number };
       let catalogSource = "live_supplier";
-      const useRecentSnapshot = async (failureReason: string) => {
-        if (!allowRecentGameSnapshot) return false;
+      const loadRecentSnapshot = async (failureReason: string) => {
+        if (!allowRecentGameSnapshot) return null;
         const snapshot = await getRecentCompleteHomsCardCatalog(admin);
-        if (!snapshot) return false;
-        liveResponse = snapshot;
-        catalogSource = "recent_complete_sync_snapshot";
+        if (!snapshot) return null;
         console.info("HOMSCARD_RECENT_CATALOG_SNAPSHOT_USED", {
           reason: failureReason,
           age_ms: snapshot.snapshot_age_ms,
           product_count: snapshot.payload.data.length,
         });
-        return true;
+        return snapshot;
       };
       try {
         liveResponse = await getHomscardFullCatalog();
       } catch (error) {
         const reason = error instanceof Error ? error.message.slice(0, 120) : "network_error";
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", reason);
-        if (!(await useRecentSnapshot("live_request_failed"))) {
-          return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        }
+        const snapshot = await loadRecentSnapshot("live_request_failed");
+        if (!snapshot) return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+        liveResponse = snapshot;
+        catalogSource = "recent_complete_sync_snapshot";
       }
-      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" || !Array.isArray(liveResponse.payload?.data)) {
+      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
+          !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
           http_status: liveResponse.http_status,
           supplier_status: liveResponse.payload?.status ?? null,
           supplier_error_code: liveResponse.payload?.error?.code == null ? null : String(liveResponse.payload.error.code).slice(0, 40),
         });
-        if (!(await useRecentSnapshot("live_response_invalid"))) {
-          return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        }
+        const snapshot = await loadRecentSnapshot("live_response_invalid");
+        if (!snapshot) return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+        liveResponse = snapshot;
+        catalogSource = "recent_complete_sync_snapshot";
       }
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
