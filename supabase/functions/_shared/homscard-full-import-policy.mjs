@@ -18,7 +18,7 @@ export function classifyHomsCardProduct(data = {}) {
   for (const [pattern, category] of CATEGORY_RULES) if (pattern.test(haystack)) return category;
   return "game";
 }
-export function planHomsCardImport(products = []) {
+const GAME_RULE = /لعبة|game|ببجي|pubg|فري\\s*فاير|free\\s*fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends/i;\nexport function planHomsCardImport(products = []) {
   const seen = new Set();
   return products.map((item) => {
     const sku = String(item?.id ?? item?.product_id ?? "").trim();
