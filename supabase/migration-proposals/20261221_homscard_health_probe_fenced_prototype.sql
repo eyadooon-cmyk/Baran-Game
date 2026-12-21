@@ -38,6 +38,12 @@ CREATE TABLE IF NOT EXISTS private.baran_homscard_health_probe_replays (
 CREATE INDEX IF NOT EXISTS baran_homscard_health_probe_replays_expires_idx
   ON private.baran_homscard_health_probe_replays(expires_at);
 
+-- The replay ledger is used only by the SECURITY DEFINER verifier. No API role
+-- needs direct table access; keep it inaccessible even to service_role.
+ALTER TABLE private.baran_homscard_health_probe_replays ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE private.baran_homscard_health_probe_replays
+  FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.baran_verify_homscard_health_probe_signature(
   p_timestamp text,p_body text,p_signature text
 )
@@ -60,10 +66,10 @@ BEGIN
     RAISE EXCEPTION 'Service role required' USING errcode='42501';
   END IF;
   IF p_timestamp IS NULL OR length(p_timestamp)<>10
-     OR p_timestamp !~ '^[0-9]{10}'
+     OR p_timestamp !~ '^[0-9]{10}$'
      OR p_body IS DISTINCT FROM '{"source": "cron"}'
      OR p_signature IS NULL OR length(p_signature)<>64
-     OR p_signature !~ '^[0-9a-fA-F]{64}' THEN
+     OR p_signature !~ '^[0-9a-fA-F]{64}$' THEN
     RETURN false;
   END IF;
   v_epoch:=p_timestamp::bigint;
@@ -212,7 +218,7 @@ BEGIN
   IF p_supplier_id IS NULL OR p_claim_token IS NULL
      OR p_claim_token !~ '^[0-9a-f]{64}$'
      OR p_outcome IS NULL
-     OR p_outcome NOT IN ('healthy','upstream_unavailable','upstream_rejected','rate_limited','local_error')
+     OR p_outcome NOT IN ('healthy','upstream_unavailable','upstream_degraded','rate_limited','local_error')
      OR p_retry_after_seconds IS NULL OR p_retry_after_seconds<0 THEN
     RAISE EXCEPTION 'Invalid health probe result' USING errcode='22023';
   END IF;
@@ -222,7 +228,7 @@ BEGIN
   IF p_outcome='rate_limited' AND p_http_status IS DISTINCT FROM 429 THEN
     RAISE EXCEPTION 'Rate-limited outcome requires HTTP 429' USING errcode='22023';
   END IF;
-  IF p_outcome IN ('upstream_unavailable','upstream_rejected','local_error')
+  IF p_outcome IN ('upstream_unavailable','upstream_degraded','local_error')
      AND (p_error_code IS NULL OR p_error_code NOT IN (
        'supplier_timeout','supplier_network_error','supplier_http_5xx',
        'supplier_auth_rejected','supplier_profile_rejected',
@@ -277,7 +283,7 @@ BEGIN
            health_probe_retry_after_until=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
-  ELSIF p_outcome IN ('upstream_unavailable','upstream_rejected') THEN
+  ELSIF p_outcome='upstream_unavailable' THEN
     v_new_status:='offline';
     v_message:='فشل فحص اتصال HomsCard المستقل ('||p_error_code||')';
     v_severity:='error';
@@ -286,6 +292,17 @@ BEGIN
            last_health_check_at=clock_timestamp(),
            last_error=CASE WHEN v_low_balance THEN last_error ELSE left(v_message,500) END,
            health_probe_claim_token=NULL,
+           health_probe_lease_expires_at=NULL,
+           updated_at=now()
+     WHERE supplier_id=p_supplier_id;
+  ELSIF p_outcome='upstream_degraded' THEN
+    -- The endpoint responded, but its credentials, redirect, or payload were rejected.
+    -- Record a diagnostic without declaring the supplier offline or refreshing health.
+    v_new_status:=v_old_status;
+    v_message:='استجاب HomsCard لكن نتيجة فحص الصحة غير صالحة ('||p_error_code||')';
+    v_severity:='warning';
+    UPDATE private.baran_supplier_api_configs
+       SET health_probe_claim_token=NULL,
            health_probe_lease_expires_at=NULL,
            updated_at=now()
      WHERE supplier_id=p_supplier_id;
@@ -325,7 +342,7 @@ BEGIN
     )
   );
 
-  IF p_outcome IN ('healthy','upstream_unavailable','upstream_rejected')
+  IF p_outcome IN ('healthy','upstream_unavailable')
      AND v_new_status IS DISTINCT FROM v_old_status
      AND v_new_status IN ('offline','ready') THEN
     INSERT INTO public.baran_notifications(

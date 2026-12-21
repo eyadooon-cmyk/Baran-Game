@@ -8,21 +8,21 @@ import { createHomsCardHmacTimestamp, readBoundedRequestText } from "../supabase
 test("accepts only a successful HomsCard profile envelope", () => {
   assert.deepEqual(classifyHealthResponse(200, { status: "OK", data: { balance: 8.13 } }),
     { outcome: "healthy", errorCode: null });
-  assert.equal(classifyHealthResponse(200, { status: "ERROR", data: {} }).outcome, "upstream_rejected");
-  assert.equal(classifyHealthResponse(200, { status: "OK", data: [] }).outcome, "upstream_rejected");
+  assert.equal(classifyHealthResponse(200, { status: "ERROR", data: {} }).outcome, "upstream_degraded");
+  assert.equal(classifyHealthResponse(200, { status: "OK", data: [] }).outcome, "upstream_degraded");
 });
 
 test("classifies upstream failures without confusing rate limits", () => {
   assert.deepEqual(classifyHealthResponse(429, null), { outcome: "rate_limited", errorCode: null });
   assert.equal(classifyHealthResponse(503, null).outcome, "upstream_unavailable");
-  assert.equal(classifyHealthResponse(403, null).outcome, "upstream_rejected");
+  assert.equal(classifyHealthResponse(403, null).outcome, "upstream_degraded");
   assert.equal(classifyHealthResponse(302, null).errorCode, "supplier_redirect_rejected");
 });
 
 test("classifies authentication, timeout, early-data and server failures distinctly", () => {
   for (const status of [401, 403]) {
     assert.deepEqual(classifyHealthResponse(status, null),
-      { outcome: "upstream_rejected", errorCode: "supplier_auth_rejected" });
+      { outcome: "upstream_degraded", errorCode: "supplier_auth_rejected" });
   }
   assert.deepEqual(classifyHealthResponse(408, null),
     { outcome: "upstream_unavailable", errorCode: "supplier_timeout" });
@@ -41,13 +41,15 @@ test("parses bounded profile response and rejects invalid JSON", async () => {
 
 test("rejects missing, oversized and structurally invalid successful response bodies", async () => {
   const missing = await readHealthResponse(new Response(null, { status: 200 }));
-  assert.deepEqual(missing, { ok: false, outcome: "upstream_rejected", errorCode: "invalid_profile_payload" });
+  assert.deepEqual(missing, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
   const oversized = await readHealthResponse(
     new Response(JSON.stringify({ status: "OK", data: { value: "too-long" } }), { status: 200 }), 8);
-  assert.deepEqual(oversized, { ok: false, outcome: "upstream_rejected", errorCode: "invalid_profile_payload" });
+  assert.deepEqual(oversized, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
   const invalidEnvelope = await readHealthResponse(
     new Response(JSON.stringify({ status: "OK", data: [] }), { status: 200 }));
-  assert.deepEqual(invalidEnvelope, { ok: false, outcome: "upstream_rejected", errorCode: "invalid_profile_payload" });
+  assert.deepEqual(invalidEnvelope, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
+  const invalidUtf8 = await readHealthResponse(new Response(new Uint8Array([0xff, 0xfe]), { status: 200 }));
+  assert.deepEqual(invalidUtf8, { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" });
 });
 
 test("locks the worker to the known HomsCard profile endpoint and auth contract", () => {
@@ -164,12 +166,12 @@ test("runtime: HTTP 429 commits rate limit with bounded Retry-After and does not
   assert.equal(commit.args.p_retry_after_seconds, 120);
 });
 
-test("runtime: supplier authentication rejection is committed as upstream_rejected", async () => {
+test("runtime: supplier authentication rejection is committed as upstream_degraded", async () => {
   const h = harness({ fetchImpl: async () => new Response("denied", { status: 401 }) });
   const response = await h.handler(h.request());
   const commit = h.calls.find((c) => c.name === "baran_homscard_health_probe_commit");
   assert.equal(response.status, 502);
-  assert.equal(commit.args.p_outcome, "upstream_rejected");
+  assert.equal(commit.args.p_outcome, "upstream_degraded");
   assert.equal(commit.args.p_error_code, "supplier_auth_rejected");
 });
 
