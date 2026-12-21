@@ -7,6 +7,7 @@ create table if not exists public.baran_homscard_import_registry (
   supplier_id uuid not null references public.suppliers(id) on delete restrict,
   supplier_sku text not null check (supplier_sku ~ '^[0-9]{1,10}$'),
   product_id uuid not null references public.products(id) on delete restrict,
+  source_name text not null default '',
   source_category text not null default '',
   source_type text not null default '',
   classification_status text not null default 'unclassified'
@@ -189,17 +190,24 @@ begin
       end if;
     end if;
 
+    -- Keep costs current for non-preferred imported mappings only. Preferred
+    -- mappings remain owned by the existing guarded pricing sync below.
+    update public.supplier_products
+       set unit_cost=greatest(v_cost,0),currency='USD',updated_at=now()
+     where supplier_id=p_supplier_id and supplier_sku=v_sku and is_preferred is false;
+
     insert into public.baran_homscard_import_registry
-      (supplier_id,supplier_sku,product_id,source_category,source_type,classification_status,
+      (supplier_id,supplier_sku,product_id,source_name,source_category,source_type,classification_status,
        supplier_available,supplier_availability,pricing_ready,delivery_ready,input_ready,
        admin_enabled,admin_stopped,sale_enabled,source_params,source_qty_values,last_imported_at,updated_at)
     values
-      (p_supplier_id,v_sku,v_product_id,v_source_category,v_source_type,v_classification_status,
+      (p_supplier_id,v_sku,v_product_id,v_name,v_source_category,v_source_type,v_classification_status,
        v_available,coalesce(v_item->>'supplier_availability','unknown'),
        false,false,false,false,false,false,
        coalesce(v_item->'params','[]'::jsonb),v_item->'qty_values',now(),now())
     on conflict (supplier_id,supplier_sku) do update set
       product_id=excluded.product_id,
+      source_name=excluded.source_name,
       source_category=excluded.source_category,
       source_type=excluded.source_type,
       classification_status=excluded.classification_status,
