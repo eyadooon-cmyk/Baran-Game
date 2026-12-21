@@ -150,6 +150,14 @@ Deno.serve(async (req: Request) => {
     const old = new Map((existing ?? []).map((r: any) => [String(r.product_id), r]));
 
     let recoveredMappedProducts = 0;
+    let recoveryCandidateCount = 0;
+    const recoveryFailureCounts = {
+      http_status: 0,
+      invalid_json: 0,
+      provider_status: 0,
+      invalid_product: 0,
+      network_error: 0,
+    };
     const { data: fallbackSupplier, error: fallbackSupplierError } = await admin.from("suppliers")
       .select("id,is_active").eq("name", "HomsCard").maybeSingle();
     if (fallbackSupplierError) throw new Error("Unable to identify HomsCard for mapped-product verification");
@@ -169,6 +177,7 @@ Deno.serve(async (req: Request) => {
         cachedProducts: existing ?? [],
         limit: 20,
       });
+      recoveryCandidateCount = missingMappedSkus.length;
 
       const fetchMappedProduct = async (sku: string) => {
         const detailPath = "/products.php?products_id=" + encodeURIComponent(sku);
@@ -184,12 +193,28 @@ Deno.serve(async (req: Request) => {
             method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
           });
           const detailRaw = await detailResponse.text();
+          if (!detailResponse.ok) {
+            recoveryFailureCounts.http_status++;
+            return null;
+          }
           let detailPayload: any;
           try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
-          catch { return null; }
-          if (!detailResponse.ok) return null;
-          return normalizeHomsCardMappedProductDetail(detailPayload, sku);
+          catch {
+            recoveryFailureCounts.invalid_json++;
+            return null;
+          }
+          if (detailPayload?.status !== "OK") {
+            recoveryFailureCounts.provider_status++;
+            return null;
+          }
+          const recovered = normalizeHomsCardMappedProductDetail(detailPayload, sku);
+          if (!recovered) {
+            recoveryFailureCounts.invalid_product++;
+            return null;
+          }
+          return recovered;
         } catch (error) {
+          recoveryFailureCounts.network_error++;
           console.error("HOMSCARD_MAPPED_SKU_RECOVERY_FAILED", { sku, message: String(error).slice(0, 120) });
           return null;
         }
@@ -328,7 +353,11 @@ Deno.serve(async (req: Request) => {
     if (finishError) throw new Error("Unable to finalize catalog sync log");
     return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
       added, changed, removed, missing_from_snapshot: missingFromSnapshot,
-      recovered_mapped_products: recoveredMappedProducts, mapped_costs_updated: mappedCostsUpdated,
+      recovery_candidates: recoveryCandidateCount,
+      recovered_mapped_products: recoveredMappedProducts,
+      recovery_failed: Object.values(recoveryFailureCounts).reduce((sum, count) => sum + count, 0),
+      recovery_failure_counts: recoveryFailureCounts,
+      mapped_costs_updated: mappedCostsUpdated,
       mapped_costs_skipped: mappedCostsSkipped,
       change_events_saved: changeEventsSaved, change_events_count: changeEventsSaved ? changeEvents.length : 0,
       duration_ms: duration, checked_at: new Date().toISOString() });
