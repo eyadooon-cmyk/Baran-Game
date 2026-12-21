@@ -17,6 +17,8 @@ const supplierMonitorMigration = await readFile(new URL("../supabase/migrations/
 const variableOrderMigration = await readFile(new URL("../supabase/migrations/20261127000100_homscard_variable_order_lifecycle.sql", import.meta.url), "utf8");
 const orderGateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const reconcileWorker = await readFile(new URL("../supabase/functions/baran-homscard-reconcile/index.ts", import.meta.url), "utf8");
+const balancePollWorker = await readFile(new URL("../supabase/functions/baran-homscard-balance-poll/index.ts", import.meta.url), "utf8");
+const healthProbeWorker = await readFile(new URL("../supabase/functions/baran-homscard-health-probe/worker.mjs", import.meta.url), "utf8");
 const instantAppsUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 const instantAppsCss = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.css", import.meta.url), "utf8");
 
@@ -46,7 +48,7 @@ test("HomsCard account history RPC is restricted to service_role and returns bou
 });
 
 test("HomsCard signed requests use the shared database-backed timestamp allocator", () => {
-  for (const candidate of [source, catalogSyncWorker, orderGateway, reconcileWorker]) {
+  for (const candidate of [source, catalogSyncWorker, orderGateway, reconcileWorker, balancePollWorker, healthProbeWorker]) {
     assert.match(candidate, /allocateHomsCardHmacTimestamp/);
     assert.doesNotMatch(candidate, /random\[0\] % 240/);
   }
