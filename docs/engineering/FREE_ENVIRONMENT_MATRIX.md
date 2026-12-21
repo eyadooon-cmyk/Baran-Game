@@ -1,6 +1,6 @@
 # BARAN free environment matrix
 
-Status: implementation branch; CI verification pending.
+Status: current-schema clone implemented and verified in GitHub Actions on 2026-12-21. The branch remains a Draft PR; no production changes were made.
 
 This design replaces the need for a paid Supabase staging branch for repeatable engineering tests. It does not claim that a local stack is identical to the hosted production platform.
 
@@ -51,14 +51,23 @@ Therefore two distinct test modes are required:
 
 The workflow requires the existing GitHub Actions secret `SUPABASE_PRODUCTION_DB_URL` or `SUPABASE_DB_URL`. It never prints that value. If neither secret exists, it fails before connecting.
 
-## Verification gates before calling the replacement complete
+## Verified run (2026-12-21)
 
-1. The workflow completes successfully using the expected production source project.
-2. Production schema-only dump restores into local Supabase without manual schema edits.
-3. Structural inventory comparison passes.
-4. Local Auth, REST and Storage smoke checks pass.
-5. Existing SQL/checkout concurrency tests pass separately against disposable PostgreSQL.
-6. Existing Deno, regression, Playwright and mobile-preview checks pass.
-7. No artifact containing production schema SQL is retained.
+GitHub Actions run: https://github.com/eyadooon-cmyk/Baran-Game/actions/runs/50855379930
+
+- Run conclusion: success; head `736a7446866acf55ccf11a550d628225c56de3c7`.
+- Production schema-only export, disposable local Supabase initialization, restore, inventory comparison, API smoke checks, and cleanup all completed successfully.
+- Exact structural inventory equality was confirmed for schemas, tables/columns/constraints, indexes, policies, triggers, sequences, function signatures, and DDL object counts.
+- Inventory counts: 91 tables, 146 functions, 85 policies, 151 indexes, and 48 triggers in both source and restored local schema.
+- Local Auth, PostgREST and Storage endpoints responded successfully.
+- The dump remained in ephemeral runner storage and was removed; no artifact was uploaded.
+
+## Remaining verification gates before calling the full replacement matrix complete
+
+1. Run existing SQL/checkout concurrency tests separately against disposable PostgreSQL.
+2. Expand local Edge Function runtime coverage using synthetic/mock secrets only; no supplier or payment calls.
+3. Keep existing Deno, regression, Playwright and mobile-preview checks passing.
+4. Add explicit negative tests proving the local workflow never writes to the remote database and never retains a schema artifact.
+5. Historical migration replay remains blocked until the true pre-ledger bootstrap schema and complete exact migration history are recovered.
 
 A passing run proves a useful free current-state test environment. It does not prove a full production clone: managed Supabase service versions, production secrets, customer data, real external providers and the historical bootstrap chain are intentionally excluded.
