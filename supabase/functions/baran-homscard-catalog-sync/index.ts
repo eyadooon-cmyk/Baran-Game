@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../_shared/homscard-catalog-contract.mjs";
+import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
 import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
