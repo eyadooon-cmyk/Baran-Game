@@ -47,11 +47,10 @@ export function inspectHomsCardMappedProductDetail(payload, sku) {
     ? payload.data
     : payload.data && typeof payload.data === "object" ? [payload.data] : [];
   if (rows.length === 0) return { product: null, reason: "data_missing" };
-  const exactMatch = rows.find((row) => String(row?.id ?? "").trim() === expectedSku);
+  const objectRows = rows.filter((row) => row !== null && typeof row === "object" && !Array.isArray(row));
+  if (objectRows.length === 0) return { product: null, reason: "invalid_row_type" };
+  const exactMatch = objectRows.find((row) => String(row.id ?? "").trim() === expectedSku);
   if (!exactMatch) return { product: null, reason: "exact_sku_missing" };
-  if (!exactMatch || typeof exactMatch !== "object" || Array.isArray(exactMatch)) {
-    return { product: null, reason: "invalid_row_type" };
-  }
   if (typeof exactMatch.name !== "string" || !exactMatch.name.trim() || exactMatch.name.length > 500) {
     return { product: null, reason: "invalid_name" };
   }
