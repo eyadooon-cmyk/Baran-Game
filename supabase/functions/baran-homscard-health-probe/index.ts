@@ -1,0 +1,132 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildHealthRequest, readHealthResponse, retryAfterSeconds } from "./core.mjs";
+import { createHomsCardHmacTimestamp } from "../baran-homscard-balance-poll/core.mjs";
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+});
+
+function toHex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function signSupplierRequest(timestamp: string, path: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key,
+    new TextEncoder().encode(timestamp + "\nGET\n" + path + "\n"));
+  return toHex(signature);
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return json({ success: false, error: "Method not allowed" }, 405);
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const apiToken = Deno.env.get("HOMSCARD_API_TOKEN");
+  if (!url || !serviceKey) return json({ success: false, error: "Worker server configuration is incomplete" }, 503);
+
+  let rawBody: string;
+  try {
+    if (Number(req.headers.get("Content-Length") ?? "0") > 2000) return json({ success: false, error: "Payload too large" }, 413);
+    rawBody = await req.text();
+  } catch { return json({ success: false, error: "Invalid request body" }, 400); }
+  if (rawBody.length > 2000 || rawBody !== '{"source": "cron"}') {
+    return json({ success: false, error: "Invalid worker payload" }, 400);
+  }
+
+  const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const timestamp = req.headers.get("x-baran-timestamp") ?? "";
+  const signature = req.headers.get("x-baran-signature") ?? "";
+  const verified = await admin.rpc("baran_verify_homscard_health_probe_signature", {
+    p_timestamp: timestamp, p_body: rawBody, p_signature: signature,
+  });
+  if (verified.error) {
+    console.error("BARAN_HOMSCARD_HEALTH_SIGNATURE_CHECK_FAILED", verified.error.message);
+    return json({ success: false, error: "Signature verification unavailable" }, 503);
+  }
+  if (verified.data !== true) return json({ success: false, error: "Unauthorized" }, 401);
+
+  const claimed = await admin.rpc("baran_homscard_health_probe_claim");
+  if (claimed.error || !claimed.data?.success) {
+    console.error("BARAN_HOMSCARD_HEALTH_CLAIM_FAILED", claimed.error?.message ?? claimed.data?.error ?? "missing claim");
+    return json({ success: false, error: "Health probe claim unavailable" }, 503);
+  }
+  const config = claimed.data;
+  if (config.claimed !== true) {
+    return json({ success: true, skipped: true, reason: config.reason ?? "not_claimed", retry_at: config.retry_at ?? null });
+  }
+  if (typeof config.supplier_id !== "string" || typeof config.claim_token !== "string" ||
+      !/^[0-9a-f]{64}$/.test(config.claim_token)) {
+    return json({ success: false, error: "Health probe claim is invalid" }, 503);
+  }
+
+  const commit = async (outcome: string, httpStatus: number | null, errorCode: string | null, retryAfter = 0) => {
+    const result = await admin.rpc("baran_homscard_health_probe_commit", {
+      p_supplier_id: config.supplier_id,
+      p_claim_token: config.claim_token,
+      p_outcome: outcome,
+      p_http_status: httpStatus,
+      p_error_code: errorCode,
+      p_retry_after_seconds: retryAfter,
+    });
+    if (result.error || result.data?.recorded !== true) {
+      console.error("BARAN_HOMSCARD_HEALTH_COMMIT_REJECTED", result.error?.message ?? result.data?.reason ?? "claim rejected");
+      return false;
+    }
+    return true;
+  };
+
+  if (!apiToken) {
+    await commit("local_error", null, "missing_api_token");
+    return json({ success: false, error: "Supplier API credential is unavailable" }, 503);
+  }
+
+  let request;
+  try { request = buildHealthRequest(config); }
+  catch {
+    await commit("local_error", null, "invalid_health_endpoint");
+    return json({ success: false, error: "Supplier health endpoint configuration is invalid" }, 503);
+  }
+
+  const random = new Uint32Array(1);
+  crypto.getRandomValues(random);
+  const supplierTimestamp = createHomsCardHmacTimestamp(Date.now() / 1000, random[0]);
+  const headers: Record<string, string> = {
+    [request.authHeader]: request.authPrefix + apiToken,
+    Accept: "application/json",
+  };
+  const hmacSecret = Deno.env.get("HOMSCARD_HMAC_SECRET") ?? "";
+  if (hmacSecret) {
+    headers["X-Timestamp"] = supplierTimestamp;
+    headers["X-Signature"] = await signSupplierRequest(supplierTimestamp, request.signingPath, hmacSecret);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(request.url, {
+      method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(15000),
+    });
+  } catch (error) {
+    const timeout = error instanceof Error && error.name === "TimeoutError";
+    const outcome = timeout ? "upstream_unavailable" : "upstream_unavailable";
+    const code = timeout ? "supplier_timeout" : "supplier_network_error";
+    const saved = await commit(outcome, null, code);
+    return json({ success: false, error: "Supplier health request failed", recorded: saved }, 502);
+  }
+
+  if (response.status === 429) {
+    const retry = retryAfterSeconds(response.headers);
+    const saved = await commit("rate_limited", 429, null, retry);
+    return json({ success: false, status: "rate_limited", recorded: saved, retry_after_seconds: retry }, 429);
+  }
+
+  const checked = await readHealthResponse(response);
+  const saved = await commit(checked.outcome, response.status, checked.errorCode);
+  if (!saved) return json({ success: false, error: "Health result was not accepted (possibly stale claim)" }, 409);
+  return json({
+    success: checked.ok,
+    status: checked.outcome,
+    http_status: response.status,
+    checked_at: new Date().toISOString(),
+    source: "scheduled_independent_health_probe",
+  }, checked.ok ? 200 : 502);
+});
