@@ -26,7 +26,10 @@ export async function readHealthResponse(response, maxBytes = 100000) {
   try {
     raw = await readBoundedResponseText(response, maxBytes);
   } catch (error) {
-    if (error instanceof RangeError) return { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" };
+    // A malformed UTF-8 response is a bad supplier payload, not proof of an outage.
+    if (error instanceof RangeError || error instanceof TypeError) {
+      return { ok: false, outcome: "upstream_degraded", errorCode: "invalid_profile_payload" };
+    }
     return { ok: false, outcome: "upstream_unavailable", errorCode: "supplier_network_error" };
   }
   let payload;
