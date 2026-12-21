@@ -37,6 +37,7 @@ test("classifies observed HomsCard source categories and product names", () => {
     [{ category: "ميغات", name: "1GB Gift" }, "telecom"],
     [{ category: "نجوم تيلجرام", name: "100 Telegram star" }, "app"],
     [{ category: "شي ان", name: "SHEIN GIFT 800" }, "gift_card"],
+    [{ category: "ChatGPT", name: "ChatGPT Plus 1 Month" }, "ai"],
     [{ category: "شامنا", name: "اشتراك شامنا" }, "subscription"],
     [{ category: "Look", name: "Look اشتراك 3 اشهر" }, "subscription"],
     [{ category: "وي بلاي", name: "Weplay 10000" }, "app"],
