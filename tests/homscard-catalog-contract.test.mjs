@@ -217,3 +217,19 @@ test("catalog sync uses one documented comma-separated products_id recovery requ
   assert.match(syncSource, /inspectHomsCardMappedProductBatch\(detailPayload, missingMappedSkus\)/);
   assert.doesNotMatch(syncSource, /missingMappedSkus\.slice\(offset, offset \+ 5\)/);
 });
+
+
+test("catalog sync emits bounded recovery diagnostics without supplier payloads or secrets", () => {
+  assert.ok(syncSource.includes('console.info("HOMSCARD_CATALOG_RECOVERY_DIAGNOSTIC"'));
+  for (const field of [
+    "bulk_product_count", "recovery_supplier_active", "preferred_mapping_count",
+    "recovery_candidate_count", "recovery_candidate_skus", "recovery_http_status",
+    "recovery_provider_status", "recovered_mapped_products", "recovery_failure_counts",
+  ]) assert.ok(syncSource.includes(field));
+  const diagnosticStart = syncSource.indexOf('console.info("HOMSCARD_CATALOG_RECOVERY_DIAGNOSTIC"');
+  const diagnosticEnd = syncSource.indexOf("\n    });", diagnosticStart);
+  const diagnosticBlock = syncSource.slice(diagnosticStart, diagnosticEnd);
+  assert.ok(!diagnosticBlock.includes("HOMSCARD_API_TOKEN"));
+  assert.ok(!diagnosticBlock.includes("HOMSCARD_HMAC_SECRET"));
+  assert.ok(!diagnosticBlock.includes("detailRaw"));
+});

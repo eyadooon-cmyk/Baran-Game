@@ -151,6 +151,11 @@ Deno.serve(async (req: Request) => {
 
     let recoveredMappedProducts = 0;
     let recoveryCandidateCount = 0;
+    let recoverySupplierActive = false;
+    let preferredRecoveryMappingCount = 0;
+    let recoveryCandidateSkus: string[] = [];
+    let recoveryHttpStatus: number | null = null;
+    let recoveryProviderStatus: string | null = null;
     const recoveryFailureCounts = {
       http_status: 0,
       invalid_json: 0,
@@ -169,9 +174,11 @@ Deno.serve(async (req: Request) => {
       .select("id,is_active").eq("name", "HomsCard").maybeSingle();
     if (fallbackSupplierError) throw new Error("Unable to identify HomsCard for mapped-product verification");
     if (fallbackSupplier?.id && fallbackSupplier.is_active === true) {
+      recoverySupplierActive = true;
       const { data: fallbackMappings, error: fallbackMappingsError } = await admin.from("supplier_products")
         .select("product_id,supplier_sku,is_preferred").eq("supplier_id", fallbackSupplier.id).eq("is_preferred", true);
       if (fallbackMappingsError) throw new Error("Unable to load preferred HomsCard mappings for recovery");
+      preferredRecoveryMappingCount = (fallbackMappings ?? []).length;
       const fallbackProductIds = [...new Set((fallbackMappings ?? []).map((m: any) => m.product_id).filter(Boolean))];
       const { data: fallbackLocalProducts, error: fallbackLocalError } = fallbackProductIds.length
         ? await admin.from("products").select("id,is_active,catalog_visible").in("id", fallbackProductIds)
@@ -185,6 +192,7 @@ Deno.serve(async (req: Request) => {
         limit: 20,
       });
       recoveryCandidateCount = missingMappedSkus.length;
+      recoveryCandidateSkus = [...missingMappedSkus];
 
       // HomsCard documents products_id as a comma-separated SKU filter.
       // Batch the bounded candidates in one read-only request; accept only exact IDs.
@@ -201,6 +209,7 @@ Deno.serve(async (req: Request) => {
           const detailResponse = await fetch("https://homscard.com/reseller" + detailPath, {
             method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
           });
+          recoveryHttpStatus = detailResponse.status;
           if (!detailResponse.ok) {
             recoveryFailureCounts.http_status += missingMappedSkus.length;
           } else {
@@ -213,6 +222,8 @@ Deno.serve(async (req: Request) => {
               recoveryFailureCounts.invalid_json += missingMappedSkus.length;
             }
             if (detailJsonOk) {
+              recoveryProviderStatus = typeof detailPayload?.status === "string"
+                ? detailPayload.status.slice(0, 32) : null;
               const inspected = inspectHomsCardMappedProductBatch(detailPayload, missingMappedSkus);
               for (const product of inspected.products) {
                 products.push(product);
@@ -235,6 +246,18 @@ Deno.serve(async (req: Request) => {
         }
       }
     }
+    console.info("HOMSCARD_CATALOG_RECOVERY_DIAGNOSTIC", {
+      sync_run_id: run.id,
+      bulk_product_count: catalogProducts.length,
+      recovery_supplier_active: recoverySupplierActive,
+      preferred_mapping_count: preferredRecoveryMappingCount,
+      recovery_candidate_count: recoveryCandidateCount,
+      recovery_candidate_skus: recoveryCandidateSkus,
+      recovery_http_status: recoveryHttpStatus,
+      recovery_provider_status: recoveryProviderStatus,
+      recovered_mapped_products: recoveredMappedProducts,
+      recovery_failure_counts: recoveryFailureCounts,
+    });
     const ids = products.map((product) => product.id);
     const now = new Date().toISOString();
     const rows = [];
