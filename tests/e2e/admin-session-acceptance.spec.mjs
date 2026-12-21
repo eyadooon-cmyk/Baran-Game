@@ -34,7 +34,8 @@ async function openAcceptancePage(page, isAdmin = true) {
       })
     };
   }, isAdmin);
-  await page.setContent(html);\n  await page.addScriptTag({ content: clientSource });
+  await page.setContent(html);
+  await page.addScriptTag({ content: clientSource });
 }
 
 test.describe("isolated read-only admin session acceptance page", () => {
