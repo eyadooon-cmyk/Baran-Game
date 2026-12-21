@@ -9,10 +9,13 @@ DECLARE
     'public.baran_admin_set_freefire_launch(boolean,uuid,text)',
     'public.baran_admin_homscard_execution_snapshot()',
     'public.baran_admin_set_homscard_execution(boolean,uuid,text)',
-    'public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)',
     'public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'
   ];
 BEGIN
+  IF to_regprocedure('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'FAIL: cache-priced legacy six-argument HomsCard checkout overload still exists';
+  END IF;
+
   FOREACH v_signature IN ARRAY v_signatures LOOP
     v_oid := to_regprocedure(v_signature);
     IF v_oid IS NULL THEN
@@ -43,4 +46,4 @@ BEGIN
 END;
 $verify$;
 
-SELECT 'PASS: six HomsCard functions exist as SECURITY DEFINER and are executable only by service_role (plus owner).' AS result;
+SELECT 'PASS: five candidate HomsCard functions exist as SECURITY DEFINER and are executable only by service_role (plus owner); legacy cache-priced checkout overload is absent.' AS result;
