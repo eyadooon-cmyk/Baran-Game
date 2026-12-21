@@ -156,4 +156,13 @@ echo 'PASS: signature verifier is service-role-only.'
 replay_acl=$("${PSQL[@]}" -At -c "SELECT relrowsecurity AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('service_role','private.baran_homscard_health_probe_replays','INSERT') AND NOT has_table_privilege('anon','private.baran_homscard_health_probe_replays','SELECT') AND NOT has_table_privilege('authenticated','private.baran_homscard_health_probe_replays','SELECT') FROM pg_class WHERE oid='private.baran_homscard_health_probe_replays'::regclass")
 [[ "$replay_acl" == t ]] || { echo 'Replay ledger is not RLS-enabled and inaccessible to API roles.'; exit 1; }
 echo 'PASS: replay ledger has RLS enabled and no direct API-role table access.'
+
+acl=$("${PSQL[@]}" -At -c "SELECT has_function_privilege('service_role','public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)','EXECUTE') AND NOT has_function_privilege('authenticated','public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)','EXECUTE') AND NOT has_function_privilege('anon','public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)','EXECUTE')")
+[[ "$acl" == t ]] || { echo 'Health probe commit RPC ACL is not service-role-only.'; exit 1; }
+echo 'PASS: commit RPC is service-role-only.'
+
+definer_config=$("${PSQL[@]}" -At -c "SELECT count(*)=3 AND bool_and(prosecdef AND coalesce(proconfig,'{}'::text[]) @> ARRAY['search_path=""']) FROM pg_proc WHERE oid IN ('public.baran_verify_homscard_health_probe_signature(text,text,text)'::regprocedure,'public.baran_homscard_health_probe_claim()'::regprocedure,'public.baran_homscard_health_probe_commit(uuid,text,text,integer,text,integer)'::regprocedure)")
+[[ "$definer_config" == t ]] || { echo 'A health probe RPC is missing SECURITY DEFINER or an empty search_path.'; exit 1; }
+echo 'PASS: all three health probe RPCs are SECURITY DEFINER with an empty search_path.'
+
 echo 'ALL HEALTH PROBE POSTGRESQL ASSERTIONS PASSED.'
