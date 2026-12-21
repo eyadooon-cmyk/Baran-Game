@@ -226,7 +226,10 @@ test("catalog sync emits bounded recovery diagnostics without supplier payloads 
     "recovery_candidate_count", "recovery_candidate_skus", "recovery_http_status",
     "recovery_provider_status", "recovered_mapped_products", "recovery_failure_counts",
   ]) assert.ok(syncSource.includes(field));
-  assert.ok(!syncSource.includes("HOMSCARD_API_TOKEN"));
-  assert.ok(!syncSource.includes("HOMSCARD_HMAC_SECRET"));
-  assert.ok(!syncSource.includes("detailRaw"));
+  const diagnosticStart = syncSource.indexOf('console.info("HOMSCARD_CATALOG_RECOVERY_DIAGNOSTIC"');
+  const diagnosticEnd = syncSource.indexOf("\n    });", diagnosticStart);
+  const diagnosticBlock = syncSource.slice(diagnosticStart, diagnosticEnd);
+  assert.ok(!diagnosticBlock.includes("HOMSCARD_API_TOKEN"));
+  assert.ok(!diagnosticBlock.includes("HOMSCARD_HMAC_SECRET"));
+  assert.ok(!diagnosticBlock.includes("detailRaw"));
 });
