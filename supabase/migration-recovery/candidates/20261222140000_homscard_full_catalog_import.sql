@@ -121,7 +121,7 @@ begin
     end;
     v_classification_status := case
       when lower(v_source_category || ' ' || v_source_type || ' ' || v_name) ~
-        'اتصالات|تشريج مباشر|سيرياتيل|ام تي ان|syriatel|mtn|محافظ|wallet|تحويل دولارات|اشتراك|subscription|netflix|شاهد|iptv|vpn|بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|ai|ذكاء|openai|claude|gemini|muse|تطبيق|app|domains|livu|sugo|imo|meyo|yoho|لعبة|game|ببجي|pubg|فري فاير|free fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends'
+        'اتصالات|تشريج مباشر|سيرياتيل|ام تي ان|syriatel|mtn|محافظ|wallet|تحويل دولارات|اشتراك|subscription|netflix|شاهد|iptv|vpn|بطاقات|gift|psn|itunes|ايتونز|ستيم|steam|فيزا|ai|ذكاء|openai|claude|gemini|muse|تطبيق|app|domains|livu|sugo|imo|meyo|yoho|ألعاب|العاب|لعبة|game|ببجي|pubg|فري فاير|free fire|جواكر|jawaker|لودو|ludo|بلياردو|billiard|delta force|mobile legends'
         then 'classified'
       else 'unclassified'
     end;
