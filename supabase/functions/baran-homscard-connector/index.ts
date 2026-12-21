@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
         .select("id").eq("name", "HomsCard").maybeSingle();
       if (supplierError || !supplier?.id) return json({ success:false,error:"تعذر تحديد مورد HomsCard." },500,origin);
       const { data: registry, error: registryError } = await admin.from("baran_homscard_import_registry")
-        .select("supplier_sku,product_id,source_category,source_type,classification_status,supplier_available,supplier_availability,pricing_ready,delivery_ready,input_ready,admin_enabled,admin_stopped,sale_enabled,source_params,source_qty_values,last_imported_at,updated_at")
+        .select("supplier_sku,product_id,source_name,source_category,source_type,classification_status,supplier_available,supplier_availability,pricing_ready,delivery_ready,input_ready,admin_enabled,admin_stopped,sale_enabled,source_params,source_qty_values,last_imported_at,updated_at")
         .eq("supplier_id",supplier.id).order("supplier_sku").limit(2000);
       if (registryError) {
         console.error("HOMSCARD_IMPORT_REGISTRY_READ_FAILED",registryError.message);
@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
         const mapping=mappingBySku.get(row.supplier_sku)??{};
         const cached=cacheBySku.get(row.supplier_sku)??{};
         const source=cached.product_data??{};
-        return {...row,name:product.name??cached.product_name??source.name??("HomsCard SKU "+row.supplier_sku),
+        return {...row,name:row.source_name??cached.product_name??source.name??product.name??("HomsCard SKU "+row.supplier_sku),
           local_category:product.category??null,product_code:product.product_code??null,
           unit_cost:mapping.unit_cost??null,currency:mapping.currency??null,
           input_schema:mapping.input_schema??[],local_active:product.is_active===true,
