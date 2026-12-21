@@ -196,7 +196,7 @@ Deno.serve(async (req: Request) => {
             const detailTimestamp = homscardHmacTimestamp();
             detailHeaders["X-Timestamp"] = detailTimestamp;
             detailHeaders["X-Signature"] = await signHmac(hmacSecret,
-              detailTimestamp + "\\nGET\\n/reseller" + detailPath + "\\n");
+              detailTimestamp + "\nGET\n/reseller" + detailPath + "\n");
           }
           const detailResponse = await fetch("https://homscard.com/reseller" + detailPath, {
             method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
@@ -206,12 +206,13 @@ Deno.serve(async (req: Request) => {
           } else {
             const detailRaw = await detailResponse.text();
             let detailPayload: any;
+            let detailJsonOk = true;
             try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
             catch {
+              detailJsonOk = false;
               recoveryFailureCounts.invalid_json += missingMappedSkus.length;
-              detailPayload = null;
             }
-            if (detailPayload !== null) {
+            if (detailJsonOk) {
               const inspected = inspectHomsCardMappedProductBatch(detailPayload, missingMappedSkus);
               for (const product of inspected.products) {
                 products.push(product);
