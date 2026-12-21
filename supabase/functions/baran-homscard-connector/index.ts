@@ -46,7 +46,7 @@ function decodeHtml(value: string): string {
     .replace(/&#x([\da-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
 }
 function htmlAttr(tag: string, name: string): string {
-  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  const match = tag.match(new RegExp("\b" + name + "\s*=\s*(['\"])(.*?)\1", "i"));
   return decodeHtml(match?.[2] ?? "");
 }
 function extractProductPage(html: string) {
@@ -205,7 +205,7 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "import_registry_set_stop") {
       const sku=String(body.supplier_sku??"").trim();
-      if(!/^\\d{1,10}$/.test(sku)||typeof body.stopped!=="boolean")return json({success:false,error:"بيانات إيقاف المنتج غير صالحة."},400,origin);
+      if(!/^\d{1,10}$/.test(sku)||typeof body.stopped!=="boolean")return json({success:false,error:"بيانات إيقاف المنتج غير صالحة."},400,origin);
       const {data:supplier,error:supplierError}=await admin.from("suppliers").select("id").eq("name","HomsCard").maybeSingle();
       if(supplierError||!supplier?.id)return json({success:false,error:"تعذر تحديد مورد HomsCard."},500,origin);
       const {data:result,error}=await admin.rpc("baran_homscard_set_import_admin_state",{
@@ -285,7 +285,7 @@ Deno.serve(async (req: Request) => {
       const offset = Number.isInteger(body.offset) ? Math.max(0, Math.min(body.offset, 10000)) : 0;
       const limit = Number.isInteger(body.limit) ? Math.max(1, Math.min(body.limit, 100)) : 50;
       const rawSearch = String(body.search ?? "").trim().slice(0, 80);
-      const search = rawSearch.replace(/[%_\\\\,()]/g, " ").replace(/[^0-9A-Za-z\\u0600-\\u06FF .-]/g, "").trim();
+      const search = rawSearch.replace(/[%_\\,()]/g, " ").replace(/[^0-9A-Za-z\u0600-\u06FF .-]/g, "").trim();
       const category = String(body.category ?? "").trim().slice(0, 100);
       const availability = ["yes", "no", "unknown"].includes(body.availability) ? body.availability : "";
       let query = admin.from("baran_homscard_catalog_cache")
@@ -554,7 +554,7 @@ Deno.serve(async (req: Request) => {
         const linkedProduct = (linkedProducts ?? []).find((p: any) => p.id === existingMappings[0]?.product_id);
         // Supplier identity is authoritative for telecom: repair legacy local products
         // incorrectly classified as games when the current supplier category/name says Syriatel or MTN.
-        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\\s*تي\\s*ان|telecom|اتصالات|رصيد\\s*(?:هاتف|موبايل|خلوي)|mobile\\s*credit|cellular)/i.test(rawCategory);
+        const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory);
         if (supplierTelecomIdentity) category = "telecom";
         // A single preferred USD mapping with a matching local product is repairable even
         // when its sale price is zero, hidden, or carries a stale game category that the
