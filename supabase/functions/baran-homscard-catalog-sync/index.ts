@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { normalizeHomsCardCatalog, normalizeHomsCardCatalogProduct } from "../_shared/homscard-catalog-contract.mjs";
+import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { isEligibleHomsCardAutoCostMapping } from "../_shared/homscard-cost-sync-policy.mjs";
+import { normalizeHomsCardMappedProductDetail, selectHomsCardMappedRecoverySkus } from "../_shared/homscard-catalog-recovery-policy.mjs";
 
 const allowedOrigin = "https://baran-game.pages.dev";
 const headers = {
@@ -149,25 +150,34 @@ Deno.serve(async (req: Request) => {
     const old = new Map((existing ?? []).map((r: any) => [String(r.product_id), r]));
 
     let recoveredMappedProducts = 0;
+    let recoveryCandidateCount = 0;
+    const recoveryFailureCounts = {
+      http_status: 0,
+      invalid_json: 0,
+      provider_status: 0,
+      invalid_product: 0,
+      network_error: 0,
+    };
     const { data: fallbackSupplier, error: fallbackSupplierError } = await admin.from("suppliers")
       .select("id,is_active").eq("name", "HomsCard").maybeSingle();
     if (fallbackSupplierError) throw new Error("Unable to identify HomsCard for mapped-product verification");
     if (fallbackSupplier?.id && fallbackSupplier.is_active === true) {
       const { data: fallbackMappings, error: fallbackMappingsError } = await admin.from("supplier_products")
-        .select("product_id,supplier_sku").eq("supplier_id", fallbackSupplier.id).eq("is_preferred", true);
+        .select("product_id,supplier_sku,is_preferred").eq("supplier_id", fallbackSupplier.id).eq("is_preferred", true);
       if (fallbackMappingsError) throw new Error("Unable to load preferred HomsCard mappings for recovery");
       const fallbackProductIds = [...new Set((fallbackMappings ?? []).map((m: any) => m.product_id).filter(Boolean))];
       const { data: fallbackLocalProducts, error: fallbackLocalError } = fallbackProductIds.length
         ? await admin.from("products").select("id,is_active,catalog_visible").in("id", fallbackProductIds)
         : { data: [], error: null };
       if (fallbackLocalError) throw new Error("Unable to validate locally approved HomsCard mappings");
-      const eligibleProductIds = new Set((fallbackLocalProducts ?? [])
-        .filter((p: any) => p.is_active === true && p.catalog_visible === true).map((p: any) => String(p.id)));
-      const bulkIds = new Set(catalogProducts.map((p: any) => String(p.id)));
-      const missingMappedSkus = [...new Set((fallbackMappings ?? [])
-        .filter((m: any) => eligibleProductIds.has(String(m.product_id)))
-        .map((m: any) => String(m.supplier_sku ?? "").trim())
-        .filter((sku: string) => /^\d{1,10}$/.test(sku) && !bulkIds.has(sku) && old.has(sku)))].slice(0, 20);
+      const missingMappedSkus = selectHomsCardMappedRecoverySkus({
+        mappings: fallbackMappings ?? [],
+        localProducts: fallbackLocalProducts ?? [],
+        bulkProducts: catalogProducts,
+        cachedProducts: existing ?? [],
+        limit: 20,
+      });
+      recoveryCandidateCount = missingMappedSkus.length;
 
       const fetchMappedProduct = async (sku: string) => {
         const detailPath = "/products.php?products_id=" + encodeURIComponent(sku);
@@ -183,16 +193,28 @@ Deno.serve(async (req: Request) => {
             method: "GET", headers: detailHeaders, signal: AbortSignal.timeout(20000),
           });
           const detailRaw = await detailResponse.text();
+          if (!detailResponse.ok) {
+            recoveryFailureCounts.http_status++;
+            return null;
+          }
           let detailPayload: any;
           try { detailPayload = detailRaw ? JSON.parse(detailRaw) : null; }
-          catch { return null; }
-          if (!detailResponse.ok || detailPayload?.status !== "OK") return null;
-          const detailRows = Array.isArray(detailPayload.data)
-            ? detailPayload.data
-            : detailPayload.data && typeof detailPayload.data === "object" ? [detailPayload.data] : [];
-          const matchingRow = detailRows.find((item: any) => String(item?.id ?? "").trim() === sku);
-          return matchingRow ? normalizeHomsCardCatalogProduct(matchingRow) : null;
+          catch {
+            recoveryFailureCounts.invalid_json++;
+            return null;
+          }
+          if (detailPayload?.status !== "OK") {
+            recoveryFailureCounts.provider_status++;
+            return null;
+          }
+          const recovered = normalizeHomsCardMappedProductDetail(detailPayload, sku);
+          if (!recovered) {
+            recoveryFailureCounts.invalid_product++;
+            return null;
+          }
+          return recovered;
         } catch (error) {
+          recoveryFailureCounts.network_error++;
           console.error("HOMSCARD_MAPPED_SKU_RECOVERY_FAILED", { sku, message: String(error).slice(0, 120) });
           return null;
         }
@@ -331,7 +353,11 @@ Deno.serve(async (req: Request) => {
     if (finishError) throw new Error("Unable to finalize catalog sync log");
     return json({ success: true, mode: "catalog_sync_only", product_count: rows.length,
       added, changed, removed, missing_from_snapshot: missingFromSnapshot,
-      recovered_mapped_products: recoveredMappedProducts, mapped_costs_updated: mappedCostsUpdated,
+      recovery_candidates: recoveryCandidateCount,
+      recovered_mapped_products: recoveredMappedProducts,
+      recovery_failed: Object.values(recoveryFailureCounts).reduce((sum, count) => sum + count, 0),
+      recovery_failure_counts: recoveryFailureCounts,
+      mapped_costs_updated: mappedCostsUpdated,
       mapped_costs_skipped: mappedCostsSkipped,
       change_events_saved: changeEventsSaved, change_events_count: changeEventsSaved ? changeEvents.length : 0,
       duration_ms: duration, checked_at: new Date().toISOString() });
