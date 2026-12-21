@@ -49,6 +49,9 @@ jobs:
         uses: actions/checkout@v4
       - name: Install PostgreSQL client
         run: |
+          set -euo pipefail
+          # Avoid intermittent 403 responses from the optional Microsoft apt feed on hosted runners.
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
       - name: Create isolated production-shaped fixtures
