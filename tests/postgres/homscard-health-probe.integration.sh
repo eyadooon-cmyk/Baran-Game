@@ -76,7 +76,13 @@ verified=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\
 [[ "$verified" == t ]] || { echo 'Valid independent health probe signature was rejected.'; exit 1; }
 replayed=$("${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\"role\":\"service_role\"}',false); select public.baran_verify_homscard_health_probe_signature('$timestamp','$body','$signature');" | tail -n 1)
 [[ "$replayed" == f ]] || { echo 'Health probe signature replay was accepted.'; exit 1; }
-echo 'PASS: health probe uses a separate HMAC domain and rejects replay.'
+bad_timestamp="${timestamp}x"
+malformed_timestamp=$( "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\\\"role\\\":\\\"service_role\\\"}',false); select public.baran_verify_homscard_health_probe_signature('$bad_timestamp','$body','$signature');" | tail -n 1)
+[[ "$malformed_timestamp" == f ]] || { echo 'Health probe accepted a timestamp with a trailing suffix.'; exit 1; }
+bad_signature="${signature}00"
+malformed_signature=$( "${PSQL[@]}" -At -c "select set_config('request.jwt.claims','{\\\"role\\\":\\\"service_role\\\"}',false); select public.baran_verify_homscard_health_probe_signature('$timestamp','$body','$bad_signature');" | tail -n 1)
+[[ "$malformed_signature" == f ]] || { echo 'Health probe accepted a signature with a trailing suffix.'; exit 1; }
+echo 'PASS: health probe rejects replay and non-canonical timestamp/signature lengths.'
 
 disabled=$(claim)
 grep -q '"reason": "probe_disabled"' <<<"$disabled" || { echo "Disabled-by-default gate failed: $disabled"; exit 1; }
