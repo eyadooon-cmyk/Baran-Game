@@ -138,16 +138,27 @@ begin
         select 1 from public.supplier_products sp
          where sp.product_id=v_product_id and sp.supplier_id<>p_supplier_id
       ) then
-        v_conflicts := v_conflicts + 1;
-        continue;
+        -- Keep the supplier SKU importable even if an unrelated legacy product
+        -- occupied the short product_code. The fallback remains deterministic.
+        v_product_id := null;
+        v_code := 'HOMSCARD_' || v_sku || '_' || substr(md5(p_supplier_id::text),1,8);
+        select p.id into v_product_id from public.products p where p.product_code=v_code;
       end if;
       if v_product_id is not null and exists (
         select 1 from public.supplier_products sp
          where sp.supplier_id=p_supplier_id and sp.product_id=v_product_id
            and sp.supplier_sku is distinct from v_sku
       ) then
-        v_conflicts := v_conflicts + 1;
-        continue;
+        v_product_id := null;
+        v_code := 'HOMSCARD_' || v_sku || '_' || substr(md5(p_supplier_id::text),1,8);
+        select p.id into v_product_id from public.products p where p.product_code=v_code;
+      end if;
+      if v_product_id is not null and exists (
+        select 1 from public.supplier_products sp
+         where sp.product_id=v_product_id
+           and (sp.supplier_id<>p_supplier_id or sp.supplier_sku is distinct from v_sku)
+      ) then
+        raise exception 'HOMSCARD_IMPORT_DETERMINISTIC_CODE_COLLISION for SKU %',v_sku;
       end if;
       if v_product_id is null then
         insert into public.products
