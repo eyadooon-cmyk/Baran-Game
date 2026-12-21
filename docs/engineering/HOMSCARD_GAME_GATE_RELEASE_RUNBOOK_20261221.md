@@ -294,3 +294,18 @@ Required next candidate-only work:
 Until a separately fenced health probe exists and passes its tests, a stale health event remains a legitimate fail-closed launch blocker even when recent balance snapshots exist. Do not manually refresh timestamps, weaken readiness checks, alter production functions, deploy, or change schedules under this candidate-only task.
 
 This is a documentation/design decision only. No worker code, SQL, production data, supplier request, cron schedule, checkout path, wallet, order, refund, or price was changed.
+
+
+## Independent health-probe protocol drafted — 2026-12-21
+
+A dedicated design document now specifies a separate, token-fenced HomsCard health-probe workflow:
+
+- `docs/engineering/HOMSCARD_HEALTH_PROBE_FENCED_DESIGN_20261221.md`
+- The health probe has its own enable flag, attempt/lease/token/retry state and service-role-only claim/result RPC contract; it never reuses balance-poll claim state.
+- It defines explicit outcomes for healthy, upstream unavailable/rejected, HTTP 429, local error, persistence error, and stale claim.
+- HTTP 429 does not refresh successful-health freshness; local configuration/persistence errors and stale claims do not mark the supplier offline.
+- Health success must preserve low-balance warning precedence; the existing ten-minute readiness gate and low-balance-but-sufficient checkout policy remain unchanged.
+- The probe is limited to authenticated HTTPS profile/health GET. No order, catalog mutation, purchase, or balance-snapshot write is permitted.
+- Required disposable tests cover expired-worker fencing, parallel claims, 429 handling, failure classification, ACL, low-balance preservation, and absence of commerce side effects.
+
+This is a design document only. No worker code, SQL migration, production data, cron schedule, supplier request, or deployment was changed. PR #797 remains Draft/open/unmerged. The new design has not yet been implemented or CI-validated.
