@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalizeHomsCardCatalog } from "../_shared/homscard-catalog-contract.mjs";
 import { parseHomsCardRetryAfterSeconds } from "../_shared/homscard-profile-health.mjs";
+import { allocateHomsCardHmacTimestamp } from "../_shared/homscard-hmac-timestamp.mjs";
 
 const ALLOWED_ORIGINS = new Set([
   "https://baran-game.pages.dev",
@@ -21,12 +22,6 @@ const json = (body: unknown, status = 200, origin = "https://baran-game.pages.de
       "Cache-Control": "no-store",
     },
   });
-
-function homscardHmacTimestamp(): string {
-  const random = new Uint32Array(1);
-  crypto.getRandomValues(random);
-  return String(Math.floor(Date.now() / 1000) - (random[0] % 240));
-}
 
 function toHex(bytes: ArrayBuffer): string {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -753,9 +748,9 @@ Deno.serve(async (req: Request) => {
     }
     if (query.size) path += "?" + query.toString();
 
-    const timestamp = homscardHmacTimestamp();
     const headers: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
     if (hmacSecret) {
+      const timestamp = await allocateHomsCardHmacTimestamp((name, args) => admin.rpc(name, args), "GET", "/reseller" + path);
       const signature = await signHmac(hmacSecret, timestamp + "\nGET\n" + "/reseller" + path + "\n");
       headers["X-Timestamp"] = timestamp;
       headers["X-Signature"] = signature;
