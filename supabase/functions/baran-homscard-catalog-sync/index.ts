@@ -167,7 +167,7 @@ Deno.serve(async (req: Request) => {
       const missingMappedSkus = [...new Set((fallbackMappings ?? [])
         .filter((m: any) => eligibleProductIds.has(String(m.product_id)))
         .map((m: any) => String(m.supplier_sku ?? "").trim())
-        .filter((sku: string) => /^\d{1,10}$/.test(sku) && !bulkIds.has(sku) && old.has(sku)))].slice(0, 60);
+        .filter((sku: string) => /^\d{1,10}$/.test(sku) && !bulkIds.has(sku) && old.has(sku)))].slice(0, 20);
 
       const fetchMappedProduct = async (sku: string) => {
         const detailPath = "/products.php?products_id=" + encodeURIComponent(sku);
