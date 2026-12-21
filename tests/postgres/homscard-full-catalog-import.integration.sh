@@ -14,7 +14,7 @@ as 'select current_setting(''request.jwt.claim.role'',true)';
 create table public.suppliers(id uuid primary key default gen_random_uuid(),name text not null unique);
 create table public.products(
  id uuid primary key default gen_random_uuid(),
- product_code text not null unique check(product_code ~ '^[A-Z0-9][A-Z0-9_-]{1,59}
+ product_code text not null unique check(product_code ~ '^[A-Z0-9][A-Z0-9_-]{1,59}$'),
  category text not null check(category in ('game','ai','vpn','gift_card','app','subscription','wallet','telecom')),
  name text not null check(char_length(btrim(name)) between 2 and 120),
  description text not null default '',
