@@ -66,3 +66,69 @@ export function inspectHomsCardMappedProductDetail(payload, sku) {
 export function normalizeHomsCardMappedProductDetail(payload, sku) {
   return inspectHomsCardMappedProductDetail(payload, sku).product;
 }
+
+
+/**
+ * Recover a bounded batch of mapped SKUs from the supplier's documented
+ * products_id filter. Only exact, unique SKU matches are accepted.
+ */
+export function inspectHomsCardMappedProductBatch(payload, skus) {
+  const expected = [...new Set((Array.isArray(skus) ? skus : []).map((sku) => String(sku ?? "").trim()))];
+  const failureCounts = {
+    invalid_expected_sku: 0,
+    provider_status: 0,
+    data_missing: 0,
+    duplicate_sku: 0,
+    invalid_row_type: 0,
+    invalid_name: 0,
+    invalid_price: 0,
+    normalization_error: 0,
+  };
+  const products = [];
+  const validSkus = expected.filter((sku) => {
+    if (/^\\d{1,10}$/.test(sku)) return true;
+    failureCounts.invalid_expected_sku++;
+    return false;
+  });
+  if (payload?.status !== "OK") {
+    failureCounts.provider_status += validSkus.length;
+    return { products, failureCounts };
+  }
+  if (!Array.isArray(payload.data)) {
+    failureCounts.invalid_row_type += validSkus.length;
+    return { products, failureCounts };
+  }
+
+  const rowsBySku = new Map();
+  let objectRows = 0;
+  for (const row of payload.data) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    objectRows++;
+    const id = String(row.id ?? "").trim();
+    if (!/^\\d{1,10}$/.test(id)) continue;
+    const matches = rowsBySku.get(id) ?? [];
+    matches.push(row);
+    rowsBySku.set(id, matches);
+  }
+
+  for (const sku of validSkus) {
+    const matches = rowsBySku.get(sku) ?? [];
+    if (matches.length === 0) {
+      failureCounts[objectRows === 0 && payload.data.length > 0 ? "invalid_row_type" : "data_missing"]++;
+      continue;
+    }
+    if (matches.length !== 1) {
+      failureCounts.duplicate_sku++;
+      continue;
+    }
+    const inspected = inspectHomsCardMappedProductDetail({ status: "OK", data: matches }, sku);
+    if (inspected.product) {
+      products.push(inspected.product);
+      continue;
+    }
+    const reason = inspected.reason ?? "normalization_error";
+    if (Object.prototype.hasOwnProperty.call(failureCounts, reason)) failureCounts[reason]++;
+    else failureCounts.normalization_error++;
+  }
+  return { products, failureCounts };
+}
