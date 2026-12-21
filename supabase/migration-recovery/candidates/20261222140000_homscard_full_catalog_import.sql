@@ -174,8 +174,7 @@ begin
       ) then
         v_linked := v_linked + 1;
       else
-        v_conflicts := v_conflicts + 1;
-        continue;
+        raise exception 'HOMSCARD_IMPORT_MAPPING_CONFLICT for SKU %',v_sku;
       end if;
     end if;
 
@@ -189,6 +188,7 @@ begin
        false,false,false,false,false,false,
        coalesce(v_item->'params','[]'::jsonb),v_item->'qty_values',now(),now())
     on conflict (supplier_id,supplier_sku) do update set
+      product_id=excluded.product_id,
       source_category=excluded.source_category,
       source_type=excluded.source_type,
       classification_status=excluded.classification_status,
