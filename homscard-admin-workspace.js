@@ -1022,6 +1022,8 @@ function homscardRenderImportRegistry(){
   const summary=document.getElementById("opsHomsImportRegistrySummary");
   const search=document.getElementById("opsHomsImportRegistrySearch");
   const filter=document.getElementById("opsHomsImportRegistryFilter");
+  const refresh=document.getElementById("opsHomsImportRegistryRefresh");
+  if(refresh)refresh.addEventListener("click",homscardLoadImportRegistry);
   if(!results||!count||!summary||!search||!filter)return;
   const term=String(search.value||"").trim().toLocaleLowerCase();
   const mode=filter.value;
