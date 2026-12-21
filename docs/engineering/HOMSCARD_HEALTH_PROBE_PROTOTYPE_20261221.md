@@ -16,6 +16,7 @@ Status: candidate-only, not deployed, not scheduled, disabled by default.
 - The worker performs only an authenticated GET to the configured HomsCard profile endpoint. It validates the response envelope but never stores or updates the returned balance.
 - It does not read or write customer orders, wallets, refunds, prices, catalog rows, or purchase records.
 - A successful health probe preserves a low-balance warning.
+- The commit RPC rechecks `health_probe_enabled`, integration enablement, and supplier active state after the outbound request. Disabling the probe or deactivating the supplier in flight releases the lease without changing health status/timestamps or writing events/notifications.
 - HTTP 429 preserves the current connection status and last successful health timestamp; retry-after is bounded to one hour.
 - Expired/stale claims are rejected before health event or status writes.
 - SQL remains under `migration-proposals/`; no deployable migration is added.
@@ -32,7 +33,7 @@ Status: candidate-only, not deployed, not scheduled, disabled by default.
 
 ## Current validation
 
-The disposable PostgreSQL integration suite verifies signature replay protection, strict canonical timestamp/signature lengths, disabled-by-default behavior, concurrent claims, lease fencing, 429 handling, low-balance preservation, upstream outage versus supplier-side rejection distinctions, and service-role-only RPC ACLs.
+The disposable PostgreSQL integration suite verifies signature replay protection, strict canonical timestamp/signature lengths, disabled-by-default behavior, concurrent claims, lease fencing, disable/deactivation during flight, 429 handling, low-balance preservation, upstream outage versus supplier-side rejection distinctions, and service-role-only RPC ACLs.
 
 The Node unit suite verifies response classification (including diagnostic-only supplier authentication/payload rejection), bounded Retry-After, and the fixed HomsCard endpoint/auth contract.
 
