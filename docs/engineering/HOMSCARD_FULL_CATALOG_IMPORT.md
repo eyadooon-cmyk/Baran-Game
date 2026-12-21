@@ -59,3 +59,6 @@ H. Explicit owner approval before production migration/deployment or PR merge.
 - The candidate migration now adds a unique supplier/SKU index after a read-only duplicate check returned no existing duplicates. It serializes importer transactions, rejects malformed/duplicate SKU batches before writes, and rolls back on mapping identity conflicts.
 - New product rows are created with zero sale price, zero markup, inactive and hidden; mappings are non-preferred. The live trigger definitions were inspected: the preferred-mapping condition prevents the supplier-cost trigger from repricing these new rows.
 - This is still a review candidate. The registry table/RPCs and updated Edge Function are not deployed; the UI action will correctly report that the registry is unavailable until the migration and function are separately approved and released.
+
+- Registry rows preserve the current supplier display name separately from local product naming and refresh non-preferred mapping costs from the latest catalog. Preferred mappings remain exclusively under the existing guarded pricing sync; integration tests pin that their unit cost and retail price do not change during full import.
+- The admin registry displays supplier input fields and quantity options from the source payload, including non-array metadata, without converting them into checkout input schemas.
