@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const html = (await readFile(resolve(process.cwd(), "admin-session-acceptance.html"), "utf8"))
-  .replace(/<script[^>]*><\\/script>/g, "")
+  .replaceAll('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>', "")
+  .replaceAll('<script defer src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>', "")
+  .replaceAll('<script defer src="./admin-session-acceptance.js"></script>', "")
   .replace(/<link rel="stylesheet" href="[^"]+">/g, "");
 const clientSource = await readFile(resolve(process.cwd(), "admin-session-acceptance.js"), "utf8");
 
