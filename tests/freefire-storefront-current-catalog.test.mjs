@@ -24,11 +24,11 @@ test("Free Fire storefront cache-busts the full current catalog client", () => {
   assert.ok(index.includes('if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);'));
 });
 
-test("home featured Free Fire cards use current HomsCard gem quantities", () => {
+test("home featured game cards use current HomsCard PUBG and Free Fire quantities", () => {
   assert.match(featured, /scope:\"freefire\",amount:530,game:\"FreeFire\"/);
   assert.match(featured, /scope:\"freefire\",amount:2200,game:\"FreeFire\"/);
   assert.doesNotMatch(featured, /scope:\"freefire\",amount:(583|2420),/);
-  assert.match(index, /baran-home-featured-cards\.js\?v=20261222-freefire-current-gems-v2/);
+  assert.match(index, /baran-home-featured-cards\.js\?v=20261222-pubg-current-packs-v3/);
   assert.match(featured, /const product=exact;/);
   assert.equal(featured.includes("remaining[Math.min"), false);
 });
