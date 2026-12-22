@@ -49,12 +49,14 @@ test("admin messages workspace exposes the direct-chat inbox", () => {
   assert.ok(chat.includes('window.openBaranDirectChatInbox=()=>openPage(true)'));
 });
 
-test("customer notification bell opens the notifications tab in the unified communication center", () => {
-  const open = html.slice(html.indexOf("function openCustomerNotifications(){"), html.indexOf("function closeCustomerNotifications(", html.indexOf("function openCustomerNotifications(){")));
-  assert.match(open, /showSection\("support",null\)/);
-  assert.match(open, /BaranCustomerCommunicationCenter/);
-  assert.match(open, /openTab\("notifications"\)/);
-  assert.doesNotMatch(open, /modal\.classList\.remove\("hidden"\)/);
+test("customer notification bell opens its compact alert dropdown; full inbox is separate", () => {
+  const open = html.slice(html.indexOf("function openCustomerNotifications(){"), html.indexOf("function openFullNotificationCenter(", html.indexOf("function openCustomerNotifications(){")));
+  assert.match(open, /modal\.classList\.remove\("hidden"\)/);
+  assert.match(open, /loadCustomerNotifications\(\)/);
+  assert.doesNotMatch(open, /BaranCustomerCommunicationCenter/);
+  const full = html.slice(html.indexOf("function openFullNotificationCenter("), html.indexOf("function closeCustomerNotifications(", html.indexOf("function openFullNotificationCenter(")));
+  assert.match(full, /openTab\("notifications"\)/);
+  assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
 });
 
 test("push deep links wait until the app is unlocked before routing", () => {
