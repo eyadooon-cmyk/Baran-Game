@@ -715,7 +715,7 @@
         card.type="button";card.append(telecomBrandArtwork(network.key,true),
           el("strong","",network.label),el("small","",network.sub),el("span","baran-telecom-network-count",group.length+" باقة"));
         card.addEventListener("click",()=>{
-          chooser.hidden=true;imageNote.hidden=true;packages.hidden=false;back.hidden=false;
+          chooser.hidden=true;packages.hidden=false;back.hidden=false;
           packages.replaceChildren(el("h4","baran-telecom-network-title",network.label+" · الباقات"));
           const grid=el("div","baran-ia-grid");
           group.forEach(p=>{
@@ -724,7 +724,7 @@
             else art.append(telecomBrandArtwork(p.network));
             const body=el("div","baran-ia-card-body");body.append(el("h4","",p.name));
             const price=el("div","baran-ia-unit");price.append(el("small","","السعر بالليرة السورية"),el("strong","",telecomPrice(p)));
-            body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"منتج محدد · جاهز لمراجعة الشراء":"متاح للمعاينة فقط"));
+            body.append(price,el("span",p.product_code?"baran-telecom-status is-ready":"baran-telecom-status is-preview",p.product_code?"جاهز لمراجعة الشراء":"بيانات الباقة"));
             const details=el("button","baran-telecom-details-button","عرض التفاصيل");details.type="button";details.addEventListener("click",()=>openTelecomDetails(p));
             card.append(art,body,details);grid.append(card);
           });
@@ -732,7 +732,7 @@
         });
         chooser.append(card);
       });
-      back.addEventListener("click",()=>{packages.hidden=true;chooser.hidden=false;imageNote.hidden=false;back.hidden=true;packages.replaceChildren();});
+      back.addEventListener("click",()=>{packages.hidden=true;chooser.hidden=false;back.hidden=true;packages.replaceChildren();});
     }catch(error){host.replaceChildren(el("div","baran-ia-empty","تعذر تحميل باقات الاتصالات حالياً. حاول مرة أخرى."));}
   }
   function observeSection(){
