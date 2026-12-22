@@ -46,11 +46,24 @@ function stableJson(value: any): string {
 }
 
 function decodeHtml(value: string): string {
-  return value
-    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(Number(n)))
-    .replace(/&#x([\da-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)));
+  // Decode each entity exactly once; never re-interpret an ampersand produced by a replacement.
+  return value.replace(/&(?:nbsp|amp|quot|apos|lt|gt|#39|#\d+|#x[\da-f]+);/gi, (entity) => {
+    const normalized = entity.toLowerCase();
+    if (normalized === "&nbsp;") return " ";
+    if (normalized === "&amp;") return "&";
+    if (normalized === "&quot;") return '"';
+    if (normalized === "&apos;" || normalized === "&#39;") return "'";
+    if (normalized === "&lt;") return "<";
+    if (normalized === "&gt;") return ">";
+    const codePoint = normalized.startsWith("&#x")
+      ? Number.parseInt(normalized.slice(3, -1), 16)
+      : normalized.startsWith("&#")
+        ? Number.parseInt(normalized.slice(2, -1), 10)
+        : Number.NaN;
+    return Number.isInteger(codePoint) && codePoint >= 0 && codePoint <= 0x10ffff
+      ? String.fromCodePoint(codePoint)
+      : entity;
+  });
 }
 function htmlAttr(tag: string, name: string): string {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
