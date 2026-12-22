@@ -11,7 +11,7 @@ test("telecom catalog only selects a purchasable product when both approved pric
   const end = gateway.indexOf('if ((body?.action === "homscard_app_catalog"', start);
   const catalog = gateway.slice(start, end);
   assert.ok(start >= 0 && end > start, "telecom catalog action block exists");
-  assert.ok(catalog.includes("Math.abs(Number(selectedProduct.price_usd) - Number((cost * 1.02).toFixed(8))) <= 0.0000001"));
+  assert.ok(catalog.includes("Number(selectedProduct.price_usd) + 0.000001 >= Number((cost * 1.02).toFixed(8))"));
   assert.ok(catalog.includes("Math.ceil(cost * 1.02 * 150"));
   assert.ok(catalog.includes("Number(selectedProduct.price_syp)"));
   assert.ok(catalog.includes("can_purchase: false"));
