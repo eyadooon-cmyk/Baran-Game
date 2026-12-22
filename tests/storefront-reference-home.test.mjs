@@ -68,7 +68,7 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
-  assert.ok(html.includes('baran-home-featured-cards.js?v=20261222-freefire-current-gems-v1'));
+  assert.ok(html.includes('baran-home-featured-cards.js?v=20261222-freefire-current-gems-v2'));
   const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
