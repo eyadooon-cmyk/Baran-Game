@@ -75,6 +75,7 @@ window.baranSupabaseReady = new Promise((resolve,reject)=>{
 
 
 <link rel="stylesheet" href="./baran-close-identity.css?v=20261120-signature-close-1">
+<link rel="stylesheet" href="./baran-push-invite.css?v=20261222-one-time-v1">
 
 <link rel="stylesheet" href="./baran-ai-assistants-readable.css?v=20261121-v1">
 <link rel="stylesheet" href="./storefront-final-polish.css?v=20261204-final-2">
@@ -1040,21 +1041,6 @@ footer{color:#9f91aa}
 .baran-welcome-orb{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;font-size:56px;background:linear-gradient(145deg,#a855f7,#4c1d95);box-shadow:0 0 38px #a855f799, inset 0 1px 1px #ffffff66;transform:rotate(-7deg)}
 .baran-welcome-content{padding:24px 22px 22px}.baran-welcome-content h2{margin:0 0 9px;font-size:25px;color:#f3e8ff}.baran-welcome-content p{margin:0 auto 20px;max-width:330px;line-height:1.9;color:#ddd0eb;font-size:14px}.baran-welcome-content button{width:100%;border:0;border-radius:14px;padding:14px 18px;background:linear-gradient(100deg,#9333ea,#6d28d9);color:#fff;font-weight:900;font-size:16px;box-shadow:0 8px 24px #7e22ce55}.baran-welcome-content small{display:block;margin-top:14px;color:#b99bd2;font-size:11px}
 @media(prefers-reduced-motion:no-preference){.baran-welcome-card{animation:baranWelcomeIn .35s ease-out}@keyframes baranWelcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}}
-/* Compact, non-blocking one-time push invitation at the top of the storefront. */
-.baran-push-invite-top{inset:max(8px,env(safe-area-inset-top)) 10px auto;z-index:10060;align-items:flex-start;justify-content:center;padding:0;background:transparent;backdrop-filter:none;pointer-events:none}
-.baran-push-invite-top .baran-welcome-card{pointer-events:auto;width:min(620px,100%);display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;border-radius:16px;text-align:right;box-shadow:0 12px 36px #000b,0 0 24px #8b42c655}
-.baran-push-invite-top .baran-welcome-art{height:auto;padding:0 8px;background:none}
-.baran-push-invite-top .baran-welcome-orb{width:36px;height:36px;border-radius:11px;font-size:19px;transform:none;box-shadow:0 0 18px #a855f766}
-.baran-push-invite-top .baran-welcome-content{padding:10px 12px}
-.baran-push-invite-top .baran-welcome-content h2{margin:0 0 3px;font-size:15px}
-.baran-push-invite-top .baran-welcome-content p{max-width:none;margin:0 0 7px;font-size:12px;line-height:1.55}
-.baran-push-invite-top .baran-push-guide{display:none}
-.baran-push-invite-top .baran-welcome-content button{display:inline-block;width:auto;min-width:0;margin:0 0 0 6px;padding:8px 12px;border-radius:10px;font-size:12px;box-shadow:none}
-.baran-push-invite-top .baran-welcome-content button.secondary{background:#33243f;color:#eee0fa;border:1px solid #765792}
-.baran-push-invite-top .baran-welcome-content small{margin-top:6px;font-size:10px;line-height:1.5}
-@media(max-width:420px){.baran-push-invite-top{inset:max(6px,env(safe-area-inset-top)) 6px auto}.baran-push-invite-top .baran-welcome-card{grid-template-columns:34px minmax(0,1fr)}.baran-push-invite-top .baran-welcome-art{padding:0 4px}.baran-push-invite-top .baran-welcome-orb{width:30px;height:30px;font-size:16px}.baran-push-invite-top .baran-welcome-content{padding:9px}.baran-push-invite-top .baran-welcome-content h2{font-size:14px}.baran-push-invite-top .baran-welcome-content p{font-size:11px}.baran-push-invite-top .baran-welcome-content button{padding:7px 9px;font-size:11px}}
-
-
 .learning-hero{padding:20px;background:linear-gradient(130deg,#30213e,#17121e 72%);border:1px solid #80649a;border-radius:16px;margin-bottom:16px}
 .learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
 .learning-card{padding:14px;background:#201a29;border:1px solid #57436a;border-radius:13px}
