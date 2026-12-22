@@ -74,7 +74,10 @@ function extractProductPage(html: string) {
     if (!raw || /^(data:|blob:|javascript:)/i.test(raw)) return;
     try {
       const url = new URL(raw, "https://homscard.com/");
-      if (url.protocol === "https:" && /(homscard\.com|amazonaws\.com|cloudfront\.net)$/i.test(url.hostname) && !images.includes(url.href)) images.push(url.href);
+      const host = url.hostname.toLowerCase().replace(/\.$/, "");
+      const allowedImageDomains = ["homscard.com", "amazonaws.com", "cloudfront.net"];
+      const allowedImageHost = allowedImageDomains.some(domain => host === domain || host.endsWith("." + domain));
+      if (url.protocol === "https:" && allowedImageHost && !images.includes(url.href)) images.push(url.href);
     } catch {}
   };
   for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
