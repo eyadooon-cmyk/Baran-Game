@@ -4035,6 +4035,16 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
     </section>
 
+    <section id="customerNotificationsPage" class="hidden customer-notifications-page" aria-labelledby="customerNotificationsPageTitle">
+      <header class="customer-notifications-head">
+        <div><span class="customer-notifications-kicker">BARAN GAME · NOTIFICATIONS</span><h2 id="customerNotificationsPageTitle">إشعاراتك</h2><p>كل تحديثات حسابك وطلباتك ومحفظتك في صفحة مستقلة وواضحة.</p></div>
+        <span class="customer-notifications-mark" aria-hidden="true">🔔</span>
+      </header>
+      <section class="support-block support-notifications" aria-label="قائمة الإشعارات">
+        <div id="myNotifications" class="notification-box" aria-live="polite">جاري تحميل إشعاراتك...</div>
+      </section>
+    </section>
+
     <section id="support" class="hidden customer-support-page">
       <div class="customer-support-heading">
         <div><span class="account-eyebrow">BARAN GAME · HELP CENTER</span><h2>🛟 مركز الدعم والمساعدة</h2><p class="small">ابدأ بمساعد باران، أو افتح تذكرة إذا احتجت مساعدة من فريق الدعم.</p></div>
@@ -4047,10 +4057,6 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div><strong>3</strong><span>تابع الرد من رسائلك</span></div>
       </div>
 
-      <section class="support-block support-notifications" aria-labelledby="supportNotificationsTitle">
-        <div class="support-block-heading"><div><h3 id="supportNotificationsTitle">🔔 إشعاراتك</h3><p class="small">تحديثات الطلبات والإيداعات ورسائل الدعم.</p></div></div>
-        <div id="myNotifications" class="notification-box" aria-live="polite">جاري تحميل إشعاراتك...</div>
-      </section>
 
       <section class="support-block support-chat-block" aria-labelledby="supportChatTitle">
         <div class="support-block-heading"><div><h3 id="supportChatTitle">🤖 مساعد Baran Game</h3><p class="small">اسأله عن الحساب والطلبات والإيداعات وطريقة استخدام المتجر.</p></div><span class="support-live-label">مساعدة فورية</span></div>
@@ -4205,7 +4211,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 <script defer src="./account-security.js"></script>
 <script defer src="./profile-settings.js?v=20261107-1"></script>
 <script defer src="./community.js?v=20261212-unified-inbox-v1"></script>
-<script defer src="./communication-center.js?v=20261204-messaging-workspace-v3"></script>
+<script defer src="./communication-center.js?v=20261222-notifications-standalone-v1"></script>
 <script defer src="./baran-assistant.js?v=20261206-second-tap-toggle-v1"></script>
 
 
@@ -4550,6 +4556,7 @@ function showSection(id,button,options){
   if(id==="staffPortal"&&!baranStaffPortalAuthorized){alert("بوابة المشرفة غير متاحة قبل التحقق من الصلاحية.");return;}
   if(id==="staffTasks"&&!baranStaffPortalAuthorized){alert("إدارة المهام غير متاحة قبل التحقق من صلاحية المشرفة.");return;}
   if(id==="staffAssistant"&&!baranStaffPortalAuthorized){alert("مساعد المشرفة غير متاح قبل التحقق من الصلاحية.");return;}
+  if(id==="support"&&typeof window.mountBaranCustomerCommunicationCenter==="function")window.mountBaranCustomerCommunicationCenter();
   const target=document.getElementById(id);
   if(!target) return;
   const current=document.querySelector("main > section[id]:not(.hidden)");
@@ -4569,6 +4576,7 @@ function showSection(id,button,options){
     if(typeof loadBaranMemberCode==="function")void loadBaranMemberCode();
   }
   if(id==="support"&&currentUser&&typeof loadCommunity==="function")void loadCommunity();
+  if(id==="customerNotificationsPage"&&currentUser&&typeof loadMyNotifications==="function")void loadMyNotifications();
   if(id==="favorites")renderBaranFavorites();
   document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
   if(button) button.classList.add("active");
@@ -4578,7 +4586,7 @@ function showSection(id,button,options){
     if(active)link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
+  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",rewards:"المكافآت",support:"الدعم الفني",customerNotificationsPage:"الإشعارات",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
@@ -4595,7 +4603,7 @@ function showSection(id,button,options){
   if(id==="settings"&&typeof showBaranPushHelpIfNeeded==="function")showBaranPushHelpIfNeeded();
   const bottomNav=document.getElementById("baranBottomNav");
   if(bottomNav){
-    const bottomTarget=({account:"account",settings:"account",wallet:"wallet",paymentMethods:"wallet",shamCashPayment:"wallet",orders:"orders",support:"support",customerSupportConversation:"support"})[id]||"home";
+    const bottomTarget=({account:"account",settings:"account",wallet:"wallet",paymentMethods:"wallet",shamCashPayment:"wallet",orders:"orders",support:"support",customerNotificationsPage:"support",customerSupportConversation:"support"})[id]||"home";
     bottomNav.querySelectorAll("[data-nav]").forEach(item=>{
       const active=item.dataset.nav===bottomTarget;
       item.classList.toggle("active",active);
@@ -7271,7 +7279,7 @@ async function loadCustomerNotifications(){
     const previewItems=all.slice(0,5);
     previewItems.forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
     setBaranNotificationFilter(activeBaranNotificationFilter);
-    if(all.length>previewItems.length){
+    if(all.length>0){
       const more=document.createElement("button");
       more.type="button";
       more.className="notification-read-action notification-view-all";
@@ -7336,16 +7344,9 @@ function openCustomerNotifications(){
 }
 function openFullNotificationCenter(){
   closeCustomerNotifications(false);
-  if(typeof showSection==="function")showSection("support",null);
-  const open=()=>{
-    const center=window.BaranCustomerCommunicationCenter;
-    if(!center||typeof center.openTab!=="function")return false;
-    if(!center.openTab("notifications"))return false;
-    document.getElementById("baranCustomerCommunicationCenter")?.scrollIntoView({behavior:"smooth",block:"start"});
-    if(typeof loadMyNotifications==="function")loadMyNotifications();
-    return true;
-  };
-  if(!open())requestAnimationFrame(open);
+  if(typeof showSection==="function")showSection("customerNotificationsPage",null);
+  const page=document.getElementById("customerNotificationsPage");
+  if(page)page.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");
