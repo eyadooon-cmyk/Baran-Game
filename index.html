@@ -7093,7 +7093,6 @@ async function markBaranNotificationCardRead(item,button,audience,card,state){
       if(typeof loadAdminPanel==="function")await loadAdminPanel("security-audit");
     }else{
       await markCustomerNotificationRead(item.id,button,audience);
-      if(typeof loadMyNotifications==="function")await loadMyNotifications();
     }
   }catch(error){
     if(button)button.disabled=false;
@@ -7272,7 +7271,7 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
       const {error}=await sb.rpc("baran_mark_notification_read",{p_notification_id:id});
       if(error)throw error;
     }
-    await loadCustomerNotifications();
+    await loadMyNotifications();
   }catch(error){
     if(button)button.disabled=false;
     alert("تعذر تحديث الإشعار. حاول مرة أخرى.");
@@ -7295,7 +7294,7 @@ function openCustomerNotifications(){
     if(!opened)return false;
     const root=document.getElementById("baranCustomerCommunicationCenter");
     root?.scrollIntoView({behavior:"smooth",block:"start"});
-    if(typeof loadCustomerNotifications==="function")loadCustomerNotifications();
+    if(typeof loadMyNotifications==="function")loadMyNotifications();
     return true;
   };
   if(!openUnifiedInbox()){
@@ -7336,9 +7335,9 @@ function closeCustomerNotifications(restoreFocus=true){
 function startBaranNotificationPolling(){
   stopBaranNotificationPolling();
   if(!currentUser||document.visibilityState!=="visible")return;
-  loadCustomerNotifications();
+  if(typeof loadMyNotifications==="function")loadMyNotifications();
   baranCustomerNotificationPoll=setInterval(()=>{
-    if(currentUser&&document.visibilityState==="visible")loadCustomerNotifications();
+    if(currentUser&&document.visibilityState==="visible"&&typeof loadMyNotifications==="function")loadMyNotifications();
   },45000);
 }
 function stopBaranNotificationPolling(){
