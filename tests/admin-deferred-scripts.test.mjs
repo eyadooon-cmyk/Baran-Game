@@ -109,3 +109,12 @@ test("admin section navigation awaits its own deferred modules before showing th
   assert.ok(show.includes("await window.loadBaranAdminSectionModules(id)"));
   assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('if(id==="baro-finance")'));
 });
+
+test("customer experience keeps deferred summary labels textual and does not clear the customer directory", () => {
+  assert.match(experience, /const statValue = \(value\) => typeof value === "number" && Number\.isFinite\(value\)/);
+  assert.match(experience, /statValue\(value\)/);
+  const experienceLoader = index.slice(index.indexOf('if(scope==="customer-experience"){'), index.indexOf('if(scope==="overview"){', index.indexOf('if(scope==="customer-experience"){')));
+  assert.ok(experienceLoader.length > 0);
+  assert.doesNotMatch(experienceLoader, /renderOpsCustomers\(experienceData\.customers\)/);
+  assert.match(experienceLoader, /summary_scope_limited:true/);
+});
