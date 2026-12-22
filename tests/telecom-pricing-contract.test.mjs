@@ -21,7 +21,7 @@ test("telecom catalog only selects a purchasable product when both approved pric
 
 test("telecom selected quote uses stored SYP sale price and 150 SYP/USD floor", () => {
   assert.ok(gateway.includes('product.category==="telecom"\n        ? Math.ceil(expectedUnitSale*150'));
-  assert.ok(gateway.includes('Math.abs(Number(product.price_usd)-expectedUnitSale)<=0.0000001'));
+  assert.ok(gateway.includes('Number(product.price_usd)+0.00000001>=expectedUnitSale'));
   assert.ok(gateway.includes('Number((Number(product.price_syp)*quantity).toFixed(2))'));
   assert.ok(gateway.includes('product.category!=="telecom"'));
 });
@@ -32,8 +32,12 @@ test("database candidate updates both checkout overloads and preserves non-telec
   assert.ok(candidate.includes("CASE WHEN v_product.category='telecom' THEN 1.5"));
   assert.ok(candidate.includes("product_category = 'telecom'"));
   assert.ok(candidate.includes("current_rate := 1.5"));
-  assert.ok(candidate.includes("NEW.category = 'telecom' THEN 1.5"));
+  assert.ok(candidate.includes("NEW.category = 'telecom' THEN ceil(NEW.price_usd * 150)"));
+  assert.ok(candidate.includes("ceil(current_price * 150)"));
+  assert.ok(candidate.includes("sync_homscard_product_usd_price"));
+  assert.ok(candidate.includes("ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)"));
   assert.ok(candidate.includes("market_exchange_rate*(1+ss.fx_buffer_percent/100)/100"));
+  assert.doesNotMatch(candidate, /abs\\(v_product\\.price_usd-v_expected_sale\\)/);
 });
 
 test("storefront explains the approved telecom margin without implying store-wide FX buffer", () => {
