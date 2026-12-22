@@ -1,0 +1,48 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+const enhancements = readFileSync(new URL("../notification-enhancements.js", import.meta.url), "utf8");
+const center = readFileSync(new URL("../communication-center.js", import.meta.url), "utf8");
+
+test("notification bell opens the visible unified inbox and loads its actual list", () => {
+  const start = html.indexOf("function openCustomerNotifications(){");
+  const end = html.indexOf("\nfunction closeCustomerNotifications(", start);
+  assert.ok(start >= 0 && end > start);
+  const opener = html.slice(start, end);
+  assert.match(opener, /center\.openTab\("notifications"\)/);
+  assert.match(opener, /loadMyNotifications\(\)/);
+  assert.doesNotMatch(opener, /loadCustomerNotifications\(\)/);
+});
+
+test("customer notification actions refresh one canonical inbox rather than a hidden legacy modal", () => {
+  const start = html.indexOf("async function markCustomerNotificationRead(");
+  const end = html.indexOf("\nfunction openCustomerNotifications(", start);
+  assert.ok(start >= 0 && end > start);
+  const markRead = html.slice(start, end);
+  assert.match(markRead, /await loadMyNotifications\(\)/);
+  assert.doesNotMatch(markRead, /await loadCustomerNotifications\(\)/);
+  const refreshStart = enhancements.indexOf("function refreshInbox()");
+  const refreshEnd = enhancements.indexOf("\n  function startRealtime", refreshStart);
+  const refresh = enhancements.slice(refreshStart, refreshEnd);
+  assert.match(refresh, /window\.loadMyNotifications\(\)/);
+  assert.doesNotMatch(refresh, /window\.loadCustomerNotifications\(\)/);
+});
+
+test("search, filters, read-all and archive controls are mounted on the visible customer inbox", () => {
+  assert.match(center, /createToolbar\("myNotifications","customer"\)/);
+  assert.match(center, /#myNotifications \.notification-item/);
+  assert.match(center, /const audiences=kind==="admin"\?\["admin"\]:\["customer","admin"\]/);
+  assert.match(center, /#baranCustomerCommunicationCenter \.baran-comm-filters/);
+  assert.match(center, /#baranCustomerCommunicationCenter #myNotifications \.notification-item\.unread/);
+});
+
+test("support, order, wallet and other notification destinations retain the existing router", () => {
+  assert.match(community, /async function openBaranNotificationTarget\(item,audience\)/);
+  assert.match(community, /if\(entityType==="direct_chat"\)/);
+  assert.match(community, /if\(isAdmin&&isOrderTarget\)/);
+  assert.match(community, /if\(isAdmin&&isSupportTarget\)/);
+  assert.match(community, /if\(!isAdmin&&section==="support"\)/);
+});
