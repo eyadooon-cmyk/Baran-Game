@@ -456,6 +456,44 @@ Deno.serve(async (req: Request) => {
       const mappingByProduct = new Map((mappings ?? []).map((row: any) => [String(row.product_id), row]));
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
+
+      // HomsCard's bulk reseller endpoint can return HTTP 200 / status OK with a
+      // partial data array. For Free Fire, do not silently render only memberships:
+      // enrich only missing required gem SKUs from the recent complete successful
+      // sync snapshot. Existing live rows always win. This is display-only; checkout
+      // still verifies the selected SKU and price directly with HomsCard.
+      if (catalogSection === "freefire") {
+        const requiredFreeFireGemSkus = ["1621", "1622", "1623", "1624", "1625"];
+        const missingLiveGemSkus = requiredFreeFireGemSkus.filter(sku => !liveById.has(sku));
+        if (missingLiveGemSkus.length) {
+          const snapshot = await loadRecentSnapshot("live_catalog_missing_required_freefire_gems");
+          if (snapshot) {
+            const snapshotById = new Map<string, any>((snapshot.payload.data ?? [])
+              .map((item: any) => [String(item?.id ?? "").trim(), item]));
+            const recovered: string[] = [];
+            for (const sku of missingLiveGemSkus) {
+              const item = snapshotById.get(sku);
+              const params = Array.isArray(item?.params)
+                ? item.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
+              if (item && item.available === true &&
+                  String(item.product_type ?? "").toLowerCase() === "package" &&
+                  Number(item.price) > 0 && params.length === 1 &&
+                  /player\\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0])) {
+                liveById.set(sku, item);
+                recovered.push(sku);
+              }
+            }
+            if (recovered.length) {
+              catalogSource = "live_supplier_with_recent_complete_sync_enrichment";
+              console.info("HOMSCARD_FREEFIRE_GEMS_RECOVERED_FROM_COMPLETE_SNAPSHOT", {
+                missing_live_skus: missingLiveGemSkus,
+                recovered_skus: recovered,
+                snapshot_age_ms: snapshot.snapshot_age_ms ?? null,
+              });
+            }
+          }
+        }
+      }
       const products = [];
       for (const product of productRows ?? []) {
         const walletKey = approved.get(String(product.product_code));
