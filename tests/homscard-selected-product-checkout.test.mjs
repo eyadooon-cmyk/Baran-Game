@@ -84,7 +84,7 @@ test("telecom catalog exposes checkout only for locally approved selected SKUs",
   assert.match(gateway, /localBySku/);
   assert.match(gateway, /selected_for_checkout: selectedForCheckout/);
   assert.match(gateway, /product_code: selectedForCheckout \? selectedProduct\.product_code : null/);
-  assert.match(gateway, /cost \* 1\.02 \* marketRate/);
+  assert.match(gateway, /Math\.ceil\(cost \* 1\.02 \* 150/);
 });
 
 test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
