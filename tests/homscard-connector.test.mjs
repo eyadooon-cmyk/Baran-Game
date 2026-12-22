@@ -422,7 +422,7 @@ test("all game purchases share the selected-product validation and independent p
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))')), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 2% واحتياطي الصرف المعتمد/);
+  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
