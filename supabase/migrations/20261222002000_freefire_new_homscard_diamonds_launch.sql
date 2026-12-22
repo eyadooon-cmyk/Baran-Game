@@ -26,6 +26,7 @@ DECLARE
   v_markup numeric;
   v_rate numeric;
   v_buffer numeric;
+  v_has_control boolean;
 BEGIN
   IF coalesce(auth.jwt()->>'role','') <> 'service_role' THEN
     RAISE EXCEPTION 'service role required' USING errcode='42501';
@@ -114,7 +115,8 @@ BEGIN
     INTO v_markup,v_rate,v_buffer
     FROM public.store_settings ss
     WHERE ss.id='main';
-    IF v_markup <= 0 OR v_rate <= 0 OR v_buffer < 0 THEN
+    IF v_markup IS NULL OR v_rate IS NULL OR v_buffer IS NULL
+       OR v_markup <= 0 OR v_rate <= 0 OR v_buffer < 0 THEN
       RAISE EXCEPTION 'Launch blocked: store pricing settings are invalid'
         USING errcode='55000';
     END IF;
@@ -208,9 +210,6 @@ BEGIN
       AND p.id=sp.product_id
       AND p.product_code='HOMSCARD_'||sp.supplier_sku;
 
-    UPDATE private.baran_purchase_controls
-    SET enabled=true,note=v_reason,updated_by=p_actor_id,updated_at=now()
-    WHERE scope='product' AND scope_key IN ('1621','1622','1623','1624','1625');
   ELSE
     UPDATE public.products p
     SET is_active=false,catalog_visible=false,updated_at=now()
@@ -220,19 +219,23 @@ BEGIN
       AND p.id=sp.product_id
       AND p.product_code='HOMSCARD_'||sp.supplier_sku;
 
-    UPDATE private.baran_purchase_controls
-    SET enabled=false,note=v_reason,updated_by=p_actor_id,updated_at=now()
-    WHERE scope='product' AND scope_key IN ('1621','1622','1623','1624','1625');
   END IF;
 
   FOR v_sku IN SELECT unnest(ARRAY['1621','1622','1623','1624','1625']) LOOP
     SELECT enabled INTO v_old
     FROM private.baran_purchase_controls
-    WHERE scope='product' AND scope_key=v_sku;
-    IF FOUND AND v_old IS DISTINCT FROM p_enabled THEN
-      INSERT INTO private.baran_purchase_control_events(
-        scope,scope_key,old_enabled,new_enabled,reason,actor_id
-      ) VALUES ('product',v_sku,v_old,p_enabled,v_reason,p_actor_id);
+    WHERE scope='product' AND scope_key=v_sku
+    FOR UPDATE;
+    v_has_control := FOUND;
+    IF v_has_control THEN
+      UPDATE private.baran_purchase_controls
+      SET enabled=p_enabled,note=v_reason,updated_by=p_actor_id,updated_at=now()
+      WHERE scope='product' AND scope_key=v_sku;
+      IF v_old IS DISTINCT FROM p_enabled THEN
+        INSERT INTO private.baran_purchase_control_events(
+          scope,scope_key,old_enabled,new_enabled,reason,actor_id
+        ) VALUES ('product',v_sku,v_old,p_enabled,v_reason,p_actor_id);
+      END IF;
     END IF;
   END LOOP;
 
