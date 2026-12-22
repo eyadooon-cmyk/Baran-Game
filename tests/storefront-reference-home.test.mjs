@@ -68,7 +68,7 @@ test("home composition keeps four categories, four live featured products and th
   assert.ok(featured.includes('id="baranHomeFeaturedGrid"'));
   assert.ok(featured.includes('data-baran-home-featured-target="automaticGames"'));
   assert.doesNotMatch(featured, /onclick=/i);
-  assert.ok(html.includes('baran-home-featured-cards.js?v=20261215-v3'));
+  assert.ok(html.includes('baran-home-featured-cards.js?v=20261222-freefire-current-gems-v1'));
   const categoryStart = html.indexOf('<section class="baran-ref-category-section"');
   const categoryEnd = html.indexOf('</section>', categoryStart);
   const categories = html.slice(categoryStart, categoryEnd);
@@ -84,7 +84,10 @@ test("featured products use only live verified prices and preserve the existing 
   assert.ok(featuredScript.includes('window.setTimeout(resolve,125)'));
   assert.ok(featuredScript.includes('p.price_verified_live===true'));
   assert.ok(featuredScript.includes('p.game_scope||"").toLowerCase()===pick.scope'));
-  assert.ok(featuredScript.includes('amount:2420'));
+  assert.ok(featuredScript.includes('amount:530'));
+  assert.ok(featuredScript.includes('amount:2200'));
+  assert.ok(!featuredScript.includes('amount:583'));
+  assert.ok(!featuredScript.includes('amount:2420'));
   assert.ok(featuredScript.includes('amount:1188'));
   assert.ok(featuredScript.includes('Number(p.price_syp)>0'));
   assert.ok(featuredScript.includes('window.baranSelectGamePackage(pick.game,product)'));
