@@ -12,9 +12,12 @@ test("notification bell opens a compact notification-only dropdown; full inbox r
   const end = html.indexOf("\nfunction closeCustomerNotifications(", start);
   assert.ok(start >= 0 && end > start);
   const opener = html.slice(start, end);
-  assert.match(opener, /center\.openTab\("notifications"\)/);
-  assert.match(opener, /loadMyNotifications\(\)/);
-  assert.doesNotMatch(opener, /loadCustomerNotifications\(\)/);
+  assert.match(opener, /modal\.classList\.remove\("hidden"\)/);
+  assert.match(opener, /loadCustomerNotifications\(\)/);
+  assert.doesNotMatch(opener, /center\.openTab/);
+  assert.match(html, /function openFullNotificationCenter\(\)/);
+  assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
+  assert.match(html, /entity_type\|\|\"\"\)\.toLowerCase\(\)!==\"direct_chat\"/);
 });
 
 test("customer notification actions refresh one canonical inbox rather than a hidden legacy modal", () => {
