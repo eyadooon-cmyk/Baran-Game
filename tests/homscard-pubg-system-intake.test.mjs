@@ -49,9 +49,9 @@ test("system audit is attributable and never changes product, mapping, checkout,
   assert.doesNotMatch(intake, /created_by:\s*actorId/);
   assert.match(intake, /execution_source: "signed_cron"/);
   assert.match(intake, /from\("baran_homscard_catalog_sync_runs"\)/);
-  assert.match(intake, /from\("baran_homscard_catalog_change_events"\)\.insert/);
-  assert.match(intake, /event_type: "pubg_system_intake_checked"/);
+  assert.match(intake, /console\.log\("HOMSCARD_PUBG_SYSTEM_INTAKE_RESULT"/);
   assert.match(intake, /sync_run_id: syncRun\.id/);
+  assert.doesNotMatch(intake, /from\("baran_homscard_catalog_change_events"\)\s*\.insert/);
   assert.doesNotMatch(intake, /from\("baran_homscard_audit_runs"\)/);
   assert.doesNotMatch(intake, /from\("baran_homscard_audit_items"\)\s*\.(?:insert|upsert|update|delete)/);
   assert.match(intake, /purchase_enabled: false/);
