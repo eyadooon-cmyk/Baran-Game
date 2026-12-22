@@ -475,6 +475,7 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
   assert.match(instantAppsUi, /باقات وخدمات MTN/);
   assert.match(instantAppsUi, /baran-telecom-network-back/);
   assert.doesNotMatch(instantAppsUi, /غير المعتمدة للربط|المعاينة فقط/);
+  assert.doesNotMatch(instantAppsUi, /imageNote/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(network.key,true\)/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(p.network\)/);
   assert.match(instantAppsUi, /baran-telecom-status is-preview/);
