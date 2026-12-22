@@ -112,5 +112,5 @@ test("admin notifications render as clear text-first message cards without decor
   assert.match(adminCard, /فتح تفاصيل التنبيه/);
   assert.match(adminCard, /تحديد كمقروء/);
   assert.doesNotMatch(adminCard, /notification-item-icon|meta.icon|createElement\("details"\)/);
-  assert.match(adminCard, /openBaranNotificationTarget(item,"admin")/);
+  assert.ok(adminCard.includes('openBaranNotificationTarget(item,"admin")'));
 });
