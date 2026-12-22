@@ -33,7 +33,9 @@ test("database candidate updates both checkout overloads and preserves non-telec
   assert.ok(candidate.includes("product_category = ''telecom''"));
   assert.ok(candidate.includes("current_rate := 1.5"));
   assert.ok(candidate.includes("NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)"));
-  assert.ok(candidate.includes("ceil(current_price * 150)"));
+  assert.ok(candidate.includes("new.unit_price_syp := greatest(ceil(current_price * 150)"));
+  assert.ok(candidate.includes("new.total_price_syp := round(new.unit_price_syp * new.quantity, 2)"));
+  assert.ok(candidate.includes("EXECUTE v_rewritten"));
   assert.ok(candidate.includes("sync_homscard_product_usd_price"));
   assert.ok(candidate.includes("ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)"));
   assert.ok(candidate.includes("market_exchange_rate*(1+ss.fx_buffer_percent/100)/100"));
