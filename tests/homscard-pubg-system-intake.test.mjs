@@ -75,3 +75,9 @@ test("post-deploy scheduler runs all six fixed PUBG SKUs after the existing cata
   assert.match(scheduler, /action', 'quick_intake'/);
   assert.match(scheduler, /baran-homscard-catalog-sync/);
 });
+
+test("supplier product page images use a hostname-boundary allowlist", () => {
+  assert.match(worker, /host === domain \|\| host\.endsWith\("\." \+ domain\)/);
+  assert.match(worker, /allowedImageDomains = \["homscard\.com", "amazonaws\.com", "cloudfront\.net"\]/);
+  assert.doesNotMatch(worker, /\(homscard\\\.com\|amazonaws\\\.com\|cloudfront\\\.net\)\$/);
+});
