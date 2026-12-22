@@ -7,14 +7,14 @@ const featured = await readFile(new URL("../baran-home-featured-cards.js", impor
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 
 test("Free Fire storefront cache-busts the full current catalog client", () => {
-  assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-retry-incomplete-v5/);
+  assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-exact-gems-v6/);
   assert.match(instantApps, /catalogScopeForCategory/);
   assert.match(instantApps, /const attempts=scope==="freefire"\?3:1/);
   assert.match(instantApps, /scope==="freefire"&&fixedRows\.length<5/);
   assert.match(instantApps, /وصل كتالوج Free Fire ناقصاً/);
   assert.match(instantApps, /setTimeout\(resolve,1800\)/);
 
-  assert.match(instantApps, /const liveOnly=category===\"Free Fire\"/);
+  assert.match(instantApps, /const liveOnly=scope===\"freefire\"/);
   assert.match(instantApps, /const restored=liveOnly\?false:restoreCatalogCache\(category\)/);
   assert.match(instantApps, /if\(hasCache&&!liveOnly\)renderCatalog\(host,category,scopedData\)/);
   assert.match(instantApps, /if\(!hasCache\|\|liveOnly\)host\.replaceChildren/);
