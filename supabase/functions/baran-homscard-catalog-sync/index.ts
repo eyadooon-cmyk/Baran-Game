@@ -159,16 +159,16 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404);
 
-      const pubgSkuPaths: Record<string, { live: string; page: string }> = {
-        "78": { live: "https://homscard.com/reseller/products.php?products_id=78", page: "https://homscard.com/product.php?id=78" },
-        "79": { live: "https://homscard.com/reseller/products.php?products_id=79", page: "https://homscard.com/product.php?id=79" },
-        "80": { live: "https://homscard.com/reseller/products.php?products_id=80", page: "https://homscard.com/product.php?id=80" },
-        "81": { live: "https://homscard.com/reseller/products.php?products_id=81", page: "https://homscard.com/product.php?id=81" },
-        "82": { live: "https://homscard.com/reseller/products.php?products_id=82", page: "https://homscard.com/product.php?id=82" },
-        "83": { live: "https://homscard.com/reseller/products.php?products_id=83", page: "https://homscard.com/product.php?id=83" },
+      const pubgSkuPaths: Record<string, { live: string; livePath: string; page: string }> = {
+        "78": { live: "https://homscard.com/reseller/products.php?products_id=78", livePath: "/reseller/products.php?products_id=78", page: "https://homscard.com/product.php?id=78" },
+        "79": { live: "https://homscard.com/reseller/products.php?products_id=79", livePath: "/reseller/products.php?products_id=79", page: "https://homscard.com/product.php?id=79" },
+        "80": { live: "https://homscard.com/reseller/products.php?products_id=80", livePath: "/reseller/products.php?products_id=80", page: "https://homscard.com/product.php?id=80" },
+        "81": { live: "https://homscard.com/reseller/products.php?products_id=81", livePath: "/reseller/products.php?products_id=81", page: "https://homscard.com/product.php?id=81" },
+        "82": { live: "https://homscard.com/reseller/products.php?products_id=82", livePath: "/reseller/products.php?products_id=82", page: "https://homscard.com/product.php?id=82" },
+        "83": { live: "https://homscard.com/reseller/products.php?products_id=83", livePath: "/reseller/products.php?products_id=83", page: "https://homscard.com/product.php?id=83" },
       };
       const liveUrl = pubgSkuPaths[productId].live;
-      const livePath = new URL(liveUrl).pathname + new URL(liveUrl).search;
+      const livePath = pubgSkuPaths[productId].livePath;
       const liveHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
       if (hmacSecret) {
         const liveTimestamp = homscardHmacTimestamp();
