@@ -147,8 +147,7 @@ Deno.serve(async (req: Request) => {
     if (verifyError || valid !== true) return json({ error: "Unauthorized" }, 401);
   if (body.action === "quick_intake") {
       const action = "quick_intake";
-      // System-originated audit runs intentionally have no human actor.
-      // created_by is NULL for signed cron runs; execution_source records provenance.
+      // System provenance is recorded in the existing catalog event stream below.
       const productId = String(body.product_id ?? "").trim();
       if (!["78","79","80","81","82","83"].includes(productId)) return json({ success: false, error: "SKU خارج قائمة PUBG المحددة." }, 403);
 
