@@ -263,7 +263,7 @@
 .security-audit-pane.hidden{display:none!important}
 .security-audit-pane>.security-section-title{margin:0 0 14px;padding:13px 14px;border:1px solid #493653;border-radius:15px;background:linear-gradient(115deg,#241a30,#17111f)}
 #securityAuditLogPane #opsAuditLog{margin:0 0 14px}
-#securityNotificationsPane #adminNotifications{display:grid;gap:12px;padding:0!important;border:0!important;background:transparent!important}
+#securityNotificationsPane #adminNotifications{display:grid;gap:12px;padding:0;border:0;background:transparent}
 #adminNotifications .notification-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 3px;padding:12px 14px;border:1px solid #59416c;border-radius:14px;background:linear-gradient(120deg,#2b1d38,#191220);color:#e5d5ef;font-size:12px;font-weight:800}
 /* Keep the card header and actions mobile-safe at every width without media overrides. */
 #adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
