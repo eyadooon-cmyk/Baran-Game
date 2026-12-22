@@ -37,5 +37,5 @@ test("database candidate updates both checkout overloads and preserves non-telec
 });
 
 test("storefront explains the approved telecom margin without implying store-wide FX buffer", () => {
-  assert.ok(storefront.includes("الأسعار بالليرة السورية، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%"));
+  assert.ok(storefront.includes("الأسعار بالليرة السورية الجديدة، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%"));
 });
