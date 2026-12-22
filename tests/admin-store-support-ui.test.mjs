@@ -15,7 +15,7 @@ test("admin UI polish stylesheet loads after feature styles through the authoriz
   const polish = loader.indexOf("admin-store-support-ui.css", adminStylesStart);
   const stylesEnd = loader.indexOf("];", adminStylesStart);
   assert.ok(feature >= 0 && visual > feature && adminStylesStart >= 0 && customerAdmin > adminStylesStart && polish > customerAdmin && polish < stylesEnd);
-  assert.ok(loader.includes("admin-store-support-ui.css?v=20261217-audit-cards-v1"));
+  assert.ok(loader.includes("admin-store-support-ui.css?v=20261222-security-notice-redesign-v2"));
   assert.ok(!html.includes("admin-store-support-ui.css"));
 });
 
@@ -118,4 +118,13 @@ test("admin notification cards wrap long Arabic and identifier text on narrow sc
   assert.match(css, /#adminNotifications \.baran-admin-notice-body[\s\S]*?word-break:break-word/);
   assert.match(css, /Keep audit and notification layouts fluid at every viewport/);
   assert.match(css, /#adminNotifications \.baran-admin-notice-body/);
+});
+
+test("security audit log and admin notifications have separate accessible tabs", () => {
+  assert.match(html, /id="securityAuditLogPane"[^>]*role="tabpanel"/);
+  assert.match(html, /id="securityNotificationsPane"[^>]*role="tabpanel"/);
+  assert.match(html, /onclick="switchSecurityAuditTab\('audit'\)"/);
+  assert.match(html, /onclick="switchSecurityAuditTab\('notifications'\)"/);
+  assert.match(html, /function switchSecurityAuditTab\(tab\)/);
+  assert.match(html, /securityAuditLogPane[\s\S]*?securityNotificationsPane/);
 });
