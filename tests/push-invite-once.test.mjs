@@ -7,7 +7,7 @@ const css = readFileSync(new URL("../baran-push-invite.css", import.meta.url), "
 
 test("push invitation is a compact top banner, not a blocking modal", () => {
   assert.ok(html.includes('class="baran-push-banner hidden"'));
-  assert.ok(css.includes(".baran-push-banner{position:fixed;inset:max(8px,env(safe-area-inset-top))"));
+  assert.ok(css.includes(".baran-push-banner{position:fixed;inset:max(6px,env(safe-area-inset-top))"));
   assert.ok(html.includes("baran-push-invite.css?v=20261222-one-time-v1"));
   assert.ok(html.includes('role="region" aria-label="تفعيل إشعارات BARAN GAME"'));
   assert.ok(!html.includes('id="baranPushInvite" class="baran-welcome-overlay hidden" role="dialog"'));
