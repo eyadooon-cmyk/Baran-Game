@@ -7132,6 +7132,48 @@ function buildBaranNotificationCard(item,audience){
   card.dataset.notificationKind=String(item.kind||"");
   card.className="notification-item baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
     Object.assign(card.style,{margin:"0",padding:"10px",borderRadius:"12px",background:"#17111f"});
+  if(audience==="admin"){
+    card.classList.add("baran-admin-message-card");
+    card.tabIndex=0;card.setAttribute("role","button");
+    const open=()=>openBaranNotificationTarget(item,"admin");
+    card.onclick=open;
+    card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
+    Object.assign(card.style,{display:"grid",gap:"10px",padding:"14px 15px",margin:"0",borderRadius:"16px",background:"linear-gradient(145deg,#21172c,#17111f)",border:"1px solid rgba(190,145,224,.22)",textAlign:"right",direction:"rtl",boxShadow:"0 7px 20px rgba(0,0,0,.16)"});
+    const top=document.createElement("div");
+    Object.assign(top.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",flexWrap:"wrap"});
+    const category=document.createElement("span");
+    category.textContent=meta.label;
+    Object.assign(category.style,{fontSize:"11px",fontWeight:"800",color:"#c7a8df"});
+    const state=document.createElement("span");
+    state.textContent=item.read_at?"مقروء":"جديد";
+    Object.assign(state.style,{fontSize:"11px",fontWeight:"800",color:item.read_at?"#b8a9c5":"#f2d8ff",background:item.read_at?"rgba(255,255,255,.06)":"rgba(167,112,208,.2)",border:"1px solid rgba(190,145,224,.25)",borderRadius:"20px",padding:"4px 10px"});
+    top.append(category,state);
+    const title=document.createElement("strong");
+    title.textContent=item.title||"تنبيه إداري";
+    Object.assign(title.style,{fontSize:"15px",fontWeight:"900",lineHeight:"1.6",color:"#f8efff"});
+    const body=document.createElement("p");
+    body.textContent=String(item.body||"يوجد تحديث جديد في لوحة الإدارة.");
+    Object.assign(body.style,{margin:"0",fontSize:"13px",lineHeight:"1.9",color:"#d4c6df",whiteSpace:"normal",overflowWrap:"anywhere"});
+    const footer=document.createElement("div");
+    Object.assign(footer.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"8px",flexWrap:"wrap",paddingTop:"9px",borderTop:"1px solid rgba(190,145,224,.13)"});
+    const date=document.createElement("time");
+    date.dateTime=item.created_at||"";
+    date.textContent=notificationDate(item.created_at);
+    Object.assign(date.style,{fontSize:"11px",color:"#a99ab8"});
+    footer.appendChild(date);
+    if(!item.read_at){
+      const button=document.createElement("button");
+      button.type="button";button.className="notification-read-action";button.textContent="تحديد كمقروء";
+      button.onclick=event=>{event.stopPropagation();markBaranNotificationCardRead(item,button,"admin",card,state);};
+      footer.appendChild(button);
+    }
+    const action=document.createElement("span");
+    action.textContent="فتح تفاصيل التنبيه";
+    Object.assign(action.style,{fontSize:"11px",fontWeight:"800",color:"#d9b8f1"});
+    footer.appendChild(action);
+    card.append(top,title,body,footer);
+    return card;
+  }
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
     const open=()=>openBaranNotificationTarget(item,audience);
