@@ -9,7 +9,7 @@ const center = readFileSync(new URL("../communication-center.js", import.meta.ur
 
 test("notification bell opens a compact notification-only dropdown; full inbox remains a separate destination", () => {
   const start = html.indexOf("function openCustomerNotifications(){");
-  const end = html.indexOf("\nfunction closeCustomerNotifications(", start);
+  const end = html.indexOf("\nfunction openFullNotificationCenter(", start);
   assert.ok(start >= 0 && end > start);
   const opener = html.slice(start, end);
   assert.match(opener, /modal\.classList\.remove\("hidden"\)/);
