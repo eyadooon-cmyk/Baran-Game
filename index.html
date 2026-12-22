@@ -384,7 +384,7 @@ body.baran-notifications-open{overflow:hidden;overscroll-behavior:none}
 .notification-panel-head h2{margin:0}
 .notification-empty{padding:18px;text-align:center;color:#b9a9c9}
 .notification-item time{display:block;color:#a99ab5;font-size:12px;margin-top:7px}
-.notification-item button{width:auto}
+.notification-item button{width:auto}@media(max-width:480px){.notification-modal{inset:62px 8px auto auto;width:calc(100vw - 16px)}.notification-panel{max-height:68vh;padding:10px}}
 
 
 .account-identity-card{display:flex;align-items:center;gap:14px;padding:16px;margin:12px 0 18px;background:linear-gradient(125deg,#2b2036,#17121e 75%);border:1px solid #665078;border-radius:15px;direction:rtl}
@@ -2470,29 +2470,17 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
     <button id="notificationBell" class="notification-bell" type="button" onclick="openCustomerNotifications()" aria-label="فتح الإشعارات" title="الإشعارات"><svg class="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 9a6 6 0 0 0-12 0c0 6.2-2.4 7.1-2.4 8.5h16.8C20 16.1 18 15.2 18 9Z"/><path d="M9.5 20a2.5 2.5 0 0 0 5 0"/></svg><span id="notificationCount" class="notification-count hidden">0</span></button>
   </div>
 
-  <div id="customerNotificationsModal" class="notification-modal hidden" role="dialog" aria-modal="true" aria-labelledby="customerNotificationsTitle">
+  <div id="customerNotificationsModal" class="notification-modal hidden" role="dialog" aria-modal="false" aria-labelledby="customerNotificationsTitle">
     <div class="notification-panel">
       <div class="notification-panel-head">
         <div class="notification-panel-title">
           <span class="notification-panel-kicker">BARAN GAME · مركز التنبيهات</span>
           <h2 id="customerNotificationsTitle">مركز الإشعارات</h2>
-          <p>تابع حالة طلباتك، وحركة محفظتك، ورسائل الدعم من مكان واحد.</p>
+          <p>آخر التنبيهات المهمة في متجرك.</p>
         </div>
         <button type="button" class="notification-close" onclick="closeCustomerNotifications()" aria-label="إغلاق الإشعارات">✕</button>
       </div>
-      <div class="notification-summary" aria-live="polite">
-        <div><strong id="notificationTotalCount">—</strong><span>الإشعارات المعروضة</span></div>
-        <div><strong id="notificationUnreadCount">—</strong><span>غير مقروءة</span></div>
-      </div>
-      <nav class="notification-filters" aria-label="تصفية الإشعارات">
-        <button type="button" class="notification-filter active" data-notification-filter="all" aria-pressed="true" onclick="setBaranNotificationFilter('all')">الكل</button>
-        <button type="button" class="notification-filter" data-notification-filter="order" aria-pressed="false" onclick="setBaranNotificationFilter('order')">الطلبات والشحن</button>
-        <button type="button" class="notification-filter" data-notification-filter="wallet" aria-pressed="false" onclick="setBaranNotificationFilter('wallet')">المحفظة</button>
-        <button type="button" class="notification-filter" data-notification-filter="support" aria-pressed="false" onclick="setBaranNotificationFilter('support')">الدعم والرسائل</button>
-        <button type="button" class="notification-filter" data-notification-filter="account" aria-pressed="false" onclick="setBaranNotificationFilter('account')">الحساب والتنبيهات</button>
-        <button type="button" class="notification-filter" data-notification-filter="unread" aria-pressed="false" onclick="setBaranNotificationFilter('unread')">غير المقروءة</button>
-      </nav>
-      <div id="customerNotificationsList" class="notification-list" aria-live="polite">جاري تحميل الإشعارات...</div>
+            <div id="customerNotificationsList" class="notification-list" aria-live="polite">جاري تحميل الإشعارات...</div>
     </div>
   </div>
 
@@ -7143,6 +7131,7 @@ function buildBaranNotificationCard(item,audience){
   card.dataset.notificationId=String(item.id||"");
   card.dataset.notificationKind=String(item.kind||"");
   card.className="notification-item baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
+    Object.assign(card.style,{margin:"0",padding:"10px",borderRadius:"12px",background:"#17111f"});
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
     const open=()=>openBaranNotificationTarget(item,audience);
@@ -7150,8 +7139,11 @@ function buildBaranNotificationCard(item,audience){
     card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
   }
   const head=document.createElement("div");head.className="notification-item-head";
-  const icon=document.createElement("span");icon.className="notification-item-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
+    Object.assign(head.style,{display:"grid",gridTemplateColumns:"30px minmax(0,1fr) auto",alignItems:"center",gap:"8px"});
+  const icon=document.createElement("span");icon.className="notification-item-icon";
+    Object.assign(icon.style,{width:"30px",height:"30px",display:"grid",placeItems:"center",borderRadius:"9px",background:"#30213d",color:"#e8d5f6"});icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
   const titleWrap=document.createElement("div");titleWrap.className="notification-item-title";
+    Object.assign(titleWrap.style,{display:"grid",gap:"2px",minWidth:"0"});
   const category=document.createElement("span");category.className="notification-category";category.textContent=meta.label;
   const title=document.createElement("strong");title.textContent=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(item.title||"إشعار من Baran Game"):(item.title||"إشعار من Baran Game");
   titleWrap.append(category,title);
@@ -7160,10 +7152,12 @@ function buildBaranNotificationCard(item,audience){
   const rawMessageText=String(item.body||"لديك تحديث جديد من باران.");
   const messageText=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(rawMessageText):rawMessageText;
   const message=document.createElement("details");message.className="notification-message";
+    Object.assign(message.style,{margin:"5px 0 0 38px",minWidth:"0"});
   const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
   const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";
   const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview";
-  messagePreview.textContent=messageText.length>105?messageText.slice(0,105).trimEnd()+"…":messageText;
+    Object.assign(messagePreview.style,{display:"-webkit-box",WebkitLineClamp:"2",WebkitBoxOrient:"vertical",overflow:"hidden",fontSize:"11px",lineHeight:"1.55",color:"#c5b4d6",overflowWrap:"anywhere"});
+  messagePreview.textContent=messageText.length>76?messageText.slice(0,76).trimEnd()+"…":messageText;
   const messageHint=document.createElement("span");messageHint.className="notification-message-hint";messageHint.textContent="قراءة كاملة";
   messageSummary.append(messageLabel,messagePreview,messageHint);
   const body=document.createElement("p");body.className="notification-item-body";body.textContent=messageText;
@@ -7185,6 +7179,7 @@ function buildBaranNotificationCard(item,audience){
 async function loadCustomerNotifications(){
   const list=document.getElementById("customerNotificationsList");
   const count=document.getElementById("notificationCount");
+  if(list){list.style.display="grid";list.style.gap="7px";}
   if(!list)return;
   if(!currentUser){
     list.textContent="سجّل الدخول لعرض إشعاراتك.";
@@ -7217,7 +7212,8 @@ async function loadCustomerNotifications(){
     const [{data:rows,error},{count:unreadCount,error:countError}]=await Promise.race([loadPromise,timeoutPromise]);
     if(error)throw error;
     if(countError)throw countError;
-    const total=Number(unreadCount||0),all=Array.isArray(rows)?rows:[];
+    const all=(Array.isArray(rows)?rows:[]).filter(item=>String(item.entity_type||"").toLowerCase()!=="direct_chat");
+    const total=all.filter(item=>!item.read_at).length;
     if(count){count.textContent=total>99?"99+":String(total);count.classList.toggle("hidden",total===0);}
     const totalNode=document.getElementById("notificationTotalCount"),unreadNode=document.getElementById("notificationUnreadCount");
     if(totalNode)totalNode.textContent=String(all.length);
@@ -7237,13 +7233,9 @@ async function loadCustomerNotifications(){
       const more=document.createElement("button");
       more.type="button";
       more.className="notification-read-action notification-view-all";
-      more.textContent="عرض كل الإشعارات ("+all.length+")";
-      more.onclick=()=>{
-        more.remove();
-        all.slice(5).forEach(item=>list.appendChild(buildBaranNotificationCard(item,item.audience||"customer")));
-        setBaranNotificationFilter(activeBaranNotificationFilter);
-        list.classList.add("notification-list-expanded");
-      };
+    Object.assign(more.style,{width:"100%",margin:"3px 0 0",padding:"9px",border:"1px solid #74558b",borderRadius:"10px",background:"#30213d",color:"#f0e4fa",fontSize:"12px"});
+      more.textContent="عرض كل الإشعارات";
+      more.onclick=()=>openFullNotificationCenter();
       list.appendChild(more);
     }
   }catch(error){
@@ -7279,32 +7271,39 @@ async function markCustomerNotificationRead(id,button,audience="customer"){
   }
 }
 function openCustomerNotifications(){
-  // One customer destination for messages, support, assistant and notifications.
-  const legacyModal=document.getElementById("customerNotificationsModal");
-  if(legacyModal&&!legacyModal.classList.contains("hidden"))closeCustomerNotifications(false);
+  const modal=document.getElementById("customerNotificationsModal");
+  const bell=document.getElementById("notificationBell");
   if(!currentUser){
-    showGuestAccountPrompt("سجّل الدخول لعرض إشعاراتك ورسائلك ومتابعة طلبات الدعم.");
+    showGuestAccountPrompt("سجّل الدخول لعرض إشعاراتك.");
     return;
   }
+  if(!modal)return;
+  if(!modal.classList.contains("hidden")){
+    closeCustomerNotifications();
+    return;
+  }
+  modal.classList.remove("hidden");
+  modal.inert=false;
+  modal.setAttribute("aria-hidden","false");
+  modal.setAttribute("aria-modal","false");
+  bell?.setAttribute("aria-expanded","true");
+  const panel=modal.querySelector(".notification-panel");
+  Object.assign(modal.style,{position:"fixed",inset:"66px 10px auto auto",zIndex:"60",display:"flex",alignItems:"flex-start",justifyContent:"flex-start",width:"min(390px, calc(100vw - 20px))",padding:"0",background:"transparent",overflow:"visible"});
+  if(panel)Object.assign(panel.style,{width:"100%",maxHeight:"min(70vh,560px)",overflowY:"auto",padding:"12px",background:"linear-gradient(150deg,#21172b,#120e18)",border:"1px solid #9a72b8",borderRadius:"16px",boxShadow:"0 14px 38px #000b"});
+  if(typeof loadCustomerNotifications==="function")loadCustomerNotifications();
+}
+function openFullNotificationCenter(){
+  closeCustomerNotifications(false);
   if(typeof showSection==="function")showSection("support",null);
-  const openUnifiedInbox=()=>{
+  const open=()=>{
     const center=window.BaranCustomerCommunicationCenter;
     if(!center||typeof center.openTab!=="function")return false;
-    const opened=center.openTab("notifications");
-    if(!opened)return false;
-    const root=document.getElementById("baranCustomerCommunicationCenter");
-    root?.scrollIntoView({behavior:"smooth",block:"start"});
+    if(!center.openTab("notifications"))return false;
+    document.getElementById("baranCustomerCommunicationCenter")?.scrollIntoView({behavior:"smooth",block:"start"});
     if(typeof loadMyNotifications==="function")loadMyNotifications();
     return true;
   };
-  if(!openUnifiedInbox()){
-    requestAnimationFrame(()=>{
-      if(!openUnifiedInbox()){
-        const message=document.getElementById("customerSupportMessage");
-        if(message)message.textContent="مركز التواصل قيد التحميل. انتظر لحظة ثم أعد فتح الإشعارات.";
-      }
-    });
-  }
+  if(!open())requestAnimationFrame(open);
 }
 function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");
@@ -7314,6 +7313,8 @@ function closeCustomerNotifications(restoreFocus=true){
     modal.inert=true;
     modal.setAttribute("aria-hidden","true");
   }
+  const bell=document.getElementById("notificationBell");
+  bell?.setAttribute("aria-expanded","false");
   document.body.classList.remove("baran-notifications-open");
   if(restoreFocus){
     const bell=document.getElementById("notificationBell");
@@ -7325,8 +7326,9 @@ function closeCustomerNotifications(restoreFocus=true){
   if(!modal||modal.dataset.uxBound==="true")return;
   modal.dataset.uxBound="true";
   modal.inert=true;
-  modal.addEventListener("click",event=>{
-    if(event.target===modal)closeCustomerNotifications();
+  document.addEventListener("pointerdown",event=>{
+    if(modal.classList.contains("hidden"))return;
+    if(!modal.contains(event.target)&&!document.getElementById("notificationBell")?.contains(event.target))closeCustomerNotifications(false);
   });
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&!modal.classList.contains("hidden"))closeCustomerNotifications();
