@@ -287,19 +287,24 @@ Deno.serve(async (req: Request) => {
         checked_at: new Date().toISOString(), catalog_last_seen_at: cached.last_seen_at ?? null,
         safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
       };
-      const runId = crypto.randomUUID();
       const now = new Date().toISOString();
-      const { error: runError } = await admin.from("baran_homscard_audit_runs")
-        .upsert({ run_id: runId, catalog_count: 1, updated_at: now }, { onConflict: "run_id" });
-      if (runError) return json({ success: false, error: "تعذر حفظ سجل اعتماد المنتج." }, 500);
-      const { error: saveError } = await admin.from("baran_homscard_audit_items").upsert({
-        run_id: runId, product_id: productId, product_name: result.product_name, product_data: d,
-        page_data: pageData ?? {}, page_status: pageStatus, page_error: pageError,
-        audit_data: { execution_source: "signed_cron", quick_intake: { ...result, identity_fingerprint: fingerprint } }, updated_at: now
-      }, { onConflict: "run_id,product_id" });
-      if (saveError) return json({ success: false, error: "تعذر حفظ نتيجة فحص المنتج." }, 500);
-      return json({ success: true, action, result, audit_run_id: runId,
-        note: "Read-only intake assessment. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200);
+      const { data: syncRun, error: syncRunError } = await admin.from("baran_homscard_catalog_sync_runs")
+        .select("id,completed_at").eq("status", "success")
+        .order("completed_at", { ascending: false }).limit(1).maybeSingle();
+      const syncCompletedAt = Date.parse(String(syncRun?.completed_at ?? ""));
+      if (syncRunError || !syncRun?.id || !Number.isFinite(syncCompletedAt)
+        || Date.now() - syncCompletedAt < 0 || Date.now() - syncCompletedAt > 45 * 60 * 1000) {
+        return json({ success: false, error: "لا توجد مزامنة HomsCard ناجحة وحديثة لربط نتيجة الفحص بها." }, 409);
+      }
+      const { error: eventError } = await admin.from("baran_homscard_catalog_change_events").insert({
+        sync_run_id: syncRun.id, product_id: productId, product_name: result.product_name,
+        event_type: "pubg_system_intake_checked", old_value: null,
+        new_value: { execution_source: "signed_cron", quick_intake: { ...result, identity_fingerprint: fingerprint } },
+        detected_at: now
+      });
+      if (eventError) return json({ success: false, error: "تعذر حفظ نتيجة فحص PUBG ضمن سجل مزامنة HomsCard." }, 500);
+      return json({ success: true, action, result, sync_run_id: syncRun.id,
+        note: "Read-only live intake assessment recorded in the existing HomsCard catalog event stream. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200);
     }
     
   } else {
