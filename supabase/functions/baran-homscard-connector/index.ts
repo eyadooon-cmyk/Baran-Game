@@ -519,27 +519,31 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من الكتالوج." }, 404, origin);
       let d = cached.product_data ?? {};
-      const fingerprintData = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
-        product_type: d.product_type ?? null, qty_values: d.qty_values ?? null, params: d.params ?? [],
-        description: d.description ?? null };
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fingerprintData)));
-      const fingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
       const { data: audits, error: auditError } = await admin.from("baran_homscard_audit_items")
         .select("product_data,page_data,audit_data,updated_at")
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(10);
       if (auditError) return json({ success: false, error: "تعذر التحقق من نتيجة الفحص الإداري." }, 500, origin);
       const nowMs = Date.now();
-      const verified = (audits ?? []).find((row: any) => {
+      let verified: any = null;
+      for (const row of audits ?? []) {
+        const source = row.product_data ?? {};
+        const sourceIdentity = { id: productId, name: source.name ?? row.product_name ?? cached.product_name,
+          category: source.category ?? null, product_type: source.product_type ?? null,
+          qty_values: source.qty_values ?? null, params: source.params ?? [], description: source.description ?? null };
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(sourceIdentity)));
+        const sourceFingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
         const q = row.audit_data?.quick_intake;
         const checkedAt = Date.parse(String(q?.checked_at ?? ""));
         const age = nowMs - checkedAt;
         const checks = Array.isArray(q?.checks) ? q.checks : [];
         const requiredCheckKeys = ["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method"];
         const hasRequiredChecks = requiredCheckKeys.every((key) => checks.some((check: any) => check.key === key));
-        return q?.identity_fingerprint === fingerprint && Number.isFinite(checkedAt) && age >= 0 && age <= 45 * 60 * 1000
-          && hasRequiredChecks && checks.every((check: any) => check.key === "mapping" || check.ok === true)
+        const valid = q?.identity_fingerprint === sourceFingerprint && Number.isFinite(checkedAt)
+          && age >= 0 && age <= 45 * 60 * 1000 && hasRequiredChecks
+          && checks.every((check: any) => check.key === "mapping" || check.ok === true)
           && row.page_data?.extraction_status === "extracted" && row.page_data?.availability !== "unavailable";
-      });
+        if (valid) { verified = row; break; }
+      }
       if (!verified) return json({ success: false, error: "يجب تشغيل الفحص السريع أولاً، وأن تنجح كل الفحوصات عدا الربط فقط. أعد الفحص ثم حاول." }, 409, origin);
       // Use the exact source payload captured by quick_intake from the live reseller API.
       d = verified.product_data ?? d;
