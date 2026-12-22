@@ -295,6 +295,6 @@ test("telecom checkout database fallback also defaults to 2% when product margin
 
 
 test("telecom checkout JavaScript and CSS receive fresh storefront cache keys", () => {
-  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-live-first-v4"));
+  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-retry-incomplete-v5"));
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.css?v=20261206-telecom-checkout-ready-state-v1"));
 });
