@@ -29,10 +29,10 @@ test("telecom selected quote uses stored SYP sale price and 150 SYP/USD floor", 
 test("database candidate updates both checkout overloads and preserves non-telecom FX", () => {
   assert.ok(candidate.includes("baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)"));
   assert.ok(candidate.includes("baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)"));
-  assert.ok(candidate.includes("CASE WHEN v_product.category='telecom' THEN 1.5"));
-  assert.ok(candidate.includes("product_category = 'telecom'"));
+  assert.ok(candidate.includes("CASE WHEN v_product.category=''telecom'' THEN 1.5"));
+  assert.ok(candidate.includes("product_category = ''telecom''"));
   assert.ok(candidate.includes("current_rate := 1.5"));
-  assert.ok(candidate.includes("NEW.category = 'telecom' THEN ceil(NEW.price_usd * 150)"));
+  assert.ok(candidate.includes("NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)"));
   assert.ok(candidate.includes("ceil(current_price * 150)"));
   assert.ok(candidate.includes("sync_homscard_product_usd_price"));
   assert.ok(candidate.includes("ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)"));
