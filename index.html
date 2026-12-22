@@ -383,24 +383,20 @@ button{font-weight:700}
 .notification-panel-head h2{margin:2px 0 0;font-size:17px}
 .notification-panel-title p,.notification-summary,.notification-filters{display:none!important}
 .notification-empty{padding:18px;text-align:center;color:#b9a9c9}
-.notification-list{display:grid;gap:7px}
-.notification-list .notification-item{margin:0;padding:10px;border-radius:12px;background:#17111f}
-.notification-list .notification-item-head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px}
-.notification-list .notification-item-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#30213d;color:#e8d5f6}
-.notification-list .notification-item-title{display:grid;gap:2px;min-width:0}
-.notification-list .notification-item-title .notification-category{display:none}
-.notification-list .notification-item-title strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
-.notification-list .notification-state{font-size:10px;white-space:nowrap}
-.notification-list .notification-message{margin:5px 0 0 38px;min-width:0}
-.notification-list .notification-message-summary{display:block;min-width:0}
-.notification-list .notification-message-summary strong,.notification-list .notification-message-hint,.notification-list .notification-item-body,.notification-list .notification-item-footer{display:none!important}
-.notification-list .notification-message-preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.55;color:#c5b4d6;overflow-wrap:anywhere}
-.notification-list .notification-view-all{width:100%;margin:3px 0 0;padding:9px;border:1px solid #74558b;border-radius:10px;background:#30213d;color:#f0e4fa;font-size:12px}
+.baran-bell-preview-list{display:grid;gap:7px}
+.baran-bell-preview-card{margin:0;padding:10px;border-radius:12px;background:#17111f}
+.baran-bell-preview-head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px}
+.baran-bell-preview-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#30213d;color:#e8d5f6}
+.baran-bell-preview-title{display:grid;gap:2px;min-width:0}
+.baran-bell-preview-title .notification-category{display:none}
+.baran-bell-preview-title strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.baran-bell-preview-state{font-size:10px;white-space:nowrap}
+.baran-bell-preview-message{margin:5px 0 0 38px;min-width:0}
+.baran-bell-preview-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.55;color:#c5b4d6;overflow-wrap:anywhere}
+.baran-bell-view-all{width:100%;margin:3px 0 0;padding:9px;border:1px solid #74558b;border-radius:10px;background:#30213d;color:#f0e4fa;font-size:12px}
 .notification-empty-state{padding:18px;text-align:center;color:#c5b4d6}
 .notification-empty-state p{margin:5px 0 0;font-size:11px}
 .notification-close{padding:5px 9px;border:1px solid #59436d;border-radius:9px;background:#241a2e;color:#eee3f7}
-.notification-item time{display:block;color:#a99ab5;font-size:12px;margin-top:7px}
-.notification-item button{width:auto}
 @media(max-width:480px){.notification-modal{inset:62px 8px auto auto;width:calc(100vw - 16px)}.notification-panel{max-height:68vh;padding:10px}}
 
 
@@ -2497,19 +2493,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </div>
         <button type="button" class="notification-close" onclick="closeCustomerNotifications()" aria-label="إغلاق الإشعارات">✕</button>
       </div>
-      <div class="notification-summary" aria-live="polite">
-        <div><strong id="notificationTotalCount">—</strong><span>الإشعارات المعروضة</span></div>
-        <div><strong id="notificationUnreadCount">—</strong><span>غير مقروءة</span></div>
-      </div>
-      <nav class="notification-filters" aria-label="تصفية الإشعارات">
-        <button type="button" class="notification-filter active" data-notification-filter="all" aria-pressed="true" onclick="setBaranNotificationFilter('all')">الكل</button>
-        <button type="button" class="notification-filter" data-notification-filter="order" aria-pressed="false" onclick="setBaranNotificationFilter('order')">الطلبات والشحن</button>
-        <button type="button" class="notification-filter" data-notification-filter="wallet" aria-pressed="false" onclick="setBaranNotificationFilter('wallet')">المحفظة</button>
-        <button type="button" class="notification-filter" data-notification-filter="support" aria-pressed="false" onclick="setBaranNotificationFilter('support')">الدعم والرسائل</button>
-        <button type="button" class="notification-filter" data-notification-filter="account" aria-pressed="false" onclick="setBaranNotificationFilter('account')">الحساب والتنبيهات</button>
-        <button type="button" class="notification-filter" data-notification-filter="unread" aria-pressed="false" onclick="setBaranNotificationFilter('unread')">غير المقروءة</button>
-      </nav>
-      <div id="customerNotificationsList" class="notification-list" aria-live="polite">جاري تحميل الإشعارات...</div>
+            <div id="customerNotificationsList" class="notification-list" aria-live="polite">جاري تحميل الإشعارات...</div>
     </div>
   </div>
 
@@ -7159,27 +7143,27 @@ function buildBaranNotificationCard(item,audience){
   const card=document.createElement("article");
   card.dataset.notificationId=String(item.id||"");
   card.dataset.notificationKind=String(item.kind||"");
-  card.className="notification-item baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
+  card.className="notification-item baran-bell-preview-card baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
     const open=()=>openBaranNotificationTarget(item,audience);
     card.onclick=open;
     card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
   }
-  const head=document.createElement("div");head.className="notification-item-head";
-  const icon=document.createElement("span");icon.className="notification-item-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
-  const titleWrap=document.createElement("div");titleWrap.className="notification-item-title";
+  const head=document.createElement("div");head.className="notification-item-head baran-bell-preview-head";
+  const icon=document.createElement("span");icon.className="notification-item-icon baran-bell-preview-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
+  const titleWrap=document.createElement("div");titleWrap.className="notification-item-title baran-bell-preview-title";
   const category=document.createElement("span");category.className="notification-category";category.textContent=meta.label;
   const title=document.createElement("strong");title.textContent=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(item.title||"إشعار من Baran Game"):(item.title||"إشعار من Baran Game");
   titleWrap.append(category,title);
-  const state=document.createElement("span");state.className="notification-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
+  const state=document.createElement("span");state.className="notification-state baran-bell-preview-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
   head.append(icon,titleWrap,state);
   const rawMessageText=String(item.body||"لديك تحديث جديد من باران.");
   const messageText=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(rawMessageText):rawMessageText;
-  const message=document.createElement("details");message.className="notification-message";
+  const message=document.createElement("details");message.className="notification-message baran-bell-preview-message";
   const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
   const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";
-  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview";
+  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview baran-bell-preview-text";
   messagePreview.textContent=messageText.length>76?messageText.slice(0,76).trimEnd()+"…":messageText;
   const messageHint=document.createElement("span");messageHint.className="notification-message-hint";messageHint.textContent="قراءة كاملة";
   messageSummary.append(messageLabel,messagePreview,messageHint);
@@ -7202,6 +7186,7 @@ function buildBaranNotificationCard(item,audience){
 async function loadCustomerNotifications(){
   const list=document.getElementById("customerNotificationsList");
   const count=document.getElementById("notificationCount");
+  list?.classList.add("baran-bell-preview-list");
   if(!list)return;
   if(!currentUser){
     list.textContent="سجّل الدخول لعرض إشعاراتك.";
@@ -7254,7 +7239,7 @@ async function loadCustomerNotifications(){
     if(all.length>previewItems.length){
       const more=document.createElement("button");
       more.type="button";
-      more.className="notification-read-action notification-view-all";
+      more.className="notification-read-action notification-view-all baran-bell-view-all";
       more.textContent="عرض كل الإشعارات";
       more.onclick=()=>openFullNotificationCenter();
       list.appendChild(more);
