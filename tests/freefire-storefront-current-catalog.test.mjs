@@ -13,6 +13,7 @@ test("Free Fire storefront cache-busts the full current catalog client", () => {
   assert.match(instantApps, /isApprovedFixedFreeFire/);
   assert.match(instantApps, /String\(p\.game_scope\|\|""\)\.toLowerCase\(\)==="freefire"/);
   assert.match(instantApps, /sortFreeFireProducts\(visibleProducts\)/);
+  assert.match(index, /id===\\"freeFireStore\\"&&typeof window\\.loadBaranInstantApps===\\"function\\"\\)window\\.loadBaranInstantApps\\(true\\)/);
 });
 
 test("home featured Free Fire cards use current HomsCard gem quantities", () => {
@@ -20,4 +21,6 @@ test("home featured Free Fire cards use current HomsCard gem quantities", () => 
   assert.match(featured, /scope:\"freefire\",amount:2200,game:\"FreeFire\"/);
   assert.doesNotMatch(featured, /scope:\"freefire\",amount:(583|2420),/);
   assert.match(index, /baran-home-featured-cards\.js\?v=20261222-freefire-current-gems-v2/);
+  assert.match(featured, /const product=exact;/);
+  assert.doesNotMatch(featured, /remaining\\[Math\\.min/);
 });
