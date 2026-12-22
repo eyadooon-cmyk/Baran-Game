@@ -103,32 +103,54 @@ const styleText=`
 #baranCommunicationCenter .bcc-report p{margin:4px 0 10px;color:#bbaacb;font-size:12px;line-height:1.6}
 #baranCommunicationCenter .bcc-report button{width:100%;min-height:43px}
 #baranCustomerCommunicationCenter{margin:14px 0;padding:16px;border:1px solid #6f5683;border-radius:18px;background:linear-gradient(155deg,#21172b,#130f19);color:#f4eafa}
+
+#customerNotificationsPage{max-width:980px;margin:0 auto;padding:15px 14px 28px;color:#f4eafa}
+#customerNotificationsPage .customer-notifications-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px;padding:18px;border:1px solid #6f5683;border-radius:19px;background:radial-gradient(circle at 8% 0%,rgba(145,91,183,.2),transparent 42%),linear-gradient(145deg,#21172b,#120e18);box-shadow:0 12px 30px #0004}
+#customerNotificationsPage .customer-notifications-kicker{display:block;color:#c6a3e1;font-size:10px;font-weight:900;letter-spacing:1.2px}
+#customerNotificationsPage .customer-notifications-head h2{margin:6px 0;color:#fff;font-size:23px}
+#customerNotificationsPage .customer-notifications-head p{margin:0;color:#bbaacb;font-size:13px;line-height:1.8}
+#customerNotificationsPage .customer-notifications-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #8e68a9;border-radius:15px;background:#30213d;font-size:21px}
+#customerNotificationsPage .support-notifications{margin:0;padding:0;border:0;background:transparent}
+#customerNotificationsPage .baran-comm-toolbar{display:grid;gap:10px;margin:0 0 13px;padding:13px;border:1px solid #493653;border-radius:16px;background:linear-gradient(145deg,#21172b,#15101d)}
+#customerNotificationsPage .baran-comm-search{width:100%;min-width:0;margin:0;padding:12px 14px;border:1px solid #59436d;border-radius:12px;background:#0e0a14;color:#f5eafa;font-size:14px}
+#customerNotificationsPage .baran-comm-filters{display:flex;gap:7px;min-width:0;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin}
+#customerNotificationsPage .baran-comm-filters button{flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid #59436d;border-radius:999px;background:#1a1422;color:#d9c9e6;font-size:12px;font-weight:800;white-space:nowrap}
+#customerNotificationsPage .baran-comm-filters button.active{border-color:#b98bd8;background:linear-gradient(135deg,#694080,#382449);color:#fff}
+#customerNotificationsPage .baran-comm-actions{display:flex;flex-wrap:wrap;gap:8px}
+#customerNotificationsPage .baran-comm-actions button{flex:1 1 115px;min-height:39px;padding:8px 11px;border:1px solid #59436d;border-radius:11px;background:#2b2035;color:#eee3f7;font-size:12px}
+#customerNotificationsPage #myNotifications{display:grid;gap:11px;margin:0;padding:0;border:0;background:transparent}
+#customerNotificationsPage #myNotifications .notification-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:13px 15px;border:1px solid #493653;border-radius:13px;background:#17111f}
+#customerNotificationsPage #myNotifications .notification-item{margin:0;padding:15px;border:1px solid #493653;border-radius:16px;background:linear-gradient(145deg,#21182b,#15111d);box-shadow:0 6px 18px #0003}
+#customerNotificationsPage #myNotifications .notification-item.unread{border-color:#a878d0;box-shadow:inset -3px 0 #b783db,0 6px 18px #0004}
+#customerNotificationsPage #myNotifications .notification-item-footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #493653}
+#customerNotificationsPage #myNotifications .notification-item-footer time{flex:1 1 100%;font-size:11px;color:#a99ab5}
+#customerNotificationsPage #myNotifications .notification-item-footer button{min-height:36px;margin:0;padding:8px 11px;border:1px solid #74558b;border-radius:10px;background:#30233b;color:#eadcf5;font-size:11px}
+@media(max-width:600px){#customerNotificationsPage{padding:10px 10px 24px}#customerNotificationsPage .customer-notifications-head{padding:15px}#customerNotificationsPage .customer-notifications-head h2{font-size:20px}#customerNotificationsPage .baran-comm-toolbar{padding:10px}#customerNotificationsPage .baran-comm-actions button{flex:1 1 calc(50% - 8px)}#customerNotificationsPage #myNotifications .notification-item{padding:12px}}
 #baranCustomerCommunicationCenter .customer-comm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
 #baranCustomerCommunicationCenter .customer-comm-kicker{display:block;color:#c6a3e1;font-size:10px;font-weight:900;letter-spacing:1px}
 #baranCustomerCommunicationCenter .customer-comm-head h3{margin:5px 0;color:#fff;font-size:20px}
 #baranCustomerCommunicationCenter .customer-comm-head p{margin:0;color:#bbaacb;font-size:12px;line-height:1.7}
-#baranCustomerCommunicationCenter .customer-comm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 15px;padding:5px;border:1px solid #493653;border-radius:14px;background:#0d0912}
+#baranCustomerCommunicationCenter .customer-comm-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 15px;padding:5px;border:1px solid #493653;border-radius:14px;background:#0d0912}
 #baranCustomerCommunicationCenter .customer-comm-tab{min-width:0;min-height:48px;padding:8px 5px;border:1px solid #4b3a59;border-radius:10px;background:#1a1421;color:#d8c6e7;font-size:12px;font-weight:850;line-height:1.45}
 #baranCustomerCommunicationCenter .customer-comm-tab[aria-selected=true]{background:linear-gradient(135deg,#75469a,#43265d);border-color:#c49be2;color:#fff;box-shadow:0 4px 14px #0005}
 #baranCustomerCommunicationCenter .customer-comm-pane[hidden]{display:none!important}
 #baranCustomerCommunicationCenter .customer-comm-pane{min-width:0}
-#baranCustomerCommunicationCenter .support-notifications{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
-#baranCustomerCommunicationCenter .baran-comm-toolbar{display:grid;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #493653;border-radius:15px;background:linear-gradient(145deg,#21172b,#15101d)}
-#baranCustomerCommunicationCenter .baran-comm-search{width:100%;min-width:0;margin:0!important;padding:11px 13px!important;border:1px solid #59436d!important;border-radius:11px!important;background:#0e0a14!important;color:#f5eafa!important;font-size:13px!important}
-#baranCustomerCommunicationCenter .baran-comm-filters{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:1px 0 4px;scrollbar-width:thin}
-#baranCustomerCommunicationCenter .baran-comm-filters button{flex:0 0 auto;min-height:34px;margin:0;padding:7px 11px;border:1px solid #59436d;border-radius:999px;background:#1a1422;color:#d9c9e6;font-size:11px;font-weight:800;white-space:nowrap}
-#baranCustomerCommunicationCenter .baran-comm-filters button.active{border-color:#b98bd8;background:linear-gradient(135deg,#694080,#382449);color:#fff}
-#baranCustomerCommunicationCenter .baran-comm-actions{display:flex;flex-wrap:wrap;gap:7px}
-#baranCustomerCommunicationCenter .baran-comm-actions button{flex:1 1 95px;min-width:0;min-height:36px;margin:0;padding:7px 9px;border:1px solid #59436d;border-radius:10px;background:#2b2035;color:#eee3f7;font-size:11px}
-#baranCustomerCommunicationCenter #myNotifications{display:grid;gap:10px;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
-#baranCustomerCommunicationCenter #myNotifications .notification-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:11px 13px;border:1px solid #493653;border-radius:12px;background:#17111f}
-#baranCustomerCommunicationCenter #myNotifications .notification-item{margin:0!important;padding:13px!important;border:1px solid #493653!important;border-radius:15px!important;background:linear-gradient(145deg,#21182b,#15111d)!important;box-shadow:0 5px 16px #0003!important}
-#baranCustomerCommunicationCenter #myNotifications .notification-item.unread{border-color:#a878d0!important;box-shadow:inset -3px 0 #b783db,0 6px 18px #0004!important}
-#baranCustomerCommunicationCenter #myNotifications .notification-item-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px}
-#baranCustomerCommunicationCenter #myNotifications .notification-item-footer{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-top:9px;border-top:1px solid #493653}
-#baranCustomerCommunicationCenter #myNotifications .notification-item-footer time{flex:1 1 100%;font-size:10px;color:#a99ab5}
-#baranCustomerCommunicationCenter #myNotifications .notification-item-footer button{min-height:34px;margin:0;padding:7px 10px;border:1px solid #74558b;border-radius:9px;background:#30233b;color:#eadcf5;font-size:10px}
-@media(max-width:600px){#baranCustomerCommunicationCenter .baran-comm-toolbar{padding:10px}#baranCustomerCommunicationCenter .baran-comm-actions button{flex:1 1 calc(50% - 7px)}#baranCustomerCommunicationCenter #myNotifications .notification-item{padding:11px!important}}
+#customerNotificationsPage .baran-comm-toolbar{display:grid;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #493653;border-radius:15px;background:linear-gradient(145deg,#21172b,#15101d)}
+#customerNotificationsPage .baran-comm-search{width:100%;min-width:0;margin:0!important;padding:11px 13px!important;border:1px solid #59436d!important;border-radius:11px!important;background:#0e0a14!important;color:#f5eafa!important;font-size:13px!important}
+#customerNotificationsPage .baran-comm-filters{display:flex;gap:6px;min-width:0;overflow-x:auto;padding:1px 0 4px;scrollbar-width:thin}
+#customerNotificationsPage .baran-comm-filters button{flex:0 0 auto;min-height:34px;margin:0;padding:7px 11px;border:1px solid #59436d;border-radius:999px;background:#1a1422;color:#d9c9e6;font-size:11px;font-weight:800;white-space:nowrap}
+#customerNotificationsPage .baran-comm-filters button.active{border-color:#b98bd8;background:linear-gradient(135deg,#694080,#382449);color:#fff}
+#customerNotificationsPage .baran-comm-actions{display:flex;flex-wrap:wrap;gap:7px}
+#customerNotificationsPage .baran-comm-actions button{flex:1 1 95px;min-width:0;min-height:36px;margin:0;padding:7px 9px;border:1px solid #59436d;border-radius:10px;background:#2b2035;color:#eee3f7;font-size:11px}
+#customerNotificationsPage #myNotifications{display:grid;gap:10px;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+#customerNotificationsPage #myNotifications .notification-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:11px 13px;border:1px solid #493653;border-radius:12px;background:#17111f}
+#customerNotificationsPage #myNotifications .notification-item{margin:0!important;padding:13px!important;border:1px solid #493653!important;border-radius:15px!important;background:linear-gradient(145deg,#21182b,#15111d)!important;box-shadow:0 5px 16px #0003!important}
+#customerNotificationsPage #myNotifications .notification-item.unread{border-color:#a878d0!important;box-shadow:inset -3px 0 #b783db,0 6px 18px #0004!important}
+#customerNotificationsPage #myNotifications .notification-item-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:9px}
+#customerNotificationsPage #myNotifications .notification-item-footer{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding-top:9px;border-top:1px solid #493653}
+#customerNotificationsPage #myNotifications .notification-item-footer time{flex:1 1 100%;font-size:10px;color:#a99ab5}
+#customerNotificationsPage #myNotifications .notification-item-footer button{min-height:34px;margin:0;padding:7px 10px;border:1px solid #74558b;border-radius:9px;background:#30233b;color:#eadcf5;font-size:10px}
+@media(max-width:600px){#customerNotificationsPage .baran-comm-toolbar{padding:10px}#customerNotificationsPage .baran-comm-actions button{flex:1 1 calc(50% - 7px)}#customerNotificationsPage #myNotifications .notification-item{padding:11px!important}}
 #baranCustomerCommunicationCenter .customer-comm-message-card{padding:18px;border:1px solid #74558b;border-radius:15px;background:linear-gradient(145deg,#241a30,#17111f);text-align:right}
 #baranCustomerCommunicationCenter .customer-comm-message-card h4{margin:0 0 7px;color:#f5eafa;font-size:16px}
 #baranCustomerCommunicationCenter .customer-comm-message-card p{margin:0 0 14px;color:#c7b8d2;font-size:13px;line-height:1.8}
@@ -153,21 +175,20 @@ function mountCustomer(){
  if(!support||byId("baranCustomerCommunicationCenter"))return;
  const heading=support.querySelector(".customer-support-heading");
  const strip=support.querySelector(".support-step-strip");
- const notifications=support.querySelector(".support-notifications");
+ const extras=support.querySelector(".support-extras-block");
  const assistant= support.querySelector(".support-chat-block");
  const ticket=support.querySelector(".support-ticket-block");
  const history=support.querySelector(".support-history-block");
- if(!heading||!notifications||!assistant||!ticket||!history)return;
+ if(!heading||!assistant||!ticket||!history)return;
  injectStyle();
  const root=document.createElement("section");root.id="baranCustomerCommunicationCenter";
  const head=document.createElement("header");head.className="customer-comm-head";
  const intro=document.createElement("div");
- intro.innerHTML='<span class="customer-comm-kicker">BARAN GAME · CUSTOMER CARE</span><h3>مركز الرسائل والمساعدة</h3><p>كل إشعاراتك ومحادثاتك وتذاكر الدعم بمكان واحد، وكل قسم إله صفحة واضحة.</p>';
+ intro.innerHTML='<span class="customer-comm-kicker">BARAN GAME · CUSTOMER CARE</span><h3>مركز الرسائل والدعم</h3><p>محادثاتك المباشرة وتذاكر الدعم ومساعد باران، كل خدمة بقسم مستقل وواضح.</p>';
  head.appendChild(intro);root.appendChild(head);
- const tabs=document.createElement("div");tabs.className="customer-comm-tabs";tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","أقسام مركز الرسائل");
+ const tabs=document.createElement("div");tabs.className="customer-comm-tabs";tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","أقسام الرسائل والدعم");
  const definitions=[
   ["messages","الرسائل المباشرة","💬"],
-  ["notifications","الإشعارات","🔔"],
   ["tickets","تذاكر الدعم","🎫"],
   ["assistant","مساعد باران","🤖"]
  ];
@@ -178,7 +199,6 @@ function mountCustomer(){
   tabs.appendChild(tab);root.appendChild(pane);panes[id]={pane,tab};
  });
  root.insertBefore(tabs,panes.messages.pane);
- move(notifications,panes.notifications.pane);
  const directCard=document.createElement("div");directCard.className="customer-comm-message-card";
  const directTitle=document.createElement("h4");directTitle.textContent="محادثتك الخاصة مع إدارة BARAN";
  const directCopy=document.createElement("p");directCopy.textContent="افتح محادثتك المباشرة، وشوف الرسائل السابقة، ورد على فريق الإدارة من نفس المحادثة بدون ما تضيع بين صفحات الدعم.";
@@ -188,7 +208,7 @@ function mountCustomer(){
   else window.alert("المحادثات المباشرة غير جاهزة حالياً. حدّث الصفحة وحاول مجدداً.");
  });
  directCard.append(directTitle,directCopy,directButton);panes.messages.pane.appendChild(directCard);
- move(ticket,panes.tickets.pane);move(history,panes.tickets.pane);move(assistant,panes.assistant.pane);
+ move(ticket,panes.tickets.pane);move(history,panes.tickets.pane);if(extras)move(extras,panes.tickets.pane);move(assistant,panes.assistant.pane);
  if(strip)strip.remove();
  heading.insertAdjacentElement("afterend",root);
  function activate(id){
@@ -285,6 +305,7 @@ function mount(){
  [notificationsPane,messagesPane,assistantPane].forEach(item=>item.tab.addEventListener("click",()=>activate(item.tab.dataset.tab)));
  root.dataset.ready="1";
 }
+window.mountBaranCustomerCommunicationCenter=mountCustomer;
 function mountAll(){mount();mountCustomer();}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountAll,{once:true});else mountAll();
 let communicationMountFrame=0;

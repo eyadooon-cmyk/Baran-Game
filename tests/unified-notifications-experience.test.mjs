@@ -16,6 +16,8 @@ test("notification bell opens a compact notification-only dropdown; full inbox r
   assert.match(opener, /loadCustomerNotifications\(\)/);
   assert.doesNotMatch(opener, /center\.openTab/);
   assert.match(html, /function openFullNotificationCenter\(\)/);
+  assert.match(html, /showSection\("customerNotificationsPage",null\)/);
+  assert.doesNotMatch(html, /openTab\("notifications"\)/);
   assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
   assert.match(html, /entity_type\|\|\"\"\)\.toLowerCase\(\)!==\"direct_chat\"/);
 });
@@ -38,8 +40,8 @@ test("search, filters, read-all and archive controls are mounted on the visible 
   assert.match(center, /createToolbar\("myNotifications","customer"\)/);
   assert.match(center, /#myNotifications \.notification-item/);
   assert.match(center, /const audiences=kind==="admin"\?\["admin"\]:\["customer","admin"\]/);
-  assert.match(center, /#baranCustomerCommunicationCenter \.baran-comm-filters/);
-  assert.match(center, /#baranCustomerCommunicationCenter #myNotifications \.notification-item\.unread/);
+  assert.match(center, /#customerNotificationsPage \.baran-comm-filters/);
+  assert.match(center, /#customerNotificationsPage #myNotifications \.notification-item\.unread/);
 });
 
 test("support, order, wallet and other notification destinations retain the existing router", () => {
@@ -48,4 +50,18 @@ test("support, order, wallet and other notification destinations retain the exis
   assert.match(community, /if\(isAdmin&&isOrderTarget\)/);
   assert.match(community, /if\(isAdmin&&isSupportTarget\)/);
   assert.match(community, /if\(!isAdmin&&section==="support"\)/);
+});
+
+
+test("customer notifications are structurally separate from the support workspace", () => {
+  const page = html.indexOf('id="customerNotificationsPage"');
+  const support = html.indexOf('id="support"');
+  const inbox = html.indexOf('id="myNotifications"');
+  assert.ok(page >= 0 && support > page && inbox > page && inbox < support, "standalone notification page must precede and be separate from support");
+  assert.match(html, /if\(id==="support"&&typeof window\.mountBaranCustomerCommunicationCenter==="function"\)window\.mountBaranCustomerCommunicationCenter\(\)/);
+  const customerCenter = center.slice(center.indexOf("function mountCustomer(){"),center.indexOf("\nfunction mount(){"));
+  assert.match(customerCenter, /\["messages","الرسائل المباشرة"/);
+  assert.match(customerCenter, /\["tickets","تذاكر الدعم"/);
+  assert.doesNotMatch(customerCenter,/\["notifications"/);
+  assert.match(customerCenter, /move\(ticket,panes\.tickets\.pane\);move\(history,panes\.tickets\.pane\)/);
 });
