@@ -80,7 +80,7 @@ window.baranSupabaseReady = new Promise((resolve,reject)=>{
 <link rel="stylesheet" href="./storefront-final-polish.css?v=20261204-final-2">
 <link rel="stylesheet" href="./baran-home-reference-match.css?v=20261215-v14">
 <script defer src="./baran-home-reference-match.js?v=20261215-v1"></script>
-<script defer src="./baran-home-featured-cards.js?v=20261222-freefire-current-gems-v1"></script>
+<script defer src="./baran-home-featured-cards.js?v=20261222-freefire-current-gems-v2"></script>
 <style>
 :root{--green:#8b6ba8;--bg:#09080d;--panel:#17131b;--line:#40334b;--muted:#b9a9c9}
 *{box-sizing:border-box}
@@ -4220,7 +4220,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <script defer src="./baran-game-player-checks.js?v=20261206-separated-checkers-v1"></script>
 <script defer src="./baran-homscard-player-name-check.js?v=20261127-optional-v1"></script>
-<script defer src="./baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-scope-render-v2"></script>
+<script defer src="./baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-scope-render-v3"></script>
 <script defer src="./account-security.js"></script>
 <script defer src="./profile-settings.js?v=20261107-1"></script>
 <script defer src="./community.js?v=20261212-unified-inbox-v1"></script>
@@ -4579,6 +4579,9 @@ function showSection(id,button,options){
   }
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
+  // Always refresh Free Fire from the live catalog when its store is opened.
+  // This avoids relying only on the section observer or a stale tab cache.
+  if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
   if(id==="account"&&currentUser?.id){
     refreshBaranAccountVipBadge(currentUser.id);
     if(typeof loadProfileDetails==="function")void loadProfileDetails();
