@@ -147,10 +147,8 @@ Deno.serve(async (req: Request) => {
     if (verifyError || valid !== true) return json({ error: "Unauthorized" }, 401);
   if (body.action === "quick_intake") {
       const action = "quick_intake";
-      const { data: auditActor, error: auditActorError } = await admin.from("admin_users")
-        .select("user_id").order("created_at", { ascending: true }).limit(1).maybeSingle();
-      if (auditActorError || !auditActor?.user_id) return json({ success: false, error: "تعذر تحديد صاحب سجل التدقيق." }, 503);
-      const actorId = auditActor.user_id;
+      // System-originated audit runs intentionally have no human actor.
+      // created_by is NULL for signed cron runs; execution_source records provenance.
       const productId = String(body.product_id ?? "").trim();
       if (!["78","79","80","81","82","83"].includes(productId)) return json({ success: false, error: "SKU خارج قائمة PUBG المحددة." }, 403);
 
@@ -292,7 +290,7 @@ Deno.serve(async (req: Request) => {
       const runId = crypto.randomUUID();
       const now = new Date().toISOString();
       const { error: runError } = await admin.from("baran_homscard_audit_runs")
-        .upsert({ run_id: runId, created_by: actorId, catalog_count: 1, updated_at: now }, { onConflict: "run_id" });
+        .upsert({ run_id: runId, catalog_count: 1, updated_at: now }, { onConflict: "run_id" });
       if (runError) return json({ success: false, error: "تعذر حفظ سجل اعتماد المنتج." }, 500);
       const { error: saveError } = await admin.from("baran_homscard_audit_items").upsert({
         run_id: runId, product_id: productId, product_name: result.product_name, product_data: d,
