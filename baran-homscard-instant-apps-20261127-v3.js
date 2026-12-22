@@ -223,14 +223,33 @@
     const scope=catalogScopeForCategory(category);
     if(!scope)throw new Error("قسم الكتالوج غير معروف.");
     if(catalogPromises.has(scope))return catalogPromises.get(scope);
-    const pending=invoke({action:"homscard_variable_catalog",catalog_section:scope}).then(data=>{
-      if(!data||data.success===false)throw new Error(data?.error||"تعذر تحميل هذا القسم.");
-      const scopedData=applyCatalogSectionData(scope,data);
-      const savedAt=Date.now();
-      catalogLoadedAt.set(scope,savedAt);
-      try{sessionStorage.setItem(CATALOG_CACHE_PREFIX+scope,JSON.stringify({savedAt,...scopedData}));}catch{}
-      return scopedData;
-    }).finally(()=>catalogPromises.delete(scope));
+    const pending=(async()=>{
+      const attempts=scope==="freefire"?3:1;
+      let lastError=null;
+      for(let attempt=0;attempt<attempts;attempt++){
+        try{
+          const data=await invoke({action:"homscard_variable_catalog",catalog_section:scope});
+          if(!data||data.success===false)throw new Error(data?.error||"تعذر تحميل هذا القسم.");
+          const fixedRows=Array.isArray(data.fixed_products)?data.fixed_products:[];
+          // The current Free Fire storefront has five approved fixed gem packages.
+          // A partial response (for example memberships without gems) is not a valid catalog.
+          if(scope==="freefire"&&fixedRows.length<5){
+            lastError=new Error("وصل كتالوج Free Fire ناقصاً؛ نعيد التحقق من الباقات المباشرة.");
+            if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,1800));
+            continue;
+          }
+          const scopedData=applyCatalogSectionData(scope,data);
+          const savedAt=Date.now();
+          catalogLoadedAt.set(scope,savedAt);
+          try{sessionStorage.setItem(CATALOG_CACHE_PREFIX+scope,JSON.stringify({savedAt,...scopedData}));}catch{}
+          return scopedData;
+        }catch(error){
+          lastError=error;
+          if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,1800));
+        }
+      }
+      throw lastError||new Error("تعذر تحميل كتالوج Free Fire كاملاً.");
+    })().finally(()=>catalogPromises.delete(scope));
     catalogPromises.set(scope,pending);
     return pending;
   }
