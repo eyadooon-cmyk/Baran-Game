@@ -268,3 +268,7 @@
 /* Keep the card header and actions mobile-safe at every width without media overrides. */
 #adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
 #adminNotifications .baran-admin-notice-footer button{flex:1 1 100%;width:100%}
+
+/* Human-readable audit detail rows; never expose raw JSON payloads in the normal view. */
+#opsAuditLog .ops-audit-field{min-width:0;padding:9px 11px;border:1px solid #44364f;border-radius:10px;background:#120d18;color:#e5d8ed;font-size:12px;line-height:1.75;overflow-wrap:anywhere;word-break:break-word}
+#opsAuditLog .ops-audit-empty{padding:10px 11px;border:1px dashed #574565;border-radius:10px;color:#bba9c9;font-size:12px;line-height:1.8}
