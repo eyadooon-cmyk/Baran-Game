@@ -1,14 +1,14 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const ALLOWED_ORIGINS = new Set([
-  "https://eyadooon-cmyk.github.io",
-  "https://baran-game.pages.dev",
-]);
+// BARAN's canonical production origin. GitHub Pages is a retired storefront
+// and must not create new push subscriptions.
+const CANONICAL_ORIGIN = "https://baran-game.pages.dev";
+const ALLOWED_ORIGINS = new Set([CANONICAL_ORIGIN]);
 
 function corsHeadersFor(origin: string | null): Record<string, string> {
   const allowedOrigin = origin && ALLOWED_ORIGINS.has(origin)
     ? origin
-    : "https://eyadooon-cmyk.github.io";
+    : CANONICAL_ORIGIN;
   return {
     "Access-Control-Allow-Origin": allowedOrigin,
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

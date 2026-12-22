@@ -17,6 +17,8 @@ self.addEventListener("push", event => {
     const title = String(payload.title || "BARAN GAME").slice(0, 100);
     const options = {
       body: String(payload.body || "لديك إشعار جديد").slice(0, 240),
+      icon: new URL("./assets/baran-logo-original.png", self.registration.scope).href,
+      badge: new URL("./assets/baran-logo-original.png", self.registration.scope).href,
       data: payload,
       tag: String(payload.tag || ("baran-" + Date.now())),
       renotify: false,
