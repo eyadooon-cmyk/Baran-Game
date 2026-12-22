@@ -11,7 +11,7 @@ test("Free Fire storefront cache-busts the full current catalog client", () => {
   assert.match(instantApps, /catalogScopeForCategory/);
   assert.match(instantApps, /const attempts=scope==="freefire"\?3:1/);
   assert.match(instantApps, /scope==="freefire"&&fixedRows\.length<5/);
-  assert.match(instantApps, /وصل كتالوج Free Fire ناقصاً/);
+  assert.match(instantApps, /لم تكتمل باقات جواهر Free Fire المباشرة/);
   assert.match(instantApps, /setTimeout\(resolve,1800\)/);
 
   assert.match(instantApps, /const liveOnly=scope===\"freefire\"/);
