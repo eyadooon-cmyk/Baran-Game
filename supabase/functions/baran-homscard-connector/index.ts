@@ -39,6 +39,30 @@ async function signHmac(secret: string, message: string): Promise<string> {
   return toHex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
 }
 
+
+async function fetchHomsCardLiveProduct(apiToken: string, hmacSecret: string, productId: string): Promise<Record<string, any>> {
+  const path = "/products.php?products_id=" + encodeURIComponent(productId);
+  const timestamp = homscardHmacTimestamp();
+  const headers: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
+  if (hmacSecret) {
+    headers["X-Timestamp"] = timestamp;
+    headers["X-Signature"] = await signHmac(hmacSecret, timestamp + "\nGET\n" + "/reseller" + path + "\n");
+  }
+  const response = await fetch("https://homscard.com/reseller" + path, {
+    method: "GET", headers, signal: AbortSignal.timeout(20000),
+  });
+  const raw = await response.text();
+  let payload: any;
+  try { payload = raw ? JSON.parse(raw) : {}; } catch { throw new Error("HOMSCARD_LIVE_PRODUCT_INVALID_JSON"); }
+  if (!response.ok || payload?.status !== "OK") {
+    throw new Error("HOMSCARD_LIVE_PRODUCT_HTTP_" + response.status + "_" + String(payload?.error?.code ?? "UPSTREAM"));
+  }
+  const rows = normalizeHomsCardCatalog(payload);
+  const matches = rows.filter((row: any) => row.id === productId);
+  if (matches.length !== 1) throw new Error("HOMSCARD_LIVE_PRODUCT_EXACT_SKU_MISSING");
+  return matches[0].data;
+}
+
 function decodeHtml(value: string): string {
   return value
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
@@ -356,7 +380,14 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404, origin);
 
-      const d = cached.product_data ?? {};
+      let d = cached.product_data ?? {};
+      if (!apiToken) return json({ success: false, error: "HOMSCARD_API_TOKEN غير مضبوط؛ لم نعتمد بيانات الكاش كسعر مباشر." }, 503, origin);
+      try {
+        d = await fetchHomsCardLiveProduct(apiToken, hmacSecret, productId);
+      } catch (error) {
+        console.error("HOMSCARD_QUICK_INTAKE_LIVE_PRODUCT_FAILED", error instanceof Error ? error.message : "unknown");
+        return json({ success: false, error: "تعذر جلب بيانات SKU وسعره مباشرة من HomsCard؛ بقي الشراء متوقفاً." }, 502, origin);
+      }
       const exclusionText = [d.category, d.name, cached.product_name, d.description].map((value: unknown) => String(value ?? "")).join(" ").toLowerCase().normalize("NFKC");
       if (/(بيع حسابات|حسابات ألعاب|\baccounts?\b|\baccount\b|domains?|دومينات|اكواد|أكواد|كود|\bcodes?\b|\bpin\b|\bserial\b|\bkey\b|voucher|gift\s*cards?|gift.?cards?|بطاقات هدايا|بطاقات فيزا|بطاقات شحن|\bpsn\b|\bitunes\b|ايتونز|\bsteam\b|\bxbox\b|nintendo|razer gold)/i.test(exclusionText)) {
         return json({ success: false, error: "هذا المنتج يعتمد على أكواد أو تسليم حساب/بطاقة، وهو مستبعد من BARAN GAME. نركز على الشحن المباشر فقط." }, 409, origin);
@@ -487,14 +518,14 @@ Deno.serve(async (req: Request) => {
         .select("product_id,product_name,product_data,last_seen_at,is_present")
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من الكتالوج." }, 404, origin);
-      const d = cached.product_data ?? {};
+      let d = cached.product_data ?? {};
       const fingerprintData = { id: productId, name: d.name ?? cached.product_name, category: d.category ?? null,
         product_type: d.product_type ?? null, qty_values: d.qty_values ?? null, params: d.params ?? [],
         description: d.description ?? null };
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(fingerprintData)));
       const fingerprint = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
       const { data: audits, error: auditError } = await admin.from("baran_homscard_audit_items")
-        .select("page_data,audit_data,updated_at")
+        .select("product_data,page_data,audit_data,updated_at")
         .eq("product_id", productId).order("updated_at", { ascending: false }).limit(10);
       if (auditError) return json({ success: false, error: "تعذر التحقق من نتيجة الفحص الإداري." }, 500, origin);
       const nowMs = Date.now();
@@ -510,6 +541,8 @@ Deno.serve(async (req: Request) => {
           && row.page_data?.extraction_status === "extracted" && row.page_data?.availability !== "unavailable";
       });
       if (!verified) return json({ success: false, error: "يجب تشغيل الفحص السريع أولاً، وأن تنجح كل الفحوصات عدا الربط فقط. أعد الفحص ثم حاول." }, 409, origin);
+      // Use the exact source payload captured by quick_intake from the live reseller API.
+      d = verified.product_data ?? d;
       const supplierPrice = Number(d.price);
       if (!Number.isFinite(supplierPrice) || supplierPrice <= 0 || d.available !== true) {
         return json({ success: false, error: "سعر المورد أو التوفر غير صالح؛ لم ننشئ أي سجل." }, 409, origin);
@@ -562,8 +595,8 @@ Deno.serve(async (req: Request) => {
         // supplier identity now proves should be telecom.
         const linkedCategoryMatches = linkedProduct && (linkedProduct.category === category ||
           (supplierTelecomIdentity && linkedProduct.category === "game"));
-        const valid = (existingMappings ?? []).length === 1 && existingMappings[0].is_preferred === true
-          && String(existingMappings[0].currency).toUpperCase() === "USD" && Number(existingMappings[0].unit_cost) > 0
+        const valid = (existingMappings ?? []).length === 1
+          && String(existingMappings[0].currency).toUpperCase() === "USD"
           && linkedCategoryMatches;
         const params = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 12) : [];
         // Build the checkout schema from the supplier's current API contract, not from
@@ -595,19 +628,15 @@ Deno.serve(async (req: Request) => {
           const linkedMarkup = Number(linkedProduct?.markup_percent);
           const markupPercent = category === "telecom" ? 2
             : category === "game" && !isProtectedLegacyGame ? 10
-            : Number.isFinite(linkedMarkup) && linkedMarkup >= 0 ? linkedMarkup : defaultMarkup;
+            : Number.isFinite(linkedMarkup) && linkedMarkup > 0 ? linkedMarkup : defaultMarkup;
           if (pricingError || !pricingSettings || ![marketRate, fxBuffer, markupPercent].every(Number.isFinite)
               || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
             return json({ success: false, error: "تعذر تحميل إعدادات التسعير؛ لم نفعّل المنتج." }, 503, origin);
           const priceDigits = category === "telecom" || productType === "quantity" ? 8 : 2;
           const calculatedSalePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-          const salePriceUsd = category === "telecom"
-            ? Math.max(Number(linkedProduct?.price_usd ?? 0), calculatedSalePriceUsd)
-            : calculatedSalePriceUsd;
+          const salePriceUsd = Math.max(Number(linkedProduct?.price_usd ?? 0), calculatedSalePriceUsd);
           const calculatedSalePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
-          const salePriceSyp = category === "telecom"
-            ? Math.max(Number(linkedProduct?.price_syp ?? 0), calculatedSalePriceSyp)
-            : calculatedSalePriceSyp;
+          const salePriceSyp = Math.max(Number(linkedProduct?.price_syp ?? 0), calculatedSalePriceSyp);
           if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
             return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم نفعّل المنتج." }, 503, origin);
           const pricePatch: Record<string, number> = {
@@ -618,7 +647,7 @@ Deno.serve(async (req: Request) => {
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
           const { error: refreshMappingError } = await admin.from("supplier_products").update({
-            unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema
+            unit_cost: supplierPrice, currency: "USD", is_preferred: true, input_schema: inputSchema
           }).eq("id", existingMappings[0].id);
           if (refreshMappingError) {
             await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
