@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
+const scheduler = await readFile(new URL("../supabase/operations/baran-homscard-pubg-live-intake-cron.sql", import.meta.url), "utf8");
 const cronStart = worker.indexOf('if (body.source === "cron") {');
 const adminBranch = worker.indexOf('} else {', cronStart);
 const intakeStart = worker.indexOf('if (body.action === "quick_intake")');
@@ -64,4 +65,13 @@ test("the existing 30-minute catalog sync path remains present and unchanged as 
   assert.match(worker, /const path = "\/reseller\/products\.php"/);
   assert.match(worker, /baran_homscard_catalog_sync_runs/);
   assert.match(worker, /normalizeHomsCardCatalog\(payload\)/);
+});
+
+test("post-deploy scheduler runs all six fixed PUBG SKUs after the existing catalog sync", () => {
+  assert.match(scheduler, /2,32 \* \* \* \*/);
+  assert.match(scheduler, /baran_homscard_reconcile_hmac/);
+  assert.match(scheduler, /baran_verify_homscard_catalog_signature|x-baran-signature/);
+  assert.match(scheduler, /array\['78','79','80','81','82','83'\]/);
+  assert.match(scheduler, /action', 'quick_intake'/);
+  assert.match(scheduler, /baran-homscard-catalog-sync/);
 });
