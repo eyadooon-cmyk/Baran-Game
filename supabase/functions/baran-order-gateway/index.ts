@@ -714,7 +714,7 @@ Deno.serve(async (req: Request) => {
               if (item && item.available === true &&
                   String(item.product_type ?? "").toLowerCase() === "package" &&
                   Number(item.price) > 0 && params.length === 1 &&
-                  /player\\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0])) {
+                  /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0])) {
                 liveById.set(sku, item);
                 recovered.push(sku);
               }
