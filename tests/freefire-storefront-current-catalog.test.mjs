@@ -6,21 +6,19 @@ const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const featured = await readFile(new URL("../baran-home-featured-cards.js", import.meta.url), "utf8");
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 
-test("Free Fire storefront cache-busts the full current catalog client", () => {
-  assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-retry-incomplete-v5/);
-  assert.match(instantApps, /catalogScopeForCategory/);
-  assert.match(instantApps, /const attempts=scope==="freefire"\?3:1/);
-  assert.match(instantApps, /scope==="freefire"&&fixedRows\.length<5/);
-  assert.match(instantApps, /وصل كتالوج Free Fire ناقصاً/);
-  assert.match(instantApps, /setTimeout\(resolve,1800\)/);
-
-  assert.match(instantApps, /const liveOnly=category===\"Free Fire\"/);
-  assert.match(instantApps, /const restored=liveOnly\?false:restoreCatalogCache\(category\)/);
-  assert.match(instantApps, /if\(hasCache&&!liveOnly\)renderCatalog\(host,category,scopedData\)/);
-  assert.match(instantApps, /if\(!hasCache\|\|liveOnly\)host\.replaceChildren/);
-  assert.match(instantApps, /isApprovedFixedFreeFire/);
-  assert.match(instantApps, /String\(p\.game_scope\|\|""\)\.toLowerCase\(\)==="freefire"/);
-  assert.match(instantApps, /sortFreeFireProducts\(visibleProducts\)/);
+test("Free Fire section waits for all five exact live gem SKUs", () => {
+  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-exact-gems-v6"));
+  assert.ok(instantApps.includes('const attempts=scope==="freefire"?3:1'));
+  assert.ok(instantApps.includes('const FREE_FIRE_REQUIRED_GEM_SKUS=new Set(["1621","1622","1623","1624","1625"]);'));
+  assert.ok(instantApps.includes('const missingGemSkus=[...FREE_FIRE_REQUIRED_GEM_SKUS].filter'));
+  assert.ok(instantApps.includes('p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0'));
+  assert.ok(instantApps.includes("لم تكتمل باقات جواهر Free Fire المباشرة"));
+  assert.ok(instantApps.includes("const liveOnly=scope===\"freefire\";"));
+  assert.ok(instantApps.includes("const restored=liveOnly?false:restoreCatalogCache(category)"));
+  assert.ok(instantApps.includes("if(hasCache&&!liveOnly)renderCatalog(host,category,scopedData)"));
+  assert.ok(instantApps.includes("if(!hasCache||liveOnly)host.replaceChildren"));
+  assert.ok(instantApps.includes("isApprovedFixedFreeFire"));
+  assert.ok(instantApps.includes("sortFreeFireProducts(visibleProducts)"));
   assert.ok(index.includes('if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);'));
 });
 
