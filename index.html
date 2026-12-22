@@ -7347,7 +7347,6 @@ function openFullNotificationCenter(){
   if(typeof showSection==="function")showSection("customerNotificationsPage",null);
   const page=document.getElementById("customerNotificationsPage");
   if(page)page.scrollIntoView({behavior:"smooth",block:"start"});
-  if(typeof loadMyNotifications==="function")void loadMyNotifications();
 }
 function closeCustomerNotifications(restoreFocus=true){
   const modal=document.getElementById("customerNotificationsModal");

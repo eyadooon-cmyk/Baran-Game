@@ -17,6 +17,7 @@ test("notification bell opens a compact notification-only dropdown; full inbox r
   assert.doesNotMatch(opener, /center\.openTab/);
   assert.match(html, /function openFullNotificationCenter\(\)/);
   assert.match(html, /showSection\("customerNotificationsPage",null\)/);
+  assert.match(html, /if\(id==="customerNotificationsPage"&&currentUser&&typeof loadMyNotifications==="function"\)void loadMyNotifications\(\)/);
   assert.doesNotMatch(html, /openTab\("notifications"\)/);
   assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
   assert.match(html, /entity_type\|\|\"\"\)\.toLowerCase\(\)!==\"direct_chat\"/);

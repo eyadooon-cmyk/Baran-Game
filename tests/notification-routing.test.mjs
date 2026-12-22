@@ -56,7 +56,7 @@ test("customer notification bell opens its compact alert dropdown; full inbox is
   assert.doesNotMatch(open, /BaranCustomerCommunicationCenter/);
   const full = html.slice(html.indexOf("function openFullNotificationCenter("), html.indexOf("function closeCustomerNotifications(", html.indexOf("function openFullNotificationCenter(")));
   assert.match(full, /showSection\("customerNotificationsPage",null\)/);
-  assert.match(full, /loadMyNotifications\(\)/);
+  assert.match(html, /if\(id==="customerNotificationsPage"&&currentUser&&typeof loadMyNotifications==="function"\)void loadMyNotifications\(\)/);
   assert.doesNotMatch(full, /openTab\("notifications"\)/);
   assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
 });
