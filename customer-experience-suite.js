@@ -11,6 +11,9 @@
     return el;
   };
   const money = (value, currency) => Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 }) + (currency === "USD" ? " $" : " ل.س");
+  const statValue = (value) => typeof value === "number" && Number.isFinite(value)
+    ? value.toLocaleString("en-US")
+    : String(value ?? "—");
   const date = (value) => value ? new Date(value).toLocaleString("ar") : "—";
   let current = null;
 
@@ -67,7 +70,7 @@
     const stats = node("div", "baran-experience-stats");
     cards.forEach(([icon,label,value]) => {
       const card = node("article", "baran-experience-stat");
-      card.append(node("span", "baran-experience-stat-icon", icon), node("small", "", label), node("strong", "", Number(value).toLocaleString("en-US")));
+      card.append(node("span", "baran-experience-stat-icon", icon), node("small", "", label), node("strong", "", statValue(value)));
       stats.append(card);
     });
     panel.append(stats);
