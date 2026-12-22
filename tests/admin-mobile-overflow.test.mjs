@@ -25,6 +25,6 @@ test("mobile overflow styles are loaded only through the existing authorized adm
   assert.match(loader, /\.\/finance-center-redesign\.css/);
   assert.match(loader, /\.\/admin-store-support-ui\.css/);
   assert.match(loader, /finance-center-redesign\.css\?v=20261209-mobile-overflow-v1/);
-  assert.match(loader, /admin-store-support-ui\.css\?v=20261217-audit-cards-v1/);
+  assert.match(loader, /admin-store-support-ui\.css\?v=20261222-security-notice-redesign-v2/);
   assert.match(loader, /baranAdminModuleAuthorization!==true/);
 });

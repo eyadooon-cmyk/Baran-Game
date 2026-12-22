@@ -3762,12 +3762,19 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="adminOwnerUsdSaleRequests">جاري تحميل طلبات شحن الدولار...</div>
         </section>
         <section id="securityAuditView" class="security-view hidden" role="tabpanel" aria-labelledby="securityLogTab">
-          <div class="security-section-title"><span>🛡️</span><div><h3>سجل أمان وعمليات الإدارة</h3><p>مراجعة تغييرات الطلبات والموردين ونقاط الولاء.</p></div></div>
-          <div id="opsAuditLog" class="ops-list">جاري تحميل سجل العمليات...</div>
-          <button class="full secondary" type="button" onclick="showAdminPanel('homscard').then(()=>document.getElementById('homscardHubSection')?.scrollIntoView({behavior:'smooth',block:'start'}))">🏛️ فتح مركز كتالوج حمص كارد</button>
-          <div class="security-divider"></div>
-          <div class="security-section-title"><span>🔔</span><div><h3>تنبيهات الإدارة</h3><p>تنبيهات وصول طلب جديد أو إيداع أو تذكرة دعم.</p></div></div>
-          <div id="adminNotifications" class="notification-box">جاري تحميل تنبيهات الإدارة...</div>
+          <div class="security-audit-tabs" role="tablist" aria-label="سجل الأمان والتنبيهات">
+            <button type="button" class="security-audit-tab active" id="securityAuditLogTab" role="tab" aria-selected="true" aria-controls="securityAuditLogPane" data-security-audit-tab="audit">🛡️ سجل العمليات</button>
+            <button type="button" class="security-audit-tab" id="securityNotificationsTab" role="tab" aria-selected="false" aria-controls="securityNotificationsPane" data-security-audit-tab="notifications">🔔 تنبيهات الإدارة</button>
+          </div>
+          <section id="securityAuditLogPane" class="security-audit-pane" role="tabpanel" aria-labelledby="securityAuditLogTab">
+            <div class="security-section-title"><span>🛡️</span><div><h3>سجل أمان وعمليات الإدارة</h3><p>مراجعة تغييرات الطلبات والموردين ونقاط الولاء.</p></div></div>
+            <div id="opsAuditLog" class="ops-list">جاري تحميل سجل العمليات...</div>
+            <button class="full secondary" type="button" onclick="showAdminPanel('homscard').then(()=>document.getElementById('homscardHubSection')?.scrollIntoView({behavior:'smooth',block:'start'}))">🏛️ فتح مركز كتالوج حمص كارد</button>
+          </section>
+          <section id="securityNotificationsPane" class="security-audit-pane hidden" role="tabpanel" aria-labelledby="securityNotificationsTab">
+            <div class="security-section-title"><span>🔔</span><div><h3>تنبيهات الإدارة</h3><p>كل تنبيهات الطلبات والإيداعات والدعم والأمان في مساحة مستقلة.</p></div></div>
+            <div id="adminNotifications" class="notification-box">جاري تحميل تنبيهات الإدارة...</div>
+          </section>
         </section>
       </div>
 
@@ -4263,6 +4270,28 @@ function showLogin(text){
 }
 
 
+function switchSecurityAuditTab(tab){
+  const notifications=tab==="notifications";
+  const auditPane=document.getElementById("securityAuditLogPane");
+  const notificationsPane=document.getElementById("securityNotificationsPane");
+  const auditButton=document.getElementById("securityAuditLogTab");
+  const notificationsButton=document.getElementById("securityNotificationsTab");
+  if(!auditPane||!notificationsPane||!auditButton||!notificationsButton)return;
+  const securityView=document.getElementById("securityAuditView");
+  if(securityView&&!securityView.dataset.auditTabsBound){
+    securityView.addEventListener("click",event=>{
+      const button=event.target.closest("[data-security-audit-tab]");
+      if(button)switchSecurityAuditTab(button.dataset.securityAuditTab);
+    });
+    securityView.dataset.auditTabsBound="true";
+  }
+  auditPane.classList.toggle("hidden",notifications);
+  notificationsPane.classList.toggle("hidden",!notifications);
+  auditButton.classList.toggle("active",!notifications);
+  notificationsButton.classList.toggle("active",notifications);
+  auditButton.setAttribute("aria-selected",String(!notifications));
+  notificationsButton.setAttribute("aria-selected",String(notifications));
+}
 function switchSecurityDepositTab(tab){
   const deposits=tab==="deposits";
   const depositsView=document.getElementById("securityDepositsView");
@@ -4276,8 +4305,10 @@ function switchSecurityDepositTab(tab){
   securityButton.classList.toggle("active",!deposits);
   depositsButton.setAttribute("aria-selected",String(deposits));
   securityButton.setAttribute("aria-selected",String(!deposits));
-  // تحميل سجل الأمان والتنبيهات عند فتح تبويبه فقط؛ تبويب الإيداعات يبقى خفيفاً.
-  if(!deposits&&currentUser&&typeof loadAdminPanel==="function")void loadAdminPanel("security-audit");
+  if(!deposits){
+    switchSecurityAuditTab("audit");
+    if(currentUser&&typeof loadAdminPanel==="function")void loadAdminPanel("security-audit");
+  }
 }
 
 
