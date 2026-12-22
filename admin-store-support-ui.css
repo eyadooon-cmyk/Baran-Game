@@ -245,12 +245,12 @@
 #adminNotifications{min-width:0;max-width:100%}
 #adminNotifications .baran-admin-notice:not(.unread){box-sizing:border-box;display:grid;gap:12px;min-width:0;max-width:100%;padding:15px;border:1px solid #493653;border-radius:17px;background:linear-gradient(145deg,#21182b,#15101c);box-shadow:0 7px 20px #0003;line-height:1.75}
 #adminNotifications .baran-admin-notice.unread{border-color:#9b70bd;box-shadow:inset -3px 0 #bd91df,0 8px 22px #0004}
-#adminNotifications .baran-admin-notice-head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:11px;min-width:0}
+#adminNotifications .baran-admin-notice-head{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:8px;min-width:0}
 #adminNotifications .baran-admin-notice-title{display:grid;gap:4px;min-width:0}
 #adminNotifications .baran-admin-notice-title strong{min-width:0;overflow-wrap:anywhere;word-break:break-word;line-height:1.65;font-size:14px;color:#f4eafa}
 #adminNotifications .baran-admin-notice-summary{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:6px;min-width:0;padding:10px 12px;border:1px solid #382a43;border-radius:12px;background:#100c16}
 #adminNotifications .baran-admin-notice-body{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.85;font-size:13px;color:#d4c6de}
-#adminNotifications .baran-admin-notice-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;padding-top:10px;border-top:1px solid #403149}
+#adminNotifications .baran-admin-notice-footer{display:flex;align-items:stretch;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;padding-top:10px;border-top:1px solid #403149}
 #adminNotifications .baran-admin-notice-footer time{max-width:100%;overflow-wrap:anywhere;font-size:11px;color:#aa9ab7}
 /* Keep audit and notification layouts fluid at every viewport without adding competing media overrides. */
 
@@ -266,7 +266,5 @@
 #securityNotificationsPane #adminNotifications{display:grid;gap:12px;padding:0!important;border:0!important;background:transparent!important}
 #adminNotifications .notification-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 3px;padding:12px 14px;border:1px solid #59416c;border-radius:14px;background:linear-gradient(120deg,#2b1d38,#191220);color:#e5d5ef;font-size:12px;font-weight:800}
 /* Keep the card header and actions mobile-safe at every width without media overrides. */
-#adminNotifications .baran-admin-notice-head{grid-template-columns:36px minmax(0,1fr);gap:8px}
 #adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
-#adminNotifications .baran-admin-notice-footer{align-items:stretch}
 #adminNotifications .baran-admin-notice-footer button{flex:1 1 100%;width:100%}
