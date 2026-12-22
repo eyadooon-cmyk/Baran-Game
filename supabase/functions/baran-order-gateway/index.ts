@@ -586,7 +586,7 @@ Deno.serve(async (req: Request) => {
         const selectedForCheckout = Boolean(selectedProduct && selectedMapping) &&
           selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
           Number(selectedProduct.markup_percent) === 2 &&
-          Math.abs(Number(selectedProduct.price_usd) - Number((cost * 1.02).toFixed(8))) <= 0.0000001 &&
+          Number(selectedProduct.price_usd) + 0.000001 >= Number((cost * 1.02).toFixed(8)) &&
           Number(selectedProduct.price_syp) + 0.001 >= Math.ceil(cost * 1.02 * 150 - 0.000000001) &&
           params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
           inputSchema.length === 1 && inputSchema[0]?.required === true &&
@@ -1505,7 +1505,7 @@ Deno.serve(async (req: Request) => {
         ? Math.ceil(expectedUnitSale*150-0.000000001)
         : Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
       const telecomUsdMatches=product.category!=="telecom" ||
-        Math.abs(Number(product.price_usd)-expectedUnitSale)<=0.0000001;
+        Number(product.price_usd)+0.00000001>=expectedUnitSale;
       const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
         Number(product.price_usd)+0.00000001>=expectedUnitSale&&telecomUsdMatches&&
         Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
