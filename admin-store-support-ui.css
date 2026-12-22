@@ -265,12 +265,8 @@
 #securityAuditLogPane #opsAuditLog{margin:0 0 14px}
 #securityNotificationsPane #adminNotifications{display:grid;gap:12px;padding:0!important;border:0!important;background:transparent!important}
 #adminNotifications .notification-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 3px;padding:12px 14px;border:1px solid #59416c;border-radius:14px;background:linear-gradient(120deg,#2b1d38,#191220);color:#e5d5ef;font-size:12px;font-weight:800}
-@media(max-width:480px){
- .security-audit-tabs{gap:6px;padding:5px}
- .security-audit-tab:not(.active),.security-audit-tab.active{min-height:46px;padding:8px 6px;font-size:12px}
- #adminNotifications .baran-admin-notice:not(.unread),#adminNotifications .baran-admin-notice.unread{padding:12px;border-radius:14px}
- #adminNotifications .baran-admin-notice-head{grid-template-columns:36px minmax(0,1fr);gap:8px}
- #adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
- #adminNotifications .baran-admin-notice-footer{align-items:stretch}
- #adminNotifications .baran-admin-notice-footer button{flex:1 1 100%;width:100%}
-}
+/* Keep the card header and actions mobile-safe at every width without media overrides. */
+#adminNotifications .baran-admin-notice-head{grid-template-columns:36px minmax(0,1fr);gap:8px}
+#adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
+#adminNotifications .baran-admin-notice-footer{align-items:stretch}
+#adminNotifications .baran-admin-notice-footer button{flex:1 1 100%;width:100%}
