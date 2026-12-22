@@ -123,8 +123,8 @@ test("admin notification cards wrap long Arabic and identifier text on narrow sc
 test("security audit log and admin notifications have separate accessible tabs", () => {
   assert.match(html, /id="securityAuditLogPane"[^>]*role="tabpanel"/);
   assert.match(html, /id="securityNotificationsPane"[^>]*role="tabpanel"/);
-  assert.match(html, /onclick="switchSecurityAuditTab\('audit'\)"/);
-  assert.match(html, /onclick="switchSecurityAuditTab\('notifications'\)"/);
+  assert.match(html, /data-security-audit-tab="audit"/);
+  assert.match(html, /data-security-audit-tab="notifications"/);
   assert.match(html, /function switchSecurityAuditTab\(tab\)/);
   assert.match(html, /securityAuditLogPane[\s\S]*?securityNotificationsPane/);
 });
