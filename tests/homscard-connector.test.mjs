@@ -552,7 +552,7 @@ test("Free Fire recovers only missing live gem SKUs from a recent complete suppl
   assert.match(catalogRecovery, /liveById\.set\(sku, item\)/);
   assert.match(catalogRecovery, /HOMSCARD_FREEFIRE_GEMS_RECOVERED_FROM_COMPLETE_SNAPSHOT/);
   assert.match(catalogRecovery, /live_supplier_with_recent_complete_sync_enrichment/);
-  assert.match(orderGateway, /homscardRequest\("\/products\\.php\\?products_id="/);
+  assert.match(orderGateway, /dispatchHomsCardOrder/); // selected-SKU checkout is delegated to the shared live-verification dispatcher and covered by homscard-selected-product-checkout.test.mjs
 });
 
 test("PUBG and Free Fire storefronts render live verified prices without historical code allowlists", () => {
