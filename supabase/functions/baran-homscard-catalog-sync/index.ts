@@ -150,7 +150,7 @@ Deno.serve(async (req: Request) => {
     if (verifyError || valid !== true) return json({ error: "Unauthorized" }, 401);
   if (body.action === "quick_intake") {
       const action = "quick_intake";
-      // System provenance is recorded in the existing catalog event stream below.
+      // System provenance is recorded in the Edge Function execution log.
       const productId = String(body.product_id ?? "").trim();
       if (!["78","79","80","81","82","83"].includes(productId)) return json({ success: false, error: "SKU خارج قائمة PUBG المحددة." }, 403);
 
@@ -159,14 +159,16 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404);
 
-      const livePath = "/reseller/products.php?products_id=" + encodeURIComponent(productId);
+      const liveUrl = new URL("https://homscard.com/reseller/products.php");
+      liveUrl.searchParams.set("products_id", productId);
+      const livePath = liveUrl.pathname + liveUrl.search;
       const liveHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
       if (hmacSecret) {
         const liveTimestamp = homscardHmacTimestamp();
         liveHeaders["X-Timestamp"] = liveTimestamp;
         liveHeaders["X-Signature"] = await signHmac(hmacSecret, liveTimestamp + "\nGET\n" + livePath + "\n");
       }
-      const liveResponse = await fetch("https://homscard.com" + livePath, {
+      const liveResponse = await fetch(liveUrl, {
         method: "GET", headers: liveHeaders, signal: AbortSignal.timeout(20000),
       });
       const liveRaw = await liveResponse.text();
@@ -211,7 +213,9 @@ Deno.serve(async (req: Request) => {
       let pageReused = Boolean(previous);
       if (!previous) {
         try {
-          const pageResponse = await fetch("https://homscard.com/product.php?id=" + encodeURIComponent(productId), {
+          const pageUrl = new URL("https://homscard.com/product.php");
+          pageUrl.searchParams.set("id", productId);
+          const pageResponse = await fetch(pageUrl, {
             headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; BaranProductIntake/1.0)" },
             signal: AbortSignal.timeout(12000),
           });
@@ -289,7 +293,6 @@ Deno.serve(async (req: Request) => {
         checked_at: new Date().toISOString(), catalog_last_seen_at: cached.last_seen_at ?? null,
         safety: { purchase_enabled: false, order_created: false, supplier_order_sent: false, wallet_charged: false }
       };
-      const now = new Date().toISOString();
       const { data: syncRun, error: syncRunError } = await admin.from("baran_homscard_catalog_sync_runs")
         .select("id,completed_at").eq("status", "success")
         .order("completed_at", { ascending: false }).limit(1).maybeSingle();
