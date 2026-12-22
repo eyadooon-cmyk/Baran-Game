@@ -134,7 +134,15 @@
       art.append(image);
      }else{art.classList.add("is-fallback");art.append(node("span","baran-dynamic-game-mark",artwork?.mark||identity));}
      button.append(art,node("strong","",identity),node("small","",String(child.product_count||0)+" باقة"));
-     button.addEventListener("click",()=>openCategory(child));
+     button.addEventListener("click",()=>{
+      // Free Fire has one canonical live storefront. Never create the legacy
+      // dynamic category page for it; both navigation paths use #freeFireStore.
+      if(gameKey(child.name)==="freefire"){
+       window.showSection?.("freeFireStore",null);
+       return;
+      }
+      openCategory(child);
+     });
      const destination=["freefire","pubg"].includes(gameKey(child.name))?primaryGrid:secondaryGrid;
      destination.append(button);
     });
