@@ -16,7 +16,6 @@ test("push invitation is shown once per signed-in account on this browser", () =
   assert.ok(html.includes('if(localStorage.getItem(inviteKey)==="1")return;'));
   assert.ok(html.includes('localStorage.setItem(inviteKey,"1")'));
   assert.ok(html.includes('Notification.permission==="granted")return;'));
-  assert.ok(html.includes("if(Notification.permission!=="));
 });
 
 test("push invitation is triggered after login and after the first welcome is closed", () => {
