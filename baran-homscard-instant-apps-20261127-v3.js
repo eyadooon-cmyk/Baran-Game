@@ -35,7 +35,7 @@
   const isSelectedHomsCardProduct=p=>typeof p?.product_code==="string"&&p.product_code.length>0&&
     ["homscard_fixed","homscard_variable"].includes(String(p.catalog_group||""));
   const isApprovedFixedGame=p=>p?.product_type==="package"&&p.catalog_group==="homscard_fixed"&&isSelectedHomsCardProduct(p);
-  const isApprovedFixedFreeFire=p=>isApprovedFixedGame(p)&&/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(String(p.source_category||"")+" "+String(p.name||""));
+  const isApprovedFixedFreeFire=p=>isApprovedFixedGame(p)&&String(p.game_scope||"").toLowerCase()==="freefire";
   const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?6:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س جديدة":"السعر قيد المراجعة";};
   function appendPriceDisplay(node,product,label,reviewText){
     node.replaceChildren(el("small","",label));

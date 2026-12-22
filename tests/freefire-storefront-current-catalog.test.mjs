@@ -7,10 +7,11 @@ const featured = await readFile(new URL("../baran-home-featured-cards.js", impor
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
 
 test("Free Fire storefront cache-busts the full current catalog client", () => {
-  assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-full-catalog-v1/);
+  assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-scope-render-v2/);
   assert.match(instantApps, /catalogScopeForCategory/);
   assert.match(instantApps, /category!==\"Free Fire\"/);
   assert.match(instantApps, /isApprovedFixedFreeFire/);
+  assert.match(instantApps, /String\(p\.game_scope\|\|""\)\.toLowerCase\(\)==="freefire"/);
   assert.match(instantApps, /sortFreeFireProducts\(visibleProducts\)/);
 });
 
