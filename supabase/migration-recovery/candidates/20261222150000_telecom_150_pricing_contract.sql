@@ -101,5 +101,17 @@ $new$;
   v_definition := replace(v_definition,v_old,v_new);
 
   EXECUTE v_definition;
+
+  -- Product-price trigger must not re-apply the store-wide 162.945 conversion
+  -- when price_usd is aligned to cost + 2%; keep telecom on the approved 150 basis.
+  v_definition := pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure);
+  v_old := $old$SELECT (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100$old$;
+  v_new := $new$SELECT CASE WHEN NEW.category = 'telecom' THEN 1.5
+              ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END$new$;
+  IF position(v_old IN v_definition)=0 THEN
+    RAISE EXCEPTION 'Product pricing trigger FX expression not found; no trigger rewrite accepted';
+  END IF;
+  v_definition := replace(v_definition,v_old,v_new);
+  EXECUTE v_definition;
 END
 $migration$;
