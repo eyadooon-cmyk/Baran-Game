@@ -6,9 +6,9 @@
   if(!host)return;
   const client=()=>window.baranSupabaseClient||window.sb;
   const picks=[
-    {scope:"pubg",amount:210,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
+    {scope:"pubg",amount:325,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
     {scope:"freefire",amount:530,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg"},
-    {scope:"pubg",amount:1188,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
+    {scope:"pubg",amount:660,game:"PUBG",fallback:"https://api.thinkview.vn/uploads/editor/eu1qwl6waaactxb.jpg"},
     {scope:"freefire",amount:2200,game:"FreeFire",fallback:"https://dl.dir.freefiremobile.com/common/web_event/official2.ff.garena.all/202210/12bd8e3061aa30c9136889ddaa911392.jpg"}
   ];
   const node=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;};
