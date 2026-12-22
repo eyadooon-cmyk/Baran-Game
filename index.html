@@ -4196,24 +4196,17 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   </div>
 </div>
 
-<div id="baranPushInvite" class="baran-welcome-overlay baran-push-invite-top hidden" role="region" aria-label="تفعيل إشعارات BARAN GAME">
-  <div class="baran-welcome-card" dir="rtl">
-    <div class="baran-welcome-art" aria-hidden="true"><div class="baran-welcome-orb">🔔</div></div>
-    <div class="baran-welcome-content">
-      <h2 id="baranPushInviteTitle">خليك قريب من كل جديد</h2>
-      <p>حتى ما يفوتك أي تحديث لطلبك أو رد من الدعم أو عرض جديد، فعّل إشعارات BARAN GAME على جهازك.</p>
-      <div class="baran-push-guide" aria-label="شرح خطوات السماح بالإشعارات">
-        <div class="baran-push-guide-title">كيف تفعّلها؟</div>
-        <ol>
-          <li><strong>اضغط «تفعيل الإشعارات»</strong> بالأسفل.</li>
-          <li>رح يطلب Chrome السماح بالإشعارات. <strong>ممكن تظهر نافذته الصغيرة فوق عند شريط العنوان</strong>، وهذا طبيعي وما منقدر نغيّر مكانها.</li>
-          <li>اضغط <strong>«السماح» أو Allow</strong> حتى يقدر BARAN GAME يوصلك التنبيهات.</li>
-        </ol>
-        <div class="baran-push-browser-hint"><span aria-hidden="true">↑</span><span>انتبه: إذا ظهرت رسالة Chrome أعلى الشاشة، اضغط «السماح» فيها، مو «حظر».</span></div>
+<div id="baranPushInvite" class="baran-push-banner hidden" role="region" aria-label="تفعيل إشعارات BARAN GAME">
+  <div class="baran-push-banner-card" dir="rtl">
+    <div class="baran-push-banner-icon" aria-hidden="true">🔔</div>
+    <div class="baran-push-banner-content">
+      <strong id="baranPushInviteTitle" class="baran-push-banner-title">خليك قريب من كل جديد</strong>
+      <p class="baran-push-banner-copy">فعّل إشعارات BARAN GAME حتى توصلك تحديثات طلباتك ورسائل الدعم، والتفعيل اختياري.</p>
+      <div class="baran-push-banner-actions">
+        <button id="baranPushInviteEnable" type="button" onclick="enableBaranPushFromInvite()">تفعيل الإشعارات</button>
+        <button type="button" class="secondary" onclick="dismissBaranPushInvite()">لاحقاً</button>
       </div>
-      <button id="baranPushInviteEnable" type="button" onclick="enableBaranPushFromInvite()">تفعيل الإشعارات</button>
-      <button type="button" class="secondary" onclick="dismissBaranPushInvite()">لاحقاً</button>
-      <small id="baranPushInviteMessage" role="status" aria-live="polite">التفعيل اختياري بالكامل، ويمكنك تغييره بأي وقت من الإعدادات.</small>
+      <small id="baranPushInviteMessage" class="baran-push-banner-message" role="status" aria-live="polite">التفعيل اختياري بالكامل، ويمكنك تغييره بأي وقت من الإعدادات.</small>
     </div>
   </div>
 </div>
