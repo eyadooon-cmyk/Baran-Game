@@ -32,6 +32,7 @@ test("database candidate updates both checkout overloads and preserves non-telec
   assert.ok(candidate.includes("CASE WHEN v_product.category='telecom' THEN 1.5"));
   assert.ok(candidate.includes("product_category = 'telecom'"));
   assert.ok(candidate.includes("current_rate := 1.5"));
+  assert.ok(candidate.includes("NEW.category = 'telecom' THEN 1.5"));
   assert.ok(candidate.includes("market_exchange_rate*(1+ss.fx_buffer_percent/100)/100"));
 });
 
