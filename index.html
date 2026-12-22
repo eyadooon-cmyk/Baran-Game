@@ -7234,7 +7234,8 @@ async function loadCustomerNotifications(){
     const [{data:rows,error},{count:unreadCount,error:countError}]=await Promise.race([loadPromise,timeoutPromise]);
     if(error)throw error;
     if(countError)throw countError;
-    const total=Number(unreadCount||0),all=Array.isArray(rows)?rows:[];
+    const all=(Array.isArray(rows)?rows:[]).filter(item=>String(item.entity_type||"").toLowerCase()!=="direct_chat");
+    const total=all.filter(item=>!item.read_at).length;
     if(count){count.textContent=total>99?"99+":String(total);count.classList.toggle("hidden",total===0);}
     const totalNode=document.getElementById("notificationTotalCount"),unreadNode=document.getElementById("notificationUnreadCount");
     if(totalNode)totalNode.textContent=String(all.length);
