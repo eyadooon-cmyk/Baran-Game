@@ -32,14 +32,14 @@ test("logout unregisters this account's push subscription before ending its sess
   assert.doesNotMatch(logout, /Keep this device subscription available/);
 });
 
-test("realtime notification updates refresh the unified communication-center inbox", () => {
+test("realtime notification updates refresh only the canonical unified communication-center inbox", () => {
   const enhancements = readFileSync(new URL("../notification-enhancements.js", import.meta.url), "utf8");
   const start = enhancements.indexOf("function refreshInbox()");
   const end = enhancements.indexOf("\n  function startRealtime", start);
   assert.ok(start >= 0 && end > start);
   const refresh = enhancements.slice(start, end);
-  assert.match(refresh, /window\.loadCustomerNotifications\(\)/);
   assert.match(refresh, /window\.loadMyNotifications\(\)/);
+  assert.doesNotMatch(refresh, /window\.loadCustomerNotifications\(\)/);
 });
 
 test("unified inbox includes admin and customer rows for the same authenticated recipient", () => {

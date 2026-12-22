@@ -148,8 +148,7 @@
 
   function refreshInbox() {
     if (!currentUser) return;
-    // Refresh both the legacy bell list and the unified communication-center inbox.
-    if (typeof window.loadCustomerNotifications === "function") window.loadCustomerNotifications();
+    // Refresh the single customer-facing inbox; the legacy modal is not a second feed.
     if (typeof window.loadMyNotifications === "function") window.loadMyNotifications();
   }
 

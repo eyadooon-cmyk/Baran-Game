@@ -430,7 +430,7 @@ async function openBaranNotificationTarget(item,audience){
     const sectionTarget=document.getElementById(section);
     if(sectionTarget)sectionTarget.scrollIntoView({behavior:"smooth",block:"start"});
   }
-  if(!isAdmin&&typeof loadCustomerNotifications==="function")loadCustomerNotifications();
+  if(!isAdmin&&typeof loadMyNotifications==="function")loadMyNotifications();
 }
 
 function renderAdminNotifications(items){

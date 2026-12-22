@@ -7,7 +7,7 @@ const js = readFileSync('communication-center.js', 'utf8');
 const checks = [
   ['communication script is loaded', html.includes('./communication-center.js?v=20261204-messaging-workspace-v3')],
   ['notification cards expose their ID after creation', /const card=document\.createElement\("article"\);\s*card\.dataset\.notificationId/.test(html)],
-  ['customer and admin notification lists are wired', js.includes('createToolbar("customerNotificationsList"') && js.includes('createToolbar("adminNotifications"')],
+  ['customer and admin notification lists are wired', js.includes('createToolbar("myNotifications"') && js.includes('createToolbar("adminNotifications"')],
   ['bulk read uses the existing server RPC', js.includes('mark_baran_notifications_read')],
   ['quick replies are available for both support roles', js.includes('customerSupportConversationInput') && js.includes('adminSupportConversationInput')],
   ['notification preferences are connected', js.includes('baran_notification_preferences') && js.includes('quiet_hours_enabled')],
