@@ -108,7 +108,7 @@ test("admin notifications render as clear text-first message cards without decor
   const adminCard = builder.slice(builder.indexOf('if(audience==="admin"){'), builder.indexOf('if(audience==="customer"||audience==="admin"){'));
   assert.match(adminCard, /baran-admin-message-card/);
   assert.match(adminCard, /title.textContent=item.title/);
-  assert.match(adminCard, /body.textContent=String(item.body/);
+  assert.ok(adminCard.includes("body.textContent=String(item.body||"));
   assert.match(adminCard, /فتح تفاصيل التنبيه/);
   assert.match(adminCard, /تحديد كمقروء/);
   assert.doesNotMatch(adminCard, /notification-item-icon|meta.icon|createElement\("details"\)/);
