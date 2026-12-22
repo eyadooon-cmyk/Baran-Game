@@ -67,7 +67,7 @@ BEGIN
   -- Product UPDATE trigger must not reapply the store-wide FX buffer when
   -- price_usd is aligned to supplier cost + 2% for telecom.
   v_definition := pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure);
-  v_pattern := 's[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
+  v_pattern := '[(][[:space:]]*s[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
   v_replacement := 'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END';
   v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
   IF v_rewritten=v_definition THEN
