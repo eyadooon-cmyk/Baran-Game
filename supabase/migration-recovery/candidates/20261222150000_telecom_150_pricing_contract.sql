@@ -29,7 +29,7 @@ BEGIN
 
     v_rewritten := replace(v_definition,
       'v_product.price_syp+0.001<round(v_expected_sale*v_rate,2)',
-      'v_product.price_syp+0.001 < CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END');
+      'v_product.price_syp+0.001 < (CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END)');
     IF v_rewritten=v_definition THEN
       RAISE EXCEPTION 'Checkout SYP floor expression not found in %', v_signature;
     END IF;
