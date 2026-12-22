@@ -88,3 +88,11 @@ test("supplier product page images use a hostname-boundary allowlist", () => {
   assert.match(worker, /allowedImageDomains = \["homscard\.com", "amazonaws\.com", "cloudfront\.net"\]/);
   assert.doesNotMatch(worker, /\(homscard\\\.com\|amazonaws\\\.com\|cloudfront\\\.net\)\$/);
 });
+
+test("supplier HTML entities are decoded exactly once", () => {
+  const decoder = worker.slice(worker.indexOf("function decodeHtml"), worker.indexOf("function htmlAttr"));
+  assert.equal((decoder.match(/\\.replace\\(/g) ?? []).length, 1);
+  assert.match(decoder, /return value\.replace\(/);
+  assert.match(decoder, /Number\.isInteger\(codePoint\).*codePoint <= 0x10ffff/);
+  assert.doesNotMatch(decoder, /replace\(\/&amp;\/gi, "&"\).*replace\(\/&lt;\/gi/);
+});
