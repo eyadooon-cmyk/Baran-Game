@@ -42,6 +42,8 @@ test("database candidate updates both checkout overloads and preserves non-telec
   assert.doesNotMatch(candidate, /abs\\(v_product\\.price_usd-v_expected_sale\\)/);
 });
 
-test("storefront explains the approved telecom margin without implying store-wide FX buffer", () => {
-  assert.ok(storefront.includes("الأسعار بالليرة السورية الجديدة، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%"));
+test("storefront displays customer currency without disclosing supplier costs or margin", () => {
+  assert.ok(storefront.includes("أسعار الباقات بالليرة السورية الجديدة."));
+  assert.doesNotMatch(storefront, /هامش الاتصالات|هامش.*2%|تكلفة المورد/);
+  assert.doesNotMatch(storefront, /غير المعتمدة للربط|المعاينة فقط/);
 });

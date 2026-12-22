@@ -422,7 +422,8 @@ test("all game purchases share the selected-product validation and independent p
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))')), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%/);
+  assert.match(instantAppsUi, /أسعار الباقات بالليرة السورية الجديدة\./);
+  assert.doesNotMatch(instantAppsUi, /هامش الاتصالات|هامش.*2%|تكلفة المورد/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
@@ -473,7 +474,8 @@ test("Telecom storefront starts with separate Syriatel and MTN provider cards", 
   assert.match(instantAppsUi, /باقات وخدمات سيريتل/);
   assert.match(instantAppsUi, /باقات وخدمات MTN/);
   assert.match(instantAppsUi, /baran-telecom-network-back/);
-  assert.match(instantAppsUi, /الباقات غير المعتمدة للربط تعرض للمعاينة فقط/);
+  assert.doesNotMatch(instantAppsUi, /غير المعتمدة للربط|المعاينة فقط/);
+  assert.doesNotMatch(instantAppsUi, /imageNote/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(network.key,true\)/);
   assert.match(instantAppsUi, /telecomBrandArtwork\(p.network\)/);
   assert.match(instantAppsUi, /baran-telecom-status is-preview/);
