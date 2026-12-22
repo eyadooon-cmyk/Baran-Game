@@ -12,7 +12,7 @@
     "./admin-visual-audit-remediation.css?v=20261210-homscard-promo-touch-v1"
   ];
   const modules=[
-    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+    "./customer-experience-suite.js?v=20261223-customer-experience-stat-guard-v1",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
     "./admin-operations.js?v=20261217-audit-pagination-v1",
