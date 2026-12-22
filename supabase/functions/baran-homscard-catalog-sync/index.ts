@@ -159,9 +159,16 @@ Deno.serve(async (req: Request) => {
         .eq("product_id", productId).eq("is_present", true).maybeSingle();
       if (cacheError || !cached) return json({ success: false, error: "المنتج غير موجود في آخر نسخة ناجحة من كتالوج حمص كارد." }, 404);
 
-      const liveUrl = new URL("https://homscard.com/reseller/products.php");
-      liveUrl.searchParams.set("products_id", productId);
-      const livePath = liveUrl.pathname + liveUrl.search;
+      const pubgSkuPaths: Record<string, { live: string; page: string }> = {
+        "78": { live: "https://homscard.com/reseller/products.php?products_id=78", page: "https://homscard.com/product.php?id=78" },
+        "79": { live: "https://homscard.com/reseller/products.php?products_id=79", page: "https://homscard.com/product.php?id=79" },
+        "80": { live: "https://homscard.com/reseller/products.php?products_id=80", page: "https://homscard.com/product.php?id=80" },
+        "81": { live: "https://homscard.com/reseller/products.php?products_id=81", page: "https://homscard.com/product.php?id=81" },
+        "82": { live: "https://homscard.com/reseller/products.php?products_id=82", page: "https://homscard.com/product.php?id=82" },
+        "83": { live: "https://homscard.com/reseller/products.php?products_id=83", page: "https://homscard.com/product.php?id=83" },
+      };
+      const liveUrl = pubgSkuPaths[productId].live;
+      const livePath = new URL(liveUrl).pathname + new URL(liveUrl).search;
       const liveHeaders: Record<string, string> = { "api-token": apiToken, "Accept": "application/json" };
       if (hmacSecret) {
         const liveTimestamp = homscardHmacTimestamp();
@@ -213,9 +220,7 @@ Deno.serve(async (req: Request) => {
       let pageReused = Boolean(previous);
       if (!previous) {
         try {
-          const pageUrl = new URL("https://homscard.com/product.php");
-          pageUrl.searchParams.set("id", productId);
-          const pageResponse = await fetch(pageUrl, {
+          const pageResponse = await fetch(pubgSkuPaths[productId].page, {
             headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; BaranProductIntake/1.0)" },
             signal: AbortSignal.timeout(12000),
           });
