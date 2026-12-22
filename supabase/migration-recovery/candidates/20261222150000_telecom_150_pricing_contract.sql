@@ -104,17 +104,17 @@ BEGIN
   -- from store FX to the same approved 150 basis so future cost increases stay safe.
   v_definition := pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure);
   v_rewritten := replace(v_definition,
-    'WHEN p.category = ''telecom'' THEN greatest('||E'\\n'||
-    '          coalesce(p.price_syp, 0),'||E'\\n'||
-    '          round('||E'\\n'||
-    '            greatest('||E'\\n'||
-    '              coalesce(p.price_usd, 0),'||E'\\n'||
-    '              round(NEW.unit_cost * 1.02, 8)'||E'\\n'||
-    '            )'||E'\\n'||
-    '            * ss.market_exchange_rate'||E'\\n'||
-    '            * (1 + ss.fx_buffer_percent / 100) / 100,'||E'\\n'||
-    '            2'||E'\\n'||
-    '          )'||E'\\n'||
+    'WHEN p.category = ''telecom'' THEN greatest('||E'\n'||
+    '          coalesce(p.price_syp, 0),'||E'\n'||
+    '          round('||E'\n'||
+    '            greatest('||E'\n'||
+    '              coalesce(p.price_usd, 0),'||E'\n'||
+    '              round(NEW.unit_cost * 1.02, 8)'||E'\n'||
+    '            )'||E'\n'||
+    '            * ss.market_exchange_rate'||E'\n'||
+    '            * (1 + ss.fx_buffer_percent / 100) / 100,'||E'\n'||
+    '            2'||E'\n'||
+    '          )'||E'\n'||
     '        )',
     'WHEN p.category = ''telecom'' THEN greatest(coalesce(p.price_syp,0),ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150))');
   IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression not found'; END IF;
