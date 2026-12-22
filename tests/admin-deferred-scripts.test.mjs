@@ -18,7 +18,7 @@ function scriptTag(path) {
 
 test("large admin-only panels are gated behind server authorization", () => {
   const paths = [
-    "./customer-experience-suite.js?v=20261119-customer-experience-separated-v2",
+    "./customer-experience-suite.js?v=20261223-customer-experience-stat-guard-v1",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261203-usd-product-margin-v1",
     "./admin-operations.js?v=20261217-audit-pagination-v1",
@@ -108,4 +108,13 @@ test("admin section navigation awaits its own deferred modules before showing th
   const show = lazy.slice(start, end);
   assert.ok(show.includes("await window.loadBaranAdminSectionModules(id)"));
   assert.ok(show.indexOf("await window.loadBaranAdminSectionModules(id)") < show.indexOf('if(id==="baro-finance")'));
+});
+
+test("customer experience keeps deferred summary labels textual and does not clear the customer directory", () => {
+  assert.match(experience, /const statValue = \(value\) => typeof value === "number" && Number\.isFinite\(value\)/);
+  assert.match(experience, /statValue\(value\)/);
+  const experienceLoader = index.slice(index.indexOf('if(scope==="customer-experience"){'), index.indexOf('if(scope==="overview"){', index.indexOf('if(scope==="customer-experience"){')));
+  assert.ok(experienceLoader.length > 0);
+  assert.doesNotMatch(experienceLoader, /renderOpsCustomers\(experienceData\.customers\)/);
+  assert.match(experienceLoader, /summary_scope_limited:true/);
 });
