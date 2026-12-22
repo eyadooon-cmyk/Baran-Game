@@ -375,29 +375,16 @@ button{font-weight:700}
 #baranAdminAssistant .ai-assistant-messages{min-height:180px}
 #baranAdminAssistant .ai-chat-message{max-width:96%}
 /* مركز إشعارات Baran Game */
-.notification-modal{position:fixed;inset:66px 10px auto auto;z-index:60;display:flex;align-items:flex-start;justify-content:flex-start;width:min(390px,calc(100vw - 20px));padding:0;background:transparent;overflow:visible}
+.notification-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 20px;background:#000b;overflow-y:auto}
+/* The modal has display:flex, so hidden must win with a more specific rule. */
 .notification-modal.hidden{display:none!important;visibility:hidden;pointer-events:none}
-.notification-panel{width:100%;max-height:min(70vh,560px);overflow-y:auto;padding:12px;background:linear-gradient(150deg,#21172b,#120e18);border:1px solid #9a72b8;border-radius:16px;box-shadow:0 14px 38px #000b}
-.notification-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 9px;margin-bottom:8px;background:transparent;border-bottom:1px solid #493653}
-.notification-panel-title .notification-panel-kicker{font-size:10px;color:#b99acb}
-.notification-panel-head h2{margin:2px 0 0;font-size:17px}
-.notification-panel-title p,.notification-summary,.notification-filters{display:none!important}
+body.baran-notifications-open{overflow:hidden;overscroll-behavior:none}
+.notification-panel{width:min(620px,100%);max-height:78vh;overflow-y:auto;padding:17px;background:#17121e;border:1px solid #8b6ba8;border-radius:17px;box-shadow:0 18px 55px #000b}
+.notification-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-17px;padding:8px 0 12px;background:#17121e;border-bottom:1px solid #40334b}
+.notification-panel-head h2{margin:0}
 .notification-empty{padding:18px;text-align:center;color:#b9a9c9}
-.baran-bell-preview-list{display:grid;gap:7px}
-.baran-bell-preview-card{margin:0;padding:10px;border-radius:12px;background:#17111f}
-.baran-bell-preview-head{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:8px}
-.baran-bell-preview-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#30213d;color:#e8d5f6}
-.baran-bell-preview-title{display:grid;gap:2px;min-width:0}
-.baran-bell-preview-title .notification-category{display:none}
-.baran-bell-preview-title strong{font-size:12px;line-height:1.45;overflow-wrap:anywhere}
-.baran-bell-preview-state{font-size:10px;white-space:nowrap}
-.baran-bell-preview-message{margin:5px 0 0 38px;min-width:0}
-.baran-bell-preview-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.55;color:#c5b4d6;overflow-wrap:anywhere}
-.baran-bell-view-all{width:100%;margin:3px 0 0;padding:9px;border:1px solid #74558b;border-radius:10px;background:#30213d;color:#f0e4fa;font-size:12px}
-.notification-empty-state{padding:18px;text-align:center;color:#c5b4d6}
-.notification-empty-state p{margin:5px 0 0;font-size:11px}
-.notification-close{padding:5px 9px;border:1px solid #59436d;border-radius:9px;background:#241a2e;color:#eee3f7}
-@media(max-width:480px){.notification-modal{inset:62px 8px auto auto;width:calc(100vw - 16px)}.notification-panel{max-height:68vh;padding:10px}}
+.notification-item time{display:block;color:#a99ab5;font-size:12px;margin-top:7px}
+.notification-item button{width:auto}@media(max-width:480px){.notification-modal{inset:62px 8px auto auto;width:calc(100vw - 16px)}.notification-panel{max-height:68vh;padding:10px}}
 
 
 .account-identity-card{display:flex;align-items:center;gap:14px;padding:16px;margin:12px 0 18px;background:linear-gradient(125deg,#2b2036,#17121e 75%);border:1px solid #665078;border-radius:15px;direction:rtl}
@@ -7143,27 +7130,33 @@ function buildBaranNotificationCard(item,audience){
   const card=document.createElement("article");
   card.dataset.notificationId=String(item.id||"");
   card.dataset.notificationKind=String(item.kind||"");
-  card.className="notification-item baran-bell-preview-card baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
+  card.className="notification-item baran-compact-notice notification-tone-"+meta.tone+(item.read_at?"":" unread")+" notification-clickable";
+    Object.assign(card.style,{margin:"0",padding:"10px",borderRadius:"12px",background:"#17111f"});
   if(audience==="customer"||audience==="admin"){
     card.tabIndex=0;card.setAttribute("role","button");
     const open=()=>openBaranNotificationTarget(item,audience);
     card.onclick=open;
     card.onkeydown=event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();open();}};
   }
-  const head=document.createElement("div");head.className="notification-item-head baran-bell-preview-head";
-  const icon=document.createElement("span");icon.className="notification-item-icon baran-bell-preview-icon";icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
-  const titleWrap=document.createElement("div");titleWrap.className="notification-item-title baran-bell-preview-title";
+  const head=document.createElement("div");head.className="notification-item-head";
+    Object.assign(head.style,{display:"grid",gridTemplateColumns:"30px minmax(0,1fr) auto",alignItems:"center",gap:"8px"});
+  const icon=document.createElement("span");icon.className="notification-item-icon";
+    Object.assign(icon.style,{width:"30px",height:"30px",display:"grid",placeItems:"center",borderRadius:"9px",background:"#30213d",color:"#e8d5f6"});icon.setAttribute("aria-hidden","true");icon.textContent=meta.icon;
+  const titleWrap=document.createElement("div");titleWrap.className="notification-item-title";
+    Object.assign(titleWrap.style,{display:"grid",gap:"2px",minWidth:"0"});
   const category=document.createElement("span");category.className="notification-category";category.textContent=meta.label;
   const title=document.createElement("strong");title.textContent=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(item.title||"إشعار من Baran Game"):(item.title||"إشعار من Baran Game");
   titleWrap.append(category,title);
-  const state=document.createElement("span");state.className="notification-state baran-bell-preview-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
+  const state=document.createElement("span");state.className="notification-state"+(item.read_at?"":" is-new");state.textContent=item.read_at?"مقروء":"جديد";
   head.append(icon,titleWrap,state);
   const rawMessageText=String(item.body||"لديك تحديث جديد من باران.");
   const messageText=audience==="customer"&&typeof customerSafeNotificationText==="function"?customerSafeNotificationText(rawMessageText):rawMessageText;
-  const message=document.createElement("details");message.className="notification-message baran-bell-preview-message";
+  const message=document.createElement("details");message.className="notification-message";
+    Object.assign(message.style,{margin:"5px 0 0 38px",minWidth:"0"});
   const messageSummary=document.createElement("summary");messageSummary.className="notification-message-summary";
   const messageLabel=document.createElement("strong");messageLabel.textContent="الرسالة";
-  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview baran-bell-preview-text";
+  const messagePreview=document.createElement("span");messagePreview.className="notification-message-preview baran-inbox-message-preview";
+    Object.assign(messagePreview.style,{display:"-webkit-box",WebkitLineClamp:"2",WebkitBoxOrient:"vertical",overflow:"hidden",fontSize:"11px",lineHeight:"1.55",color:"#c5b4d6",overflowWrap:"anywhere"});
   messagePreview.textContent=messageText.length>76?messageText.slice(0,76).trimEnd()+"…":messageText;
   const messageHint=document.createElement("span");messageHint.className="notification-message-hint";messageHint.textContent="قراءة كاملة";
   messageSummary.append(messageLabel,messagePreview,messageHint);
@@ -7186,7 +7179,7 @@ function buildBaranNotificationCard(item,audience){
 async function loadCustomerNotifications(){
   const list=document.getElementById("customerNotificationsList");
   const count=document.getElementById("notificationCount");
-  list?.classList.add("baran-bell-preview-list");
+  if(list){list.style.display="grid";list.style.gap="7px";}
   if(!list)return;
   if(!currentUser){
     list.textContent="سجّل الدخول لعرض إشعاراتك.";
@@ -7239,7 +7232,8 @@ async function loadCustomerNotifications(){
     if(all.length>previewItems.length){
       const more=document.createElement("button");
       more.type="button";
-      more.className="notification-read-action notification-view-all baran-bell-view-all";
+      more.className="notification-read-action notification-view-all";
+    Object.assign(more.style,{width:"100%",margin:"3px 0 0",padding:"9px",border:"1px solid #74558b",borderRadius:"10px",background:"#30213d",color:"#f0e4fa",fontSize:"12px"});
       more.textContent="عرض كل الإشعارات";
       more.onclick=()=>openFullNotificationCenter();
       list.appendChild(more);
@@ -7293,6 +7287,9 @@ function openCustomerNotifications(){
   modal.setAttribute("aria-hidden","false");
   modal.setAttribute("aria-modal","false");
   bell?.setAttribute("aria-expanded","true");
+  const panel=modal.querySelector(".notification-panel");
+  Object.assign(modal.style,{position:"fixed",inset:"66px 10px auto auto",zIndex:"60",display:"flex",alignItems:"flex-start",justifyContent:"flex-start",width:"min(390px, calc(100vw - 20px))",padding:"0",background:"transparent",overflow:"visible"});
+  if(panel)Object.assign(panel.style,{width:"100%",maxHeight:"min(70vh,560px)",overflowY:"auto",padding:"12px",background:"linear-gradient(150deg,#21172b,#120e18)",border:"1px solid #9a72b8",borderRadius:"16px",boxShadow:"0 14px 38px #000b"});
   if(typeof loadCustomerNotifications==="function")loadCustomerNotifications();
 }
 function openFullNotificationCenter(){
