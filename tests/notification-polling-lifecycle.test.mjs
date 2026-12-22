@@ -13,7 +13,8 @@ const signOut = index.slice(signOutStart, signOutEnd);
 
 test("notification polling runs only while the app is visible and the user is signed in", () => {
   assert.match(polling, /if\(!currentUser\|\|document\.visibilityState!=="visible"\)return/);
-  assert.match(polling, /if\(currentUser&&document\.visibilityState==="visible"\)loadCustomerNotifications\(\)/);
+  assert.match(polling, /if\(currentUser&&document\.visibilityState==="visible"&&typeof loadMyNotifications==="function"\)loadMyNotifications\(\)/);
+  assert.doesNotMatch(polling, /loadCustomerNotifications\(\)/);
   assert.match(polling, /\},45000\)/);
 });
 
