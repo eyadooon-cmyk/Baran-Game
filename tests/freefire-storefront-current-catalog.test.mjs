@@ -9,7 +9,10 @@ const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261
 test("Free Fire storefront cache-busts the full current catalog client", () => {
   assert.match(index, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-scope-render-v3/);
   assert.match(instantApps, /catalogScopeForCategory/);
-  assert.match(instantApps, /category!==\"Free Fire\"/);
+  assert.match(instantApps, /const liveOnly=category===\"Free Fire\"/);
+  assert.match(instantApps, /const restored=liveOnly\?false:restoreCatalogCache\(category\)/);
+  assert.match(instantApps, /if\(hasCache&&!liveOnly\)renderCatalog\(host,category,scopedData\)/);
+  assert.match(instantApps, /if\(!hasCache\|\|liveOnly\)host\.replaceChildren/);
   assert.match(instantApps, /isApprovedFixedFreeFire/);
   assert.match(instantApps, /String\(p\.game_scope\|\|""\)\.toLowerCase\(\)==="freefire"/);
   assert.match(instantApps, /sortFreeFireProducts\(visibleProducts\)/);
