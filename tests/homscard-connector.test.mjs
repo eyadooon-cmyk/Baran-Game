@@ -348,7 +348,7 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
 test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
   assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
   assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
-  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin/);
+  assert.match(orderGateway, /telecom_cost_usd_x_150_x_1_02_rounded_up_syp/);
   assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
@@ -458,7 +458,7 @@ test("Telecom checkout requires network identity, Syrian mobile validation, and 
 });
 
 test("HomsCard telecom prices use API reseller account cost plus the agreed 2% telecom margin", () => {
-  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin"/);
+  assert.match(orderGateway, /pricing: "telecom_cost_usd_x_150_x_1_02_rounded_up_syp"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
