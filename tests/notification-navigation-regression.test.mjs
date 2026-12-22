@@ -97,3 +97,20 @@ test("order notification opens the exact order card in the native tracking list"
   assert.match(styles, /\.ops-order-summary/);
   assert.match(styles, /\.ops-order-card\[open\]/);
 });
+
+
+test("admin notifications render as clear text-first message cards without decorative glyphs", () => {
+  const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const start = index.indexOf("function buildBaranNotificationCard(");
+  const end = index.indexOf("async function loadCustomerNotifications(", start);
+  assert.ok(start >= 0 && end > start);
+  const builder = index.slice(start, end);
+  const adminCard = builder.slice(builder.indexOf('if(audience==="admin"){'), builder.indexOf('if(audience==="customer"||audience==="admin"){'));
+  assert.match(adminCard, /baran-admin-message-card/);
+  assert.match(adminCard, /title.textContent=item.title/);
+  assert.ok(adminCard.includes("body.textContent=String(item.body||"));
+  assert.match(adminCard, /فتح تفاصيل التنبيه/);
+  assert.match(adminCard, /تحديد كمقروء/);
+  assert.doesNotMatch(adminCard, /notification-item-icon|meta.icon|createElement\("details"\)/);
+  assert.ok(adminCard.includes('openBaranNotificationTarget(item,"admin")'));
+});
