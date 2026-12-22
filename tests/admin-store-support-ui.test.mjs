@@ -104,8 +104,10 @@ test("security audit entries are compact, expandable, and paginated without chan
   const renderer = operations.slice(start, end);
   assert.match(renderer, /initialCount=5/);
   assert.match(renderer, /pageSize=20/);
-  assert.match(renderer, /JSON\.stringify\(item\.details,null,2\)/);
-  assert.match(renderer, /ops-audit-payload/);
+  assert.match(renderer, /fieldLabels/);
+  assert.match(renderer, /displayValue/);
+  assert.match(renderer, /لا توجد تفاصيل إضافية مسجلة/);
+  assert.doesNotMatch(renderer, /JSON\.stringify\(item\.details/);
   assert.doesNotMatch(renderer, /JSON\.stringify\(item\.details\)\)/);
   assert.match(renderer, /السابق/);
   assert.match(renderer, /التالي/);

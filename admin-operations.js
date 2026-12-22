@@ -945,10 +945,15 @@ function renderOpsAuditLog(rows){
   const state={expanded:false,page:0};
   const actionLabels={
     order_finance_auto_post:"تسجيل البيانات المالية للطلب",
+    order_fulfillment_update:"تحديث متابعة تنفيذ الطلب",
     send_targeted_notification:"إرسال إشعار محدد",
-    homscard_freefire_launch:"تفعيل شحن فري فاير عبر HomsCard",
-    homscard_integration_prepare:"تهيئة تكامل HomsCard",
+    homscard_freefire_launch:"تفعيل شحن فري فاير",
+    homscard_integration_prepare:"تهيئة تكامل المورد",
     baran_ai_usage:"تسجيل استخدام مساعد BARAN",
+    deposit_approved:"اعتماد طلب إيداع",
+    loyalty_adjust:"تعديل نقاط الولاء",
+    loyalty_points_adjusted:"تعديل نقاط الولاء",
+    baran_club_points_adjusted:"تعديل نقاط BARAN CLUB",
     baro_manual_global_toggle:"تغيير إعداد BARO اليدوي",
     baro_finance_entry_created:"تسجيل حركة مالية BARO",
     treasury_entry_created:"تسجيل حركة الخزينة",
@@ -956,7 +961,6 @@ function renderOpsAuditLog(rows){
     customer_vip_update:"تحديث حالة VIP للعميل",
     support_ticket_deleted:"حذف تذكرة دعم",
     feedback_update:"تحديث رسالة العميل",
-    deposit_approved:"اعتماد طلب إيداع",
     work_plan_initialized:"إنشاء خطة العمل الإدارية",
     moderator_task_updated:"تحديث مهمة إدارية",
     admin_work_plan_assigned:"إسناد مهمة إدارية",
@@ -970,8 +974,29 @@ function renderOpsAuditLog(rows){
     safe_product_updated:"تحديث بيانات منتج"
   };
   const actionLabel=value=>{
-    const raw=String(value||"عملية إدارية");
-    return actionLabels[raw]||raw.replace(/_/g," ");
+    const raw=String(value||"");
+    return actionLabels[raw]||"عملية إدارية";
+  };
+  const fieldLabels={
+    amount:"المبلغ",currency:"العملة",payment_method:"طريقة الدفع",transfer_reference:"مرجع الحوالة",
+    customer_id:"العميل",points:"النقاط",points_delta:"تغيّر النقاط",points_balance:"الرصيد بعد التعديل",
+    previous_balance:"الرصيد السابق",new_balance:"الرصيد الجديد",description:"السبب",reason:"السبب",
+    order_id:"الطلب",deposit_request_id:"طلب الإيداع",status:"الحالة",supplier_status:"حالة التنفيذ",
+    supplier_unit_cost:"تكلفة الوحدة",supplier_total_cost:"تكلفة المورد",supplier_cost_currency:"عملة التكلفة",
+    supplier_reference:"مرجع المورد",product_code:"رمز المنتج",admin_id:"المدير المسؤول"
+  };
+  const displayValue=(key,value)=>{
+    if(value===null||value===undefined||value==="")return "غير متوفر";
+    if(key==="currency")return value==="SYP"?"ل.س":String(value);
+    if(key==="payment_method")return ({sham_cash:"شام كاش",syriatel_cash:"سيريتل كاش",mtn_cash:"MTN كاش",bank_transfer:"حوالة مصرفية"})[value]||String(value);
+    if(key==="customer_id"){
+      const customer=(latestBaranOperations.customers||[]).find(x=>x.id===value);
+      return customer?opsCustomerDisplayName(customer):"عميل مسجل";
+    }
+    if(key==="admin_id")return "المدير المسؤول";
+    if(typeof value==="boolean")return value?"نعم":"لا";
+    if(typeof value==="object")return "تفاصيل إضافية";
+    return String(value);
   };
 
   function render(){
@@ -985,21 +1010,29 @@ function renderOpsAuditLog(rows){
       const time=opsNode("time","ops-audit-time",opsDate(item.created_at));
       if(item.created_at)time.dateTime=item.created_at;
       head.appendChild(time);
+      const entityLabels={deposit_request:"طلب إيداع",order:"طلب شراء",customer:"عميل",loyalty:"نقاط الولاء",baran_club:"BARAN CLUB",treasury_entry:"حركة خزينة"};
       const meta=opsNode("div","ops-audit-meta");
-      meta.append(
-        opsNode("span","ops-audit-type","النوع: "+opsText(item.entity_type)),
-        opsNode("span","ops-audit-id","المعرّف: "+opsText(item.entity_id))
-      );
+      const entityName=entityLabels[item.entity_type]||"سجل إداري";
+      const entityRef=item.entity_id?String(item.entity_id).slice(0,8).toUpperCase():"—";
+      meta.append(opsNode("span","ops-audit-type",entityName),opsNode("span","ops-audit-id","مرجع: "+entityRef));
       card.append(head,meta);
       const details=opsNode("details","ops-audit-details");
-      const summary=opsNode("summary","","تفاصيل العملية");
+      const summary=document.createElement("summary");
+      summary.textContent="تفاصيل العملية";
       const detailGrid=opsNode("div","ops-audit-detail-grid");
-      detailGrid.appendChild(opsNode("div","ops-audit-admin","المدير: "+opsText(item.admin_id)));
-      if(item.details!==null&&item.details!==undefined){
-        const payload=opsNode("pre","ops-audit-payload");
-        try{payload.textContent=JSON.stringify(item.details,null,2);}
-        catch(_){payload.textContent="تعذر تنسيق تفاصيل العملية.";}
-        detailGrid.appendChild(payload);
+      detailGrid.appendChild(opsNode("div","ops-audit-admin","نفّذ العملية: المدير المسؤول"));
+      const payload=item.details&&typeof item.details==="object"?item.details:{};
+      const keys=Object.keys(payload).filter(key=>!["id","admin_id","actor_id","user_id"].includes(key));
+      if(keys.length){
+        keys.forEach(key=>{
+          const label=fieldLabels[key]||"معلومة إضافية";
+          const value=displayValue(key,payload[key]);
+          detailGrid.appendChild(opsNode("div","ops-audit-field",label+": "+opsText(value)));
+        });
+      }else if(item.action==="order_finance_auto_post"){
+        detailGrid.appendChild(opsNode("div","ops-audit-empty","تم تسجيل البيانات المالية للطلب؛ لا توجد تفاصيل إضافية محفوظة بهذا السجل."));
+      }else{
+        detailGrid.appendChild(opsNode("div","ops-audit-empty","لا توجد تفاصيل إضافية مسجلة لهذه العملية."));
       }
       details.append(summary,detailGrid);
       card.appendChild(details);
