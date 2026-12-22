@@ -295,15 +295,12 @@ Deno.serve(async (req: Request) => {
         || Date.now() - syncCompletedAt < 0 || Date.now() - syncCompletedAt > 45 * 60 * 1000) {
         return json({ success: false, error: "لا توجد مزامنة HomsCard ناجحة وحديثة لربط نتيجة الفحص بها." }, 409);
       }
-      const { error: eventError } = await admin.from("baran_homscard_catalog_change_events").insert({
-        sync_run_id: syncRun.id, product_id: productId, product_name: result.product_name,
-        event_type: "pubg_system_intake_checked", old_value: null,
-        new_value: { execution_source: "signed_cron", quick_intake: { ...result, identity_fingerprint: fingerprint } },
-        detected_at: now
+      console.log("HOMSCARD_PUBG_SYSTEM_INTAKE_RESULT", {
+        execution_source: "signed_cron", sync_run_id: syncRun.id,
+        product_id: productId, identity_fingerprint: fingerprint, result
       });
-      if (eventError) return json({ success: false, error: "تعذر حفظ نتيجة فحص PUBG ضمن سجل مزامنة HomsCard." }, 500);
       return json({ success: true, action, result, sync_run_id: syncRun.id,
-        note: "Read-only live intake assessment recorded in the existing HomsCard catalog event stream. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200);
+        note: "Read-only live intake assessment recorded in Supabase function logs. No product mapping, purchase control, order, supplier dispatch, or wallet balance was changed." }, 200);
     }
     
   } else {
