@@ -6759,7 +6759,7 @@ async function loadAdminPanel(scope="all",customerOptions={}){
         summary_scope_limited:true
       };
       window.baranCustomerExperienceData=experienceData;
-      if(typeof renderOpsCustomers==="function")renderOpsCustomers(experienceData.customers);
+      // Keep the separately loaded customer directory intact; this endpoint intentionally returns no customers.
       if(typeof window.renderBaranCustomerExperience==="function")window.renderBaranCustomerExperience(experienceData);
       return experienceData;
     }
