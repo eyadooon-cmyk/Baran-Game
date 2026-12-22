@@ -3763,8 +3763,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </section>
         <section id="securityAuditView" class="security-view hidden" role="tabpanel" aria-labelledby="securityLogTab">
           <div class="security-audit-tabs" role="tablist" aria-label="سجل الأمان والتنبيهات">
-            <button type="button" class="security-audit-tab active" id="securityAuditLogTab" role="tab" aria-selected="true" aria-controls="securityAuditLogPane" onclick="switchSecurityAuditTab('audit')">🛡️ سجل العمليات</button>
-            <button type="button" class="security-audit-tab" id="securityNotificationsTab" role="tab" aria-selected="false" aria-controls="securityNotificationsPane" onclick="switchSecurityAuditTab('notifications')">🔔 تنبيهات الإدارة</button>
+            <button type="button" class="security-audit-tab active" id="securityAuditLogTab" role="tab" aria-selected="true" aria-controls="securityAuditLogPane" data-security-audit-tab="audit">🛡️ سجل العمليات</button>
+            <button type="button" class="security-audit-tab" id="securityNotificationsTab" role="tab" aria-selected="false" aria-controls="securityNotificationsPane" data-security-audit-tab="notifications">🔔 تنبيهات الإدارة</button>
           </div>
           <section id="securityAuditLogPane" class="security-audit-pane" role="tabpanel" aria-labelledby="securityAuditLogTab">
             <div class="security-section-title"><span>🛡️</span><div><h3>سجل أمان وعمليات الإدارة</h3><p>مراجعة تغييرات الطلبات والموردين ونقاط الولاء.</p></div></div>
@@ -4277,6 +4277,14 @@ function switchSecurityAuditTab(tab){
   const auditButton=document.getElementById("securityAuditLogTab");
   const notificationsButton=document.getElementById("securityNotificationsTab");
   if(!auditPane||!notificationsPane||!auditButton||!notificationsButton)return;
+  const securityView=document.getElementById("securityAuditView");
+  if(securityView&&!securityView.dataset.auditTabsBound){
+    securityView.addEventListener("click",event=>{
+      const button=event.target.closest("[data-security-audit-tab]");
+      if(button)switchSecurityAuditTab(button.dataset.securityAuditTab);
+    });
+    securityView.dataset.auditTabsBound="true";
+  }
   auditPane.classList.toggle("hidden",notifications);
   notificationsPane.classList.toggle("hidden",!notifications);
   auditButton.classList.toggle("active",!notifications);
