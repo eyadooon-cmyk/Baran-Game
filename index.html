@@ -1040,6 +1040,20 @@ footer{color:#9f91aa}
 .baran-welcome-orb{width:104px;height:104px;border-radius:30px;display:grid;place-items:center;font-size:56px;background:linear-gradient(145deg,#a855f7,#4c1d95);box-shadow:0 0 38px #a855f799, inset 0 1px 1px #ffffff66;transform:rotate(-7deg)}
 .baran-welcome-content{padding:24px 22px 22px}.baran-welcome-content h2{margin:0 0 9px;font-size:25px;color:#f3e8ff}.baran-welcome-content p{margin:0 auto 20px;max-width:330px;line-height:1.9;color:#ddd0eb;font-size:14px}.baran-welcome-content button{width:100%;border:0;border-radius:14px;padding:14px 18px;background:linear-gradient(100deg,#9333ea,#6d28d9);color:#fff;font-weight:900;font-size:16px;box-shadow:0 8px 24px #7e22ce55}.baran-welcome-content small{display:block;margin-top:14px;color:#b99bd2;font-size:11px}
 @media(prefers-reduced-motion:no-preference){.baran-welcome-card{animation:baranWelcomeIn .35s ease-out}@keyframes baranWelcomeIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}}
+/* Compact, non-blocking one-time push invitation at the top of the storefront. */
+.baran-push-invite-top{inset:max(8px,env(safe-area-inset-top)) 10px auto;z-index:10060;align-items:flex-start;justify-content:center;padding:0;background:transparent;backdrop-filter:none;pointer-events:none}
+.baran-push-invite-top .baran-welcome-card{pointer-events:auto;width:min(620px,100%);display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;border-radius:16px;text-align:right;box-shadow:0 12px 36px #000b,0 0 24px #8b42c655}
+.baran-push-invite-top .baran-welcome-art{height:auto;padding:0 8px;background:none}
+.baran-push-invite-top .baran-welcome-orb{width:36px;height:36px;border-radius:11px;font-size:19px;transform:none;box-shadow:0 0 18px #a855f766}
+.baran-push-invite-top .baran-welcome-content{padding:10px 12px}
+.baran-push-invite-top .baran-welcome-content h2{margin:0 0 3px;font-size:15px}
+.baran-push-invite-top .baran-welcome-content p{max-width:none;margin:0 0 7px;font-size:12px;line-height:1.55}
+.baran-push-invite-top .baran-push-guide{display:none}
+.baran-push-invite-top .baran-welcome-content button{display:inline-block;width:auto;min-width:0;margin:0 0 0 6px;padding:8px 12px;border-radius:10px;font-size:12px;box-shadow:none}
+.baran-push-invite-top .baran-welcome-content button.secondary{background:#33243f;color:#eee0fa;border:1px solid #765792}
+.baran-push-invite-top .baran-welcome-content small{margin-top:6px;font-size:10px;line-height:1.5}
+@media(max-width:420px){.baran-push-invite-top{inset:max(6px,env(safe-area-inset-top)) 6px auto}.baran-push-invite-top .baran-welcome-card{grid-template-columns:34px minmax(0,1fr)}.baran-push-invite-top .baran-welcome-art{padding:0 4px}.baran-push-invite-top .baran-welcome-orb{width:30px;height:30px;font-size:16px}.baran-push-invite-top .baran-welcome-content{padding:9px}.baran-push-invite-top .baran-welcome-content h2{font-size:14px}.baran-push-invite-top .baran-welcome-content p{font-size:11px}.baran-push-invite-top .baran-welcome-content button{padding:7px 9px;font-size:11px}}
+
 
 .learning-hero{padding:20px;background:linear-gradient(130deg,#30213e,#17121e 72%);border:1px solid #80649a;border-radius:16px;margin-bottom:16px}
 .learning-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
@@ -4196,7 +4210,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   </div>
 </div>
 
-<div id="baranPushInvite" class="baran-welcome-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="baranPushInviteTitle">
+<div id="baranPushInvite" class="baran-welcome-overlay baran-push-invite-top hidden" role="region" aria-label="تفعيل إشعارات BARAN GAME">
   <div class="baran-welcome-card" dir="rtl">
     <div class="baran-welcome-art" aria-hidden="true"><div class="baran-welcome-orb">🔔</div></div>
     <div class="baran-welcome-content">
@@ -4890,27 +4904,30 @@ async function refreshBaranAccountVipBadge(userId){
 function closeBaranFirstWelcome(){
   const overlay=document.getElementById("baranFirstWelcome");
   if(overlay)overlay.classList.add("hidden");
+  if(currentUser)window.setTimeout(showBaranPushInvite,350);
 }
 
 function showBaranPushInvite(){
   if(!currentUser||!("Notification" in window)||Notification.permission==="granted")return;
-  try{
-    const dismissedUntil=Number(localStorage.getItem("baran_push_invite_dismissed_until")||0);
-    if(dismissedUntil>Date.now())return;
-  }catch(error){}
   const invite=document.getElementById("baranPushInvite");
   const button=document.getElementById("baranPushInviteEnable");
   const message=document.getElementById("baranPushInviteMessage");
+  if(!invite)return;
+  const inviteKey="baran_push_invite_shown_v1:"+String(currentUser.id||"");
+  try{
+    if(localStorage.getItem(inviteKey)==="1")return;
+    // Mark on first display, so dismissing it never causes repeated prompts on later visits.
+    localStorage.setItem(inviteKey,"1");
+  }catch(error){}
   if(Notification.permission==="denied"){
     if(button)button.textContent="شرح السماح من إعدادات Chrome";
-    if(message)message.textContent="الإذن محظور حالياً من المتصفح؛ اتبع خطوات فتح إعدادات الموقع أدناه، ثم ارجع إلى هنا.";
+    if(message)message.textContent="إشعارات المتصفح غير مسموحة حالياً. افتح إعدادات الموقع إذا رغبت بتفعيلها.";
   }else{
     if(button)button.textContent="تفعيل الإشعارات";
-    if(message)message.textContent="اضغط الزر، ثم وافق على طلب Chrome إذا ظهر أعلى الشاشة.";
+    if(message)message.textContent="التفعيل اختياري؛ اضغط الزر إذا بتحب توصلك تحديثات طلباتك ورسائل الدعم.";
   }
-  if(invite)invite.classList.remove("hidden");
+  invite.classList.remove("hidden");
 }
-
 function openBaranPushHelp(){
   const invite=document.getElementById("baranPushInvite");
   const button=document.getElementById("baranPushInviteEnable");
@@ -4932,7 +4949,6 @@ function openBaranPushHelp(){
 function dismissBaranPushInvite(){
   const invite=document.getElementById("baranPushInvite");
   if(invite)invite.classList.add("hidden");
-  try{localStorage.setItem("baran_push_invite_dismissed_until",String(Date.now()+3*24*60*60*1000));}catch(error){}
 }
 
 async function enableBaranPushFromInvite(){
@@ -4993,11 +5009,16 @@ function showApp(user){
   loadWallet();
   checkAdminAccess();
   if(typeof startBaranNotificationPolling==="function")startBaranNotificationPolling();
-  // Silent recovery: if this browser already granted notifications, relink/register it on login.
-  // Never interrupt login with a push-permission invitation. Existing permission is synced silently.
+  // Existing permission is synced silently; otherwise show the optional invite once per account/browser.
   window.setTimeout(()=>{
-    if("Notification" in window && Notification.permission==="granted")syncBaranPushOnLogin();
-  },900);
+    if(!("Notification" in window))return;
+    if(Notification.permission==="granted"){
+      syncBaranPushOnLogin();
+      return;
+    }
+    const welcome=document.getElementById("baranFirstWelcome");
+    if(!welcome||welcome.classList.contains("hidden"))showBaranPushInvite();
+  },1400);
   // Keep the full search catalog lazy: fetch it only when the customer searches.
   // Community data is loaded only when the support section is opened.
 }
