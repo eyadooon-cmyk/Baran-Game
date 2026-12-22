@@ -21,18 +21,13 @@ test("quick intake reads one cached identity but fetches the exact live reseller
   assert.doesNotMatch(intake, /action:\s*["']products["']/);
 });
 
-test("quick intake reuses a verified page when product identity is unchanged", () => {
-  assert.match(intake, /identity_fingerprint === fingerprint/);
-  assert.match(intake, /JSON.stringify\(oldIdentity\) === JSON.stringify\(identity\)/);
-  assert.match(intake, /select\("product_name,product_data,page_data,page_status,audit_data,updated_at"\)/);
-  assert.match(intake, /row.page_status !== "success" \|\| row.page_data\?\.extraction_status !== "extracted"/);
-  assert.match(intake, /row\.page_data\?\.availability === "unavailable"/);
-  assert.match(intake, /page_checked_at/);
-  assert.doesNotMatch(intake, /pageAgeMs <= 5 \* 60 \* 1000/);
+test("quick intake re-fetches the HomsCard product page every time to verify delivery mode", () => {
+  assert.match(intake, /pageResponse = await fetch\("https:\/\/homscard\.com\/product\.php\?id="/);
+  assert.match(intake, /pageReused = false/);
   assert.match(intake, /page_checked_at: new Date\(\)\.toISOString\(\)/);
-  assert.match(intake, /row\.page_data\?\.extraction_status !== "extracted"/);
-  assert.match(intake, /page_reused: pageReused/);
-  assert.match(intake, /تفاصيل الصفحة موثقة ومحفوظة؛ لم نعد جلبها/);
+  assert.match(intake, /page_data|pageData/);
+  assert.match(intake, /تم جلب صفحة المورد مباشرة في هذا الفحص/);
+  assert.doesNotMatch(intake, /previousRows|const previous =|pageReused = Boolean\(previous\)/);
 });
 
 test("classification requires explicit API product type and valid quantity bounds", () => {
