@@ -7,7 +7,7 @@ const community = readFileSync(new URL("../community.js", import.meta.url), "utf
 const enhancements = readFileSync(new URL("../notification-enhancements.js", import.meta.url), "utf8");
 const center = readFileSync(new URL("../communication-center.js", import.meta.url), "utf8");
 
-test("notification bell opens the visible unified inbox and loads its actual list", () => {
+test("notification bell opens a compact notification-only dropdown; full inbox remains a separate destination", () => {
   const start = html.indexOf("function openCustomerNotifications(){");
   const end = html.indexOf("\nfunction closeCustomerNotifications(", start);
   assert.ok(start >= 0 && end > start);
