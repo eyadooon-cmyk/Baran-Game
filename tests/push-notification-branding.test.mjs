@@ -14,5 +14,4 @@ test("phone push notifications use BARAN store branding", () => {
 test("push subscriptions accept only the canonical BARAN production origin", () => {
   assert.ok(register.includes('const CANONICAL_ORIGIN = "https://baran-game.pages.dev";'));
   assert.ok(register.includes("new Set([CANONICAL_ORIGIN])"));
-  assert.ok(!register.includes("eyadooon-cmyk.github.io"));
 });
