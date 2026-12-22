@@ -238,16 +238,22 @@
     if(!host)return;
     const scope=catalogScopeForCategory(category);
     if(!scope){host.replaceChildren(el("div","baran-ia-empty","هذا القسم غير متاح حالياً."));return;}
-    const restored=restoreCatalogCache(category);
+    // Free Fire must never paint a stale cache/memory snapshot. Its five current gem
+    // packages and two memberships are rendered only after the live catalog response.
+    const liveOnly=category==="Free Fire";
+    const restored=liveOnly?false:restoreCatalogCache(category);
     const memoryData=catalogDataByScope.get(scope);
     const scopedData=restored?catalogDataByScope.get(scope):memoryData;
     const hasCache=!!scopedData;
     const loadedAt=catalogLoadedAt.get(scope)||0;
-    if(hasCache)renderCatalog(host,category,scopedData);
-    else host.replaceChildren(...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;}));
-    if(hasCache&&Date.now()-loadedAt<CATALOG_CACHE_TTL&&category!=="Free Fire")return;
+    if(hasCache&&!liveOnly)renderCatalog(host,category,scopedData);
+    else host.replaceChildren(
+      el("div","baran-ia-empty",liveOnly?"جارٍ تحميل كتالوج Free Fire المباشر…":"جارٍ تحميل الكتالوج…"),
+      ...Array.from({length:6},()=>{const skeleton=el("div","baran-ia-skeleton");skeleton.setAttribute("aria-hidden","true");return skeleton;})
+    );
+    if(hasCache&&!liveOnly&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
     try{const freshData=await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category,freshData);}
-    catch(error){if(!hasCache)host.replaceChildren(el("div","baran-ia-empty","تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
+    catch(error){if(!hasCache||liveOnly)host.replaceChildren(el("div","baran-ia-empty",liveOnly?"تعذر تحميل كتالوج Free Fire المباشر. أعد المحاولة بعد قليل.":"تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
   function ensureModal(){
     let modal=$(ROOT_ID);if(modal)return modal;
