@@ -542,6 +542,19 @@ test("Apps, PUBG and Free Fire storefronts render from the live API catalog inst
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('if ((body?.action === "homscard_app_catalog"'),orderGateway.indexOf('if ((body?.action === "homscard_app_quote"')), /provider: "HomsCard"|source: "HomsCard live reseller API"/);
 });
 
+test("Free Fire recovers only missing live gem SKUs from a recent complete supplier snapshot", () => {
+  const catalogStart = orderGateway.indexOf('const liveById = new Map<string, any>');
+  const catalogEnd = orderGateway.indexOf('const { data: settings', catalogStart);
+  const catalogRecovery = orderGateway.slice(catalogStart, catalogEnd);
+  assert.match(catalogRecovery, /catalogSection === "freefire"/);
+  assert.match(catalogRecovery, /requiredFreeFireGemSkus = \["1621", "1622", "1623", "1624", "1625"\]/);
+  assert.match(catalogRecovery, /loadRecentSnapshot\("live_catalog_missing_required_freefire_gems"\)/);
+  assert.match(catalogRecovery, /liveById\.set\(sku, item\)/);
+  assert.match(catalogRecovery, /HOMSCARD_FREEFIRE_GEMS_RECOVERED_FROM_COMPLETE_SNAPSHOT/);
+  assert.match(catalogRecovery, /live_supplier_with_recent_complete_sync_enrichment/);
+  assert.match(orderGateway, /dispatchHomsCardOrder/); // selected-SKU checkout is delegated to the shared live-verification dispatcher and covered by homscard-selected-product-checkout.test.mjs
+});
+
 test("PUBG and Free Fire storefronts render live verified prices without historical code allowlists", () => {
   assert.match(instantAppsUi, /fixedGameProducts/);
   assert.match(instantAppsUi, /data\.fixed_products/);
