@@ -11,11 +11,14 @@ const end = connector.indexOf('if (action === "prepare_link")', start);
 assert.ok(start >= 0 && end > start, "quick intake must be a dedicated admin connector action");
 const intake = connector.slice(start, end);
 
-test("quick intake reads one cached HomsCard product and never downloads the whole catalog", () => {
+test("quick intake reads one cached identity but fetches the exact live reseller SKU and price", () => {
   assert.match(intake, /from\("baran_homscard_catalog_cache"\)/);
   assert.match(intake, /\.eq\("product_id", productId\)/);
   assert.match(intake, /\.eq\("is_present", true\)/);
-  assert.doesNotMatch(intake, /reseller\/products\.php|action:\s*["']products["']/);
+  assert.match(intake, /fetchHomsCardLiveProduct\(apiToken, hmacSecret, productId\)/);
+  assert.match(connector, /\/products\.php\?products_id=/);
+  assert.match(connector, /HOMSCARD_LIVE_PRODUCT_EXACT_SKU_MISSING/);
+  assert.doesNotMatch(intake, /action:\s*["']products["']/);
 });
 
 test("quick intake reuses a verified page when product identity is unchanged", () => {
@@ -89,7 +92,7 @@ test("existing HomsCard links rebuild missing input_schema from the current supp
   assert.match(link, /Build the checkout schema from the supplier's current API contract/);
   assert.match(link, /const inputSchema = params\.map/);
   assert.match(link, /inputSchemaReady = inputSchema\.length === 1/);
-  assert.match(link, /unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema/);
+  assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true, input_schema: inputSchema/);
   assert.doesNotMatch(link, /existingInputSchema/);
 });
 
@@ -169,11 +172,11 @@ test("existing Syriatel mapping is classified from the current supplier identity
   assert.match(link, /linkedCategoryMatches/);
 });
 
-test("existing single preferred USD mapping with zero sale price is repaired and auto-activated", () => {
+test("existing imported single USD mapping with zero sale price is promoted and auto-activated", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken)', start);
   const link = connector.slice(start, end);
-  assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
+  assert.match(link, /single USD mapping with a matching local product is repairable/);
   assert.match(link, /&& linkedCategoryMatches/);
   assert.match(link, /product_markup_percent/);
   assert.match(link, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
@@ -194,4 +197,19 @@ test("existing Syriatel SKU is reclassified as telecom during verified one-click
   assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /category: linkedProduct\.category/);
   assert.match(link, /category === "telecom" \? 2/);
+});
+
+
+test("quick intake stores direct reseller API data and prepare_link uses that exact audited payload", () => {
+  assert.match(connector, /async function fetchHomsCardLiveProduct/);
+  assert.match(intake, /d = await fetchHomsCardLiveProduct\(apiToken, hmacSecret, productId\)/);
+  const start = connector.indexOf('if (action === "prepare_link")');
+  const end = connector.indexOf('if (!apiToken) return json', start);
+  const link = connector.slice(start, end);
+  assert.match(link, /select\("product_data,page_data,audit_data,updated_at"\)/);
+  assert.match(link, /d = verified\.product_data \?\? d/);
+  assert.match(link, /const valid = \(existingMappings \?\? \[\]\)\.length === 1/);
+  assert.doesNotMatch(link, /existingMappings\[0\]\.is_preferred === true/);
+  assert.match(link, /is_preferred: true, input_schema: inputSchema/);
+  assert.match(link, /linkedMarkup > 0 \? linkedMarkup : defaultMarkup/);
 });
