@@ -103,9 +103,20 @@ BEGIN
   -- Supplier-cost sync already preserves higher prices. Correct its telecom target
   -- from store FX to the same approved 150 basis so future cost increases stay safe.
   v_definition := pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure);
-  v_pattern := 'round[[:space:]]*[(][[:space:]]*greatest[[:space:]]*[(][[:space:]]*coalesce[[:space:]]*[(][[:space:]]*p[.]price_usd[[:space:]]*,[[:space:]]*0[[:space:]]*[)][[:space:]]*,[[:space:]]*round[[:space:]]*[(][[:space:]]*NEW[.]unit_cost[[:space:]]*[*][[:space:]]*1[.]02[[:space:]]*,[[:space:]]*8[[:space:]]*[)][[:space:]]*[)][[:space:]]*[*][[:space:]]*ss[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*ss[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100[[:space:]]*,[[:space:]]*2[[:space:]]*[)]';
-  v_replacement := 'ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)';
-  v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+  v_rewritten := replace(v_definition,
+    'WHEN p.category = ''telecom'' THEN greatest('||E'\\n'||
+    '          coalesce(p.price_syp, 0),'||E'\\n'||
+    '          round('||E'\\n'||
+    '            greatest('||E'\\n'||
+    '              coalesce(p.price_usd, 0),'||E'\\n'||
+    '              round(NEW.unit_cost * 1.02, 8)'||E'\\n'||
+    '            )'||E'\\n'||
+    '            * ss.market_exchange_rate'||E'\\n'||
+    '            * (1 + ss.fx_buffer_percent / 100) / 100,'||E'\\n'||
+    '            2'||E'\\n'||
+    '          )'||E'\\n'||
+    '        )',
+    'WHEN p.category = ''telecom'' THEN greatest(coalesce(p.price_syp,0),ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150))');
   IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression not found'; END IF;
   EXECUTE v_rewritten;
 END
