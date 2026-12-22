@@ -252,3 +252,34 @@
 #adminNotifications .baran-admin-notice-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
 #adminNotifications .baran-admin-notice-footer time{max-width:100%;overflow-wrap:anywhere}
 /* Keep audit and notification layouts fluid at every viewport without adding competing media overrides. */
+
+
+/* BARAN security workspace: keep audit history and live alerts in distinct, calm views. */
+.security-audit-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 16px;padding:6px;border:1px solid #493653;border-radius:16px;background:linear-gradient(145deg,#17111f,#100c16)}
+.security-audit-tab{min-width:0;min-height:48px;padding:10px 12px;border:1px solid transparent;border-radius:12px;background:transparent;color:#c7b5d4;font-size:13px;font-weight:850;line-height:1.4;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.security-audit-tab.active{border-color:#79599a;background:linear-gradient(135deg,#49305d,#2b1d39);color:#fff;box-shadow:0 5px 16px #0004}
+.security-audit-pane{min-width:0;display:block}
+.security-audit-pane.hidden{display:none!important}
+.security-audit-pane>.security-section-title{margin:0 0 14px;padding:13px 14px;border:1px solid #493653;border-radius:15px;background:linear-gradient(115deg,#241a30,#17111f)}
+#securityAuditLogPane #opsAuditLog{margin:0 0 14px}
+#securityNotificationsPane #adminNotifications{display:grid;gap:12px;padding:0!important;border:0!important;background:transparent!important}
+#adminNotifications .notification-admin-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 3px;padding:12px 14px;border:1px solid #59416c;border-radius:14px;background:linear-gradient(120deg,#2b1d38,#191220);color:#e5d5ef;font-size:12px;font-weight:800}
+#adminNotifications .baran-admin-notice{position:relative;gap:12px;padding:15px;border:1px solid #493653;background:linear-gradient(145deg,#21182b,#15101c);border-radius:17px;box-shadow:0 7px 20px #0003}
+#adminNotifications .baran-admin-notice.unread{border-color:#9b70bd;box-shadow:inset -3px 0 #bd91df,0 8px 22px #0004}
+#adminNotifications .baran-admin-notice-head{grid-template-columns:42px minmax(0,1fr) auto;gap:11px}
+#adminNotifications .baran-admin-notice-title{gap:4px}
+#adminNotifications .baran-admin-notice-title strong{font-size:14px;color:#f4eafa;line-height:1.65}
+#adminNotifications .baran-admin-notice-summary{grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 12px;border-radius:12px;background:#100c16;border:1px solid #382a43}
+#adminNotifications .baran-admin-notice-body{font-size:13px;color:#d4c6de;line-height:1.85}
+#adminNotifications .baran-admin-notice-footer{justify-content:space-between;padding-top:10px;border-top:1px solid #403149}
+#adminNotifications .baran-admin-notice-footer time{font-size:11px;color:#aa9ab7}
+#adminNotifications .baran-admin-notice-footer button{min-height:40px;padding:8px 13px;border-radius:11px}
+@media(max-width:480px){
+ .security-audit-tabs{gap:6px;padding:5px}
+ .security-audit-tab{min-height:46px;padding:8px 6px;font-size:12px}
+ #adminNotifications .baran-admin-notice{padding:12px;border-radius:14px}
+ #adminNotifications .baran-admin-notice-head{grid-template-columns:36px minmax(0,1fr);gap:8px}
+ #adminNotifications .baran-admin-notice-head>:last-child{grid-column:2;justify-self:start}
+ #adminNotifications .baran-admin-notice-footer{align-items:stretch}
+ #adminNotifications .baran-admin-notice-footer button{flex:1 1 100%;width:100%}
+}
