@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const featured = await readFile(new URL("../baran-home-featured-cards.js", import.meta.url), "utf8");
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
 test("Free Fire section waits for all five exact live gem SKUs", () => {
   assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-exact-gems-v6"));
@@ -29,4 +30,10 @@ test("home featured game cards use current HomsCard PUBG and Free Fire quantitie
   assert.match(index, /baran-home-featured-cards\.js\?v=20261222-pubg-current-packs-v3/);
   assert.match(featured, /const product=exact;/);
   assert.equal(featured.includes("remaining[Math.min"), false);
+});
+
+test("Free Fire game tile and featured cards use one canonical storefront", () => {
+  assert.match(storefrontCatalog, /if\(gameKey\(child\.name\)==="freefire"\)\{\s*window\.showSection\?\.\("freeFireStore",null\);\s*return;\s*\}\s*openCategory\(child\)/);
+  assert.match(index, /if\(id==="freeFireStore"&&typeof window\.loadBaranInstantApps==="function"\)window\.loadBaranInstantApps\(true\);/);
+  assert.match(index, /baran-storefront-catalog\.js\?v=20261222-single-freefire-store-v2/);
 });
