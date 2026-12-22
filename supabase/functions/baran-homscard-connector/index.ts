@@ -397,43 +397,27 @@ Deno.serve(async (req: Request) => {
         description: d.description ?? null };
       const identityFingerprint = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(identity)));
       const fingerprint = Array.from(new Uint8Array(identityFingerprint), b => b.toString(16).padStart(2, "0")).join("");
-      const { data: previousRows, error: previousError } = await admin.from("baran_homscard_audit_items")
-        .select("product_name,product_data,page_data,page_status,audit_data,updated_at")
-        .eq("product_id", productId).order("updated_at", { ascending: false }).limit(20);
-      if (previousError) return json({ success: false, error: "تعذر قراءة نتيجة الفحص السابق." }, 500, origin);
-      const previous = (previousRows ?? []).find((row: any) => {
-        // Reuse verified page metadata while the supplier product identity is unchanged.
-        // Live API availability and price are checked separately on every intake attempt.
-        if (row.page_status !== "success" || row.page_data?.extraction_status !== "extracted"
-          || row.page_data?.availability === "unavailable") return false;
-        if (row.audit_data?.quick_intake?.identity_fingerprint === fingerprint) return true;
-        const old = row.product_data ?? {};
-        const oldIdentity = { id: productId, name: old.name ?? row.product_name, category: old.category ?? null,
-          product_type: old.product_type ?? null, qty_values: old.qty_values ?? null, params: old.params ?? [],
-          description: old.description ?? null };
-        return JSON.stringify(oldIdentity) === JSON.stringify(identity);
-      });
-      let pageData = previous?.page_data ?? null;
-      let pageStatus: "success" | "failed" = previous ? "success" : "failed";
+      // Re-read the public product page on every intake so delivery instructions
+      // cannot remain trusted solely because an earlier page audit was successful.
+      let pageData: any = null;
+      let pageStatus: "success" | "failed" = "failed";
       let pageError: string | null = null;
-      let pageReused = Boolean(previous);
-      if (!previous) {
-        try {
-          const pageResponse = await fetch("https://homscard.com/product.php?id=" + encodeURIComponent(productId), {
-            headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; BaranProductIntake/1.0)" },
-            signal: AbortSignal.timeout(12000),
-          });
-          if (!pageResponse.ok) throw new Error("HTTP " + pageResponse.status);
-          const html = await pageResponse.text();
-          if (!html || html.length > 2_000_000) throw new Error("استجابة صفحة المنتج فارغة أو أكبر من الحد الآمن.");
-          pageData = { ...extractProductPage(html), page_checked_at: new Date().toISOString() };
-          if (pageData.extraction_status === "extracted") pageStatus = "success";
-          else { pageStatus = "failed"; pageError = pageData.extraction_note || "لم يتم التحقق من تفاصيل صفحة المنتج."; }
-        } catch (error) {
-          pageStatus = "failed";
-          pageError = error instanceof Error ? error.message : "تعذر جلب صفحة المنتج.";
-          pageData = { extraction_status: "upstream_error", extraction_note: pageError, images: [] };
-        }
+      const pageReused = false;
+      try {
+        const pageResponse = await fetch("https://homscard.com/product.php?id=" + encodeURIComponent(productId), {
+          headers: { "Accept": "text/html", "User-Agent": "Mozilla/5.0 (compatible; BaranProductIntake/1.0)" },
+          signal: AbortSignal.timeout(12000),
+        });
+        if (!pageResponse.ok) throw new Error("HTTP " + pageResponse.status);
+        const html = await pageResponse.text();
+        if (!html || html.length > 2_000_000) throw new Error("استجابة صفحة المنتج فارغة أو أكبر من الحد الآمن.");
+        pageData = { ...extractProductPage(html), page_checked_at: new Date().toISOString() };
+        if (pageData.extraction_status === "extracted") pageStatus = "success";
+        else { pageStatus = "failed"; pageError = pageData.extraction_note || "لم يتم التحقق من تفاصيل صفحة المنتج."; }
+      } catch (error) {
+        pageStatus = "failed";
+        pageError = error instanceof Error ? error.message : "تعذر جلب صفحة المنتج.";
+        pageData = { extraction_status: "upstream_error", extraction_note: pageError, images: [] };
       }
 
       const productType = String(d.product_type ?? "").toLowerCase();
@@ -457,7 +441,7 @@ Deno.serve(async (req: Request) => {
       const supplierPrice = Number(d.price);
       checks.push({ key: "supplier_price", ok: Number.isFinite(supplierPrice) && supplierPrice > 0, message: Number.isFinite(supplierPrice) && supplierPrice > 0 ? "سعر المورد موجب" : "سعر المورد صفر أو غير صالح" });
       checks.push({ key: "classification", ok: classification.confidence === "high", message: classification.label });
-      checks.push({ key: "product_page", ok: pageStatus === "success", message: pageStatus === "success" ? (pageReused ? "تفاصيل الصفحة موثقة ومحفوظة؛ لم نعد جلبها" : "تم التحقق من تفاصيل صفحة المنتج") : (pageError || "صفحة المنتج تحتاج مراجعة") });
+      checks.push({ key: "product_page", ok: pageStatus === "success", message: pageStatus === "success" ? ("تم جلب صفحة المورد مباشرة في هذا الفحص") : (pageError || "صفحة المنتج تحتاج مراجعة") });
       const pageAvailabilityOk = pageData?.availability !== "unavailable";
       checks.push({ key: "page_availability", ok: pageAvailabilityOk, message: pageAvailabilityOk ? "صفحة المورد لا تعرض حالة نفاد أو عدم توفر" : "صفحة المورد تعرض أن المنتج غير متاح؛ أوقف الاعتماد" });
       const supplierParams = Array.isArray(d.params) ? d.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
