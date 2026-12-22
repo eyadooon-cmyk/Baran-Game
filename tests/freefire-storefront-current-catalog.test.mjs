@@ -11,6 +11,7 @@ test("Free Fire storefront cache-busts the full current catalog client", () => {
   assert.match(instantApps, /catalogScopeForCategory/);
   assert.match(instantApps, /category!==\"Free Fire\"/);
   assert.match(instantApps, /isApprovedFixedFreeFire/);
+  assert.match(instantApps, /String\\(p\\.game_scope\\|\\|\"\"\\)\\.toLowerCase\\(\\)===\"freefire\"/);
   assert.match(instantApps, /sortFreeFireProducts\(visibleProducts\)/);
 });
 
