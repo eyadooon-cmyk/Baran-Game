@@ -452,7 +452,7 @@ test("Telecom checkout requires network identity, Syrian mobile validation, and 
   assert.match(orderGateway, /INVALID_SYRIAN_MOBILE_NUMBER/);
   assert.match(orderGateway, /TELECOM_PRICE_REVIEW_REQUIRED/);
   assert.doesNotMatch(orderGateway, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\) <= 0\.000001/);
-  assert.match(orderGateway, /Math\.abs\(Number\(selectedProduct\.price_usd\) - Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)\) <= 0\.0000001/);
+  assert.match(orderGateway, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
   assert.match(orderGateway, /Math\.ceil\(cost \* 1\.02 \* 150/);
   assert.match(orderGateway, /Number\(selectedProduct\.markup_percent\) === 2/);
   assert.match(orderGateway, /selectedProduct\.category === "telecom"/);
