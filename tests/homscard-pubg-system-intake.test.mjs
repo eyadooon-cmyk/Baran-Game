@@ -43,8 +43,9 @@ test("system intake reuses the established product-page and validation contract"
 });
 
 test("system audit is attributable and never changes product, mapping, checkout, order, or wallet state", () => {
-  assert.match(intake, /from\("admin_users"\)/);
-  assert.match(intake, /created_by: actorId/);
+  assert.match(intake, /execution_source: "signed_cron"/);
+  assert.doesNotMatch(intake, /from\("admin_users"\)/);
+  assert.doesNotMatch(intake, /created_by:\s*actorId/);
   assert.match(intake, /execution_source: "signed_cron"/);
   assert.match(intake, /from\("baran_homscard_audit_runs"\)[\s\S]*?upsert/);
   assert.match(intake, /from\("baran_homscard_audit_items"\)[\s\S]*?upsert/);
