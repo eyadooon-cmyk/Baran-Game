@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const worker = await readFile(new URL("../supabase/functions/baran-homscard-catalog-sync/index.ts", import.meta.url), "utf8");
+const cronStart = worker.indexOf('if (body.source === "cron") {');
+const adminBranch = worker.indexOf('} else {', cronStart);
+const intakeStart = worker.indexOf('if (body.action === "quick_intake")');
+const intakeEnd = worker.indexOf("const started = Date.now()", intakeStart);
+assert.ok(cronStart >= 0 && adminBranch > cronStart && intakeStart > cronStart && intakeEnd > intakeStart);
+const cronBranch = worker.slice(cronStart, adminBranch);
+const intake = worker.slice(intakeStart, intakeEnd);
+
+test("PUBG system intake is only reachable after the existing signed-cron HMAC verification", () => {
+  const verify = cronBranch.indexOf('"baran_verify_homscard_catalog_signature"');
+  assert.ok(verify >= 0);
+  assert.ok(cronBranch.indexOf("if (verifyError || valid !== true)") > verify);
+  assert.ok(cronBranch.indexOf('if (body.action === "quick_intake")') > cronBranch.indexOf("if (verifyError || valid !== true)"));
+  assert.match(worker, /quick_intake is reserved for signed cron requests/);
+});
+
+test("system intake is restricted to the six known PUBG supplier SKUs", () => {
+  assert.match(intake, /\["78","79","80","81","82","83"\]\.includes\(productId\)/);
+  assert.match(intake, /SKU خارج قائمة PUBG المحددة/);
+});
+
+test("every SKU is read directly from the live HomsCard reseller API and matched exactly", () => {
+  assert.match(intake, /\/reseller\/products\.php\?products_id=/);
+  assert.match(intake, /api-token/);
+  assert.match(intake, /X-Timestamp/);
+  assert.match(intake, /X-Signature/);
+  assert.match(intake, /normalizeHomsCardCatalog\(livePayload\)/);
+  assert.match(intake, /liveRows\.filter\(\(row: any\) => row\.id === productId\)/);
+  assert.match(intake, /exactLiveRows\.length !== 1/);
+});
+
+test("system intake reuses the established product-page and validation contract", () => {
+  for (const key of ["catalog_freshness","available","supplier_price","classification","product_page","page_availability","input_contract","delivery_method","mapping"]) {
+    assert.match(intake, new RegExp('key: "' + key + '"'));
+  }
+  assert.match(intake, /status: blockers\.length \? "needs_review" : "ready_for_manual_approval"/);
+  assert.match(intake, /identity_fingerprint/);
+});
+
+test("system audit is attributable and never changes product, mapping, checkout, order, or wallet state", () => {
+  assert.match(intake, /from\("admin_users"\)/);
+  assert.match(intake, /created_by: actorId/);
+  assert.match(intake, /execution_source: "signed_cron"/);
+  assert.match(intake, /from\("baran_homscard_audit_runs"\)[\s\S]*?upsert/);
+  assert.match(intake, /from\("baran_homscard_audit_items"\)[\s\S]*?upsert/);
+  assert.match(intake, /purchase_enabled: false/);
+  assert.match(intake, /order_created: false/);
+  assert.match(intake, /supplier_order_sent: false/);
+  assert.match(intake, /wallet_charged: false/);
+  assert.doesNotMatch(intake, /from\("(?:products|supplier_products|baran_purchase_controls|orders|wallet_transactions)"\)\s*\.(?:insert|update|delete)/);
+});
+
+test("the existing 30-minute catalog sync path remains present and unchanged as a fallback", () => {
+  assert.match(worker, /const path = "\/reseller\/products\.php"/);
+  assert.match(worker, /baran_homscard_catalog_sync_runs/);
+  assert.match(worker, /normalizeHomsCardCatalog\(payload\)/);
+});
