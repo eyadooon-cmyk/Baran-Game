@@ -26,11 +26,15 @@ test("system intake is restricted to the six known PUBG supplier SKUs", () => {
 });
 
 test("every SKU is read directly from the live HomsCard reseller API and matched exactly", () => {
-  assert.match(intake, /\/reseller\/products\.php\?products_id=/);
+  assert.match(intake, /new URL\("https:\/\/homscard\.com\/reseller\/products\.php"\)/);
+  assert.match(intake, /liveUrl\.searchParams\.set\("products_id", productId\)/);
+  assert.match(intake, /fetch\(liveUrl,/);
   assert.match(intake, /api-token/);
   assert.match(intake, /X-Timestamp/);
   assert.match(intake, /X-Signature/);
   assert.match(intake, /normalizeHomsCardCatalog\(livePayload\)/);
+  assert.match(intake, /new URL\("https:\/\/homscard\.com\/product\.php"\)/);
+  assert.match(intake, /pageUrl\.searchParams\.set\("id", productId\)/);
   assert.match(intake, /liveRows\.filter\(\(row: any\) => row\.id === productId\)/);
   assert.match(intake, /exactLiveRows\.length !== 1/);
 });
