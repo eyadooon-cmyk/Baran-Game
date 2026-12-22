@@ -587,12 +587,13 @@ Deno.serve(async (req: Request) => {
           selectedProduct.category === "telecom" && selectedMapping.currency === "USD" &&
           Number(selectedProduct.markup_percent) === 2 &&
           Number(selectedProduct.price_usd) + 0.000001 >= Number((cost * 1.02).toFixed(8)) &&
+          Number(selectedProduct.price_syp) + 0.001 >= Math.ceil(cost * 1.02 * 150 - 0.000000001) &&
           params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
           inputSchema.length === 1 && inputSchema[0]?.required === true &&
           /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(String(inputSchema[0]?.label ?? "") + " " + String(inputSchema[0]?.name ?? ""));
         const salePriceSyp = selectedForCheckout
           ? Number(selectedProduct.price_syp)
-          : Number((cost * 1.02 * marketRate * (1 + fxBuffer / 100) / 100).toFixed(2));
+          : Math.ceil(cost * 1.02 * 150 - 0.000000001);
         if (!Number.isFinite(salePriceSyp) || salePriceSyp <= 0) {
           excludedUnmatched++;
           continue;
@@ -635,7 +636,7 @@ Deno.serve(async (req: Request) => {
         can_create_order: false,
         charged: false,
         order_created: false,
-        pricing: "store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin",
+        pricing: "telecom_cost_usd_x_150_x_1_02_rounded_up_syp",
         currency: "SYP_NEW",
         excluded_unavailable_count: excludedUnavailable,
         excluded_unmatched_count: excludedUnmatched,
@@ -1500,11 +1501,18 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"إعدادات سعر الصرف غير متاحة؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
       const markup=Number(product.markup_percent ?? (product.category==="telecom" ? 2 : selectedPricingSettings.product_markup_percent));
       const expectedUnitSale=Number((cost*(1+markup/100)).toFixed(type==="quantity" || product.category==="telecom" ? 8 : 2));
-      const requiredUnitSaleSyp=Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
+      const requiredUnitSaleSyp=product.category==="telecom"
+        ? Math.ceil(expectedUnitSale*150-0.000000001)
+        : Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
+      const telecomUsdMatches=product.category!=="telecom" ||
+        Number(product.price_usd)+0.00000001>=expectedUnitSale;
       const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
-        Number(product.price_usd)+0.00000001>=expectedUnitSale&&Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
+        Number(product.price_usd)+0.00000001>=expectedUnitSale&&telecomUsdMatches&&
+        Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
       const saleUsd=Number(product.price_usd)*quantity;
-      const saleSyp=Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
+      const saleSyp=product.category==="telecom"
+        ? Number((Number(product.price_syp)*quantity).toFixed(2))
+        : Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
         return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
       if(!marginReady)return json({success:false,code:"HOMSCARD_LIVE_COST_MARGIN_BLOCKED",can_create_order:false,

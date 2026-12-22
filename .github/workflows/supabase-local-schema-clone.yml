@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/supabase-local-schema-clone.yml'
       - 'supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql'
+      - 'supabase/migration-recovery/candidates/20261222150000_telecom_150_pricing_contract.sql'
       - 'tests/postgres/homscard-full-catalog-import.integration.sh'
   push:
     branches:
@@ -192,7 +193,15 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -c "select public.baran_import_homscard_catalog('$supplier_id','$batch'::jsonb)"
           result="$(psql "$DB_URL" -Atqc "select count(*) || '|' || count(*) filter (where p.is_active=false and p.catalog_visible=false and p.price_usd=0 and coalesce(p.price_syp,0)=0 and p.markup_percent=0 and sp.is_preferred=false and r.sale_enabled=false) from public.baran_homscard_import_registry r join public.products p on p.id=r.product_id join public.supplier_products sp on sp.supplier_id=r.supplier_id and sp.supplier_sku=r.supplier_sku where r.supplier_id='$supplier_id' and r.supplier_sku='$sku'")"
           [[ "$result" == "1|1" ]] || { echo "::error::Candidate failed actual-schema hidden/non-sale/idempotence smoke: $result"; exit 1; }
-          echo "PASS: candidate migration and repeat import ran on a disposable clone of the current production schema; production was only schema-dumped read-only."
+          echo "PASS: HomsCard catalog candidate and repeat import ran on a disposable clone of the current production schema."
+
+          # Apply telecom-only pricing candidate to this same disposable current-production-schema clone.
+          telecom_candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261222150000_telecom_150_pricing_contract.sql"
+          test -s "$telecom_candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$telecom_candidate"
+          pricing_contract="$(psql "$DB_URL" -Atqc "select ((position('THEN 1.5' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)'::regprocedure))>0) and (position('ceil(v_expected_sale*150)' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)'::regprocedure))>0) and (position('abs(v_product.price_usd-v_expected_sale)>0.0000001' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)'::regprocedure))=0))::text || '|' || ((position('THEN 1.5' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'::regprocedure))>0) and (position('ceil(v_expected_sale*150)' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'::regprocedure))>0) and (position('abs(v_product.price_usd-v_expected_sale)>0.0000001' in pg_get_functiondef('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'::regprocedure))=0))::text || '|' || ((position('product_category' in pg_get_functiondef('public.set_order_price_snapshot()'::regprocedure))>0) and (position('ceil(current_price * 150)' in pg_get_functiondef('public.set_order_price_snapshot()'::regprocedure))>0))::text || '|' || (position('NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)' in pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure))>0)::text || '|' || (position('ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)' in pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure))>0)::text")"
+          [[ "$pricing_contract" == "true|true|true|true|true" ]] || { echo "::error::Telecom pricing candidate did not update checkout, snapshot, product trigger, and supplier-cost sync: $pricing_contract"; exit 1; }
+          echo "PASS: telecom pricing candidate compiled and aligned both checkout overloads, order snapshots, product pricing trigger, and supplier-cost sync on the disposable current production schema only."
 
       - name: Smoke-test local Auth, REST and Storage APIs
         shell: bash

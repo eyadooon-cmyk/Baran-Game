@@ -84,7 +84,7 @@ test("telecom catalog exposes checkout only for locally approved selected SKUs",
   assert.match(gateway, /localBySku/);
   assert.match(gateway, /selected_for_checkout: selectedForCheckout/);
   assert.match(gateway, /product_code: selectedForCheckout \? selectedProduct\.product_code : null/);
-  assert.match(gateway, /cost \* 1\.02 \* marketRate/);
+  assert.match(gateway, /Math\.ceil\(cost \* 1\.02 \* 150/);
 });
 
 test("telecom checkout UI quotes before purchase, uses the selected-product action, and checks the same order UUID", () => {
@@ -295,6 +295,6 @@ test("telecom checkout database fallback also defaults to 2% when product margin
 
 
 test("telecom checkout JavaScript and CSS receive fresh storefront cache keys", () => {
-  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-exact-gems-v6"));
+  assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.css?v=20261206-telecom-checkout-ready-state-v1"));
 });

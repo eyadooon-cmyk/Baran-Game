@@ -348,7 +348,7 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
 test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
   assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
   assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
-  assert.match(orderGateway, /store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin/);
+  assert.match(orderGateway, /telecom_cost_usd_x_150_x_1_02_rounded_up_syp/);
   assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
@@ -422,7 +422,7 @@ test("all game purchases share the selected-product validation and independent p
   assert.doesNotMatch(orderGateway.slice(orderGateway.indexOf('body?.action === "homscard_telecom_catalog"'), orderGateway.indexOf('if ((body?.action === "homscard_app_catalog" || body?.action === "homscard_variable_catalog"))')), /baran_homscard_audit_items/);
   assert.match(instantAppsUi, /invoke\(\{action:"homscard_telecom_catalog"\}\)/);
   assert.match(instantAppsUi, /تحديث مباشر/);
-  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة مع هامش الاتصالات 2% واحتياطي الصرف المعتمد/);
+  assert.match(instantAppsUi, /الأسعار بالليرة السورية الجديدة، محسوبة على تكلفة المورد وهامش الاتصالات المعتمد 2%/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
   assert.match(instantAppsUi, /الانتقال إلى واجهة الشراء/);
   assert.match(instantAppsUi, /buy\.disabled=true/);
@@ -453,12 +453,13 @@ test("Telecom checkout requires network identity, Syrian mobile validation, and 
   assert.match(orderGateway, /TELECOM_PRICE_REVIEW_REQUIRED/);
   assert.doesNotMatch(orderGateway, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\) <= 0\.000001/);
   assert.match(orderGateway, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
+  assert.match(orderGateway, /Math\.ceil\(cost \* 1\.02 \* 150/);
   assert.match(orderGateway, /Number\(selectedProduct\.markup_percent\) === 2/);
   assert.match(orderGateway, /selectedProduct\.category === "telecom"/);
 });
 
 test("HomsCard telecom prices use API reseller account cost plus the agreed 2% telecom margin", () => {
-  assert.match(orderGateway, /pricing: "store_market_rate_plus_fx_buffer_plus_2pct_telecom_margin"/);
+  assert.match(orderGateway, /pricing: "telecom_cost_usd_x_150_x_1_02_rounded_up_syp"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
@@ -564,7 +565,7 @@ test("PUBG and Free Fire storefronts render live verified prices without histori
   assert.match(instantAppsUi, /quote\.sale_syp/);
   assert.doesNotMatch(instantAppsUi, /السعر بالدولار والليرة|quote\.sale_usd/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-exact-gems-v6/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-telecom-150-pricing-v7/);
 });test("Free Fire live fixed packages are explicitly fixed and sorted in the agreed storefront order", () => {
   assert.ok((orderGateway.match(/product_type: "package"/g) || []).length >= 2);
   assert.ok(instantAppsUi.includes("function sortFreeFireProducts(items)"));
@@ -632,7 +633,7 @@ test("all customer-facing live quote surfaces use the new Syrian lira only", () 
   assert.doesNotMatch(instantAppsUi, /sale_usd|paymentCurrency="USD"|\["USD","دولار أمريكي"\]/);
   assert.match(indexHtml, /const total=formatMoney\(Number\(q\.sale_syp\),2\)/);
   assert.doesNotMatch(indexHtml, /selectedCurrency==="USD"\?formatMoney\(q\.sale_usd/);
-  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-freefire-exact-gems-v6/);
+  assert.match(indexHtml, /baran-homscard-instant-apps-20261127-v3\.js\?v=20261222-telecom-150-pricing-v7/);
 });
 
 

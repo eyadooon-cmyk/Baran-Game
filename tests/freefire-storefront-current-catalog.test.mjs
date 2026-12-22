@@ -8,7 +8,7 @@ const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261
 const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
 test("Free Fire section waits for all five exact live gem SKUs", () => {
-  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-freefire-exact-gems-v6"));
+  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
   assert.ok(instantApps.includes('const attempts=scope==="freefire"?3:1'));
   assert.ok(instantApps.includes('const FREE_FIRE_REQUIRED_GEM_SKUS=new Set(["1621","1622","1623","1624","1625"]);'));
   assert.ok(instantApps.includes('const missingGemSkus=[...FREE_FIRE_REQUIRED_GEM_SKUS].filter'));

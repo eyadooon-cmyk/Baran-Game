@@ -51,5 +51,6 @@ test("telecom catalog eligibility uses live cost without requiring equality to t
   assert.ok(start >= 0 && end > start, "telecom checkout eligibility block must exist");
   const eligibility = gateway.slice(start, end);
   assert.match(eligibility, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
+  assert.match(eligibility, /Math\.ceil\(cost \* 1\.02 \* 150/);
   assert.doesNotMatch(eligibility, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\)/);
 });
