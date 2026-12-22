@@ -590,9 +590,9 @@ Deno.serve(async (req: Request) => {
         // incorrectly classified as games when the current supplier category/name says Syriatel or MTN.
         const supplierTelecomIdentity = /(سيرياتيل|syriatel|mtn|ام\s*تي\s*ان|telecom|اتصالات|رصيد\s*(?:هاتف|موبايل|خلوي)|mobile\s*credit|cellular)/i.test(rawCategory);
         if (supplierTelecomIdentity) category = "telecom";
-        // A single preferred USD mapping with a matching local product is repairable even
-        // when its sale price is zero, hidden, or carries a stale game category that the
-        // supplier identity now proves should be telecom.
+        // A single USD mapping with a matching local product is repairable even when
+        // the importer left it non-preferred, inactive, hidden, or without a sale price.
+        // The live reseller API price and verified Player ID contract below become authoritative.
         const linkedCategoryMatches = linkedProduct && (linkedProduct.category === category ||
           (supplierTelecomIdentity && linkedProduct.category === "game"));
         const valid = (existingMappings ?? []).length === 1
@@ -664,7 +664,14 @@ Deno.serve(async (req: Request) => {
             await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
               catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
               price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
-            return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
+            const { error: mappingRollbackError } = await admin.from("supplier_products").update({
+              unit_cost: existingMappings[0].unit_cost,
+              currency: existingMappings[0].currency,
+              is_preferred: existingMappings[0].is_preferred,
+              input_schema: existingMappings[0].input_schema
+            }).eq("id", existingMappings[0].id);
+            if (mappingRollbackError) console.error("HOMSCARD_PREPARE_LINK_MAPPING_ROLLBACK_FAILED", mappingRollbackError.message);
+            return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ أعدنا المنتج وربط المورد إلى حالتهما السابقة ولم نفتح الشراء." }, 503, origin);
           }
           const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = await admin.rpc(
             "baran_homscard_selected_purchase_allows", { p_product_sku: productId }
