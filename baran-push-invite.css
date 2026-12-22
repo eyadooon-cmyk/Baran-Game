@@ -1,10 +1,9 @@
 /* Compact, non-blocking one-time push invitation at the top of the storefront. */
-.baran-push-banner{position:fixed;inset:max(8px,env(safe-area-inset-top)) 10px auto;z-index:10060;display:flex;justify-content:center;pointer-events:none}
-.baran-push-banner-card{pointer-events:auto;width:min(620px,100%);display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:8px;padding:10px 12px;border:1px solid #a56bd6;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#57258a 0%,#211331 58%,#100c18 100%);box-shadow:0 12px 36px #000b,0 0 24px #8b42c655;color:#fff}
-.baran-push-banner-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#a855f7,#4c1d95);font-size:19px}
+.baran-push-banner{position:fixed;inset:max(6px,env(safe-area-inset-top)) 6px auto;z-index:10060;display:flex;justify-content:center;pointer-events:none}
+.baran-push-banner-card{pointer-events:auto;width:min(620px,100%);display:grid;grid-template-columns:clamp(28px,8vw,36px) minmax(0,1fr);align-items:center;gap:clamp(6px,2vw,8px);padding:clamp(8px,2.4vw,10px) clamp(9px,3vw,12px);border:1px solid #a56bd6;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#57258a 0%,#211331 58%,#100c18 100%);box-shadow:0 12px 36px #000b,0 0 24px #8b42c655;color:#fff}
+.baran-push-banner-icon{display:grid;place-items:center;width:clamp(28px,8vw,34px);height:clamp(28px,8vw,34px);border-radius:11px;background:linear-gradient(145deg,#a855f7,#4c1d95);font-size:clamp(16px,4vw,19px)}
 .baran-push-banner-content{min-width:0;text-align:right}
-.baran-push-banner-title{display:block;margin:0 0 3px;color:#f3e8ff;font-size:15px;font-weight:900}
-.baran-push-banner-copy{margin:0 0 7px;color:#ddd0eb;font-size:12px;line-height:1.55}
+.baran-push-banner-title{display:block;margin:0 0 3px;color:#f3e8ff;font-size:clamp(13px,3.8vw,15px);font-weight:900}
+.baran-push-banner-copy{margin:0 0 7px;color:#ddd0eb;font-size:clamp(10px,3vw,12px);line-height:1.55}
 .baran-push-banner-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.baran-push-banner-message{display:block;margin-top:6px;color:#b99bd2;font-size:10px;line-height:1.5}
-@media(max-width:420px){.baran-push-banner{inset:max(6px,env(safe-area-inset-top)) 6px auto}.baran-push-banner-card{grid-template-columns:30px minmax(0,1fr);gap:6px;padding:9px}.baran-push-banner-icon{width:28px;height:28px;font-size:16px}.baran-push-banner-title{font-size:14px}.baran-push-banner-copy{font-size:11px}.baran-push-banner-message{font-size:9px}}
+.baran-push-banner-message{display:block;margin-top:6px;color:#b99bd2;font-size:clamp(9px,2.7vw,10px);line-height:1.5}
