@@ -18,7 +18,7 @@
 
 ## Draft business policy — not approved
 - Five membership levels: Bronze, Silver, Gold, Platinum, and Diamond VIP.
-- Candidate thresholds are based on verified realized positive profit from purchases in a rolling 365-day window: Bronze starts at $0; Silver at $100; Gold at $300; Platinum at $750; Diamond VIP at $1,500. These are the current study values, not an activated customer policy.
+- The only owner-confirmed numeric tier threshold is Silver at 10,000 new SYP. Gold, Platinum, and Diamond VIP thresholds remain undecided. The isolated JS/SQL simulator still contains older candidate numbers solely to exercise calculation boundaries; those fixtures are not owner-confirmed policy and must not be surfaced to customers or used for production tier selection.
 - Candidate reward rates by the customer's tier before the current order: Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4% of that order's verified realized positive profit. The tier-crossing order uses the tier held before that order; the newly reached tier applies to the next order.
 - Candidate point conversion: 1,000 points per $1 of reward value. Points are not cash or wallet credit. Thresholds, reward rates, and conversion remain proposals pending liability simulation and explicit approval.
 - The isolated SQL draft now calculates the pre-order tier from earning-ledger profit in the preceding 365 days, serializes awards with a per-account row lock, stores the tier/rate snapshot, and refreshes the account's cached tier after each award. The customer read path and scheduled expiry refresh are not connected; a tier can age down only when a future refresh/read operation is implemented.
@@ -152,7 +152,7 @@ A second PostgreSQL CI phase starts two independent `psql` sessions against the 
 
 ## Owner-confirmed tier direction — 2026-12-18
 
-The owner confirmed the five-level direction and working reward-rate schedule: Bronze 2.0% at start; Silver 2.1% from $100; Gold 2.2% from $300; Platinum 2.3% from $750; Diamond VIP 2.4% from $1,500. Thresholds measure BARAN verified realized positive profit during a rolling 365-day window, not customer spend. These supersede the earlier four-tier and $50/$150/$400 candidate notes above. The isolated JS and SQL drafts now calculate the pre-order tier, read versioned thresholds/rates, record the tier/rate snapshot, and refresh the cached account tier after each award. Customer read/expiry refresh and completed-order reversal profit projection are not implemented.
+The five visual tier names and 2.0%–2.4% reward-rate schedule are retained only as development direction/simulation assumptions. The owner explicitly confirmed Silver begins at 10,000 new SYP; Gold, Platinum, and Diamond VIP thresholds remain undecided. Older numeric thresholds in the isolated JS/SQL drafts are candidate fixtures only, not owner-confirmed policy. They must be removed or parameterized before any production tier selection. The isolated JS and SQL drafts still exercise pre-order tier calculation using those fixture values; customer read/expiry refresh and completed-order reversal profit projection are not implemented.
 
 Points expiry, tier downgrade grace, point-recovery debt, coupon conversion/redemption terms, and completed-order partial-refund evidence remain undecided. No assumptions are to be encoded for those policies. See POLICY-DECISIONS-AND-OPEN-GATES.md.
 
