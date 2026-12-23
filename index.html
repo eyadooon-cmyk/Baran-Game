@@ -5013,7 +5013,8 @@ function showApp(user){
   // Account profile and membership data load only when the account screen is opened.
   showSection("home",document.querySelector("nav button"));
   loadWallet();
-  checkAdminAccess();
+  // Keep the in-flight admin authorization check available to notification deep links.
+  window.baranAdminAccessPromise=checkAdminAccess();
   if(typeof startBaranNotificationPolling==="function")startBaranNotificationPolling();
   // Existing permission is synced silently; otherwise show the optional invite once per account/browser.
   window.setTimeout(()=>{
@@ -5159,6 +5160,8 @@ async function signIn(){
     const {data,error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken:await baranTurnstileToken("login")}});
     if(error) throw error;
     showApp(data.user);
+    // A push deep link opened while signed out must resume after authentication.
+    await openBaranPushNotificationFromUrl();
   }catch(error){
     const authCode=String(error?.code||"").toLowerCase();
     const authMessage=String(error?.message||"").toLowerCase();
@@ -7649,7 +7652,24 @@ async function disableBaranPushNotifications(){
   }
 }
 
-async function openBaranPushNotificationFromUrl(){
+function showBaranPushDeepLinkNotice(messageText){
+  let notice=document.getElementById("baranPushDeepLinkNotice");
+  if(!notice){
+    notice=document.createElement("div");
+    notice.id="baranPushDeepLinkNotice";
+    notice.setAttribute("role","alert");
+    notice.style.cssText="position:fixed;z-index:999999;inset:auto 12px 86px 12px;padding:14px;border:1px solid #b98bd8;border-radius:14px;background:#21152c;color:#fff;box-shadow:0 8px 28px #0008;font-size:14px;line-height:1.6";
+    const message=document.createElement("div");message.id="baranPushDeepLinkNoticeMessage";
+    const retry=document.createElement("button");retry.type="button";retry.textContent="إعادة محاولة فتح الإشعار";
+    retry.style.cssText="margin-top:10px;padding:9px 14px;border:0;border-radius:9px;background:#9b6ac1;color:#fff;font-weight:700";
+    retry.addEventListener("click",()=>openBaranPushNotificationFromUrl());
+    notice.append(message,retry);document.body.appendChild(notice);
+  }
+  const message=document.getElementById("baranPushDeepLinkNoticeMessage");
+  if(message)message.textContent=messageText;
+}
+
+async function openBaranPushNotificationFromUrlOnce(){
   const params=new URLSearchParams(window.location.search);
   const notificationId=params.get("baran_notification");
   const entityType=params.get("baran_entity_type");
@@ -7657,15 +7677,24 @@ async function openBaranPushNotificationFromUrl(){
   const kind=params.get("baran_kind")||"";
   const audience=params.get("baran_audience")||(currentUser?.id===BARAN_OWNER_ID?"admin":"customer");
   if((!notificationId&&!(entityType&&entityId))||!currentUser)return;
-  // Keep the push target in the URL until the user unlocks the app.
+  // Never silently abandon a valid push target while the app is locked or not mounted.
   const lockScreen=document.getElementById("lockScreen");
   const appShell=document.getElementById("appShell");
-  if(lockScreen&&!lockScreen.classList.contains("hidden"))return;
-  if(appShell&&appShell.classList.contains("hidden"))return;
-  ["baran_notification","baran_entity_type","baran_entity_id","baran_kind","baran_audience"].forEach(key=>params.delete(key));
-  const query=params.toString();
-  const cleanUrl=window.location.pathname+(query?"?"+query:"")+window.location.hash;
-  window.history.replaceState({},document.title,cleanUrl);
+  if(lockScreen&&!lockScreen.classList.contains("hidden")){
+    const lockMessage=document.getElementById("lockMessage");
+    if(lockMessage)lockMessage.textContent="وصلك إشعار. افتح قفل التطبيق أولاً، وسيتم فتح وجهة الإشعار تلقائياً.";
+    return;
+  }
+  if(appShell&&appShell.classList.contains("hidden")){
+    showBaranPushDeepLinkNotice("رابط الإشعار محفوظ، لكن واجهة التطبيق لم تفتح بعد. سجّل الدخول وافتح التطبيق ثم اضغط إعادة المحاولة.");
+    return;
+  }
+  const clearPushTargetFromUrl=()=>{
+    ["baran_notification","baran_entity_type","baran_entity_id","baran_kind","baran_audience"].forEach(key=>params.delete(key));
+    const query=params.toString();
+    const cleanUrl=window.location.pathname+(query?"?"+query:"")+window.location.hash;
+    window.history.replaceState({},document.title,cleanUrl);
+  };
   try{
     let item=null;
     if(notificationId){
@@ -7677,10 +7706,33 @@ async function openBaranPushNotificationFromUrl(){
     }else{
       item={entity_type:entityType,entity_id:entityId,kind,audience,read_at:new Date().toISOString()};
     }
-    if(item&&typeof openBaranNotificationTarget==="function"){
-      await openBaranNotificationTarget(item,item.audience||audience);
+    if(!item){
+      throw new Error("لم نعثر على إشعار الاختبار ضمن هذا الحساب. تأكد من تسجيل الدخول بحساب الإدارة الصحيح.");
     }
-  }catch(error){console.warn("تعذر فتح وجهة إشعار الهاتف:",error);}
+    if(typeof openBaranNotificationTarget!=="function"){
+      throw new Error("Notification destination router is unavailable.");
+    }
+    await openBaranNotificationTarget(item,item.audience||audience);
+    clearPushTargetFromUrl();
+    document.getElementById("baranPushDeepLinkNotice")?.remove();
+  }catch(error){
+    // Keep the deep link and show the actual failure on mobile instead of silently staying home.
+    console.warn("تعذر فتح وجهة إشعار الهاتف:",error);
+    showBaranPushDeepLinkNotice("تعذر فتح وجهة الإشعار: "+(error?.message||"خطأ غير معروف"));
+  }
+}
+
+
+function openBaranPushNotificationFromUrl(){
+  // Auth callbacks and explicit login handlers may resume the same target together.
+  // Share one in-flight route so the notification cannot be opened twice.
+  if(window.baranPushDeepLinkPromise)return window.baranPushDeepLinkPromise;
+  const pending=openBaranPushNotificationFromUrlOnce();
+  const guarded=pending.finally(()=>{
+    if(window.baranPushDeepLinkPromise===guarded)window.baranPushDeepLinkPromise=null;
+  });
+  window.baranPushDeepLinkPromise=guarded;
+  return guarded;
 }
 
 function showGuestAccountPrompt(message){
@@ -7819,6 +7871,20 @@ async function initializeBaranSupabase(){
       if(event==="SIGNED_OUT"){
         currentUser=null;
         showGuestStore();
+      }
+      if(event==="SIGNED_IN"&&session?.user){
+        // Some auth flows complete through Supabase's session callback rather than
+        // the password form. Resume only after the signed-in app has mounted.
+        window.setTimeout(()=>{
+          const appShell=document.getElementById("appShell");
+          const lockScreen=document.getElementById("lockScreen");
+          if(currentUser?.id!==session.user.id)return;
+          if(!appShell||appShell.classList.contains("hidden"))return;
+          if(lockScreen&&!lockScreen.classList.contains("hidden"))return;
+          openBaranPushNotificationFromUrl().catch(error=>
+            console.warn("تعذرت استعادة وجهة إشعار تسجيل الدخول:",error)
+          );
+        },350);
       }
     });
     await restoreSession();

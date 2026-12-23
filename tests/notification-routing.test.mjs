@@ -61,8 +61,11 @@ test("customer notification bell opens its compact alert dropdown; full inbox is
   assert.match(html, /more\.onclick=\(\)=>openFullNotificationCenter\(\)/);
 });
 
-test("push deep links wait until the app is unlocked before routing", () => {
-  assert.match(html, /if\(lockScreen&&!lockScreen\.classList\.contains\("hidden"\)\)return/);
+test("push deep links remain pending while locked and explain how to resume", () => {
+  assert.match(html, /if\(lockScreen&&!lockScreen\.classList\.contains\("hidden"\)\)\{/);
+  assert.match(html, /وصلك إشعار\. افتح قفل التطبيق أولاً/);
+  assert.match(html, /رابط الإشعار محفوظ، لكن واجهة التطبيق لم تفتح بعد/);
+  assert.match(html, /function showBaranPushDeepLinkNotice\(messageText\)/);
   assert.match(html, /showApp\(data\.user\);[\s\S]*?await openBaranPushNotificationFromUrl\(\)/);
 });
 

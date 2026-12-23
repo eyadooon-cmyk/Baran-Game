@@ -153,6 +153,16 @@ async function openBaranNotificationTarget(item,audience){
   }
   document.body.classList.remove("baran-notifications-open");
   const isAdmin=audience==="admin";
+  // Admin destinations are protected by showSection(); wait for the asynchronous
+  // authorization started by showApp() before attempting to route the notification.
+  if(isAdmin&&!baranAdminPanelAuthorized){
+    const accessCheck=window.baranAdminAccessPromise;
+    if(accessCheck)await accessCheck;
+    else await checkAdminAccess();
+  }
+  if(isAdmin&&!baranAdminPanelAuthorized){
+    throw new Error("تعذر التحقق من صلاحية لوحة الإدارة؛ سيبقى رابط الإشعار لإعادة المحاولة.");
+  }
   const entityType=String(item.entity_type||"").trim().toLowerCase();
   const kind=String(item.kind||"").trim().toLowerCase();
   const entityId=item.entity_id||null;
@@ -264,8 +274,12 @@ async function openBaranNotificationTarget(item,audience){
   }
 
   if(isAdmin&&kind.includes("monitor")){
-    if(typeof showSection==="function")showSection("admin",null);
-    if(typeof showAdminPanel==="function")await showAdminPanel("security");
+    if(typeof showSection!=="function")throw new Error("نظام التنقل إلى لوحة الإدارة غير متاح.");
+    showSection("admin",null);
+    const activeSection=document.querySelector("main > section[id]:not(.hidden)");
+    if(activeSection?.id!=="admin")throw new Error("تم رفض الانتقال إلى لوحة الإدارة. تحقق من صلاحية الحساب.");
+    if(typeof showAdminPanel!=="function")throw new Error("وحدات لوحة الإدارة لم تكتمل جاهزيتها بعد.");
+    await showAdminPanel("security");
     if(typeof switchSecurityDepositTab==="function")switchSecurityDepositTab("security");
     const center=document.getElementById("adminNotifications")||document.getElementById("securityAuditView");
     const exact=entityId&&center
