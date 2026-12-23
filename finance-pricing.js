@@ -237,6 +237,7 @@
     if (!mount) return;
     const policy = payload?.pricing_policy || {};
     const market = Number(policy.market_exchange_rate || 15300);
+    const baseRate = Number(payload?.exchange_rate || 0);
     const liveMarket = Number(policy.live_market_exchange_rate || 0);
     const buffer = Number(policy.fx_buffer_percent ?? 2);
     const markup = Number(policy.product_markup_percent ?? 3);
@@ -247,11 +248,12 @@
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
       '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يتحدث صعوداً ونزولاً لحساب التكلفة؛ سعر البيع يرتفع مع السوق ويبقى ثابتاً عند انخفاضه.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
-      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الصرف المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
+      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الحماية المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">يُحسب من آخر قراءتي Liraty وLiraScope المتوافقتين خلال 8 ساعات؛ لا نستخدم سعر البيع بديلاً عنه.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر الصرف العام المحفوظ في إعدادات المتجر</span><strong dir="ltr">' + (baseRate > 0 ? number(baseRate / 100,2) + ' ل.س جديدة' : 'غير متوفر') + '</strong><p class="small">القيمة العامة المسجلة؛ تُعرض منفصلة عن سعر السوق الحي وسعر الحماية ولا يتم تعديلها من هذه المعاينة.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات؛ لا نستخدم سعر الحماية بديلاً عنها.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
       '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
