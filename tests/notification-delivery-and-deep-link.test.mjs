@@ -115,3 +115,28 @@ test("admin monitor notification routing verifies that the admin section actuall
   assert.match(monitorRoute, /وحدات لوحة الإدارة لم تكتمل جاهزيتها بعد/);
   assert.match(monitorRoute, /await showAdminPanel\("security"\)/);
 });
+
+
+test("Supabase SIGNED_IN events resume pending notification links after the app mounts", () => {
+  const listenerStart = html.indexOf("sb.auth.onAuthStateChange((event,session)=>{");
+  const listenerEnd = html.indexOf("\n    });", listenerStart);
+  assert.ok(listenerStart >= 0 && listenerEnd > listenerStart);
+  const listener = html.slice(listenerStart, listenerEnd);
+  assert.match(listener, /event==="SIGNED_IN"&&session\?\.user/);
+  assert.match(listener, /window\.setTimeout\(\(\)=>\{/);
+  assert.match(listener, /currentUser\?\.id!==session\.user\.id/);
+  assert.match(listener, /appShell\.classList\.contains\("hidden"\)/);
+  assert.match(listener, /openBaranPushNotificationFromUrl\(\)\.catch/);
+});
+
+test("notification deep-link resume calls share one in-flight routing promise", () => {
+  assert.match(html, /async function openBaranPushNotificationFromUrlOnce\(\)/);
+  const start = html.indexOf("function openBaranPushNotificationFromUrl(){");
+  const end = html.indexOf("\nfunction showGuestAccountPrompt", start);
+  assert.ok(start >= 0 && end > start);
+  const wrapper = html.slice(start, end);
+  assert.match(wrapper, /if\(window\.baranPushDeepLinkPromise\)return window\.baranPushDeepLinkPromise/);
+  assert.match(wrapper, /openBaranPushNotificationFromUrlOnce\(\)/);
+  assert.match(wrapper, /window\.baranPushDeepLinkPromise=guarded/);
+  assert.match(wrapper, /window\.baranPushDeepLinkPromise=null/);
+});
