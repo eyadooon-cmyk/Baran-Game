@@ -31,11 +31,11 @@ begin
     nullif(btrim(new.raw_user_meta_data ->> 'display_name'), '')
   );
 
-  insert into public.profiles (id, full_name)
+  insert into public.profiles as existing_profile (id, full_name)
   values (new.id, customer_name)
   on conflict (id) do update
     set full_name = coalesce(
-      nullif(btrim(profiles.full_name), ''),
+      nullif(btrim(existing_profile.full_name), ''),
       excluded.full_name
     );
 
