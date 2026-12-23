@@ -12,7 +12,7 @@ function json(body: unknown, status = 200) {
 }
 
 async function persistDeliveryState(
-  admin: ReturnType<typeof createClient>,
+  admin: any,
   notificationId: string,
   subscriptionId: string,
   values: Record<string, unknown>,
