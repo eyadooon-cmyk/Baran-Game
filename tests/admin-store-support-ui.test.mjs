@@ -151,8 +151,13 @@ test("order finance audit details use explicit currency-aware labels and values"
   const renderer = operations.slice(start, end);
   assert.match(renderer, /syp_cost:"تكلفة الطلب بالليرة السورية الجديدة"/);
   assert.match(renderer, /syp_sale:"سعر بيع الطلب بالليرة السورية الجديدة"/);
-  assert.match(renderer, /usd_cost:"تكلفة الطلب بالدولار"/);
-  assert.match(renderer, /usd_sale:"سعر بيع الطلب بالدولار"/);
+  assert.doesNotMatch(renderer, /usd_cost:"تكلفة الطلب بالدولار"/);
+  assert.doesNotMatch(renderer, /usd_sale:"سعر بيع الطلب بالدولار"/);
   assert.match(renderer, /opsMoney\(value,"SYP"\)\+" جديدة"/);
-  assert.match(renderer, /opsMoney\(value,"USD"\)/);
+  assert.match(renderer, /"usd_cost","usd_sale"/);
+  assert.match(renderer, /payload\.currency==="USD"/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const depositCurrency = html.match(/<select id="depositCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  assert.match(depositCurrency, /value="SYP" selected/);
+  assert.doesNotMatch(depositCurrency, /USD|دولار/);
 });
