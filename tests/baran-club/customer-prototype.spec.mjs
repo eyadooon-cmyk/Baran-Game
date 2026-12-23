@@ -29,7 +29,7 @@ test.describe('BARAN CLUB customer prototype', () => {
     expect(externalRequests).toEqual([]);
   });
 
-  test('shows mathematically correct progress and Syrian-pound tier thresholds', async ({ page }) => {
+  test('shows mathematically correct progress toward the only confirmed Silver threshold', async ({ page }) => {
     await page.goto(baseURL);
     await expect(page.locator('.progress-percent')).toContainText('60');
     const fillWidth = await page.locator('.progress-fill-demo').evaluate(el => getComputedStyle(el).width);
