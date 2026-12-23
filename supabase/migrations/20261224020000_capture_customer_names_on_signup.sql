@@ -35,7 +35,7 @@ begin
   values (new.id, customer_name)
   on conflict (id) do update
     set full_name = coalesce(
-      nullif(btrim(public.profiles.full_name), ''),
+      nullif(btrim(profiles.full_name), ''),
       excluded.full_name
     );
 
