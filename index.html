@@ -5159,6 +5159,8 @@ async function signIn(){
     const {data,error}=await sb.auth.signInWithPassword({email,password,options:{captchaToken:await baranTurnstileToken("login")}});
     if(error) throw error;
     showApp(data.user);
+    // A push deep link opened while signed out must resume after authentication.
+    await openBaranPushNotificationFromUrl();
   }catch(error){
     const authCode=String(error?.code||"").toLowerCase();
     const authMessage=String(error?.message||"").toLowerCase();
@@ -7662,10 +7664,12 @@ async function openBaranPushNotificationFromUrl(){
   const appShell=document.getElementById("appShell");
   if(lockScreen&&!lockScreen.classList.contains("hidden"))return;
   if(appShell&&appShell.classList.contains("hidden"))return;
-  ["baran_notification","baran_entity_type","baran_entity_id","baran_kind","baran_audience"].forEach(key=>params.delete(key));
-  const query=params.toString();
-  const cleanUrl=window.location.pathname+(query?"?"+query:"")+window.location.hash;
-  window.history.replaceState({},document.title,cleanUrl);
+  const clearPushTargetFromUrl=()=>{
+    ["baran_notification","baran_entity_type","baran_entity_id","baran_kind","baran_audience"].forEach(key=>params.delete(key));
+    const query=params.toString();
+    const cleanUrl=window.location.pathname+(query?"?"+query:"")+window.location.hash;
+    window.history.replaceState({},document.title,cleanUrl);
+  };
   try{
     let item=null;
     if(notificationId){
@@ -7677,10 +7681,21 @@ async function openBaranPushNotificationFromUrl(){
     }else{
       item={entity_type:entityType,entity_id:entityId,kind,audience,read_at:new Date().toISOString()};
     }
-    if(item&&typeof openBaranNotificationTarget==="function"){
-      await openBaranNotificationTarget(item,item.audience||audience);
+    if(!item){
+      // The notification may have been removed or belong to another account.
+      // Clear the stale link without exposing another recipient's notification.
+      clearPushTargetFromUrl();
+      return;
     }
-  }catch(error){console.warn("تعذر فتح وجهة إشعار الهاتف:",error);}
+    if(typeof openBaranNotificationTarget!=="function"){
+      throw new Error("Notification destination router is unavailable.");
+    }
+    await openBaranNotificationTarget(item,item.audience||audience);
+    clearPushTargetFromUrl();
+  }catch(error){
+    // Keep the deep link so a transient fetch/router failure can be retried after refresh.
+    console.warn("تعذر فتح وجهة إشعار الهاتف:",error);
+  }
 }
 
 function showGuestAccountPrompt(message){
