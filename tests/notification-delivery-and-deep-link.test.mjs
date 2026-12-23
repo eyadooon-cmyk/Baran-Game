@@ -54,8 +54,8 @@ test("password login resumes a notification deep link after the app opens", () =
 });
 
 test("deep-link parameters remain available until the notification is loaded and routed", () => {
-  const start = html.indexOf("async function openBaranPushNotificationFromUrl(){");
-  const end = html.indexOf("\nfunction showGuestAccountPrompt", start);
+  const start = html.indexOf("async function openBaranPushNotificationFromUrlOnce(){");
+  const end = html.indexOf("\nfunction openBaranPushNotificationFromUrl(){", start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
   const clear = handler.lastIndexOf("clearPushTargetFromUrl();");
