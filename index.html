@@ -4979,9 +4979,26 @@ async function showBaranFirstWelcome(user){
   }catch(error){console.warn("تعذر حفظ حالة الترحيب الأول:",error);}
 }
 
+async function syncBaranProfileName(user){
+  try{
+    if(!user?.id||!sb?.from)return;
+    const metadata=user.user_metadata||{};
+    const identityData=(user.identities||[]).find(item=>item.provider==="google")?.identity_data||{};
+    const name=String(metadata.full_name||metadata.name||metadata.display_name||identityData.full_name||identityData.name||"").trim().replace(/\\s+/g," ").slice(0,60);
+    if(name.length<2)return;
+    // RLS permits an authenticated customer to update only their own profile.
+    // Fill only an empty name; never overwrite a name already saved by the customer.
+    const {error}=await sb.from("profiles").update({full_name:name}).eq("id",user.id).or("full_name.is.null,full_name.eq.");
+    if(error)console.warn("تعذر مزامنة اسم الحساب مع ملف العميل:",error);
+  }catch(error){
+    console.warn("تعذر مزامنة اسم الحساب مع ملف العميل:",error);
+  }
+}
+
 function showApp(user){
   document.getElementById("sessionBoot")?.classList.add("done");
   currentUser=user;
+  syncBaranProfileName(user);
   window.baranGuestMode=false;
   document.querySelectorAll('#sideDrawer [data-section="wallet"],#sideDrawer [data-section="paymentMethods"],#sideDrawer [data-section="shamCashPayment"],#sideDrawer [data-section="orders"],#sideDrawer [data-section="rewards"],#sideDrawer [data-section="support"],#sideDrawer [data-section="settings"],#sideDrawer [data-section="account"],#sideDrawer [data-section="learning"]').forEach(el=>el.classList.remove("hidden"));
   document.querySelectorAll("#sideDrawer .drawer-balance-card,#sideDrawer .drawer-vip-card,#sideDrawer .drawer-account-section,#sideDrawer .drawer-bottom .logout,#sideDrawer .drawer-shortcuts button").forEach(el=>el.classList.remove("hidden"));
