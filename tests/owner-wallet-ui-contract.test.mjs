@@ -10,6 +10,12 @@ test("owner wallet UI exposes only the supported funding request flow", () => {
   assert.match(html, /id="ownerWalletFundingPanel"/);
   assert.match(html, /function moveOwnerWalletToolsToAdmin\(\)[\s\S]*?ownerWalletFundingPanel/);
   assert.match(html, /loadOwnerFundingHistory\(\)/);
+  const ownerFundingCurrency = html.match(/<select id="ownerFundingCurrency">([\\s\\S]*?)<\\/select>/)?.[1] || "";
+  assert.match(ownerFundingCurrency, /value="USD" selected/);
+  assert.doesNotMatch(ownerFundingCurrency, /SYP|ليرة سورية/);
+  const ownerFundingHandler = html.slice(html.indexOf("async function submitOwnerFundingRequest"), html.indexOf("async function loadOwnerFundingHistory"));
+  assert.match(ownerFundingHandler, /currency!=="USD"/);
+  assert.doesNotMatch(ownerFundingHandler, /currency==="SYP"/);
   assert.doesNotMatch(html, /ownerWalletRpc\("(?:get_exchange_settings|update_exchange_rates|exchange_currency|find_recipient|submit_usd_sale_request)"/);
   assert.doesNotMatch(html, /walletExchangeAdminPanel|walletExchangeRates|walletExchangeSource|ownerUsdSalePanel|submitOwnerUsdSaleRequest|findOwnerUsdSaleRecipient/);
   assert.doesNotMatch(html, /owner_usd_sale|ownerUsdSale|walletExchange|wallet_exchange|walletAdminTransfers/);
