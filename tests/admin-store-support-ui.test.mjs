@@ -208,12 +208,14 @@ test("legacy BARO notification links do not reopen the retired workspace", () =>
 });
 
 
-test("general finance fetches linked supplier products in bounded batches", () => {
+test("general finance pages products without oversized supplier ID filters", () => {
   const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
   const financeScope = admin.slice(admin.indexOf('searchParams.get("scope") === "finance"'), admin.indexOf('searchParams.get("scope") === "overview"'));
-  assert.match(financeScope, /offset \+= 100/);
-  assert.match(financeScope, /productIds\.slice\(offset, offset \+ 100\)/);
-  assert.match(financeScope, /products\.push\(\.\.\.\(linkedProducts\.data \?\? \[\]\)\)/);
+  assert.match(financeScope, /const pageSize = 250/);
+  assert.match(financeScope, /\.range\(offset, offset \+ pageSize - 1\)/);
+  assert.match(financeScope, /productIds\.has\(String\(product\.id\)\)/);
+  assert.doesNotMatch(financeScope, /\.in\("id", productIdBatch\)/);
+  assert.match(financeScope, /linkedProducts\.error\.details/);
 });
 
 test("general treasury and manual finance retain their original currency choices", () => {
