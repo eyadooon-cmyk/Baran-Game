@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const dispatch = await readFile(new URL("../supabase/functions/baran-push-dispatch/index.ts", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const community = await readFile(new URL("../community.js", import.meta.url), "utf8");
 const serviceWorker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
 
 test("push delivery state writes are verified and retried instead of silently ignored", () => {
