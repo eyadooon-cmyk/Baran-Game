@@ -153,6 +153,16 @@ async function openBaranNotificationTarget(item,audience){
   }
   document.body.classList.remove("baran-notifications-open");
   const isAdmin=audience==="admin";
+  // Admin destinations are protected by showSection(); wait for the asynchronous
+  // authorization started by showApp() before attempting to route the notification.
+  if(isAdmin&&!baranAdminPanelAuthorized){
+    const accessCheck=window.baranAdminAccessPromise;
+    if(accessCheck)await accessCheck;
+    else await checkAdminAccess();
+  }
+  if(isAdmin&&!baranAdminPanelAuthorized){
+    throw new Error("تعذر التحقق من صلاحية لوحة الإدارة؛ سيبقى رابط الإشعار لإعادة المحاولة.");
+  }
   const entityType=String(item.entity_type||"").trim().toLowerCase();
   const kind=String(item.kind||"").trim().toLowerCase();
   const entityId=item.entity_id||null;
