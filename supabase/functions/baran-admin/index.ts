@@ -355,9 +355,13 @@ Deno.serve(async (req: Request) => {
         supplierProducts = linksResult.data ?? [];
         const productIds = [...new Set(supplierProducts.map((link) => String(link.product_id || "")).filter(Boolean))];
         if (productIds.length) {
-          const linkedProducts = await admin.from("products").select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at").in("id", productIds);
-          if (linkedProducts.error) { console.error("baran-admin: scoped finance products failed", linkedProducts.error.message); return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500); }
-          products = linkedProducts.data ?? [];
+          // Keep PostgREST URLs bounded: HomsCard may have hundreds of linked products.
+          for (let offset = 0; offset < productIds.length; offset += 100) {
+            const productIdBatch = productIds.slice(offset, offset + 100);
+            const linkedProducts = await admin.from("products").select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at").in("id", productIdBatch);
+            if (linkedProducts.error) { console.error("baran-admin: scoped finance products batch failed", { offset, error: linkedProducts.error.message }); return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500); }
+            products.push(...(linkedProducts.data ?? []));
+          }
         }
       }
       const settings = settingsResult.data;
