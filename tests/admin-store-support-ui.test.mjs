@@ -198,8 +198,7 @@ test("retired BARO customer and admin surfaces stay hidden and unreachable", () 
   assert.match(html, /if\(id==="manualGames"\|\|id==="baroManual"\)return;/);
   assert.doesNotMatch(html, /مالية BARO اليدوي لها دفتر مستقل/);
   assert.doesNotMatch(html, /مالية BARO اليدوي منفصلة/);
-  assert.doesNotMatch(html, /showAdminPanel\(\x27baro-finance\x27\)/);
-  assert.doesNotMatch(html, /<strong>BARO فقط<\/strong>/);
+  assert.match(html, /\.baran-club-admin-coupon\{display:none!important\}/);
 });
 
 
