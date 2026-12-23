@@ -385,7 +385,6 @@ Deno.serve(async (req: Request) => {
         fx_state: fxState ?? null,
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
         exchange_rate: Number(settings.exchange_rate),
-        exchange_rate_updated_at: settings.updated_at,
         pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });
     }
