@@ -201,3 +201,18 @@ test("retired BARO customer and admin surfaces stay hidden and unreachable", () 
   assert.doesNotMatch(html, /showAdminPanel\(\x27baro-finance\x27\)/);
   assert.doesNotMatch(html, /<strong>BARO فقط<\/strong>/);
 });
+
+
+test("scoped finance API includes the stored general exchange rate", () => {
+  const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+  const financeScope = admin.slice(admin.indexOf('searchParams.get("scope") === "finance"'), admin.indexOf('searchParams.get("scope") === "overview"'));
+  assert.match(financeScope, /select\("exchange_rate,market_exchange_rate,fx_buffer_percent/);
+  assert.match(financeScope, /exchange_rate: Number\(settings\.exchange_rate\)/);
+});
+
+test("legacy BARO notification links do not reopen the retired workspace", () => {
+  const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+  const legacyRoute = community.slice(community.indexOf("Retired manual-order notifications"), community.indexOf("Dedicated admin order route"));
+  assert.match(legacyRoute, /showAdminPanel\("security"\)/);
+  assert.doesNotMatch(legacyRoute, /baro-orders|baroAdminOrders/);
+});
