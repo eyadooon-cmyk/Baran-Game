@@ -2,19 +2,19 @@
 
 Status: isolated implementation policy draft. This records the owner's latest decisions for development and tests. It is not a production activation authorization.
 
-## 1. Confirmed membership ladder
+## 1. Confirmed policy and unresolved tier thresholds
 
 Membership is based on BARAN's signed, verified net realized profit from the customer's automatic-store purchases over a rolling 365-day window. Verified gains increase the total and verified losses reduce it. It is not based on customer spend, points balance, lifetime points, or supplier identity.
 
 | Tier | Rolling 365-day realized profit | Reward rate on the eligible order's realized profit |
 |---|---:|---:|
-| Bronze | Starting tier | 2.0% |
-| Silver | 10,000 ل.س (عرض) | 2.1% |
-| Gold | 30,000 ل.س (عرض) | 2.2% |
-| Platinum | 75,000 ل.س (عرض) | 2.3% |
-| Diamond VIP | 150,000 ل.س (عرض) | 2.4% |
+| Bronze | Starting tier | 2.0% (development rate) |
+| Silver | 10,000 ل.س جديدة | 2.1% (development rate) |
+| Gold | Not approved | 2.2% (simulation only) |
+| Platinum | Not approved | 2.3% (simulation only) |
+| Diamond VIP | Not approved | 2.4% (simulation only) |
 
-Thresholds are inclusive: reaching the exact threshold qualifies for that tier. Tier is calculated before the current order's earning is awarded; the order's own profit affects the next tier evaluation, not its own reward rate. No retroactive repricing of earlier reward events.
+Only the Silver threshold of 10,000 new SYP is owner-confirmed. Gold, Platinum, and Diamond VIP thresholds must remain unset and must not be shown to customers or used for production tier selection. Tier is calculated before the current order's earning is awarded; the order's own profit affects the next tier evaluation, not its own reward rate. No retroactive repricing of earlier reward events.
 
 ## 2. Universal coverage
 
@@ -26,7 +26,7 @@ Use the order's immutable sale snapshot and the fulfillment's verified supplier-
 
 ## 4. Reward calculation direction
 
-The selected tier rate applies only to verified positive realized profit, not the customer's full purchase amount. Verified losses still reduce the rolling 365-day net-profit tier total. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule is the agreed working direction for isolated development and liability simulation. The exact rates are stored in each immutable policy version; they are not hard-coded as a live production setting.
+The selected tier rate applies only to verified positive realized profit, not the customer's full purchase amount. Verified losses still reduce the rolling 365-day net-profit tier total. Calculations must retain fractional points exactly and must not round each order down independently. The 2.0%–2.4% schedule may be used only as a labelled development/simulation assumption; it is not a production entitlement or customer promise. The exact rates are stored in each immutable policy version; they are not hard-coded as a live production setting.
 
 The existing 1,000 points per $1 coupon-face-value conversion remains a test assumption only; it has not been separately approved as a customer promise. Coupon issuance/redemption must remain disabled until conversion, minimum redemption, discount caps, and atomic checkout integration are approved.
 
@@ -98,7 +98,7 @@ No proposal in this section becomes confirmed until the owner explicitly approve
 
 ## 10. Owner-delegated conservative launch baseline — 2026-12-20
 
-The owner delegated selection of a suitable BARAN CLUB policy baseline to the project assistant. The following defaults are selected for product design and isolated testing only. They do not authorize production activation or customer-facing promises.
+The owner delegated conservative engineering choices for isolated design/testing only. These choices do not create new tier thresholds or authorize production activation or customer-facing promises.
 
 1. **Points expiry:** no expiry at initial launch. This avoids silently removing earned value. Reconsider only after per-earning-lot expiry tracking, customer-visible history, advance notifications, and an append-only expiry process exist.
 2. **Tier downgrade:** no extra grace period. Use the already-defined rolling 365-day verified net-realized-profit calculation. Recalculate after verified profit events and via a daily refresh; display progress clearly. Do not introduce a second grace clock.
@@ -116,19 +116,11 @@ These choices are the selected engineering baseline for the next isolated design
 
 ## 11. Syrian-pound display for tier thresholds — 2026-12-20
 
-The customer-facing tier prototype displays qualification thresholds in Syrian pounds (ل.س), using the fixed reference display rate of 159.75 SYP per USD for this presentation:
-
-| Tier | Display threshold (SYP) | Existing calculation threshold (USD) | Reward rate |
-|---|---:|---:|---:|
-| Bronze | 0 ل.س | $0 | 2.0% |
-| Silver | 10,000 ل.س | $62.60 تقريباً | 2.1% |
-| Gold | 30,000 ل.س | $187.80 تقريباً | 2.2% |
-| Platinum | 75,000 ل.س | $469.50 تقريباً | 2.3% |
-| Diamond VIP | 150,000 ل.س | $939.00 تقريباً | 2.4% |
+The customer-facing tier prototype displays the confirmed Silver qualification threshold in new Syrian pounds. The fixed reference display rate is 159.75 SYP per USD. Gold, Platinum, and Diamond VIP thresholds remain intentionally unset until the owner confirms them. The 2.0%–2.4% rates in the isolated simulator are development assumptions only and are not live customer entitlements.
 
 The half-SYP Platinum display result (119,812.5) is rounded up to the next whole SYP. This is a presentation conversion only: the underlying tier engine, immutable profit evidence, and accounting remain in integer USD cents. The display rate is not a live FX feed and must not revalue historical profit or change tier qualification when market FX moves. Any change to this fixed display rate requires a separate owner decision. This remains prototype-only and does not activate customer accounts or production loyalty behavior.
 
 
 ## 12. Revised Syrian-pound tier thresholds — 2026-12-20
 
-The owner confirmed Silver begins at 10,000 new Syrian pounds, equivalent to one million old Syrian pounds after removing two zeros. The development ladder now uses these customer-facing thresholds: Bronze 0; Silver 10,000; Gold 30,000; Platinum 75,000; Diamond VIP 150,000 SYP. Reward rates remain 2.0%, 2.1%, 2.2%, 2.3%, and 2.4% respectively. The 159.75 SYP/USD reference is fixed for display and conversion only. Because the calculation engine stores USD cents, the isolated SQL thresholds use nearest-cent equivalents ($62.60, $187.80, $469.50, $939.00); the customer-facing display uses the canonical SYP thresholds above. This small cent-rounding difference is documented and does not change the rolling 365-day signed realized-profit basis. No production policy or account has been changed.
+The owner confirmed Silver begins at 10,000 new Syrian pounds, equivalent to one million old Syrian pounds after removing two zeros. This is the only numeric tier threshold approved for customer-facing display. Gold, Platinum, and Diamond VIP thresholds remain undecided; the simulator's previous values are candidate fixtures only and must not be presented as confirmed policy or used for production tier selection. The 159.75 SYP/USD reference is fixed for display and conversion only. No production policy or account has been changed.
