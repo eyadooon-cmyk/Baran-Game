@@ -102,14 +102,15 @@ test("Customer BARO catalogue exposes approved Free Fire SYP sale prices only, n
 });
 
 
-test("BARO remains embedded for administration while its manual customer sections stay hidden", () => {
+test("Retired BARO customer and admin interfaces remain hidden without deleting their history", () => {
   const app = read("../index.html") + read("../baran-admin-lazy-tools.js") + read("../baran-admin-module-loader.js");
   assert.match(app, /<section id="baroManual" class="hidden">/);
   assert.match(app, /<section id="manualGames" class="hidden">/);
-  assert.match(app, /#manualGames,#baroManual\{display:none!important\}/);
+  assert.match(app, /#manualGames,#baroManual,\[data-admin-panel\^="baro"\]/);
+  assert.match(app, /\[data-admin-search\*="baro" i\]/);
+  assert.match(app, /\.baran-club-admin-coupon/);
   assert.match(app, /data-admin-panel="baro"/);
-  assert.match(app, /onclick="showAdminPanel\('baro'\)"/);
-  assert.match(app, /loadBaroAdmin\(\)/);
+  assert.doesNotMatch(app, /if\(id==="manualGames"\|\|id==="baroManual"\)\s*\{?\s*showSection/);
   assert.doesNotMatch(app, /loadBaranAutomaticControl|baranAutomaticToggle/);
 });
 
@@ -446,14 +447,13 @@ test("BARO admin panel waits for its data before resolving navigation", () => {
   assert.match(source, /return typeof loadBaroAdmin==="function"\?Promise\.resolve\(loadBaroAdmin\(\)\):Promise\.resolve\(\)/);
 });
 
-test("Admin BARO notifications open the BARO panel and target the matching order", () => {
+test("Retired BARO notifications no longer reopen the hidden manual-order panel", () => {
   const source = read("../community.js");
-  assert.match(source, /if\(isAdmin&&entityType==="leo_manual_order"\)/);
-  assert.match(source, /ordersList\.querySelector\(/);
-  assert.match(source, /await showAdminPanel\("baro-orders"\)/);
-  assert.match(source, /ordersList\.querySelector\(/);
+  const route = source.slice(source.indexOf("Retired manual-order notifications"), source.indexOf("Dedicated admin order route"));
+  assert.match(route, /if\(isAdmin&&entityType==="leo_manual_order"\)/);
+  assert.match(route, /await showAdminPanel\("security"\)/);
+  assert.doesNotMatch(route, /baro-orders|baroAdminOrders|ordersList\.querySelector/);
 });
-
 
 test("BARO manual orders show a copyable player ID and a single completion action", () => {
   const source = read("../baro.js");
