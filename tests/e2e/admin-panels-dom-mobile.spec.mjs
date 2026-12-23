@@ -17,6 +17,8 @@ test.use({
 });
 
 test("all 24 admin panel DOM sections render in a free isolated mobile Chromium inspection", async ({ page }, testInfo) => {
+  // 24 isolated axe-core scans need more than Playwright's 30s default on hosted Chromium.
+  test.setTimeout(120_000);
   const original = await readFile(sourcePath, "utf8");
   // Inline the repository's real local CSS while disabling scripts and remote styles.
   const stylesheetLinks = [...original.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])[^>]*\bhref=["']([^"']+)["'][^>]*>/gi)];
