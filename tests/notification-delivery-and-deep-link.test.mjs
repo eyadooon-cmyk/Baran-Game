@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const dispatch = await readFile(new URL("../supabase/functions/baran-push-dispatch/index.ts", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const serviceWorker = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
+
+test("push delivery state writes are verified and retried instead of silently ignored", () => {
+  const helperStart = dispatch.indexOf("async function persistDeliveryState(");
+  const helperEnd = dispatch.indexOf("\n}\n", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = dispatch.slice(helperStart, helperEnd);
+  assert.match(helper, /\.select\("id"\)/);
+  assert.match(helper, /\.maybeSingle\(\)/);
+  assert.match(helper, /if \(!error && data\?\.id\) return true/);
+  assert.match(helper, /attempt < 3/);
+  assert.match(helper, /push delivery state persistence failed/);
+  assert.doesNotMatch(dispatch.slice(dispatch.indexOf("let sent ="), dispatch.indexOf("return json(result")), /\.from\("baran_push_delivery_logs"\)\.update/);
+});
+
+test("provider acceptance with an unpersisted log is surfaced as a retryable server error", () => {
+  assert.match(dispatch, /accepted_unrecorded/);
+  assert.match(dispatch, /log_persistence_failures/);
+  assert.match(dispatch, /return json\(result, logPersistenceFailures > 0 \? 503 : 200\)/);
+  assert.match(dispatch, /push accepted by provider but delivery state is not durable/);
+});
+
+test("notification preferences are fail-closed when the preference read errors", () => {
+  const start = dispatch.indexOf("const { data: preferences, error: preferencesError }");
+  const category = dispatch.indexOf("const textForCategory", start);
+  assert.ok(start >= 0 && category > start);
+  const preferenceBlock = dispatch.slice(start, category);
+  assert.match(preferenceBlock, /if \(preferencesError\)/);
+  assert.match(preferenceBlock, /return json\(\{ error: "Could not verify notification preferences" \}, 503\)/);
+});
+
+test("intentional push skips expose a structured reason in edge logs", () => {
+  for (const reason of ["private_chat_open", "category_muted", "quiet_hours", "no_subscriptions"]) {
+    assert.ok(dispatch.includes('reason: "' + reason + '"'), "missing structured skip reason: " + reason);
+  }
+  assert.match(dispatch, /BARAN_PUSH_SKIPPED/);
+});
+
+test("password login resumes a notification deep link after the app opens", () => {
+  const start = html.indexOf("async function signIn(){");
+  const end = html.indexOf("\nfunction ", start + 10);
+  assert.ok(start >= 0 && end > start);
+  const login = html.slice(start, end);
+  const show = login.indexOf("showApp(data.user)");
+  const resume = login.indexOf("await openBaranPushNotificationFromUrl()");
+  assert.ok(show >= 0 && resume > show, "login must resume the push target after showApp");
+});
+
+test("deep-link parameters remain available until the notification is loaded and routed", () => {
+  const start = html.indexOf("async function openBaranPushNotificationFromUrl(){");
+  const end = html.indexOf("\nfunction showGuestAccountPrompt", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = html.slice(start, end);
+  const clear = handler.indexOf("clearPushTargetFromUrl");
+  const fetch = handler.indexOf('.eq("id",notificationId).eq("recipient_id",currentUser.id)');
+  const route = handler.indexOf("await openBaranNotificationTarget(item,item.audience||audience)");
+  assert.ok(fetch >= 0 && route > fetch && clear > route, "URL cleanup must follow successful recipient-scoped fetch and routing");
+  assert.match(handler, /Keep the deep link so a transient fetch\/router failure can be retried/);
+  assert.match(handler, /\.eq\("recipient_id",currentUser\.id\)/);
+});
+
+test("service-worker notification clicks stay within BARAN origin and scope", () => {
+  const start = serviceWorker.indexOf('self.addEventListener("notificationclick"');
+  const end = serviceWorker.indexOf('\nself.addEventListener("install"', start);
+  assert.ok(start >= 0 && end > start);
+  const click = serviceWorker.slice(start, end);
+  assert.match(click, /target\.origin !== scopeUrl\.origin/);
+  assert.match(click, /target\.pathname\.startsWith\(scopeUrl\.pathname\)/);
+  assert.match(click, /searchParams\.set\("baran_notification"/);
+  assert.match(click, /client\.navigate\(targetUrl\)/);
+  assert.match(click, /clients\.openWindow\(targetUrl\)/);
+});
