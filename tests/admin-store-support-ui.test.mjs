@@ -215,3 +215,22 @@ test("legacy BARO notification links do not reopen the retired workspace", () =>
   assert.match(legacyRoute, /showAdminPanel\("security"\)/);
   assert.doesNotMatch(legacyRoute, /baro-orders|baroAdminOrders/);
 });
+
+
+test("general finance fetches linked supplier products in bounded batches", () => {
+  const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+  const financeScope = admin.slice(admin.indexOf('searchParams.get("scope") === "finance"'), admin.indexOf('searchParams.get("scope") === "overview"'));
+  assert.match(financeScope, /offset \+= 100/);
+  assert.match(financeScope, /productIds\.slice\(offset, offset \+ 100\)/);
+  assert.match(financeScope, /products\.push\(\.\.\.\(linkedProducts\.data \?\? \[\]\)\)/);
+});
+
+test("new general treasury and manual finance entries are SYP-only", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const treasuryCurrency = html.match(/<input type="hidden" id="treasuryCurrency" value="SYP">/)?.[0] || "";
+  const financeCurrency = html.match(/<input type="hidden" id="financeCurrency" value="SYP">/)?.[0] || "";
+  assert.ok(treasuryCurrency);
+  assert.ok(financeCurrency);
+  assert.doesNotMatch(html.match(/<div class="finance-field"><span class="small">العملة<\/span>[\s\S]*?<\/div>/)?.[0] || "", /USD|دولار/);
+  assert.match(html, /تبقى الحركات التاريخية كما سُجلت/);
+});
