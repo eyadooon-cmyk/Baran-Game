@@ -76,3 +76,19 @@ test("service-worker notification clicks stay within BARAN origin and scope", ()
   assert.match(click, /client\.navigate\(targetUrl\)/);
   assert.match(click, /clients\.openWindow\(targetUrl\)/);
 });
+
+test("admin notification deep links wait for the asynchronous admin authorization started by showApp", () => {
+  const showAppStart = html.indexOf("function showApp(user){");
+  const signInStart = html.indexOf("async function signIn(){");
+  assert.ok(showAppStart >= 0 && signInStart > showAppStart);
+  const showApp = html.slice(showAppStart, signInStart);
+  assert.match(showApp, /window\.baranAdminAccessPromise=checkAdminAccess\(\)/);
+  const routerStart = community.indexOf("async function openBaranNotificationTarget(item,audience){");
+  assert.ok(routerStart >= 0);
+  const router = community.slice(routerStart);
+  const wait = router.indexOf("if(isAdmin&&!baranAdminPanelAuthorized){");
+  const route = router.indexOf('showSection("admin",null)');
+  assert.ok(wait >= 0 && route > wait, "admin authorization must be awaited before any admin route");
+  assert.match(router.slice(wait, route), /await accessCheck/);
+  assert.match(router.slice(wait, route), /throw new Error\("تعذر التحقق من صلاحية لوحة الإدارة/);
+});
