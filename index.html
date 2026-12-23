@@ -4984,7 +4984,7 @@ async function syncBaranProfileName(user){
     if(!user?.id||!sb?.from)return;
     const metadata=user.user_metadata||{};
     const identityData=(user.identities||[]).find(item=>item.provider==="google")?.identity_data||{};
-    const name=String(metadata.full_name||metadata.name||metadata.display_name||identityData.full_name||identityData.name||"").trim().replace(/\\s+/g," ").slice(0,60);
+    const name=String(metadata.full_name||metadata.name||metadata.display_name||identityData.full_name||identityData.name||"").trim().replace(/\s+/g," ").slice(0,60);
     if(name.length<2)return;
     // RLS permits an authenticated customer to update only their own profile.
     // Fill only an empty name; never overwrite a name already saved by the customer.
