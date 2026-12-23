@@ -59,6 +59,8 @@ Deno.serve(async (req: Request) => {
     }
     const args = payload.args === undefined ? {} : payload.args;
     if (!args || typeof args !== "object" || Array.isArray(args)) return json({ error: "Invalid action arguments" }, 400);
+    const actionArgs = args as Record<string, unknown>;
+    if (actionArgs.p_currency !== "USD") return json({ error: "طلبات شحن محفظة المالك تُسجّل بالدولار الأمريكي (USD) فقط." }, 400);
 
     const admin = createClient(url, secretKey ?? legacyServiceKey, {
       global: { headers: { Authorization: `Bearer ${legacyServiceKey}` } },
