@@ -31,3 +31,15 @@ test("email registration and referral-code handling remain available", () => {
   assert.match(html, /referral_code/);
   assert.match(html, /id="signupSubmitButton"/);
 });
+
+test("email registration requires and stores the customer's full name", () => {
+  const signupStart = html.indexOf('<div id="signupScreen"');
+  const signupEnd = html.indexOf('<div id="passwordRecoveryScreen"', signupStart);
+  const signupMarkup = html.slice(signupStart, signupEnd);
+  assert.match(signupMarkup, /id="signupFullName"[^>]*autocomplete="name"/);
+  const start = html.indexOf("async function signUp()");
+  const end = html.indexOf("\\n}", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /fullName\.length<2/);
+  assert.match(handler, /data:\\{full_name:fullName/);
+});
