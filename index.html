@@ -7669,7 +7669,7 @@ function showBaranPushDeepLinkNotice(messageText){
   if(message)message.textContent=messageText;
 }
 
-async function openBaranPushNotificationFromUrl(){
+async function openBaranPushNotificationFromUrlOnce(){
   const params=new URLSearchParams(window.location.search);
   const notificationId=params.get("baran_notification");
   const entityType=params.get("baran_entity_type");
@@ -7720,6 +7720,19 @@ async function openBaranPushNotificationFromUrl(){
     console.warn("تعذر فتح وجهة إشعار الهاتف:",error);
     showBaranPushDeepLinkNotice("تعذر فتح وجهة الإشعار: "+(error?.message||"خطأ غير معروف"));
   }
+}
+
+
+function openBaranPushNotificationFromUrl(){
+  // Auth callbacks and explicit login handlers may resume the same target together.
+  // Share one in-flight route so the notification cannot be opened twice.
+  if(window.baranPushDeepLinkPromise)return window.baranPushDeepLinkPromise;
+  const pending=openBaranPushNotificationFromUrlOnce();
+  const guarded=pending.finally(()=>{
+    if(window.baranPushDeepLinkPromise===guarded)window.baranPushDeepLinkPromise=null;
+  });
+  window.baranPushDeepLinkPromise=guarded;
+  return guarded;
 }
 
 function showGuestAccountPrompt(message){
@@ -7858,6 +7871,20 @@ async function initializeBaranSupabase(){
       if(event==="SIGNED_OUT"){
         currentUser=null;
         showGuestStore();
+      }
+      if(event==="SIGNED_IN"&&session?.user){
+        // Some auth flows complete through Supabase's session callback rather than
+        // the password form. Resume only after the signed-in app has mounted.
+        window.setTimeout(()=>{
+          const appShell=document.getElementById("appShell");
+          const lockScreen=document.getElementById("lockScreen");
+          if(currentUser?.id!==session.user.id)return;
+          if(!appShell||appShell.classList.contains("hidden"))return;
+          if(lockScreen&&!lockScreen.classList.contains("hidden"))return;
+          openBaranPushNotificationFromUrl().catch(error=>
+            console.warn("تعذرت استعادة وجهة إشعار تسجيل الدخول:",error)
+          );
+        },350);
       }
     });
     await restoreSession();
