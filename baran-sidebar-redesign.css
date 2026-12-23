@@ -55,7 +55,7 @@
 .drawer-balance-heading>span:last-child{display:grid;gap:2px}
 .drawer-balance-heading strong{font-size:13px;color:#f6edfb}
 .drawer-balance-heading small{font-size:10px;color:#bba9ca}
-.drawer-balance-values{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.drawer-balance-values{display:grid;grid-template-columns:1fr;gap:9px}
 .drawer-balance-values>div{min-width:0;padding:9px 10px;border:1px solid #59416d;border-radius:12px;background:#100c18}
 .drawer-balance-values small{display:block;margin-bottom:4px;color:#bda9cc;font-size:9px}
 .drawer-balance-values strong{display:block;color:#f1e6fa;font-size:16px;font-weight:900;direction:ltr;text-align:right;overflow-wrap:anywhere}

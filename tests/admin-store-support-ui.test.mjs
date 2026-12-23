@@ -141,3 +141,42 @@ test("security audit rendering tolerates a scoped load without the full dashboar
   assert.match(renderer, /latestBaranOperations\?\.customers\|\|\[\]/);
   assert.doesNotMatch(renderer, /latestBaranOperations\.customers/);
 });
+
+
+test("order finance audit details use explicit currency-aware labels and values", () => {
+  const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  const start = operations.indexOf("function renderOpsAuditLog(rows){");
+  const end = operations.indexOf("\n\n/* BARAN promotions manager", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = operations.slice(start, end);
+  assert.match(renderer, /syp_cost:"تكلفة الطلب بالليرة السورية الجديدة"/);
+  assert.match(renderer, /syp_sale:"سعر بيع الطلب بالليرة السورية الجديدة"/);
+  assert.doesNotMatch(renderer, /usd_cost:"تكلفة الطلب بالدولار"/);
+  assert.doesNotMatch(renderer, /usd_sale:"سعر بيع الطلب بالدولار"/);
+  assert.match(renderer, /opsMoney\(value,"SYP"\)\+" جديدة"/);
+  assert.match(renderer, /"usd_cost","usd_sale"/);
+  assert.match(renderer, /payload\.currency==="USD"/);
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const depositCurrency = html.match(/<select id="depositCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  assert.match(depositCurrency, /value="SYP" selected/);
+  assert.doesNotMatch(depositCurrency, /USD|دولار/);
+});
+
+test("customer wallet and top-up UI expose Syrian pounds only", () => {
+  const walletBalances = html.match(/<div class="wallet-balances"[^>]*>([\s\S]*?)<\/div>\s*<div class="wallet-actions">/)?.[1] || "";
+  const drawer = html.slice(html.indexOf('class="drawer-balance-card"'), html.indexOf('class="drawer-vip-card"'));
+  assert.match(walletBalances, /id="syp"/);
+  assert.doesNotMatch(walletBalances, /USD|دولار|id="usd"|wallet-usd/);
+  assert.match(html, /رصيدك بالليرة السورية الجديدة، بواجهة أوضح وتجربة أسهل/);
+  assert.match(drawer, /drawerSypBalance/);
+  assert.doesNotMatch(drawer, /USD|دولار|drawerUsdBalance/);
+  const deposit = html.match(/<select id="depositCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  assert.match(deposit, /value="SYP"/);
+  assert.doesNotMatch(deposit, /USD|دولار/);
+  const baroCurrency = html.match(/<select id="baroWalletCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  assert.match(baroCurrency, /value="SYP" selected/);
+  assert.doesNotMatch(baroCurrency, /USD|دولار/);
+  const walletLoader = html.slice(html.indexOf("async function loadWallet(){"), html.indexOf("let baranNotificationSelectedCustomer"));
+  assert.match(walletLoader, /select\("balance_syp"\)/);
+  assert.doesNotMatch(walletLoader, /balance_usd|drawerUsdBalance|homeWalletUsd/);
+});
