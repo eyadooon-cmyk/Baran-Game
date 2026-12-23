@@ -10,7 +10,7 @@ test("owner wallet UI exposes only the supported funding request flow", () => {
   assert.match(html, /id="ownerWalletFundingPanel"/);
   assert.match(html, /function moveOwnerWalletToolsToAdmin\(\)[\s\S]*?ownerWalletFundingPanel/);
   assert.match(html, /loadOwnerFundingHistory\(\)/);
-  const ownerFundingCurrency = html.match(/<select id="ownerFundingCurrency">([\\s\\S]*?)<\\/select>/)?.[1] || "";
+  const ownerFundingCurrency = html.match(/<select id="ownerFundingCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
   assert.match(ownerFundingCurrency, /value="USD" selected/);
   assert.doesNotMatch(ownerFundingCurrency, /SYP|ليرة سورية/);
   const ownerFundingHandler = html.slice(html.indexOf("async function submitOwnerFundingRequest"), html.indexOf("async function loadOwnerFundingHistory"));
