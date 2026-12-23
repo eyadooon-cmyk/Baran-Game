@@ -47,3 +47,10 @@ test("owner funding request handler is declared exactly once at top-level source
     "owner funding handler must not wrap a second declaration"
   );
 });
+
+
+test("owner wallet funding API accepts USD only", async () => {
+  const ownerWallet = await readFile(new URL("../supabase/functions/baran-owner-wallet/index.ts", import.meta.url), "utf8");
+  assert.match(ownerWallet, /actionArgs\.p_currency !== "USD"/);
+  assert.match(ownerWallet, /طلبات شحن محفظة المالك تُسجّل بالدولار الأمريكي/);
+});
