@@ -80,3 +80,12 @@ The current production award trigger also has category restrictions that do not 
 ## Release boundary
 
 This review is documentation only. The isolated BARAN CLUB prototype and its CI contract tests remain separate from production. PR #775 remains Draft and must not be merged or deployed as a production loyalty release without explicit approval.
+
+
+## 2026-12-24 recheck — legacy redemption privilege mismatch
+
+A fresh read-only production catalog inspection found that `public.redeem_loyalty_coupon()` currently has ACL `{postgres=X/postgres,authenticated=X/postgres}`; `has_function_privilege('authenticated', ... , 'EXECUTE')` returns true. Its deployed body still deducts 1,000 legacy points and creates a $1.00 coupon. The migration history shows the pause migration `20261121153953` was followed by `20261121193000_barangame_loyalty_rewards_v2`, whose final ACL statements explicitly grant EXECUTE on the legacy redemption function to `authenticated`. This later grant overrides the earlier pause.
+
+Current production counts at this recheck: 11 `customer_loyalty` rows, aggregate points balance 0, aggregate lifetime earned 0, 0 `loyalty_transactions` rows, and 0 `loyalty_coupons` rows. The legacy automatic-order award trigger remains disabled (`tgenabled='D'`).
+
+This is a real cutover blocker. Do not rely on the older pause migration as proof that redemption is disabled. A reviewed cutover migration must explicitly revoke EXECUTE from PUBLIC, anon, and authenticated (and verify effective privileges after all migrations); the production function must not be changed during this prototype-only work. The CLUB prototype remains isolated and no production privileges or data were modified by this inspection.
