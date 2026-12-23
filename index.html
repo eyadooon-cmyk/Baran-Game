@@ -515,7 +515,7 @@ section,.auth-card{border-color:#49345f}
 .wallet-hero h2{margin:8px 0 3px;color:#f0e7f7!important;font-size:clamp(22px,4vw,29px);letter-spacing:.1px}
 .wallet-hero p{margin:0;color:#c5b3d2;font-size:13px}
 .wallet-hero-mark{font-size:32px;color:#d5b7ee;opacity:.7;text-shadow:0 0 18px #a56bd6;align-self:flex-start}
-.wallet-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:0 0 13px}
+.wallet-balances{display:grid;grid-template-columns:1fr;gap:13px;margin:0 0 13px}
 .wallet-balance-card{position:relative;isolation:isolate;min-width:0;min-height:164px;padding:16px 15px;border:1px solid #604779;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#2b2038,#1a1422 70%,#17111e);box-shadow:0 8px 22px #0005,inset 0 1px #ffffff0a}
 .wallet-balance-card:after{content:"";position:absolute;z-index:-1;inset:auto -15% -60% 25%;height:130px;border-radius:50%;background:#a56bd6;filter:blur(55px);opacity:.13}
 .wallet-syp{background:linear-gradient(145deg,#292039,#191421 70%,#17111e)}
@@ -2512,8 +2512,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <span><strong>الرصيد الحالي</strong><small>محفظة BARAN GAME</small></span>
       </div>
       <div class="drawer-balance-values">
-        <div><small>USD · دولار</small><strong id="drawerUsdBalance">—</strong></div>
-        <div><small>SYP · ليرة سورية</small><strong id="drawerSypBalance">—</strong></div>
+        <div><small>الليرة السورية الجديدة</small><strong id="drawerSypBalance">—</strong></div>
       </div>
       <button type="button" class="drawer-recharge-button" onclick="navigateDrawer('paymentMethods')">＋ شحن الرصيد</button>
     </section>
@@ -2720,7 +2719,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <div class="deposit-card"><strong>حالة استقبال BARO</strong><p id="baroCustomerAvailability" class="small">يتم التحقق من حالة الاستقبال والمنتجات المفعّلة...</p></div>
       <div id="baroCustomerCatalog" class="deposit-card" aria-live="polite">جاري تحميل كتالوج BARO...</div>
       <div class="game-checkout"><h3>بيانات طلب الشحن اليدوي</h3>
-        <div id="baroWalletBalance" class="small" role="status">جاري تحميل رصيد المحفظة...</div><label for="baroWalletCurrency">عملة الدفع من المحفظة</label><select id="baroWalletCurrency"><option value="SYP">الليرة السورية (SYP)</option><option value="USD">الدولار (USD)</option></select><label for="baroProductSelect">المنتج</label><select id="baroProductSelect"><option value="">جاري تحميل المنتجات...</option></select>
+        <div id="baroWalletBalance" class="small" role="status">جاري تحميل رصيد المحفظة...</div><label for="baroWalletCurrency">عملة الدفع من المحفظة</label><select id="baroWalletCurrency"><option value="SYP" selected>الليرة السورية الجديدة</option></select><label for="baroProductSelect">المنتج</label><select id="baroProductSelect"><option value="">جاري تحميل المنتجات...</option></select>
         <label for="baroPlayerId">معرّف اللاعب / الحساب</label><input id="baroPlayerId" maxlength="80" autocomplete="off" placeholder="أدخل رقم ID الخاص بحسابك" dir="ltr"><label for="baroPlayerIdRepeat">أعد كتابة Player ID للتأكيد</label><input id="baroPlayerIdRepeat" maxlength="80" autocomplete="off" placeholder="أعد إدخال نفس رقم ID" dir="ltr">
         <label class="baro-id-confirm" for="baroPlayerIdConfirmed"><input id="baroPlayerIdConfirmed" type="checkbox"> أؤكد أن رقم ID صحيح ويخص الحساب الذي أريد شحنه.</label>
         <div id="baroQuantityWrap" class="hidden"><label for="baroQuantity">كمية جواكر (10,000 إلى 1,000,000)</label><input id="baroQuantity" type="number" min="10000" max="1000000" step="1000" value="10000"></div>
@@ -2918,21 +2917,12 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="wallet-hero-content">
           <span class="wallet-eyebrow">BARAN GAME · WALLET</span>
           <h2>محفظتك الرقمية</h2>
-          <p>أرصدتك بعملتين، بواجهة أوضح وتجربة أسهل.</p>
+          <p>رصيدك بالليرة السورية الجديدة، بواجهة أوضح وتجربة أسهل.</p>
         </div>
         <span class="wallet-hero-mark" aria-hidden="true">✦</span>
       </div>
 
       <div class="wallet-balances" aria-label="أرصدة المحفظة">
-        <article class="wallet-balance-card wallet-usd">
-          <div class="wallet-card-top">
-            <span class="wallet-currency-icon" aria-hidden="true">$</span>
-            <span class="wallet-currency-label">USD · الدولار الأمريكي</span>
-          </div>
-          <div class="wallet-balance-caption">رصيدك بالدولار</div>
-          <div class="balance wallet-amount" id="usd">0.00 $</div>
-          <span class="wallet-card-watermark" aria-hidden="true">$</span>
-        </article>
         <article class="wallet-balance-card wallet-syp">
           <div class="wallet-card-top">
             <span class="wallet-currency-icon">ل.س</span>
@@ -4258,11 +4248,8 @@ function showLogin(text){
   document.getElementById("appShell").classList.add("hidden");
   const assistantFab=document.getElementById("aiAssistantFab");if(assistantFab)assistantFab.classList.add("hidden");
   document.getElementById("lockScreen").classList.add("hidden");
-  document.getElementById("usd").textContent="0.00 $";
   document.getElementById("syp").textContent="0 ل.س";
-  const drawerUsd=document.getElementById("drawerUsdBalance");
   const drawerSyp=document.getElementById("drawerSypBalance");
-  if(drawerUsd)drawerUsd.textContent="—";
   if(drawerSyp)drawerSyp.textContent="—";
   document.getElementById("resendConfirmationButton")?.classList.add("hidden");
   if(text) say(text);
@@ -5485,7 +5472,7 @@ async function loadWallet(){
     }
 
     const {data,error}=await sb.from("wallets")
-      .select("balance_usd,balance_syp")
+      .select("balance_syp")
       .eq("user_id",user.id)
       .maybeSingle();
 
@@ -5499,18 +5486,12 @@ async function loadWallet(){
       return;
     }
 
-    const usdText=Number(data.balance_usd||0).toFixed(2)+" $";
     const sypText=Number(data.balance_syp||0).toLocaleString("en-US")+" ل.س";
-    document.getElementById("usd").textContent=usdText;
     document.getElementById("syp").textContent=sypText;
-    const drawerUsd=document.getElementById("drawerUsdBalance");
     const drawerSyp=document.getElementById("drawerSypBalance");
-    if(drawerUsd)drawerUsd.textContent=usdText;
     if(drawerSyp)drawerSyp.textContent=sypText;
-    const homeUsd=document.getElementById("homeWalletUsd");
     const homeSyp=document.getElementById("homeWalletSyp");
     const homeStatus=document.getElementById("homeWalletStatus");
-    if(homeUsd)homeUsd.textContent=usdText;
     if(homeSyp)homeSyp.textContent=sypText;
     if(homeStatus)homeStatus.textContent="تم تحديث أرصدتك من المحفظة بأمان.";
     // Deposit requests and transaction history load only when the wallet area is opened.
@@ -7767,9 +7748,7 @@ function showGuestStore(){
   document.getElementById("lockScreen")?.classList.add("hidden");
   document.getElementById("appShell")?.classList.remove("hidden");
   document.getElementById("aiAssistantFab")?.classList.add("hidden");
-  document.getElementById("usd").textContent="—";
   document.getElementById("syp").textContent="—";
-  document.getElementById("drawerUsdBalance")?.replaceChildren(document.createTextNode("—"));
   document.getElementById("drawerSypBalance")?.replaceChildren(document.createTextNode("—"));
   document.querySelectorAll('#sideDrawer [data-section="wallet"],#sideDrawer [data-section="paymentMethods"],#sideDrawer [data-section="shamCashPayment"],#sideDrawer [data-section="orders"],#sideDrawer [data-section="rewards"],#sideDrawer [data-section="support"],#sideDrawer [data-section="settings"],#sideDrawer [data-section="account"],#sideDrawer [data-section="learning"]').forEach(el=>el.classList.add("hidden"));
   document.querySelectorAll("#sideDrawer .drawer-balance-card,#sideDrawer .drawer-vip-card,#sideDrawer .drawer-account-section,#sideDrawer .drawer-bottom .logout,#sideDrawer .drawer-shortcuts button:not(:last-child)").forEach(el=>el.classList.add("hidden"));
