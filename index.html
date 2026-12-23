@@ -2313,7 +2313,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 @media(prefers-reduced-motion:reduce){#jawakerProductCatalog .baran-jawaker-product-card{transition:none!important}}
 </style>
 
-<style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual{display:none!important}</style>
+<style id="baro-customer-hidden">.baran-shipping-manual,#manualGames,#baroManual,[data-admin-panel^="baro"],#baroFinanceHubCard,[data-admin-search*="baro" i],.baran-club-admin-coupon{display:none!important}</style>
 <style id="baran-home-discover-catalog">
 .baran-home-discover{margin:20px 0;padding:17px;border:1px solid #59436b;border-radius:19px;background:linear-gradient(145deg,#1d1626,#100d15 82%);box-shadow:0 12px 28px #0004}
 .baran-ref-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
@@ -3875,7 +3875,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="admin-subpanel-head finance-admin-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مالية BARAN العامة</h2></div>
         <div class="finance-hero">
           <div class="finance-hero-icon">📊</div>
-          <div><span class="finance-eyebrow">BARAN GAME · GENERAL FINANCE</span><h2>مالية المتجر العامة</h2><p>هذا القسم خاص بحسابات BARAN العامة. مالية BARO اليدوي لها دفتر مستقل ولا تدخل ضمن أرقام هذا القسم.</p></div>
+          <div><span class="finance-eyebrow">BARAN GAME · GENERAL FINANCE</span><h2>مالية المتجر العامة</h2><p>هذا القسم خاص بحسابات BARAN العامة، ويعرض الحركات المالية المعتمدة للمتجر فقط.</p></div>
         </div>
         <div class="finance-section" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-color:#76518f;background:linear-gradient(110deg,#241a30,#15111c)">
           <div><strong style="display:block;color:#ead8fa">مالية BARO اليدوي منفصلة</strong><span class="small">مبيعات BARO وتكاليف الموردين وأرباح الشحن اليدوي موجودة في دفتر مستقل.</span></div>
@@ -3889,7 +3889,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="financePricingPolicyMount"><p class="small">جاري تحميل سياسة التسعير...</p></div>
         </section>
         <section class="finance-section finance-treasury-section">
-          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر. الرصيد بالدولار منفصل عن الليرة، ومحافظ الزبائن ومالية BARO غير داخلة هنا.</p></div><span class="finance-section-icon">🏦</span></div>
+          <div class="finance-section-heading"><div><span class="finance-kicker">CASH TREASURY</span><h3>الخزينة الفعلية</h3><p class="small">تتبع النقد الموجود فعلياً لدى المتجر، مع فصل أرصدة الخزينة عن محافظ الزبائن.</p></div><span class="finance-section-icon">🏦</span></div>
           <div id="treasurySummary" class="finance-grid">جاري تحميل الخزينة...</div>
           <div class="finance-form finance-form-grid" style="margin-top:14px">
             <div class="finance-field"><label for="treasuryType">نوع حركة الخزينة</label><select id="treasuryType">
@@ -4566,7 +4566,8 @@ function showTelecomProvider(provider){
   document.getElementById("baranMtnPackages")?.classList.toggle("hidden",provider!=="mtn");
 }
 function showSection(id,button,options){
-  const publicSections=new Set(["home","games","automaticGames","manualGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","baroManual","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
+  if(id==="manualGames"||id==="baroManual")return;
+  const publicSections=new Set(["home","games","automaticGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
   const requestedSection=document.getElementById(id);
   if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
   if(id==="admin"&&!baranAdminPanelAuthorized){alert("لوحة الإدارة غير متاحة لهذا الحساب.");return;}
