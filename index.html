@@ -2410,6 +2410,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   <h2 style="text-align:center">إنشاء حساب جديد 📝</h2>
   <p class="small" style="text-align:center">أنشئ حسابك للوصول إلى المتجر والمحفظة.</p>
   <button id="signupGoogleButton" class="full secondary baran-google-auth-button" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+  <label for="signupFullName">الاسم الكامل</label>
+  <input id="signupFullName" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك الكامل">
   <label for="signupEmail">البريد الإلكتروني</label>
   <input id="signupEmail" type="email" autocomplete="email" placeholder="أدخل بريدك الإلكتروني">
   <label for="signupReferralCode">رمز دعوة صديق (اختياري)</label>
@@ -5053,6 +5055,7 @@ function baranAuthFriendlyError(error,context){
 }
 
 async function signUp(){
+  const fullName=(document.getElementById("signupFullName")?.value||"").trim().replace(/\\s+/g," ");
   const email=document.getElementById("signupEmail").value.trim();
   const password=document.getElementById("signupPassword").value;
   const confirmPassword=document.getElementById("signupPasswordConfirm").value;
@@ -5061,6 +5064,9 @@ async function signUp(){
   const button=document.getElementById("signupSubmitButton");
   if(!email||!document.getElementById("signupEmail").checkValidity()){
     note.textContent="أدخل بريداً إلكترونياً صحيحاً."; return;
+  }
+  if(fullName.length<2||fullName.length>60){
+    note.textContent="أدخل اسمك الكامل (حرفان على الأقل)."; return;
   }
   if(referralCode&&!/^BG-[0-9]{6}$/.test(referralCode)){note.textContent="رمز الدعوة يجب أن يكون بالشكل BG-000123، أو اتركه فارغاً.";return;}
   if(password!==confirmPassword){note.textContent="كلمتا المرور غير متطابقتين.";return;}
@@ -5076,7 +5082,7 @@ async function signUp(){
     if(exposureCount>0){note.textContent="كلمة المرور التي اخترتها ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مرور جديدة لم تستخدمها في أي موقع آخر.";return;}
     note.textContent="جاري إنشاء الحساب...";
     const redirect=window.BARAN_AUTH_REDIRECT_URL;
-    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
+    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{full_name:fullName,baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
     if(error)throw error;
     if(data.session&&data.user)showApp(data.user);
     else note.textContent="تم إنشاء الحساب بنجاح. افتح بريدك واضغط رابط تأكيد الحساب، ثم ارجع وسجّل الدخول.";
