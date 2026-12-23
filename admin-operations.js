@@ -990,7 +990,7 @@ function renderOpsAuditLog(rows){
     if(key==="currency")return value==="SYP"?"ل.س":String(value);
     if(key==="payment_method")return ({sham_cash:"شام كاش",syriatel_cash:"سيريتل كاش",mtn_cash:"MTN كاش",bank_transfer:"حوالة مصرفية"})[value]||String(value);
     if(key==="customer_id"){
-      const customer=(latestBaranOperations.customers||[]).find(x=>x.id===value);
+      const customer=(latestBaranOperations?.customers||[]).find(x=>x.id===value);
       return customer?opsCustomerDisplayName(customer):"عميل مسجل";
     }
     if(key==="admin_id")return "المدير المسؤول";
