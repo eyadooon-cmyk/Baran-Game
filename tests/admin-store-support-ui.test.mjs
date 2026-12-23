@@ -180,3 +180,38 @@ test("customer wallet and top-up UI expose Syrian pounds only", () => {
   assert.match(walletLoader, /select\("balance_syp"\)/);
   assert.doesNotMatch(walletLoader, /balance_usd|drawerUsdBalance|homeWalletUsd/);
 });
+
+
+test("general finance restores the three distinct exchange-rate references", () => {
+  const pricing = readFileSync(new URL("../finance-pricing.js", import.meta.url), "utf8");
+  assert.match(pricing, /payload\?\.exchange_rate/);
+  assert.match(pricing, /سعر الصرف العام المحفوظ في إعدادات المتجر/);
+  assert.match(pricing, /سعر السوق الفعلي المستخدم لحساب التكلفة/);
+  assert.match(pricing, /سعر الحماية المعتمد للبيع/);
+  assert.match(pricing, /live_market_exchange_rate/);
+});
+
+test("retired BARO customer and admin surfaces stay hidden and unreachable", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /\[data-admin-panel\^="baro"\]/);
+  assert.match(html, /\[data-admin-search\*="baro" i\]/);
+  assert.match(html, /if\(id==="manualGames"\|\|id==="baroManual"\)return;/);
+  assert.doesNotMatch(html, /مالية BARO اليدوي لها دفتر مستقل/);
+  assert.doesNotMatch(html, /مالية BARO اليدوي منفصلة/);
+  assert.match(html, /\.baran-club-admin-coupon\{display:none!important\}/);
+});
+
+
+test("scoped finance API includes the stored general exchange rate", () => {
+  const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+  const financeScope = admin.slice(admin.indexOf('searchParams.get("scope") === "finance"'), admin.indexOf('searchParams.get("scope") === "overview"'));
+  assert.match(financeScope, /select\("exchange_rate,market_exchange_rate,fx_buffer_percent/);
+  assert.match(financeScope, /exchange_rate: Number\(settings\.exchange_rate\)/);
+});
+
+test("legacy BARO notification links do not reopen the retired workspace", () => {
+  const community = readFileSync(new URL("../community.js", import.meta.url), "utf8");
+  const legacyRoute = community.slice(community.indexOf("Retired manual-order notifications"), community.indexOf("Dedicated admin order route"));
+  assert.match(legacyRoute, /showAdminPanel\("security"\)/);
+  assert.doesNotMatch(legacyRoute, /baro-orders|baroAdminOrders/);
+});

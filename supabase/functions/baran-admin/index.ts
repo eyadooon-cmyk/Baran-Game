@@ -336,7 +336,7 @@ Deno.serve(async (req: Request) => {
         admin.rpc("admin_finance_data", { p_admin_id: user.id }),
         admin.rpc("admin_treasury_data", { p_admin_id: user.id }),
         admin.rpc("admin_finance_product_report", { p_admin_id: user.id, p_month: reportMonth, p_year: reportYear }),
-        admin.from("store_settings").select("market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
+        admin.from("store_settings").select("exchange_rate,market_exchange_rate,fx_buffer_percent,product_markup_percent,pricing_updated_at,pricing_updated_by").eq("id", "main").single(),
         admin.from("suppliers").select("id,name,is_active").eq("is_active", true),
         admin.from("fx_rate_snapshots").select("provider,city,currency,sell_old,source_updated_at,fetched_at").eq("city", "damascus").eq("currency", "USD").order("fetched_at", { ascending: false }).limit(10),
         admin.from("fx_rate_state").select("status,last_success_at,applied_rate_old,last_error").eq("id", "main").maybeSingle(),
@@ -384,6 +384,7 @@ Deno.serve(async (req: Request) => {
         finance: { ...(financeResult.data ?? {}), product_report: reportResult.data ?? [], product_report_month: reportMonth, product_report_year: reportYear },
         fx_state: fxState ?? null,
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
+        exchange_rate: Number(settings.exchange_rate),
         pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });
     }
