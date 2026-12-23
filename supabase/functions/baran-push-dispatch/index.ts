@@ -11,6 +11,30 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: corsHeaders });
 }
 
+async function persistDeliveryState(
+  admin: ReturnType<typeof createClient>,
+  notificationId: string,
+  subscriptionId: string,
+  values: Record<string, unknown>,
+): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await admin.from("baran_push_delivery_logs")
+      .update(values)
+      .eq("notification_id", notificationId)
+      .eq("subscription_id", subscriptionId)
+      .select("id")
+      .maybeSingle();
+    if (!error && data?.id) return true;
+    console.error("push delivery state persistence failed", {
+      status: values.status,
+      attempt: attempt + 1,
+      error: error?.message || "delivery row was not updated",
+    });
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  return false;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -62,7 +86,10 @@ Deno.serve(async (req: Request) => {
           console.error("private chat presence lookup failed", activeChatError.message);
           return json({ error: "Could not verify private chat presence" }, 500);
         }
-        if (activeChat) return json({ success: true, sent: 0, reason: "private_chat_open" });
+        if (activeChat) {
+          console.info("BARAN_PUSH_SKIPPED", { notification_id: notification.id, reason: "private_chat_open" });
+          return json({ success: true, sent: 0, reason: "private_chat_open" });
+        }
       }
     }
 
@@ -88,13 +115,20 @@ Deno.serve(async (req: Request) => {
           console.error("private customer chat presence lookup failed", customerPresenceError.message);
           return json({ error: "Could not verify private customer chat presence" }, 500);
         }
-        if (activeCustomerChat) return json({ success: true, sent: 0, reason: "private_chat_open" });
+        if (activeCustomerChat) {
+          console.info("BARAN_PUSH_SKIPPED", { notification_id: notification.id, reason: "private_chat_open" });
+          return json({ success: true, sent: 0, reason: "private_chat_open" });
+        }
       }
     }
 
-    const { data: preferences } = await admin.from("baran_notification_preferences")
+    const { data: preferences, error: preferencesError } = await admin.from("baran_notification_preferences")
       .select("support_enabled,wallet_enabled,orders_enabled,offers_enabled,security_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,timezone")
       .eq("user_id", notification.recipient_id).maybeSingle();
+    if (preferencesError) {
+      console.error("push preference lookup failed", preferencesError.message);
+      return json({ error: "Could not verify notification preferences" }, 503);
+    }
     const textForCategory = [notification.kind, notification.title, notification.body, notification.entity_type]
       .filter(Boolean).join(" ").toLowerCase();
     const category = /support|ticket|reply|رسالة|دعم|تذكرة/.test(textForCategory) ? "support"
@@ -108,6 +142,7 @@ Deno.serve(async (req: Request) => {
       : category === "offers" ? preferences?.offers_enabled
       : category === "security" ? preferences?.security_enabled : true;
     if (!["wallet", "security"].includes(category) && categoryEnabled === false) {
+      console.info("BARAN_PUSH_SKIPPED", { notification_id: notification.id, reason: "category_muted", category });
       return json({ success: true, sent: 0, reason: "category_muted", category });
     }
     if (preferences?.quiet_hours_enabled && category === "offers") {
@@ -131,7 +166,10 @@ Deno.serve(async (req: Request) => {
       } catch (error) {
         console.warn("invalid quiet-hours timezone; push not muted", error instanceof Error ? error.message : "unknown");
       }
-      if (quiet) return json({ success: true, sent: 0, reason: "quiet_hours", category });
+      if (quiet) {
+        console.info("BARAN_PUSH_SKIPPED", { notification_id: notification.id, reason: "quiet_hours", category });
+        return json({ success: true, sent: 0, reason: "quiet_hours", category });
+      }
     }
 
     const { data: subscriptions, error: subscriptionsError } = await admin
@@ -139,7 +177,10 @@ Deno.serve(async (req: Request) => {
       .select("id,endpoint,p256dh,auth")
       .eq("user_id", notification.recipient_id);
     if (subscriptionsError) return json({ error: "Could not load subscriptions" }, 500);
-    if (!subscriptions?.length) return json({ success: true, sent: 0, reason: "no_subscriptions" });
+    if (!subscriptions?.length) {
+      console.info("BARAN_PUSH_SKIPPED", { notification_id: notification.id, reason: "no_subscriptions" });
+      return json({ success: true, sent: 0, reason: "no_subscriptions" });
+    }
 
     webpush.setVapidDetails("mailto:support@barangame.example", vapidPublic, vapidPrivate);
     const payload = JSON.stringify({
@@ -154,7 +195,7 @@ Deno.serve(async (req: Request) => {
       audience: notification.audience
     });
 
-    let sent = 0, removed = 0, failed = 0, skipped = 0;
+    let sent = 0, removed = 0, failed = 0, skipped = 0, logPersistenceFailures = 0, acceptedUnrecorded = 0;
     for (const sub of subscriptions) {
       let delivered = false, expired = false, tried = false;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -175,37 +216,71 @@ Deno.serve(async (req: Request) => {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth }
           }, payload, { TTL: 86400 });
-          await admin.from("baran_push_delivery_logs").update({
-            status: "sent", sent_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+          const sentAt = new Date().toISOString();
+          const persisted = await persistDeliveryState(admin, notification.id, sub.id, {
+            status: "sent", sent_at: sentAt, updated_at: sentAt,
             http_status: 201, error_code: null, last_error: null
-          }).eq("notification_id", notification.id).eq("subscription_id", sub.id);
-          sent++;
+          });
           delivered = true;
+          if (!persisted) {
+            logPersistenceFailures++;
+            acceptedUnrecorded++;
+            console.error("push accepted by provider but delivery state is not durable", {
+              notification_id: notification.id, subscription_id: sub.id
+            });
+            break;
+          }
+          sent++;
           break;
         } catch (error) {
           const status = Number((error as { statusCode?: number })?.statusCode || 0);
           const message = status ? "Push provider returned HTTP " + status : "Network delivery error";
           if (status === 404 || status === 410) {
-            await admin.from("baran_push_delivery_logs").update({
+            const expiredAt = new Date().toISOString();
+            const persisted = await persistDeliveryState(admin, notification.id, sub.id, {
               status: "expired", http_status: status, error_code: String(status),
-              last_error: "Subscription expired", updated_at: new Date().toISOString()
-            }).eq("notification_id", notification.id).eq("subscription_id", sub.id);
-            await admin.from("baran_push_subscriptions").delete().eq("id", sub.id);
-            removed++;
+              last_error: "Subscription expired", updated_at: expiredAt
+            });
+            if (!persisted) {
+              logPersistenceFailures++;
+              break;
+            }
+            const { error: removeError } = await admin.from("baran_push_subscriptions").delete().eq("id", sub.id);
+            if (removeError) {
+              logPersistenceFailures++;
+              console.error("expired push subscription cleanup failed", removeError.message);
+            } else {
+              removed++;
+            }
             expired = true;
             break;
           }
-          await admin.from("baran_push_delivery_logs").update({
+          const failedAt = new Date().toISOString();
+          const persisted = await persistDeliveryState(admin, notification.id, sub.id, {
             status: "failed", http_status: status || null,
             error_code: status ? String(status) : "NETWORK_ERROR",
-            last_error: message, updated_at: new Date().toISOString()
-          }).eq("notification_id", notification.id).eq("subscription_id", sub.id);
+            last_error: message, updated_at: failedAt
+          });
+          if (!persisted) {
+            logPersistenceFailures++;
+            break;
+          }
           if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
         }
       }
       if (!delivered && !expired && tried) failed++;
     }
-    return json({ success: true, sent, removed, failed, skipped, retries: 3 });
+    const result = {
+      success: logPersistenceFailures === 0,
+      sent,
+      accepted_unrecorded: acceptedUnrecorded,
+      removed,
+      failed,
+      skipped,
+      log_persistence_failures: logPersistenceFailures,
+      retries: 3
+    };
+    return json(result, logPersistenceFailures > 0 ? 503 : 200);
   } catch (error) {
     console.error("push dispatch error", error instanceof Error ? error.message : String(error));
     return json({ error: "Unexpected push dispatch error" }, 500);
