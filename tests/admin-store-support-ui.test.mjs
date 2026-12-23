@@ -141,3 +141,18 @@ test("security audit rendering tolerates a scoped load without the full dashboar
   assert.match(renderer, /latestBaranOperations\?\.customers\|\|\[\]/);
   assert.doesNotMatch(renderer, /latestBaranOperations\.customers/);
 });
+
+
+test("order finance audit details use explicit currency-aware labels and values", () => {
+  const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  const start = operations.indexOf("function renderOpsAuditLog(rows){");
+  const end = operations.indexOf("\n\n/* BARAN promotions manager", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = operations.slice(start, end);
+  assert.match(renderer, /syp_cost:"تكلفة الطلب بالليرة السورية الجديدة"/);
+  assert.match(renderer, /syp_sale:"سعر بيع الطلب بالليرة السورية الجديدة"/);
+  assert.match(renderer, /usd_cost:"تكلفة الطلب بالدولار"/);
+  assert.match(renderer, /usd_sale:"سعر بيع الطلب بالدولار"/);
+  assert.match(renderer, /opsMoney\(value,"SYP"\)\+" جديدة"/);
+  assert.match(renderer, /opsMoney\(value,"USD"\)/);
+});
