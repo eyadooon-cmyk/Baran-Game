@@ -10,7 +10,7 @@
 - Do not assume it is actively awarding points. Keep it disabled during design and verify its state again immediately before any cutover.
 - Aggregate legacy loyalty balances are zero: 7 account rows, total `points_balance = 0`, total `lifetime_earned = 0`; `loyalty_transactions` has 0 rows.
 - The legacy customer/admin frontend still contains reads from `customer_loyalty`, `loyalty_transactions`, and `loyalty_tiers`; the replacement must cover these customer/admin presentation surfaces rather than only adding new SQL tables.
-- Legacy coupon redemption was previously paused by revoking execute on `redeem_loyalty_coupon()` from PUBLIC/anon/authenticated. Do not reactivate it as part of BARAN CLUB.
+- A read-only production ACL recheck on 2026-12-24 found `redeem_loyalty_coupon()` is currently executable by `authenticated`, despite an earlier pause migration. A later migration re-granted it. Treat legacy redemption as enabled at the privilege layer until a reviewed cutover explicitly revokes it and verifies effective privileges. Do not call or rely on this legacy RPC in BARAN CLUB.
 - `store_coupons` is a separate store promotion coupon system. It is not the same as the legacy loyalty coupon ledger and must not be deleted or disabled by the loyalty replacement.
 
 ## Replacement workstreams
@@ -51,3 +51,8 @@
 - No cron or scheduled job was activated.
 - No store promotion coupons were modified.
 - PR #775 remains Draft and unmerged.
+
+
+## 2026-12-24 correction — legacy coupon RPC ACL
+
+The earlier statement that legacy redemption remained paused is superseded by a fresh production catalog check. The deployed ACL currently grants EXECUTE to `authenticated`; the later `20261121193000_barangame_loyalty_rewards_v2` migration re-grants the function after the pause migration. Current points/coupon data is zero/empty, but this ACL mismatch remains a cutover blocker. No production privilege or row was changed during this inspection.
