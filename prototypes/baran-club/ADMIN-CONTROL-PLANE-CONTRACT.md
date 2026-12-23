@@ -24,7 +24,7 @@ Keep BARAN CLUB administration isolated from existing financial, wallet, order, 
 
 1. **Overview** — fixture-only counts and health indicators; show data timestamp and a permanent "بيانات تجريبية" marker.
 2. **Members** — search only synthetic member IDs; show tier, 365-day qualifying realized profit, points available, and recovery due as separate values. No real names, phone numbers, emails, wallet balances, or order identifiers.
-3. **Tier policy** — display the five proposed tiers and rates. Values are read-only and labelled "اتجاه تطويري غير مفعّل".
+3. **Tier policy** — display Bronze and the confirmed Silver threshold of 10,000 new SYP. Gold, Platinum, and Diamond VIP remain visible by name only with "قيد التحديد"; never display candidate numeric thresholds as approved. Simulation reward rates must be labelled as assumptions, not customer entitlements.
 4. **Points ledger** — append-only example events with event type, policy version, before/after points, and fixture reference. Never present editable ledger rows.
 5. **Recovery due** — explain the separate recovery-due model and show synthetic examples; no settlement or waiver controls.
 6. **Refund impact preview** — calculator-style explanation using synthetic values only. Clearly separate customer refund amount from supplier recovery evidence; never submit or post a refund.
@@ -45,13 +45,10 @@ Do not add real customer attributes. Missing or unverified fields must display "
 ## 4. Policy display rules
 
 - Tier qualification uses verified net realized profit over a rolling 365-day window, not spend or points.
-- Proposed thresholds/rates shown for design review:
-  - Bronze: $0, 2.0%
-  - Silver: $100, 2.1%
-  - Gold: $300, 2.2%
-  - Platinum: $750, 2.3%
-  - Diamond VIP: $1,500, 2.4%
-- These rates and thresholds are not live configuration.
+- - Silver qualification threshold: 10,000 new SYP (confirmed for customer display; internal profit accounting remains USD using the fixed display reference where needed).
+- Gold, Platinum, and Diamond VIP qualification thresholds: undecided; display "قيد التحديد" and do not infer numeric values.
+- 2.0%–2.4% reward rates may appear only as clearly labelled simulation assumptions until the final policy is confirmed.
+- No value in this prototype is a live configuration.
 - Only positive realized profit earns points; losses affect qualifying net profit but do not earn points.
 - The rate used for an order is the member's tier rate immediately before that order.
 - If reversal points exceed the available points, the remainder is represented separately as recovery due; do not make points available negative. Future earned points settle recovery due before increasing spendable points.
