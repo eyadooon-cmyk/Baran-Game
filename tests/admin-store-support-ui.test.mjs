@@ -130,3 +130,14 @@ test("security audit log and admin notifications have separate accessible tabs",
   assert.match(html, /function switchSecurityAuditTab\(tab\)/);
   assert.match(html, /securityAuditLogPane[\s\S]*?securityNotificationsPane/);
 });
+
+
+test("security audit rendering tolerates a scoped load without the full dashboard customer context", () => {
+  const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
+  const start = operations.indexOf("function renderOpsAuditLog(rows){");
+  const end = operations.indexOf("\n\n/* BARAN promotions manager", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = operations.slice(start, end);
+  assert.match(renderer, /latestBaranOperations\?\.customers\|\|\[\]/);
+  assert.doesNotMatch(renderer, /latestBaranOperations\.customers/);
+});
