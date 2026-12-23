@@ -1,0 +1,136 @@
+# BARAN CLUB — Completed / Partial Refund Evidence Contract
+
+**Status:** isolated design contract only — not approved for production.
+**Branch:** `baran-club-refund-evidence-contract`
+**Production database:** read-only inspection only; no migration, RPC, grant, ledger, wallet, order, supplier, or points changes.
+
+## 1. Non-negotiable boundaries
+
+- Preserve the existing `wallet_transactions_one_order_refund` unique index and the current supplier-failure refund path unchanged.
+- Completed/partial refunds must not insert a second `order_refund` wallet row for the same order. Their event ledger is separate.
+- A BARAN wallet refund proves only that the customer was credited. It does not prove that HomsCard or another supplier credited BARAN.
+- Supplier recovery is a separate event stream and must be supported by authoritative, order-linked supplier evidence. No such order-linked supplier credit source has been identified in the current production integration.
+- No client/admin-entered amount, screenshot, support note, aggregate supplier balance movement, or supplier promise is settlement evidence.
+- Events are append-only and idempotent. Corrections are new events, never edits or deletes.
+- Do not change the checkout, purchase, fulfillment, supplier dispatch, wallet debit, or failed-supplier refund contracts.
+
+## 2. Three distinct facts
+
+### A. Customer refund settlement
+
+A trusted server-side adapter may record a customer refund only after the actual wallet credit transaction or an authoritative external payment settlement is confirmed.
+
+Required immutable attributes:
+
+- `event_id`, `order_id`, `user_id`
+- original payment transaction reference
+- confirmed wallet refund transaction reference, where the customer was refunded to BARAN wallet
+- authoritative source name and source event/reference ID
+- amount and currency as settled
+- immutable conversion snapshot to USD (rate, rate source/version, converted amount)
+- confirmed-at timestamp and server ingestion timestamp
+- deterministic idempotency key and payload hash
+
+The event must link to the same user and order as the original payment. It must reject currency mismatch without an explicit authoritative conversion snapshot, duplicate provider event IDs, zero/negative values, and cumulative customer refunds above the original customer-paid amount.
+
+### B. Supplier recovery settlement
+
+This is independent of the customer refund.
+
+Required immutable attributes:
+
+- `event_id`, `order_id`, `supplier_id`, supplier order/reference ID
+- authoritative supplier credit-note / account-ledger event ID
+- supplier-confirmed credit amount and currency
+- immutable USD conversion snapshot
+- evidence source, payload hash, confirmed-at and ingested-at timestamps
+- deterministic idempotency key
+
+Accept only a supplier-originated, authenticated, order-linked credit/return ledger event whose final state is confirmed. Aggregate balance changes, a support conversation, a manual note, a pending credit note, or a customer refund record must be rejected.
+
+**Current blocker:** no order-linked HomsCard credit/return event source has been identified. Therefore supplier recovery remains unsupported and must be treated as zero until a trustworthy source exists.
+
+### C. Profit correction
+
+Use the original immutable order settlement snapshot:
+
+`corrected_realized_profit = original_net_sale_revenue - confirmed_customer_refunds - (original_supplier_cost - confirmed_supplier_recovery)`
+
+Equivalently:
+
+`original_realized_profit - R + K`
+
+Where R and K are cumulative independently confirmed USD amounts. Never infer K from R.
+
+The correction ledger records each delta and references the exact customer-refund and supplier-recovery event IDs included in that calculation. Recalculation must be deterministic and safe when customer and supplier events arrive in either order.
+
+## 3. Proposed isolated ledger separation
+
+These are logical contracts, not production DDL:
+
+| Ledger | One row per | Purpose |
+|---|---|---|
+| `club_customer_refund_events` | confirmed customer settlement event | R only |
+| `club_supplier_recovery_events` | confirmed supplier credit event | K only |
+| `club_profit_correction_events` | correction version per order | immutable corrected profit delta |
+| existing points ledger | original award and correction events | reverse/recover points using original policy snapshot |
+
+The new ledgers must not reuse `wallet_transactions` as a partial-refund event store, and must not weaken its existing uniqueness protection.
+
+## 4. Points and tier correction
+
+- Preserve the original order's policy version, pre-order tier, and earn rate.
+- Recompute the corrected order profit from immutable original snapshots and all confirmed R/K events.
+- Apply only the incremental difference from the previously posted corrected profit.
+- Positive corrections can earn points only under the original order policy snapshot.
+- Negative corrections reverse previously awarded points. If some points were already spent, use the separate recovery-due ledger; never make spendable points negative.
+- Future positive earnings settle recovery due before adding spendable points.
+- Tier snapshots are recalculated from corrected signed realized-profit events over the rolling 365-day window.
+- Customer refunds and supplier recoveries arriving late must create new correction events; never rewrite the original order award.
+
+## 5. Atomicity and concurrency
+
+A trusted server function, once authoritative evidence sources exist, must:
+
+1. Validate source authenticity and event finality.
+2. Lock the order and its club account in a documented global lock order.
+3. Insert the source event with unique provider-event and idempotency keys.
+4. Recompute cumulative R/K with exact decimal arithmetic and original FX snapshots.
+5. Reject over-refund, over-recovery, cross-order, cross-user, cross-supplier, or currency mismatch.
+6. Append a profit correction event only when the corrected value changes.
+7. Append the corresponding points reversal/earning and recovery-due events atomically.
+8. Return the prior result on an exact replay; reject reuse of an idempotency key with a different payload.
+9. Roll back every write if any guard fails.
+
+No network request to a supplier may occur while holding database locks. Evidence ingestion and ledger application must be separate, with verified evidence handed to the transaction.
+
+## 6. Required disposable PostgreSQL tests
+
+- Two or more independent partial customer refunds aggregate correctly.
+- Refund total exactly equal to original paid amount succeeds; one cent over fails.
+- Duplicate provider event and exact replay are idempotent.
+- Same idempotency key with altered amount/currency/order fails.
+- Refund linked to wrong user/order/payment fails.
+- Supplier recovery event cannot be created from a customer refund reference.
+- Pending/unconfirmed supplier credit is ignored.
+- Supplier credit in another currency requires its own immutable conversion snapshot.
+- Customer refund and supplier recovery arriving in either order yield the same final profit.
+- Concurrent partial refunds cannot exceed original payment.
+- Concurrent supplier recovery events cannot exceed verified recoverable cost.
+- Profit correction and points/recovery-due correction roll back together.
+- Existing one-`order_refund`-per-order index remains present and unchanged.
+- Existing supplier-failure full-refund contract remains unchanged.
+- No production RPC or production database is used by these tests.
+
+## 7. Release blockers
+
+Do not implement or enable the production correction RPC until all are true:
+
+- An authoritative customer refund settlement source is identified and verified.
+- An authoritative, authenticated, order-linked supplier recovery source is identified and verified.
+- Evidence identity, finality, currency, and reversal/chargeback semantics are documented for both sources.
+- The separate event ledgers and atomic correction pass disposable PostgreSQL concurrency and rollback tests.
+- Security review confirms only trusted server ingestion can create confirmed evidence.
+- A separate explicit production rollout approval is given.
+
+Until then, completed/partial refunds must not alter BARAN CLUB profit, tier, or points. Existing supplier-failure refund behavior remains separate and unchanged.
