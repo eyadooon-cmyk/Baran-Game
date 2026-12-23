@@ -143,23 +143,14 @@ test("security audit rendering tolerates a scoped load without the full dashboar
 });
 
 
-test("order finance audit details use explicit currency-aware labels and values", () => {
+test("security audit preserves the original operation details", () => {
   const operations = readFileSync(new URL("../admin-operations.js", import.meta.url), "utf8");
   const start = operations.indexOf("function renderOpsAuditLog(rows){");
   const end = operations.indexOf("\n\n/* BARAN promotions manager", start);
   assert.ok(start >= 0 && end > start);
   const renderer = operations.slice(start, end);
-  assert.match(renderer, /syp_cost:"تكلفة الطلب بالليرة السورية الجديدة"/);
-  assert.match(renderer, /syp_sale:"سعر بيع الطلب بالليرة السورية الجديدة"/);
-  assert.doesNotMatch(renderer, /usd_cost:"تكلفة الطلب بالدولار"/);
-  assert.doesNotMatch(renderer, /usd_sale:"سعر بيع الطلب بالدولار"/);
-  assert.match(renderer, /opsMoney\(value,"SYP"\)\+" جديدة"/);
-  assert.match(renderer, /"usd_cost","usd_sale"/);
-  assert.match(renderer, /payload\.currency==="USD"/);
-  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const depositCurrency = html.match(/<select id="depositCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
-  assert.match(depositCurrency, /value="SYP" selected/);
-  assert.doesNotMatch(depositCurrency, /USD|دولار/);
+  assert.match(renderer, /const keys=Object\.keys\(payload\)\.filter\(key=>!\["id","admin_id","actor_id","user_id"\]\.includes\(key\)\);/);
+  assert.doesNotMatch(renderer, /hasUsdCost|usd_cost","usd_sale/);
 });
 
 test("customer wallet and top-up UI expose Syrian pounds only", () => {
@@ -225,12 +216,17 @@ test("general finance fetches linked supplier products in bounded batches", () =
   assert.match(financeScope, /products\.push\(\.\.\.\(linkedProducts\.data \?\? \[\]\)\)/);
 });
 
-test("new general treasury and manual finance entries are SYP-only", () => {
+test("general treasury and manual finance retain their original currency choices", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const treasuryCurrency = html.match(/<input type="hidden" id="treasuryCurrency" value="SYP">/)?.[0] || "";
-  const financeCurrency = html.match(/<input type="hidden" id="financeCurrency" value="SYP">/)?.[0] || "";
-  assert.ok(treasuryCurrency);
-  assert.ok(financeCurrency);
-  assert.doesNotMatch(html.match(/<div class="finance-field"><span class="small">العملة<\/span>[\s\S]*?<\/div>/)?.[0] || "", /USD|دولار/);
-  assert.match(html, /تبقى الحركات التاريخية كما سُجلت/);
+  const treasuryCurrency = html.match(/<select id="treasuryCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  const financeCurrency = html.match(/<select id="financeCurrency">([\s\S]*?)<\/select>/)?.[1] || "";
+  assert.match(treasuryCurrency, /value="USD"/);
+  assert.match(treasuryCurrency, /value="SYP"/);
+  assert.match(financeCurrency, /value="USD"/);
+  assert.match(financeCurrency, /value="SYP"/);
+  const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+  const treasuryAction = admin.slice(admin.indexOf('body.action === "treasury_add"'), admin.indexOf('body.action === "finance_add"'));
+  const financeAction = admin.slice(admin.indexOf('body.action === "finance_add"'), admin.indexOf("if (!body.request_id"));
+  assert.match(treasuryAction, /!\["USD","SYP"\]\.includes\(body\.currency/);
+  assert.match(financeAction, /!\["USD", "SYP"\]\.includes\(body\.currency/);
 });
