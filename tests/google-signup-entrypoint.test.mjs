@@ -44,11 +44,14 @@ test("email registration requires and stores the customer's full name", () => {
   assert.match(handler, /data:\{full_name:fullName/);
 });
 
-test("new-user trigger stores auth metadata names and preserves existing names", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261224020000_capture_customer_names_on_signup.sql", import.meta.url), "utf8");
-  assert.match(migration, /new\.raw_user_meta_data ->> 'full_name'/);
-  assert.match(migration, /new\.raw_user_meta_data ->> 'name'/);
-  assert.ok(migration.includes("existing_profile.full_name"));
-  assert.match(migration, /update public\.profiles as profile/);
-  assert.match(migration, /auth_user\.raw_user_meta_data/);
+test("authenticated sessions sync trusted auth names into only an empty own profile", () => {
+  const start = html.indexOf("async function syncBaranProfileName(user)");
+  const end = html.indexOf("\n}", start);
+  assert.notEqual(start, -1);
+  const helper = html.slice(start, end);
+  assert.match(helper, /metadata\.full_name\|\|metadata\.name/);
+  assert.match(helper, /from\("profiles"\)\.update\(\{full_name:name\}\)/);
+  assert.match(helper, /\.eq\("id",user\.id\)/);
+  assert.match(helper, /full_name\.is\.null,full_name\.eq\./);
+  assert.match(html, /syncBaranProfileName\(user\)/);
 });
