@@ -62,7 +62,7 @@ test("deep-link parameters remain available until the notification is loaded and
   const fetch = handler.indexOf('.eq("id",notificationId).eq("recipient_id",currentUser.id)');
   const route = handler.indexOf("await openBaranNotificationTarget(item,item.audience||audience)");
   assert.ok(fetch >= 0 && route > fetch && clear > route, "URL cleanup must follow successful recipient-scoped fetch and routing");
-  assert.match(handler, /Keep the deep link so a transient fetch\/router failure can be retried/);
+  assert.match(handler, /Keep the deep link and show the actual failure on mobile/);
   assert.match(handler, /\.eq\("recipient_id",currentUser\.id\)/);
 });
 
