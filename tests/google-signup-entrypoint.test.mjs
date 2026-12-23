@@ -48,7 +48,7 @@ test("new-user trigger stores auth metadata names and preserves existing names",
   const migration = readFileSync(new URL("../supabase/migrations/20261224020000_capture_customer_names_on_signup.sql", import.meta.url), "utf8");
   assert.match(migration, /new\.raw_user_meta_data ->> 'full_name'/);
   assert.match(migration, /new\.raw_user_meta_data ->> 'name'/);
-  assert.match(migration, /profiles\\.full_name/);
+  assert.ok(migration.includes("profiles.full_name"));
   assert.match(migration, /update public\.profiles as profile/);
   assert.match(migration, /auth_user\.raw_user_meta_data/);
 });
