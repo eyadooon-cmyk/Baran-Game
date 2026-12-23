@@ -2410,6 +2410,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
   <h2 style="text-align:center">إنشاء حساب جديد 📝</h2>
   <p class="small" style="text-align:center">أنشئ حسابك للوصول إلى المتجر والمحفظة.</p>
   <button id="signupGoogleButton" class="full secondary baran-google-auth-button" type="button" onclick="signInWithGoogle()"><span class="google-brand-letter" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+  <label for="signupFullName">الاسم الكامل</label>
+  <input id="signupFullName" type="text" autocomplete="name" maxlength="60" placeholder="اكتب اسمك الكامل">
   <label for="signupEmail">البريد الإلكتروني</label>
   <input id="signupEmail" type="email" autocomplete="email" placeholder="أدخل بريدك الإلكتروني">
   <label for="signupReferralCode">رمز دعوة صديق (اختياري)</label>
@@ -4977,9 +4979,26 @@ async function showBaranFirstWelcome(user){
   }catch(error){console.warn("تعذر حفظ حالة الترحيب الأول:",error);}
 }
 
+async function syncBaranProfileName(user){
+  try{
+    if(!user?.id||!sb?.from)return;
+    const metadata=user.user_metadata||{};
+    const identityData=(user.identities||[]).find(item=>item.provider==="google")?.identity_data||{};
+    const name=String(metadata.full_name||metadata.name||metadata.display_name||identityData.full_name||identityData.name||"").trim().replace(/\s+/g," ").slice(0,60);
+    if(name.length<2)return;
+    // RLS permits an authenticated customer to update only their own profile.
+    // Fill only an empty name; never overwrite a name already saved by the customer.
+    const {error}=await sb.from("profiles").update({full_name:name}).eq("id",user.id).or("full_name.is.null,full_name.eq.");
+    if(error)console.warn("تعذر مزامنة اسم الحساب مع ملف العميل:",error);
+  }catch(error){
+    console.warn("تعذر مزامنة اسم الحساب مع ملف العميل:",error);
+  }
+}
+
 function showApp(user){
   document.getElementById("sessionBoot")?.classList.add("done");
   currentUser=user;
+  syncBaranProfileName(user);
   window.baranGuestMode=false;
   document.querySelectorAll('#sideDrawer [data-section="wallet"],#sideDrawer [data-section="paymentMethods"],#sideDrawer [data-section="shamCashPayment"],#sideDrawer [data-section="orders"],#sideDrawer [data-section="rewards"],#sideDrawer [data-section="support"],#sideDrawer [data-section="settings"],#sideDrawer [data-section="account"],#sideDrawer [data-section="learning"]').forEach(el=>el.classList.remove("hidden"));
   document.querySelectorAll("#sideDrawer .drawer-balance-card,#sideDrawer .drawer-vip-card,#sideDrawer .drawer-account-section,#sideDrawer .drawer-bottom .logout,#sideDrawer .drawer-shortcuts button").forEach(el=>el.classList.remove("hidden"));
@@ -5053,6 +5072,7 @@ function baranAuthFriendlyError(error,context){
 }
 
 async function signUp(){
+  const fullName=(document.getElementById("signupFullName")?.value||"").trim().replace(/\s+/g," ");
   const email=document.getElementById("signupEmail").value.trim();
   const password=document.getElementById("signupPassword").value;
   const confirmPassword=document.getElementById("signupPasswordConfirm").value;
@@ -5061,6 +5081,9 @@ async function signUp(){
   const button=document.getElementById("signupSubmitButton");
   if(!email||!document.getElementById("signupEmail").checkValidity()){
     note.textContent="أدخل بريداً إلكترونياً صحيحاً."; return;
+  }
+  if(fullName.length<2||fullName.length>60){
+    note.textContent="أدخل اسمك الكامل (حرفان على الأقل)."; return;
   }
   if(referralCode&&!/^BG-[0-9]{6}$/.test(referralCode)){note.textContent="رمز الدعوة يجب أن يكون بالشكل BG-000123، أو اتركه فارغاً.";return;}
   if(password!==confirmPassword){note.textContent="كلمتا المرور غير متطابقتين.";return;}
@@ -5076,7 +5099,7 @@ async function signUp(){
     if(exposureCount>0){note.textContent="كلمة المرور التي اخترتها ظهرت ضمن تسريبات سابقة ("+exposureCount.toLocaleString("en-US")+" مرة). اختر كلمة مرور جديدة لم تستخدمها في أي موقع آخر.";return;}
     note.textContent="جاري إنشاء الحساب...";
     const redirect=window.BARAN_AUTH_REDIRECT_URL;
-    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
+    const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirect,captchaToken:await baranTurnstileToken("signup"),data:{full_name:fullName,baran_welcome_pending:true,...(referralCode?{referral_code:referralCode}:{})}}});
     if(error)throw error;
     if(data.session&&data.user)showApp(data.user);
     else note.textContent="تم إنشاء الحساب بنجاح. افتح بريدك واضغط رابط تأكيد الحساب، ثم ارجع وسجّل الدخول.";

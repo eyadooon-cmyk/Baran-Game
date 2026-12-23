@@ -31,3 +31,27 @@ test("email registration and referral-code handling remain available", () => {
   assert.match(html, /referral_code/);
   assert.match(html, /id="signupSubmitButton"/);
 });
+
+test("email registration requires and stores the customer's full name", () => {
+  const signupStart = html.indexOf('<div id="signupScreen"');
+  const signupEnd = html.indexOf('<div id="passwordRecoveryScreen"', signupStart);
+  const signupMarkup = html.slice(signupStart, signupEnd);
+  assert.match(signupMarkup, /id="signupFullName"[^>]*autocomplete="name"/);
+  const start = html.indexOf("async function signUp()");
+  const end = html.indexOf("\n}", start);
+  const handler = html.slice(start, end);
+  assert.match(handler, /fullName\.length<2/);
+  assert.match(handler, /data:\{full_name:fullName/);
+});
+
+test("authenticated sessions sync trusted auth names into only an empty own profile", () => {
+  const start = html.indexOf("async function syncBaranProfileName(user)");
+  const end = html.indexOf("\n}", start);
+  assert.notEqual(start, -1);
+  const helper = html.slice(start, end);
+  assert.match(helper, /metadata\.full_name\|\|metadata\.name/);
+  assert.match(helper, /from\("profiles"\)\.update\(\{full_name:name\}\)/);
+  assert.match(helper, /\.eq\("id",user\.id\)/);
+  assert.match(helper, /full_name\.is\.null,full_name\.eq\./);
+  assert.match(html, /syncBaranProfileName\(user\)/);
+});
