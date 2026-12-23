@@ -310,21 +310,11 @@ async function openBaranNotificationTarget(item,audience){
     return;
   }
 
-  // Dedicated admin BARO route: load the manual-order workspace and focus the exact order.
+  // Retired manual-order notifications no longer reopen the hidden workspace.
   if(isAdmin&&entityType==="leo_manual_order"){
-    if(typeof showSection==="function")showSection("admin",null);
-    const adminRoot=document.getElementById("admin");
-    if(adminRoot)adminRoot.classList.remove("hidden");
-    if(typeof showAdminPanel==="function")await showAdminPanel("baro-orders");
-    const ordersList=document.getElementById("baroAdminOrders");
-    const exact=entityId&&ordersList
-      ?ordersList.querySelector('[data-notification-entity-id="'+CSS.escape(String(entityId))+'"]')
-      :null;
-    const destination=exact||ordersList;
-    if(destination){
-      destination.scrollIntoView({behavior:"smooth",block:"center"});
-      destination.classList.add("notification-target-highlight");
-    }
+    const message=document.getElementById("adminMessage");
+    if(message)message.textContent="هذا المسار متوقف حالياً؛ السجلات السابقة محفوظة دون إظهار واجهة الطلبات اليدوية.";
+    if(typeof showAdminPanel==="function")await showAdminPanel("security");
     return;
   }
 
