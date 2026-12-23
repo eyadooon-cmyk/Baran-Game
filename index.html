@@ -5013,7 +5013,8 @@ function showApp(user){
   // Account profile and membership data load only when the account screen is opened.
   showSection("home",document.querySelector("nav button"));
   loadWallet();
-  checkAdminAccess();
+  // Keep the in-flight admin authorization check available to notification deep links.
+  window.baranAdminAccessPromise=checkAdminAccess();
   if(typeof startBaranNotificationPolling==="function")startBaranNotificationPolling();
   // Existing permission is synced silently; otherwise show the optional invite once per account/browser.
   window.setTimeout(()=>{
