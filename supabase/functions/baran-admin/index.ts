@@ -353,14 +353,26 @@ Deno.serve(async (req: Request) => {
         const linksResult = await admin.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at").in("supplier_id", homsCardSupplierIds);
         if (linksResult.error) { console.error("baran-admin: scoped finance supplier links failed", linksResult.error.message); return respond({ error: "تعذر تحميل روابط أسعار المورد." }, 500); }
         supplierProducts = linksResult.data ?? [];
-        const productIds = [...new Set(supplierProducts.map((link) => String(link.product_id || "")).filter(Boolean))];
-        if (productIds.length) {
-          // Keep PostgREST URLs bounded: HomsCard may have hundreds of linked products.
-          for (let offset = 0; offset < productIds.length; offset += 100) {
-            const productIdBatch = productIds.slice(offset, offset + 100);
-            const linkedProducts = await admin.from("products").select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at").in("id", productIdBatch);
-            if (linkedProducts.error) { console.error("baran-admin: scoped finance products batch failed", { offset, error: linkedProducts.error.message }); return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500); }
-            products.push(...(linkedProducts.data ?? []));
+        const productIds = new Set(supplierProducts.map((link) => String(link.product_id || "")).filter(Boolean));
+        if (productIds.size) {
+          // Avoid oversized PostgREST IN URLs entirely. Page the compact products table,
+          // then retain only products linked to the active HomsCard supplier.
+          const pageSize = 250;
+          for (let offset = 0; ; offset += pageSize) {
+            const linkedProducts = await admin.from("products")
+              .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+              .order("id", { ascending: true })
+              .range(offset, offset + pageSize - 1);
+            if (linkedProducts.error) {
+              console.error("baran-admin: scoped finance products page failed", {
+                offset, code: linkedProducts.error.code, message: linkedProducts.error.message,
+                details: linkedProducts.error.details, hint: linkedProducts.error.hint,
+              });
+              return respond({ error: "تعذر تحميل المنتجات المرتبطة بالمورد." }, 500);
+            }
+            const page = linkedProducts.data ?? [];
+            products.push(...page.filter((product) => productIds.has(String(product.id))));
+            if (page.length < pageSize) break;
           }
         }
       }
