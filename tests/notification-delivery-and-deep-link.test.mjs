@@ -93,3 +93,21 @@ test("admin notification deep links wait for the asynchronous admin authorizatio
   assert.match(router.slice(wait, route), /await accessCheck/);
   assert.match(router.slice(wait, route), /throw new Error\("تعذر التحقق من صلاحية لوحة الإدارة/);
 });
+
+
+test("failed notification deep links show a visible retry instead of silently remaining on home", () => {
+  assert.match(html, /baranPushDeepLinkNotice/);
+  assert.match(html, /إعادة محاولة فتح الإشعار/);
+  assert.match(html, /لم نعثر على إشعار الاختبار ضمن هذا الحساب/);
+  assert.match(html, /Keep the deep link and show the actual failure on mobile/);
+});
+
+test("admin monitor notification routing verifies that the admin section actually opened", () => {
+  const start = community.indexOf('if(isAdmin&&kind.includes("monitor")){');
+  const end = community.indexOf("\n  // Dedicated admin deposit route", start);
+  assert.ok(start >= 0 && end > start);
+  const monitorRoute = community.slice(start, end);
+  assert.match(monitorRoute, /activeSection\?\.id!=="admin"/);
+  assert.match(monitorRoute, /وحدات لوحة الإدارة لم تكتمل جاهزيتها بعد/);
+  assert.match(monitorRoute, /await showAdminPanel\("security"\)/);
+});
