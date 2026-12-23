@@ -57,7 +57,7 @@ test("deep-link parameters remain available until the notification is loaded and
   const end = html.indexOf("\nfunction showGuestAccountPrompt", start);
   assert.ok(start >= 0 && end > start);
   const handler = html.slice(start, end);
-  const clear = handler.indexOf("clearPushTargetFromUrl");
+  const clear = handler.lastIndexOf("clearPushTargetFromUrl();");
   const fetch = handler.indexOf('.eq("id",notificationId).eq("recipient_id",currentUser.id)');
   const route = handler.indexOf("await openBaranNotificationTarget(item,item.audience||audience)");
   assert.ok(fetch >= 0 && route > fetch && clear > route, "URL cleanup must follow successful recipient-scoped fetch and routing");
