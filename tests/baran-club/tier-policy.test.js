@@ -10,7 +10,7 @@ const event = (profitCents, settledAt = '2026-12-18T11:00:00.000Z', extra = {}) 
   verified: true, profitCents, settledAt, ...extra,
 });
 
-test('tier schedule contains five owner-confirmed levels and reward rates', () => {
+test('tier calculator contains five isolated simulation levels; upper thresholds are not owner-confirmed', () => {
   assert.deepEqual(TIERS.map(({ code, thresholdProfitCents, rewardRateBps }) => [code, thresholdProfitCents, rewardRateBps]), [
     ['bronze', 0, 200],
     ['silver', 6260, 210],
