@@ -5055,7 +5055,7 @@ function baranAuthFriendlyError(error,context){
 }
 
 async function signUp(){
-  const fullName=(document.getElementById("signupFullName")?.value||"").trim().replace(/\\s+/g," ");
+  const fullName=(document.getElementById("signupFullName")?.value||"").trim().replace(/\s+/g," ");
   const email=document.getElementById("signupEmail").value.trim();
   const password=document.getElementById("signupPassword").value;
   const confirmPassword=document.getElementById("signupPasswordConfirm").value;
