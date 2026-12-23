@@ -1026,7 +1026,13 @@ function renderOpsAuditLog(rows){
       const detailGrid=opsNode("div","ops-audit-detail-grid");
       detailGrid.appendChild(opsNode("div","ops-audit-admin","نفّذ العملية: المدير المسؤول"));
       const payload=item.details&&typeof item.details==="object"?item.details:{};
-      const keys=Object.keys(payload).filter(key=>!["id","admin_id","actor_id","user_id"].includes(key));
+      const hasUsdCost=payload.supplier_cost_currency==="USD";
+      const keys=Object.keys(payload).filter(key=>{
+        if(["id","admin_id","actor_id","user_id","usd_cost","usd_sale"].includes(key))return false;
+        if(hasUsdCost&&["supplier_unit_cost","supplier_total_cost","supplier_cost_currency"].includes(key))return false;
+        if(payload.currency==="USD"&&["amount","currency"].includes(key))return false;
+        return true;
+      });
       if(keys.length){
         keys.forEach(key=>{
           const label=fieldLabels[key]||"معلومة إضافية";
