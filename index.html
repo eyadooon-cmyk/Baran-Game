@@ -2970,7 +2970,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="deposit-id" dir="ltr">bf37143ce15dd68389c21285e71818d1</div>
         <button class="full" type="button" onclick="copyOwnerFundingReceiver()">نسخ معرّف الاستلام</button>
         <label for="ownerFundingCurrency">عملة الشحن</label>
-        <select id="ownerFundingCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select>
+        <select id="ownerFundingCurrency"><option value="USD" selected>دولار أمريكي (USD)</option></select>
         <label for="ownerFundingAmount">المبلغ المحوّل</label>
         <input id="ownerFundingAmount" type="number" min="0.01" step="0.01" placeholder="أدخل المبلغ">
         <label for="ownerFundingReference">رقم العملية / مرجع التحويل</label>
@@ -5285,9 +5285,8 @@ async function submitOwnerFundingRequest(){
   const reference=document.getElementById("ownerFundingReference").value.trim();
   const input=document.getElementById("ownerFundingReceipt");
   const receipt=input.files?.[0];
-  if(!Number.isFinite(amount)||amount<=0||(currency==="SYP"&&!Number.isInteger(amount))||
-     (currency==="USD"&&Math.round(amount*100)!==amount*100)){
-    message.textContent="أدخل مبلغاً صحيحاً: الليرة دون كسور والدولار حتى منزلتين.";return;
+  if(currency!=="USD"||!Number.isFinite(amount)||amount<=0||Math.round(amount*100)!==amount*100){
+    message.textContent="أدخل مبلغاً صحيحاً بالدولار الأمريكي حتى منزلتين عشريتين.";return;
   }
   if(reference.length<3||reference.length>120){message.textContent="أدخل رقم عملية صحيحاً.";return;}
   if(!receipt){message.textContent="أرفق صورة إثبات التحويل أولاً.";return;}
