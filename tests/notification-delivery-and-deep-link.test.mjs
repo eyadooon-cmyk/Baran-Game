@@ -100,6 +100,10 @@ test("failed notification deep links show a visible retry instead of silently re
   assert.match(html, /إعادة محاولة فتح الإشعار/);
   assert.match(html, /لم نعثر على إشعار الاختبار ضمن هذا الحساب/);
   assert.match(html, /Keep the deep link and show the actual failure on mobile/);
+  assert.match(html, /function showBaranPushDeepLinkNotice\(messageText\)/);
+  assert.match(html, /if\(lockScreen&&!lockScreen\.classList\.contains\("hidden"\)\)\{/);
+  assert.match(html, /وصلك إشعار\. افتح قفل التطبيق أولاً/);
+  assert.match(html, /رابط الإشعار محفوظ، لكن واجهة التطبيق لم تفتح بعد/);
 });
 
 test("admin monitor notification routing verifies that the admin section actually opened", () => {
