@@ -31,15 +31,16 @@ test.describe('BARAN CLUB customer prototype', () => {
 
   test('shows mathematically correct progress and Syrian-pound tier thresholds', async ({ page }) => {
     await page.goto(baseURL);
-    await expect(page.locator('.progress-percent')).toContainText('89');
+    await expect(page.locator('.progress-percent')).toContainText('60');
     const fillWidth = await page.locator('.progress-fill-demo').evaluate(el => getComputedStyle(el).width);
     const trackWidth = await page.locator('.progress-track').evaluate(el => getComputedStyle(el).width);
-    expect(Number.parseFloat(fillWidth) / Number.parseFloat(trackWidth)).toBeCloseTo(0.89, 2);
-    await expect(page.locator('.progress-top h3')).toContainText('7,905 ل.س');
+    expect(Number.parseFloat(fillWidth) / Number.parseFloat(trackWidth)).toBeCloseTo(0.60, 2);
+    await expect(page.locator('.progress-top h3')).toContainText('4,000 ل.س');
     await expect(page.locator('#tiers .tier-list')).toContainText('10,000 ل.س');
-    await expect(page.locator('#tiers .tier-list')).toContainText('30,000 ل.س');
-    await expect(page.locator('#tiers .tier-list')).toContainText('75,000 ل.س');
-    await expect(page.locator('#tiers .tier-list')).toContainText('150,000 ل.س');
+    await expect(page.locator('#tiers .tier-list')).toContainText('قيد التحديد');
+    await expect(page.locator('#tiers .tier-list')).not.toContainText('30,000 ل.س');
+    await expect(page.locator('#tiers .tier-list')).not.toContainText('75,000 ل.س');
+    await expect(page.locator('#tiers .tier-list')).not.toContainText('150,000 ل.س');
   });
 
   test('keeps every view within common mobile widths', async ({ page }) => {
