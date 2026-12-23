@@ -3894,13 +3894,13 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
               <option value="capital_in">إيداع رأس مال فعلي</option><option value="capital_out">سحب من رأس المال</option>
               <option value="transfer_in">تحويل وارد</option><option value="transfer_out">تحويل صادر</option><option value="correction_in">تسوية تصحيحية واردة</option><option value="correction_out">تسوية تصحيحية صادرة</option>
             </select></div>
-            <div class="finance-field"><label for="treasuryCurrency">العملة</label><select id="treasuryCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select></div>
+            <div class="finance-field"><span class="small">العملة</span><strong>الليرة السورية الجديدة (SYP)</strong><input type="hidden" id="treasuryCurrency" value="SYP"></div>
             <div class="finance-field finance-field-wide"><label for="treasuryTitle">وصف الحركة</label><input id="treasuryTitle" maxlength="160" placeholder="مثلاً: إيداع نقدي في خزينة المتجر"></div>
             <div class="finance-field"><label for="treasuryAmount">المبلغ</label><input id="treasuryAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل المبلغ"></div>
             <div class="finance-field"><label for="treasuryReference">رقم مرجع (اختياري)</label><input id="treasuryReference" maxlength="120" placeholder="رقم حوالة أو إيصال"></div>
             <div class="finance-field finance-field-wide"><label for="treasuryNotes">ملاحظات (اختياري)</label><textarea id="treasuryNotes" maxlength="500" rows="2" placeholder="تفاصيل إضافية للحركة"></textarea></div>
           </div>
-          <p class="small">تنبيه: سجّل الرصيد الافتتاحي مرة واحدة فقط لكل عملة، بعد عدّ النقد الموجود فعلياً. لن نضيف أرصدة تاريخية أو أرصدة زبائن تلقائياً.</p>
+          <p class="small">تنبيه: الحركات الجديدة تُسجّل بالليرة السورية الجديدة فقط. سجّل الرصيد الافتتاحي مرة واحدة بعد عدّ النقد الموجود فعلياً. تبقى الحركات التاريخية كما سُجلت، ولا نضيف أرصدة زبائن تلقائياً.</p>
           <button id="treasurySubmit" class="full finance-save-button" type="button" onclick="submitTreasuryEntry()">＋ تسجيل حركة الخزينة</button>
           <div id="treasuryMessage" class="small finance-message" role="status" aria-live="polite"></div>
           <div class="finance-section-heading" style="margin-top:20px"><div><span class="finance-kicker">TREASURY LEDGER</span><h3>سجل الخزينة</h3></div><span class="finance-section-icon">🧾</span></div>
@@ -3912,10 +3912,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="financeProductReport" class="ops-list finance-report-list">جاري تحميل تقرير المنتجات...</div>
         </section>
         <section class="finance-section finance-entry-section">
-          <div class="finance-section-heading"><div><span class="finance-kicker">NEW TRANSACTION</span><h3>تسجيل حركة مالية</h3><p class="small">أضف رأس مال أو مصروفاً يدوياً، أو سجّل بيعاً عند الحاجة.</p></div><span class="finance-section-icon">✍️</span></div>
+          <div class="finance-section-heading"><div><span class="finance-kicker">NEW TRANSACTION</span><h3>تسجيل حركة مالية</h3><p class="small">أضف رأس مال أو مصروفاً يدوياً، أو سجّل بيعاً عند الحاجة. تُسجّل الحركات الجديدة بالليرة السورية الجديدة فقط.</p></div><span class="finance-section-icon">✍️</span></div>
           <div class="finance-form finance-form-grid">
             <div class="finance-field"><label for="financeType">نوع الحركة</label><select id="financeType" onchange="updateFinanceForm()"><option value="capital">إضافة رأس مال</option><option value="sale">تسجيل بيع منتج</option><option value="expense">تسجيل مصروف</option></select></div>
-            <div class="finance-field"><label for="financeCurrency">العملة</label><select id="financeCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select></div>
+            <div class="finance-field"><span class="small">العملة</span><strong>الليرة السورية الجديدة (SYP)</strong><input type="hidden" id="financeCurrency" value="SYP"></div>
             <div class="finance-field finance-field-wide"><label for="financeTitle">وصف الحركة</label><input id="financeTitle" type="text" maxlength="160" placeholder="مثلاً: رأس مال بداية المتجر أو فاتورة إنترنت"></div>
             <div id="financeSaleFields" class="hidden finance-field-wide finance-sale-grid">
               <div class="finance-field"><label for="financeProductName">اسم المنتج</label><input id="financeProductName" type="text" maxlength="160" placeholder="اسم المنتج أو الاشتراك"></div>
