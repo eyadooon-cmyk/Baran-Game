@@ -233,4 +233,11 @@ test("new general treasury and manual finance entries are SYP-only", () => {
   assert.ok(financeCurrency);
   assert.doesNotMatch(html.match(/<div class="finance-field"><span class="small">العملة<\/span>[\s\S]*?<\/div>/)?.[0] || "", /USD|دولار/);
   assert.match(html, /تبقى الحركات التاريخية كما سُجلت/);
+  const admin = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+  const treasuryAction = admin.slice(admin.indexOf('body.action === "treasury_add"'), admin.indexOf('body.action === "finance_add"'));
+  const financeAction = admin.slice(admin.indexOf('body.action === "finance_add"'), admin.indexOf("if (!body.request_id"));
+  assert.match(treasuryAction, /body\\.currency !== "SYP"/);
+  assert.match(financeAction, /body\\.currency !== "SYP"/);
+  assert.doesNotMatch(treasuryAction, /\\["USD",\\s*"SYP"\\]/);
+  assert.doesNotMatch(financeAction, /\\["USD",\\s*"SYP"\\]/);
 });
