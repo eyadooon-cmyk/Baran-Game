@@ -983,7 +983,9 @@ function renderOpsAuditLog(rows){
     previous_balance:"الرصيد السابق",new_balance:"الرصيد الجديد",description:"السبب",reason:"السبب",
     order_id:"الطلب",deposit_request_id:"طلب الإيداع",status:"الحالة",supplier_status:"حالة التنفيذ",
     supplier_unit_cost:"تكلفة الوحدة",supplier_total_cost:"تكلفة المورد",supplier_cost_currency:"عملة التكلفة",
-    supplier_reference:"مرجع المورد",product_code:"رمز المنتج",admin_id:"المدير المسؤول"
+    supplier_reference:"مرجع المورد",product_code:"رمز المنتج",admin_id:"المدير المسؤول",
+    syp_cost:"تكلفة الطلب بالليرة السورية الجديدة",syp_sale:"سعر بيع الطلب بالليرة السورية الجديدة",
+    usd_cost:"تكلفة الطلب بالدولار",usd_sale:"سعر بيع الطلب بالدولار"
   };
   const displayValue=(key,value)=>{
     if(value===null||value===undefined||value==="")return "غير متوفر";
@@ -994,6 +996,8 @@ function renderOpsAuditLog(rows){
       return customer?opsCustomerDisplayName(customer):"عميل مسجل";
     }
     if(key==="admin_id")return "المدير المسؤول";
+    if(["syp_cost","syp_sale"].includes(key))return opsMoney(value,"SYP")+" جديدة";
+    if(["usd_cost","usd_sale"].includes(key))return opsMoney(value,"USD");
     if(typeof value==="boolean")return value?"نعم":"لا";
     if(typeof value==="object")return "تفاصيل إضافية";
     return String(value);
