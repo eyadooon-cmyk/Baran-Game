@@ -2970,7 +2970,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <div class="deposit-id" dir="ltr">bf37143ce15dd68389c21285e71818d1</div>
         <button class="full" type="button" onclick="copyOwnerFundingReceiver()">نسخ معرّف الاستلام</button>
         <label for="ownerFundingCurrency">عملة الشحن</label>
-        <select id="ownerFundingCurrency"><option value="USD" selected>دولار أمريكي (USD)</option></select>
+        <select id="ownerFundingCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select>
         <label for="ownerFundingAmount">المبلغ المحوّل</label>
         <input id="ownerFundingAmount" type="number" min="0.01" step="0.01" placeholder="أدخل المبلغ">
         <label for="ownerFundingReference">رقم العملية / مرجع التحويل</label>
@@ -3894,13 +3894,13 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
               <option value="capital_in">إيداع رأس مال فعلي</option><option value="capital_out">سحب من رأس المال</option>
               <option value="transfer_in">تحويل وارد</option><option value="transfer_out">تحويل صادر</option><option value="correction_in">تسوية تصحيحية واردة</option><option value="correction_out">تسوية تصحيحية صادرة</option>
             </select></div>
-            <div class="finance-field"><span class="small">العملة</span><strong>الدولار الأمريكي (USD)</strong><input type="hidden" id="treasuryCurrency" value="USD"></div>
+            <div class="finance-field"><label for="treasuryCurrency">العملة</label><select id="treasuryCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select></div>
             <div class="finance-field finance-field-wide"><label for="treasuryTitle">وصف الحركة</label><input id="treasuryTitle" maxlength="160" placeholder="مثلاً: إيداع نقدي في خزينة المتجر"></div>
             <div class="finance-field"><label for="treasuryAmount">المبلغ</label><input id="treasuryAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="أدخل المبلغ"></div>
             <div class="finance-field"><label for="treasuryReference">رقم مرجع (اختياري)</label><input id="treasuryReference" maxlength="120" placeholder="رقم حوالة أو إيصال"></div>
             <div class="finance-field finance-field-wide"><label for="treasuryNotes">ملاحظات (اختياري)</label><textarea id="treasuryNotes" maxlength="500" rows="2" placeholder="تفاصيل إضافية للحركة"></textarea></div>
           </div>
-          <p class="small">تنبيه: الحركات الجديدة في الخزينة تُسجّل بالدولار الأمريكي (USD) فقط. سجّل الرصيد الافتتاحي مرة واحدة بعد عدّ النقد الموجود فعلياً. تبقى الحركات التاريخية كما سُجلت، ولا نضيف أرصدة زبائن تلقائياً.</p>
+          <p class="small">تنبيه: سجّل الرصيد الافتتاحي مرة واحدة فقط لكل عملة، بعد عدّ النقد الموجود فعلياً. لن نضيف أرصدة تاريخية أو أرصدة زبائن تلقائياً.</p>
           <button id="treasurySubmit" class="full finance-save-button" type="button" onclick="submitTreasuryEntry()">＋ تسجيل حركة الخزينة</button>
           <div id="treasuryMessage" class="small finance-message" role="status" aria-live="polite"></div>
           <div class="finance-section-heading" style="margin-top:20px"><div><span class="finance-kicker">TREASURY LEDGER</span><h3>سجل الخزينة</h3></div><span class="finance-section-icon">🧾</span></div>
@@ -3912,10 +3912,10 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div id="financeProductReport" class="ops-list finance-report-list">جاري تحميل تقرير المنتجات...</div>
         </section>
         <section class="finance-section finance-entry-section">
-          <div class="finance-section-heading"><div><span class="finance-kicker">NEW TRANSACTION</span><h3>تسجيل حركة مالية</h3><p class="small">أضف رأس مال أو مصروفاً يدوياً، أو سجّل بيعاً عند الحاجة. تُسجّل الحركات المالية الداخلية بالدولار الأمريكي (USD).</p></div><span class="finance-section-icon">✍️</span></div>
+          <div class="finance-section-heading"><div><span class="finance-kicker">NEW TRANSACTION</span><h3>تسجيل حركة مالية</h3><p class="small">أضف رأس مال أو مصروفاً يدوياً، أو سجّل بيعاً عند الحاجة.</p></div><span class="finance-section-icon">✍️</span></div>
           <div class="finance-form finance-form-grid">
             <div class="finance-field"><label for="financeType">نوع الحركة</label><select id="financeType" onchange="updateFinanceForm()"><option value="capital">إضافة رأس مال</option><option value="sale">تسجيل بيع منتج</option><option value="expense">تسجيل مصروف</option></select></div>
-            <div class="finance-field"><span class="small">العملة</span><strong>الدولار الأمريكي (USD)</strong><input type="hidden" id="financeCurrency" value="USD"></div>
+            <div class="finance-field"><label for="financeCurrency">العملة</label><select id="financeCurrency"><option value="USD">دولار أمريكي (USD)</option><option value="SYP">ليرة سورية جديدة (SYP)</option></select></div>
             <div class="finance-field finance-field-wide"><label for="financeTitle">وصف الحركة</label><input id="financeTitle" type="text" maxlength="160" placeholder="مثلاً: رأس مال بداية المتجر أو فاتورة إنترنت"></div>
             <div id="financeSaleFields" class="hidden finance-field-wide finance-sale-grid">
               <div class="finance-field"><label for="financeProductName">اسم المنتج</label><input id="financeProductName" type="text" maxlength="160" placeholder="اسم المنتج أو الاشتراك"></div>
@@ -5285,8 +5285,9 @@ async function submitOwnerFundingRequest(){
   const reference=document.getElementById("ownerFundingReference").value.trim();
   const input=document.getElementById("ownerFundingReceipt");
   const receipt=input.files?.[0];
-  if(currency!=="USD"||!Number.isFinite(amount)||amount<=0||Math.round(amount*100)!==amount*100){
-    message.textContent="أدخل مبلغاً صحيحاً بالدولار الأمريكي حتى منزلتين عشريتين.";return;
+  if(!Number.isFinite(amount)||amount<=0||(currency==="SYP"&&!Number.isInteger(amount))||
+     (currency==="USD"&&Math.round(amount*100)!==amount*100)){
+    message.textContent="أدخل مبلغاً صحيحاً: الليرة دون كسور والدولار حتى منزلتين.";return;
   }
   if(reference.length<3||reference.length>120){message.textContent="أدخل رقم عملية صحيحاً.";return;}
   if(!receipt){message.textContent="أرفق صورة إثبات التحويل أولاً.";return;}
