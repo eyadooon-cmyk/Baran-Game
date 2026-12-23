@@ -1957,7 +1957,7 @@ Deno.serve(async (req: Request) => {
       if (body.action === "treasury_add") {
         const allowedTypes = ["opening_balance","capital_in","capital_out","cash_in","cash_out","transfer_in","transfer_out","correction_in","correction_out"];
         if (!allowedTypes.includes(body.treasury_entry_type ?? "")) return respond({ error: "نوع حركة الخزينة غير صحيح." }, 400);
-        if (!["USD","SYP"].includes(body.currency ?? "")) return respond({ error: "العملة غير صحيحة." }, 400);
+        if (body.currency !== "USD") return respond({ error: "حركات الخزينة الداخلية تُسجّل بالدولار الأمريكي (USD) فقط." }, 400);
         if (typeof body.title !== "string" || body.title.trim().length < 2 || body.title.trim().length > 160)
           return respond({ error: "اكتب وصفاً من حرفين إلى 160 حرفاً." }, 400);
         if (typeof body.amount !== "number" || !Number.isFinite(body.amount) || body.amount <= 0)
@@ -1979,8 +1979,8 @@ Deno.serve(async (req: Request) => {
         if (!["capital", "sale", "expense"].includes(body.entry_type ?? "")) {
           return respond({ error: "Invalid finance entry type" }, 400);
         }
-        if (!["USD", "SYP"].includes(body.currency ?? "")) {
-          return respond({ error: "Invalid currency" }, 400);
+        if (body.currency !== "USD") {
+          return respond({ error: "الحركات المالية الداخلية تُسجّل بالدولار الأمريكي (USD) فقط." }, 400);
         }
         if (typeof body.title !== "string" || body.title.trim().length < 2 || body.title.trim().length > 160) {
           return respond({ error: "اكتب وصفاً من حرفين إلى 160 حرفاً." }, 400);
