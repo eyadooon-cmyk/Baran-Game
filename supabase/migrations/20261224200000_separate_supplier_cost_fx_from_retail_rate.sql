@@ -352,6 +352,16 @@ FOR EACH ROW
 EXECUTE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change();
 
 
+-- The deployed gateway now calls only the overload that receives the
+-- supplier's verified live USD unit cost. Retire service-role access to the
+-- legacy overload that cannot receive that evidence, preventing a bypass.
+REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(
+  uuid,text,integer,text,text,uuid
+) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(
+  uuid,text,integer,text,text,uuid,numeric
+) TO service_role;
+
 -- Align the service-role selected-checkout overload with the same accounting rule.
 -- It receives the supplier's verified live USD unit cost from the gateway.
 -- Retail SYP is read from the saved product price; the FX snapshot is used only
