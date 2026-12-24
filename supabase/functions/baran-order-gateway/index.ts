@@ -1511,8 +1511,11 @@ Deno.serve(async (req: Request) => {
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
       const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
+      if (currency !== "SYP") {
+        return json({success:false,code:"SYP_ONLY",error:"الدفع متاح بالليرة السورية فقط."},400);
+      }
       if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !Number.isSafeInteger(quantity) || quantity < 1 ||
-          quantity > 100000000 || !["USD","SYP"].includes(currency) || playerId.length < 2 || playerId.length > 100 ||
+          quantity > 100000000 || playerId.length < 2 || playerId.length > 100 ||
           (isCreate && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
         return json({success:false,error:"بيانات المنتج أو الكمية أو Player ID غير صالحة."},400);
       }
