@@ -202,7 +202,7 @@
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
       const needsPriceReview=p.price_review_required===true&&p.price_verified_live!==true;
-      const statusText=p.available===false?(p.availability_state==="unavailable"?"غير متاح مؤقتاً":"التوفر قيد التحقق"):needsPriceReview?"السعر قيد المراجعة":null;
+      const statusText=p.availability_state==="unavailable"?"غير متاح مؤقتاً":p.availability_state==="unverified"?"التوفر قيد التحقق":needsPriceReview?"السعر قيد المراجعة":null;
       appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":needsPriceReview?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",statusText);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
@@ -363,8 +363,8 @@
     const detailsBuy=$("baranIaDetails").querySelector(".baran-ia-details-buy");
     const selectedProduct=isSelectedHomsCardProduct(product);
     detailsBuy.disabled=!(fixedGame||selectedProduct)||product.available===false;
-    detailsBuy.textContent=product.available===false?"غير متاح مؤقتاً":"شراء الآن";
-    detailsBuy.title=product.available===false?"المنتج غير متاح حالياً لدى المورد":(fixedGame||selectedProduct)?"مراجعة المنتج":"الشراء غير متاح لهذا المنتج";
+    detailsBuy.textContent=product.availability_state==="unavailable"?"غير متاح مؤقتاً":product.available===false?"قيد المراجعة":"شراء الآن";
+    detailsBuy.title=product.availability_state==="unavailable"?"المنتج غير متاح حالياً لدى المورد":product.available===false?"المنتج بانتظار التحقق المباشر":(fixedGame||selectedProduct)?"مراجعة المنتج":"الشراء غير متاح لهذا المنتج";
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openCheckout(product){
