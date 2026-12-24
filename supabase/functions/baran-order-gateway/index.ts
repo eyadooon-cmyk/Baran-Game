@@ -1133,9 +1133,10 @@ Deno.serve(async (req: Request) => {
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
           ...(selectedLocalProduct && hasSupplierCost && hasQuantityLimits ? (() => {
-            const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
-            return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
+            // The approved SYP retail price is authoritative. Live FX is used only
+            // by the checkout cost-coverage guard, never to rewrite the displayed price.
+            return { markup_percent: itemMarkup, sale_unit_usd: Number(pricing.salePriceFloorUsd),
+              sale_unit_syp: Number(pricing.salePriceFloorSyp) };
           })() : {}),
           available: true,
           preview_only: !selectedLocalProduct,
@@ -1144,7 +1145,7 @@ Deno.serve(async (req: Request) => {
             selected_homscard_product: true,
             catalog_group: pricing.catalogGroup,
             price_usd: Number(pricing.salePriceFloorUsd),
-            price_syp: Number((Number(pricing.salePriceFloorUsd) * marketRate / 100).toFixed(8)),
+            price_syp: Number(pricing.salePriceFloorSyp),
           } : {}),
         });
       }
@@ -1244,12 +1245,18 @@ Deno.serve(async (req: Request) => {
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
+        const savedSaleSyp = Number(product.price_syp);
+        const liveCostAtMarketSyp = Number((liveCost * marketRate / 100).toFixed(2));
         if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd) {
+            saleUsd + 0.000001 < minimumSaleUsd ||
+            !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
+            !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
+            savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
           pushFreeFirePending("review");
           continue;
         }
-        const saleSyp = Number((saleUsd * marketRate / 100).toFixed(2));
+        // Keep the manager-approved SYP retail price unchanged when market FX moves.
+        const saleSyp = savedSaleSyp;
         fixedProducts.push({
           product_id: product.id,
           supplier_sku: sku,
