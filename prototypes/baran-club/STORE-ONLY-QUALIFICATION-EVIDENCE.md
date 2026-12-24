@@ -13,20 +13,20 @@ The rationale is narrow: supplier recovery evidence concerns a supplier-side cre
 For a store-only candidate, BARAN must have:
 
 1. Immutable club activation timestamp, with order created at or after activation. No backfill.
-2. Completed BARAN order and a matched product in the currently limited preview categories.
+2. Completed BARAN order and a matched automatic-store product, regardless of category or supplier.
 3. Exactly one linked `order_payment` wallet transaction, matching customer, currency, and exact order amount.
 4. Matching fulfillment row with terminal `dispatch_state = 'succeeded'`.
 5. Fulfillment refund state explicitly `not_required`, no fulfillment refund transaction ID, and no linked BARAN `order_refund` transaction.
-6. Positive supplier cost snapshot, currency, and positive cost FX snapshot; for SYP customer payment, a positive sale FX snapshot.
+6. Positive supplier cost snapshot and currency. Any required FX conversion must resolve to the exact immutable snapshot ID, source, rate, capture timestamp, and policy version used for that order; current production records do not yet link that provenance.
 7. No null, duplicate, mismatch, unsupported currency, or ambiguous state. Any uncertainty fails closed.
 
 ## What this solves — and what it does not
 
-- Removes the unnecessary supplier-credit dependency from the original-cost qualification of a successfully delivered completed order.
+- Removes the unnecessary supplier-credit dependency from the original-cost qualification of a successfully delivered completed order.\n- Product eligibility is universal across automatic-store categories and suppliers; category labels never exclude otherwise valid orders.
 - Keeps all supplier costs based on the immutable per-order cost snapshot stored by BARAN; never uses current catalog price or current supplier balance as a substitute.
 - Does not infer any supplier refund from an aggregate balance.
 - Does not handle a completed-order customer refund if BARAN has no authoritative local refund event path. Such an order must remain excluded until the store's refund/reversal evidence is made complete.
-- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
+- Current production does not link each order cost to the exact immutable FX snapshot used. The preview therefore fails closed with `missing_immutable_fx_provenance`; it never attaches a nearby snapshot or uses today's rate.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
 - Does not touch catalog, pricing, checkout, wallet, fulfillment, supplier integration, or production controls.
 
 ## Current production sample
