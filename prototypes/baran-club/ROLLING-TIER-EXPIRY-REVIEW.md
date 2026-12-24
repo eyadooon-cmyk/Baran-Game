@@ -40,3 +40,8 @@ The dedicated disposable PostgreSQL test covers expired Gold/Platinum snapshots,
 Supabase Cron (`pg_cron`) is the intended scheduler. The prototype SQL contains a commented example for a daily 02:15 UTC run. It is intentionally not enabled in CI and has not been installed in the live project. Before production activation, verify that `pg_cron` is enabled on the target project, review the final production migration against the real schema, check expected account volume and runtime, and inspect the created job in Dashboard → Integrations → Cron.
 
 The current customer-facing membership calculation remains dynamic and correct without this refresh. The scheduled job exists only to keep the stored administrative snapshot current. No live migration, cron job, production RPC, or production data change has been made. A grace period or delayed downgrade remains an unapproved policy decision.
+
+
+## Policy alignment correction — 2026-12-24
+
+The only numeric tier threshold approved for customer-facing policy is Silver at 10,000 new SYP. Earlier references in this review to Gold/Platinum expiry cases describe obsolete simulation fixtures and must not be interpreted as approved thresholds or live tiers. The isolated tier calculator and SQL defaults now leave Gold, Platinum, and Diamond VIP thresholds unset; a profit total above Silver therefore remains Silver until the owner approves additional thresholds. The visual five-level ladder remains a non-binding preview. No production tier, member account, or scheduled job was changed.
