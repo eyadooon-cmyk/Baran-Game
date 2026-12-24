@@ -33,6 +33,7 @@
     saved = {
       club_enabled: controls.club_enabled,
       points_enabled: controls.points_enabled && controls.club_enabled,
+      activated_at: typeof controls.activated_at === "string" ? controls.activated_at : null,
     };
     loaded = true;
     const club = clubInput(), points = pointsInput(), save = saveButton();
@@ -40,7 +41,10 @@
     if (points) { points.checked = saved.points_enabled; points.disabled = !saved.club_enabled; }
     if (save) save.disabled = true;
     if (refreshButton()) refreshButton().disabled = false;
-    status("تم تحميل الحالة المحفوظة على الخادم.");
+    const activatedLabel = saved.activated_at
+      ? "تاريخ الإطلاق المسجل: " + new Date(saved.activated_at).toLocaleString("ar")
+      : "لم يُسجّل إطلاق النادي بعد.";
+    status("تم تحميل الحالة المحفوظة على الخادم. " + activatedLabel);
   };
   window.loadBaranClubAdminControls = async () => {
     if (!statusBox()) return;
