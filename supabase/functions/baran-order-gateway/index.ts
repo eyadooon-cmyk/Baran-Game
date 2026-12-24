@@ -1189,7 +1189,7 @@ Deno.serve(async (req: Request) => {
         const localFreeFireProduct =
           /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
           ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
-        if (!live && catalogSection === "freefire" && localFreeFireProduct && !liveCatalogUnavailable) {
+        if (!live && catalogSection === "freefire" && localFreeFireProduct) {
           try {
             const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
             const rows = Array.isArray(individual.payload?.data) ? individual.payload.data :
