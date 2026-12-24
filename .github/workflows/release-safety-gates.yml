@@ -75,8 +75,8 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFileSync } from "node:fs";
           const report = JSON.parse(readFileSync("artifacts/production-migration-provenance-index.json", "utf8"));
-          if (report.migration_files_scanned !== 283) {
-            console.error(`Expected 283 archived production migrations; scanned ${report.migration_files_scanned}.`);
+          if (report.migration_files_scanned !== 291) {
+            console.error(`Expected 291 archived production migrations; scanned ${report.migration_files_scanned}.`);
             process.exit(1);
           }
           if (report.current_live_public_tables_expected !== 74 || report.current_live_public_tables_indexed !== 74) {
