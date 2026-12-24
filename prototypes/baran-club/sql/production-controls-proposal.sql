@@ -47,7 +47,7 @@ for each row execute function public.baran_club_keep_first_activation_immutable(
 
 alter table public.baran_club_controls enable row level security;
 revoke all on table public.baran_club_controls from public, anon, authenticated;
-grant select, insert, update on table public.baran_club_controls to service_role;
+grant select, update on table public.baran_club_controls to service_role;
 
 create or replace function public.admin_set_baran_club_controls(
   p_admin_id uuid,
