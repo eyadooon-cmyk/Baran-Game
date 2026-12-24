@@ -7,6 +7,7 @@
 <meta name="description" content="BARAN CLUB — لوحة إدارة تجريبية ببيانات وهمية">
 <title>BARAN CLUB | الإدارة التجريبية</title>
 <link rel="stylesheet" href="./admin.css">
+<script src="./club-controls.js" defer></script>
 <script src="./admin.js" defer></script>
 </head>
 <body class="club-admin">
@@ -18,7 +19,7 @@
 <div class="club-admin-prototype-warning" role="note"><b>بيانات تجريبية فقط</b><span>لا توجد قراءة أو كتابة لبيانات العملاء الحقيقية. جميع الأرقام والسجلات المعروضة وهمية.</span></div>
 <div class="club-admin-admin-title"><div><span class="club-admin-eyebrow">CONTROL PLANE · REVIEW BUILD</span><h1>إدارة <em>BARAN CLUB</em></h1><p>مركز متابعة وسياسات الولاء — نسخة مراجعة غير تشغيلية.</p></div><span class="club-admin-readonly-tag">قراءة فقط</span></div>
 <nav class="club-admin-admin-tabs" aria-label="أقسام الإدارة">
-<button class="club-admin-active" data-panel="overview">نظرة عامة</button><button data-panel="members">الأعضاء</button><button data-panel="policy">سياسة المستويات</button><button data-panel="ledger">سجل النقاط</button><button data-panel="recovery">مستحقات الاسترداد</button><button data-panel="refund">معاينة الاسترداد</button><button data-panel="gates">بوابات الإطلاق</button>
+<button class="club-admin-active" data-panel="overview">نظرة عامة</button><button data-panel="members">الأعضاء</button><button data-panel="policy">سياسة المستويات</button><button data-panel="ledger">سجل النقاط</button><button data-panel="recovery">مستحقات الاسترداد</button><button data-panel="refund">معاينة الاسترداد</button><button data-panel="gates">بوابات الإطلاق</button><button data-panel="controls">إيقاف وتشغيل</button>
 </nav>
 <main>
 <section class="club-admin-panel club-admin-active" id="overview">
@@ -70,6 +71,15 @@
 <div class="club-admin-calc-result"><span>الربح المصحح في المثال</span><strong id="corrected-profit">$8.00</strong></div>
 </div>
 <div class="club-admin-notice">المعادلة: الربح الأصلي − المبلغ المسترد للعميل فعلياً + استرداد المورد المؤكد فقط. استرداد العميل وتحصيل المورد حدثان منفصلان.</div>
+</section>
+<section class="club-admin-panel" id="controls">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">EMERGENCY CONTROLS · PREVIEW</span><h2>إيقاف النادي والنقاط</h2></div><span class="club-admin-state club-admin-pending">معاينة محلية فقط</span></div>
+<div class="club-admin-control-card">
+<label class="club-admin-switch-row" for="club-enabled"><span><b>تشغيل نادي BARAN CLUB</b><small>عند إيقافه تختفي واجهة النادي ويتوقف معه قسم النقاط تلقائياً.</small></span><input id="club-enabled" type="checkbox" checked></label>
+<label class="club-admin-switch-row" for="points-enabled"><span><b>تشغيل النقاط</b><small>يمكن إيقاف النقاط وحدها مع إبقاء مستويات العضوية وتقدمها.</small></span><input id="points-enabled" type="checkbox" checked></label>
+<div id="club-control-state" class="club-admin-control-state" role="status" aria-live="polite">النادي والنقاط ظاهران في المعاينة.</div>
+</div>
+<div class="club-admin-notice"><b>مهم:</b> هذه المفاتيح تحفظ الحالة على هذا المتصفح فقط لتجربة الواجهة، ولا توقف أي خدمة حقيقية ولا تمنح صلاحيات إدارية. قبل الإطلاق يجب ربطها بصلاحية إدارية من الخادم وسجل تدقيق، وتطبيق الإيقاف على الاحتساب والاستبدال وكل مسارات التنفيذ.</div>
 </section>
 <section class="club-admin-panel" id="gates">
 <div class="club-admin-section-head"><div><span class="club-admin-eyebrow">AUDIT & RELEASE GATES</span><h2>متطلبات ما قبل الإطلاق</h2></div><span class="club-admin-state club-admin-pending">غير جاهز للإنتاج</span></div>
