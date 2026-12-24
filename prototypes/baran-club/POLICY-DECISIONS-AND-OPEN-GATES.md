@@ -170,3 +170,18 @@ The owner approved the conservative pause policy below for isolated implementati
 5. **Audit and enforcement:** pause/re-enable transitions must be server-enforced, role-authorized, timestamped, and recorded with actor and before/after state in the admin audit log. Client-side flags or local storage are not authoritative.
 
 The first activation timestamp remains immutable and is never reset by re-enabling the club. The pause timestamps are separate operational events and must not overwrite the original launch timestamp. The points-award percentage/formula and financial evidence requirements remain separate release blockers; this pause decision does not approve any award rate, conversion, redemption, coupon, migration, production write, or deployment.
+
+
+## Owner-approved accounting direction — 2026-12-24
+
+The owner approved the conservative accounting direction below for isolated design, simulation, and tests. This is not authorization to activate rewards, write production ledgers, change prices, or deploy.
+
+1. **Profit-funded loyalty:** BARAN CLUB rewards must be funded from verified realized profit, never from gross customer spend or supplier balance. Customer purchase value alone is not a reward basis.
+2. **Profit evidence:** the accounting basis is the immutable sale snapshot less verified supplier cost and other directly attributable costs supported by evidence. Use the exact immutable FX provenance for USD-denominated costs; if any required cost, rate provenance, fulfillment, or refund/reversal evidence is missing or ambiguous, fail closed and exclude the event from profit-based qualification and rewards until reconciled.
+3. **Separate ledgers:** keep signed membership-profit qualification events distinct from points-award events and any future redemption/liability ledger. A verified loss reduces rolling tier qualification; zero or negative realized profit earns no points. No customer wallet or supplier settlement balance may be used as a substitute for a points ledger.
+4. **No reward rate yet:** the points percentage/formula remains unapproved. Do not calculate, accrue, display as entitlement, or write points until the owner separately approves a rate after a cohort and worst-case cost simulation using verified profit data.
+5. **No unapproved redemption:** points-to-currency conversion, coupons, and redemption remain disabled. Any future redemption requires a separate margin cap, atomic checkout integration, cancellation/refund restoration rules, and explicit owner approval.
+6. **No retrospective value:** qualification and earning start only at the server-recorded club activation timestamp. No pre-launch purchases are backfilled. Whole-club and points-only pause intervals follow the owner-approved no-backfill rules in the section above.
+7. **Accounting review before launch:** run a read-only simulation against verified eligible post-launch evidence, report excluded/unresolved events separately, model customer cohorts and concentrated redemption scenarios, and demonstrate that projected reward cost remains within the approved share of realized profit before proposing a rate. Do not treat the current 13-order audit sample as a sufficient statistical basis or infer missing FX provenance.
+
+This owner approval confirms the direction and safeguards only. It does not approve any numeric reward percentage, tier threshold beyond Silver at 10,000 new SYP, conversion, coupon, redemption, production migration, financial write, feature activation, merge, or deployment.
