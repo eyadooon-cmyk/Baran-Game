@@ -20,7 +20,10 @@ test("telecom catalog only selects a purchasable product when both approved pric
 });
 
 test("telecom selected quote uses stored SYP sale price and 150 SYP/USD floor", () => {
-  assert.ok(gateway.includes('product.category==="telecom"\n        ? Math.ceil(expectedUnitSale*150'));
+  assert.ok(gateway.includes('const savedRetailUnitSyp=Number(product.price_syp);'));
+  assert.ok(gateway.includes('const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));'));
+  assert.ok(gateway.includes('product.category==="telecom"\n        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0'));
+  assert.doesNotMatch(gateway, /Math\\.ceil\\(expectedUnitSale\\*150/);
   assert.ok(gateway.includes('Number(product.price_usd)+0.00000001>=expectedUnitSale'));
   assert.ok(gateway.includes('Number((Number(product.price_syp)*quantity).toFixed(2))'));
   assert.ok(gateway.includes('product.category!=="telecom"'));
