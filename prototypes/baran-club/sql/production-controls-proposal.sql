@@ -5,6 +5,8 @@ create table if not exists public.baran_club_controls (
   id smallint primary key default 1 check (id = 1),
   club_enabled boolean not null default false,
   points_enabled boolean not null default false,
+  activated_at timestamptz,
+  activated_by uuid,
   updated_by uuid,
   updated_at timestamptz not null default now(),
   constraint baran_club_points_require_club
@@ -59,6 +61,14 @@ begin
   update public.baran_club_controls
   set club_enabled = p_club_enabled,
       points_enabled = p_points_enabled,
+      activated_at = case
+        when p_club_enabled and v_before.activated_at is null then now()
+        else v_before.activated_at
+      end,
+      activated_by = case
+        when p_club_enabled and v_before.activated_at is null then p_admin_id
+        else v_before.activated_by
+      end,
       updated_by = p_admin_id,
       updated_at = now()
   where id = 1
@@ -74,11 +84,13 @@ begin
     jsonb_build_object(
       'before', jsonb_build_object(
         'club_enabled', v_before.club_enabled,
-        'points_enabled', v_before.points_enabled
+        'points_enabled', v_before.points_enabled,
+        'activated_at', v_before.activated_at
       ),
       'after', jsonb_build_object(
         'club_enabled', v_after.club_enabled,
-        'points_enabled', v_after.points_enabled
+        'points_enabled', v_after.points_enabled,
+        'activated_at', v_after.activated_at
       )
     ),
     'admin'
@@ -87,6 +99,7 @@ begin
   return jsonb_build_object(
     'club_enabled', v_after.club_enabled,
     'points_enabled', v_after.points_enabled,
+    'activated_at', v_after.activated_at,
     'updated_at', v_after.updated_at
   );
 end;
