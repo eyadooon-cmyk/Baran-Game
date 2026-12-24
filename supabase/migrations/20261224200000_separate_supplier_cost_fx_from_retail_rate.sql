@@ -266,7 +266,7 @@ BEGIN
       AND s.source_updated_at>=now()-interval '24 hours'
       AND s.source_updated_at<=now()+interval '5 minutes';
 
-    IF v_fx_status<>'success'
+    IF v_fx_status IS NULL OR v_fx_status NOT IN ('success','rate_decrease_pending')
        OR v_last_success IS NULL OR v_last_success<v_batch_at
        OR v_source_count<>2 OR v_row_count<>2
        OR v_a_id IS NULL OR v_b_id IS NULL
