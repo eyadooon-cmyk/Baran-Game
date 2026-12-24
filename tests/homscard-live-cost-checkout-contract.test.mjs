@@ -13,7 +13,9 @@ test("selected checkout passes the verified live HomsCard cost to the transactio
 
 test("live supplier cost is compared with the saved SYP retail price using the live market FX reference", () => {
   assert.match(gateway, /from\("fx_rate_state"\)/);
-  assert.match(gateway, /const marketRateNew=Number\(fxState\?\.applied_rate_old\)\/100/);
+  assert.match(gateway, /async function readFreshMarketFxEvidence/);
+  assert.match(gateway, /const marketFxEvidence = await readFreshMarketFxEvidence\(admin\)/);
+  assert.match(gateway, /const marketRateNew = Number\(marketFxEvidence\?\.sellNew\)/);
   assert.match(gateway, /const costAtMarketSyp=Number\(\(cost\*marketRateNew\)\.toFixed\(2\)\)/);
   assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
   assert.match(gateway, /savedRetailUnitSyp\+0\.001>=costAtMarketSyp/);
