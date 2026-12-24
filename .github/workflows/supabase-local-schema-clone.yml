@@ -19,7 +19,9 @@ permissions:
 
 concurrency:
   group: baran-free-supabase-local-clone
-  cancel-in-progress: false
+  # Only the newest PR revision needs a disposable production-schema rehearsal.
+  # Cancelling stale queued clones avoids wasting free runners on superseded commits.
+  cancel-in-progress: true
 
 jobs:
   local-supabase-clone:
