@@ -27,7 +27,8 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "payment_currency_mismatch",
     "payment_amount_mismatch",
     "missing_or_invalid_supplier_cost",
-    "missing_sale_usd_or_fx_snapshot"
+    "missing_sale_usd_or_fx_snapshot",
+    "missing_immutable_cost_fx_provenance"
   ]) assert.ok(sql.includes(fragment), `missing fail-closed condition: ${fragment}`);
 });
 
@@ -36,9 +37,11 @@ test("all automatic-store product categories remain eligible", () => {
   assert.match(sql, /when p\.id is null then 'product_unmatched'/i);
 });
 
-test("missing immutable FX provenance fails closed", () => {
-  assert.match(sql, /when f.supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'/i);
-  assert.match(sql, /never substitute a current\/nearby rate/i);
+test("USD supplier costs need no cost FX conversion; SYP costs remain quarantined", () => {
+  assert.match(sql, /f\.supplier_cost_currency = 'SYP' and \(f\.supplier_cost_exchange_rate is null or f\.supplier_cost_exchange_rate <= 0\)/i);
+  assert.match(sql, /f\.supplier_cost_currency = 'SYP' then 'missing_immutable_cost_fx_provenance'/i);
+  assert.match(sql, /f\.supplier_cost_currency <> 'USD' then 'unsupported_supplier_cost_currency'/i);
+  assert.doesNotMatch(sql, /supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'/i);
 });
 
 test("supplier recovery is not a gate for successfully delivered completed orders", () => {
