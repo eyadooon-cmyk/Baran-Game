@@ -19,6 +19,9 @@ test("verified Free Fire memberships remain independent of incomplete gem catalo
   assert.ok(instantApps.includes("price_verified_live:false,price_review_required:true"));
   assert.ok(instantApps.includes("if(!hasCache)host.replaceChildren"));
   assert.ok(instantApps.includes("المنتجات المعروضة من آخر تحقق ناجح"));
+  assert.match(instantApps, /p\.price_review_required===true/);
+  assert.match(instantApps, /غير متاح مؤقتاً/);
+  assert.match(instantApps, /product\.available===false/);
   assert.ok(instantApps.includes("isApprovedFixedFreeFire"));
   assert.ok(instantApps.includes("sortFreeFireProducts(visibleProducts)"));
   assert.match(instantApps, /عضوية.*أسبوع|عضوية.*اسبوع|weekly/);
@@ -50,6 +53,9 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
 
 test("all selected Free Fire SKUs are individually verified when absent from the bulk catalog", () => {
   assert.match(gateway, /const localFreeFireProduct =/);
+  assert.match(gateway, /const pushFreeFirePending =/);
+  assert.match(gateway, /availability_state: availabilityState/);
+  assert.match(gateway, /price_usd: 0, price_syp: 0/);
   assert.match(gateway, /\["HOMSCARD_483", "HOMSCARD_484"\]/);
   assert.match(gateway, /if \(!live && catalogSection === "freefire" && localFreeFireProduct\)/);
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
