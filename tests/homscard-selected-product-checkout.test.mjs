@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const financeCandidate = await readFile(new URL("../supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
 const telecomCheckoutMigration = await readFile(new URL("../supabase/migrations/20261202193000_allow_homscard_telecom_phone_checkout.sql", import.meta.url), "utf8");
 const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
@@ -28,6 +29,18 @@ test("selected HomsCard checkout validates local product, preferred mapping, liv
     'baran_create_homscard_selected_order','homscardDispatchOrder'
   ]) assert.ok(handler.includes(token), 'missing selected checkout guard: '+token);
   assert.match(handler, /charged:false,order_created:false/);
+});
+
+test("selected HomsCard quote and order APIs enforce SYP-only customer payment at both server boundaries", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
+  const handler = gateway.slice(start, end);
+  assert.match(handler, /currency !== "SYP"/);
+  assert.match(handler, /code:"SYP_ONLY"/);
+  assert.doesNotMatch(handler, /\["USD","SYP"\]\.includes\(currency\)/);
+  assert.match(financeCandidate, /v_old_currency text := \$old\$ OR p_payment_currency IS NULL OR p_payment_currency NOT IN \('USD','SYP'\)/);
+  assert.match(financeCandidate, /upper\(p_payment_currency\) <> 'SYP'/);
+  assert.match(financeCandidate, /position\(v_new_currency IN v_definition\)>0/);
 });
 
 test("selected product order RPC is atomic, idempotent, SKU-scoped and service-role only", () => {
