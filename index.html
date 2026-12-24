@@ -3142,6 +3142,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <p id="accountInfo" class="small account-info-note"></p>
       <div class="account-dashboard-label"><strong>اختصارات حسابك</strong><span>وصول سريع لأهم الأقسام</span></div>
       <div class="account-shortcuts-grid">
+        <button class="account-shortcut-pro" type="button" data-open-section="rewards"><span class="account-pro-icon">♛</span><span><strong>BARAN CLUB</strong><small>مستويات العضوية والنقاط</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('wallet',null)"><span class="account-pro-icon">◈</span><span><strong>المحفظة</strong><small>رصيدك وعملياتك</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('orders',null)"><span class="account-pro-icon">▣</span><span><strong>طلباتي</strong><small>متابعة المشتريات</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('support',null)"><span class="account-pro-icon">◌</span><span><strong>الدعم والمحادثات</strong><small>تواصل مع فريق Baran</small></span><b>←</b></button>
@@ -3192,6 +3193,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="baro بَارو الشحن اليدوي كتالوج ليو طلبات يدوية عروض اسعار" onclick="showAdminPanel('baro')"><span class="admin-hub-icon">🟣</span><strong>BARO · الشحن اليدوي</strong><small>مساحة مستقلة لكتالوج BARO وطلباته اليدوية وعروض الأسعار، بعيداً عن الشحن الآلي.</small><span class="admin-hub-open">الدخول إلى BARO <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="baro طلبات الشحن اليدوي متابعة التنفيذ player id" onclick="showAdminPanel('baro-orders')"><span class="admin-hub-icon">📦</span><strong>طلبات BARO اليدوية</strong><small>متابعة الطلبات والوصول المباشر إلى الطلب من الإشعار.</small><span class="admin-hub-open">فتح الطلبات <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
+            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" data-open-admin-panel="baran-club"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>03</span><div><strong>العملاء وخدمة المتجر</strong><small>حسابات العملاء، طلبات المساعدة، واستعادة الوصول للحسابات.</small></div><em>CUSTOMER CARE</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card" data-admin-search="المستخدمين العملاء الزبائن الحسابات محافظ المستخدم users" onclick="showAdminPanel('users')"><span class="admin-hub-icon">👥</span><strong>ملفات العملاء</strong><small>اعرض حسابات الزبائن ومعلومات محافظهم ضمن صلاحياتك.</small><span class="admin-hub-open">إدارة العملاء <b>←</b></span></button>
@@ -3219,7 +3221,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           </div>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="payment-gateway">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>بوابة الدفع والتحصيل 💳</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>بوابة الدفع والتحصيل 💳</h2></div>
         <section class="deposit-card" style="margin:12px 0;border-color:#70528a">
           <h3>ربط ShamCash API</h3>
           <p class="small">هذا الربط مستقل تماماً عن موردي الألعاب. التسجيل يعرّف عنوان Webhook لدى ShamCash فقط، ولا يضيف رصيداً للزبائن ولا ينفّذ أي حركة مالية.</p>
@@ -3230,7 +3232,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="shamcash-control">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>تحكم الشحن التلقائي ⚡</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>تحكم الشحن التلقائي ⚡</h2></div>
         <section class="deposit-card shamcash-control-hero">
           <span class="overview-kicker">BARAN GAME · SHAMCASH CONTROL</span>
           <h3>مركز تحكم ShamCash</h3>
@@ -3282,14 +3284,14 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         </section>
       </div>
 
-      <div class="admin-subpanel hidden" data-admin-panel="visitor-analytics"><div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>إحصائيات الزوار 📊</h2></div><p class="small">لوحة مستقلة عن المالية والدعم. تعرض بيانات مجمعة فقط ولا تحفظ عناوين IP أو معلومات الاتصال الشخصية.</p><div id="baranVisitorAnalyticsMount"></div></div>
+      <div class="admin-subpanel hidden" data-admin-panel="visitor-analytics"><div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>إحصائيات الزوار 📊</h2></div><p class="small">لوحة مستقلة عن المالية والدعم. تعرض بيانات مجمعة فقط ولا تحفظ عناوين IP أو معلومات الاتصال الشخصية.</p><div id="baranVisitorAnalyticsMount"></div></div>
       <div class="admin-subpanel hidden" data-admin-panel="ai-inspector">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>فاحص BARAN المباشر 🧭</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>فاحص BARAN المباشر 🧭</h2></div>
         <p class="small">أداة تشخيص محلية داخل لوحة الإدارة. لا تقرأ قيم الحقول أو بيانات الزبائن والأرصدة، ولا تنفذ عمليات تشغيلية.</p>
         <div id="baranLiveInspectorMount"></div>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="overview">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>الرئيسية والإحصائيات</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>الرئيسية والإحصائيات</h2></div>
 <div class="admin-workgroup-label"><span>01</span><div><strong>نظرة عامة ومؤشرات الأداء</strong><small>ابدأ بقراءة وضع المتجر قبل الانتقال إلى الإجراءات</small></div></div>
 <div class="overview-welcome"><div><span class="overview-kicker">BARAN GAME · ADMIN OVERVIEW</span><h3>أهلاً بك في مركز القيادة</h3><p>كل مؤشرات المتجر وأدوات الإدارة المهمة بمكان واحد، بترتيب واضح وسهل من الهاتف.</p></div><span class="overview-live">● لوحة الإدارة</span></div>
 <div class="overview-section-heading"><span>01</span><div><h3>ملخص المتجر</h3><p>الأرقام والمؤشرات المسجلة حالياً</p></div></div>
@@ -3333,7 +3335,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="notifications-center">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>🔔 مركز الإشعارات</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>🔔 مركز الإشعارات</h2></div>
         <section class="deposit-card" style="display:block!important;margin:12px 0;padding:16px;border:1px solid #76518f;border-radius:16px;background:linear-gradient(150deg,#21172d,#130f19)">
           <h3>إرسال إشعار لزبون محدد</h3><p class="small">ابحث بالاسم أو رقم الهاتف أو الرقم التعريفي للزبون (مثل BG-000004)، اختر الحساب الصحيح، ثم اكتب عنوان الإشعار ونصه. لن يُرسل شيء قبل التأكيد.</p>
           <label for="baranNotifyCustomerSearch">البحث عن الزبون</label><div style="display:flex;gap:8px;align-items:stretch"><input id="baranNotifyCustomerSearch" type="search" maxlength="120" placeholder="الاسم أو الهاتف أو الرقم التعريفي BG-000004" style="flex:1;min-width:0"><button type="button" class="secondary" id="baranNotifySearchButton" onclick="searchBaranNotificationCustomer()">بحث</button></div>
@@ -3352,7 +3354,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="financial-support">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>التذاكر المالية</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>التذاكر المالية</h2></div>
         <section id="baranFinancialSupportPanel" class="deposit-card" style="display:block!important;visibility:visible!important;position:relative!important;margin:16px 0;padding:16px;border:2px solid #b58a42" aria-label="تذاكر الشؤون المالية">
         <h2>💰 تذاكر الشؤون المالية</h2>
         <p class="small">كل تذاكر الزبائن المتعلقة بالحوالات وشام كاش والإيداع والسحب والمحفظة والأرصدة والاسترداد. هذه التذاكر تحتاج مراجعتك؛ لا يتم تأكيد حوالة أو تعديل رصيد تلقائياً.</p>
@@ -3365,7 +3367,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="wallet-finance">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>محفظة المالك</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>محفظة المالك</h2></div>
         <div class="finance-hero">
           <div class="finance-hero-icon">💳</div>
           <div><span class="finance-eyebrow">BARAN GAME · OWNER WALLET</span><h2>إدارة محفظة المالك</h2><p>إدارة أرصدة المالك والتحويل بين العملات ومراجعة طلبات التمويل وشحن أرصدة الزبائن. هذه الأدوات خاصة بمالك المتجر.</p></div>
@@ -3376,7 +3378,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="users">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>إدارة المستخدمين</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>إدارة المستخدمين</h2></div>
         <hr style="border-color:#40334b;margin:24px 0">
       <h2>إدارة المستخدمين وأرصدة الزبائن 👥</h2>
       <p class="small">عرض أرصدة الزبائن الفعلية بالدولار والليرة السورية. هذا القسم للعرض والمتابعة فقط ولا يتيح تعديل الأرصدة.</p>
@@ -3404,13 +3406,13 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="customer-experience">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>✦ مركز تجربة العملاء</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>✦ مركز تجربة العملاء</h2></div>
         <p class="small">تحليلات نشاط العملاء وشرائحهم وولائهم ومؤشرات الأمان. هذا المركز منفصل عن إدارة الحسابات والأرصدة.</p><button class="secondary" type="button" onclick="loadAdminPanel('customer-experience')">↻ تحديث مؤشرات تجربة العملاء</button>
         <div id="baranExperienceSuiteMount"><section id="baranExperienceSuite" class="baran-experience"><p class="small">جاري تحميل مؤشرات تجربة العملاء...</p></section></div>
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="orders">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>متابعة الطلبات</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>متابعة الطلبات</h2></div>
         <p class="small">متابعة موثّقة للطلبات. هذه الشاشة للقراءة فقط ولا تغيّر حالة الطلب أو تنفّذ الشحن.</p>
       <div class="baran-orders-toolbar"><div id="opsOrdersMetrics" class="baran-order-metrics"></div><div class="baran-orders-controls"><input id="opsOrdersSearch" type="search" placeholder="ابحث برقم الطلب أو الزبون أو المنتج..." aria-label="البحث في الطلبات"><select id="opsOrdersStatus" aria-label="تصفية الطلبات"><option value="all">كل الحالات</option><option value="pending">تحتاج متابعة</option><option value="processing">قيد التنفيذ</option><option value="completed">مكتملة</option><option value="failed">فاشلة أو ملغاة</option></select><button class="secondary" type="button" data-baran-orders-refresh>↻ تحديث</button></div><span id="opsOrdersSummary" class="small" aria-live="polite">بانتظار التحميل...</span></div>
       <div id="opsOrders" class="ops-list baran-orders-list">جاري تحميل الطلبات...</div>
@@ -3418,24 +3420,24 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="baro">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>BARO – إدارة الكتالوج</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>BARO – إدارة الكتالوج</h2></div>
         <div class="deposit-card"><strong>BARO · الشحن اليدوي</strong><p class="small">مسار مستقل لإدارة كتالوج ليو وإتاحة المنتجات. الطلبات اليدوية موجودة في قسم مستقل، ولا يوجد خلط مع الشحن الآلي.</p><button id="baroManualToggle" class="secondary" type="button" onclick="toggleBaroManualEnabled()" aria-pressed="false">تحميل حالة BARO...</button><p id="baroManualToggleStatus" class="small" role="status" aria-live="polite">جاري التحقق من حالة استقبال الطلبات.</p><button class="secondary" type="button" onclick="loadBaroAdmin()">↻ تحديث BARO</button><div id="baroAdminMessage" class="small" role="status" aria-live="polite"></div></div>
         <h3>كتالوج BARO والمنتجات المتاحة للزبائن</h3><p class="small">راجع تكلفة المورد وسعر البيع قبل إظهار المنتج والسماح باستقبال الطلبات.</p><div id="baroAdminProducts" class="ops-list">جاري تحميل المنتجات...</div>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="baro-orders">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>طلبات BARO اليدوية 📦</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>طلبات BARO اليدوية 📦</h2></div>
         <p class="small">متابعة طلبات الشحن اليدوي وتفاصيل الزبون وPlayer ID وحالة التنفيذ. لا تعتمد اكتمال الشحن إلا بعد التحقق الفعلي من وصوله.</p>
         <div class="ops-actions" style="margin:10px 0"><button class="secondary" type="button" onclick="loadBaroAdmin()">↻ تحديث الطلبات</button><span class="small">هذا القسم خاص بطلبات BARO اليدوية فقط.</span></div>
         <div id="baroAdminOrders" class="ops-list">جاري تحميل الطلبات...</div>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="baro-finance">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مالية BARO المستقلة 🟣</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>مالية BARO المستقلة 🟣</h2></div>
         <p class="small">هذا المركز خاص بالشحن اليدوي BARO فقط. لا يخلط حسابات الشحن الآلي أو محافظ الزبائن أو الحسابات العامة للمتجر.</p>
         <div id="baroFinanceStandaloneMount"></div>
       </div>
       
       <div class="admin-subpanel hidden" data-admin-panel="homscard">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مركز حمص كارد المستقل</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>مركز حمص كارد المستقل</h2></div>
 <section id="homscardHubSection" class="homscard-hub-standalone" aria-label="حمص كارد · المورد المعتمد" style="margin:18px 0 28px;padding:14px;border:1px solid #7652a8;border-radius:18px;background:linear-gradient(145deg,rgba(65,38,91,.18),rgba(16,13,24,.72));">
         <div style="margin:0 0 12px"><span class="baran-auto-eyebrow">HOMSCARD · APPROVED SUPPLIER</span><h2 style="margin:5px 0">مركز حمص كارد المستقل</h2><p class="small supplier-page-intro">مراقبة مستقلة لاستجابة API ومزامنة الكتالوج كل 30 دقيقة. حالة التكامل والتنفيذ الفعلية تظهر أدناه، ومفاتيح الشراء لكل فئة ومنتج تُدار بشكل مستقل.</p></div>
         <div class="deposit-card supplier-provider-panel" id="homscardProviderPanel" style="visibility:visible!important;opacity:1!important;min-height:220px;border:1px solid #b58bd4;background:linear-gradient(145deg,rgba(65,38,91,.48),rgba(16,13,24,.98));">
@@ -3533,7 +3535,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </section>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="suppliers">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مركز HomsCard والربط الداخلي</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>مركز HomsCard والربط الداخلي</h2></div>
         <p class="small supplier-page-intro">إدارة مورد HomsCard المعتمد، وربط منتجات الألعاب بتكلفة المورد وحقول بيانات اللاعب. تم إيقاف واجهات الموردين القديمة.</p>
         <div class="admin-workgroup-label"><span>02</span><div><strong>المورد المعتمد · HomsCard</strong><small>اتصال حي ومزامنة كتالوج وتدقيق؛ تنفيذ الشراء والشحن متوقف</small></div></div>
       
@@ -3645,7 +3647,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="promotions">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>العروض والكوبونات 🏷️</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>العروض والكوبونات 🏷️</h2></div>
         <div class="deposit-card" style="margin:12px 0;border-color:#70528a">
           <strong>وضع آمن: مسودات فقط</strong>
           <p class="small">يمكن تجهيز الكوبونات والعروض وربطها بمنتجات محددة. الكوبونات تُحفظ غير مفعّلة، والعروض تُحفظ كمسودات. لا يوجد خصم على الطلبات حالياً.</p>
@@ -3686,15 +3688,21 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <h3>العروض المحفوظة</h3><div id="promoCampaignsList" class="ops-list">جاري التحميل...</div>
       </div>
 
-      <div class="admin-subpanel hidden" data-admin-panel="loyalty">
-        <section class="admin-panel-card">
-          <h2>النقاط والقسائم القديمة متوقفة</h2>
-          <p>تم إيقاف نظام النقاط والقسائم السابق. السجلات التاريخية محفوظة للتدقيق فقط، ولا يمكن إضافة نقاط أو إصدار قسائم أو استبدالها من هذا القسم.</p>
-          <p>سيُعرض BARAN CLUB الجديد بعد اكتمال تصميمه وربطه الآمن، دون نقل أرصدة أو قسائم من النظام السابق.</p>
+      <div class="admin-subpanel hidden" data-admin-panel="baran-club">
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>إدارة BARAN CLUB ♛</h2></div>
+        <section class="admin-panel-card baran-club-admin-card">
+          <h3>مفاتيح تشغيل النادي</h3>
+          <p>التحكم محفوظ على الخادم ولا يعتمد على المتصفح. إيقاف النادي يوقف النقاط معه، وإيقاف النقاط وحدها يبقي مستويات العضوية ظاهرة.</p>
+          <div class="baran-club-control-row"><div><strong>تشغيل BARAN CLUB</strong><small>يشمل ظهور النادي ومتابعة مستويات العضوية.</small></div><label><input id="baranClubEnabled" type="checkbox" aria-label="تشغيل BARAN CLUB" disabled></label></div>
+          <div class="baran-club-control-row"><div><strong>تشغيل النقاط</strong><small>مفتاح مستقل؛ لا يفعّل منح النقاط أو استبدالها قبل اعتماد القواعد.</small></div><label><input id="baranClubPointsEnabled" type="checkbox" aria-label="تشغيل نقاط BARAN CLUB" disabled></label></div>
+          <div class="baran-club-admin-status" id="baranClubAdminStatus" role="status" aria-live="polite">جاري تحميل حالة المفاتيح...</div>
+          <div class="baran-club-admin-actions"><button type="button" class="secondary" id="baranClubControlsRefresh" data-refresh-baran-club-controls="true">تحديث الحالة</button><button type="button" class="full" id="baranClubControlsSave" data-save-baran-club-controls="true" disabled>حفظ التغييرات</button></div>
+          <p class="small">كل تغيير يُسجّل في سجل عمليات الإدارة. هذا التحكم لا يمنح نقاطاً ولا يصدر قسائم ولا يغيّر الطلبات أو المحافظ.</p>
         </section>
+        <section class="admin-panel-card"><h3>حالة الربط</h3><p>قراءة أرصدة النقاط والتقدم الشخصي ما زالت غير متاحة حتى اعتماد مصدر البيانات الموثوق. لا يتم عرض أرصدة النظام القديم ضمن النادي الجديد.</p></section>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="security">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>الأمان والإيداعات</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>الأمان والإيداعات</h2></div>
         <p class="small security-intro">إدارة طلبات شحن المحافظ ومراجعة سجل العمليات والتنبيهات من مكان واحد.</p>
         <div class="security-tabs" role="tablist" aria-label="أقسام الأمان والإيداعات">
           <button type="button" class="security-tab active" id="securityDepositsTab" role="tab" aria-selected="true" onclick="switchSecurityDepositTab('deposits')">💳 طلبات الإيداع</button>
@@ -3731,7 +3739,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="recovery">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>استعادة الحسابات</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>استعادة الحسابات</h2></div>
         <hr style="border-color:#40334b;margin:24px 0">
       <h2>استعادة حساب الزبون 🔐</h2>
       <p class="small">ابحث بالاسم أو رقم الهاتف أو البريد المسجل. راجع تفاصيل طلباته وتحويلاته مع الزبون قبل إرسال رابط الاستعادة. رقم الهاتف وحده غير كافٍ لإثبات الملكية.</p>
@@ -3766,7 +3774,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="staff-management">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>🛡️ إدارة المشرفين</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>🛡️ إدارة المشرفين</h2></div>
         <section class="finance-section staff-manager-card">
           <div class="finance-section-heading"><div><span class="finance-kicker">OWNER CONTROL</span><h3>إضافة مشرفة أو إدارة الصلاحيات</h3></div></div>
           <p class="small">هذه الصفحة للمالك فقط. ابحث بالبريد الإلكتروني للحساب الموجود مسبقاً، ثم راجع الحساب قبل تفعيل الصلاحية. لن يتم تفعيل أي حساب تلقائياً.</p>
@@ -3781,12 +3789,12 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="guest-support">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مركز الدعم الموحد</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>مركز الدعم الموحد</h2></div>
         <p class="small">تم جمع تذاكر الزوار والعملاء المسجلين داخل مركز الدعم الرئيسي لتجنب تكرار صناديق الرسائل.</p>
         <button type="button" class="full" onclick="showAdminPanel('support').then(()=>switchSupportTab('guests'))">فتح تذاكر الزوار في مركز الدعم الموحد</button>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="support">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>الدعم والردود الآلية</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>الدعم والردود الآلية</h2></div>
         <div class="support-workspace">
           <div class="support-tabs" role="tablist" aria-label="أقسام الدعم">
             <button type="button" class="support-tab active" id="supportTabAuto" role="tab" aria-selected="true" onclick="switchSupportTab('auto')">🤖 الردود الآلية</button>
@@ -3835,7 +3843,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       </div>
 
       <div class="admin-subpanel hidden" data-admin-panel="finance">
-        <div class="admin-subpanel-head finance-admin-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>مالية BARAN العامة</h2></div>
+        <div class="admin-subpanel-head finance-admin-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>مالية BARAN العامة</h2></div>
         <div class="finance-hero">
           <div class="finance-hero-icon">📊</div>
           <div><span class="finance-eyebrow">BARAN GAME · GENERAL FINANCE</span><h2>مالية المتجر العامة</h2><p>هذا القسم خاص بحسابات BARAN العامة، ويعرض الحركات المالية المعتمدة للمتجر فقط.</p></div>
@@ -4080,7 +4088,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <button id="moderatorAssistantSend" type="button" class="full" onclick="sendModeratorAssistantMessage()">إرسال السؤال للتحليل</button>
       <div id="moderatorAssistantStatus" class="small" role="status" aria-live="polite"></div>
     </section>
-  </main>
+    <section id="rewards" class="hidden" aria-label="BARAN CLUB"><div id="baranClubPage"></div></section>
+</main>
   <nav id="baranBottomNav" class="baran-bottom-nav" aria-label="التنقل الرئيسي">
     <button type="button" data-nav="account" aria-label="حسابي" onclick="showSection('account',null)"><span class="baran-bottom-icon" aria-hidden="true">♙</span><span>حسابي</span></button>
     <button type="button" data-nav="wallet" aria-label="رصيدي" onclick="showSection('wallet',null)"><span class="baran-bottom-icon" aria-hidden="true">◉</span><span>رصيدي</span></button>
@@ -4486,7 +4495,6 @@ function showTelecomProvider(provider){
 }
 function showSection(id,button,options){
   if(id==="manualGames"||id==="baroManual")return;
-  if(id==="rewards"){alert("تم إيقاف نظام النقاط والقسائم السابق. سيُعلن عن BARAN CLUB الجديد عند جاهزيته.");return;}
   const publicSections=new Set(["home","games","automaticGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
   const requestedSection=document.getElementById(id);
   if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
@@ -4505,6 +4513,7 @@ function showSection(id,button,options){
   }
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
+  if(id==="rewards"&&typeof window.loadBaranClubCustomerState==="function")void window.loadBaranClubCustomerState();
   // Always refresh Free Fire from the live catalog when its store is opened.
   // This avoids relying only on the section observer or a stale tab cache.
   if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
@@ -4524,7 +4533,7 @@ function showSection(id,button,options){
     if(active)link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",support:"الدعم الفني",customerNotificationsPage:"الإشعارات",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
+  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",rewards:"BARAN CLUB",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",support:"الدعم الفني",customerNotificationsPage:"الإشعارات",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
@@ -4546,7 +4555,7 @@ function showSection(id,button,options){
       item.classList.toggle("active",active);
       if(active)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
     });
-    bottomNav.classList.toggle("hidden",["admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
+    bottomNav.classList.toggle("hidden",["rewards","admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
   }
   updateSectionBackButton();
   window.scrollTo({top:0,behavior:"smooth"});
@@ -5541,7 +5550,7 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit"||scope==="baran-club-controls")endpoint+="?scope="+encodeURIComponent(scope);
     if(scope==="customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
@@ -6605,7 +6614,10 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     const linksBox=document.getElementById("opsSupplierProducts");
     if(suppliersBox)suppliersBox.textContent="جاري تحميل دليل الموردين...";
     if(linksBox)linksBox.textContent="جاري تحميل روابط المنتجات والأسعار...";
-  }else if(scope==="loyalty"){
+  }else if(scope==="baran-club-controls"){
+     const clubBox=document.getElementById("baranClubAdminStatus");
+     if(clubBox)clubBox.textContent="جاري تحميل إعدادات النادي...";
+   }else if(scope==="loyalty"){
     const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
     const loyaltyStats=document.getElementById("opsLoyaltyStats");
     if(loyaltyBox)loyaltyBox.textContent="جاري تحميل أرصدة النقاط...";
@@ -6648,7 +6660,12 @@ async function loadAdminPanel(scope="all",customerOptions={}){
   }
   message.textContent="";
   try{
-    if(scope==="shamcash-control"){
+    if(scope==="baran-club-controls"){
+       const result=await callAdminApi("GET",null,"baran-club-controls");
+       if(typeof window.renderBaranClubAdminControls==="function")window.renderBaranClubAdminControls(result.controls||null);
+       return result;
+     }
+     if(scope==="shamcash-control"){
       const result=await callAdminApi("GET",null,"shamcash-control");
       renderShamCashAutoControl(result.shamcash_control||null);
       return result;
@@ -9935,6 +9952,8 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 
 
 
+  <script src="./baran-club-live.js?v=20261224-club-shell-v1" defer></script>
+  <script defer src="./baran-club-admin-controls.js?v=20261224-controls-v1"></script>
 </body>
 </html>
 
