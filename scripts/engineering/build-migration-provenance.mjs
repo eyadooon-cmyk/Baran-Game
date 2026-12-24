@@ -98,7 +98,7 @@ const index = new Map();
 const knownCurrentTables = [
   'account_recovery_audit','admin_audit_log','admin_finance_entries','admin_treasury_entries',
   'admin_users','admin_wallet_advances','ai_usage_events','baran_admin_chat_presence',
-  'baran_admin_memory','baran_admin_work_plan','baran_auto_support_queue',
+  'baran_admin_memory','baran_admin_work_plan','baran_auto_support_queue','baran_club_controls',
   'baran_customer_chat_presence','baran_direct_conversations','baran_direct_messages',
   'baran_guest_support_messages','baran_guest_support_tickets','baran_homscard_audit_items',
   'baran_homscard_audit_runs','baran_homscard_catalog_cache','baran_homscard_catalog_change_events',
