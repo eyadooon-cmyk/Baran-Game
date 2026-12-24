@@ -110,9 +110,11 @@ end $$;
 insert into members(user_id,available_points) values ('member-1',5);
 insert into orders(order_id,user_id,sale_amount,supplier_cost,original_profit,original_points)
 values ('order-1','member-1',20,10,10,20),
-       ('order-2','member-1',10,5,5,10);
+       ('order-2','member-1',10,5,5,10),
+       ('order-tier','member-1',120,10,110,20);
 insert into profit_history(event_key,order_id,user_id,profit_delta_syp)
-values ('profit:realized:order-1','order-1','member-1',1000);
+values ('profit:realized:order-1','order-1','member-1',1000),
+       ('profit:realized:order-tier','order-tier','member-1',11000);
 
 -- First verified partial refund halves profit and entitlement; spent points become recovery due.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
@@ -161,6 +163,22 @@ do $$ begin
     or (select sum(points_reversed) from correction_events where order_id='order-1') <> 20
   then raise exception 'FAIL supplier credit must not mint points or over-reverse'; end if;
 end $$;
+
+-- Rolling 365-day tier recalculates downward and upward from signed corrected profit.
+insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
+values ('tier-refund','order-tier','customer_refund',20,'USD','succeeded');
+select apply_verified_correction('tier-correction-down','tier-refund');
+do $ begin
+  if (select tier_code from members where user_id='member-1') <> 'bronze' then
+    raise exception 'FAIL tier did not fall below the 10,000 SYP Silver threshold'; end if;
+end $;
+insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
+values ('tier-supplier-credit','order-tier','supplier_credit',20,'USD','succeeded');
+select apply_verified_correction('tier-correction-up','tier-supplier-credit');
+do $ begin
+  if (select tier_code from members where user_id='member-1') <> 'silver' then
+    raise exception 'FAIL tier did not recover after verified profit credit'; end if;
+end $;
 
 -- Pending/failed refund evidence cannot alter profit or points.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
