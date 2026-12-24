@@ -71,13 +71,13 @@ order_evidence as (
       when f.supplier_total_cost is null or f.supplier_total_cost <= 0
         then 'missing_or_invalid_supplier_cost'
       when f.supplier_cost_currency is null then 'missing_supplier_cost_currency'
-      when f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0
+      when f.supplier_cost_currency = 'SYP' and (f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0)
         then 'missing_or_invalid_supplier_fx'
-      when f.supplier_cost_currency <> 'USD' then 'supplier_currency_needs_policy_review'
+      when f.supplier_cost_currency = 'SYP' then 'missing_immutable_cost_fx_provenance'
+      when f.supplier_cost_currency <> 'USD' then 'unsupported_supplier_cost_currency'
       when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0 or o.total_price_usd is null or o.total_price_usd <= 0)
         then 'missing_sale_usd_or_fx_snapshot'
-      when f.supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'
       else 'evidence_complete_candidate_only'
     end as evidence_state
   from public.orders o
