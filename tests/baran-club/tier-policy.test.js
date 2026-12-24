@@ -14,9 +14,6 @@ test('tier calculator contains five isolated simulation levels; upper thresholds
   assert.deepEqual(TIERS.map(({ code, thresholdProfitCents, rewardRateBps }) => [code, thresholdProfitCents, rewardRateBps]), [
     ['bronze', 0, 200],
     ['silver', 6260, 210],
-    ['gold', 18780, 220],
-    ['platinum', 46950, 230],
-    ['diamond_vip', 93900, 240],
   ]);
 });
 
@@ -25,12 +22,8 @@ test('tier boundaries are inclusive at exact net realized-profit thresholds', ()
     [0, 'bronze', 200],
     [6259, 'bronze', 200],
     [6260, 'silver', 210],
-    [18779, 'silver', 210],
-    [18780, 'gold', 220],
-    [46949, 'gold', 220],
-    [46950, 'platinum', 230],
-    [93899, 'platinum', 230],
-    [93900, 'diamond_vip', 240],
+    [18780, 'silver', 210],
+    [93900, 'silver', 210],
   ]) {
     const result = calculateRollingTier([event(profitCents)], asOf);
     assert.equal(result.tierCode, tierCode, `net profit cents ${profitCents}`);
@@ -81,13 +74,13 @@ test('does not silently use floating-point monetary amounts', () => {
   assert.equal(calculateRollingTier([event(100.5)], asOf).reason, 'invalid_profit_event');
 });
 
-test('tier downgrades after qualifying profit ages out without any new order', () => {
+test('Silver downgrades after its only approved threshold event ages out', () => {
   const realizedAt = new Date(asOf.getTime() - 300 * 24 * 60 * 60 * 1000).toISOString();
-  const onlyEvent = [event(40000, realizedAt)];
+  const onlyEvent = [event(6260, realizedAt)];
 
   const beforeExpiry = calculateRollingTier(onlyEvent, asOf);
-  assert.equal(beforeExpiry.netProfitCents, 40000);
-  assert.equal(beforeExpiry.tierCode, 'gold');
+  assert.equal(beforeExpiry.netProfitCents, 6260);
+  assert.equal(beforeExpiry.tierCode, 'silver');
 
   // Advance time beyond the event's 365-day eligibility window; do not add an order.
   const afterExpiry = new Date(Date.parse(realizedAt) + WINDOW_MS + 1);
@@ -97,16 +90,9 @@ test('tier downgrades after qualifying profit ages out without any new order', (
   assert.equal(after.rewardRateBps, 200);
 });
 
-test('tier and reward rate are recalculated from the same as-of instant', () => {
-  const realizedAt = new Date(asOf.getTime() - 364 * 24 * 60 * 60 * 1000).toISOString();
-  const onlyEvent = [event(80000, realizedAt)];
-
-  const beforeExpiry = calculateRollingTier(onlyEvent, asOf);
-  const afterExpiry = calculateRollingTier(onlyEvent, new Date(asOf.getTime() + 2 * 24 * 60 * 60 * 1000));
-
-  assert.equal(beforeExpiry.tierCode, 'platinum');
-  assert.equal(beforeExpiry.rewardRateBps, 230);
-  assert.equal(afterExpiry.tierCode, 'bronze');
-  assert.equal(afterExpiry.rewardRateBps, 200);
+test('unapproved upper-tier thresholds cannot be inferred by the isolated calculator', () => {
+  const result = calculateRollingTier([event(200000)], asOf);
+  assert.equal(result.tierCode, 'silver');
+  assert.equal(result.rewardRateBps, 210);
 });
 
