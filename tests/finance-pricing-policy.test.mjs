@@ -39,7 +39,7 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
   assert.match(pricing, /product_markup_percent/);
   assert.match(pricing, /saleSyp/);
   assert.match(pricing, /profitUsd: saleUsd - costUsd/);
-  assert.match(pricing, /سعر البيع المعتمد/);
+  assert.match(pricing, /سعر البيع المحفوظ/);
 });
 
 test("Live market rate is derived read-only from two recent agreeing provider snapshots", () => {
@@ -49,11 +49,13 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
   assert.match(edge, /live_market_exchange_rate: liveMarketRate/);
   assert.doesNotMatch(edge, /\.update\(\{\s*live_market_exchange_rate/);
   assert.match(fxRates, /insert\(rows\)/);
-  assert.match(fxRates, /lt\("market_exchange_rate",protectedCandidate\)/);
+  assert.match(fxRates, /retail_prices_changed:false,store_settings_changed:false/);
+  assert.doesNotMatch(fxRates, /protectedCandidate|fx_buffer_percent|market_exchange_rate/);
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
   assert.match(pricing, /costAtMarket: costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
-  assert.match(pricing, /const commercial = saleRate;/);
-  assert.match(pricing, /const saleSyp = Math\.max\(currentSyp, saleUsd \* commercial \/ 100\)/);
+  assert.match(pricing, /const saleSyp = costAtMarket == null \? null : Number\(\(costAtMarket \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
+  assert.match(pricing, /profitSyp: costAtMarket != null \? currentSyp - costAtMarket : null/);
+  assert.doesNotMatch(pricing, /fxBufferSyp/);
   assert.match(pricing, /profitSyp: costMarketRate > 0 \?/);
   assert.match(pricing, /fxBufferSyp: costMarketRate > 0 \? costUsd \* \(saleRate - costMarketRate\) \/ 100 : null/);
   assert.match(pricing, /لا توجد قراءة حديثة ومتوافقة/);
@@ -73,7 +75,7 @@ test("Missing live market quote never silently falls back to the protected sale 
 
 test("Finance preview is read-only and does not mutate current product prices", () => {
   assert.match(pricing, /اقتراحات للعرض فقط/);
-  assert.match(pricing, /لا يتم تغيير أسعار المنتجات الحالية/);
+  assert.match(pricing, /لا يتم تعديل أسعار المنتجات الحالية تلقائياً/);
   assert.match(pricing, /لم يتم تغيير أسعار المنتجات/);
 });
 
