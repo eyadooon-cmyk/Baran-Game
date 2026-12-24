@@ -95,7 +95,7 @@ test("existing HomsCard links rebuild missing input_schema from the current supp
 
 test("new HomsCard products remain inactive drafts until an administrator approves their SYP retail price", () => {
   assert.match(connector, /const canAutoApprove = false/);
-  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /catalog_group: catalogGroup/);
   assert.match(connector, /price_is_proposal: true, activation_requires_admin_approval: true/);
   assert.match(connector, /live_market_rate_old: marketRate/);
   assert.match(connector, /retail_price_changed: false/);
