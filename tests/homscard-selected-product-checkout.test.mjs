@@ -302,3 +302,17 @@ test("telecom checkout JavaScript and CSS receive fresh storefront cache keys", 
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.css?v=20261206-telecom-checkout-ready-state-v1"));
 });
+
+
+test("approved custom-section products publish their saved SYP price and only gate against live supplier cost", () => {
+  const start = gateway.indexOf('if (isCustomSection) {');
+  const end = gateway.indexOf('if (!isSupportedCategory', start);
+  assert.ok(start >= 0 && end > start, "custom-section selected product block must exist");
+  const block = gateway.slice(start, end);
+  assert.match(block, /const savedSaleSyp = Number\(selected\.salePriceFloorSyp\)/);
+  assert.match(block, /const costAtMarketSyp = Number\(\(cost \* marketRate \/ 100\)\.toFixed\(2\)\)/);
+  assert.match(block, /savedSaleSyp \+ 0\.001 < costAtMarketSyp/);
+  assert.match(block, /price_syp: savedSaleSyp/);
+  assert.match(block, /sale_unit_syp: savedSaleSyp/);
+  assert.doesNotMatch(block, /saleUsd \* marketRate|saleUnitUsd \* marketRate/);
+});
