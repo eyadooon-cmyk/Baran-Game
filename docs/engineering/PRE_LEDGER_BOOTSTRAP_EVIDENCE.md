@@ -77,3 +77,22 @@ References:
 - Do not restore a backup over production.
 - Do not change HomsCard checkout, prices, balances, wallets, or supplier state as part of this investigation.
 - Keep the migration freeze active until the baseline and full replay are independently verified.
+
+
+---
+
+## Production-ledger expansion verification — 2026-12-24
+
+The production migration ledger now contains 291 distinct versions (not 279). Eight exact SQL bodies added after the 2026-12-21 archive snapshot were recovered directly from `supabase_migrations.schema_migrations.statements[1]` and archived with PostgreSQL-verified SHA-256 digests. The complete archive contains 291 files and 1,054,612 SQL characters.
+
+The pre-ledger search was repeated against **all 291 live ledger statements**, not only the earlier 279-row snapshot. Read-only PostgreSQL regular-expression checks returned zero exact creation matches for:
+
+- `public.orders`
+- `public.profiles`
+- `public.wallets`
+- `public.wallet_transactions`
+- `public.rls_auto_enable()`
+
+This reinforces the earlier finding: the first tracked migration expects core tables and functions to exist already, and the later eight migrations do not supply the missing bootstrap definitions. It still cannot exclude dynamic SQL, renamed objects, manual/dashboard DDL, restore, or external automation.
+
+The archive expansion does not change the historical-baseline requirement. No dated pre-2026-11-05 bootstrap artifact has been found in the repository or migration ledger. The migration freeze remains active; no candidate baseline was synthesized and no production DDL/DML was run.
