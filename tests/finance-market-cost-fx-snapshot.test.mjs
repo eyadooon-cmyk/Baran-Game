@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
+const gateway = readFileSync(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const connector = readFileSync(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 
 test("Saved SYP retail prices are independent from FX and legacy protection settings", () => {
   assert.match(migration, /NEW\.unit_price_syp := v_price_syp/);
@@ -48,4 +50,23 @@ test("Telecom retail prices are read from saved SYP prices while supplier cost F
   assert.match(migration, /NEW\.unit_price_syp := v_price_syp/);
   assert.match(migration, /NEW\.supplier_cost_exchange_rate_snapshot := round\(v_cost_rate,6\)/);
   assert.doesNotMatch(migration, /current_rate := 1\.5/);
+});
+
+
+test("Selected HomsCard checkout validates saved SYP retail against order-time market supplier cost", () => {
+  assert.match(migration, /baran_create_homscard_selected_order\(uuid,text,integer,text,text,uuid,numeric\)/);
+  assert.match(migration, /v_order\.supplier_cost_exchange_rate_snapshot/);
+  assert.match(migration, /round\(v_cost\*v_order\.supplier_cost_exchange_rate_snapshot,2\)/);
+  assert.match(migration, /سعر البيع المحفوظ لا يغطي تكلفة المورد بسعر السوق وقت الطلب/);
+  assert.match(gateway, /from\("fx_rate_state"\)/);
+  assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
+  assert.match(gateway, /savedRetailUnitSyp\*quantity/);
+  assert.match(gateway, /savedRetailUnitSyp\+0\.001>=costAtMarketSyp/);
+});
+
+test("HomsCard imports never reprice an existing retail product or auto-activate a new unpriced product", () => {
+  assert.match(connector, /retail_price_changed: false/);
+  assert.match(connector, /const savedPriceSyp = Number\(linkedProduct\?\.price_syp\)/);
+  assert.doesNotMatch(connector, /pricePatch/);
+  assert.match(connector, /const canAutoApprove = false/);
 });
