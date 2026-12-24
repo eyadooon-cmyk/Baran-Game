@@ -17,7 +17,7 @@ For a store-only candidate, BARAN must have:
 3. Exactly one linked `order_payment` wallet transaction, matching customer, currency, and exact order amount.
 4. Matching fulfillment row with terminal `dispatch_state = 'succeeded'`.
 5. Fulfillment refund state explicitly `not_required`, no fulfillment refund transaction ID, and no linked BARAN `order_refund` transaction.
-6. Positive supplier cost snapshot and currency. USD sale and USD supplier cost use their persisted USD amounts directly, without conversion. SYP supplier costs require the exact immutable FX snapshot ID, source, rate, and capture timestamp; the current fulfillment row does not store that source link, so SYP-cost orders remain excluded.
+6. Positive supplier cost snapshot and one reconciled SYP finance-ledger snapshot. SYP is the canonical BARAN CLUB accounting currency: use the persisted SYP sale and SYP supplier-cost amounts in `admin_finance_entries`. For USD supplier costs, retain the original USD fulfillment cost and order-time FX rate as audit evidence and require the SYP cost snapshot to reconcile to them. For SYP supplier costs, reconcile the SYP finance cost directly to the fulfillment SYP amount. Never recalculate historical orders using today's FX rate.
 7. No null, duplicate, mismatch, unsupported currency, or ambiguous state. Any uncertainty fails closed.
 
 ## What this solves — and what it does not
@@ -27,7 +27,7 @@ For a store-only candidate, BARAN must have:
 - Does not infer any supplier refund from an aggregate balance.
 - Does not handle a completed-order customer refund if BARAN has no authoritative local refund event path. Such an order must remain excluded until the store's refund/reversal evidence is made complete.
 - SYP is the only currency used for BARAN CLUB profit qualification and tier progress. The persisted SYP sale and SYP cost snapshots are the accounting inputs.
-- USD supplier amounts are retained only to audit/reconcile the original supplier price and the order-time conversion. A historical SYP cost snapshot must match the original USD cost × its stored order-time rate; no current or nearby FX rate is substituted.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
+- USD supplier amounts are retained only to audit/reconcile the original supplier price and the order-time conversion. A historical SYP cost snapshot must match the original USD cost × its stored order-time rate; no current or nearby FX rate is substituted.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding rules, append-only ledgers, and correction/reversal tests.
 - Does not touch catalog, pricing, checkout, wallet, fulfillment, supplier integration, or production controls.
 
 ## Current production sample
@@ -41,7 +41,7 @@ This query is a read-only candidate preview. Before any production qualification
 
 ## Finance-ledger reconciliation (read-only)
 - The 13 completed orders each have exactly one USD and one SYP finance sale entry.
-- All 13 USD/SYP sale and supplier-cost values reconcile exactly with the corresponding order and fulfillment snapshots.
+- All 13 SYP sale and supplier-cost values reconcile exactly with the corresponding order and fulfillment snapshots; the paired USD entries also reconcile as source/audit evidence.
 - The finance ledger has zero order-linked expense rows; one USD expense is unlinked. This does not prove there were no direct costs. Net-profit qualification stays blocked until direct-cost completeness is governed or costs are allocated with evidence.
 - SYP is the canonical accounting currency. The SYP sale and cost snapshots are already present and reconcile for the 13 reviewed orders; USD is retained as supplier-source/audit evidence, not the qualification currency.
 
