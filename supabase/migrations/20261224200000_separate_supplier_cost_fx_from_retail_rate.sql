@@ -84,7 +84,7 @@ BEGIN
       RAISE EXCEPTION 'Store commercial exchange rate is unavailable';
     END IF;
 
-    current_rate := market_rate * (1 + fx_buffer / 100) / 100;
+    current_rate := market_rate / 100;
   ELSE
     SELECT s.exchange_rate INTO current_rate
       FROM public.store_settings s WHERE s.id = 'main';
@@ -249,6 +249,56 @@ BEGIN
   EXECUTE replace(v_definition, v_old, v_new);
 END;
 $$;
+
+-- The stored market_exchange_rate is the retained protected sale rate. Apply the
+-- 2% buffer only when the live market rises enough to lift that protected rate;
+-- do not multiply the retained rate by the buffer again at every price calculation.
+DO $
+DECLARE
+  v_item record;
+  v_definition text;
+BEGIN
+  FOR v_item IN
+    SELECT * FROM (VALUES
+      ('public.admin_update_pricing_policy(uuid,numeric,numeric,numeric)'::text,
+       'v_commercial_rate:=v_settings.market_exchange_rate*(1+v_settings.fx_buffer_percent/100);',
+       'v_commercial_rate:=v_settings.market_exchange_rate;'),
+      ('public.baran_admin_set_freefire_launch(boolean,uuid,text)'::text,
+       'AND round(p.price_usd*(ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100),2)=p.price_syp',
+       'AND p.price_syp+0.001>=round(p.price_usd*(ss.market_exchange_rate/100),2)'),
+      ('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)'::text,
+       'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END',
+       'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate/100 END'),
+      ('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'::text,
+       'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END',
+       'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate/100 END'),
+      ('public.set_product_price_syp_new_currency()'::text,
+       'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END',
+       'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE s.market_exchange_rate / 100 END'),
+      ('public.sync_homscard_product_syp_price_floor()'::text,
+       'commercial_rate_new := (NEW.market_exchange_rate * (1 + NEW.fx_buffer_percent / 100)) / 100;',
+       'commercial_rate_new := NEW.market_exchange_rate / 100;'),
+      ('public.sync_product_syp_prices()'::text,
+       'select (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100
+    into commercial_rate_new',
+       'select s.market_exchange_rate / 100
+    into commercial_rate_new')
+    ) AS changes(signature, old_text, new_text)
+  LOOP
+    SELECT pg_get_functiondef(v_item.signature::regprocedure) INTO v_definition;
+    IF v_definition IS NULL THEN
+      RAISE EXCEPTION 'Required pricing function % is missing', v_item.signature;
+    END IF;
+    IF position(v_item.new_text IN v_definition) > 0 THEN
+      CONTINUE;
+    END IF;
+    IF position(v_item.old_text IN v_definition) = 0 THEN
+      RAISE EXCEPTION 'Expected pricing formula not found in %; no function changed', v_item.signature;
+    END IF;
+    EXECUTE replace(v_definition, v_item.old_text, v_item.new_text);
+  END LOOP;
+END;
+$;
 
 -- Protect the captured cost-FX evidence from later edits. Corrections belong
 -- in a separate audited accounting adjustment, never by rewriting the order.
