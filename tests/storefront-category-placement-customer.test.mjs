@@ -93,7 +93,7 @@ test("all manager-placed custom-category products remain visible but unready pro
  assert.match(gateway,/preview_only: true, price_review_required: true/);
  assert.match(gateway,/const pushPreviewProduct = \(reason: string\)/);
  assert.match(gateway,/if \(!selectedReady\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
- assert.match(gateway,/if \(!Number\.isFinite\(saleUsd\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
+ assert.match(gateway,/if \(!Number\.isFinite\(savedSaleUsd\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
  assert.match(gateway,/isFreeFireCustomItem[\s\S]*?if \(!isFreeFireCustomItem\) pushPreviewProduct/);
 });
 
