@@ -181,3 +181,15 @@ It contains the current 75 table definitions, constraints, non-constraint indexe
 **This candidate is not an executable migration and is not approved for production or clean-install use.** It intentionally does not create Supabase-managed schemas/roles and does not yet reproduce object ownership, grants/default privileges, or data/sequence runtime state. Those are captured separately in the JSON evidence and still need a deterministic emission step.
 
 No local PostgreSQL/Supabase CLI or Docker runtime is available in this execution environment, and creating a hosted Supabase branch may incur cost. Therefore the required isolated round-trip test has not been run. Do not treat static generation as validation, do not move this candidate into `supabase/migrations/`, and do not lift the migration freeze until a genuinely isolated, cost-approved test target is available and the catalog diff is clean.
+
+
+### Trigger-state preservation
+
+A final read-only trigger-state pass confirmed 48 public non-internal triggers: 44 enabled in the normal origin mode and four explicitly disabled. The candidate now preserves the four disabled states instead of silently enabling them:
+
+- leo_manual_orders.baro_coupon_completion_margin_guard
+- leo_manual_orders.baro_manual_award_loyalty_points
+- leo_manual_orders.baro_release_coupon_on_failed_order
+- orders.baran_award_order_loyalty_points
+
+This is essential: creating a trigger definition alone does not preserve its enabled/disabled state. The current-state rehearsal must verify both the 48 trigger definitions and the four disabled states before the candidate can be considered structurally faithful.
