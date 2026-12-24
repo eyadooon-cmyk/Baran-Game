@@ -1,18 +1,37 @@
 /**
- * BARAN CLUB tier policy — isolated deterministic calculation.
- * Tier qualification uses net verified realized profit over a rolling 365-day window.
- * Monetary inputs are integer USD cents; no floating-point accounting.
- * Positive and negative verified profit events both affect tier qualification.
- * Point earning remains a separate positive-profit-only decision.
+ * BARAN CLUB tier qualification — isolated deterministic SYP calculation.
+ * This module consumes already-verified SYP-normalized profit events.
+ * It does NOT choose an FX rate, perform currency conversion, or award points.
+ * USD events must carry immutable FX snapshot provenance; production must
+ * verify the normalized amount against that snapshot before calling this core.
  */
 'use strict';
 
 const WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
-
 const TIERS = Object.freeze([
-  Object.freeze({ code: 'bronze', thresholdProfitCents: 0 }),
-  Object.freeze({ code: 'silver', thresholdProfitCents: 6260 }),
+  Object.freeze({ code: 'bronze', thresholdProfitSyp: 0 }),
+  Object.freeze({ code: 'silver', thresholdProfitSyp: 10000 }),
 ]);
+
+function validFxSnapshot(snapshot, event) {
+  if (event.sourceCurrency === 'SYP_NEW') return snapshot === null;
+  if (event.sourceCurrency !== 'USD_CENT' || !snapshot || typeof snapshot !== 'object') return false;
+  return typeof snapshot.snapshotId === 'string' && snapshot.snapshotId.trim().length > 0 &&
+    typeof snapshot.source === 'string' && snapshot.source.trim().length > 0 &&
+    typeof snapshot.rateSypPerUsd === 'string' && /^\d+(\.\d+)?$/.test(snapshot.rateSypPerUsd) &&
+    typeof snapshot.capturedAt === 'string' && Number.isFinite(Date.parse(snapshot.capturedAt)) &&
+    typeof snapshot.policyVersion === 'string' && snapshot.policyVersion.trim().length > 0;
+}
+
+function validProfitEvent(event) {
+  return !!event && typeof event === 'object' &&
+    event.verified === true &&
+    Number.isSafeInteger(event.qualificationProfitSyp) &&
+    Number.isSafeInteger(event.sourceProfitMinor) &&
+    ['SYP_NEW', 'USD_CENT'].includes(event.sourceCurrency) &&
+    typeof event.settledAt === 'string' && Number.isFinite(Date.parse(event.settledAt)) &&
+    validFxSnapshot(event.fxSnapshot, event);
+}
 
 function calculateRollingTier(profitEvents, asOf = new Date()) {
   if (!Array.isArray(profitEvents) || !(asOf instanceof Date) || !Number.isFinite(asOf.getTime())) {
@@ -20,37 +39,27 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
   }
 
   const cutoff = asOf.getTime() - WINDOW_MS;
-  let netProfitCents = 0n;
-
+  let netProfitSyp = 0n;
   for (const event of profitEvents) {
-    if (!event || typeof event !== 'object' ||
-        event.verified !== true ||
-        !Number.isSafeInteger(event.profitCents) ||
-        typeof event.settledAt !== 'string' || !Number.isFinite(Date.parse(event.settledAt))) {
-      return { valid: false, reason: 'invalid_profit_event' };
-    }
-
+    if (!validProfitEvent(event)) return { valid: false, reason: 'invalid_profit_event' };
     const settledAt = Date.parse(event.settledAt);
     if (settledAt < cutoff || settledAt > asOf.getTime()) continue;
-
-    netProfitCents += BigInt(event.profitCents);
+    netProfitSyp += BigInt(event.qualificationProfitSyp);
   }
 
-  if (netProfitCents > BigInt(Number.MAX_SAFE_INTEGER) ||
-      netProfitCents < BigInt(Number.MIN_SAFE_INTEGER)) {
+  if (netProfitSyp > BigInt(Number.MAX_SAFE_INTEGER) ||
+      netProfitSyp < BigInt(Number.MIN_SAFE_INTEGER)) {
     return { valid: false, reason: 'profit_overflow' };
   }
 
-  const total = Number(netProfitCents);
+  const total = Number(netProfitSyp);
   let tier = TIERS[0];
   for (const candidate of TIERS) {
-    if (total >= candidate.thresholdProfitCents) tier = candidate;
+    if (total >= candidate.thresholdProfitSyp) tier = candidate;
   }
-
   return {
     valid: true,
-    netProfitCents: total,
-    netProfitUsd: total / 100,
+    netProfitSyp: total,
     tierCode: tier.code,
     windowStart: new Date(cutoff).toISOString(),
     windowEnd: asOf.toISOString(),
