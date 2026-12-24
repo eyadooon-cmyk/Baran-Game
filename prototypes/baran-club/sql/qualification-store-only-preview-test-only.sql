@@ -75,8 +75,8 @@ order_evidence as (
         then 'missing_or_invalid_supplier_fx'
       when f.supplier_cost_currency <> 'USD' then 'supplier_currency_needs_policy_review'
       when o.payment_currency = 'SYP'
-        and (o.exchange_rate is null or o.exchange_rate <= 0)
-        then 'missing_sale_fx_snapshot'
+        and (o.exchange_rate is null or o.exchange_rate <= 0 or o.total_price_usd is null or o.total_price_usd <= 0)
+        then 'missing_sale_usd_or_fx_snapshot'
       when f.supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'
       else 'evidence_complete_candidate_only'
     end as evidence_state
@@ -101,11 +101,14 @@ order by order_created_at desc nulls last;
 --    names never gate eligibility. Only an unmatched product identity is rejected.
 -- 2) A successfully fulfilled completed order does not require supplier-credit
 --    evidence to validate its original cost snapshot.
--- 3) Production has no immutable per-order FK to the exact FX snapshot used for
---    cost normalization. All otherwise complete candidates therefore fail closed
---    as missing_immutable_fx_provenance; never substitute a current/nearby rate.
--- 4) BARAN-local refund/reversal indicators must be complete and consistent.
--- 5) This is not an approved profit calculation, points award, tier update,
+-- 3) USD sale and USD supplier-cost snapshots are compared directly in USD;
+--    no FX conversion is needed for either amount. The order's sale USD amount
+--    and exchange_rate are persisted snapshots captured at order creation.
+-- 4) SYP supplier costs require an exact immutable source-FX link; the current
+--    fulfillment row has only a numeric rate and no source snapshot ID, so those
+--    rows fail closed as missing_immutable_cost_fx_provenance.
+-- 5) BARAN-local refund/reversal indicators must be complete and consistent.
+-- 6) This is not an approved profit calculation, points award, tier update,
 --    or production ledger.
--- 6) Supplier recovery is never inferred from aggregate balance or assumed zero.
--- 7) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
+-- 7) Supplier recovery is never inferred from aggregate balance or assumed zero.
+-- 8) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
