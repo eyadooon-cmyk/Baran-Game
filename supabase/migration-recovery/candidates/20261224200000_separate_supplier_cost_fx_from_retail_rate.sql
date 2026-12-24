@@ -44,6 +44,9 @@ COMMENT ON COLUMN public.orders.supplier_cost_fx_source_b_id IS
 COMMENT ON COLUMN public.orders.supplier_cost_fx_captured_at IS
   'Capture time of the two-source market FX evidence batch.';
 
+COMMENT ON COLUMN public.fx_rate_state.applied_rate_old IS
+  'Latest verified two-source market sell rate in old SYP per USD; not a retail protection rate or a customer price setting.';
+
 -- A store-settings FX update must never reprice saved product prices.
 CREATE OR REPLACE FUNCTION public.sync_product_syp_prices()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
