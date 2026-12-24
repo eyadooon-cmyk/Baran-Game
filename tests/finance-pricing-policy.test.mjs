@@ -32,7 +32,7 @@ test("Pricing policy updates remain validated server-side and audited", () => {
 test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", () => {
   assert.match(index, /id="financePricingPolicyMount"/);
   assert.match(index, /renderFinancePricingPolicy\(result\)/);
-  assert.match(adminLoader, /finance-pricing\.js\?v=20261203-usd-product-margin-v1/);
+  assert.match(adminLoader, /finance-pricing\.js\?v=20261225-finance-source-age-v2/);
   assert.doesNotMatch(index, /finance-pricing\.js\?v=/);
   assert.match(pricing, /homscard/);
   assert.match(pricing, /USD/);
