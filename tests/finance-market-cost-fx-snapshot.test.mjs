@@ -49,3 +49,10 @@ test("Telecom keeps its separate fixed conversion policy", () => {
   assert.match(migration, /AND product_category <> 'telecom'/);
   assert.match(migration, /Telecom retains its separately approved fixed conversion policy/);
 });
+
+test("Order-time supplier cost FX evidence is immutable after creation", () => {
+  assert.match(migration, /prevent_order_supplier_cost_fx_snapshot_change/);
+  assert.match(migration, /BEFORE UPDATE OF supplier_cost_exchange_rate_snapshot/);
+  assert.match(migration, /OLD\.supplier_cost_exchange_rate_snapshot IS DISTINCT FROM NEW\.supplier_cost_exchange_rate_snapshot/);
+  assert.match(migration, /قيد تسوية منفصل/);
+});
