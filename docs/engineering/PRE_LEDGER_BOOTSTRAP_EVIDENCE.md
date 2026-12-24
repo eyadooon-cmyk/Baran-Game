@@ -96,3 +96,39 @@ The pre-ledger search was repeated against **all 291 live ledger statements**, n
 This reinforces the earlier finding: the first tracked migration expects core tables and functions to exist already, and the later eight migrations do not supply the missing bootstrap definitions. It still cannot exclude dynamic SQL, renamed objects, manual/dashboard DDL, restore, or external automation.
 
 The archive expansion does not change the historical-baseline requirement. No dated pre-2026-11-05 bootstrap artifact has been found in the repository or migration ledger. The migration freeze remains active; no candidate baseline was synthesized and no production DDL/DML was run.
+
+
+---
+
+## Live-catalog baseline reconstruction — alternative to restoring an old backup (2026-12-24)
+
+The recovery path is now explicitly based on the **current production catalog**, not on reverting the application or restoring an older database image.
+
+A read-only catalog inventory was taken from the live project `yabpmdzsiuyxxkcqakfs`. Current observed scope:
+
+| Object | Live count / detail |
+| --- | ---: |
+| Public tables | 75 |
+| Public columns | 743 |
+| Public constraints | 439 (75 primary keys, 113 foreign keys, 18 unique, 233 checks) |
+| Public indexes | 228 |
+| Public functions / overloads | 143 |
+| Public non-internal triggers | 48 |
+| Public RLS policies | 74 |
+| Public sequences | 5 |
+| Public views / materialized views | 0 / 0 |
+
+The database also has application/platform schemas beyond `public`, including `private` (14 tables), `baran_private` (1), `baran_private_backup` (3), `auth`, `storage`, `realtime`, `cron`, `net`, `vault`, and `supabase_migrations`. These must be inventoried separately with platform ownership respected; the baseline must not try to recreate Supabase-managed internals as application DDL.
+
+### Reconstruction method
+
+1. Treat the live catalog as the current-state specification. Extract exact column types, nullability, defaults, generated/identity attributes, constraints, indexes, table/column comments, RLS flags, policies, grants, sequences, custom types/domains, function definitions and settings, trigger definitions, and storage bucket configuration.
+2. Keep Supabase-managed schemas and extension-owned objects out of the application baseline; record their required extensions and dependencies separately.
+3. Compare each current catalog object with the 291 archived production migration bodies and the repository's active SQL. Mark each object as migration-derived, pre-ledger/bootstrap-origin, platform-managed, or unexplained drift. Do not invent historical SQL for objects whose origin cannot be proven.
+4. Generate a **new declarative current-state baseline** in a separate recovery branch from the catalog export, with deterministic ordering and fingerprints. It represents the present production schema; it is not a replay of an old backup and must not be inserted into the active migration directory yet.
+5. Validate the generated baseline by applying it only to an isolated empty PostgreSQL/Supabase-compatible database, then compare the resulting catalog with the captured production catalog. Require zero unexplained differences for app-owned objects before considering a controlled migration-freeze exit.
+6. Separately test the proposed finance migration against an isolated clone of the current production schema. Do not run it on production during reconstruction.
+
+### Safety boundary
+
+This inventory was read-only. No schema, migration history, customer data, product price, wallet, order, finance record, supplier integration, or production setting was changed. Do not restore an older application or database version, do not edit the production migration ledger, and do not bypass the migration-freeze guard. The live-catalog baseline is a forward recovery path that preserves the current BARAN state.
