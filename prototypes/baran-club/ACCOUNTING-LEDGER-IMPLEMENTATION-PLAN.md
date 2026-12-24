@@ -1,0 +1,105 @@
+# BARAN CLUB — isolated accounting-ledger implementation plan
+
+**Status:** design only. This is not SQL migration code and does not authorize production tables, RPCs, triggers, financial writes, points awards, activation, merge, or deployment.
+
+## 1. Non-negotiable separation
+
+The implementation must use three independent append-only domains:
+
+1. **Membership-profit ledger** — signed, verified net realized profit events used only for rolling 365-day tier qualification.
+2. **Points ledger** — points earned, reversed, placed into recovery due, settled against future earnings, and (only after separate approval) redeemed. No points rate or award formula is currently approved, so no earning amount may be calculated or written.
+3. **Redemption/liability ledger** — future coupon or redemption obligations. This remains out of scope and disabled until conversion, margin limits, checkout atomicity, and refund restoration are separately approved.
+
+A profit event is not a points event. A tier change is not a points award. A customer wallet transaction is not a points ledger entry.
+
+## 2. Membership-profit event contract
+
+Each immutable event should include:
+- unique event UUID and deterministic idempotency key;
+- BARAN order ID and customer ID;
+- event kind: initial realization or separately verified signed correction;
+- signed normalized profit amount using exact decimal/numeric arithmetic;
+- original sale amount/currency and original payment transaction ID;
+- original supplier cost amount/currency and fulfillment record ID;
+- exact immutable FX snapshot ID, provider/source, rate, source timestamp, captured timestamp, and policy version for every required conversion;
+- product identity resolved from the order, with no category allowlist;
+- activation timestamp and club/pause eligibility decision captured at event time;
+- accounting policy version, calculation version, evidence references/digests, actor/source, and recorded timestamp.
+
+Uniqueness: at most one initial realization event per order and policy version. Corrections are separate append-only events with unique source-evidence identity and stable idempotency keys. Replaying the same key and payload returns the prior result; the same key with changed payload is rejected.
+
+Only automatic-store orders are in scope. Every current and future product category and supplier inherits eligibility automatically. Product identity must resolve, but category labels must never be used as an allowlist or exclusion switch. Non-automatic/manual flows are outside this store-order pipeline.
+
+## 3. Qualification gate
+
+An initial membership-profit event is eligible only when all are verified:
+- immutable server-side club activation timestamp exists and order completion is at/after activation;
+- whole-club pause is off at the eligible event timestamp;
+- order is completed and fulfillment dispatch is terminal succeeded;
+- exactly one original customer payment matches order, user, currency, and amount;
+- supplier cost snapshot is positive and attributable to that exact fulfillment;
+- every required FX conversion resolves to the exact immutable source snapshot used for the order; never use current FX, nearest timestamp, or an inferred rate;
+- refund/reversal evidence is complete, explicit, and consistent;
+- resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy.
+
+Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. The current production data does not link the per-order cost to an exact immutable FX snapshot, so this gate is not currently satisfiable for the reviewed sample.
+
+## 4. Pause and launch semantics
+
+- Pre-activation orders are permanently excluded; no backfill.
+- Whole-club pause excludes both membership profit and points events during the interval permanently.
+- Points-only pause does not stop membership-profit qualification, but points are not accrued during that interval and are never backfilled.
+- Reactivation resumes prospectively; prior history and balances remain unchanged.
+- Pause transitions are server-authorized, timestamped, and audited. They do not affect store, catalog, pricing, checkout, orders, wallet, fulfillment, or supplier processing.
+
+## 5. Points ledger contract — no award until policy approval
+
+When and only when a separate numeric award policy is approved, a points event must reference the exact qualifying profit event and immutable policy version. Preserve fractional points with exact numeric arithmetic. Enforce one award per eligible order, idempotency, append-only history, and row-level serialization.
+
+A reversal must reference the original earning, be append-only and idempotent, and never exceed original points after prior reversals. Available points must never become negative. If previously spent points exceed remaining available points, record the exact shortfall as recovery due; do not debit the customer's wallet. Future earnings settle recovery due before becoming spendable. No redemption or coupon issuance is part of this plan.
+
+## 6. Rolling tier projection
+
+Tier is derived from signed verified membership-profit events in the rolling 365-day window, beginning no earlier than club activation. Verified losses reduce the total. The only approved numeric threshold is Silver at 10,000 new SYP; Bronze is the starting tier. Higher thresholds remain unset.
+
+The projection must be recomputable from the append-only profit ledger and one authoritative policy version. Corrections append signed deltas and trigger recalculation; they never rewrite prior events. Do not claim automatic expiry/downgrade until a server-side refresh/read path is implemented and tested.
+
+## 7. Atomic correction workflow
+
+A future server-only correction operation must:
+1. validate authoritative refund/cost-correction evidence and unique event identity;
+2. lock the order and original profit/earning events in a stable lock order;
+3. compute cumulative corrected economics from independently verified customer refunds and supplier credits/cost changes;
+4. append the signed profit correction;
+5. calculate any permitted points reversal using the original earning policy snapshot;
+6. reverse available points or append recovery due for the exact shortfall;
+7. refresh the rolling tier projection;
+8. commit all writes atomically, or roll back all of them.
+
+Do not reuse the existing failed-supplier full-wallet-refund routine as a completed-order correction path. Do not weaken the existing one-refund-per-order uniqueness guard.
+
+## 8. Required disposable-PostgreSQL tests
+
+- duplicate initial completion event and replay with changed payload;
+- universal product coverage, including a previously unseen category and supplier;
+- pre-launch and whole-club-pause exclusion with no backfill;
+- points-only pause continues tier qualification but awards nothing;
+- missing exact FX snapshot provenance quarantines the order;
+- mismatched/duplicate/missing payment evidence;
+- pending, ambiguous, or duplicate refund evidence;
+- zero/negative profit and signed loss reducing rolling tier total;
+- partial correction races, cumulative refund bounds, and reversal cap;
+- already-spent points create recovery due without negative available balance;
+- failure injection between each ledger/projection write rolls back atomically;
+- original failed-supplier refund behavior and its uniqueness constraint remain unchanged;
+- no client role can insert or mutate any ledger or evidence record.
+
+## 9. Current release blockers
+
+1. Exact immutable FX snapshot provenance is not linked to the reviewed order-cost records.
+2. The current BARAN refund path is only a full failed-supplier refund, not a general completed-order/partial-refund evidence model.
+3. No numeric points award rate/formula is approved.
+4. No points conversion, coupon, or redemption policy is approved.
+5. The 13-order pre-launch sample is not a sufficient cohort for reward-cost simulation.
+
+**Current decision:** continue isolated design and synthetic tests only. Keep the club and points disabled. No production schema/RPC/function, activation, financial write, supplier call, or customer-facing reward promise.
