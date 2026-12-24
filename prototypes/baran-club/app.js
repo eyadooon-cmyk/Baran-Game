@@ -71,7 +71,11 @@ function applyClubPreviewControls(){
   if(!notice){
     notice=document.createElement('section');
     notice.id='club-control-notice';
-    notice.className='club-control-notice';
+    notice.className='info-note';
+    const icon=document.createElement('span');
+    icon.textContent='ⓘ';
+    const message=document.createElement('p');
+    notice.append(icon,message);
     notice.setAttribute('role','status');
     notice.setAttribute('aria-live','polite');
     main?.prepend(notice);
@@ -80,7 +84,7 @@ function applyClubPreviewControls(){
     document.querySelectorAll('.view').forEach(view=>{view.hidden=true;});
     if(nav)nav.hidden=true;
     notice.hidden=false;
-    notice.textContent='نادي BARAN CLUB متوقف مؤقتاً. لا يتم احتساب تقدم أو نقاط خلال فترة الإيقاف.';
+    notice.querySelector('p').textContent='نادي BARAN CLUB متوقف مؤقتاً. لا يتم احتساب تقدم أو نقاط خلال فترة الإيقاف.';
     return;
   }
   document.querySelectorAll('.view').forEach(view=>{view.hidden=false;});
@@ -88,7 +92,7 @@ function applyClubPreviewControls(){
   if(!controls.pointsEnabled){
     document.querySelectorAll('#rewards,#history,[data-view="rewards"],[data-view="history"],.points-card,.balance-banner,.history-summary,.activity-list').forEach(el=>{el.hidden=true;});
     notice.hidden=false;
-    notice.textContent='النقاط متوقفة مؤقتاً. مستويات العضوية وتقدمها ما زالت متاحة.';
+    notice.querySelector('p').textContent='النقاط متوقفة مؤقتاً. مستويات العضوية وتقدمها ما زالت متاحة.';
     if(document.getElementById('rewards')?.classList.contains('active')||document.getElementById('history')?.classList.contains('active'))showView('home');
     return;
   }
