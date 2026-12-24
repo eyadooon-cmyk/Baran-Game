@@ -6,22 +6,22 @@ Status: isolated engineering prototype approved for review. The daily refresh im
 
 - `baran_club_private.tier_snapshot(user_id, policy_version, as_of)` sums signed verified realized-profit events whose `created_at` is within the rolling 365-day window ending at `as_of`.
 - The lower boundary is inclusive (`created_at >= as_of - interval '365 days'`); events older than the boundary and events later than `as_of` are excluded.
-- `public.baran_club_get_my_membership()` calls `tier_snapshot(..., now())` every time membership is read. The customer-facing tier and reward rate are therefore calculated from the current rolling window even when no new order arrives.
-- The reward-award path also calls `tier_snapshot(..., now())` before applying the rate, so an expired old profit event does not keep granting the previous tier rate on a later order.
+- The isolated membership-read design recalculates the tier from the current rolling window even when no new order arrives. Reward rates are not approved and must not be returned or displayed.
+- Any future reward-award path must independently re-evaluate the tier before use; no reward rate is currently defined or applied.
 - The account row's stored `tier_code`, `rolling_365d_eligible_profit_usd`, and `tier_calculated_at` are updated on reward-award processing, not by a scheduled daily refresh. They can therefore be stale for administrative reporting between orders, even though the membership read is dynamic.
 
 ## Test coverage added
 
 The deterministic tier-policy tests now cover:
-- A qualifying event that initially places a member at Gold.
+- A qualifying Silver event that ages out of the 365-day window.
 - Advancing time beyond the event's 365-day window without adding any new order.
-- The resulting downgrade to Bronze and rate change from 2.2% to 2.0%.
-- A second case where Platinum expires and the displayed rate changes with the tier.
+- The resulting downgrade from Silver to Bronze.
+- Upper-tier Gold/Platinum fixtures and reward-rate change assertions are obsolete and are not part of current policy.
 - Existing exact-cutoff, older-event, future-event, signed-loss, and threshold-boundary cases remain in place.
 
 ## Engineering recommendation
 
-Do not add a scheduled production job merely to make the customer-facing tier correct: the current membership RPC recalculates the tier at read time, and the reward path recalculates before applying a rate.
+Do not add a scheduled production job merely to make the customer-facing tier correct: the current membership RPC recalculates the tier at read time, and any future reward path must recalculate the tier before applying a separately approved benefit.
 
 The owner chose to proceed with a daily administrative snapshot refresh. An isolated implementation draft now exists in `sql/002_tier_snapshot_refresh_draft.sql` and is applied only by the disposable PostgreSQL CI workflow.
 
