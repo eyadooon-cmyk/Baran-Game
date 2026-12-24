@@ -58,7 +58,7 @@ async function readFreshMarketFxEvidence(admin: any) {
   if (!Number.isFinite(fetchedAt) || fetchedAt > now + 5 * 60 * 1000 ||
       now - fetchedAt > 8 * 60 * 60 * 1000 ||
       !Number.isFinite(lastSuccessAt) || lastSuccessAt > now + 5 * 60 * 1000 ||
-      now - lastSuccessAt > 8 * 60 * 60 * 1000 || lastSuccessAt < fetchedAt - 1000) return null;
+      now - lastSuccessAt > 8 * 60 * 60 * 1000 || lastSuccessAt < fetchedAt) return null;
 
   for (const quote of batch) {
     const sourceUpdatedAt = new Date(String(quote.source_updated_at ?? "")).getTime();
