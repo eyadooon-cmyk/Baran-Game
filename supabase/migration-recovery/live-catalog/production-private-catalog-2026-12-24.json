@@ -1,0 +1,4491 @@
+{
+  "generated_at": "2026-12-24T20:57:05.966Z",
+  "project_ref": "yabpmdzsiuyxxkcqakfs",
+  "scope": "Schema-only metadata for app-owned private schemas; baran_private_backup is captured for evidence only and excluded from the forward baseline.",
+  "relations": [
+    {
+      "rls": false,
+      "kind": "r",
+      "name": "baran_guest_support_rate_limits",
+      "owner": "postgres",
+      "schema": "baran_private",
+      "columns": [
+        {
+          "name": "key_hash",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "window_start",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "request_count",
+          "type": "integer",
+          "comment": null,
+          "default": "0",
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_guest_support_rate_limits_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (key_hash, window_start)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_guest_support_rate_limits_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_guest_support_rate_limits_pkey ON baran_private.baran_guest_support_rate_limits USING btree (key_hash, window_start)"
+        }
+      ],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": false,
+      "kind": "r",
+      "name": "admin_review_deposit_before_idem_20261109",
+      "owner": "postgres",
+      "schema": "baran_private_backup",
+      "columns": [
+        {
+          "name": "definition",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 1,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [],
+      "indexes": [],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": false,
+      "kind": "r",
+      "name": "finance_repair_backup_20261109",
+      "owner": "postgres",
+      "schema": "baran_private_backup",
+      "columns": [
+        {
+          "name": "backed_up_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "admin_review_deposit_def",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "admin_finance_data_def",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "admin_finance_add_def",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 4,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [],
+      "indexes": [],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": false,
+      "kind": "r",
+      "name": "wallet_transactions_before_deposit_idem_20261109",
+      "owner": "postgres",
+      "schema": "baran_private_backup",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(12,2)",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "transaction_type",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 8,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [],
+      "indexes": [],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_auto_support_secret",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "boolean",
+          "comment": null,
+          "default": "true",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "token",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_auto_support_secret_id_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_auto_support_secret_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_auto_support_secret_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_auto_support_secret_pkey ON private.baran_auto_support_secret USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "deny_client_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_auto_support_settings",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "boolean",
+          "comment": null,
+          "default": "true",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "process_backlog",
+          "type": "boolean",
+          "comment": null,
+          "default": "true",
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_auto_support_settings_id_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_auto_support_settings_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_auto_support_settings_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_auto_support_settings_pkey ON private.baran_auto_support_settings USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "deny_client_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_homscard_balance_poll_replays",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "request_hash",
+          "type": "bytea",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_homscard_balance_poll_replays_hash_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (octet_length(request_hash) = 32)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_homscard_balance_poll_replays_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (request_hash)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_homscard_balance_poll_replays_expiry_idx",
+          "definition": "CREATE INDEX baran_homscard_balance_poll_replays_expiry_idx ON private.baran_homscard_balance_poll_replays USING btree (expires_at)"
+        },
+        {
+          "name": "baran_homscard_balance_poll_replays_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_homscard_balance_poll_replays_pkey ON private.baran_homscard_balance_poll_replays USING btree (request_hash)"
+        }
+      ],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_monitor_alerts",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "issue_code",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "first_seen_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "last_seen_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "occurrences",
+          "type": "integer",
+          "comment": null,
+          "default": "1",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 9,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_monitor_alerts_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_monitor_alerts_severity_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'critical'::text]))",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_monitor_alerts_issue_open_idx",
+          "definition": "CREATE INDEX baran_monitor_alerts_issue_open_idx ON private.baran_monitor_alerts USING btree (issue_code, last_seen_at DESC) WHERE (resolved_at IS NULL)"
+        },
+        {
+          "name": "baran_monitor_alerts_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_monitor_alerts_pkey ON private.baran_monitor_alerts USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "deny_client_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_monitor_runs",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "result",
+          "type": "jsonb",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_monitor_runs_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_monitor_runs_checked_at_idx",
+          "definition": "CREATE INDEX baran_monitor_runs_checked_at_idx ON private.baran_monitor_runs USING btree (checked_at DESC)"
+        },
+        {
+          "name": "baran_monitor_runs_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_monitor_runs_pkey ON private.baran_monitor_runs USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "deny_client_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_payment_events",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "provider_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "provider_event_id",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "intent_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "processing_status",
+          "type": "text",
+          "comment": null,
+          "default": "'received'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "payload_sha256",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "processed_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 9,
+          "generated": ""
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 10,
+          "generated": ""
+        },
+        {
+          "name": "safe_details",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 11,
+          "generated": ""
+        },
+        {
+          "name": "deposit_request_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 12,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_payment_events_deposit_request_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (deposit_request_id) REFERENCES deposit_requests(id) ON DELETE SET NULL",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_event_type_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (length(btrim(event_type)) >= 1 AND length(btrim(event_type)) <= 100)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_intent_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (intent_id) REFERENCES private.baran_payment_intents(id) ON DELETE RESTRICT",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_payload_sha256_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (payload_sha256 IS NULL OR payload_sha256 ~ '^[a-f0-9]{64}$'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_processing_status_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (processing_status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text, 'review_required'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_provider_event_id_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (length(btrim(provider_event_id)) >= 1 AND length(btrim(provider_event_id)) <= 200)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_provider_key_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (provider_key = ANY (ARRAY['sham_cash'::text, 'wallet'::text, 'manual'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_provider_key_provider_event_id_key",
+          "type": "u",
+          "validated": true,
+          "deferrable": false,
+          "definition": "UNIQUE (provider_key, provider_event_id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_events_safe_details_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (jsonb_typeof(safe_details) = 'object'::text)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_payment_events_deposit_request_id_uidx",
+          "definition": "CREATE UNIQUE INDEX baran_payment_events_deposit_request_id_uidx ON private.baran_payment_events USING btree (deposit_request_id) WHERE (deposit_request_id IS NOT NULL)"
+        },
+        {
+          "name": "baran_payment_events_intent_id_idx",
+          "definition": "CREATE INDEX baran_payment_events_intent_id_idx ON private.baran_payment_events USING btree (intent_id) WHERE (intent_id IS NOT NULL)"
+        },
+        {
+          "name": "baran_payment_events_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_payment_events_pkey ON private.baran_payment_events USING btree (id)"
+        },
+        {
+          "name": "baran_payment_events_provider_key_provider_event_id_key",
+          "definition": "CREATE UNIQUE INDEX baran_payment_events_provider_key_provider_event_id_key ON private.baran_payment_events USING btree (provider_key, provider_event_id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_payment_events_service_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{service_role}",
+          "command": "ALL",
+          "using": "true",
+          "check": "true"
+        }
+      ],
+      "triggers": [
+        {
+          "name": "baran_link_shamcash_event_after_event_insert",
+          "enabled": "O",
+          "definition": "CREATE TRIGGER baran_link_shamcash_event_after_event_insert AFTER INSERT ON private.baran_payment_events FOR EACH ROW EXECUTE FUNCTION private.baran_link_shamcash_event_after_event_insert()",
+          "function_name": "baran_link_shamcash_event_after_event_insert",
+          "function_definition": "CREATE OR REPLACE FUNCTION private.baran_link_shamcash_event_after_event_insert()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if new.provider_key <> 'sham_cash'\n     or new.safe_details->>'transaction_id' is null\n     or new.safe_details->>'transaction_id' !~ '^[0-9]{1,30}$'\n     or coalesce(new.safe_details->>'direction','') <> 'incoming'\n     or upper(coalesce(new.safe_details->>'currency','')) not in ('SYP','USD')\n     or coalesce(new.safe_details->>'amount','') !~ '^[0-9]+([.][0-9]+)?$' then\n    return new;\n  end if;\n\n  update private.baran_payment_events e\n     set deposit_request_id = d.id\n    from public.deposit_requests d\n   where e.id = new.id\n     and d.payment_method = 'sham_cash'\n     and d.transfer_reference = new.safe_details->>'transaction_id'\n     and d.currency = upper(new.safe_details->>'currency')\n     and d.amount = (new.safe_details->>'amount')::numeric\n     and d.request_source = 'customer';\n\n  return new;\nend;\n$function$\n"
+        }
+      ]
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_payment_intents",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "deposit_request_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "provider_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "amount",
+          "type": "numeric(20,8)",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "comment": null,
+          "default": "'pending'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "provider_transaction_id",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 9,
+          "generated": ""
+        },
+        {
+          "name": "provider_reference",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 10,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 11,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 12,
+          "generated": ""
+        },
+        {
+          "name": "paid_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 13,
+          "generated": ""
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 14,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_payment_intents_amount_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (amount > 0::numeric)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_currency_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_deposit_request_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (deposit_request_id) REFERENCES deposit_requests(id) ON DELETE RESTRICT",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_exactly_one_target",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (((order_id IS NOT NULL)::integer + (deposit_request_id IS NOT NULL)::integer) = 1)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_idempotency_key_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (length(btrim(idempotency_key)) >= 8 AND length(btrim(idempotency_key)) <= 160)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_idempotency_key_key",
+          "type": "u",
+          "validated": true,
+          "deferrable": false,
+          "definition": "UNIQUE (idempotency_key)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_metadata_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (jsonb_typeof(metadata) = 'object'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_provider_key_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (provider_key = ANY (ARRAY['sham_cash'::text, 'wallet'::text, 'manual'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_intents_status_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'authorized'::text, 'paid'::text, 'failed'::text, 'cancelled'::text, 'refunded'::text, 'review_required'::text]))",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_payment_intents_deposit_idx",
+          "definition": "CREATE INDEX baran_payment_intents_deposit_idx ON private.baran_payment_intents USING btree (deposit_request_id, created_at DESC) WHERE (deposit_request_id IS NOT NULL)"
+        },
+        {
+          "name": "baran_payment_intents_idempotency_key_key",
+          "definition": "CREATE UNIQUE INDEX baran_payment_intents_idempotency_key_key ON private.baran_payment_intents USING btree (idempotency_key)"
+        },
+        {
+          "name": "baran_payment_intents_one_wallet_payment_per_order",
+          "definition": "CREATE UNIQUE INDEX baran_payment_intents_one_wallet_payment_per_order ON private.baran_payment_intents USING btree (order_id) WHERE ((provider_key = 'wallet'::text) AND (order_id IS NOT NULL))"
+        },
+        {
+          "name": "baran_payment_intents_order_idx",
+          "definition": "CREATE INDEX baran_payment_intents_order_idx ON private.baran_payment_intents USING btree (order_id, created_at DESC) WHERE (order_id IS NOT NULL)"
+        },
+        {
+          "name": "baran_payment_intents_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_payment_intents_pkey ON private.baran_payment_intents USING btree (id)"
+        },
+        {
+          "name": "baran_payment_intents_provider_tx_unique",
+          "definition": "CREATE UNIQUE INDEX baran_payment_intents_provider_tx_unique ON private.baran_payment_intents USING btree (provider_key, provider_transaction_id) WHERE (provider_transaction_id IS NOT NULL)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_payment_intents_service_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{service_role}",
+          "command": "ALL",
+          "using": "true",
+          "check": "true"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_payment_provider_controls",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "provider_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "provider_label",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "integration_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "auto_credit_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "environment",
+          "type": "text",
+          "comment": null,
+          "default": "'unconfigured'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "max_single_amount",
+          "type": "numeric",
+          "comment": null,
+          "default": "0",
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "daily_amount_limit",
+          "type": "numeric",
+          "comment": null,
+          "default": "0",
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 9,
+          "generated": ""
+        },
+        {
+          "name": "last_verified_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 10,
+          "generated": ""
+        },
+        {
+          "name": "last_error_code",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 11,
+          "generated": ""
+        },
+        {
+          "name": "daily_syp_limit",
+          "type": "numeric",
+          "comment": null,
+          "default": "1000",
+          "identity": "",
+          "not_null": true,
+          "position": 12,
+          "generated": ""
+        },
+        {
+          "name": "daily_usd_limit",
+          "type": "numeric",
+          "comment": null,
+          "default": "2",
+          "identity": "",
+          "not_null": true,
+          "position": 13,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_payment_provider_controls_auto_credit_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (NOT auto_credit_enabled OR integration_enabled)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_environment_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (environment = ANY (ARRAY['unconfigured'::text, 'sandbox'::text, 'live'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_error_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (last_error_code IS NULL OR length(last_error_code) <= 100)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_label_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (length(btrim(provider_label)) >= 2 AND length(btrim(provider_label)) <= 120)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_limits_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (max_single_amount >= 0::numeric AND daily_amount_limit >= 0::numeric)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (provider_key)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_provider_key_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (provider_key = 'sham_cash'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_payment_provider_controls_updated_by_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_payment_provider_controls_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_payment_provider_controls_pkey ON private.baran_payment_provider_controls USING btree (provider_key)"
+        },
+        {
+          "name": "baran_payment_provider_controls_updated_by_idx",
+          "definition": "CREATE INDEX baran_payment_provider_controls_updated_by_idx ON private.baran_payment_provider_controls USING btree (updated_by) WHERE (updated_by IS NOT NULL)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_payment_provider_controls_service_access",
+          "permissive": "PERMISSIVE",
+          "roles": "{service_role}",
+          "command": "ALL",
+          "using": "true",
+          "check": "true"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_purchase_control_events",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "comment": null,
+          "default": null,
+          "identity": "a",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "scope",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "scope_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "old_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "new_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "actor_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_purchase_control_events_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_purchase_control_events_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_purchase_control_events_pkey ON private.baran_purchase_control_events USING btree (id)"
+        }
+      ],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_purchase_controls",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "scope",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "scope_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "comment": null,
+          "default": "''::text",
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_purchase_controls_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (scope, scope_key)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_purchase_controls_scope_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (scope = ANY (ARRAY['store'::text, 'supplier'::text, 'game'::text, 'product'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_purchase_controls_scope_key_valid",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (scope = 'store'::text AND scope_key = 'checkout'::text OR scope = 'supplier'::text AND scope_key = 'homscard'::text OR scope = 'game'::text AND (scope_key = ANY (ARRAY['freefire'::text, 'pubg'::text, 'jawaker'::text])) OR scope = 'product'::text AND scope_key ~ '^[0-9]{1,10}$'::text)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_purchase_controls_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_purchase_controls_pkey ON private.baran_purchase_controls USING btree (scope, scope_key)"
+        }
+      ],
+      "policies": [],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_supplier_api_configs",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "adapter_key",
+          "type": "text",
+          "comment": null,
+          "default": "'pending'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "api_base_url",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "health_path",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "balance_path",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "create_order_path",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "order_status_path",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "auth_secret_name",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "auth_header_name",
+          "type": "text",
+          "comment": null,
+          "default": "'Authorization'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 9,
+          "generated": ""
+        },
+        {
+          "name": "auth_prefix",
+          "type": "text",
+          "comment": null,
+          "default": "'Bearer '::text",
+          "identity": "",
+          "not_null": true,
+          "position": 10,
+          "generated": ""
+        },
+        {
+          "name": "low_balance_threshold",
+          "type": "numeric(18,4)",
+          "comment": null,
+          "default": "0",
+          "identity": "",
+          "not_null": true,
+          "position": 11,
+          "generated": ""
+        },
+        {
+          "name": "balance_currency",
+          "type": "text",
+          "comment": null,
+          "default": "'USD'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 12,
+          "generated": ""
+        },
+        {
+          "name": "integration_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 13,
+          "generated": ""
+        },
+        {
+          "name": "execution_enabled",
+          "type": "boolean",
+          "comment": null,
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 14,
+          "generated": ""
+        },
+        {
+          "name": "connection_status",
+          "type": "text",
+          "comment": null,
+          "default": "'not_configured'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 15,
+          "generated": ""
+        },
+        {
+          "name": "last_health_check_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 16,
+          "generated": ""
+        },
+        {
+          "name": "last_balance_check_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 17,
+          "generated": ""
+        },
+        {
+          "name": "last_balance",
+          "type": "numeric(18,4)",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 18,
+          "generated": ""
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 19,
+          "generated": ""
+        },
+        {
+          "name": "updated_by",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 20,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 21,
+          "generated": ""
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 22,
+          "generated": ""
+        },
+        {
+          "name": "balance_poll_enabled",
+          "type": "boolean",
+          "comment": "Independent read-only HomsCard balance polling switch; defaults false and does not follow execution_enabled.",
+          "default": "false",
+          "identity": "",
+          "not_null": true,
+          "position": 23,
+          "generated": ""
+        },
+        {
+          "name": "balance_poll_last_attempt_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 24,
+          "generated": ""
+        },
+        {
+          "name": "balance_poll_lease_expires_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 25,
+          "generated": ""
+        },
+        {
+          "name": "balance_poll_claim_token",
+          "type": "text",
+          "comment": "Opaque one-use fencing token for the current scheduled profile poll claim.",
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 26,
+          "generated": ""
+        },
+        {
+          "name": "balance_poll_retry_after_until",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 27,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_supplier_api_configs_adapter_key_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (adapter_key = 'homscard'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_balance_currency_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (balance_currency = ANY (ARRAY['USD'::text, 'SYP'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_connection_status_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (connection_status = ANY (ARRAY['not_configured'::text, 'pending_credentials'::text, 'ready'::text, 'degraded'::text, 'offline'::text, 'disabled'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_low_balance_threshold_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (low_balance_threshold >= 0::numeric)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (supplier_id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_poll_claim_pair_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (balance_poll_claim_token IS NULL AND balance_poll_lease_expires_at IS NULL OR balance_poll_claim_token IS NOT NULL AND balance_poll_claim_token ~ '^[0-9a-f]{64}$'::text AND balance_poll_lease_expires_at IS NOT NULL)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE CASCADE",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_api_configs_updated_by_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL",
+          "initially_deferred": false
+        },
+        {
+          "name": "supplier_api_base_url_https",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (api_base_url IS NULL OR api_base_url ~ '^https://'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "supplier_api_header_name_safe",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (auth_header_name ~ '^[A-Za-z0-9-]{1,64}$'::text)",
+          "initially_deferred": false
+        },
+        {
+          "name": "supplier_api_paths_relative",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK ((health_path IS NULL OR health_path !~ '^https?://'::text AND health_path !~ '\\.\\.'::text AND length(health_path) <= 240) AND (balance_path IS NULL OR balance_path !~ '^https?://'::text AND balance_path !~ '\\.\\.'::text AND length(balance_path) <= 240) AND (create_order_path IS NULL OR create_order_path !~ '^https?://'::text AND create_order_path !~ '\\.\\.'::text AND length(create_order_path) <= 240) AND (order_status_path IS NULL OR order_status_path !~ '^https?://'::text AND order_status_path !~ '\\.\\.'::text AND length(order_status_path) <= 240))",
+          "initially_deferred": false
+        },
+        {
+          "name": "supplier_api_secret_name_format",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (auth_secret_name IS NULL OR auth_secret_name ~ '^[A-Z][A-Z0-9_]{2,99}$'::text)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_supplier_api_configs_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_supplier_api_configs_pkey ON private.baran_supplier_api_configs USING btree (supplier_id)"
+        },
+        {
+          "name": "baran_supplier_api_configs_updated_by_idx",
+          "definition": "CREATE INDEX baran_supplier_api_configs_updated_by_idx ON private.baran_supplier_api_configs USING btree (updated_by)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_supplier_api_configs_deny_clients",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_supplier_balance_snapshots",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "balance",
+          "type": "numeric(18,4)",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "currency",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "threshold",
+          "type": "numeric(18,4)",
+          "comment": null,
+          "default": "0",
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_supplier_balance_snapshots_currency_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_balance_snapshots_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_balance_snapshots_status_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (status = ANY (ARRAY['ok'::text, 'low'::text, 'unknown'::text, 'error'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_balance_snapshots_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE CASCADE",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_balance_snapshots_threshold_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (threshold >= 0::numeric)",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_supplier_balance_latest_idx",
+          "definition": "CREATE INDEX baran_supplier_balance_latest_idx ON private.baran_supplier_balance_snapshots USING btree (supplier_id, checked_at DESC)"
+        },
+        {
+          "name": "baran_supplier_balance_snapshots_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_supplier_balance_snapshots_pkey ON private.baran_supplier_balance_snapshots USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_supplier_balance_snapshots_deny_clients",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_supplier_events",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "severity",
+          "type": "text",
+          "comment": null,
+          "default": "'info'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "details",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 8,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_supplier_events_event_type_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (event_type = ANY (ARRAY['configuration'::text, 'health_check'::text, 'balance_check'::text, 'order_submit'::text, 'order_status'::text, 'refund'::text, 'error'::text, 'simulation'::text, 'supplier_topup_evidence'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_events_message_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (length(message) >= 2 AND length(message) <= 500)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_events_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_events_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_events_severity_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'error'::text, 'critical'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_events_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_supplier_events_order_idx",
+          "definition": "CREATE INDEX baran_supplier_events_order_idx ON private.baran_supplier_events USING btree (order_id)"
+        },
+        {
+          "name": "baran_supplier_events_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_supplier_events_pkey ON private.baran_supplier_events USING btree (id)"
+        },
+        {
+          "name": "baran_supplier_events_supplier_created_idx",
+          "definition": "CREATE INDEX baran_supplier_events_supplier_created_idx ON private.baran_supplier_events USING btree (supplier_id, created_at DESC)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_supplier_events_deny_clients",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    },
+    {
+      "rls": true,
+      "kind": "r",
+      "name": "baran_supplier_order_attempts",
+      "owner": "postgres",
+      "schema": "private",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 1,
+          "generated": ""
+        },
+        {
+          "name": "order_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 2,
+          "generated": ""
+        },
+        {
+          "name": "supplier_id",
+          "type": "uuid",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 3,
+          "generated": ""
+        },
+        {
+          "name": "attempt_number",
+          "type": "integer",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 4,
+          "generated": ""
+        },
+        {
+          "name": "idempotency_key",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": true,
+          "position": 5,
+          "generated": ""
+        },
+        {
+          "name": "attempt_status",
+          "type": "text",
+          "comment": null,
+          "default": "'prepared'::text",
+          "identity": "",
+          "not_null": true,
+          "position": 6,
+          "generated": ""
+        },
+        {
+          "name": "supplier_reference",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 7,
+          "generated": ""
+        },
+        {
+          "name": "http_status",
+          "type": "integer",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 8,
+          "generated": ""
+        },
+        {
+          "name": "error_code",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 9,
+          "generated": ""
+        },
+        {
+          "name": "error_message",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 10,
+          "generated": ""
+        },
+        {
+          "name": "request_fingerprint",
+          "type": "text",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 11,
+          "generated": ""
+        },
+        {
+          "name": "response_summary",
+          "type": "jsonb",
+          "comment": null,
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true,
+          "position": 12,
+          "generated": ""
+        },
+        {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 13,
+          "generated": ""
+        },
+        {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": null,
+          "identity": "",
+          "not_null": false,
+          "position": 14,
+          "generated": ""
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "comment": null,
+          "default": "now()",
+          "identity": "",
+          "not_null": true,
+          "position": 15,
+          "generated": ""
+        },
+        {
+          "name": "supplier_order_uuid",
+          "type": "uuid",
+          "comment": null,
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true,
+          "position": 16,
+          "generated": ""
+        }
+      ],
+      "comment": null,
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "baran_supplier_order_attempts_attempt_number_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (attempt_number > 0)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_order_attempts_attempt_status_check",
+          "type": "c",
+          "validated": true,
+          "deferrable": false,
+          "definition": "CHECK (attempt_status = ANY (ARRAY['prepared'::text, 'sent'::text, 'accepted'::text, 'processing'::text, 'succeeded'::text, 'failed'::text, 'unknown'::text, 'cancelled'::text]))",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_order_attempts_order_id_attempt_number_key",
+          "type": "u",
+          "validated": true,
+          "deferrable": false,
+          "definition": "UNIQUE (order_id, attempt_number)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_order_attempts_order_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_order_attempts_pkey",
+          "type": "p",
+          "validated": true,
+          "deferrable": false,
+          "definition": "PRIMARY KEY (id)",
+          "initially_deferred": false
+        },
+        {
+          "name": "baran_supplier_order_attempts_supplier_id_fkey",
+          "type": "f",
+          "validated": true,
+          "deferrable": false,
+          "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT",
+          "initially_deferred": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "baran_supplier_attempts_idempotency_idx",
+          "definition": "CREATE INDEX baran_supplier_attempts_idempotency_idx ON private.baran_supplier_order_attempts USING btree (idempotency_key, created_at DESC)"
+        },
+        {
+          "name": "baran_supplier_attempts_order_created_idx",
+          "definition": "CREATE INDEX baran_supplier_attempts_order_created_idx ON private.baran_supplier_order_attempts USING btree (order_id, created_at DESC)"
+        },
+        {
+          "name": "baran_supplier_attempts_started_at_idx",
+          "definition": "CREATE INDEX baran_supplier_attempts_started_at_idx ON private.baran_supplier_order_attempts USING btree (started_at DESC)"
+        },
+        {
+          "name": "baran_supplier_attempts_supplier_idx",
+          "definition": "CREATE INDEX baran_supplier_attempts_supplier_idx ON private.baran_supplier_order_attempts USING btree (supplier_id)"
+        },
+        {
+          "name": "baran_supplier_attempts_supplier_started_idx",
+          "definition": "CREATE INDEX baran_supplier_attempts_supplier_started_idx ON private.baran_supplier_order_attempts USING btree (supplier_id, started_at DESC)"
+        },
+        {
+          "name": "baran_supplier_order_attempts_order_id_attempt_number_key",
+          "definition": "CREATE UNIQUE INDEX baran_supplier_order_attempts_order_id_attempt_number_key ON private.baran_supplier_order_attempts USING btree (order_id, attempt_number)"
+        },
+        {
+          "name": "baran_supplier_order_attempts_pkey",
+          "definition": "CREATE UNIQUE INDEX baran_supplier_order_attempts_pkey ON private.baran_supplier_order_attempts USING btree (id)"
+        }
+      ],
+      "policies": [
+        {
+          "name": "baran_supplier_order_attempts_deny_clients",
+          "permissive": "PERMISSIVE",
+          "roles": "{anon,authenticated}",
+          "command": "ALL",
+          "using": "false",
+          "check": "false"
+        }
+      ],
+      "triggers": []
+    }
+  ],
+  "functions": [
+    {
+      "schema_name": "private",
+      "name": "baran_can_upload_support_attachment",
+      "arguments": "p_ticket_id text, p_uploader_id uuid",
+      "result": "boolean",
+      "language": "sql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.baran_can_upload_support_attachment(p_ticket_id text, p_uploader_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n  select case\n    when p_ticket_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then false\n    when auth.uid() is distinct from p_uploader_id then false\n    else\n      exists (\n        select 1 from public.customer_feedback f\n        where f.id::text = p_ticket_id\n          and f.feedback_type = 'support'\n          and f.attachments_enabled = true\n          and (f.user_id = p_uploader_id or public.admin_is_user(p_uploader_id))\n      )\n      and (\n        select count(*) from storage.objects o\n        where o.bucket_id = 'baran-support-attachments'\n          and (storage.foldername(o.name))[1] = p_ticket_id\n          and (storage.foldername(o.name))[2] = p_uploader_id::text\n      ) < 3\n  end;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "baran_link_shamcash_event_after_event_insert",
+      "arguments": "",
+      "result": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.baran_link_shamcash_event_after_event_insert()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if new.provider_key <> 'sham_cash'\n     or new.safe_details->>'transaction_id' is null\n     or new.safe_details->>'transaction_id' !~ '^[0-9]{1,30}$'\n     or coalesce(new.safe_details->>'direction','') <> 'incoming'\n     or upper(coalesce(new.safe_details->>'currency','')) not in ('SYP','USD')\n     or coalesce(new.safe_details->>'amount','') !~ '^[0-9]+([.][0-9]+)?$' then\n    return new;\n  end if;\n\n  update private.baran_payment_events e\n     set deposit_request_id = d.id\n    from public.deposit_requests d\n   where e.id = new.id\n     and d.payment_method = 'sham_cash'\n     and d.transfer_reference = new.safe_details->>'transaction_id'\n     and d.currency = upper(new.safe_details->>'currency')\n     and d.amount = (new.safe_details->>'amount')::numeric\n     and d.request_source = 'customer';\n\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "baran_record_wallet_order_payment",
+      "arguments": "",
+      "result": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.baran_record_wallet_order_payment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if new.transaction_type = 'order_payment' and new.order_id is not null then\n    insert into private.baran_payment_intents(\n      order_id, provider_key, amount, currency, status, idempotency_key,\n      provider_transaction_id, paid_at, metadata\n    )\n    values (\n      new.order_id, 'wallet', abs(new.amount), new.currency, 'paid',\n      'wallet-order:' || new.order_id::text,\n      new.id::text, coalesce(new.created_at, now()),\n      jsonb_build_object('source','wallet_transaction','wallet_transaction_id',new.id)\n    )\n    on conflict (idempotency_key) do nothing;\n  end if;\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "baran_require_paid_order_before_fulfillment",
+      "arguments": "",
+      "result": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.baran_require_paid_order_before_fulfillment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_payment_status text;\nbegin\n  if new.dispatch_state in ('queued','sending','awaiting_result','succeeded','failed','refunded') then\n    select pi.status into v_payment_status\n    from private.baran_payment_intents pi\n    where pi.order_id = new.order_id\n      and pi.provider_key in ('wallet','sham_cash','manual')\n    order by case when pi.status='paid' then 0 when pi.status='refunded' then 1 else 2 end,\n             pi.created_at desc\n    limit 1;\n\n    if v_payment_status is null or v_payment_status not in ('paid','refunded') then\n      raise exception 'لا يمكن إرسال الطلب أو تحديث تنفيذ المورد قبل وجود إثبات دفع موثوق.'\n        using errcode='55000';\n    end if;\n  end if;\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "run_baran_monitor",
+      "arguments": "",
+      "result": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.run_baran_monitor()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_orders_stale bigint := 0;\n  v_deposits_stale bigint := 0;\n  v_tickets_open bigint := 0;\n  v_orders_missing_cost bigint := 0;\n  v_rejected_orders_24h bigint := 0;\n  v_result jsonb;\n  v_admin_id uuid;\n  v_alert_summary text;\nbegin\n  select count(*) into v_orders_stale\n  from public.orders\n  where lower(coalesce(status,'')) in ('pending','processing','awaiting_supplier')\n    and created_at < now() - interval '30 minutes';\n\n  select count(*) into v_deposits_stale\n  from public.deposit_requests\n  where lower(coalesce(status,'')) = 'pending'\n    and created_at < now() - interval '30 minutes';\n\n  select count(*) into v_tickets_open\n  from public.customer_feedback\n  where lower(coalesce(status,'')) in ('pending','open','in_progress','new');\n\n  select count(*) into v_orders_missing_cost\n  from public.orders o\n  left join public.order_fulfillment f on f.order_id=o.id\n  where lower(coalesce(o.status,'')) in ('pending','processing','awaiting_supplier')\n    and (f.order_id is null or f.supplier_total_cost is null\n      or f.supplier_cost_currency is null or f.supplier_cost_exchange_rate is null);\n\n  select count(*) into v_rejected_orders_24h\n  from public.orders\n  where lower(coalesce(status,'')) in ('rejected','failed')\n    and created_at >= now() - interval '24 hours';\n\n  v_result := jsonb_build_object(\n    'checked_at', now(),\n    'stale_orders_over_30m', v_orders_stale,\n    'stale_deposits_over_30m', v_deposits_stale,\n    'open_support_tickets', v_tickets_open,\n    'open_orders_missing_supplier_cost', v_orders_missing_cost,\n    'rejected_orders_last_24h', v_rejected_orders_24h,\n    'mode', 'read_only'\n  );\n\n  insert into private.baran_monitor_runs(result) values (v_result);\n\n  if v_orders_stale > 0 then\n    insert into private.baran_monitor_alerts(issue_code,severity,message,details)\n    select 'stale_orders','warning','يوجد طلبات معلّقة أو قيد المعالجة منذ أكثر من 30 دقيقة',\n      jsonb_build_object('count',v_orders_stale)\n    where not exists (select 1 from private.baran_monitor_alerts\n      where issue_code='stale_orders' and resolved_at is null\n      and last_seen_at > now() - interval '1 hour');\n    update private.baran_monitor_alerts\n      set last_seen_at=now(), occurrences=occurrences+1,\n          details=jsonb_build_object('count',v_orders_stale)\n      where issue_code='stale_orders' and resolved_at is null;\n  else\n    update private.baran_monitor_alerts set resolved_at=now()\n    where issue_code='stale_orders' and resolved_at is null;\n  end if;\n\n  if v_deposits_stale > 0 then\n    insert into private.baran_monitor_alerts(issue_code,severity,message,details)\n    select 'stale_deposits','warning','يوجد طلبات إيداع معلّقة منذ أكثر من 30 دقيقة',\n      jsonb_build_object('count',v_deposits_stale)\n    where not exists (select 1 from private.baran_monitor_alerts\n      where issue_code='stale_deposits' and resolved_at is null\n      and last_seen_at > now() - interval '1 hour');\n    update private.baran_monitor_alerts\n      set last_seen_at=now(), occurrences=occurrences+1,\n          details=jsonb_build_object('count',v_deposits_stale)\n      where issue_code='stale_deposits' and resolved_at is null;\n  else\n    update private.baran_monitor_alerts set resolved_at=now()\n    where issue_code='stale_deposits' and resolved_at is null;\n  end if;\n\n  if v_tickets_open > 0 then\n    insert into private.baran_monitor_alerts(issue_code,severity,message,details)\n    select 'open_support_tickets','info','توجد تذاكر دعم تحتاج متابعة',\n      jsonb_build_object('count',v_tickets_open)\n    where not exists (select 1 from private.baran_monitor_alerts\n      where issue_code='open_support_tickets' and resolved_at is null\n      and last_seen_at > now() - interval '1 hour');\n    update private.baran_monitor_alerts\n      set last_seen_at=now(), occurrences=occurrences+1,\n          details=jsonb_build_object('count',v_tickets_open)\n      where issue_code='open_support_tickets' and resolved_at is null;\n  else\n    update private.baran_monitor_alerts set resolved_at=now()\n    where issue_code='open_support_tickets' and resolved_at is null;\n  end if;\n\n  if v_orders_missing_cost > 0 then\n    insert into private.baran_monitor_alerts(issue_code,severity,message,details)\n    select 'orders_missing_supplier_cost','warning','يوجد طلبات مفتوحة بدون تكلفة مورد مكتملة',\n      jsonb_build_object('count',v_orders_missing_cost)\n    where not exists (select 1 from private.baran_monitor_alerts\n      where issue_code='orders_missing_supplier_cost' and resolved_at is null\n      and last_seen_at > now() - interval '1 hour');\n    update private.baran_monitor_alerts\n      set last_seen_at=now(), occurrences=occurrences+1,\n          details=jsonb_build_object('count',v_orders_missing_cost)\n      where issue_code='orders_missing_supplier_cost' and resolved_at is null;\n  else\n    update private.baran_monitor_alerts set resolved_at=now()\n    where issue_code='orders_missing_supplier_cost' and resolved_at is null;\n  end if;\n\n  if v_rejected_orders_24h > 0 then\n    insert into private.baran_monitor_alerts(issue_code,severity,message,details)\n    select 'rejected_orders_24h','info','تم رفض أو فشل بعض الطلبات خلال آخر 24 ساعة',\n      jsonb_build_object('count',v_rejected_orders_24h)\n    where not exists (select 1 from private.baran_monitor_alerts\n      where issue_code='rejected_orders_24h' and resolved_at is null\n      and last_seen_at > now() - interval '1 hour');\n    update private.baran_monitor_alerts\n      set last_seen_at=now(), occurrences=occurrences+1,\n          details=jsonb_build_object('count',v_rejected_orders_24h)\n      where issue_code='rejected_orders_24h' and resolved_at is null;\n  else\n    update private.baran_monitor_alerts set resolved_at=now()\n    where issue_code='rejected_orders_24h' and resolved_at is null;\n  end if;\n\n  select user_id into v_admin_id from public.admin_users order by created_at asc limit 1;\n  select string_agg(message || ' (' || coalesce(details->>'count','0') || ')', '؛ ')\n    into v_alert_summary\n  from private.baran_monitor_alerts where resolved_at is null;\n\n  if v_admin_id is not null and v_alert_summary is not null\n    and not exists (\n      select 1 from public.baran_notifications\n      where recipient_id=v_admin_id and audience='admin' and kind='admin_monitor'\n        and created_at > now() - interval '1 hour'\n    ) then\n    insert into public.baran_notifications(recipient_id,audience,kind,title,body)\n    values (v_admin_id,'admin','admin_monitor','تنبيه مراقبة Baran Game',\n      left(v_alert_summary,500));\n  end if;\n\n  return v_result;\nend;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "run_baran_monitor_all",
+      "arguments": "",
+      "result": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.run_baran_monitor_all()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_store jsonb;\n  v_services jsonb;\nbegin\n  v_store := private.run_baran_monitor();\n  v_services := private.run_baran_service_health_monitor();\n  return jsonb_build_object('store_monitor',v_store,'service_monitor',v_services);\nend;\n$function$\n"
+    },
+    {
+      "schema_name": "private",
+      "name": "run_baran_service_health_monitor",
+      "arguments": "",
+      "result": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "settings": [
+        "search_path=\"\""
+      ],
+      "definition": "CREATE OR REPLACE FUNCTION private.run_baran_service_health_monitor()\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_metric record;\n  v_issue_code text;\n  v_alert_id bigint;\n  v_admin_id uuid;\n  v_alert_count integer := 0;\n  v_service_rows jsonb := '[]'::jsonb;\n  v_result jsonb;\n  v_now timestamptz := clock_timestamp();\n  v_direct_configs integer := 0;\nbegin\n  select count(*)::integer into v_direct_configs\n  from private.baran_supplier_api_configs c\n  where c.integration_enabled = true\n    and c.health_path is not null\n    and btrim(c.health_path) <> '';\n\n  for v_metric in\n    with observed as (\n      select\n        a.supplier_id,\n        coalesce(s.name,'مورد غير معروف') as supplier_name,\n        o.product_code,\n        'supplier_api'::text as source_system,\n        1::integer as attempts,\n        (a.attempt_status in ('failed','unknown'))::integer as failures,\n        (case when a.http_status=429 then 1 else 0 end)::integer as rate_limited,\n        (case when a.http_status>=500 then 1 else 0 end)::integer as upstream_5xx,\n        (case when a.error_code ilike '%TIMEOUT%' or a.error_code ilike '%NETWORK%' or a.error_code ilike '%CONNECTION%' then 1 else 0 end)::integer as connection_errors,\n        case when a.completed_at is not null and a.completed_at>=a.started_at\n          then extract(epoch from (a.completed_at-a.started_at))*1000 else null end as latency_ms,\n        a.error_code as error_code\n      from private.baran_supplier_order_attempts a\n      join public.orders o on o.id=a.order_id\n      left join public.suppliers s on s.id=a.supplier_id\n      where a.started_at >= v_now-interval '10 minutes'\n\n      union all\n\n      select\n        f.supplier_id,\n        coalesce(s.name,'مورد غير محدد') as supplier_name,\n        o.product_code,\n        'order_status'::text as source_system,\n        1,1,0,0,0,null::numeric,'ORDER_FAILED'::text\n      from public.orders o\n      left join public.order_fulfillment f on f.order_id=o.id\n      left join public.suppliers s on s.id=f.supplier_id\n      where lower(coalesce(o.status,'')) in ('failed','rejected')\n        and o.created_at >= v_now-interval '10 minutes'\n        and not exists (\n          select 1 from private.baran_supplier_order_attempts a where a.order_id=o.id\n        )\n\n      union all\n\n      select\n        m.supplier_id_snapshot,\n        coalesce(ms.name,'مورد يدوي غير محدد') as supplier_name,\n        m.product_code,\n        'manual_order'::text as source_system,\n        1,1,0,0,0,null::numeric,'MANUAL_ORDER_FAILED'::text\n      from public.leo_manual_orders m\n      left join public.baro_manual_suppliers ms on ms.id=m.supplier_id_snapshot\n      where lower(coalesce(m.status,''))='failed'\n        and m.updated_at >= v_now-interval '10 minutes'\n\n      union all\n\n      select\n        e.supplier_id,\n        coalesce(s.name,'مورد غير معروف') as supplier_name,\n        o.product_code,\n        'supplier_event'::text as source_system,\n        1,1,0,0,0,null::numeric,'SUPPLIER_ERROR_EVENT'::text\n      from private.baran_supplier_events e\n      join public.orders o on o.id=e.order_id\n      left join public.suppliers s on s.id=e.supplier_id\n      where e.created_at >= v_now-interval '10 minutes'\n        and (e.event_type='error' or e.severity in ('error','critical'))\n        and not exists (\n          select 1 from private.baran_supplier_order_attempts a where a.order_id=e.order_id\n        )\n        and lower(coalesce(o.status,'')) not in ('failed','rejected')\n    )\n    select\n      supplier_id,\n      supplier_name,\n      product_code,\n      source_system,\n      count(*)::integer as attempts,\n      sum(failures)::integer as failures,\n      sum(rate_limited)::integer as rate_limited,\n      sum(upstream_5xx)::integer as upstream_5xx,\n      sum(connection_errors)::integer as connection_errors,\n      round(avg(latency_ms))::integer as avg_latency_ms,\n      max(error_code) as last_error_code\n    from observed\n    group by supplier_id,supplier_name,product_code,source_system\n    order by sum(failures) desc,count(*) desc\n  loop\n    v_issue_code := 'supplier_degraded_' ||\n      coalesce(replace(v_metric.supplier_id::text,'-',''),'unknown') || '_' ||\n      left(md5(coalesce(v_metric.product_code,'unknown')||':'||v_metric.source_system),8);\n\n    v_service_rows := v_service_rows || jsonb_build_array(jsonb_build_object(\n      'supplier_id',v_metric.supplier_id,\n      'supplier_name',v_metric.supplier_name,\n      'product_code',v_metric.product_code,\n      'source_system',v_metric.source_system,\n      'attempts_10m',v_metric.attempts,\n      'failures_10m',v_metric.failures,\n      'failure_rate_percent',case when v_metric.attempts>0\n        then round((v_metric.failures::numeric/v_metric.attempts::numeric)*100,1) else 0 end,\n      'rate_limited_10m',v_metric.rate_limited,\n      'upstream_5xx_10m',v_metric.upstream_5xx,\n      'connection_errors_10m',v_metric.connection_errors,\n      'avg_latency_ms',v_metric.avg_latency_ms,\n      'last_error_code',v_metric.last_error_code\n    ));\n\n    if v_metric.attempts>=3 and (\n      v_metric.failures>=3 or\n      (v_metric.attempts>=4 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.5) or\n      v_metric.rate_limited>=2 or v_metric.upstream_5xx>=2 or v_metric.connection_errors>=2\n    ) then\n      v_alert_count:=v_alert_count+1;\n      select a.id into v_alert_id\n      from private.baran_monitor_alerts a\n      where a.issue_code=v_issue_code and a.resolved_at is null\n      order by a.id desc limit 1;\n\n      if v_alert_id is null then\n        insert into private.baran_monitor_alerts(issue_code,severity,message,details,first_seen_at,last_seen_at,occurrences)\n        values (\n          v_issue_code,\n          case when v_metric.attempts>=5 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.8\n            then 'critical' else 'warning' end,\n          'اشتباه بخلل في خدمة شحن أو مورد',\n          jsonb_build_object(\n            'supplier_id',v_metric.supplier_id,'supplier_name',v_metric.supplier_name,\n            'product_code',v_metric.product_code,'source_system',v_metric.source_system,\n            'attempts',v_metric.attempts,'failures',v_metric.failures,\n            'failure_rate_percent',round((v_metric.failures::numeric/greatest(v_metric.attempts,1))*100,1),\n            'rate_limited',v_metric.rate_limited,'upstream_5xx',v_metric.upstream_5xx,\n            'connection_errors',v_metric.connection_errors,'avg_latency_ms',v_metric.avg_latency_ms,\n            'last_error_code',v_metric.last_error_code,'window_minutes',10\n          ),\n          v_now,v_now,1\n        );\n        select user_id into v_admin_id from public.admin_users order by created_at asc limit 1;\n        if v_admin_id is not null then\n          insert into public.baran_notifications(recipient_id,audience,kind,title,body,entity_type)\n          values (\n            v_admin_id,'admin','admin_monitor','تنبيه خلل محتمل بخدمة الشحن',\n            left('المورد: '||v_metric.supplier_name||' | المنتج: '||coalesce(v_metric.product_code,'غير محدد')||\n              ' | الفشل: '||v_metric.failures||' من '||v_metric.attempts||\n              ' خلال 10 دقائق. راجع مركز مراقبة الخدمات.',500),\n            'supplier_service'\n          );\n        end if;\n      else\n        update private.baran_monitor_alerts\n        set last_seen_at=v_now,occurrences=occurrences+1,\n            severity=case when v_metric.attempts>=5 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.8\n              then 'critical' else 'warning' end,\n            details=jsonb_build_object(\n              'supplier_id',v_metric.supplier_id,'supplier_name',v_metric.supplier_name,\n              'product_code',v_metric.product_code,'source_system',v_metric.source_system,\n              'attempts',v_metric.attempts,'failures',v_metric.failures,\n              'failure_rate_percent',round((v_metric.failures::numeric/greatest(v_metric.attempts,1))*100,1),\n              'rate_limited',v_metric.rate_limited,'upstream_5xx',v_metric.upstream_5xx,\n              'connection_errors',v_metric.connection_errors,'avg_latency_ms',v_metric.avg_latency_ms,\n              'last_error_code',v_metric.last_error_code,'window_minutes',10\n            )\n        where id=v_alert_id;\n      end if;\n    else\n      update private.baran_monitor_alerts set resolved_at=v_now\n      where issue_code=v_issue_code and resolved_at is null;\n    end if;\n  end loop;\n\n  v_result:=jsonb_build_object(\n    'monitor_type','service_health',\n    'checked_at',v_now,\n    'window_minutes',10,\n    'supplier_products_observed',jsonb_array_length(v_service_rows),\n    'degraded_services',v_alert_count,\n    'service_metrics',v_service_rows,\n    'direct_health_checks_configured',v_direct_configs,\n    'direct_health_checks_performed',0,\n    'coverage_note',case when v_direct_configs=0\n      then 'لا توجد واجهات فحص مباشر للموردين مهيأة؛ تتم المراقبة حالياً عبر محاولات الشحن الفعلية، حالات الطلبات، وأحداث الموردين المسجلة.'\n      else 'تتم مراقبة محاولات الشحن والطلبات وأحداث الموردين؛ إعداد واجهة الفحص المباشر موجود لكنه غير منفذ ضمن هذا الفاحص.' end\n  );\n  insert into private.baran_monitor_runs(result,checked_at) values(v_result,v_now);\n  return v_result;\nend;\n$function$\n"
+    }
+  ],
+  "sequences": [
+    {
+      "schema_name": "private",
+      "name": "baran_monitor_alerts_id_seq",
+      "type": "bigint",
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "schema_name": "private",
+      "name": "baran_monitor_runs_id_seq",
+      "type": "bigint",
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "schema_name": "private",
+      "name": "baran_purchase_control_events_id_seq",
+      "type": "bigint",
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    }
+  ],
+  "schema_metadata": [
+    {
+      "schema": "baran_private",
+      "owner": "postgres",
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege": "CREATE",
+          "grantable": false
+        },
+        {
+          "grantee": "postgres",
+          "privilege": "USAGE",
+          "grantable": false
+        },
+        {
+          "grantee": "service_role",
+          "privilege": "USAGE",
+          "grantable": false
+        }
+      ]
+    },
+    {
+      "schema": "baran_private_backup",
+      "owner": "postgres",
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege": "CREATE",
+          "grantable": false
+        },
+        {
+          "grantee": "postgres",
+          "privilege": "USAGE",
+          "grantable": false
+        }
+      ]
+    },
+    {
+      "schema": "private",
+      "owner": "postgres",
+      "acl": [
+        {
+          "grantee": "postgres",
+          "privilege": "CREATE",
+          "grantable": false
+        },
+        {
+          "grantee": "postgres",
+          "privilege": "USAGE",
+          "grantable": false
+        },
+        {
+          "grantee": "service_role",
+          "privilege": "USAGE",
+          "grantable": false
+        }
+      ]
+    }
+  ],
+  "default_privileges": [],
+  "access_control": [
+    {
+      "object_type": "function",
+      "object_name": "private.baran_can_upload_support_attachment(text, uuid)",
+      "subobject_name": null,
+      "grantee": "authenticated",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.baran_can_upload_support_attachment(text, uuid)",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.baran_link_shamcash_event_after_event_insert()",
+      "subobject_name": null,
+      "grantee": "PUBLIC",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.baran_link_shamcash_event_after_event_insert()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.baran_record_wallet_order_payment()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.baran_require_paid_order_before_fulfillment()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.run_baran_monitor()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.run_baran_monitor_all()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "function",
+      "object_name": "private.run_baran_service_health_monitor()",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "EXECUTE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_monitor_alerts_id_seq",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_monitor_runs_id_seq",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_purchase_control_events_id_seq",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_purchase_control_events_id_seq",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_purchase_control_events_id_seq",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_purchase_control_events_id_seq",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "sequence",
+      "object_name": "private.baran_purchase_control_events_id_seq",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "USAGE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private.baran_guest_support_rate_limits",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.admin_review_deposit_before_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.finance_repair_backup_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "baran_private_backup.wallet_transactions_before_deposit_idem_20261109",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_secret",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_auto_support_settings",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_homscard_balance_poll_replays",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_alerts",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_monitor_runs",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_intents",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_payment_provider_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_control_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_purchase_controls",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_api_configs",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_balance_snapshots",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_events",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "MAINTAIN",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": false
+    },
+    {
+      "object_type": "table",
+      "object_name": "private.baran_supplier_order_attempts",
+      "subobject_name": null,
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": false
+    }
+  ],
+  "excluded_from_candidate": [
+    "baran_private_backup"
+  ]
+}
