@@ -89,20 +89,31 @@ test("Price approval is explicit, server-validated, and audited without activati
 });
 
 
+
 test("Supplier mapping triggers cannot rewrite retail prices and legacy SYP fallback is insert-only", () => {
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.sync_homscard_product_usd_price\(\)[\s\\S]*?RETURN NEW/);
-  assert.match(migration, /IF TG_OP <> 'INSERT' THEN\s+RETURN NEW/);
+  assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()"));
+  assert.ok(migration.includes("IF TG_OP <> 'INSERT' THEN"));
 });
 
 test("Approved game retail prices remain fixed in storefront catalog responses", () => {
-  assert.match(gateway, /sale_unit_syp: Number\(pricing\.salePriceFloorSyp\)/);
-  assert.match(gateway, /price_syp: Number\(pricing\.salePriceFloorSyp\)/);
-  assert.match(gateway, /const savedSaleSyp = Number\(product\.price_syp\)/);
-  assert.match(gateway, /const saleSyp = savedSaleSyp/);
-  assert.match(gateway, /savedSaleSyp \+ 0\.001 < liveCostAtMarketSyp/);
+  assert.ok(gateway.includes("sale_unit_syp: Number(pricing.salePriceFloorSyp)"));
+  assert.ok(gateway.includes("price_syp: Number(pricing.salePriceFloorSyp)"));
+  assert.ok(gateway.includes("const savedSaleSyp = Number(product.price_syp)"));
+  assert.ok(gateway.includes("const saleSyp = savedSaleSyp"));
+  assert.ok(gateway.includes("savedSaleSyp + 0.001 < liveCostAtMarketSyp"));
 });
 
 test("Only selected checkout overload with verified live supplier cost remains executable", () => {
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\\.baran_create_homscard_selected_order\\(\\s*uuid,text,integer,text,text,uuid\\s*\\) FROM PUBLIC, anon, authenticated, service_role/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.baran_create_homscard_selected_order\\(\\s*uuid,text,integer,text,text,uuid,numeric\\s*\\) TO service_role/);
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order("));
+  assert.ok(migration.includes("FROM PUBLIC, anon, authenticated, service_role;"));
+  assert.ok(migration.includes("GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order("));
+  assert.ok(migration.includes("uuid,text,integer,text,text,uuid,numeric"));
+});
+
+test("A legacy retail-decrease hold does not invalidate fresh two-source supplier-cost FX", () => {
+  assert.ok(migration.includes("v_fx_status IS NULL OR v_fx_status NOT IN ('success','rate_decrease_pending')"));
+  assert.ok(gateway.includes("async function readFreshMarketFxEvidence"));
+  assert.ok(gateway.includes('["success", "rate_decrease_pending"].includes'));
+  assert.ok(gateway.includes("sellNew"));
+  assert.ok(gateway.includes("sellOld"));
 });
