@@ -238,6 +238,14 @@ BEGIN
     ELSE round(v_price_usd * NEW.quantity,8)
   END;
 
+  -- HomsCard selected checkout is SYP-only. This BEFORE INSERT guard runs
+  -- before the atomic RPC debits the customer's wallet.
+  IF v_group IN ('homscard_fixed','homscard_variable')
+     AND NEW.payment_currency IS DISTINCT FROM 'SYP' THEN
+    RAISE EXCEPTION 'HomsCard customer payment must be in SYP only.'
+      USING errcode='22023';
+  END IF;
+
   SELECT EXISTS (
     SELECT 1
       FROM public.supplier_products sp
@@ -429,8 +437,6 @@ $old$;
   END IF;
   v_sale_unit:=v_product.price_usd;
 $new$;
-  v_old_currency text := $old$ OR p_payment_currency IS NULL OR p_payment_currency NOT IN ('USD','SYP') $old$;
-  v_new_currency text := $new$ OR p_payment_currency IS NULL OR p_payment_currency <> 'SYP' $new$;
   v_old_insert text := $old$
   ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
   RETURNING * INTO v_order;
@@ -461,17 +467,14 @@ BEGIN
   -- Re-running this recovery candidate against a schema that already includes
   -- the finance migration must be a no-op, not a false drift failure.
   IF position(v_new_pricing IN v_definition)>0
-     AND position(v_new_currency IN v_definition)>0
      AND position(v_new_insert IN v_definition)>0 THEN
     NULL;
   ELSE
     IF length(v_definition)-length(replace(v_definition,v_old_pricing,''))<>length(v_old_pricing)
-       OR length(v_definition)-length(replace(v_definition,v_old_currency,''))<>length(v_old_currency)
        OR length(v_definition)-length(replace(v_definition,v_old_insert,''))<>length(v_old_insert) THEN
       RAISE EXCEPTION 'Selected HomsCard checkout definition drifted; refusing unsafe replacement';
     END IF;
     v_definition:=replace(v_definition,v_old_pricing,v_new_pricing);
-    v_definition:=replace(v_definition,v_old_currency,v_new_currency);
     v_definition:=replace(v_definition,v_old_insert,v_new_insert);
     EXECUTE v_definition;
   END IF;
