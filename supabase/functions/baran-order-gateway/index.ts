@@ -1183,7 +1183,7 @@ Deno.serve(async (req: Request) => {
             const candidate = rows.find((item: any) => String(item?.id ?? "").trim() === sku);
             const identity = String(candidate?.category ?? "") + " " + String(candidate?.name ?? "");
             if (individual.http_status === 200 && individual.payload?.status === "OK" &&
-                candidate?.available === true && /(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i.test(identity)) {
+                candidate?.available === true && /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)) {
               live = candidate;
             }
           } catch (error) {
