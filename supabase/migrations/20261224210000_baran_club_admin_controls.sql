@@ -26,7 +26,7 @@ create or replace function public.admin_set_baran_club_controls(
 )
 returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
