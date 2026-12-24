@@ -23,7 +23,7 @@ test("telecom selected quote uses the saved SYP retail price without recalculati
   assert.ok(gateway.includes('const savedRetailUnitSyp=Number(product.price_syp);'));
   assert.ok(gateway.includes('const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));'));
   assert.ok(gateway.includes('product.category==="telecom"\n        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0'));
-  assert.doesNotMatch(gateway, /Math\\.ceil\\(expectedUnitSale\\*150/);
+  assert.equal(gateway.includes("Math.ceil(expectedUnitSale*150"), false);
   assert.ok(gateway.includes('Number(product.price_usd)+0.00000001>=expectedUnitSale'));
   assert.ok(gateway.includes('Number((Number(product.price_syp)*quantity).toFixed(2))'));
   assert.ok(gateway.includes('product.category!=="telecom"'));
