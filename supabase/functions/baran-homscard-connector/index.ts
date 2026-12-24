@@ -668,12 +668,11 @@ Deno.serve(async (req: Request) => {
       const salePriceSyp = Number((salePriceUsd * marketRate * (category === "telecom" ? (1 + fxBuffer / 100) : 1) / 100).toFixed(priceDigits === 8 ? 6 : 2));
       if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
         return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
-      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر المعروض اقتراحي ويحتاج اعتماد المدير قبل التفعيل.")
         .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
-      const canAutoApprove = ["package","quantity"].includes(String(d.product_type ?? "").toLowerCase())
-        && params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
-        && inputSchema.length === 1 && inputSchema[0]?.required === true && inputSchema[0]?.name === "player_id"
-        && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+      // New supplier products are drafts until an administrator explicitly approves
+      // their retail SYP price. Supplier import must never publish an unreviewed price.
+      const canAutoApprove = false;
       const catalogGroup = String(d.product_type ?? "").toLowerCase() === "quantity" ? "homscard_variable" : "homscard_fixed";
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
@@ -721,16 +720,12 @@ Deno.serve(async (req: Request) => {
       const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
       return json({ success: true, action, result: {
         status: canAutoApprove ? "selected_ready" : "draft_created",
-        status_label: canAutoApprove
-          ? (purchaseReady ? "تم ربط المنتج وأصبح جاهزاً للشراء" : "تم اعتماد المنتج؛ أحد مفاتيح الشراء العامة متوقف")
-          : "تم إنشاء مسودة محلية وربطها بالمورد",
+        status_label: "تم إنشاء مسودة محلية وربطها بالمورد؛ يلزم اعتماد سعر البيع قبل التفعيل",
         product_id: productId, local_product: created, supplier_mapping: link,
         product_approved: canAutoApprove, product_control_enabled: canAutoApprove, purchase_ready_by_controls: purchaseReady,
         pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
           market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
-        next_steps: canAutoApprove
-          ? ["لم نغيّر مفاتيح المتجر أو المورد العامة؛ يعاد فحص توفر المورد والتكلفة عند كل طلب"]
-          : ["مراجعة حقول المنتج؛ لا يتم تفعيله تلقائياً إذا لم يكن حقل Player ID واحداً"],
+        next_steps: ["مراجعة سعر البيع بالليرة واعتماده يدوياً قبل تفعيل المنتج", "يعاد فحص توفر المورد والتكلفة عند كل طلب"],
         safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
     }
