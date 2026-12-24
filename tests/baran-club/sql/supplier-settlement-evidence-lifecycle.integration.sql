@@ -74,12 +74,21 @@ begin
   if p_status not in ('pending','settled','reversed') then
     raise exception 'unknown settlement state is not authoritative';
   end if;
+  if nullif(btrim(coalesce(p_batch_key,'')),'') is null
+     or nullif(btrim(coalesce(p_source_event_key,'')),'') is null then
+    raise exception 'settlement batch and source event keys are required';
+  end if;
   if p_total is null or p_total <= 0 or p_currency not in ('USD','SYP') then
     raise exception 'invalid settlement amount or currency';
   end if;
   if jsonb_typeof(p_allocations) <> 'array' or jsonb_array_length(p_allocations)=0 then
     raise exception 'explicit order allocations are required';
   end if;
+
+  -- Serialize identical source-event replays before the lookup/insert boundary.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_source_event_key,0)
+  );
 
   select * into v_existing
     from baran_club_settlement_test.events
@@ -212,6 +221,17 @@ begin
     );
     raise exception 'FAIL: second reversal was accepted';
   exception when unique_violation then null;
+  end;
+
+  begin
+    perform baran_club_settlement_test.append_event(
+      v_supplier,'batch-2026-002','   ','pending','USD',10,null,
+      '[{"order_id":"11111111-1111-1111-1111-111111111111","amount":10}]'::jsonb
+    );
+    raise exception 'FAIL: blank source event key was accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL: blank source event key was accepted' then raise; end if;
+    if sqlerrm<>'settlement batch and source event keys are required' then raise; end if;
   end;
 
   begin
