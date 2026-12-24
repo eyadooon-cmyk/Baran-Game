@@ -126,7 +126,7 @@ test("orders and deposits keep separate read-only scopes", () => {
 
 test("supplier management has an isolated read-only scope", () => {
   const start = admin.indexOf('searchParams.get("scope") === "suppliers"');
-  const end = admin.indexOf('searchParams.get("scope") === "loyalty"', start + 1);
+  const end = admin.indexOf('searchParams.get("scope") === "customer-experience"', start + 1);
   assert.ok(start >= 0 && end > start);
   const handler = admin.slice(start, end);
   for (const required of ['from("suppliers")','from("supplier_products")','from("products")','baran_admin_supplier_integration_data','supplier_integration:']) {
@@ -138,17 +138,10 @@ test("supplier management has an isolated read-only scope", () => {
   assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
 });
 
-test("loyalty has an isolated read-only scope and refresh path", () => {
-  const start = admin.indexOf('searchParams.get("scope") === "loyalty"');
-  const end = admin.indexOf('searchParams.get("scope") === "customer-experience"', start + 1);
-  assert.ok(start >= 0 && end > start);
-  const handler = admin.slice(start, end);
-  assert.ok(handler.includes('from("customer_loyalty")'));
-  assert.ok(handler.includes('from("profiles")'));
-  assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
-  assert.ok(index.includes('callAdminApi("GET",null,"loyalty")'));
-  assert.ok(index.includes("renderOpsLoyalty("));
-  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
+test("legacy loyalty reads and adjustments are no longer exposed by the admin API", () => {
+  assert.doesNotMatch(admin, /searchParams\\.get\\("scope"\\) === "loyalty"/);
+  assert.doesNotMatch(admin, /body\\.action === "loyalty_adjust"|admin_adjust_loyalty/);
+  assert.doesNotMatch(index, /callAdminApi\\("GET",null,"loyalty"\\)|renderOpsLoyalty\\(/);
 });
 
 test("customer experience loads only the dedicated data scopes it needs", () => {
@@ -157,7 +150,6 @@ test("customer experience loads only the dedicated data scopes it needs", () => 
   assert.ok(start >= 0 && end > start);
   const handler = admin.slice(start, end);
   assert.ok(handler.includes('from("customer_feedback")'));
-  assert.ok(handler.includes('from("customer_loyalty")'));
   assert.ok(handler.includes('from("customer_security_events")'));
   assert.ok(!handler.includes(".insert(") && !handler.includes(".update(") && !handler.includes(".delete("));
   const experienceLoader = index.slice(index.indexOf('if(scope==="customer-experience"){'), index.indexOf('if(scope==="overview"){', index.indexOf('if(scope==="customer-experience"){')));
@@ -186,11 +178,10 @@ test("admin notification routes refresh only the destination workspace", () => {
   assert.doesNotMatch(communicationCenter, /await loadAdminPanel\(\)/);
 });
 
-test("supplier, loyalty and order mutations refresh only their own panel", () => {
+test("supplier and order mutations refresh only their own panel", () => {
   assert.ok(!operations.includes("await loadAdminPanel();"));
   assert.ok(operations.includes('await loadAdminPanel("orders")'));
   assert.ok(operations.includes('await loadAdminPanel("suppliers")'));
-  assert.ok(operations.includes('await loadAdminPanel("loyalty")'));
 });
 
 
