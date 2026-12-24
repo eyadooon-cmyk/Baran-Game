@@ -26,8 +26,8 @@ For a store-only candidate, BARAN must have:
 - Keeps all supplier costs based on the immutable per-order cost snapshot stored by BARAN; never uses current catalog price or current supplier balance as a substitute.
 - Does not infer any supplier refund from an aggregate balance.
 - Does not handle a completed-order customer refund if BARAN has no authoritative local refund event path. Such an order must remain excluded until the store's refund/reversal evidence is made complete.
-- For USD supplier costs, the sale USD amount and supplier USD cost are already stored per order, so no FX conversion is performed. The order also retains its sale exchange-rate snapshot for audit.
-- SYP supplier-cost orders remain quarantined as `missing_immutable_cost_fx_provenance` until the exact source FX snapshot is linked. No nearby or current rate is substituted.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
+- SYP is the only currency used for BARAN CLUB profit qualification and tier progress. The persisted SYP sale and SYP cost snapshots are the accounting inputs.
+- USD supplier amounts are retained only to audit/reconcile the original supplier price and the order-time conversion. A historical SYP cost snapshot must match the original USD cost × its stored order-time rate; no current or nearby FX rate is substituted.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
 - Does not touch catalog, pricing, checkout, wallet, fulfillment, supplier integration, or production controls.
 
 ## Current production sample
@@ -43,8 +43,14 @@ This query is a read-only candidate preview. Before any production qualification
 - The 13 completed orders each have exactly one USD and one SYP finance sale entry.
 - All 13 USD/SYP sale and supplier-cost values reconcile exactly with the corresponding order and fulfillment snapshots.
 - The finance ledger has zero order-linked expense rows; one USD expense is unlinked. This does not prove there were no direct costs. Net-profit qualification stays blocked until direct-cost completeness is governed or costs are allocated with evidence.
-- SYP supplier-cost orders still need exact source-FX provenance. USD supplier costs can be compared using the stored USD snapshots directly.
+- SYP is the canonical accounting currency. The SYP sale and cost snapshots are already present and reconcile for the 13 reviewed orders; USD is retained as supplier-source/audit evidence, not the qualification currency.
 
 
 ## Supplier submission estimate is not the final cost
 A read-only cross-check found one `order_submit` event for each of the 13 reviewed completed orders. Its `details.estimated_cost` differs from the final `order_fulfillment.supplier_total_cost` for all 13; currencies match. The submit estimate is therefore not a valid substitute for the final supplier-cost snapshot and is not an extra expense. The qualification preview uses the final fulfillment cost only. The sample contains 12 game orders and 1 telecom order, all currently in `homscard_fixed`; it cannot establish a universal no-additional-cost rule for future product types or suppliers.
+
+
+## Owner decision: SYP accounting
+- BARAN CLUB's profit and tier qualification are denominated in Syrian pounds, consistent with customer product pricing and the margin included in the product sale price.
+- Order margin starts from the immutable SYP sale snapshot less the immutable SYP supplier-cost snapshot. Separately verified order-linked direct costs are deducted only under the approved completeness policy.
+- Points, if later separately approved, are based only on positive verified SYP net profit, never order amount or purchase frequency.
