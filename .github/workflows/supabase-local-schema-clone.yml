@@ -3,13 +3,6 @@ name: BARAN free Supabase environment clone
 on:
   pull_request:
     branches: [main]
-    paths:
-      - '.github/workflows/supabase-local-schema-clone.yml'
-      - '.github/workflows/baran-automerge-after-release.yml'
-      - 'supabase/migration-recovery/candidates/20261222140000_homscard_full_catalog_import.sql'
-      - 'supabase/migration-recovery/candidates/20261222150000_telecom_150_pricing_contract.sql'
-      - 'supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql'
-      - 'tests/postgres/homscard-full-catalog-import.integration.sh'
   push:
     branches:
       - ci/free-supabase-schema-clone-mainline
