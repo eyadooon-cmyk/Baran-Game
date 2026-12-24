@@ -254,7 +254,7 @@
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
       '<th>المنتج</th><th>تكلفة المورد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
-      '<th>ربح السعر الحالي قبل الرسوم</th><th>هامش الاقتراح</th>' +
+      '<th>ربح السعر المسجل قبل الرسوم</th><th>هامش الاقتراح</th>' +
       '<th>السعر المسجل USD / SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
       latestRows.map((row) => {
         const canApprove = row.costAtMarket != null && row.saleSyp != null &&
