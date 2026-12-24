@@ -234,7 +234,7 @@ BEGIN
 END $$;
 
 -- Catalog visibility is presentation-only and must not grant or revoke purchase eligibility.
-DO $
+DO $$
 BEGIN
   UPDATE cm_products SET visible=false WHERE id='a';
   PERFORM pg_temp.cm_refresh('a');
@@ -251,7 +251,7 @@ BEGIN
   IF (SELECT class FROM cm_products WHERE id='manual')<>'manual_only' THEN
     RAISE EXCEPTION 'visibility change promoted manual-only item';
   END IF;
-END $;
+END $$;
 
 -- Batch rollback: second invalid row must also roll back first inserted row.
 DO $$
