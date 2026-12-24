@@ -9562,6 +9562,829 @@ ALTER TABLE public."leo_manual_orders" DISABLE TRIGGER "baro_manual_award_loyalt
 ALTER TABLE public."leo_manual_orders" DISABLE TRIGGER "baro_release_coupon_on_failed_order";
 ALTER TABLE public."orders" DISABLE TRIGGER "baran_award_order_loyalty_points";
 
+-- App-owned private schemas. baran_private_backup is intentionally excluded.
+CREATE SCHEMA IF NOT EXISTS private AUTHORIZATION postgres;
+CREATE SCHEMA IF NOT EXISTS baran_private AUTHORIZATION postgres;
+
+CREATE TABLE "baran_private"."baran_guest_support_rate_limits" (
+  "key_hash" text NOT NULL,
+  "window_start" timestamp with time zone NOT NULL,
+  "request_count" integer DEFAULT 0 NOT NULL
+);
+CREATE TABLE "private"."baran_auto_support_secret" (
+  "id" boolean DEFAULT true NOT NULL,
+  "token" text NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_auto_support_settings" (
+  "id" boolean DEFAULT true NOT NULL,
+  "enabled" boolean DEFAULT false NOT NULL,
+  "process_backlog" boolean DEFAULT true NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_homscard_balance_poll_replays" (
+  "request_hash" bytea NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "expires_at" timestamp with time zone NOT NULL
+);
+CREATE TABLE "private"."baran_monitor_alerts" (
+  "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  "issue_code" text NOT NULL,
+  "severity" text NOT NULL,
+  "message" text NOT NULL,
+  "details" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "first_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "occurrences" integer DEFAULT 1 NOT NULL,
+  "resolved_at" timestamp with time zone
+);
+CREATE TABLE "private"."baran_monitor_runs" (
+  "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  "checked_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "result" jsonb NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_payment_events" (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "provider_key" text NOT NULL,
+  "provider_event_id" text NOT NULL,
+  "event_type" text NOT NULL,
+  "intent_id" uuid,
+  "processing_status" text DEFAULT 'received'::text NOT NULL,
+  "payload_sha256" text,
+  "received_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "processed_at" timestamp with time zone,
+  "error_code" text,
+  "safe_details" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "deposit_request_id" uuid
+);
+CREATE TABLE "private"."baran_payment_intents" (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "order_id" uuid,
+  "deposit_request_id" uuid,
+  "provider_key" text NOT NULL,
+  "amount" numeric(20,8) NOT NULL,
+  "currency" text NOT NULL,
+  "status" text DEFAULT 'pending'::text NOT NULL,
+  "idempotency_key" text NOT NULL,
+  "provider_transaction_id" text,
+  "provider_reference" text,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "paid_at" timestamp with time zone,
+  "metadata" jsonb DEFAULT '{}'::jsonb NOT NULL
+);
+CREATE TABLE "private"."baran_payment_provider_controls" (
+  "provider_key" text NOT NULL,
+  "provider_label" text NOT NULL,
+  "integration_enabled" boolean DEFAULT false NOT NULL,
+  "auto_credit_enabled" boolean DEFAULT false NOT NULL,
+  "environment" text DEFAULT 'unconfigured'::text NOT NULL,
+  "max_single_amount" numeric DEFAULT 0 NOT NULL,
+  "daily_amount_limit" numeric DEFAULT 0 NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_by" uuid,
+  "last_verified_at" timestamp with time zone,
+  "last_error_code" text,
+  "daily_syp_limit" numeric DEFAULT 1000 NOT NULL,
+  "daily_usd_limit" numeric DEFAULT 2 NOT NULL
+);
+CREATE TABLE "private"."baran_purchase_control_events" (
+  "id" bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  "scope" text NOT NULL,
+  "scope_key" text NOT NULL,
+  "old_enabled" boolean,
+  "new_enabled" boolean NOT NULL,
+  "reason" text NOT NULL,
+  "actor_id" uuid NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_purchase_controls" (
+  "scope" text NOT NULL,
+  "scope_key" text NOT NULL,
+  "enabled" boolean DEFAULT false NOT NULL,
+  "note" text DEFAULT ''::text NOT NULL,
+  "updated_by" uuid,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_supplier_api_configs" (
+  "supplier_id" uuid NOT NULL,
+  "adapter_key" text DEFAULT 'pending'::text NOT NULL,
+  "api_base_url" text,
+  "health_path" text,
+  "balance_path" text,
+  "create_order_path" text,
+  "order_status_path" text,
+  "auth_secret_name" text,
+  "auth_header_name" text DEFAULT 'Authorization'::text NOT NULL,
+  "auth_prefix" text DEFAULT 'Bearer '::text NOT NULL,
+  "low_balance_threshold" numeric(18,4) DEFAULT 0 NOT NULL,
+  "balance_currency" text DEFAULT 'USD'::text NOT NULL,
+  "integration_enabled" boolean DEFAULT false NOT NULL,
+  "execution_enabled" boolean DEFAULT false NOT NULL,
+  "connection_status" text DEFAULT 'not_configured'::text NOT NULL,
+  "last_health_check_at" timestamp with time zone,
+  "last_balance_check_at" timestamp with time zone,
+  "last_balance" numeric(18,4),
+  "last_error" text,
+  "updated_by" uuid,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "balance_poll_enabled" boolean DEFAULT false NOT NULL,
+  "balance_poll_last_attempt_at" timestamp with time zone,
+  "balance_poll_lease_expires_at" timestamp with time zone,
+  "balance_poll_claim_token" text,
+  "balance_poll_retry_after_until" timestamp with time zone
+);
+COMMENT ON COLUMN "private"."baran_supplier_api_configs"."balance_poll_enabled" IS 'Independent read-only HomsCard balance polling switch; defaults false and does not follow execution_enabled.';
+COMMENT ON COLUMN "private"."baran_supplier_api_configs"."balance_poll_claim_token" IS 'Opaque one-use fencing token for the current scheduled profile poll claim.';
+CREATE TABLE "private"."baran_supplier_balance_snapshots" (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "supplier_id" uuid NOT NULL,
+  "balance" numeric(18,4),
+  "currency" text NOT NULL,
+  "threshold" numeric(18,4) DEFAULT 0 NOT NULL,
+  "status" text NOT NULL,
+  "checked_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "details" jsonb DEFAULT '{}'::jsonb NOT NULL
+);
+CREATE TABLE "private"."baran_supplier_events" (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "supplier_id" uuid,
+  "order_id" uuid,
+  "event_type" text NOT NULL,
+  "severity" text DEFAULT 'info'::text NOT NULL,
+  "message" text NOT NULL,
+  "details" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE "private"."baran_supplier_order_attempts" (
+  "id" uuid DEFAULT gen_random_uuid() NOT NULL,
+  "order_id" uuid NOT NULL,
+  "supplier_id" uuid NOT NULL,
+  "attempt_number" integer NOT NULL,
+  "idempotency_key" text NOT NULL,
+  "attempt_status" text DEFAULT 'prepared'::text NOT NULL,
+  "supplier_reference" text,
+  "http_status" integer,
+  "error_code" text,
+  "error_message" text,
+  "request_fingerprint" text,
+  "response_summary" jsonb DEFAULT '{}'::jsonb NOT NULL,
+  "started_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "completed_at" timestamp with time zone,
+  "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+  "supplier_order_uuid" uuid DEFAULT gen_random_uuid() NOT NULL
+);
+
+ALTER TABLE "baran_private"."baran_guest_support_rate_limits" ADD CONSTRAINT "baran_guest_support_rate_limits_pkey" PRIMARY KEY (key_hash, window_start);
+ALTER TABLE "private"."baran_auto_support_secret" ADD CONSTRAINT "baran_auto_support_secret_id_check" CHECK (id);
+ALTER TABLE "private"."baran_auto_support_secret" ADD CONSTRAINT "baran_auto_support_secret_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_auto_support_settings" ADD CONSTRAINT "baran_auto_support_settings_id_check" CHECK (id);
+ALTER TABLE "private"."baran_auto_support_settings" ADD CONSTRAINT "baran_auto_support_settings_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_homscard_balance_poll_replays" ADD CONSTRAINT "baran_homscard_balance_poll_replays_hash_check" CHECK (octet_length(request_hash) = 32);
+ALTER TABLE "private"."baran_homscard_balance_poll_replays" ADD CONSTRAINT "baran_homscard_balance_poll_replays_pkey" PRIMARY KEY (request_hash);
+ALTER TABLE "private"."baran_monitor_alerts" ADD CONSTRAINT "baran_monitor_alerts_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_monitor_alerts" ADD CONSTRAINT "baran_monitor_alerts_severity_check" CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'critical'::text]));
+ALTER TABLE "private"."baran_monitor_runs" ADD CONSTRAINT "baran_monitor_runs_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_deposit_request_id_fkey" FOREIGN KEY (deposit_request_id) REFERENCES deposit_requests(id) ON DELETE SET NULL;
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_event_type_check" CHECK (length(btrim(event_type)) >= 1 AND length(btrim(event_type)) <= 100);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_intent_id_fkey" FOREIGN KEY (intent_id) REFERENCES private.baran_payment_intents(id) ON DELETE RESTRICT;
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_payload_sha256_check" CHECK (payload_sha256 IS NULL OR payload_sha256 ~ '^[a-f0-9]{64}$'::text);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_processing_status_check" CHECK (processing_status = ANY (ARRAY['received'::text, 'processed'::text, 'ignored'::text, 'failed'::text, 'review_required'::text]));
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_provider_event_id_check" CHECK (length(btrim(provider_event_id)) >= 1 AND length(btrim(provider_event_id)) <= 200);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_provider_key_check" CHECK (provider_key = ANY (ARRAY['sham_cash'::text, 'wallet'::text, 'manual'::text]));
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_provider_key_provider_event_id_key" UNIQUE (provider_key, provider_event_id);
+ALTER TABLE "private"."baran_payment_events" ADD CONSTRAINT "baran_payment_events_safe_details_check" CHECK (jsonb_typeof(safe_details) = 'object'::text);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_amount_check" CHECK (amount > 0::numeric);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_currency_check" CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]));
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_deposit_request_id_fkey" FOREIGN KEY (deposit_request_id) REFERENCES deposit_requests(id) ON DELETE RESTRICT;
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_exactly_one_target" CHECK (((order_id IS NOT NULL)::integer + (deposit_request_id IS NOT NULL)::integer) = 1);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_idempotency_key_check" CHECK (length(btrim(idempotency_key)) >= 8 AND length(btrim(idempotency_key)) <= 160);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_idempotency_key_key" UNIQUE (idempotency_key);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_metadata_check" CHECK (jsonb_typeof(metadata) = 'object'::text);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_order_id_fkey" FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_provider_key_check" CHECK (provider_key = ANY (ARRAY['sham_cash'::text, 'wallet'::text, 'manual'::text]));
+ALTER TABLE "private"."baran_payment_intents" ADD CONSTRAINT "baran_payment_intents_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'authorized'::text, 'paid'::text, 'failed'::text, 'cancelled'::text, 'refunded'::text, 'review_required'::text]));
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_auto_credit_check" CHECK (NOT auto_credit_enabled OR integration_enabled);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_environment_check" CHECK (environment = ANY (ARRAY['unconfigured'::text, 'sandbox'::text, 'live'::text]));
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_error_check" CHECK (last_error_code IS NULL OR length(last_error_code) <= 100);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_label_check" CHECK (length(btrim(provider_label)) >= 2 AND length(btrim(provider_label)) <= 120);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_limits_check" CHECK (max_single_amount >= 0::numeric AND daily_amount_limit >= 0::numeric);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_pkey" PRIMARY KEY (provider_key);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_provider_key_check" CHECK (provider_key = 'sham_cash'::text);
+ALTER TABLE "private"."baran_payment_provider_controls" ADD CONSTRAINT "baran_payment_provider_controls_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+ALTER TABLE "private"."baran_purchase_control_events" ADD CONSTRAINT "baran_purchase_control_events_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_purchase_controls" ADD CONSTRAINT "baran_purchase_controls_pkey" PRIMARY KEY (scope, scope_key);
+ALTER TABLE "private"."baran_purchase_controls" ADD CONSTRAINT "baran_purchase_controls_scope_check" CHECK (scope = ANY (ARRAY['store'::text, 'supplier'::text, 'game'::text, 'product'::text]));
+ALTER TABLE "private"."baran_purchase_controls" ADD CONSTRAINT "baran_purchase_controls_scope_key_valid" CHECK (scope = 'store'::text AND scope_key = 'checkout'::text OR scope = 'supplier'::text AND scope_key = 'homscard'::text OR scope = 'game'::text AND (scope_key = ANY (ARRAY['freefire'::text, 'pubg'::text, 'jawaker'::text])) OR scope = 'product'::text AND scope_key ~ '^[0-9]{1,10}$'::text);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_adapter_key_check" CHECK (adapter_key = 'homscard'::text);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_balance_currency_check" CHECK (balance_currency = ANY (ARRAY['USD'::text, 'SYP'::text]));
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_connection_status_check" CHECK (connection_status = ANY (ARRAY['not_configured'::text, 'pending_credentials'::text, 'ready'::text, 'degraded'::text, 'offline'::text, 'disabled'::text]));
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_low_balance_threshold_check" CHECK (low_balance_threshold >= 0::numeric);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_pkey" PRIMARY KEY (supplier_id);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_poll_claim_pair_check" CHECK (balance_poll_claim_token IS NULL AND balance_poll_lease_expires_at IS NULL OR balance_poll_claim_token IS NOT NULL AND balance_poll_claim_token ~ '^[0-9a-f]{64}$'::text AND balance_poll_lease_expires_at IS NOT NULL);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_supplier_id_fkey" FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE CASCADE;
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "baran_supplier_api_configs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "supplier_api_base_url_https" CHECK (api_base_url IS NULL OR api_base_url ~ '^https://'::text);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "supplier_api_header_name_safe" CHECK (auth_header_name ~ '^[A-Za-z0-9-]{1,64}$'::text);
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "supplier_api_paths_relative" CHECK ((health_path IS NULL OR health_path !~ '^https?://'::text AND health_path !~ '\.\.'::text AND length(health_path) <= 240) AND (balance_path IS NULL OR balance_path !~ '^https?://'::text AND balance_path !~ '\.\.'::text AND length(balance_path) <= 240) AND (create_order_path IS NULL OR create_order_path !~ '^https?://'::text AND create_order_path !~ '\.\.'::text AND length(create_order_path) <= 240) AND (order_status_path IS NULL OR order_status_path !~ '^https?://'::text AND order_status_path !~ '\.\.'::text AND length(order_status_path) <= 240));
+ALTER TABLE "private"."baran_supplier_api_configs" ADD CONSTRAINT "supplier_api_secret_name_format" CHECK (auth_secret_name IS NULL OR auth_secret_name ~ '^[A-Z][A-Z0-9_]{2,99}$'::text);
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ADD CONSTRAINT "baran_supplier_balance_snapshots_currency_check" CHECK (currency = ANY (ARRAY['USD'::text, 'SYP'::text]));
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ADD CONSTRAINT "baran_supplier_balance_snapshots_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ADD CONSTRAINT "baran_supplier_balance_snapshots_status_check" CHECK (status = ANY (ARRAY['ok'::text, 'low'::text, 'unknown'::text, 'error'::text]));
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ADD CONSTRAINT "baran_supplier_balance_snapshots_supplier_id_fkey" FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE CASCADE;
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ADD CONSTRAINT "baran_supplier_balance_snapshots_threshold_check" CHECK (threshold >= 0::numeric);
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_event_type_check" CHECK (event_type = ANY (ARRAY['configuration'::text, 'health_check'::text, 'balance_check'::text, 'order_submit'::text, 'order_status'::text, 'refund'::text, 'error'::text, 'simulation'::text, 'supplier_topup_evidence'::text]));
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_message_check" CHECK (length(message) >= 2 AND length(message) <= 500);
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_order_id_fkey" FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL;
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_severity_check" CHECK (severity = ANY (ARRAY['info'::text, 'warning'::text, 'error'::text, 'critical'::text]));
+ALTER TABLE "private"."baran_supplier_events" ADD CONSTRAINT "baran_supplier_events_supplier_id_fkey" FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL;
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_attempt_number_check" CHECK (attempt_number > 0);
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_attempt_status_check" CHECK (attempt_status = ANY (ARRAY['prepared'::text, 'sent'::text, 'accepted'::text, 'processing'::text, 'succeeded'::text, 'failed'::text, 'unknown'::text, 'cancelled'::text]));
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_order_id_attempt_number_key" UNIQUE (order_id, attempt_number);
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_order_id_fkey" FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE RESTRICT;
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_pkey" PRIMARY KEY (id);
+ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_supplier_id_fkey" FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE RESTRICT;
+
+ALTER SEQUENCE "undefined"."baran_monitor_alerts_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE "undefined"."baran_monitor_runs_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE "undefined"."baran_purchase_control_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+
+CREATE INDEX baran_homscard_balance_poll_replays_expiry_idx ON private.baran_homscard_balance_poll_replays USING btree (expires_at);
+CREATE INDEX baran_monitor_alerts_issue_open_idx ON private.baran_monitor_alerts USING btree (issue_code, last_seen_at DESC) WHERE (resolved_at IS NULL);
+CREATE INDEX baran_monitor_runs_checked_at_idx ON private.baran_monitor_runs USING btree (checked_at DESC);
+CREATE UNIQUE INDEX baran_payment_events_deposit_request_id_uidx ON private.baran_payment_events USING btree (deposit_request_id) WHERE (deposit_request_id IS NOT NULL);
+CREATE INDEX baran_payment_events_intent_id_idx ON private.baran_payment_events USING btree (intent_id) WHERE (intent_id IS NOT NULL);
+CREATE INDEX baran_payment_intents_deposit_idx ON private.baran_payment_intents USING btree (deposit_request_id, created_at DESC) WHERE (deposit_request_id IS NOT NULL);
+CREATE UNIQUE INDEX baran_payment_intents_one_wallet_payment_per_order ON private.baran_payment_intents USING btree (order_id) WHERE ((provider_key = 'wallet'::text) AND (order_id IS NOT NULL));
+CREATE INDEX baran_payment_intents_order_idx ON private.baran_payment_intents USING btree (order_id, created_at DESC) WHERE (order_id IS NOT NULL);
+CREATE UNIQUE INDEX baran_payment_intents_provider_tx_unique ON private.baran_payment_intents USING btree (provider_key, provider_transaction_id) WHERE (provider_transaction_id IS NOT NULL);
+CREATE INDEX baran_payment_provider_controls_updated_by_idx ON private.baran_payment_provider_controls USING btree (updated_by) WHERE (updated_by IS NOT NULL);
+CREATE INDEX baran_supplier_api_configs_updated_by_idx ON private.baran_supplier_api_configs USING btree (updated_by);
+CREATE INDEX baran_supplier_balance_latest_idx ON private.baran_supplier_balance_snapshots USING btree (supplier_id, checked_at DESC);
+CREATE INDEX baran_supplier_events_order_idx ON private.baran_supplier_events USING btree (order_id);
+CREATE INDEX baran_supplier_events_supplier_created_idx ON private.baran_supplier_events USING btree (supplier_id, created_at DESC);
+CREATE INDEX baran_supplier_attempts_idempotency_idx ON private.baran_supplier_order_attempts USING btree (idempotency_key, created_at DESC);
+CREATE INDEX baran_supplier_attempts_order_created_idx ON private.baran_supplier_order_attempts USING btree (order_id, created_at DESC);
+CREATE INDEX baran_supplier_attempts_started_at_idx ON private.baran_supplier_order_attempts USING btree (started_at DESC);
+CREATE INDEX baran_supplier_attempts_supplier_idx ON private.baran_supplier_order_attempts USING btree (supplier_id);
+CREATE INDEX baran_supplier_attempts_supplier_started_idx ON private.baran_supplier_order_attempts USING btree (supplier_id, started_at DESC);
+
+CREATE OR REPLACE FUNCTION private.baran_can_upload_support_attachment(p_ticket_id text, p_uploader_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case
+    when p_ticket_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then false
+    when auth.uid() is distinct from p_uploader_id then false
+    else
+      exists (
+        select 1 from public.customer_feedback f
+        where f.id::text = p_ticket_id
+          and f.feedback_type = 'support'
+          and f.attachments_enabled = true
+          and (f.user_id = p_uploader_id or public.admin_is_user(p_uploader_id))
+      )
+      and (
+        select count(*) from storage.objects o
+        where o.bucket_id = 'baran-support-attachments'
+          and (storage.foldername(o.name))[1] = p_ticket_id
+          and (storage.foldername(o.name))[2] = p_uploader_id::text
+      ) < 3
+  end;
+$function$;
+CREATE OR REPLACE FUNCTION private.baran_link_shamcash_event_after_event_insert()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if new.provider_key <> 'sham_cash'
+     or new.safe_details->>'transaction_id' is null
+     or new.safe_details->>'transaction_id' !~ '^[0-9]{1,30}$'
+     or coalesce(new.safe_details->>'direction','') <> 'incoming'
+     or upper(coalesce(new.safe_details->>'currency','')) not in ('SYP','USD')
+     or coalesce(new.safe_details->>'amount','') !~ '^[0-9]+([.][0-9]+)?$' then
+    return new;
+  end if;
+
+  update private.baran_payment_events e
+     set deposit_request_id = d.id
+    from public.deposit_requests d
+   where e.id = new.id
+     and d.payment_method = 'sham_cash'
+     and d.transfer_reference = new.safe_details->>'transaction_id'
+     and d.currency = upper(new.safe_details->>'currency')
+     and d.amount = (new.safe_details->>'amount')::numeric
+     and d.request_source = 'customer';
+
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION private.baran_record_wallet_order_payment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if new.transaction_type = 'order_payment' and new.order_id is not null then
+    insert into private.baran_payment_intents(
+      order_id, provider_key, amount, currency, status, idempotency_key,
+      provider_transaction_id, paid_at, metadata
+    )
+    values (
+      new.order_id, 'wallet', abs(new.amount), new.currency, 'paid',
+      'wallet-order:' || new.order_id::text,
+      new.id::text, coalesce(new.created_at, now()),
+      jsonb_build_object('source','wallet_transaction','wallet_transaction_id',new.id)
+    )
+    on conflict (idempotency_key) do nothing;
+  end if;
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION private.baran_require_paid_order_before_fulfillment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_payment_status text;
+begin
+  if new.dispatch_state in ('queued','sending','awaiting_result','succeeded','failed','refunded') then
+    select pi.status into v_payment_status
+    from private.baran_payment_intents pi
+    where pi.order_id = new.order_id
+      and pi.provider_key in ('wallet','sham_cash','manual')
+    order by case when pi.status='paid' then 0 when pi.status='refunded' then 1 else 2 end,
+             pi.created_at desc
+    limit 1;
+
+    if v_payment_status is null or v_payment_status not in ('paid','refunded') then
+      raise exception 'لا يمكن إرسال الطلب أو تحديث تنفيذ المورد قبل وجود إثبات دفع موثوق.'
+        using errcode='55000';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION private.run_baran_monitor()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_orders_stale bigint := 0;
+  v_deposits_stale bigint := 0;
+  v_tickets_open bigint := 0;
+  v_orders_missing_cost bigint := 0;
+  v_rejected_orders_24h bigint := 0;
+  v_result jsonb;
+  v_admin_id uuid;
+  v_alert_summary text;
+begin
+  select count(*) into v_orders_stale
+  from public.orders
+  where lower(coalesce(status,'')) in ('pending','processing','awaiting_supplier')
+    and created_at < now() - interval '30 minutes';
+
+  select count(*) into v_deposits_stale
+  from public.deposit_requests
+  where lower(coalesce(status,'')) = 'pending'
+    and created_at < now() - interval '30 minutes';
+
+  select count(*) into v_tickets_open
+  from public.customer_feedback
+  where lower(coalesce(status,'')) in ('pending','open','in_progress','new');
+
+  select count(*) into v_orders_missing_cost
+  from public.orders o
+  left join public.order_fulfillment f on f.order_id=o.id
+  where lower(coalesce(o.status,'')) in ('pending','processing','awaiting_supplier')
+    and (f.order_id is null or f.supplier_total_cost is null
+      or f.supplier_cost_currency is null or f.supplier_cost_exchange_rate is null);
+
+  select count(*) into v_rejected_orders_24h
+  from public.orders
+  where lower(coalesce(status,'')) in ('rejected','failed')
+    and created_at >= now() - interval '24 hours';
+
+  v_result := jsonb_build_object(
+    'checked_at', now(),
+    'stale_orders_over_30m', v_orders_stale,
+    'stale_deposits_over_30m', v_deposits_stale,
+    'open_support_tickets', v_tickets_open,
+    'open_orders_missing_supplier_cost', v_orders_missing_cost,
+    'rejected_orders_last_24h', v_rejected_orders_24h,
+    'mode', 'read_only'
+  );
+
+  insert into private.baran_monitor_runs(result) values (v_result);
+
+  if v_orders_stale > 0 then
+    insert into private.baran_monitor_alerts(issue_code,severity,message,details)
+    select 'stale_orders','warning','يوجد طلبات معلّقة أو قيد المعالجة منذ أكثر من 30 دقيقة',
+      jsonb_build_object('count',v_orders_stale)
+    where not exists (select 1 from private.baran_monitor_alerts
+      where issue_code='stale_orders' and resolved_at is null
+      and last_seen_at > now() - interval '1 hour');
+    update private.baran_monitor_alerts
+      set last_seen_at=now(), occurrences=occurrences+1,
+          details=jsonb_build_object('count',v_orders_stale)
+      where issue_code='stale_orders' and resolved_at is null;
+  else
+    update private.baran_monitor_alerts set resolved_at=now()
+    where issue_code='stale_orders' and resolved_at is null;
+  end if;
+
+  if v_deposits_stale > 0 then
+    insert into private.baran_monitor_alerts(issue_code,severity,message,details)
+    select 'stale_deposits','warning','يوجد طلبات إيداع معلّقة منذ أكثر من 30 دقيقة',
+      jsonb_build_object('count',v_deposits_stale)
+    where not exists (select 1 from private.baran_monitor_alerts
+      where issue_code='stale_deposits' and resolved_at is null
+      and last_seen_at > now() - interval '1 hour');
+    update private.baran_monitor_alerts
+      set last_seen_at=now(), occurrences=occurrences+1,
+          details=jsonb_build_object('count',v_deposits_stale)
+      where issue_code='stale_deposits' and resolved_at is null;
+  else
+    update private.baran_monitor_alerts set resolved_at=now()
+    where issue_code='stale_deposits' and resolved_at is null;
+  end if;
+
+  if v_tickets_open > 0 then
+    insert into private.baran_monitor_alerts(issue_code,severity,message,details)
+    select 'open_support_tickets','info','توجد تذاكر دعم تحتاج متابعة',
+      jsonb_build_object('count',v_tickets_open)
+    where not exists (select 1 from private.baran_monitor_alerts
+      where issue_code='open_support_tickets' and resolved_at is null
+      and last_seen_at > now() - interval '1 hour');
+    update private.baran_monitor_alerts
+      set last_seen_at=now(), occurrences=occurrences+1,
+          details=jsonb_build_object('count',v_tickets_open)
+      where issue_code='open_support_tickets' and resolved_at is null;
+  else
+    update private.baran_monitor_alerts set resolved_at=now()
+    where issue_code='open_support_tickets' and resolved_at is null;
+  end if;
+
+  if v_orders_missing_cost > 0 then
+    insert into private.baran_monitor_alerts(issue_code,severity,message,details)
+    select 'orders_missing_supplier_cost','warning','يوجد طلبات مفتوحة بدون تكلفة مورد مكتملة',
+      jsonb_build_object('count',v_orders_missing_cost)
+    where not exists (select 1 from private.baran_monitor_alerts
+      where issue_code='orders_missing_supplier_cost' and resolved_at is null
+      and last_seen_at > now() - interval '1 hour');
+    update private.baran_monitor_alerts
+      set last_seen_at=now(), occurrences=occurrences+1,
+          details=jsonb_build_object('count',v_orders_missing_cost)
+      where issue_code='orders_missing_supplier_cost' and resolved_at is null;
+  else
+    update private.baran_monitor_alerts set resolved_at=now()
+    where issue_code='orders_missing_supplier_cost' and resolved_at is null;
+  end if;
+
+  if v_rejected_orders_24h > 0 then
+    insert into private.baran_monitor_alerts(issue_code,severity,message,details)
+    select 'rejected_orders_24h','info','تم رفض أو فشل بعض الطلبات خلال آخر 24 ساعة',
+      jsonb_build_object('count',v_rejected_orders_24h)
+    where not exists (select 1 from private.baran_monitor_alerts
+      where issue_code='rejected_orders_24h' and resolved_at is null
+      and last_seen_at > now() - interval '1 hour');
+    update private.baran_monitor_alerts
+      set last_seen_at=now(), occurrences=occurrences+1,
+          details=jsonb_build_object('count',v_rejected_orders_24h)
+      where issue_code='rejected_orders_24h' and resolved_at is null;
+  else
+    update private.baran_monitor_alerts set resolved_at=now()
+    where issue_code='rejected_orders_24h' and resolved_at is null;
+  end if;
+
+  select user_id into v_admin_id from public.admin_users order by created_at asc limit 1;
+  select string_agg(message || ' (' || coalesce(details->>'count','0') || ')', '؛ ')
+    into v_alert_summary
+  from private.baran_monitor_alerts where resolved_at is null;
+
+  if v_admin_id is not null and v_alert_summary is not null
+    and not exists (
+      select 1 from public.baran_notifications
+      where recipient_id=v_admin_id and audience='admin' and kind='admin_monitor'
+        and created_at > now() - interval '1 hour'
+    ) then
+    insert into public.baran_notifications(recipient_id,audience,kind,title,body)
+    values (v_admin_id,'admin','admin_monitor','تنبيه مراقبة Baran Game',
+      left(v_alert_summary,500));
+  end if;
+
+  return v_result;
+end;
+$function$;
+CREATE OR REPLACE FUNCTION private.run_baran_monitor_all()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_store jsonb;
+  v_services jsonb;
+begin
+  v_store := private.run_baran_monitor();
+  v_services := private.run_baran_service_health_monitor();
+  return jsonb_build_object('store_monitor',v_store,'service_monitor',v_services);
+end;
+$function$;
+CREATE OR REPLACE FUNCTION private.run_baran_service_health_monitor()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_metric record;
+  v_issue_code text;
+  v_alert_id bigint;
+  v_admin_id uuid;
+  v_alert_count integer := 0;
+  v_service_rows jsonb := '[]'::jsonb;
+  v_result jsonb;
+  v_now timestamptz := clock_timestamp();
+  v_direct_configs integer := 0;
+begin
+  select count(*)::integer into v_direct_configs
+  from private.baran_supplier_api_configs c
+  where c.integration_enabled = true
+    and c.health_path is not null
+    and btrim(c.health_path) <> '';
+
+  for v_metric in
+    with observed as (
+      select
+        a.supplier_id,
+        coalesce(s.name,'مورد غير معروف') as supplier_name,
+        o.product_code,
+        'supplier_api'::text as source_system,
+        1::integer as attempts,
+        (a.attempt_status in ('failed','unknown'))::integer as failures,
+        (case when a.http_status=429 then 1 else 0 end)::integer as rate_limited,
+        (case when a.http_status>=500 then 1 else 0 end)::integer as upstream_5xx,
+        (case when a.error_code ilike '%TIMEOUT%' or a.error_code ilike '%NETWORK%' or a.error_code ilike '%CONNECTION%' then 1 else 0 end)::integer as connection_errors,
+        case when a.completed_at is not null and a.completed_at>=a.started_at
+          then extract(epoch from (a.completed_at-a.started_at))*1000 else null end as latency_ms,
+        a.error_code as error_code
+      from private.baran_supplier_order_attempts a
+      join public.orders o on o.id=a.order_id
+      left join public.suppliers s on s.id=a.supplier_id
+      where a.started_at >= v_now-interval '10 minutes'
+
+      union all
+
+      select
+        f.supplier_id,
+        coalesce(s.name,'مورد غير محدد') as supplier_name,
+        o.product_code,
+        'order_status'::text as source_system,
+        1,1,0,0,0,null::numeric,'ORDER_FAILED'::text
+      from public.orders o
+      left join public.order_fulfillment f on f.order_id=o.id
+      left join public.suppliers s on s.id=f.supplier_id
+      where lower(coalesce(o.status,'')) in ('failed','rejected')
+        and o.created_at >= v_now-interval '10 minutes'
+        and not exists (
+          select 1 from private.baran_supplier_order_attempts a where a.order_id=o.id
+        )
+
+      union all
+
+      select
+        m.supplier_id_snapshot,
+        coalesce(ms.name,'مورد يدوي غير محدد') as supplier_name,
+        m.product_code,
+        'manual_order'::text as source_system,
+        1,1,0,0,0,null::numeric,'MANUAL_ORDER_FAILED'::text
+      from public.leo_manual_orders m
+      left join public.baro_manual_suppliers ms on ms.id=m.supplier_id_snapshot
+      where lower(coalesce(m.status,''))='failed'
+        and m.updated_at >= v_now-interval '10 minutes'
+
+      union all
+
+      select
+        e.supplier_id,
+        coalesce(s.name,'مورد غير معروف') as supplier_name,
+        o.product_code,
+        'supplier_event'::text as source_system,
+        1,1,0,0,0,null::numeric,'SUPPLIER_ERROR_EVENT'::text
+      from private.baran_supplier_events e
+      join public.orders o on o.id=e.order_id
+      left join public.suppliers s on s.id=e.supplier_id
+      where e.created_at >= v_now-interval '10 minutes'
+        and (e.event_type='error' or e.severity in ('error','critical'))
+        and not exists (
+          select 1 from private.baran_supplier_order_attempts a where a.order_id=e.order_id
+        )
+        and lower(coalesce(o.status,'')) not in ('failed','rejected')
+    )
+    select
+      supplier_id,
+      supplier_name,
+      product_code,
+      source_system,
+      count(*)::integer as attempts,
+      sum(failures)::integer as failures,
+      sum(rate_limited)::integer as rate_limited,
+      sum(upstream_5xx)::integer as upstream_5xx,
+      sum(connection_errors)::integer as connection_errors,
+      round(avg(latency_ms))::integer as avg_latency_ms,
+      max(error_code) as last_error_code
+    from observed
+    group by supplier_id,supplier_name,product_code,source_system
+    order by sum(failures) desc,count(*) desc
+  loop
+    v_issue_code := 'supplier_degraded_' ||
+      coalesce(replace(v_metric.supplier_id::text,'-',''),'unknown') || '_' ||
+      left(md5(coalesce(v_metric.product_code,'unknown')||':'||v_metric.source_system),8);
+
+    v_service_rows := v_service_rows || jsonb_build_array(jsonb_build_object(
+      'supplier_id',v_metric.supplier_id,
+      'supplier_name',v_metric.supplier_name,
+      'product_code',v_metric.product_code,
+      'source_system',v_metric.source_system,
+      'attempts_10m',v_metric.attempts,
+      'failures_10m',v_metric.failures,
+      'failure_rate_percent',case when v_metric.attempts>0
+        then round((v_metric.failures::numeric/v_metric.attempts::numeric)*100,1) else 0 end,
+      'rate_limited_10m',v_metric.rate_limited,
+      'upstream_5xx_10m',v_metric.upstream_5xx,
+      'connection_errors_10m',v_metric.connection_errors,
+      'avg_latency_ms',v_metric.avg_latency_ms,
+      'last_error_code',v_metric.last_error_code
+    ));
+
+    if v_metric.attempts>=3 and (
+      v_metric.failures>=3 or
+      (v_metric.attempts>=4 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.5) or
+      v_metric.rate_limited>=2 or v_metric.upstream_5xx>=2 or v_metric.connection_errors>=2
+    ) then
+      v_alert_count:=v_alert_count+1;
+      select a.id into v_alert_id
+      from private.baran_monitor_alerts a
+      where a.issue_code=v_issue_code and a.resolved_at is null
+      order by a.id desc limit 1;
+
+      if v_alert_id is null then
+        insert into private.baran_monitor_alerts(issue_code,severity,message,details,first_seen_at,last_seen_at,occurrences)
+        values (
+          v_issue_code,
+          case when v_metric.attempts>=5 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.8
+            then 'critical' else 'warning' end,
+          'اشتباه بخلل في خدمة شحن أو مورد',
+          jsonb_build_object(
+            'supplier_id',v_metric.supplier_id,'supplier_name',v_metric.supplier_name,
+            'product_code',v_metric.product_code,'source_system',v_metric.source_system,
+            'attempts',v_metric.attempts,'failures',v_metric.failures,
+            'failure_rate_percent',round((v_metric.failures::numeric/greatest(v_metric.attempts,1))*100,1),
+            'rate_limited',v_metric.rate_limited,'upstream_5xx',v_metric.upstream_5xx,
+            'connection_errors',v_metric.connection_errors,'avg_latency_ms',v_metric.avg_latency_ms,
+            'last_error_code',v_metric.last_error_code,'window_minutes',10
+          ),
+          v_now,v_now,1
+        );
+        select user_id into v_admin_id from public.admin_users order by created_at asc limit 1;
+        if v_admin_id is not null then
+          insert into public.baran_notifications(recipient_id,audience,kind,title,body,entity_type)
+          values (
+            v_admin_id,'admin','admin_monitor','تنبيه خلل محتمل بخدمة الشحن',
+            left('المورد: '||v_metric.supplier_name||' | المنتج: '||coalesce(v_metric.product_code,'غير محدد')||
+              ' | الفشل: '||v_metric.failures||' من '||v_metric.attempts||
+              ' خلال 10 دقائق. راجع مركز مراقبة الخدمات.',500),
+            'supplier_service'
+          );
+        end if;
+      else
+        update private.baran_monitor_alerts
+        set last_seen_at=v_now,occurrences=occurrences+1,
+            severity=case when v_metric.attempts>=5 and v_metric.failures::numeric/v_metric.attempts::numeric>=0.8
+              then 'critical' else 'warning' end,
+            details=jsonb_build_object(
+              'supplier_id',v_metric.supplier_id,'supplier_name',v_metric.supplier_name,
+              'product_code',v_metric.product_code,'source_system',v_metric.source_system,
+              'attempts',v_metric.attempts,'failures',v_metric.failures,
+              'failure_rate_percent',round((v_metric.failures::numeric/greatest(v_metric.attempts,1))*100,1),
+              'rate_limited',v_metric.rate_limited,'upstream_5xx',v_metric.upstream_5xx,
+              'connection_errors',v_metric.connection_errors,'avg_latency_ms',v_metric.avg_latency_ms,
+              'last_error_code',v_metric.last_error_code,'window_minutes',10
+            )
+        where id=v_alert_id;
+      end if;
+    else
+      update private.baran_monitor_alerts set resolved_at=v_now
+      where issue_code=v_issue_code and resolved_at is null;
+    end if;
+  end loop;
+
+  v_result:=jsonb_build_object(
+    'monitor_type','service_health',
+    'checked_at',v_now,
+    'window_minutes',10,
+    'supplier_products_observed',jsonb_array_length(v_service_rows),
+    'degraded_services',v_alert_count,
+    'service_metrics',v_service_rows,
+    'direct_health_checks_configured',v_direct_configs,
+    'direct_health_checks_performed',0,
+    'coverage_note',case when v_direct_configs=0
+      then 'لا توجد واجهات فحص مباشر للموردين مهيأة؛ تتم المراقبة حالياً عبر محاولات الشحن الفعلية، حالات الطلبات، وأحداث الموردين المسجلة.'
+      else 'تتم مراقبة محاولات الشحن والطلبات وأحداث الموردين؛ إعداد واجهة الفحص المباشر موجود لكنه غير منفذ ضمن هذا الفاحص.' end
+  );
+  insert into private.baran_monitor_runs(result,checked_at) values(v_result,v_now);
+  return v_result;
+end;
+$function$;
+
+ALTER TABLE "private"."baran_auto_support_secret" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "deny_client_access" ON "private"."baran_auto_support_secret" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_auto_support_settings" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "deny_client_access" ON "private"."baran_auto_support_settings" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_homscard_balance_poll_replays" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "private"."baran_monitor_alerts" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "deny_client_access" ON "private"."baran_monitor_alerts" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_monitor_runs" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "deny_client_access" ON "private"."baran_monitor_runs" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_payment_events" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_payment_events_service_access" ON "private"."baran_payment_events" AS PERMISSIVE FOR ALL TO "service_role" USING (true) WITH CHECK (true);
+ALTER TABLE "private"."baran_payment_intents" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_payment_intents_service_access" ON "private"."baran_payment_intents" AS PERMISSIVE FOR ALL TO "service_role" USING (true) WITH CHECK (true);
+ALTER TABLE "private"."baran_payment_provider_controls" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_payment_provider_controls_service_access" ON "private"."baran_payment_provider_controls" AS PERMISSIVE FOR ALL TO "service_role" USING (true) WITH CHECK (true);
+ALTER TABLE "private"."baran_purchase_control_events" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "private"."baran_purchase_controls" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "private"."baran_supplier_api_configs" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_supplier_api_configs_deny_clients" ON "private"."baran_supplier_api_configs" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_supplier_balance_snapshots" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_supplier_balance_snapshots_deny_clients" ON "private"."baran_supplier_balance_snapshots" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_supplier_events" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_supplier_events_deny_clients" ON "private"."baran_supplier_events" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+ALTER TABLE "private"."baran_supplier_order_attempts" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "baran_supplier_order_attempts_deny_clients" ON "private"."baran_supplier_order_attempts" AS PERMISSIVE FOR ALL TO "anon", "authenticated" USING (false) WITH CHECK (false);
+
+CREATE TRIGGER baran_link_shamcash_event_after_event_insert AFTER INSERT ON private.baran_payment_events FOR EACH ROW EXECUTE FUNCTION private.baran_link_shamcash_event_after_event_insert();
+
+-- Private schema ACLs: service_role gets USAGE; no client schema access.
+REVOKE ALL ON SCHEMA "baran_private" FROM PUBLIC, anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA "baran_private" TO "service_role";
+REVOKE ALL ON SCHEMA "private" FROM PUBLIC, anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA "private" TO "service_role";
+REVOKE ALL ON TABLE "baran_private"."baran_guest_support_rate_limits" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_auto_support_secret" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_auto_support_settings" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_homscard_balance_poll_replays" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_monitor_alerts" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_monitor_runs" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_payment_events" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_payment_intents" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_payment_provider_controls" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_purchase_control_events" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_purchase_controls" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_supplier_api_configs" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_supplier_balance_snapshots" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_supplier_events" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE "private"."baran_supplier_order_attempts" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "undefined"."baran_monitor_alerts_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "undefined"."baran_monitor_runs_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "undefined"."baran_purchase_control_events_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.baran_can_upload_support_attachment(text, uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.baran_link_shamcash_event_after_event_insert() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.baran_record_wallet_order_payment() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.baran_require_paid_order_before_fulfillment() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.run_baran_monitor() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.run_baran_monitor_all() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.run_baran_service_health_monitor() FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON TABLE private.baran_monitor_alerts TO "service_role";
+GRANT SELECT ON TABLE private.baran_monitor_runs TO "service_role";
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE private.baran_payment_events TO "service_role";
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE private.baran_payment_intents TO "service_role";
+GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE private.baran_payment_provider_controls TO "service_role";
+GRANT INSERT, SELECT ON TABLE private.baran_purchase_control_events TO "service_role";
+GRANT INSERT, SELECT, UPDATE ON TABLE private.baran_purchase_controls TO "service_role";
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE private.baran_supplier_api_configs TO "service_role";
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE private.baran_supplier_balance_snapshots TO "service_role";
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE private.baran_supplier_events TO "service_role";
+GRANT DELETE, INSERT, SELECT, UPDATE ON TABLE private.baran_supplier_order_attempts TO "service_role";
+GRANT SELECT, USAGE ON SEQUENCE private.baran_purchase_control_events_id_seq TO "service_role";
+GRANT EXECUTE ON FUNCTION private.baran_can_upload_support_attachment(text, uuid) TO "authenticated";
+GRANT EXECUTE ON FUNCTION private.baran_link_shamcash_event_after_event_insert() TO PUBLIC;
+
 -- Exact production ACL reconstruction (owner remains postgres; public schema owner remains pg_database_owner).
 REVOKE ALL ON SCHEMA public FROM PUBLIC, anon, authenticated, postgres, service_role;
 GRANT USAGE ON SCHEMA public TO PUBLIC, anon, authenticated, postgres, service_role;
