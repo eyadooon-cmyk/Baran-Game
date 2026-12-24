@@ -201,7 +201,6 @@ function renderOperationsDashboard(data){
   renderOpsOrders(data.orders||[]);
   renderOpsSuppliers(data.suppliers||[],data.supplier_products||[],data.products||[]);
   renderOpsSupplierIntegration(data.supplier_integration||{},data.suppliers||[]);
-  renderOpsLoyalty(data.customers||[],data.loyalty_customers||[]);
   renderOpsAuditLog(data.audit_log||[]);
   renderOpsNotifications(data.notifications||[]);
 }

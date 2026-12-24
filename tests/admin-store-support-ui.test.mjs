@@ -155,7 +155,7 @@ test("security audit preserves the original operation details", () => {
 
 test("customer wallet and top-up UI expose Syrian pounds only", () => {
   const walletBalances = html.match(/<div class="wallet-balances"[^>]*>([\s\S]*?)<\/div>\s*<div class="wallet-actions">/)?.[1] || "";
-  const drawer = html.slice(html.indexOf('class="drawer-balance-card"'), html.indexOf('class="drawer-vip-card"'));
+  const drawer = html.slice(html.indexOf('class="drawer-balance-card"'), html.indexOf('class="drawer-install-card"'));
   assert.match(walletBalances, /id="syp"/);
   assert.doesNotMatch(walletBalances, /USD|دولار|id="usd"|wallet-usd/);
   assert.match(html, /رصيدك بالليرة السورية الجديدة، بواجهة أوضح وتجربة أسهل/);
