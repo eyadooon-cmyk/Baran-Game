@@ -171,13 +171,15 @@
     const byId = new Map(products.map((product) => [product.id, product]));
     const costMarketRate = Number(policy.live_market_exchange_rate || 0);
     const markup = Number(policy.product_markup_percent || 0);
+    const suggestionCategories = new Set(["game","app","ai","vpn","gift_card"]);
     return links.filter((link) =>
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
       const product = byId.get(link.product_id);
       const inactiveDraft = product && product.is_active !== true && product.catalog_visible === false &&
         ["homscard_fixed","homscard_variable"].includes(String(product.catalog_group || ""));
-      if (!product || (product.is_active !== true && !inactiveDraft) || product.product_code === "JAWAKER_TOKENS") return null;
+      if (!product || !suggestionCategories.has(String(product.category)) ||
+          (product.is_active !== true && !inactiveDraft) || product.product_code === "JAWAKER_TOKENS") return null;
       const costUsd = Number(link.unit_cost || 0);
       const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
       const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
@@ -309,7 +311,7 @@
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
       '<div id="financePricingStatus" class="pricing-policy-status" role="status" aria-live="polite"></div>' +
       '<div class="finance-section-heading" style="margin-top:18px"><div><span class="finance-kicker">HOMSCARD COST PREVIEW</span><h3>معاينة أسعار منتجات حمص كارد</h3>' +
-      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. لا يتم تعديل أسعار المنتجات الحالية تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
+      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. الاتصالات لها سياسة تسعير منفصلة ولا تدخل في هذه الاقتراحات. لا يتم تعديل أسعار المنتجات الحالية تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
       '<div id="financePricingPreview"></div>' +
       '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. قراءة السوق تُجلب من سجل المصدرين مباشرةً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
 
