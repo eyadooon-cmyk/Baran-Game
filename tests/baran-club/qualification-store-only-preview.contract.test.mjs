@@ -28,8 +28,19 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "payment_amount_mismatch",
     "missing_or_invalid_supplier_cost",
     "missing_or_invalid_supplier_fx",
-    "missing_sale_fx_snapshot"
+    "missing_sale_fx_snapshot",
+    "missing_immutable_fx_provenance"
   ]) assert.ok(sql.includes(fragment), `missing fail-closed condition: ${fragment}`);
+});
+
+test("all automatic-store product categories remain eligible", () => {
+  assert.doesNotMatch(sql, /category_not_approved|category\\s+not\\s+in|eligible_categories/i);
+  assert.match(sql, /when p\\.id is null then 'product_unmatched'/i);
+});
+
+test("missing immutable FX provenance fails closed", () => {
+  assert.match(sql, /when true then 'missing_immutable_fx_provenance'/i);
+  assert.match(sql, /never substitute a current\\/nearby rate/i);
 });
 
 test("supplier recovery is not a gate for successfully delivered completed orders", () => {
