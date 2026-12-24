@@ -108,3 +108,8 @@ Until those gates are met, this remains a non-production prototype.
 ## Current policy correction — 2026-12-24
 
 This section supersedes earlier UX language in this file. The only approved numeric tier threshold is Silver at **10,000 new SYP**. Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are not approved. Reward rates, point conversion, coupons, and redemption are not approved; do not display a rate, monetary benefit, or spendability promise. Any fixture points must be visibly marked as sample data. The customer-safe read model uses SYP qualification fields, not USD threshold fields. For USD-source profit events, historical FX provenance is mandatory; the rate-selection and rounding policy remain open and must not be invented by the UI.
+
+
+## Launch-date behavior — owner-confirmed 2026-12-24
+
+BARAN CLUB starts counting only from its actual server-recorded production activation/launch timestamp. Pre-launch orders and customer activity are not backfilled into the new club's qualifying profit or points history. Points earning begins prospectively at launch only, and only after the earning policy and backend verification gates are separately approved. The UI must not imply that historical purchases earned points. If the effective launch timestamp is unavailable or unverified, show an unavailable state rather than estimating it. This UX decision does not authorize production activation or any points award.
