@@ -91,6 +91,22 @@ begin
        or v_existing.prior_event_id is distinct from p_prior_event_id then
       raise exception 'idempotency key reused with conflicting settlement evidence';
     end if;
+    if exists (
+      select 1 from baran_club_settlement_test.allocations a
+      where a.event_id=v_existing.id
+        and not exists (
+          select 1 from jsonb_to_recordset(p_allocations) x(order_id uuid, amount numeric)
+          where x.order_id=a.order_id and x.amount=a.amount
+        )
+    ) or exists (
+      select 1 from jsonb_to_recordset(p_allocations) x(order_id uuid, amount numeric)
+      where not exists (
+        select 1 from baran_club_settlement_test.allocations a
+        where a.event_id=v_existing.id and a.order_id=x.order_id and a.amount=x.amount
+      )
+    ) then
+      raise exception 'idempotency key reused with conflicting order allocations';
+    end if;
     return v_existing.id;
   end if;
 
@@ -171,6 +187,17 @@ begin
     v_supplier,'batch-2026-001','source-settled-001','settled','USD',100,v_pending,v_alloc
   );
   if v_duplicate<>v_settled then raise exception 'FAIL: replay created a second settlement event'; end if;
+
+  begin
+    perform baran_club_settlement_test.append_event(
+      v_supplier,'batch-2026-001','source-settled-001','settled','USD',100,v_pending,
+      '[{"order_id":"11111111-1111-1111-1111-111111111111","amount":50},{"order_id":"22222222-2222-2222-2222-222222222222","amount":50}]'::jsonb
+    );
+    raise exception 'FAIL: idempotency replay accepted conflicting order allocations';
+  exception when raise_exception then
+    if sqlerrm='FAIL: idempotency replay accepted conflicting order allocations' then raise; end if;
+    if sqlerrm<>'idempotency key reused with conflicting order allocations' then raise; end if;
+  end;
 
   select count(*) into v_count from baran_club_settlement_test.events;
   if v_count<>2 then raise exception 'FAIL: idempotent replay duplicated evidence'; end if;
