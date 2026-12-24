@@ -240,7 +240,7 @@ BEGIN
 
   -- HomsCard selected checkout is SYP-only. This BEFORE INSERT guard runs
   -- before the atomic RPC debits the customer's wallet.
-  IF v_group IN ('homscard_fixed','homscard_variable')
+  IF v_group IN ('homscard_fixed','homscard_variable','homscard_wallet')
      AND NEW.payment_currency IS DISTINCT FROM 'SYP' THEN
     RAISE EXCEPTION 'HomsCard customer payment must be in SYP only.'
       USING errcode='22023';
