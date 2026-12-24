@@ -13,6 +13,12 @@ Status: isolated prototype and review note only. No production loyalty, points, 
 - No point-to-coupon redemption, production coupon issuance, or production points activation is approved.
 - Never display internal profit, supplier cost, USD amounts, FX conversion, or provisional reward percentages to customers.
 
+## Emergency pause controls — prototype only
+
+The Club preview includes two independent controls: pause the entire Club, or pause points while leaving tier progress available. Pausing the entire Club always disables points as well. The preview stores these switches locally in the same browser only so reviewers can test the customer-facing states.
+
+These browser controls are not an administrative security boundary, do not persist across devices, and do not control production. Before any production launch, implement server-enforced feature flags with authorized admin roles, an immutable audit trail, immediate propagation to earning and redemption paths, and explicit behavior for already-earned points and in-flight operations. A client-side toggle or local storage must never be treated as production enforcement.
+
 ## Reward policy gate
 
 The isolated reward calculator has no default reward rate. It fails closed unless a trusted caller supplies an explicit, versioned policy. Any rates used in tests or economics simulations are simulation-only fixtures; they are not approved customer policy and must not be copied into production configuration, customer UI, admin controls, or a live award operation.
