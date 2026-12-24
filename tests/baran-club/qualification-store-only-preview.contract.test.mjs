@@ -28,7 +28,12 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "payment_amount_mismatch",
     "missing_or_invalid_supplier_cost",
     "missing_sale_usd_or_fx_snapshot",
-    "missing_immutable_cost_fx_provenance"
+    "missing_immutable_cost_fx_provenance",
+    "finance_sale_snapshot_missing_or_duplicated",
+    "finance_sale_snapshot_mismatch",
+    "finance_usd_cost_snapshot_mismatch",
+    "finance_syp_cost_snapshot_mismatch",
+    "direct_cost_completeness_policy_unresolved"
   ]) assert.ok(sql.includes(fragment), `missing fail-closed condition: ${fragment}`);
 });
 
@@ -44,9 +49,21 @@ test("USD supplier costs need no cost FX conversion; SYP costs remain quarantine
   assert.doesNotMatch(sql, /supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'/i);
 });
 
+test("finance ledger sale and cost snapshots must reconcile", () => {
+  assert.match(sql, /from public\.admin_finance_entries afe/i);
+  assert.match(sql, /usd_sale_rows/i);
+  assert.match(sql, /syp_sale_rows/i);
+  assert.match(sql, /finance_usd_cost_snapshot_mismatch/i);
+  assert.match(sql, /finance_syp_cost_snapshot_mismatch/i);
+});
+
+test("unallocated direct expenses block net-profit qualification", () => {
+  assert.match(sql, /direct_cost_completeness_policy_unresolved/i);
+  assert.match(sql, /direct expenses are not currently allocated to completed orders/i);
+});
+
 test("supplier recovery is not a gate for successfully delivered completed orders", () => {
-  assert.match(sql, /else 'store_evidence_candidate_pending_policy_and_ledger_review'/i);
-  assert.match(sql, /supplier recovery is relevant to/i);
-  assert.match(sql, /failed\/cancelled supplier orders/i);
+  assert.match(sql, /store_evidence_candidate_pending_policy_and_ledger_review/i);
+  assert.match(sql, /supplier recovery is never inferred/i);
   assert.match(sql, /not an approved profit calculation/i);
 });
