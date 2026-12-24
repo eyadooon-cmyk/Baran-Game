@@ -1673,15 +1673,34 @@ Deno.serve(async (req: Request) => {
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
         const usd = body.price_usd === null || body.price_usd === undefined || body.price_usd === "" ? null : body.price_usd;
+        const hasExplicitSyp = body.price_syp !== undefined && body.price_syp !== null && body.price_syp !== "";
+        const explicitSyp = hasExplicitSyp ? Number(body.price_syp) : null;
         const markupPercent = body.markup_percent === undefined ? 4 : Number(body.markup_percent);
         const sortOrder = body.sort_order ?? 100;
-        const { data: settings, error: settingsError } = await admin
-          .from("store_settings").select("exchange_rate").eq("id", "main").single();
-        if (settingsError) {
-          console.error("baran-admin: exchange rate lookup failed", settingsError.message);
-          return respond({ error: "تعذر قراءة سعر الصرف الحالي." }, 500);
+        if (body.product_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.product_id)) {
+          return respond({ error: "معرّف المنتج غير صحيح." }, 400);
         }
-        const syp = usd === null ? null : Math.round(Number(usd) * Number(settings.exchange_rate));
+        if (hasExplicitSyp && (!Number.isFinite(explicitSyp) || explicitSyp <= 0 || explicitSyp > 1000000000000)) {
+          return respond({ error: "أدخل سعر بيع صحيحاً بالليرة السورية." }, 400);
+        }
+        let syp: number | null = explicitSyp;
+        if (!hasExplicitSyp && body.product_id) {
+          const { data: existingProduct, error: existingProductError } = await admin.from("products")
+            .select("price_syp").eq("id", body.product_id).maybeSingle();
+          if (existingProductError || !existingProduct) {
+            return respond({ error: "تعذر قراءة سعر البيع المحفوظ للمنتج." }, 404);
+          }
+          syp = existingProduct.price_syp === null ? null : Number(existingProduct.price_syp);
+        } else if (!hasExplicitSyp && !body.product_id && usd !== null) {
+          const { data: settings, error: settingsError } = await admin
+            .from("store_settings").select("exchange_rate").eq("id", "main").single();
+          if (settingsError || !settings || !Number.isFinite(Number(settings.exchange_rate)) || Number(settings.exchange_rate) <= 0) {
+            console.error("baran-admin: initial product FX lookup failed", settingsError?.message);
+            return respond({ error: "تعذر حساب سعر المنتج الأولي؛ أدخل سعر البيع بالليرة يدوياً." }, 500);
+          }
+          // One-time initial fallback only. Subsequent edits preserve the saved SYP price.
+          syp = Math.round(Number(usd) * Number(settings.exchange_rate) / 100);
+        }
         if (!/^[A-Z0-9][A-Z0-9_-]{1,59}$/.test(code)) {
           return respond({ error: "رمز المنتج يجب أن يكون من 2 إلى 60 حرفاً إنجليزياً أو رقماً." }, 400);
         }
