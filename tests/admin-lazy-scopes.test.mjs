@@ -315,7 +315,7 @@ test("security audit passes its scoped query through the shared admin API client
   const end = index.indexOf("\n}\n", start + 1);
   assert.ok(start >= 0 && end > start);
   const client = index.slice(start, end);
-  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="'));
+  assert.ok(client.includes('scope==="customer-experience"||scope==="security-audit"||scope==="baran-club-controls")endpoint+="?scope="'));
   assert.match(client, /scope==="security-audit"/);
 });
 
