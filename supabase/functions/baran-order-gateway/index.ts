@@ -752,7 +752,7 @@ Deno.serve(async (req: Request) => {
       const marketRate = Number(variableFxState?.applied_rate_old);
       const variableFxAt = variableFxState?.last_success_at ? new Date(variableFxState.last_success_at).getTime() : 0;
       const variableFxFresh = Number.isFinite(variableFxAt) && variableFxAt > 0
-        && Date.now() - variableFxAt <= 8 * 60 * 60 * 1000;
+        && variableFxAt <= Date.now() + 5 * 60 * 1000 && Date.now() - variableFxAt <= 8 * 60 * 60 * 1000;
       const markup = Number(settings?.product_markup_percent);
       if (settingsError || variableFxError || !settings || !variableFxState || variableFxState.status !== "success"
           || !variableFxFresh || !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
@@ -1553,7 +1553,7 @@ Deno.serve(async (req: Request) => {
         .select("status,applied_rate_old,last_success_at").eq("id","main").maybeSingle();
       const marketRateNew=Number(fxState?.applied_rate_old)/100;
       const fxCapturedAt=fxState?.last_success_at?new Date(fxState.last_success_at).getTime():0;
-      const fxFresh=Number.isFinite(fxCapturedAt)&&fxCapturedAt>0&&Date.now()-fxCapturedAt<=8*60*60*1000;
+      const fxFresh=Number.isFinite(fxCapturedAt)&&fxCapturedAt>0&&fxCapturedAt<=Date.now()+5*60*1000&&Date.now()-fxCapturedAt<=8*60*60*1000;
       if(fxStateError||!fxState||fxState.status!=="success"||!Number.isFinite(marketRateNew)||marketRateNew<=0||!fxFresh)
         return json({success:false,error:"سعر السوق غير متاح أو قديم؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
       const costAtMarketSyp=Number((cost*marketRateNew).toFixed(2));
