@@ -240,6 +240,7 @@ function filterAdminHub(query){
 }
 function clearAdminHubSearch(){const input=document.getElementById("adminHubSearch");if(input)input.value="";filterAdminHub("");if(input)input.focus();}
 async function showAdminPanel(id){
+  if(id==="loyalty"){alert("تم إيقاف إدارة النقاط والقسائم القديمة. BARAN CLUB الجديد قيد التطوير.");return Promise.resolve();}
   if(id==="user-directory")id="users";
   let deferredSectionModules=null;
   if(typeof window.loadBaranAdminSectionModules==="function"){
