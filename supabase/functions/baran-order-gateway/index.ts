@@ -658,6 +658,7 @@ Deno.serve(async (req: Request) => {
         ["games", "pubg", "freefire", "jawaker"].includes(catalogSection);
       let liveResponse: { http_status: number; payload: any; snapshot_age_ms?: number };
       let catalogSource = "live_supplier";
+      let liveCatalogUnavailable = false;
       const loadRecentSnapshot = async (failureReason: string) => {
         if (!allowRecentGameSnapshot) return null;
         const snapshot = await getRecentCompleteHomsCardCatalog(admin);
@@ -675,21 +676,33 @@ Deno.serve(async (req: Request) => {
         const reason = error instanceof Error ? error.message.slice(0, 120) : "network_error";
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", reason);
         const snapshot = await loadRecentSnapshot("live_request_failed");
-        if (!snapshot) return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        liveResponse = snapshot;
-        catalogSource = "recent_complete_sync_snapshot";
+        if (!snapshot) {
+          if (catalogSection !== "freefire") return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+          liveResponse = { http_status: 200, payload: { status: "OK", data: [] } };
+          catalogSource = "live_unavailable_local_freefire_products_only";
+          liveCatalogUnavailable = true;
+        } else {
+          liveResponse = snapshot;
+          catalogSource = "recent_complete_sync_snapshot";
+        }
       }
-      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
-          !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1) {
+      if (!liveCatalogUnavailable && (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
+          !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1)) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
           http_status: liveResponse.http_status,
           supplier_status: liveResponse.payload?.status ?? null,
           supplier_error_code: liveResponse.payload?.error?.code == null ? null : String(liveResponse.payload.error.code).slice(0, 40),
         });
         const snapshot = await loadRecentSnapshot("live_response_invalid");
-        if (!snapshot) return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        liveResponse = snapshot;
-        catalogSource = "recent_complete_sync_snapshot";
+        if (!snapshot) {
+          if (catalogSection !== "freefire") return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+          liveResponse = { http_status: 200, payload: { status: "OK", data: [] } };
+          catalogSource = "live_unavailable_local_freefire_products_only";
+          liveCatalogUnavailable = true;
+        } else {
+          liveResponse = snapshot;
+          catalogSource = "recent_complete_sync_snapshot";
+        }
       }
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
@@ -1171,23 +1184,25 @@ Deno.serve(async (req: Request) => {
         const sku = String(mapping.supplier_sku ?? "").trim();
         if (!/^\d{1,10}$/.test(sku)) continue;
         let live = liveById.get(sku);
-        // Legacy Free Fire memberships are selected locally and may be omitted from
-        // HomsCard's bulk catalog response. Verify only those missing membership SKUs
-        // through the individual read endpoint; never trust stored prices for display.
-        if (!live && catalogSection === "freefire" &&
-            /عضوية|membership|weekly|monthly|أسبوع|اسبوع|شهر/i.test(String(product.name ?? ""))) {
+        // Recover every locally selected Free Fire package omitted by the bulk catalog.
+        // This read-only lookup still requires current supplier availability and price.
+        const localFreeFireProduct =
+          /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
+          ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
+        if (!live && catalogSection === "freefire" && localFreeFireProduct && !liveCatalogUnavailable) {
           try {
             const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
             const rows = Array.isArray(individual.payload?.data) ? individual.payload.data :
               individual.payload?.data && typeof individual.payload.data === "object" ? [individual.payload.data] : [];
             const candidate = rows.find((item: any) => String(item?.id ?? "").trim() === sku);
             const identity = String(candidate?.category ?? "") + " " + String(candidate?.name ?? "");
+            const supplierIdentifiesFreeFire = /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity);
             if (individual.http_status === 200 && individual.payload?.status === "OK" &&
-                candidate?.available === true && /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity)) {
+                candidate?.available === true && (supplierIdentifiesFreeFire || localFreeFireProduct)) {
               live = candidate;
             }
           } catch (error) {
-            console.warn("HOMSCARD_FREEFIRE_MEMBERSHIP_LOOKUP_FAILED", sku,
+            console.warn("HOMSCARD_FREEFIRE_SKU_LOOKUP_FAILED", sku,
               error instanceof Error ? error.message.slice(0, 100) : "lookup_failed");
           }
         }
@@ -1200,18 +1215,43 @@ Deno.serve(async (req: Request) => {
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
         const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
-          : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
+          : (localFreeFireProduct || /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)) ? "freefire"
           : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
         const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
+        const pushFreeFirePending = (availabilityState: string) => {
+          if (catalogSection !== "freefire" || !localFreeFireProduct || !sectionMatches) return;
+          fixedProducts.push({
+            product_id: product.id, supplier_sku: sku, product_code: code,
+            name: publicText(product.name || code, 120),
+            description: publicText(product.description || "", 1200),
+            category: "game", source_category: publicText(live?.category ?? "فري فاير", 80),
+            product_type: "package", game_scope: "freefire",
+            selected_homscard_product: true, catalog_group: "homscard_fixed",
+            price_usd: 0, price_syp: 0,
+            markup_percent: Number(product.markup_percent ?? markup) || 0,
+            sort_order: Number(product.sort_order) || 0,
+            target_label: "Player ID", requires_target: true,
+            image: typeof live?.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
+            available: false, availability_state: availabilityState,
+            price_verified_live: false, price_review_required: true,
+            review_reason: "supplier_unavailable_or_unverified",
+          });
+        };
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
-            (!sectionMatches)) continue;
+            (!sectionMatches)) {
+          if (sectionMatches) pushFreeFirePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
+          continue;
+        }
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
         if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd) continue;
+            saleUsd + 0.000001 < minimumSaleUsd) {
+          pushFreeFirePending("review");
+          continue;
+        }
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
         fixedProducts.push({
           product_id: product.id,
