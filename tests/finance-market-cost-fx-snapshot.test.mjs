@@ -85,14 +85,14 @@ test("Price approval is explicit, server-validated, and audited without activati
 
 
 test("Supplier mapping triggers cannot rewrite retail prices and legacy SYP fallback is insert-only", () => {
-  assert.match(migration, /CREATE OR REPLACE FUNCTION public\\.sync_homscard_product_usd_price\\(\\)[\\s\\S]*?RETURN NEW/);
-  assert.match(migration, /IF TG_OP <> 'INSERT' THEN\\s+RETURN NEW/);
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.sync_homscard_product_usd_price\(\)[\s\\S]*?RETURN NEW/);
+  assert.match(migration, /IF TG_OP <> 'INSERT' THEN\s+RETURN NEW/);
 });
 
 test("Approved game retail prices remain fixed in storefront catalog responses", () => {
-  assert.match(gateway, /sale_unit_syp: Number\\(pricing\\.salePriceFloorSyp\\)/);
-  assert.match(gateway, /price_syp: Number\\(pricing\\.salePriceFloorSyp\\)/);
-  assert.match(gateway, /const savedSaleSyp = Number\\(product\\.price_syp\\)/);
+  assert.match(gateway, /sale_unit_syp: Number\(pricing\.salePriceFloorSyp\)/);
+  assert.match(gateway, /price_syp: Number\(pricing\.salePriceFloorSyp\)/);
+  assert.match(gateway, /const savedSaleSyp = Number\(product\.price_syp\)/);
   assert.match(gateway, /const saleSyp = savedSaleSyp/);
-  assert.match(gateway, /savedSaleSyp \\+ 0\\.001 < liveCostAtMarketSyp/);
+  assert.match(gateway, /savedSaleSyp \+ 0\.001 < liveCostAtMarketSyp/);
 });
