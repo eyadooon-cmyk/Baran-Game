@@ -258,7 +258,7 @@
       '</div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر الصرف العام المحفوظ في إعدادات المتجر</span><strong dir="ltr">' + (baseRate > 0 ? number(baseRate / 100,2) + ' ل.س جديدة' : 'غير متوفر') + '</strong><p class="small">القيمة العامة المسجلة؛ تُعرض منفصلة عن سعر السوق الحي وسعر الحماية ولا يتم تعديلها من هذه المعاينة.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات؛ لا نستخدم سعر الحماية بديلاً عنها.</p></div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع المحمي المعتمد</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
       '<p class="small">تُضاف هذه النسبة مرة واحدة فقط عند ارتفاع السوق بما يكفي لرفع سعر البيع المحمي؛ لا تُضاف فوق السعر المحمي الحالي.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
