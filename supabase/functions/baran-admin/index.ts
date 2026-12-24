@@ -1054,7 +1054,7 @@ Deno.serve(async (req: Request) => {
         name?: string;
         description?: string;
         price_usd?: number | string | null;
-        price_syp?: number;
+        price_syp?: number | string | null;
         markup_percent?: number;
         is_active?: boolean;
         sort_order?: number;
@@ -1768,8 +1768,8 @@ Deno.serve(async (req: Request) => {
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
         const usd = body.price_usd === null || body.price_usd === undefined || body.price_usd === "" ? null : body.price_usd;
-        const explicitSyp = typeof body.price_syp === "number" ? body.price_syp : null;
-        const hasExplicitSyp = explicitSyp !== null;
+        const hasExplicitSyp = body.price_syp !== undefined && body.price_syp !== null && body.price_syp !== "";
+        const explicitSyp = hasExplicitSyp ? Number(body.price_syp) : null;
         const markupPercent = body.markup_percent === undefined ? 4 : Number(body.markup_percent);
         const sortOrder = body.sort_order ?? 100;
         if (body.product_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.product_id)) {
