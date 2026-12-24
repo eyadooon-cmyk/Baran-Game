@@ -112,3 +112,12 @@ test("Pricing policy save accepts only the suggestion markup and ignores retired
   assert.doesNotMatch(pricing, /market_exchange_rate: Number\(latestPayload/);
   assert.doesNotMatch(pricing, /fx_buffer_percent: 0/);
 });
+
+
+test("Finance preview offers a confirmed per-product price approval action", () => {
+  assert.match(pricing, /data-approve-price/);
+  assert.match(pricing, /window\.confirm\(message\)/);
+  assert.match(pricing, /action: "pricing_suggestion_approve"/);
+  assert.match(pricing, /price_syp: Number\(row\.saleSyp\.toFixed\(2\)\)/);
+  assert.match(pricing, /لم يتم تفعيل المنتج أو تغيير سعر الدولار/);
+});
