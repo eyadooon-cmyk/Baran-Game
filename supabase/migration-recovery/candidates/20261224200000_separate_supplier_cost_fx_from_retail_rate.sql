@@ -430,7 +430,7 @@ $old$;
   v_sale_unit:=v_product.price_usd;
 $new$;
   v_old_currency text := $old$ OR p_payment_currency IS NULL OR p_payment_currency NOT IN ('USD','SYP') $old$;
-  v_new_currency text := $new$ OR p_payment_currency IS NULL OR upper(p_payment_currency) <> 'SYP' $new$;
+  v_new_currency text := $new$ OR p_payment_currency IS NULL OR p_payment_currency <> 'SYP' $new$;
   v_old_insert text := $old$
   ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
   RETURNING * INTO v_order;
