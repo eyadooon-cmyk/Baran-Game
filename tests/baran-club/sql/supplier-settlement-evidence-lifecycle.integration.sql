@@ -20,6 +20,10 @@ create table baran_club_settlement_test.events (
   )
 );
 
+create unique index one_settlement_per_pending_event
+  on baran_club_settlement_test.events(prior_event_id)
+  where status='settled';
+
 create unique index one_reversal_per_settled_event
   on baran_club_settlement_test.events(prior_event_id)
   where status='reversed';
