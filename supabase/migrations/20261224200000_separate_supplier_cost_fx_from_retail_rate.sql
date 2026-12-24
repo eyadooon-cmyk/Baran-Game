@@ -337,3 +337,81 @@ BEFORE UPDATE OF supplier_cost_exchange_rate_snapshot,
 ON public.orders
 FOR EACH ROW
 EXECUTE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change();
+
+
+-- Align the service-role selected-checkout overload with the same accounting rule.
+-- It receives the supplier's verified live USD unit cost from the gateway.
+-- Retail SYP is read from the saved product price; the FX snapshot is used only
+-- to validate that the saved sale price still covers supplier cost at order time.
+DO $baran_checkout$
+DECLARE
+  v_definition text;
+  v_old_pricing text := $old$
+  SELECT coalesce(v_product.markup_percent,CASE WHEN v_product.category='telecom' THEN 2 ELSE ss.product_markup_percent END),
+         CASE WHEN v_product.category='telecom' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END
+    INTO v_markup,v_rate
+    FROM public.store_settings ss WHERE ss.id='main';
+  IF v_markup IS NULL OR v_markup<0 OR v_rate IS NULL OR v_rate<=0 THEN
+    RAISE EXCEPTION 'إعدادات التسعير غير صالحة' USING errcode='22023';
+  END IF;
+  v_expected_sale:=CASE WHEN v_product_type='quantity' OR v_product.category='telecom'
+    THEN round(v_cost*(1+v_markup/100),8)
+    ELSE round(v_cost*(1+v_markup/100),2) END;
+  IF v_product.price_usd+0.00000001<v_expected_sale
+     OR v_product.price_syp+0.001 < (CASE WHEN v_product.category='telecom' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END) THEN
+    RAISE EXCEPTION 'سعر البيع أقل من تكلفة المورد والهامش واحتياط الصرف؛ أوقفنا الطلب قبل الخصم' USING errcode='55000';
+  END IF;
+  IF v_product.category='telecom' AND abs(v_markup-2)>0.000001 THEN
+    RAISE EXCEPTION 'منتجات الاتصالات يجب أن تبقى على هامش 2%% محسوب بدقة قبل الشراء' USING errcode='55000';
+  END IF;
+  v_sale_unit:=greatest(v_product.price_usd,v_expected_sale);
+$old$;
+  v_new_pricing text := $new$
+  SELECT coalesce(v_product.markup_percent,CASE WHEN v_product.category='telecom' THEN 2 ELSE ss.product_markup_percent END)
+    INTO v_markup
+    FROM public.store_settings ss WHERE ss.id='main';
+  IF v_markup IS NULL OR v_markup<0 THEN
+    RAISE EXCEPTION 'إعدادات هامش الربح غير صالحة' USING errcode='22023';
+  END IF;
+  -- Telecom's separate product-margin guard is retained; no FX protection is used.
+  IF v_product.category='telecom' THEN
+    v_expected_sale:=round(v_cost*(1+v_markup/100),8);
+    IF abs(v_markup-2)>0.000001 OR v_product.price_usd+0.00000001<v_expected_sale THEN
+      RAISE EXCEPTION 'سعر الاتصالات لا يغطي تكلفة المورد والهامش المعتمد؛ أوقفنا الطلب قبل الخصم' USING errcode='55000';
+    END IF;
+  END IF;
+  v_sale_unit:=v_product.price_usd;
+$new$;
+  v_old_insert text := $old$
+  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+  RETURNING * INTO v_order;
+$old$;
+  v_new_insert text := $new$
+  ) VALUES(p_user_id,p_product_code,v_player,p_quantity,p_payment_currency,p_request_id)
+  RETURNING * INTO v_order;
+
+  IF v_order.supplier_cost_exchange_rate_snapshot IS NULL
+     OR v_order.supplier_cost_exchange_rate_snapshot<=0 THEN
+    RAISE EXCEPTION 'لم يتم تثبيت سعر السوق لتكلفة المورد؛ لم نخصم رصيداً.'
+      USING errcode='55000';
+  END IF;
+  IF v_product.price_syp+0.001 <
+       round(v_cost*v_order.supplier_cost_exchange_rate_snapshot,2) THEN
+    RAISE EXCEPTION 'سعر البيع المحفوظ لا يغطي تكلفة المورد بسعر السوق وقت الطلب؛ لم نخصم رصيداً.'
+      USING errcode='55000';
+  END IF;
+$new$;
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)'::regprocedure
+  ) INTO v_definition;
+  IF v_definition IS NULL
+     OR length(v_definition)-length(replace(v_definition,v_old_pricing,''))<>length(v_old_pricing)
+     OR length(v_definition)-length(replace(v_definition,v_old_insert,''))<>length(v_old_insert) THEN
+    RAISE EXCEPTION 'Selected HomsCard checkout definition drifted; refusing unsafe replacement';
+  END IF;
+  v_definition:=replace(v_definition,v_old_pricing,v_new_pricing);
+  v_definition:=replace(v_definition,v_old_insert,v_new_insert);
+  EXECUTE v_definition;
+END
+$baran_checkout$;
