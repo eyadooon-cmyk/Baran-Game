@@ -57,9 +57,10 @@ test("finance ledger sale and cost snapshots must reconcile", () => {
   assert.match(sql, /finance_syp_cost_snapshot_mismatch/i);
 });
 
-test("unallocated direct expenses block net-profit qualification", () => {
-  assert.match(sql, /direct_cost_completeness_policy_unresolved/i);
-  assert.match(sql, /direct expenses are not currently allocated to completed orders/i);
+test("direct-expense presence alone never approves net-profit qualification", () => {
+  assert.match(sql, /else 'direct_cost_completeness_policy_unresolved'/i);
+  assert.match(sql, /a mere expense row is insufficient evidence/i);
+  assert.doesNotMatch(sql, /linked_direct_expense_rows\s*=\s*0[\s\S]{0,100}evidence_complete_candidate_only/i);
 });
 
 test("supplier recovery is not a gate for successfully delivered completed orders", () => {
