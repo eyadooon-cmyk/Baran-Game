@@ -60,3 +60,42 @@ if(Object.hasOwn(customerStateCopy,customerDemoState)){
   }
   document.querySelector('.demo-pill')?.replaceChildren(document.createTextNode('معاينة حالات الواجهة'));
 }
+
+
+// Prototype-only pause switches. These never call production APIs.
+function applyClubPreviewControls(){
+  const controls=window.BaranClubControls.read();
+  const main=document.querySelector('main');
+  const nav=document.querySelector('.bottom-nav');
+  let notice=document.getElementById('club-control-notice');
+  if(!notice){
+    notice=document.createElement('section');
+    notice.id='club-control-notice';
+    notice.className='club-control-notice';
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-live','polite');
+    main?.prepend(notice);
+  }
+  if(!controls.clubEnabled){
+    document.querySelectorAll('.view').forEach(view=>{view.hidden=true;});
+    if(nav)nav.hidden=true;
+    notice.hidden=false;
+    notice.textContent='نادي BARAN CLUB متوقف مؤقتاً. لا يتم احتساب تقدم أو نقاط خلال فترة الإيقاف.';
+    return;
+  }
+  document.querySelectorAll('.view').forEach(view=>{view.hidden=false;});
+  if(nav)nav.hidden=false;
+  if(!controls.pointsEnabled){
+    document.querySelectorAll('#rewards,#history,[data-view="rewards"],[data-view="history"],.points-card,.balance-banner,.history-summary,.activity-list').forEach(el=>{el.hidden=true;});
+    notice.hidden=false;
+    notice.textContent='النقاط متوقفة مؤقتاً. مستويات العضوية وتقدمها ما زالت متاحة.';
+    if(document.getElementById('rewards')?.classList.contains('active')||document.getElementById('history')?.classList.contains('active'))showView('home');
+    return;
+  }
+  document.querySelectorAll('#rewards,#history,[data-view="rewards"],[data-view="history"],.points-card,.balance-banner,.history-summary,.activity-list').forEach(el=>{el.hidden=false;});
+  notice.hidden=true;
+}
+applyClubPreviewControls();
+window.addEventListener('storage',event=>{
+  if(event.key===window.BaranClubControls.storageKey)applyClubPreviewControls();
+});
