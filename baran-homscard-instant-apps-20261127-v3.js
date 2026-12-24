@@ -7,8 +7,7 @@
   let activeProduct=null,quantity=100,quote=null,quoteTimer=null,quoteSequence=0,paymentCurrency="SYP",activeRequestId=null,lastOrderId=null,pollTimer=null,pollCount=0,orderSubmitted=false;
   const CATALOG_CACHE_PREFIX="baran_homscard_catalog_section_v2_";
   const CATALOG_CACHE_TTL=2*60*1000;
-  // Current live HomsCard Free Fire gem package SKUs; memberships are not a substitute.
-  const FREE_FIRE_REQUIRED_GEM_SKUS=new Set(["1621","1622","1623","1624","1625"]);
+  // Free Fire memberships are independent local fixed products; missing gem SKUs must not hide them.
   const CATALOG_CACHE_MAX_AGE=10*60*1000;
   const catalogScopeForCategory=category=>({"PUBG Mobile":"pubg","Free Fire":"freefire","جواكر":"jawaker","تطبيقات":"apps","كتالوج الألعاب الكامل":"games"}[category]||(String(category||"").startsWith("custom:games:")?"games":(String(category||"").startsWith("custom:")?String(category).slice(7):null)));
   function restoreCatalogCache(category){
@@ -233,21 +232,8 @@
           const data=await invoke({action:"homscard_variable_catalog",catalog_section:scope});
           if(!data||data.success===false)throw new Error(data?.error||"تعذر تحميل هذا القسم.");
           const fixedRows=Array.isArray(data.fixed_products)?data.fixed_products:[];
-          // Require each current, live-verified gem SKU. Memberships or other Free Fire
-          // rows must never make an incomplete gems response look complete.
-          if(scope==="freefire"){
-            const verifiedGemSkus=new Set(fixedRows.filter(p=>
-              p&&p.game_scope==="freefire"&&p.product_type==="package"&&
-              p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0&&
-              /جوهرة|جواهر|diamond/i.test(String(p.name||""))
-            ).map(p=>String(p.supplier_sku||"").trim()));
-            const missingGemSkus=[...FREE_FIRE_REQUIRED_GEM_SKUS].filter(sku=>!verifiedGemSkus.has(sku));
-            if(missingGemSkus.length){
-              lastError=new Error("لم تكتمل باقات جواهر Free Fire المباشرة؛ نعيد التحقق من المصدر.");
-              if(attempt+1<attempts)await new Promise(resolve=>setTimeout(resolve,1800));
-              continue;
-            }
-          }
+          // Render each independently verified Free Fire product. Missing gem SKUs
+          // must not suppress legacy weekly/monthly memberships from the local catalog.
           const scopedData=applyCatalogSectionData(scope,data);
           const savedAt=Date.now();
           catalogLoadedAt.set(scope,savedAt);
@@ -267,8 +253,8 @@
     if(!host)return;
     const scope=catalogScopeForCategory(category);
     if(!scope){host.replaceChildren(el("div","baran-ia-empty","هذا القسم غير متاح حالياً."));return;}
-    // Free Fire must never paint a stale cache/memory snapshot. Its five current gem
-    // packages and two memberships are rendered only after the live catalog response.
+    // Free Fire always refreshes live verification, but verified memberships remain
+    // visible independently when one or more current gem SKUs are absent.
     const liveOnly=scope==="freefire";
     const restored=liveOnly?false:restoreCatalogCache(category);
     const memoryData=catalogDataByScope.get(scope);
@@ -282,7 +268,7 @@
     );
     if(hasCache&&!liveOnly&&Date.now()-loadedAt<CATALOG_CACHE_TTL)return;
     try{const freshData=await refreshCatalog(category);if(host.isConnected)renderCatalog(host,category,freshData);}
-    catch(error){if(!hasCache||liveOnly)host.replaceChildren(el("div","baran-ia-empty",liveOnly?"تعذر تحميل كتالوج Free Fire المباشر. أعد المحاولة بعد قليل.":"تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
+    catch(error){if(!hasCache||liveOnly)host.replaceChildren(el("div","baran-ia-empty",liveOnly?"تعذر التحقق من منتجات Free Fire حالياً. أعد المحاولة بعد قليل.":"تعذر تحديث المنتجات الآن. يرجى إعادة المحاولة بعد قليل."));}
   }
   function ensureModal(){
     let modal=$(ROOT_ID);if(modal)return modal;
