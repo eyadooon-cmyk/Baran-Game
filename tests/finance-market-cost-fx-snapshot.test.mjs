@@ -41,6 +41,8 @@ test("Missing or stale FX evidence blocks a new HomsCard order before wallet deb
 test("Successful fulfillment uses the order-time market-cost snapshot, not the protected retail rate", () => {
   assert.match(migration, /supplier_cost_exchange_rate=coalesce\(v_order\.supplier_cost_exchange_rate_snapshot,v_order\.exchange_rate\)/);
   assert.match(migration, /pg_get_functiondef\([\s\S]*baran_supplier_finalize_order/);
+  assert.match(migration, /baran_admin_record_manual_fulfillment\(uuid,uuid,text,text,text,numeric,text\)/);
+  assert.match(migration, /v_rate := coalesce\(v_order\.supplier_cost_exchange_rate_snapshot,v_order\.exchange_rate,0\)/);
 });
 
 test("The migration never rewrites historical orders or finance entries", () => {
