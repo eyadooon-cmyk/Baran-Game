@@ -1,0 +1,108 @@
+name: Live catalog baseline candidate rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-catalog-baseline-rehearsal.yml'
+      - 'supabase/migration-recovery/live-catalog/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-live-catalog-baseline-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apply-candidate-to-empty-local-supabase:
+    name: Apply current-state candidate to disposable local Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+      SUPABASE_NO_UPDATE_NOTIFIER: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      - name: Initialize isolated Supabase workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          cd "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          supabase init --force
+          supabase start
+          supabase status -o env > "$RUNNER_TEMP/baran-live-catalog.env"
+          chmod 600 "$RUNNER_TEMP/baran-live-catalog.env"
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          test -n "${DB_URL:-}"
+          echo "Started disposable local Supabase; no production URL or credentials are used."
+
+      - name: Apply generated current-state schema candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/live-catalog/production-public-schema-baseline.candidate.sql"
+          test -s "$candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
+          echo "Candidate SQL applied successfully to an empty disposable local Supabase database."
+
+      - name: Compare structural object counts with the captured production catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          actual="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "
+            select json_build_object(
+              'tables',(select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')),
+              'columns',(select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped),
+              'constraints',(select count(*) from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname='public'),
+              'indexes',(select count(*) from pg_indexes where schemaname='public'),
+              'policies',(select count(*) from pg_policies where schemaname='public'),
+              'triggers',(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and not t.tgisinternal),
+              'functions',(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'),
+              'sequences',(select count(*) from pg_sequences where schemaname='public')
+            )::text
+          ")"
+          EXPECTED='{"tables":75,"columns":743,"constraints":439,"indexes":228,"policies":74,"triggers":48,"functions":143,"sequences":5}'
+          echo "Actual: $actual"
+          echo "Expected: $EXPECTED"
+          python3 - "$actual" "$EXPECTED" <<'PY'
+          import json,sys
+          actual,expected=map(json.loads,sys.argv[1:])
+          if actual != expected:
+              print("::error::Current-state schema candidate structural counts differ from the captured production catalog.")
+              print(json.dumps({"actual":actual,"expected":expected},indent=2))
+              raise SystemExit(1)
+          print("PASS: all eight structural object counts match the captured live production catalog.")
+          PY
+
+      - name: Stop disposable Supabase
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/baran-live-catalog-rehearsal/supabase/config.toml" || -f "$RUNNER_TEMP/baran-live-catalog-rehearsal/supabase/config.jsonc" ]]; then
+            cd "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+            supabase stop --no-backup
+          fi
+          rm -rf "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          rm -f "$RUNNER_TEMP/baran-live-catalog.env"
