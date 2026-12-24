@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
           const pageSize = 250;
           for (let offset = 0; ; offset += pageSize) {
             const linkedProducts = await admin.from("products")
-              .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+              .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group,sort_order,created_at,updated_at")
               .order("id", { ascending: true })
               .range(offset, offset + pageSize - 1);
             if (linkedProducts.error) {
