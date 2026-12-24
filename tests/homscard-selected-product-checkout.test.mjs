@@ -39,7 +39,7 @@ test("selected HomsCard quote and order APIs enforce SYP-only customer payment a
   assert.match(handler, /code:"SYP_ONLY"/);
   assert.doesNotMatch(handler, /\["USD","SYP"\]\.includes\(currency\)/);
   assert.match(financeCandidate, /v_old_currency text := \$old\$ OR p_payment_currency IS NULL OR p_payment_currency NOT IN \('USD','SYP'\)/);
-  assert.match(financeCandidate, /upper\(p_payment_currency\) <> 'SYP'/);
+  assert.match(financeCandidate, /p_payment_currency <> 'SYP'/);
   assert.match(financeCandidate, /position\(v_new_currency IN v_definition\)>0/);
 });
 
