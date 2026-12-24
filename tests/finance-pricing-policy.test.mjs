@@ -38,7 +38,8 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
   assert.match(pricing, /USD/);
   assert.match(pricing, /product_markup_percent/);
   assert.match(pricing, /saleSyp/);
-  assert.match(pricing, /profitUsd: saleUsd - costUsd/);
+  assert.match(pricing, /const profitUsd = profitSyp != null && costMarketRate > 0[\\s\\S]*?profitSyp \/ \(costMarketRate \/ 100\)/);
+  assert.doesNotMatch(pricing, /saleUsd|currentUsd/);
   assert.match(pricing, /سعر البيع المحفوظ/);
 });
 
@@ -54,7 +55,7 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
   assert.match(pricing, /const costAtMarket = costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
   assert.match(pricing, /const saleSyp = costAtMarket == null \? null : Number\(\(costAtMarket \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
-  assert.match(pricing, /profitSyp: costAtMarket != null \? currentSyp - costAtMarket : null/);
+  assert.match(pricing, /const profitSyp = costAtMarket != null \? currentSyp - costAtMarket : null/);
   assert.doesNotMatch(pricing, /fxBufferSyp/);
   assert.match(pricing, /لا توجد قراءة حديثة ومتوافقة/);
 });
@@ -97,8 +98,8 @@ test("Finance cost conversion requires a successful FX state and fresh provider 
 test("Finance preview uses each product's configured markup instead of the global default", () => {
   assert.match(pricing, /product\.markup_percent == null \? markup : Number\(product\.markup_percent\)/);
   assert.match(pricing, /const productMarkup = Number\.isFinite\(configuredMarkup\) && configuredMarkup >= 0 \? configuredMarkup : markup/);
-  assert.match(pricing, /costUsd \* \(1 \+ productMarkup \/ 100\)/);
-  assert.doesNotMatch(pricing, /costUsd \* \(1 \+ markup \/ 100\)/);
+  assert.match(pricing, /costAtMarket \* \(1 \+ productMarkup \/ 100\)/);
+  assert.doesNotMatch(pricing, /costAtMarket \* \(1 \+ markup \/ 100\)/);
 });
 
 test("Pricing policy save accepts only the suggestion markup and ignores retired FX settings", () => {
