@@ -108,9 +108,11 @@ order_evidence as (
       when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0 or o.total_price_usd is null or o.total_price_usd <= 0)
         then 'missing_sale_usd_or_fx_snapshot'
-      when coalesce(fe.linked_direct_expense_rows, 0) = 0
-        then 'direct_cost_completeness_policy_unresolved'
-      else 'evidence_complete_candidate_only'
+      -- A linked expense row alone does not prove completeness: it may cover
+      -- only one fee or a partial allocation. Keep all orders blocked until a
+      -- separately approved order-type completeness policy and reconciliation
+      -- rule exists, regardless of whether a row happens to be present.
+      else 'direct_cost_completeness_policy_unresolved'
     end as evidence_state
   from public.orders o
   left join public.products p on p.product_code = o.product_code
@@ -143,9 +145,9 @@ order by order_created_at desc nulls last;
 -- 5) Finance ledger must contain exactly one USD and one SYP sale snapshot per
 --    order, and both sale/cost values must reconcile to the immutable order and
 --    fulfillment snapshots using the original category precision policy.
--- 6) Direct expenses are not currently allocated to completed orders. Until an
---    approved order-type completeness policy or evidenced allocation exists,
---    all otherwise valid orders fail closed as direct_cost_completeness_policy_unresolved.
+-- 6) Direct-expense completeness has no approved order-type policy or complete
+--    allocation contract. A mere expense row is insufficient evidence; all
+--    otherwise valid orders remain blocked as direct_cost_completeness_policy_unresolved.
 -- 7) BARAN-local refund/reversal indicators must be complete and consistent.
 -- 8) This is not an approved profit calculation, points award, tier update,
 --    or production ledger.
