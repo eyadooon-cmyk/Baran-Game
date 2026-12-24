@@ -105,7 +105,7 @@
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
       '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً ويُستخدم لتكلفة المورد فقط؛ أسعار البيع محفوظة</p></div><span class="finance-section-icon">📡</span></div>' +
       '<div class="fx-monitor-grid">' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">يتحدث مع السوق؛ لا يغيّر أسعار الزبائن</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">أسعار البيع للزبائن</span><strong>محفوظة بالليرة</strong><span class="fx-monitor-meta">لا تتغير تلقائياً؛ تعديلها بعد مراجعة واعتماد الإدارة</span></div>' +
       '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">متوسط المصدرين المستقلين بعد التوافق</span></div>' +
       sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
