@@ -686,8 +686,8 @@ Deno.serve(async (req: Request) => {
           catalogSource = "recent_complete_sync_snapshot";
         }
       }
-      if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
-          !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1) {
+      if (!liveCatalogUnavailable && (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
+          !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1)) {
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_BAD_RESPONSE", {
           http_status: liveResponse.http_status,
           supplier_status: liveResponse.payload?.status ?? null,
