@@ -11,7 +11,7 @@
       </a>
       <div class="top-actions"><span class="demo-pill" style="border-color:#6c512f;background:#302317;color:#f1d49a"><i></i> عضوية العملاء</span><span class="avatar" aria-hidden="true">♛</span></div>
     </header>
-    <main>
+    <div class="club-main">
       <section class="view active" id="club-home" aria-label="الرئيسية">
         <div class="welcome-row"><div><span class="eyebrow">مساحتك الخاصة</span><h1>أهلاً بك في <em>BARAN CLUB</em></h1><p>تابع مستوى عضويتك وتقدمك ضمن نادي باران.</p></div><span class="sparkle" aria-hidden="true">✦</span></div>
         <article class="member-card">
@@ -61,7 +61,7 @@
         <div class="history-summary"><div><span>حركات النقاط</span><b>— <small>غير متاح</small></b></div><span class="history-summary-icon">◷</span></div>
         <div class="club-live-state" role="status"><strong>السجل غير متاح حالياً</strong><p>لم يتم ربط سجل الحركات الجديد. السجلات القديمة محفوظة للتدقيق ولا تُعرض هنا كأنها سجل النادي الجديد.</p></div>
       </section>
-    </main>
+    </div>
     <nav class="bottom-nav" aria-label="التنقل الرئيسي">
       <button class="active" type="button" data-club-view="home"><span>⌂</span><small>الرئيسية</small></button>
       <button type="button" data-club-view="rewards"><span>✧</span><small>النقاط</small></button>
