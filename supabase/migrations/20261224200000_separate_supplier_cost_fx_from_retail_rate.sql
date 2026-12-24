@@ -60,6 +60,8 @@ DECLARE
   v_source_count integer;
   v_source_rows integer;
   v_divergence numeric;
+  v_fx_status text;
+  v_last_success_at timestamptz;
 BEGIN
   SELECT p.price_usd, p.price_syp, p.catalog_group, p.category
     INTO current_price, current_price_syp, product_group, product_category
@@ -127,6 +129,11 @@ BEGIN
 
   IF product_group IN ('homscard_variable','homscard_fixed')
      AND product_category <> 'telecom' THEN
+    SELECT status, last_success_at
+      INTO v_fx_status, v_last_success_at
+      FROM public.fx_rate_state
+     WHERE id = 'main';
+
     SELECT
       avg(s.sell_old),
       max(s.id) FILTER (WHERE s.provider = 'Liraty'),
@@ -161,7 +168,10 @@ BEGIN
       AND s.source_updated_at >= now() - interval '24 hours'
       AND s.source_updated_at <= now() + interval '5 minutes';
 
-    IF v_source_count <> 2
+    IF v_fx_status NOT IN ('success','rate_decrease_pending')
+       OR v_last_success_at IS NULL
+       OR v_last_success_at < v_fx_batch_at
+       OR v_source_count <> 2
        OR v_source_rows <> 2
        OR v_liraty_id IS NULL
        OR v_lirascope_id IS NULL
