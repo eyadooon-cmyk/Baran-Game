@@ -14317,54 +14317,54 @@
   ],
   "sequences": [
     {
-      "max": 9223372036854776000,
-      "min": 1,
       "name": "baran_auto_support_queue_id_seq",
       "type": "bigint",
-      "cache": 1,
-      "cycle": false,
-      "start": 1,
-      "increment": 1
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
     },
     {
-      "max": 9223372036854776000,
-      "min": 1,
       "name": "baran_homscard_catalog_change_events_id_seq",
       "type": "bigint",
-      "cache": 1,
-      "cycle": false,
-      "start": 1,
-      "increment": 1
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
     },
     {
-      "max": 9223372036854776000,
-      "min": 1,
       "name": "baran_member_number_seq",
       "type": "bigint",
-      "cache": 1,
-      "cycle": false,
-      "start": 1,
-      "increment": 1
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
     },
     {
-      "max": 9223372036854776000,
-      "min": 1,
       "name": "baran_visitor_events_id_seq",
       "type": "bigint",
-      "cache": 1,
-      "cycle": false,
-      "start": 1,
-      "increment": 1
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
     },
     {
-      "max": 9223372036854776000,
-      "min": 1,
       "name": "fx_rate_snapshots_id_seq",
       "type": "bigint",
-      "cache": 1,
-      "cycle": false,
-      "start": 1,
-      "increment": 1
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
     }
   ],
   "project_ref": "yabpmdzsiuyxxkcqakfs",
