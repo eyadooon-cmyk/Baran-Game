@@ -24,7 +24,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = public, pg_temp
-as $
+as $$
 begin
   if old.activated_at is not null and (
     new.activated_at is distinct from old.activated_at
@@ -37,7 +37,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists baran_club_activation_immutable
   on public.baran_club_controls;
@@ -46,7 +46,11 @@ before update on public.baran_club_controls
 for each row execute function public.baran_club_keep_first_activation_immutable();
 
 alter table public.baran_club_controls enable row level security;
-revoke all on table public.baran_club_controls from public, anon, authenticated;
+
+-- Supabase default privileges grant broad table access to service_role.
+-- Revoke that inherited access first, then grant only what the Edge Functions need.
+revoke all on table public.baran_club_controls
+  from public, anon, authenticated, service_role;
 grant select, update on table public.baran_club_controls to service_role;
 
 create or replace function public.admin_set_baran_club_controls(
