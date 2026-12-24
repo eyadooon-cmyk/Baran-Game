@@ -213,7 +213,8 @@
       "\\nالسعر الحالي: " + syp(row.currentSyp) +
       "\\nالسعر المقترح: " + syp(row.saleSyp) +
       "\\nسيتم حفظ سعر الليرة فقط، ولن يتغير سعر الدولار أو حالة تفعيل المنتج.";
-    if (typeof window.confirm === "function" && !window.confirm(message)) return;
+    if (typeof window.confirm !== "function") throw new Error("تعذر عرض تأكيد اعتماد السعر؛ لم يتم الحفظ.");
+    if (!window.confirm(message)) return;
     const status = $("financePricingStatus");
     if (button) { button.disabled = true; button.textContent = "جارٍ الاعتماد..."; }
     try {
@@ -254,7 +255,7 @@
       '<th>المنتج</th><th>تكلفة المورد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
       '<th>ربح السعر الحالي قبل الرسوم</th><th>هامش الاقتراح</th>' +
-      '<th>السعر الحالي USD / SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
+      '<th>السعر المسجل USD / SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
       latestRows.map((row) => {
         const canApprove = row.costAtMarket != null && row.saleSyp != null &&
           ["game","app","ai","vpn","gift_card"].includes(String(row.category));
