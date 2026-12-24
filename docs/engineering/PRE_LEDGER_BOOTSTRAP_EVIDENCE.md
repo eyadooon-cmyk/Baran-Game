@@ -77,3 +77,28 @@ References:
 - Do not restore a backup over production.
 - Do not change HomsCard checkout, prices, balances, wallets, or supplier state as part of this investigation.
 - Keep the migration freeze active until the baseline and full replay are independently verified.
+
+
+---
+
+## Current-state catalog capture and provenance scan (2026-12-24)
+
+A machine-readable, read-only snapshot of the live `public` catalog is archived at:
+
+`supabase/migration-recovery/live-catalog/production-public-catalog-2026-12-24.json`
+
+It was extracted directly from PostgreSQL catalogs and includes relation definitions (75 relations / 743 columns), constraints (439), indexes (228), RLS state and policies (74), non-internal triggers (48, with trigger function definitions), public functions and overloads (143, with exact `pg_get_functiondef` output), sequence metadata (5), and explicit ACL/grant entries (1,435). The file is a current-state evidence snapshot, **not yet an executable bootstrap migration**. It deliberately does not attempt to recreate Supabase-managed schemas or roles.
+
+### Production-ledger provenance scan
+
+The 291 tracked production migration statements were scanned for each of the 75 current public tables:
+
+- 57 tables have an exact `CREATE TABLE` mention in the tracked ledger.
+- 18 current tables have no exact `CREATE TABLE` mention in those 291 statements. They are not thereby proven to be absent from all historical sources; they are marked as requiring pre-ledger/bootstrap provenance or further explanation.
+- All 75 tables have at least one mention somewhere in the tracked migration SQL; a mention is not proof of original creation.
+- The 18 no-exact-create tables are:
+  `admin_audit_log`, `admin_users`, `admin_wallet_advances`, `baran_admin_memory`, `baran_staff_roles`, `customer_loyalty`, `deposit_requests`, `loyalty_tiers`, `loyalty_transactions`, `order_fulfillment`, `order_status_events`, `orders`, `profiles`, `store_announcements`, `supplier_products`, `suppliers`, `wallet_transactions`, and `wallets`.
+
+### Next validation gates
+
+The next step is to complete the remaining catalog dependencies (ownership, default privileges, extension dependencies, schema-level ACLs and sequence ownership), then generate deterministic DDL from the captured current-state specification. That DDL must be applied only to an isolated disposable database and compared back against this snapshot. Until that round-trip comparison is clean, this artifact must not be copied into `supabase/migrations/`, the migration-freeze guard must remain enabled, and PR #876 must remain unmerged.
