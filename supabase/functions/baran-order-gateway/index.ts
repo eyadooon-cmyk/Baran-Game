@@ -29,6 +29,51 @@ function isSyrianMobileNumber(value: string): boolean {
   return /^9[3-9]\d{7}$/.test(digits);
 }
 
+// Read the latest common two-provider market batch directly. The legacy
+// rate_decrease_pending state means retail FX was held, not that market evidence
+// failed; accept it only while the underlying provider batch remains fresh/agreed.
+async function readFreshMarketFxEvidence(admin: any) {
+  const [{ data: state, error: stateError }, { data: rows, error: rowsError }] = await Promise.all([
+    admin.from("fx_rate_state").select("status,last_success_at").eq("id", "main").maybeSingle(),
+    admin.from("fx_rate_snapshots")
+      .select("id,provider,sell_old,sell_new,source_updated_at,fetched_at")
+      .eq("city", "damascus").eq("currency", "USD")
+      .in("provider", ["Liraty", "LiraScope"])
+      .order("fetched_at", { ascending: false }).limit(10),
+  ]);
+  if (stateError || rowsError || !state ||
+      !["success", "rate_decrease_pending"].includes(String(state.status ?? "")) ||
+      !Array.isArray(rows) || !rows.length) return null;
+
+  const latestBatchAt = String(rows[0]?.fetched_at ?? "");
+  const batch = rows.filter((row: any) => String(row.fetched_at ?? "") === latestBatchAt);
+  if (batch.length !== 2 || new Set(batch.map((row: any) => String(row.provider))).size !== 2) return null;
+  const liraty = batch.find((row: any) => row.provider === "Liraty");
+  const liraScope = batch.find((row: any) => row.provider === "LiraScope");
+  if (!liraty || !liraScope) return null;
+
+  const now = Date.now();
+  const fetchedAt = new Date(latestBatchAt).getTime();
+  const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
+  if (!Number.isFinite(fetchedAt) || fetchedAt > now + 5 * 60 * 1000 ||
+      now - fetchedAt > 8 * 60 * 60 * 1000 ||
+      !Number.isFinite(lastSuccessAt) || lastSuccessAt < fetchedAt - 1000) return null;
+
+  for (const quote of batch) {
+    const sourceUpdatedAt = new Date(String(quote.source_updated_at ?? "")).getTime();
+    if (!Number.isFinite(sourceUpdatedAt) || sourceUpdatedAt > now + 5 * 60 * 1000 ||
+        now - sourceUpdatedAt > 24 * 60 * 60 * 1000 ||
+        !Number.isFinite(Number(quote.sell_old)) || Number(quote.sell_old) <= 0 ||
+        !Number.isFinite(Number(quote.sell_new)) || Number(quote.sell_new) <= 0) return null;
+  }
+  const sellOld = (Number(liraty.sell_old) + Number(liraScope.sell_old)) / 2;
+  const sellNew = (Number(liraty.sell_new) + Number(liraScope.sell_new)) / 2;
+  const divergence = Math.abs(Number(liraty.sell_new) - Number(liraScope.sell_new)) / sellNew * 100;
+  if (!Number.isFinite(sellOld) || sellOld <= 0 || !Number.isFinite(sellNew) || sellNew <= 0 ||
+      !Number.isFinite(divergence) || divergence > 2) return null;
+  return { sellOld, sellNew, fetchedAt: latestBatchAt };
+}
+
 
 function homscardConfirmedRejection(code: number) {
   return [100, 103, 109, 110, 112, 113, 114].includes(Number(code));
@@ -747,15 +792,11 @@ Deno.serve(async (req: Request) => {
 
       const { data: settings, error: settingsError } = await admin.from("store_settings")
         .select("product_markup_percent").eq("id", "main").maybeSingle();
-      const { data: variableFxState, error: variableFxError } = await admin.from("fx_rate_state")
-        .select("status,applied_rate_old,last_success_at").eq("id", "main").maybeSingle();
-      const marketRate = Number(variableFxState?.applied_rate_old);
-      const variableFxAt = variableFxState?.last_success_at ? new Date(variableFxState.last_success_at).getTime() : 0;
-      const variableFxFresh = Number.isFinite(variableFxAt) && variableFxAt > 0
-        && variableFxAt <= Date.now() + 5 * 60 * 1000 && Date.now() - variableFxAt <= 8 * 60 * 60 * 1000;
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRate = Number(marketFxEvidence?.sellOld);
       const markup = Number(settings?.product_markup_percent);
-      if (settingsError || variableFxError || !settings || !variableFxState || variableFxState.status !== "success"
-          || !variableFxFresh || !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
+      if (settingsError || !settings || !marketFxEvidence ||
+          !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
         return json({ success: false, error: "سعر السوق أو إعدادات الاقتراح غير متاحة." }, 503);
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
@@ -1556,12 +1597,9 @@ Deno.serve(async (req: Request) => {
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
       const purchaseReady=!purchaseError&&purchaseAllowed===true;
-      const {data:fxState,error:fxStateError}=await admin.from("fx_rate_state")
-        .select("status,applied_rate_old,last_success_at").eq("id","main").maybeSingle();
-      const marketRateNew=Number(fxState?.applied_rate_old)/100;
-      const fxCapturedAt=fxState?.last_success_at?new Date(fxState.last_success_at).getTime():0;
-      const fxFresh=Number.isFinite(fxCapturedAt)&&fxCapturedAt>0&&fxCapturedAt<=Date.now()+5*60*1000&&Date.now()-fxCapturedAt<=8*60*60*1000;
-      if(fxStateError||!fxState||fxState.status!=="success"||!Number.isFinite(marketRateNew)||marketRateNew<=0||!fxFresh)
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRateNew = Number(marketFxEvidence?.sellNew);
+      if (!marketFxEvidence || !Number.isFinite(marketRateNew) || marketRateNew <= 0)
         return json({success:false,error:"سعر السوق غير متاح أو قديم؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
       const costAtMarketSyp=Number((cost*marketRateNew).toFixed(2));
       const savedRetailUnitSyp=Number(product.price_syp);
