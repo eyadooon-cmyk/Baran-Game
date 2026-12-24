@@ -1,0 +1,155 @@
+name: Live catalog baseline candidate rehearsal
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-catalog-baseline-rehearsal.yml'
+      - 'supabase/migration-recovery/live-catalog/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baran-live-catalog-baseline-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apply-candidate-to-empty-local-supabase:
+    name: Apply current-state candidate to disposable local Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+      SUPABASE_NO_UPDATE_NOTIFIER: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.4.0
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Initialize isolated Supabase workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          cd "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          supabase init --force
+          supabase start
+          supabase status -o env > "$RUNNER_TEMP/baran-live-catalog.env"
+          chmod 600 "$RUNNER_TEMP/baran-live-catalog.env"
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          test -n "${DB_URL:-}"
+          echo "Started disposable local Supabase; no production URL or credentials are used."
+
+      - name: Prepare required production extensions in the disposable database
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS extensions;
+          CREATE SCHEMA IF NOT EXISTS vault;
+          CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
+          CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+          CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+          CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
+          CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
+          SQL
+
+      - name: Apply generated current-state schema candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/live-catalog/production-app-schema-baseline.candidate.sql"
+          test -s "$candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
+          echo "Candidate SQL applied successfully to an empty disposable local Supabase database."
+
+      - name: Compare structural object counts with the captured production catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-live-catalog.env"
+          set +a
+          actual="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "
+            select json_build_object(
+              'tables',(select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p')),
+              'columns',(select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped),
+              'constraints',(select count(*) from pg_constraint c join pg_class t on t.oid=c.conrelid join pg_namespace n on n.oid=t.relnamespace where n.nspname='public'),
+              'indexes',(select count(*) from pg_indexes where schemaname='public'),
+              'policies',(select count(*) from pg_policies where schemaname='public'),
+              'triggers',(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and not t.tgisinternal),
+              'functions',(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public'),
+              'sequences',(select count(*) from pg_sequences where schemaname='public'),
+              'disabled_triggers',(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and not t.tgisinternal and t.tgenabled='D'),
+              'schema_acl',(select count(*) from pg_namespace n cross join lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) x where n.nspname='public'),
+              'object_acl',(
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x where n.nspname='public' and c.relkind in ('r','p'))+
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) x where n.nspname='public' and c.relkind='S')+
+                (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x where n.nspname='public')+
+                (select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(a.attacl) x where n.nspname='public' and a.attnum>0 and not a.attisdropped and a.attacl is not null)
+              ),
+              'default_acl',(select count(*) from pg_default_acl d join pg_namespace n on n.oid=d.defaclnamespace cross join lateral aclexplode(d.defaclacl) x where n.nspname='public'),
+              'private_tables',(select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and c.relkind in ('r','p')),
+              'private_columns',(select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped),
+              'private_constraints',(select count(*) from pg_constraint co join pg_class c on c.oid=co.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private')),
+              'private_indexes',(select count(*) from pg_indexes where schemaname in ('private','baran_private')),
+              'private_policies',(select count(*) from pg_policies where schemaname in ('private','baran_private')),
+              'private_triggers',(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and not t.tgisinternal),
+              'private_functions',(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('private','baran_private')),
+              'private_sequences',(select count(*) from pg_sequences where schemaname in ('private','baran_private')),
+              'private_schema_acl',(select count(*) from pg_namespace n cross join lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) x where n.nspname in ('private','baran_private')),
+              'private_object_acl',(
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x where n.nspname in ('private','baran_private') and c.relkind in ('r','p'))+
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) x where n.nspname in ('private','baran_private') and c.relkind='S')+
+                (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x where n.nspname in ('private','baran_private'))+
+                (select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(a.attacl) x where n.nspname in ('private','baran_private') and a.attnum>0 and not a.attisdropped and a.attacl is not null)
+              )
+            )::text
+          ")"
+          EXPECTED='{"tables":75,"columns":743,"constraints":439,"indexes":228,"policies":74,"triggers":48,"functions":143,"sequences":5,"disabled_triggers":4,"schema_acl":7,"object_acl":1435,"default_acl":72,"private_tables":15,"private_columns":138,"private_constraints":72,"private_indexes":37,"private_policies":11,"private_triggers":1,"private_functions":7,"private_sequences":3,"private_schema_acl":6,"private_object_acl":183}'
+          echo "Actual: $actual"
+          echo "Expected: $EXPECTED"
+          python3 - "$actual" "$EXPECTED" <<'PY'
+          import json,sys
+          actual,expected=map(json.loads,sys.argv[1:])
+          if actual != expected:
+              print("::error::Current-state schema candidate structural counts differ from the captured production catalog.")
+              print(json.dumps({"actual":actual,"expected":expected},indent=2))
+              raise SystemExit(1)
+          print("PASS: all eight structural object counts match the captured live production catalog.")
+          PY
+
+      - name: Stop disposable Supabase
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/baran-live-catalog-rehearsal/supabase/config.toml" || -f "$RUNNER_TEMP/baran-live-catalog-rehearsal/supabase/config.jsonc" ]]; then
+            cd "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+            supabase stop --no-backup
+          fi
+          rm -rf "$RUNNER_TEMP/baran-live-catalog-rehearsal"
+          rm -f "$RUNNER_TEMP/baran-live-catalog.env"

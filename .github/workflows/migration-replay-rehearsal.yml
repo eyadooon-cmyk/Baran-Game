@@ -28,26 +28,26 @@ jobs:
           manifest_path, archive_path = map(pathlib.Path, sys.argv[1:])
           manifest = json.loads(manifest_path.read_text())
           entries = manifest["entries"]
-          assert manifest["migration_count"] == 283 and len(entries) == 283, "manifest must contain exactly 283 migrations"
+          assert manifest["migration_count"] == 291 and len(entries) == 291, "manifest must contain exactly 291 migrations"
           expected = {entry["file"]: entry["sha256"] for entry in entries}
           actual_files = {path.name for path in archive_path.glob("*.sql")}
           assert actual_files == set(expected), f"archive filename mismatch: missing={sorted(set(expected)-actual_files)}, extra={sorted(actual_files-set(expected))}"
           for filename, digest in expected.items():
               actual = hashlib.sha256((archive_path / filename).read_bytes()).hexdigest()
               assert actual == digest, f"archive SHA-256 mismatch: {filename}"
-          print("Verified exact filenames and SHA-256 for all 283 archived production migrations.")
+          print("Verified exact filenames and SHA-256 for all 291 archived production migrations.")
           PY
-          if [ -s "$baseline" ] && [ "$sql_count" = "283" ] && [ "$manifest_count" = "283" ]; then
+          if [ -s "$baseline" ] && [ "$sql_count" = "291" ] && [ "$manifest_count" = "291" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "Verified candidate baseline file and 283 archived production migrations."
+            echo "Verified candidate baseline file and 291 archived production migrations."
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Replay skipped: verified pre-ledger schema export and/or exact 283-file archive is missing. No database was started and no migrations were applied."
+            echo "::warning::Replay skipped: verified pre-ledger schema export and/or exact 291-file archive is missing. No database was started and no migrations were applied."
             {
               echo "## Migration replay skipped"
               echo "- Pre-ledger schema export present: $([ -s "$baseline" ] && echo yes || echo no)"
-              echo "- Archived SQL files: $sql_count (expected 283)"
-              echo "- Manifest migrations: $manifest_count (expected 283)"
+              echo "- Archived SQL files: $sql_count (expected 291)"
+              echo "- Manifest migrations: $manifest_count (expected 291)"
               echo "Add a verified schema-only export at `supabase/migration-recovery/pre-ledger-schema.sql` before dispatching this workflow again."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -141,13 +141,13 @@ jobs:
           set +a
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/supabase/migration-recovery/pre-ledger-schema.sql"
 
-      - name: Replay all 283 exact production SQL bodies
+      - name: Replay all 291 exact production SQL bodies
         shell: bash
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/baran-migration-rehearsal"
           cp "$GITHUB_WORKSPACE"/supabase/migration-recovery/production/*.sql supabase/migrations/
-          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 283
+          test "$(find supabase/migrations -maxdepth 1 -name '*.sql' | wc -l)" -eq 291
           supabase migration up --local
           supabase status -o env > "$RUNNER_TEMP/baran-supabase.env"
           set -a

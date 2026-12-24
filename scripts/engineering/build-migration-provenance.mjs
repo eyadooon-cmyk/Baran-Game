@@ -93,12 +93,12 @@ function maskNonCode(sql) {
 const index = new Map();
 
 // Exact current public-table inventory captured read-only from production
-// pg_catalog on 2026-12-21. This makes coverage explicit (74/74), while
+// pg_catalog on 2026-12-24. This makes coverage explicit (75/75), while
 // structural matches may additionally include historical tables no longer live.
 const knownCurrentTables = [
   'account_recovery_audit','admin_audit_log','admin_finance_entries','admin_treasury_entries',
   'admin_users','admin_wallet_advances','ai_usage_events','baran_admin_chat_presence',
-  'baran_admin_memory','baran_admin_work_plan','baran_auto_support_queue',
+  'baran_admin_memory','baran_admin_work_plan','baran_auto_support_queue','baran_club_controls',
   'baran_customer_chat_presence','baran_direct_conversations','baran_direct_messages',
   'baran_guest_support_messages','baran_guest_support_tickets','baran_homscard_audit_items',
   'baran_homscard_audit_runs','baran_homscard_catalog_cache','baran_homscard_catalog_change_events',

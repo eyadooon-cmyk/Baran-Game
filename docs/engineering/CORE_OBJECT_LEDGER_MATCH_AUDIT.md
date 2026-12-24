@@ -408,3 +408,12 @@ The positive control confirms the query pattern recognizes a known literal creat
 This still does not prove that the nine tables predate the ledger. It only confirms that no exact CREATE TABLE statement naming those tables appears in the stored migration statements under the tested pattern. Alternative origins remain possible: creation through a helper or differently named object, dashboard/manual DDL, restore, or external automation. Do not synthesize a bootstrap migration from this result.
 
 The query was read-only. No schema, migration history, data, order, wallet, supplier, or price state was changed.
+
+
+---
+
+## Live catalog refresh — 2026-12-24
+
+The production-ledger archive now contains 291 exact migration SQL bodies. The current public catalog inventory contains 75 tables, including the newer baran_club_controls table. The automated provenance index and its regression test were updated from the stale 74-table inventory to 75. The release safety workflow now expects 291 archived migrations and complete 75/75 live-table coverage.
+
+The provenance scan remains evidence only. It is not a historical bootstrap generator. The separately generated current-state DDL candidate and isolated rehearsal are documented in PRE_LEDGER_BOOTSTRAP_EVIDENCE.md.

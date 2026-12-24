@@ -63,3 +63,8 @@ This document defines the minimum engineering contract for changes to BARAN GAME
 4. Performance budgets based on measured production baselines.
 5. Dependency and migration inventory with rollback verification.
 6. Module boundaries and safe extraction plan for the large storefront entrypoint.
+
+
+### Migration gate clarification — 2026-12-24
+
+The migration-freeze check applies to changes under the active supabase/migrations directory only. It must not block work in supabase/migration-recovery/, catalog evidence, tests, or isolated rehearsal workflows. Those recovery artifacts are explicitly non-deployable until reviewed. The freeze is not a blanket ban on database engineering; it is a boundary preventing unreconciled SQL from entering the deployable migration history.

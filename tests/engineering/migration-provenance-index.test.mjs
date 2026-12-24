@@ -39,7 +39,7 @@ test('provenance indexer separates literal DDL from quoted/dynamic SQL and cover
   assert.equal(report.tables.find(row => row.table === 'profiles').classification, 'no_ledger_mention');
   assert.equal(report.tables.some(row => /false_positive/.test(row.table)), false);
   assert.equal(report.migration_files_scanned, 1);
-  assert.equal(report.current_live_public_tables_expected, 74);
-  assert.equal(report.current_live_public_tables_indexed, 74);
+  assert.equal(report.current_live_public_tables_expected, 75);
+  assert.equal(report.current_live_public_tables_indexed, 75);
   assert.equal(report.tables.find(row => row.table === 'orders').is_current_live_table, true);
 });
