@@ -360,13 +360,14 @@ Deno.serve(async (req: Request) => {
       const settings = settingsResult.data;
       const fxState = fxStateResult.data;
       const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
-      const latestFxByProvider = new Map<string, Record<string, unknown>>();
-      for (const snapshot of fxSnapshotsResult.data ?? []) {
-        const provider = String(snapshot.provider || "");
-        if ((provider === "Liraty" || provider === "LiraScope") && !latestFxByProvider.has(provider)) latestFxByProvider.set(provider, snapshot);
-      }
-      const fxQuotes = [...latestFxByProvider.values()];
-      const fxFetchedAt = fxQuotes.length === 2 ? Math.min(...fxQuotes.map((quote) => new Date(String(quote.fetched_at)).getTime())) : 0;
+      const relevantFxSnapshots = (fxSnapshotsResult.data ?? []).filter((snapshot) =>
+        snapshot.provider === "Liraty" || snapshot.provider === "LiraScope");
+      const latestFxBatchAt = relevantFxSnapshots[0]?.fetched_at ?? null;
+      const fxQuotes = latestFxBatchAt
+        ? relevantFxSnapshots.filter((snapshot) => snapshot.fetched_at === latestFxBatchAt)
+        : [];
+      const fxFetchedAt = fxQuotes.length === 2
+        ? new Date(String(latestFxBatchAt)).getTime() : 0;
       const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(fxState?.status ?? ""));
       const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
         const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
