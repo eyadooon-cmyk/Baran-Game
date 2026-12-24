@@ -56,6 +56,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f prototypes/baran-club/sql/003_coupon_refund_replacement_draft.sql
       - name: Exercise database ledger guards
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/ledger-guards.integration.sql
+      - name: Exercise supplier settlement evidence lifecycle (isolated contract only)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/supplier-settlement-evidence-lifecycle.integration.sql
       - name: Exercise recovery-due settlement in the actual isolated award SQL
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/recovery-due-award.integration.sql
       - name: Exercise customer-safe paginated activity read
