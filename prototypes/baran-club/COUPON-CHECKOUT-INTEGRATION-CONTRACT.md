@@ -213,3 +213,20 @@ The deployed production functions must remain untouched. No real purchase or sup
 - Existing coupon-finalizer SQL replaces the production finalizer only inside disposable CI fixtures.
 - Production HomsCard checkout has no BARAN CLUB coupon integration.
 - Therefore coupon checkout remains unavailable to customers and this contract is a design/test boundary only.
+
+
+## Supplier settlement evidence lifecycle — unresolved release gate
+
+This is a release requirement, not an implemented production schema or RPC. Supplier fulfillment success, a supplier balance snapshot, and a supplier settlement are different facts and must never be treated as interchangeable.
+
+Before BARAN CLUB awards can be activated, the implementation review must define and test:
+
+1. **Evidence source and identity:** retain the authoritative supplier settlement/credit-note reference, supplier account identity, settlement currency and amount, event timestamp, and a stable source-event identifier. For imported evidence, retain a payload hash and ingestion/source metadata so the evidence can be audited without trusting client input.
+2. **Order allocation:** support explicit allocation of a settlement batch across one or more supplier orders. Do not assume one supplier payment maps to one order, and do not infer per-order settlement from a balance decrease or balance snapshot.
+3. **Append-only lifecycle:** represent at least pending, settled, and reversed/chargeback outcomes as linked events. A correction must reference the prior evidence/event; do not overwrite or delete the original evidence.
+4. **Idempotency and replay:** enforce a unique supplier/source-event key and deterministic allocation key so webhook retries, polling overlap, or manual re-import cannot create duplicate settlement or correction events.
+5. **Unknown is not settled:** missing, ambiguous, delayed, or conflicting evidence remains unresolved. It must not be promoted to settled merely because the supplier reported fulfillment success or because the supplier balance changed.
+6. **Reversal handling:** define a bounded, idempotent CLUB correction linked to the original order award and settlement allocation. A reversal must not silently mutate historical points or create duplicate negative entries; customer debt/hold behavior must be explicitly approved before activation.
+7. **Separation of concerns:** settlement evidence must not call supplier dispatch, create purchases, alter wallet balances, or rewrite the existing live-cost checkout/finalizer/finance path.
+
+Until these conditions have an authoritative source, reviewed allocation model, reversal policy, and disposable PostgreSQL replay/concurrency tests, completed-order awards remain blocked from production activation. No such settlement lifecycle is currently claimed to exist in production, and no production supplier, finance, order, or wallet state is changed by this design note.
