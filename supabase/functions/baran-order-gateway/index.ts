@@ -484,8 +484,11 @@ Deno.serve(async (req: Request) => {
         .select("product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "تعذر تحميل إعدادات التسعير." }, 503);
       const defaultMarkup = Number(settings.product_markup_percent);
-      if (!Number.isFinite(defaultMarkup) || defaultMarkup < 0) {
-        return json({ success: false, error: "إعدادات تسعير المحافظ غير صالحة." }, 503);
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRateNew = Number(marketFxEvidence?.sellNew);
+      if (!Number.isFinite(defaultMarkup) || defaultMarkup < 0 ||
+          !marketFxEvidence || !Number.isFinite(marketRateNew) || marketRateNew <= 0) {
+        return json({ success: false, error: "إعدادات التسعير أو سعر السوق غير متاحة." }, 503);
       }
       const { data: walletSupplier, error: supplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
@@ -533,6 +536,7 @@ Deno.serve(async (req: Request) => {
           target_label: targetLabel,
           sale_unit_usd: saleUnitUsd,
           sale_unit_syp: saleUnitSyp,
+          market_rate_new: marketRateNew,
           available: true,
         });
       }
@@ -1380,6 +1384,7 @@ Deno.serve(async (req: Request) => {
           supplier_sku: sku, wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
           min_quantity: min, max_quantity: max, target_label: targetLabel,
           sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp,
+          market_rate_new: Number(marketFxEvidence?.sellNew),
           available: true,
         });
       }
