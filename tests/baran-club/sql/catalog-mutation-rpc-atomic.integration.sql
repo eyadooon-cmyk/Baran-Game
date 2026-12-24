@@ -49,10 +49,10 @@ INSERT INTO cm_orders VALUES ('historic-a','a','automatic_supplier');
 CREATE FUNCTION pg_temp.cm_refresh(p_id text) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE n integer; route_ok boolean; sku_ok boolean; cost_ok boolean; currency_ok boolean;
-        is_active boolean; is_visible boolean; purchase_ok boolean; current_class text;
+        is_active boolean; purchase_ok boolean; current_class text;
 BEGIN
   SELECT p.active,p.visible,p.class,c.purchase_allowed
-    INTO is_active,is_visible,current_class,purchase_ok
+    INTO is_active,current_class,purchase_ok
   FROM cm_products p JOIN cm_controls c ON c.product_id=p.id
   WHERE p.id=p_id FOR UPDATE OF p,c;
   IF NOT FOUND THEN RAISE EXCEPTION 'missing product %',p_id; END IF;
@@ -64,7 +64,7 @@ BEGIN
   FROM cm_mappings m JOIN cm_suppliers s ON s.id=m.supplier_id
   WHERE m.product_id=p_id AND m.preferred;
   UPDATE cm_products SET class=CASE
-    WHEN is_active AND is_visible AND purchase_ok AND n=1 AND route_ok
+    WHEN is_active AND purchase_ok AND n=1 AND route_ok
       AND sku_ok AND cost_ok AND currency_ok THEN 'automatic_supplier'
     ELSE 'review_required' END
   WHERE id=p_id;
@@ -232,6 +232,26 @@ BEGIN
     RAISE EXCEPTION 'unrelated product or mapping changed';
   END IF;
 END $$;
+
+-- Catalog visibility is presentation-only and must not grant or revoke purchase eligibility.
+DO $
+BEGIN
+  UPDATE cm_products SET visible=false WHERE id='a';
+  PERFORM pg_temp.cm_refresh('a');
+  IF (SELECT class FROM cm_products WHERE id='a')<>'automatic_supplier' THEN
+    RAISE EXCEPTION 'hiding a catalog item incorrectly revoked automatic eligibility';
+  END IF;
+  UPDATE cm_products SET visible=true WHERE id='a';
+  PERFORM pg_temp.cm_refresh('a');
+  IF (SELECT class FROM cm_products WHERE id='a')<>'automatic_supplier' THEN
+    RAISE EXCEPTION 'showing a catalog item changed automatic eligibility';
+  END IF;
+  UPDATE cm_products SET visible=true WHERE id='manual';
+  PERFORM pg_temp.cm_refresh('manual');
+  IF (SELECT class FROM cm_products WHERE id='manual')<>'manual_only' THEN
+    RAISE EXCEPTION 'visibility change promoted manual-only item';
+  END IF;
+END $;
 
 -- Batch rollback: second invalid row must also roll back first inserted row.
 DO $$
