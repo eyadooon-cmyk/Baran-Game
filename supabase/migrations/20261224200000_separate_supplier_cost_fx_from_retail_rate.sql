@@ -6,7 +6,7 @@ ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_source_b_id bigint REFERENCES public.fx_rate_snapshots(id),
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_captured_at timestamptz;
 
-DO $$
+DO $$$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -196,7 +196,7 @@ $function$;
 
 -- Keep the existing finalization function and all of its checks intact; change
 -- only which immutable rate is copied to fulfillment for USD supplier costs.
-DO $$
+DO $$$
 DECLARE
   v_definition text;
   v_old text := 'supplier_cost_exchange_rate=v_order.exchange_rate';
@@ -220,11 +220,11 @@ BEGIN
 
   EXECUTE replace(v_definition, v_old, v_new);
 END;
-$;
+$$;
 
 -- Manual fulfillment must use the same order-time market-cost snapshot when one
 -- exists. Older orders and non-HomsCard paths retain their original exchange rate.
-DO $
+DO $$
 DECLARE
   v_definition text;
   v_old text := 'v_rate := coalesce(v_order.exchange_rate,0);';
@@ -248,7 +248,7 @@ BEGIN
 
   EXECUTE replace(v_definition, v_old, v_new);
 END;
-$;
+$$;
 
 -- Protect the captured cost-FX evidence from later edits. Corrections belong
 -- in a separate audited accounting adjustment, never by rewriting the order.
