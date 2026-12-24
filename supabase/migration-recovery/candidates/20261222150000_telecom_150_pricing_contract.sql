@@ -19,31 +19,43 @@ BEGIN
       RAISE EXCEPTION 'Missing selected HomsCard checkout overload: %', v_signature;
     END IF;
 
-    v_pattern := 'ss[.]market_exchange_rate[[:space:]]*[ *][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*ss[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
-    v_replacement := 'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END';
-    v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout FX expression not found in %', v_signature;
+    -- Accept the already-approved telecom branch when present in production.
+    -- Otherwise transform only the known legacy expressions; unknown definitions fail closed.
+    IF position('CASE WHEN v_product.category=''telecom'' THEN 1.5' in v_definition)=0 THEN
+      v_pattern := 'ss[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*ss[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
+      v_replacement := 'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout FX expression is neither legacy nor approved telecom form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
     END IF;
-    v_definition := v_rewritten;
 
-    v_rewritten := replace(v_definition,
-      'v_product.price_syp+0.001<round(v_expected_sale*v_rate,2)',
-      'v_product.price_syp+0.001 < (CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END)');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout SYP floor expression not found in %', v_signature;
+    IF position('ceil(v_expected_sale*150)' in v_definition)=0 THEN
+      v_pattern := 'v_product[.]price_syp[[:space:]]*[+][[:space:]]*0[.]001[[:space:]]*<[[:space:]]*round[[:space:]]*[(][[:space:]]*v_expected_sale[[:space:]]*[*][[:space:]]*v_rate[[:space:]]*,[[:space:]]*2[[:space:]]*[)]';
+      v_replacement := 'v_product.price_syp+0.001 < (CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END)';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout SYP floor is neither legacy nor approved telecom form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
     END IF;
-    v_definition := v_rewritten;
 
-    v_rewritten := replace(v_definition,
-      'IF v_product.category=''telecom'' AND ('||E'\n'||
-      '       abs(v_markup-2)>0.000001 OR abs(v_product.price_usd-v_expected_sale)>0.0000001'||E'\n'||
-      '     ) THEN',
-      'IF v_product.category=''telecom'' AND abs(v_markup-2)>0.000001 THEN');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout telecom margin condition not found in %', v_signature;
+    IF position('abs(v_product.price_usd-v_expected_sale)>0.0000001' in v_definition)>0 THEN
+      v_pattern := 'IF[[:space:]]+v_product[.]category[[:space:]]*=[[:space:]]*''telecom''[[:space:]]+AND[[:space:]]*[(][[:space:]]*abs[[:space:]]*[(][[:space:]]*v_markup[[:space:]]*-[[:space:]]*2[[:space:]]*[)][[:space:]]*>[[:space:]]*0[.]000001[[:space:]]+OR[[:space:]]+abs[[:space:]]*[(][[:space:]]*v_product[.]price_usd[[:space:]]*-[[:space:]]*v_expected_sale[[:space:]]*[)][[:space:]]*>[[:space:]]*0[.]0000001[[:space:]]*[)][[:space:]]+THEN';
+      v_replacement := 'IF v_product.category=''telecom'' AND abs(v_markup-2)>0.000001 THEN';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout telecom margin condition is not in the known legacy form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
+    ELSIF position('abs(v_markup-2)>0.000001' in v_definition)=0 THEN
+      RAISE EXCEPTION 'Checkout telecom margin guard missing in %', v_signature;
     END IF;
-    EXECUTE v_rewritten;
+
+    IF v_definition IS DISTINCT FROM pg_get_functiondef(v_signature::regprocedure) THEN
+      EXECUTE v_definition;
+    END IF;
   END LOOP;
 
   -- Replace the snapshot function explicitly. Keep rate selection, unit price,
