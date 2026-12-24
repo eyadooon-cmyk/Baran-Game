@@ -71,7 +71,7 @@
       Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
-    const fxStateUsable = state.status === "success" || state.status === "rate_decrease_pending";
+    const fxStateUsable = state.status === "success";
     const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
@@ -83,7 +83,6 @@
       : null;
     const statusLabels = {
       success: "المصدران متوافقان — تم تحديث سعر السوق",
-      rate_decrease_pending: "السوق انخفض — التكلفة تتحدث وسعر البيع يبقى محمياً",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
       stale: "تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية",
@@ -97,10 +96,10 @@
         : '<strong>لا توجد قراءة</strong><span class="fx-monitor-meta">لم يتم استلام سعر موثوق</span>') + '</div>';
     box.innerHTML =
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
-      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً؛ سعر البيع محمي من الانخفاض</p></div><span class="finance-section-icon">📡</span></div>' +
+      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً ويُستخدم لتكلفة المورد فقط؛ أسعار البيع محفوظة</p></div><span class="finance-section-icon">📡</span></div>' +
       '<div class="fx-monitor-grid">' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر البيع المعتمد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">لا ينخفض تلقائياً؛ يحمي أسعار الزبائن</span></div>' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">يتحدث صعوداً ونزولاً بعد توافق المصدرين</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">يتحدث مع السوق؛ لا يغيّر أسعار الزبائن</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">متوسط المصدرين المستقلين بعد التوافق</span></div>' +
       sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
       ' · فرق المصدرين: ' + (state.source_difference_percent == null ? "—" : number(state.source_difference_percent,2) + "%") +
@@ -108,8 +107,8 @@
       '<br>آخر محاولة: ' + (state.last_attempt_at ? esc(new Date(state.last_attempt_at).toLocaleString("ar")) : "—") +
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
       '</div><div class="ops-actions" style="margin-top:10px"><button type="button" id="financeFxRefresh">فحص السعر الآن</button></div>' +
-      '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "الأسعار استرشادية؛ عند اختلاف المصدرين بأكثر من 2% لا نغير سعر المتجر.") + '</div>' +
-      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. سعر السوق الفعلي يتحدث صعوداً ونزولاً، أما سعر البيع فيرتفع تلقائياً ولا ينخفض تلقائياً.</p></div>';
+      '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "عند اختلاف المصدرين بأكثر من 2% لا نعتمد قراءة جديدة لتكلفة المورد.") + '</div>' +
+      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
     $("financeFxRefresh")?.addEventListener("click", async () => {
       const button = $("financeFxRefresh"), status = $("financeFxStatus");
       button.disabled = true; status.textContent = "جاري فحص المصدرين...";
@@ -123,8 +122,8 @@
           return;
         }
         const latestData = await window.callFxRatesApi();
-        renderFxMonitor(latestData, result.status === "rate_decrease_pending" ? "السوق انخفض؛ لم نخفض سعر المتجر. التخفيض يحتاج قرار المدير." : (result.status === "success" ? "تمت مطابقة المصدرين وتحديث سعر السوق عند الارتفاع فقط." : (result.message || "لم نعتمد سعراً جديداً.")));
-        if (result.status === "success" || result.status === "rate_decrease_pending") {
+        renderFxMonitor(latestData, result.status === "success" ? "تمت مطابقة المصدرين وتحديث مرجع تكلفة المورد. أسعار البيع لم تتغير." : (result.message || "لم نعتمد قراءة جديدة لتكلفة المورد."));
+        if (result.status === "success") {
           if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel("finance");
         }
       } catch (error) {
