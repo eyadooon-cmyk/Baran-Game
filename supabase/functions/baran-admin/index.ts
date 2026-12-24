@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
           .select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at")
           .order("updated_at", { ascending: false }),
         admin.from("products")
-          .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+          .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group,sort_order,created_at,updated_at")
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: false }),
         admin.rpc("baran_admin_supplier_integration_data", { p_admin_id: user.id }),
