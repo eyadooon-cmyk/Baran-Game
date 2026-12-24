@@ -103,6 +103,13 @@ test("changing the default suggestion markup syncs inherited metadata without ch
 
 test("Supplier mapping triggers cannot rewrite retail prices and SYP is never derived from FX", () => {
   assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()"));
+  const usdSyncStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()");
+  const usdSyncEnd = migration.indexOf("$function$;", usdSyncStart);
+  const usdSync = migration.slice(usdSyncStart, usdSyncEnd);
+  assert.match(usdSync, /p\.category='telecom'/);
+  assert.match(usdSync, /SET price_usd=greatest/);
+  assert.doesNotMatch(usdSync, /price_syp\s*=/);
+
   const sypTriggerStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()");
   const sypTriggerEnd = migration.indexOf("$function$;", sypTriggerStart);
   const sypTrigger = migration.slice(sypTriggerStart, sypTriggerEnd);
