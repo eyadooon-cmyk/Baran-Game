@@ -25,6 +25,7 @@ test("USD supplier cost uses a separate immutable two-source market snapshot", (
   assert.match(migration, /s\.fetched_at>=now\(\)-interval '8 hours'/);
   assert.match(migration, /s\.source_updated_at>=now\(\)-interval '24 hours'/);
   assert.match(migration, /v_source_count<>2 OR v_row_count<>2/);
+  assert.match(migration, /v_fx_status IS NULL OR v_fx_status NOT IN \\(\x27success\x27,\x27rate_decrease_pending\x27\\)/);
   assert.match(migration, /v_divergence>2/);
   assert.match(migration, /NEW\.supplier_cost_exchange_rate_snapshot := round\(v_cost_rate,6\)/);
   assert.match(migration, /لم ننشئ الطلب ولم نخصم الرصيد/);
