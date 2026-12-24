@@ -7,6 +7,13 @@
 'use strict';
 
 const { calculateOrderReward } = require('./reward-calculation');
+
+// Explicit prototype-only assumptions. Not an approved customer policy.
+const SIMULATION_REWARD_POLICY = Object.freeze({
+  rewardRateBps: 200,
+  rewardRatesBps: Object.freeze({ bronze: 200, silver: 210 }),
+  pointsPerUsd: 1000,
+});
 const { calculateRollingTier } = require('./tier-policy');
 
 const DEFAULT_CONVERSIONS = Object.freeze([500, 1000, 2000, 5000]);
@@ -92,7 +99,7 @@ function simulateClubEconomics(input) {
         const reward = calculateOrderReward({
           ...order,
           tierCode: preOrderTier.tierCode,
-        });
+        }, SIMULATION_REWARD_POLICY);
         const realizedProfitCents = order.saleCents - order.costCents;
 
         // Verified losses and zero-profit orders affect tier qualification but never earn points.
