@@ -99,11 +99,21 @@
       waiting: "بانتظار أول تحديث",
       disabled: "التحديث التلقائي متوقف"
     };
-    const sourceCard = (name, row) => '<div class="fx-monitor-stat"><span class="fx-monitor-meta">' + name + '</span>' +
-      (row ? '<strong dir="ltr">' + syp(Number(row.sell_old)/100) + '</strong><span class="fx-monitor-meta">مبيع الدولار · شراء المتجر للدولار</span>' +
+    const sourceCard = (name, row) => {
+      if (!row) return '<div class="fx-monitor-stat"><span class="fx-monitor-meta">' + name + '</span><strong>لا توجد قراءة</strong><span class="fx-monitor-meta">لم يتم استلام سعر موثوق</span></div>';
+      const sourceUpdatedAt = new Date(row.source_updated_at).getTime();
+      const sourceAgeMs = Date.now() - sourceUpdatedAt;
+      const sourceAge = !Number.isFinite(sourceUpdatedAt) || sourceAgeMs < 0
+        ? "وقت المصدر غير صالح"
+        : sourceAgeMs < 60 * 60 * 1000
+          ? "عمر البيانات: " + Math.max(0, Math.floor(sourceAgeMs / 60000)) + " دقيقة"
+          : "عمر البيانات: " + (sourceAgeMs / (60 * 60 * 1000)).toFixed(1) + " ساعة";
+      return '<div class="fx-monitor-stat"><span class="fx-monitor-meta">' + name + '</span>' +
+        '<strong dir="ltr">' + syp(Number(row.sell_old)/100) + '</strong><span class="fx-monitor-meta">مبيع الدولار · شراء المتجر للدولار</span>' +
         '<span class="fx-monitor-meta">شراء الصراف: ' + syp(Number(row.buy_old)/100) + '</span>' +
-        '<span class="fx-monitor-meta">بيانات المصدر: ' + esc(new Date(row.source_updated_at).toLocaleString("ar")) + '</span>'
-        : '<strong>لا توجد قراءة</strong><span class="fx-monitor-meta">لم يتم استلام سعر موثوق</span>') + '</div>';
+        '<span class="fx-monitor-meta">تحديث المصدر: ' + esc(Number.isFinite(sourceUpdatedAt) ? new Date(sourceUpdatedAt).toLocaleString("ar") : "غير معروف") + '</span>' +
+        '<span class="fx-monitor-meta">' + esc(sourceAge) + ' · الحد الأقصى 24 ساعة</span></div>';
+    };
     box.innerHTML =
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
       '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً ويُستخدم لتكلفة المورد فقط؛ أسعار البيع محفوظة</p></div><span class="finance-section-icon">📡</span></div>' +
@@ -113,6 +123,8 @@
       sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
       ' · فرق المصدرين: ' + (state.source_difference_percent == null ? "—" : number(state.source_difference_percent,2) + "%") +
+      '<br>آخر جلب مشترك للمصدرين: ' + (Number.isFinite(liveFetchedAt) && liveFetchedAt > 0 ? esc(new Date(liveFetchedAt).toLocaleString("ar")) : "لا توجد قراءة مشتركة") +
+      '<br>صلاحية الاعتماد: الجلب المشترك خلال آخر 8 ساعات، وعمر بيانات كل مصدر لا يتجاوز 24 ساعة.' +
       '<br>آخر تحديث ناجح: ' + (state.last_success_at ? esc(new Date(state.last_success_at).toLocaleString("ar")) : "لم يحدث بعد") +
       '<br>آخر محاولة: ' + (state.last_attempt_at ? esc(new Date(state.last_attempt_at).toLocaleString("ar")) : "—") +
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
@@ -307,7 +319,7 @@
       '<div class="pricing-policy-grid">' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">هامش الربح الافتراضي للاقتراحات (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات. لا تُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">جلب مشترك خلال آخر 8 ساعات، مع حد أقصى لعمر بيانات كل مصدر 24 ساعة. لا يُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع</span><strong>محفوظ بالليرة السورية ويُعدّل بقرار الإدارة</strong><p class="small">تُعرض اقتراحات الأسعار للمراجعة فقط، ولا تُطبق تلقائياً.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
