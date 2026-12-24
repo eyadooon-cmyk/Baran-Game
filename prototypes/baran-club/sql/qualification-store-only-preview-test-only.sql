@@ -89,25 +89,26 @@ order_evidence as (
         then 'payment_amount_mismatch'
       when o.payment_currency not in ('USD', 'SYP') or o.payment_currency is null
         then 'unsupported_sale_currency'
-      when coalesce(fe.usd_sale_rows, 0) <> 1 or coalesce(fe.syp_sale_rows, 0) <> 1
-        then 'finance_sale_snapshot_missing_or_duplicated'
-      when fe.usd_sale_amount is distinct from round(o.total_price_usd, case when p.category = 'telecom' then 8 else 2 end)
-        or fe.syp_sale_amount is distinct from round(o.total_price_syp, 2)
-        then 'finance_sale_snapshot_mismatch'
+      when coalesce(fe.syp_sale_rows, 0) <> 1
+        then 'finance_syp_sale_snapshot_missing_or_duplicated'
+      when fe.syp_sale_amount is distinct from round(o.total_price_syp, 2)
+        then 'finance_syp_sale_snapshot_mismatch'
       when f.supplier_total_cost is null or f.supplier_total_cost <= 0
         then 'missing_or_invalid_supplier_cost'
       when f.supplier_cost_currency is null then 'missing_supplier_cost_currency'
-      when f.supplier_cost_currency = 'SYP' and (f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0)
+      when f.supplier_cost_currency = 'USD'
+        and (f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0)
         then 'missing_or_invalid_supplier_fx'
-      when f.supplier_cost_currency = 'SYP' then 'missing_immutable_cost_fx_provenance'
-      when f.supplier_cost_currency <> 'USD' then 'unsupported_supplier_cost_currency'
-      when fe.usd_cost_amount is distinct from round(f.supplier_total_cost, case when p.category = 'telecom' then 8 else 2 end)
-        then 'finance_usd_cost_snapshot_mismatch'
-      when fe.syp_cost_amount is distinct from round(f.supplier_total_cost * f.supplier_cost_exchange_rate, 2)
+      when f.supplier_cost_currency not in ('USD', 'SYP')
+        then 'unsupported_supplier_cost_currency'
+      when f.supplier_cost_currency = 'USD'
+        and fe.syp_cost_amount is distinct from round(f.supplier_total_cost * f.supplier_cost_exchange_rate, 2)
         then 'finance_syp_cost_snapshot_mismatch'
-      when o.payment_currency = 'SYP'
-        and (o.exchange_rate is null or o.exchange_rate <= 0 or o.total_price_usd is null or o.total_price_usd <= 0)
-        then 'missing_sale_usd_or_fx_snapshot'
+      when f.supplier_cost_currency = 'SYP'
+        and fe.syp_cost_amount is distinct from round(f.supplier_total_cost, 2)
+        then 'finance_syp_cost_snapshot_mismatch'
+      when o.total_price_syp is null or o.total_price_syp <= 0
+        then 'missing_syp_sale_snapshot'
       -- A linked expense row alone does not prove completeness: it may cover
       -- only one fee or a partial allocation. Keep all orders blocked until a
       -- separately approved order-type completeness policy and reconciliation
@@ -136,15 +137,16 @@ order by order_created_at desc nulls last;
 --    names never gate eligibility. Only an unmatched product identity is rejected.
 -- 2) A successfully fulfilled completed order does not require supplier-credit
 --    evidence to validate its original cost snapshot.
--- 3) USD sale and USD supplier-cost snapshots are compared directly in USD;
---    no FX conversion is needed for either amount. The order's sale USD amount
---    and exchange_rate are persisted snapshots captured at order creation.
--- 4) SYP supplier costs require an exact immutable source-FX link; the current
---    fulfillment row has only a numeric rate and no source snapshot ID, so those
---    rows fail closed as missing_immutable_cost_fx_provenance.
--- 5) Finance ledger must contain exactly one USD and one SYP sale snapshot per
---    order, and both sale/cost values must reconcile to the immutable order and
---    fulfillment snapshots using the original category precision policy.
+-- 3) SYP is the canonical BARAN CLUB accounting currency. Use the persisted
+--    SYP sale and SYP supplier-cost snapshots from admin_finance_entries; do not
+--    calculate qualification in USD or reprice an old order at today's FX rate.
+-- 4) For USD supplier costs, the SYP finance cost snapshot must reconcile to
+--    the fulfillment's original USD cost multiplied by its order-time FX rate.
+--    For SYP supplier costs, reconcile the SYP finance cost directly to the
+--    fulfillment SYP amount. The stored SYP finance amount is the calculation
+--    input; the USD source remains audit evidence only.
+-- 5) Finance ledger must contain exactly one SYP sale snapshot per order, and
+--    its sale/cost values must reconcile to immutable order/fulfillment snapshots.
 -- 6) Direct-expense completeness has no approved order-type policy or complete
 --    allocation contract. A mere expense row is insufficient evidence; all
 --    otherwise valid orders remain blocked as direct_cost_completeness_policy_unresolved.
