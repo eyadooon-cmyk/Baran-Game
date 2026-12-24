@@ -78,3 +78,9 @@ test("FX monitor renders the latest common provider batch only", () => {
   assert.ok(ui.includes("lastSuccessAt >= liveFetchedAt"));
   assert.ok(ui.includes("const latest = Object.fromEntries(liveRows.map"));
 });
+
+test("FX monitor never presents the retired protected rate as a supplier-cost rate", () => {
+  assert.doesNotMatch(ui, /applied_rate_old/);
+  assert.match(ui, /أسعار البيع للزبائن/);
+  assert.match(ui, /محفوظة بالليرة/);
+});
