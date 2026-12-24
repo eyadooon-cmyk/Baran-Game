@@ -77,7 +77,7 @@
     const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(state.status ?? ""));
     const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
     const fxStateFresh = Number.isFinite(lastSuccessAt) && lastSuccessAt <= Date.now() + 5 * 60 * 1000 &&
-      lastSuccessAt >= liveFetchedAt - 1000;
+      lastSuccessAt >= liveFetchedAt;
     const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
