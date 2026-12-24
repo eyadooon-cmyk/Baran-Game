@@ -19,7 +19,7 @@ test("telecom catalog only selects a purchasable product when both approved pric
   assert.ok(catalog.includes("order_created: false"));
 });
 
-test("telecom selected quote uses stored SYP sale price and 150 SYP/USD floor", () => {
+test("telecom selected quote uses the saved SYP retail price without recalculating it", () => {
   assert.ok(gateway.includes('const savedRetailUnitSyp=Number(product.price_syp);'));
   assert.ok(gateway.includes('const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));'));
   assert.ok(gateway.includes('product.category==="telecom"\n        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0'));
