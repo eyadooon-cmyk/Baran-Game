@@ -159,60 +159,22 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "loyalty") {
-      const { data: adminRows, error: adminRowsError } = await admin.from("admin_users").select("user_id");
-      if (adminRowsError) {
-        console.error("baran-admin: scoped loyalty admin exclusion failed", adminRowsError.message);
-        return respond({ error: "تعذر التحقق من حسابات الإدارة." }, 500);
-      }
-      const adminUserIds = new Set((adminRows ?? []).map((row) => row.user_id));
-      const customers: Array<{id:string;member_code:string|null;full_name:string|null}> = [];
-      const pageSize = 500;
-      for (let from = 0; ; from += pageSize) {
-        const { data: page, error } = await admin.from("profiles")
-          .select("id,member_code,full_name")
-          .order("created_at", { ascending: false }).order("id", { ascending: true })
-          .range(from, from + pageSize - 1);
-        if (error) {
-          console.error("baran-admin: scoped loyalty customers failed", error.message);
-          return respond({ error: "تعذر تحميل أعضاء برنامج الولاء." }, 500);
-        }
-        customers.push(...(page ?? []).filter((profile) => !adminUserIds.has(profile.id)));
-        if (!page || page.length < pageSize) break;
-      }
-      const { data: loyaltyRows, error: loyaltyError } = await admin.from("customer_loyalty")
-        .select("user_id,points_balance,lifetime_earned,updated_at")
-        .order("updated_at", { ascending: false }).limit(100);
-      if (loyaltyError) {
-        console.error("baran-admin: scoped loyalty balances failed", loyaltyError.message);
-        return respond({ error: "تعذر تحميل أرصدة نقاط الولاء." }, 500);
-      }
-      return respond({
-        customers,
-        loyalty_customers: (loyaltyRows ?? []).filter((row) => !adminUserIds.has(row.user_id)),
-      });
-    }
-
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "customer-experience") {
-      const [feedbackResult, loyaltyResult, securityResult] = await Promise.all([
+      const [feedbackResult, securityResult] = await Promise.all([
         admin.from("customer_feedback")
           .select("id,user_id,feedback_type,ticket_code,subject,message,rating,order_id,status,priority,assigned_admin_id,admin_reply,admin_read_at,created_at,updated_at")
           .order("created_at", { ascending: false }).limit(100),
-        admin.from("customer_loyalty")
-          .select("user_id,points_balance,lifetime_earned,updated_at")
-          .order("updated_at", { ascending: false }).limit(100),
         admin.from("customer_security_events")
           .select("id,user_id,actor_id,event_type,severity,details,created_at")
           .order("created_at", { ascending: false }).limit(100),
       ]);
-      if (feedbackResult.error || loyaltyResult.error || securityResult.error) {
+      if (feedbackResult.error || securityResult.error) {
         console.error("baran-admin: scoped customer experience load failed",
-          feedbackResult.error?.message || loyaltyResult.error?.message || securityResult.error?.message);
+          feedbackResult.error?.message || securityResult.error?.message);
         return respond({ error: "تعذر تحميل مؤشرات تجربة العملاء." }, 500);
       }
       return respond({
         feedback: feedbackResult.data ?? [],
-        loyalty_customers: loyaltyResult.data ?? [],
         customer_security_events: securityResult.data ?? [],
       });
     }
@@ -500,17 +462,15 @@ Deno.serve(async (req: Request) => {
       const accountControlsByUser = new Map<string, {status:string;reason:string|null;banned_until:string|null;updated_at?:string}>();
       const customerNotesByUser = new Map<string, {note:string;updated_at:string|null;updated_by:string|null}>();
       const customerVipByUser = new Map<string, {is_vip:boolean;updated_at:string|null}>();
-      const loyaltyByUser = new Map<string, number>();
-
+      
       if (customerIds.length) {
-        const [wallets, controls, notes, vipTags, loyalty] = await Promise.all([
+        const [wallets, controls, notes, vipTags] = await Promise.all([
           admin.from("wallets").select("user_id,balance_usd,balance_syp").in("user_id", customerIds),
           admin.from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at").in("user_id", customerIds),
           admin.from("customer_admin_notes").select("user_id,note,updated_at,updated_by").in("user_id", customerIds),
           admin.from("customer_vip_tags").select("user_id,is_vip,updated_at,updated_by").in("user_id", customerIds),
-          admin.from("customer_loyalty").select("user_id,points_balance").in("user_id", customerIds),
         ]);
-        const queryError = wallets.error || controls.error || notes.error || vipTags.error || loyalty.error;
+        const queryError = wallets.error || controls.error || notes.error || vipTags.error;
         if (queryError) {
           console.error("baran-admin: scoped customer page enrichment failed", queryError.message);
           return respond({ error: "تعذر تحميل تفاصيل صفحة العملاء." }, 500);
@@ -522,7 +482,6 @@ Deno.serve(async (req: Request) => {
         }
         for (const row of notes.data ?? []) customerNotesByUser.set(row.user_id, row);
         for (const row of vipTags.data ?? []) customerVipByUser.set(row.user_id, row);
-        for (const row of loyalty.data ?? []) loyaltyByUser.set(row.user_id, Number(row.points_balance ?? 0));
 
         for (let from = 0; ; from += 500) {
           const { data: subscriptionPage, error: subscriptionError } = await admin.from("baran_push_subscriptions")
@@ -596,7 +555,6 @@ Deno.serve(async (req: Request) => {
           lifetime_spend_usd: activity?.spendUsd ?? 0,
           lifetime_spend_syp: activity?.spendSyp ?? 0,
           last_order_at: activity?.lastOrderAt ?? null,
-          loyalty_points: loyaltyByUser.get(profile.id) ?? 0,
           admin_note: customerNotesByUser.get(profile.id)?.note ?? "",
           admin_note_updated_at: customerNotesByUser.get(profile.id)?.updated_at ?? null,
           is_vip: customerVipByUser.get(profile.id)?.is_vip === true,
@@ -758,20 +716,19 @@ Deno.serve(async (req: Request) => {
       });
       const [{ data: suppliers, error: suppliersError }, { data: supplierProducts, error: supplierProductsError },
         { data: orders, error: ordersError }, { data: fulfillmentRows, error: fulfillmentError },
-        { data: loyaltyRows, error: loyaltyError }, { count: userCount, error: userCountError },
+        { count: userCount, error: userCountError },
         { count: orderCount, error: orderCountError }] = await Promise.all([
           admin.from("suppliers").select("id,name,contact_name,contact_phone,contact_email,notes,is_active,created_at,updated_at").order("name"),
           admin.from("supplier_products").select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at"),
           admin.from("orders").select("id,user_id,product_code,player_id,quantity,status,created_at,exchange_rate,unit_price_usd,unit_price_syp,total_price_usd,total_price_syp").order("created_at",{ascending:false}).limit(100),
           admin.from("order_fulfillment").select("order_id,supplier_id,supplier_reference,supplier_status,internal_notes,supplier_unit_cost,supplier_total_cost,supplier_cost_currency,supplier_cost_exchange_rate,updated_at"),
-          admin.from("customer_loyalty").select("user_id,points_balance,lifetime_earned,updated_at").order("updated_at",{ascending:false}).limit(100),
           admin.from("profiles").select("id",{count:"exact",head:true}),
           admin.from("orders").select("id",{count:"exact",head:true}),
         ]);
-      if (suppliersError || supplierProductsError || ordersError || fulfillmentError || loyaltyError || userCountError || orderCountError) {
+      if (suppliersError || supplierProductsError || ordersError || fulfillmentError || userCountError || orderCountError) {
         console.error("baran-admin: operations dashboard query failed",
           suppliersError?.message || supplierProductsError?.message || ordersError?.message ||
-          fulfillmentError?.message || loyaltyError?.message || userCountError?.message || orderCountError?.message);
+          fulfillmentError?.message || userCountError?.message || orderCountError?.message);
         return respond({ error: "Could not load store operations dashboard" }, 500);
       }
       // Exclude administrator accounts: this directory is for store customers only.
@@ -853,7 +810,6 @@ Deno.serve(async (req: Request) => {
         }
         if (!page || page.length < customerPageSize) break;
       }
-      const loyaltyByUser = new Map((loyaltyRows ?? []).map((row) => [row.user_id, Number(row.points_balance ?? 0)]));
       const { data: accountControlRows, error: accountControlError } = await admin
         .from("customer_account_controls").select("user_id,status,reason,banned_until,updated_at");
       if (accountControlError) {
@@ -911,7 +867,6 @@ Deno.serve(async (req: Request) => {
           has_balance:Number(wallet?.balance_usd ?? 0) > 0 || Number(wallet?.balance_syp ?? 0) > 0,
           order_count:activity?.count ?? 0, lifetime_spend_usd:activity?.spendUsd ?? 0,
           lifetime_spend_syp:activity?.spendSyp ?? 0, last_order_at:activity?.lastOrderAt ?? null,
-          loyalty_points:loyaltyByUser.get(profile.id) ?? 0,
           admin_note:customerNotesByUser.get(profile.id)?.note ?? "",
           admin_note_updated_at:customerNotesByUser.get(profile.id)?.updated_at ?? null,
           is_vip:customerVipByUser.get(profile.id)?.is_vip === true,
@@ -928,14 +883,6 @@ Deno.serve(async (req: Request) => {
         return { ...item, customer_email: authResult?.user?.email ?? null,
           customer_name: profile?.full_name ?? null, customer_phone: profile?.phone ?? null,
           fulfillment: fulfillmentByOrder.get(item.id) ?? null };
-      }));
-      const loyaltyCustomers = await Promise.all((loyaltyRows ?? []).map(async (item) => {
-        const [{ data: authResult }, { data: profile }] = await Promise.all([
-          admin.auth.admin.getUserById(item.user_id),
-          admin.from("profiles").select("full_name,phone").eq("id",item.user_id).maybeSingle(),
-        ]);
-        return { ...item, customer_email: authResult?.user?.email ?? null,
-          customer_name: profile?.full_name ?? null, customer_phone: profile?.phone ?? null };
       }));
       const { data: orderStatusCounts, error: orderStatusError } = await admin
         .from("orders").select("status");
@@ -990,7 +937,6 @@ Deno.serve(async (req: Request) => {
         supplier_products: supplierProducts ?? [],
         supplier_integration: supplierIntegration ?? {},
         orders: orderCustomers,
-        loyalty_customers: loyaltyCustomers,
         audit_log: auditLog ?? [],
         customer_security_events: customerSecurityEvents ?? [],
         stats: { users: userCount ?? 0, orders: orderCount ?? 0,
@@ -1951,19 +1897,6 @@ Deno.serve(async (req: Request) => {
         });
         if(error) return respond({ error:error.message },400);
         return respond({ order:data });
-      }
-
-      if (body.action === "loyalty_adjust") {
-        if (typeof body.target_user_id !== "string" || typeof body.points_delta !== "number" ||
-            !Number.isInteger(body.points_delta) || typeof body.description !== "string") {
-          return respond({ error:"بيانات تعديل النقاط غير صحيحة." },400);
-        }
-        const { data, error } = await admin.rpc("admin_adjust_loyalty",{
-          p_admin_id:user.id,p_user_id:body.target_user_id,p_points:body.points_delta,
-          p_description:body.description.trim()
-        });
-        if(error) return respond({ error:error.message },400);
-        return respond({ loyalty:data });
       }
 
       if (body.action === "treasury_add") {
