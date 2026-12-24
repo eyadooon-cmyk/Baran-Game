@@ -37,3 +37,30 @@ function calculateRefund(){
 }
 ['profit-original','customer-refund','supplier-recovery'].forEach(id=>document.getElementById(id).addEventListener('input',calculateRefund));
 calculateRefund();
+
+
+// Local preview switches only; never use browser storage as production authorization.
+const clubEnabledInput=document.getElementById('club-enabled');
+const pointsEnabledInput=document.getElementById('points-enabled');
+const controlState=document.getElementById('club-control-state');
+function renderClubControls(){
+ const state=window.BaranClubControls.read();
+ clubEnabledInput.checked=state.clubEnabled;
+ pointsEnabledInput.checked=state.pointsEnabled;
+ pointsEnabledInput.disabled=!state.clubEnabled;
+ controlState.textContent=!state.clubEnabled
+  ?'النادي متوقف؛ النقاط متوقفة معه.'
+  :state.pointsEnabled
+   ?'النادي والنقاط ظاهران في المعاينة.'
+   :'النقاط متوقفة؛ مستويات العضوية ما زالت ظاهرة.';
+}
+function saveClubControls(){
+ window.BaranClubControls.write({clubEnabled:clubEnabledInput.checked,pointsEnabled:pointsEnabledInput.checked});
+ renderClubControls();
+}
+clubEnabledInput.addEventListener('change',saveClubControls);
+pointsEnabledInput.addEventListener('change',saveClubControls);
+window.addEventListener('storage',event=>{
+ if(event.key===window.BaranClubControls.storageKey)renderClubControls();
+});
+renderClubControls();
