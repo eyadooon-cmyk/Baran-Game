@@ -193,3 +193,10 @@ This historical 2026-12-20 section is superseded by the 2026-12-24 policy correc
 ## Policy correction — 2026-12-24
 
 This correction supersedes earlier statements in this document and older simulation fixtures that described Gold 30,000 SYP, Platinum 75,000 SYP, and Diamond VIP 150,000 SYP as owner-confirmed thresholds. The only approved numeric threshold is Silver at 10,000 new SYP. Upper-tier thresholds are unset; they are not eligible for tier selection and must not be presented as confirmed customer policy. The isolated JavaScript calculator now selects only Bronze/Silver, and the isolated SQL policy defaults store null upper-tier thresholds. The five-tier visual ladder may remain as a design preview, but upper-tier thresholds and rates remain non-binding simulation concepts. No production database, account, reward, checkout, or supplier state was changed.
+
+
+## Current policy correction — 2026-12-24 (supersedes historical USD threshold and rate examples)
+
+The only approved numeric tier threshold is Silver at **10,000 new SYP**; Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are unapproved. Reward rates and point conversion are unapproved; no reward rate may be emitted or inferred. Historical USD-cent equivalents, fixed 159.75 examples, five-tier threshold tables, and 2.0%–2.4% schedules above are historical/simulation context only and must not be used by current code, tests, customer copy, or production tier selection.
+
+The current isolated JavaScript tier core compares signed, verified SYP-normalized profit against 10,000 SYP. USD-source events require immutable FX snapshot provenance. The source-rate selection, capture timing, and fractional-SYP rounding rule are not yet approved; no live-rate lookup or historical revaluation is permitted. This JavaScript contract does not authorize or implement production conversion, schema, awards, or refund correction.
