@@ -122,3 +122,6 @@ test("Finance preview offers a confirmed per-product price approval action", () 
   assert.match(pricing, /price_syp: Number\(row\.saleSyp\.toFixed\(2\)\)/);
   assert.match(pricing, /لم يتم تفعيل المنتج أو تغيير سعر الدولار/);
 });
+
+  assert.ok(edge.includes("latestFxBatchAt"));
+  assert.ok(edge.includes("fxLastSuccessAt >= fxFetchedAt"));
