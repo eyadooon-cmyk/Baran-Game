@@ -136,3 +136,14 @@ Historical note only — superseded by the 2026-12-24 current-policy correction 
 The only approved numeric tier threshold is Silver at **10,000 new SYP**; Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are unapproved and must not be encoded as numeric eligibility thresholds or shown as confirmed. Reward rates (including the historical 2.0%–2.4% development schedule), points-to-currency conversion, coupons, and redemption are unapproved and must not be treated as policy. Historical examples and tables above are retained as design history only.
 
 The isolated JavaScript tier calculator now consumes signed, verified SYP-normalized profit events and applies a 10,000 SYP Silver threshold. A USD-source event must carry immutable FX snapshot provenance (snapshot ID, source, rate, capture timestamp, and policy version). The calculator does not select a rate, fetch live FX, or define fractional-SYP rounding. The trusted conversion rule and rounding method remain explicit open gates. Production stays unchanged and the PR remains Draft.
+
+
+## Launch-date eligibility correction — owner-confirmed 2026-12-24
+
+The new BARAN CLUB is prospective only. Its effective start is the actual production activation/launch timestamp recorded by the server, not the PR creation date, prototype preview date, current development date, or any earlier store activity.
+
+- Do not backfill membership qualification from orders completed before the club's actual activation timestamp. The rolling 365-day membership window is bounded by the activation timestamp at launch; only eligible, verified automatic-store profit events occurring at or after activation may contribute.
+- Begin points earning only from the actual club launch timestamp onward. No points are awarded retroactively for pre-launch orders, even if those orders remain within a later rolling window.
+- Keep the membership-profit ledger and points ledger distinct: post-launch verified losses may affect tier qualification under the approved signed-net-profit rule, while points are only considered for separately approved eligible positive-profit events. No award rate, conversion, redemption, or coupon entitlement is approved by this timing decision.
+- Persist the effective activation timestamp and policy version server-side and audit the activation. If activation time or evidence is missing, fail closed; do not infer it from deployment timestamps or historical order dates.
+- This decision does not authorize activation, production writes, migration, backfill, or deployment. The existing Draft PR remains non-production until separately approved and all evidence gates pass.
