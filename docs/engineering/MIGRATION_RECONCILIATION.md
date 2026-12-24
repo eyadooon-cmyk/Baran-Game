@@ -385,3 +385,18 @@ A read-only export from the live `supabase_migrations.schema_migrations` table r
 The HomsCard full-catalog migration was applied as version `20261221233259` (`homscard_full_catalog_import_20261222140000`) after the current-production-schema disposable clone workflow successfully restored and exercised the candidate. The live schema was then checked read-only: the registry table and both service-role RPCs exist; RLS is enabled; `anon` and `authenticated` have no table read access; only `service_role` has RPC execution grants.
 
 **Important remaining boundary:** this recovers the exact applied production ledger; it does not make the 123-file `supabase/migrations/` directory a canonical replay source, and it does not reconstruct the pre-ledger bootstrap schema. The historical blank-database replay workflow must remain blocked until that baseline is independently recovered. Do not use `db push`, `migration repair`, mass renames, or reapply historical SQL as a shortcut. For future additive work, validate against the current production schema clone and record the exact applied migration body in the recovery archive.
+
+
+---
+
+## Current-state recovery path update — 2026-12-24
+
+The production ledger and archive were refreshed to the current 291-version state. The branch now contains exactly 291 archived SQL files, and the recovery manifest contains exactly 291 matching entries (1,054,612 SQL characters). The eight versions absent from the earlier 283-file snapshot were recovered byte-for-byte from the production-ledger recovery branch and added here. The active supabase/migrations directory remains untouched.
+
+A separate current-state catalog snapshot and review-only DDL candidate now exist under supabase/migration-recovery/live-catalog/. This is a forward current-state baseline experiment, not the missing historical pre-2026-11-05 bootstrap. It is intentionally not replayed with the 291 later migrations: doing so would apply later changes twice.
+
+The old replay workflow remains a historical replay check and should only run when an independently verified pre-ledger bootstrap is available. The new live-catalog-baseline-rehearsal workflow instead applies the current-state candidate to a fresh, disposable local Supabase instance without production credentials, then checks structural object counts against the captured catalog.
+
+The migration-freeze guard is narrowed in purpose: it blocks edits only inside the active supabase/migrations directory while version mapping remains unreconciled. Recovery evidence, catalog snapshots, candidate SQL, tests, and isolated rehearsal workflows remain editable and testable outside that directory. This is not permission to bypass the guard by moving deployable SQL elsewhere.
+
+Current decision: proceed with current-state candidate validation in the isolated local rehearsal. Keep production DDL, migration-ledger repair, db push, merge, and deployment blocked until the rehearsal and a separate migration plan are reviewed.
