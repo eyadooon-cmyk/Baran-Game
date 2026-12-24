@@ -682,7 +682,7 @@ Deno.serve(async (req: Request) => {
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
         price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove,
-        catalog_group: canAutoApprove ? catalogGroup : null,
+        catalog_group: catalogGroup,
         markup_percent: markupPercent, sort_order: 9000
       }).select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").single();
       if (createError || !created) {
