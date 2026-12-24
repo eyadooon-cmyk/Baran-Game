@@ -230,3 +230,10 @@ Before BARAN CLUB awards can be activated, the implementation review must define
 7. **Separation of concerns:** settlement evidence must not call supplier dispatch, create purchases, alter wallet balances, or rewrite the existing live-cost checkout/finalizer/finance path.
 
 Until these conditions have an authoritative source, reviewed allocation model, reversal policy, and disposable PostgreSQL replay/concurrency tests, completed-order awards remain blocked from production activation. No such settlement lifecycle is currently claimed to exist in production, and no production supplier, finance, order, or wallet state is changed by this design note.
+
+### Isolated evidence-contract test status — 2026-12-24
+
+A disposable PostgreSQL fixture now exercises a proposed append-only supplier evidence lifecycle with explicit batch-to-order allocations, pending → settled → reversed links, exact allocation preservation, immutable evidence rows, duplicate terminal-transition rejection, and conflicting idempotency-payload rejection. The fixture serializes identical source-event keys with a transaction-scoped advisory lock and rejects blank batch/source keys. The test passed on commit `19c9c220600976ef89c9657411c53a78aff4878d`; a follow-up hardening commit `8d73764b0e948f18cf918835c4d15566d01762d4` adds concurrent-replay serialization and blank-key validation and is awaiting CI.
+
+**Important boundary:** this fixture is not connected to `award_completed_order()`, the production finalizer, a supplier webhook/importer, or a live HomsCard settlement source. It proves only the internal contract model. It does not establish that an order has actually been settled by HomsCard, and it does not remove the production award release gate above. BARAN CLUB awards remain disabled until an authoritative evidence source and order-allocation integration are implemented and independently validated.
+
