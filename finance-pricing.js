@@ -233,12 +233,8 @@
     const mount = $("financePricingPolicyMount");
     if (!mount) return;
     const policy = payload?.pricing_policy || {};
-    const market = Number(policy.market_exchange_rate || 15300);
-    const baseRate = Number(payload?.exchange_rate || 0);
     const liveMarket = Number(policy.live_market_exchange_rate || 0);
-    const buffer = Number(policy.fx_buffer_percent ?? 2);
     const markup = Number(policy.product_markup_percent ?? 3);
-    const commercial = Number(policy.commercial_exchange_rate || market);
     const updated = policy.updated_at ? new Date(policy.updated_at).toLocaleString("ar") : "الإعدادات الأولية";
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
@@ -273,8 +269,6 @@
         if (typeof window.callAdminApi !== "function") throw new Error("واجهة الإدارة غير جاهزة. حدّث الصفحة وحاول مجدداً.");
         const result = await window.callAdminApi("POST", {
           action: "pricing_policy_update",
-          market_exchange_rate: Number(latestPayload?.pricing_policy?.market_exchange_rate || 0),
-          fx_buffer_percent: 0,
           product_markup_percent: markup
         });
         if (!result?.pricing_policy) throw new Error("لم يؤكد الخادم حفظ سياسة التسعير.");
