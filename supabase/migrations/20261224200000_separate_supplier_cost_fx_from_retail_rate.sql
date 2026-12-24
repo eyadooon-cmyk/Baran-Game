@@ -220,7 +220,35 @@ BEGIN
 
   EXECUTE replace(v_definition, v_old, v_new);
 END;
-$$;
+$;
+
+-- Manual fulfillment must use the same order-time market-cost snapshot when one
+-- exists. Older orders and non-HomsCard paths retain their original exchange rate.
+DO $
+DECLARE
+  v_definition text;
+  v_old text := 'v_rate := coalesce(v_order.exchange_rate,0);';
+  v_new text := 'v_rate := coalesce(v_order.supplier_cost_exchange_rate_snapshot,v_order.exchange_rate,0);';
+BEGIN
+  SELECT pg_get_functiondef(
+    'public.baran_admin_record_manual_fulfillment(uuid,uuid,text,text,text,numeric,text)'::regprocedure
+  ) INTO v_definition;
+
+  IF v_definition IS NULL THEN
+    RAISE EXCEPTION 'baran_admin_record_manual_fulfillment is missing; no function changed';
+  END IF;
+
+  IF position(v_new IN v_definition) > 0 THEN
+    RETURN;
+  END IF;
+
+  IF position(v_old IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'Expected manual-fulfillment FX assignment was not found exactly; no function changed';
+  END IF;
+
+  EXECUTE replace(v_definition, v_old, v_new);
+END;
+$;
 
 -- Protect the captured cost-FX evidence from later edits. Corrections belong
 -- in a separate audited accounting adjustment, never by rewriting the order.
