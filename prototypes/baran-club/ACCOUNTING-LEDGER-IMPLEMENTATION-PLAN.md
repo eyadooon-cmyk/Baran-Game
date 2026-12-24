@@ -18,11 +18,11 @@ Each immutable event should include:
 - unique event UUID and deterministic idempotency key;
 - BARAN order ID and customer ID;
 - event kind: initial realization or separately verified signed correction;
-- signed normalized profit amount using exact decimal/numeric arithmetic;
+- signed normalized profit amount in **SYP**, the BARAN customer-pricing and BARAN CLUB accounting currency, using exact decimal/numeric arithmetic;
 - order-linked direct related costs with source transaction IDs and currency/FX provenance. If direct costs cannot be proven complete or explicitly governed as not applicable for that order type, quarantine the event rather than assume zero;
-- original sale amount/currency and original payment transaction ID;
+- original sale amount in SYP and original payment transaction ID; retain other currency snapshots only as reconciliation/audit evidence;
 - original supplier cost amount/currency and fulfillment record ID;
-- exact immutable FX snapshot ID, provider/source, rate, source timestamp, captured timestamp, and policy version for every required conversion. If sale and supplier cost are both already persisted in USD, compare those immutable USD amounts directly and do not perform an unnecessary FX conversion;
+- the persisted order-time SYP supplier-cost snapshot from `admin_finance_entries` as the accounting input. When supplier source cost is USD, retain the original USD fulfillment cost and order-time FX rate as audit provenance and require the SYP finance cost snapshot to reconcile to them. Never use today's FX rate to recalculate a past order;
 - product identity resolved from the order, with no category allowlist;
 - activation timestamp and club/pause eligibility decision captured at event time;
 - accounting policy version, calculation version, evidence references/digests, actor/source, and recorded timestamp.
@@ -43,7 +43,7 @@ An initial membership-profit event is eligible only when all are verified:
 - refund/reversal evidence is complete, explicit, and consistent;
 - resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy.
 
-Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. The current production fulfillment row does not link an SYP supplier-cost conversion rate to its exact immutable FX source snapshot; SYP-cost orders therefore remain quarantined. For USD supplier costs, the existing finance ledger stores paired USD/SYP sale and cost snapshots that can be reconciled to order/fulfillment values. The inspected 13 completed orders all have exactly one row in each currency and all four sale/cost values reconcile. However, the finance ledger contains no order-linked direct-expense rows, so net-profit qualification remains blocked until direct-cost completeness is explicitly governed.
+Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. SYP is the canonical accounting currency. The SYP sale and supplier-cost values already persisted in `admin_finance_entries` are the calculation inputs; USD supplier cost remains original source/audit evidence only. For USD supplier costs, the SYP cost snapshot must reconcile to the immutable fulfillment USD cost and its order-time FX snapshot; for SYP supplier costs, it must reconcile directly to the fulfillment SYP cost. The inspected 13 completed orders have paired USD/SYP snapshots and all values reconcile. However, the finance ledger contains no order-linked direct-expense rows, so net-profit qualification remains blocked until direct-cost completeness is explicitly governed.
 
 ## 4. Pause and launch semantics
 
@@ -97,7 +97,7 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 
 ## 9. Current release blockers
 
-1. Exact immutable FX snapshot provenance is not linked to SYP supplier-cost conversions; USD cost snapshots can be reconciled directly without conversion.
+1. SYP sale/cost finance snapshots must be present exactly once and reconcile to immutable order/fulfillment snapshots; no current-rate recalculation is permitted.
 2. The current BARAN refund path is only a full failed-supplier refund, not a general completed-order/partial-refund evidence model.
 3. No numeric points award rate/formula is approved.
 4. No points conversion, coupon, or redemption policy is approved.
@@ -126,3 +126,10 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - Therefore the submit-event estimate must never be substituted for final supplier cost or treated as an additional expense/fee. Qualification uses the final fulfillment cost snapshot only.
 - The reviewed completed cohort consists of 12 game orders and 1 telecom order; all use `homscard_fixed` catalog group and USD supplier cost. This sample is not enough to declare that all future product types have no additional direct costs.
 - The inspected schema exposes no separate fee/commission column in the core order, fulfillment, wallet-transaction, or finance-entry records. This is a bounded schema inspection, not proof that no external payment or operational fees exist.
+
+
+## Owner accounting-currency decision (2026-12-24)
+- BARAN CLUB accounting and tier qualification are denominated in Syrian pounds (SYP), matching customer-facing product prices and embedded product margin.
+- Realized order margin is evaluated as the immutable SYP sale snapshot minus the immutable SYP supplier-cost snapshot, then minus any separately verified, order-linked direct costs under the approved completeness policy.
+- Supplier USD values are retained as source/audit evidence only. The existing SYP finance cost snapshot is the accounting input; it must reconcile to the original supplier cost and order-time FX snapshot. Never use a current FX rate to restate a historical order.
+- Points, once a numeric award policy is separately approved, must derive only from positive verified SYP net profit—not order value, order count, or activity. No numeric points rate is approved by this decision.
