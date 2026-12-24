@@ -367,7 +367,7 @@ Deno.serve(async (req: Request) => {
       }
       const fxQuotes = [...latestFxByProvider.values()];
       const fxFetchedAt = fxQuotes.length === 2 ? Math.min(...fxQuotes.map((quote) => new Date(String(quote.fetched_at)).getTime())) : 0;
-      const fxStateUsable = fxState?.status === "success";
+      const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(fxState?.status ?? ""));
       const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
         const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
         return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
