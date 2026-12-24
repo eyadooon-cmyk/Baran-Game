@@ -114,7 +114,7 @@ insert into members(user_id,available_points) values ('member-1',5);
 insert into orders(order_id,user_id,sale_amount,supplier_cost,original_profit,original_points)
 values ('order-1','member-1',20,10,10,20),
        ('order-2','member-1',10,5,5,10),
-       ('order-tier','member-1',120,10,110,20);
+       ('order-tier','member-1',120,40,80,20);
 insert into profit_history(event_key,order_id,user_id,profit_delta_syp)
 values ('profit:realized:order-1','order-1','member-1',1000),
        ('profit:realized:order-tier','order-tier','member-1',11000);
