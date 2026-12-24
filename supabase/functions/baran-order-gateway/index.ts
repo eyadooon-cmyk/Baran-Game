@@ -658,6 +658,7 @@ Deno.serve(async (req: Request) => {
         ["games", "pubg", "freefire", "jawaker"].includes(catalogSection);
       let liveResponse: { http_status: number; payload: any; snapshot_age_ms?: number };
       let catalogSource = "live_supplier";
+      let liveCatalogUnavailable = false;
       const loadRecentSnapshot = async (failureReason: string) => {
         if (!allowRecentGameSnapshot) return null;
         const snapshot = await getRecentCompleteHomsCardCatalog(admin);
@@ -675,9 +676,15 @@ Deno.serve(async (req: Request) => {
         const reason = error instanceof Error ? error.message.slice(0, 120) : "network_error";
         console.error("HOMSCARD_VARIABLE_LIVE_CATALOG_FAILED", reason);
         const snapshot = await loadRecentSnapshot("live_request_failed");
-        if (!snapshot) return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        liveResponse = snapshot;
-        catalogSource = "recent_complete_sync_snapshot";
+        if (!snapshot) {
+          if (catalogSection !== "freefire") return json({ success: false, error: "تعذر الاتصال بالكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+          liveResponse = { http_status: 200, payload: { status: "OK", data: [] } };
+          catalogSource = "live_unavailable_local_freefire_products_only";
+          liveCatalogUnavailable = true;
+        } else {
+          liveResponse = snapshot;
+          catalogSource = "recent_complete_sync_snapshot";
+        }
       }
       if (liveResponse.http_status !== 200 || liveResponse.payload?.status !== "OK" ||
           !Array.isArray(liveResponse.payload?.data) || liveResponse.payload.data.length < 1) {
@@ -687,9 +694,15 @@ Deno.serve(async (req: Request) => {
           supplier_error_code: liveResponse.payload?.error?.code == null ? null : String(liveResponse.payload.error.code).slice(0, 40),
         });
         const snapshot = await loadRecentSnapshot("live_response_invalid");
-        if (!snapshot) return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
-        liveResponse = snapshot;
-        catalogSource = "recent_complete_sync_snapshot";
+        if (!snapshot) {
+          if (catalogSection !== "freefire") return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر ولا توجد مزامنة كاملة حديثة صالحة." }, 503);
+          liveResponse = { http_status: 200, payload: { status: "OK", data: [] } };
+          catalogSource = "live_unavailable_local_freefire_products_only";
+          liveCatalogUnavailable = true;
+        } else {
+          liveResponse = snapshot;
+          catalogSource = "recent_complete_sync_snapshot";
+        }
       }
       const liveById = new Map<string, any>((liveResponse.payload.data ?? [])
         .map((item: any) => [String(item?.id ?? "").trim(), item]));
@@ -1176,7 +1189,7 @@ Deno.serve(async (req: Request) => {
         const localFreeFireProduct =
           /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
           ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
-        if (!live && catalogSection === "freefire" && localFreeFireProduct) {
+        if (!live && catalogSection === "freefire" && localFreeFireProduct && !liveCatalogUnavailable) {
           try {
             const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
             const rows = Array.isArray(individual.payload?.data) ? individual.payload.data :
