@@ -278,6 +278,9 @@ BEGIN
       ('public.sync_homscard_product_syp_price_floor()'::text,
        'commercial_rate_new := (NEW.market_exchange_rate * (1 + NEW.fx_buffer_percent / 100)) / 100;',
        'commercial_rate_new := NEW.market_exchange_rate / 100;'),
+      ('public.sync_homscard_product_syp_price_floor()'::text,
+       'p.category IN (''game'', ''app'', ''telecom'', ''wallet'')',
+       'p.category IN (''game'', ''app'', ''wallet'')'),
       ('public.sync_product_syp_prices()'::text,
        'select (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100
     into commercial_rate_new',
