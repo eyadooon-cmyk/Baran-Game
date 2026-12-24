@@ -155,7 +155,7 @@ The 291 tracked production migration statements were scanned for each of the 75 
 
 ### Next validation gates
 
-The public-schema catalog dependencies (ownership, default privileges, schema ACLs, sequence ownership, function ACL signatures, and trigger enabled states) have now been captured. A review-only public-schema candidate has been generated. Remaining work is to capture app-owned private schemas and verify the candidate in the new isolated local rehearsal. Until structural and security metadata compare cleanly, the candidate must not be copied into `supabase/migrations/` or applied to production.
+The public and app-owned private-schema catalog dependencies (ownership, default privileges, schema ACLs, sequence ownership, function ACL signatures, and trigger enabled states) have now been captured. A review-only app-schema candidate has been generated. Remaining work is to verify the combined candidate in the new isolated local rehearsal and compare the resulting catalog in detail. Until structural and security metadata compare cleanly, the candidate must not be copied into `supabase/migrations/` or applied to production.
 
 
 ### Ownership and dependency metadata addendum
@@ -174,18 +174,18 @@ This closes the catalog-capture fields needed to design a faithful application-s
 
 A schema-only candidate was generated at:
 
-`supabase/migration-recovery/live-catalog/production-public-schema-baseline.candidate.sql`
+`supabase/migration-recovery/live-catalog/production-app-schema-baseline.candidate.sql`
 
-It contains the current 75 table definitions, constraints, non-constraint indexes, 143 function definitions, 74 RLS policies, 48 triggers, comments, and sequence definitions. Identity-owned sequences are created by their identity columns and adjusted afterward; the standalone `baran_member_number_seq` is kept separate.
+It contains 90 application tables across public/private/baran_private, their 881 columns, 511 constraints, 265 indexes, 150 functions, 85 RLS policies, and 49 triggers, plus sequence definitions. It excludes the three baran_private_backup tables and all row data. Identity-owned sequences are created by their identity columns and adjusted afterward; the standalone `baran_member_number_seq` is kept separate.
 
-**This candidate remains review-only and is not approved for production.** It now reconstructs the captured public table/function/sequence grants, column grants, schema ACL, schema-scoped default privileges, and the four disabled trigger states. Public relations and functions are created as `postgres`; the existing public schema owner is assumed to be `pg_database_owner`. It does not create Supabase-managed roles/schemas/extensions, include row data or live sequence positions, or yet cover the separate app-owned `private` and `baran_private` schemas.
+**This candidate remains review-only and is not approved for production.** It now reconstructs the captured public and private table/function/sequence grants, column grants, schema ACLs, public schema-scoped default privileges, and all four disabled public trigger states. Public relations and functions are created as `postgres`; the existing public schema owner is assumed to be `pg_database_owner`. It does not create Supabase-managed roles/schemas/extensions, include row data or live sequence positions, or restore the three backup-named tables in baran_private_backup.
 
 The isolated rehearsal workflow has been added and is triggered by this PR; its result is not yet available at the time of this update. Do not treat static generation as validation, do not move this candidate into `supabase/migrations/`, and do not lift the migration freeze until the fresh local Supabase application and catalog comparison both pass.
 
 
 ### Trigger-state preservation
 
-A final read-only trigger-state pass confirmed 48 public non-internal triggers: 44 enabled in the normal origin mode and four explicitly disabled. The candidate now preserves the four disabled states instead of silently enabling them:
+A final read-only trigger-state pass confirmed 49 application non-internal triggers: 48 public triggers (44 enabled, four disabled) and one enabled private trigger. The candidate now preserves the four disabled states instead of silently enabling them:
 
 - leo_manual_orders.baro_coupon_completion_margin_guard
 - leo_manual_orders.baro_manual_award_loyalty_points
