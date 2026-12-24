@@ -16,7 +16,9 @@ create table baran_club_correction_race.corrections(
  order_id text not null,points_reversed numeric not null,recovery_due_added numeric not null);
 create function baran_club_correction_race.apply(p_key text,p_source text)
 returns void language plpgsql as $$
-declare e evidence%rowtype; o orders%rowtype; m members%rowtype;
+declare e baran_club_correction_race.evidence%rowtype;
+ o baran_club_correction_race.orders%rowtype;
+ m baran_club_correction_race.members%rowtype;
  r numeric; entitlement numeric; reversed_before numeric; reverse_now numeric; take_now numeric;
 begin
  select * into e from baran_club_correction_race.evidence where event_key=p_source;
