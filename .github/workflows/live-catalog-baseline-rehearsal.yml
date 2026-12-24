@@ -93,10 +93,25 @@ jobs:
                 (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x where n.nspname='public')+
                 (select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(a.attacl) x where n.nspname='public' and a.attnum>0 and not a.attisdropped and a.attacl is not null)
               ),
-              'default_acl',(select count(*) from pg_default_acl d join pg_namespace n on n.oid=d.defaclnamespace cross join lateral aclexplode(d.defaclacl) x where n.nspname='public')
+              'default_acl',(select count(*) from pg_default_acl d join pg_namespace n on n.oid=d.defaclnamespace cross join lateral aclexplode(d.defaclacl) x where n.nspname='public'),
+              'private_tables',(select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and c.relkind in ('r','p')),
+              'private_columns',(select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and c.relkind in ('r','p') and a.attnum>0 and not a.attisdropped),
+              'private_constraints',(select count(*) from pg_constraint co join pg_class c on c.oid=co.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private')),
+              'private_indexes',(select count(*) from pg_indexes where schemaname in ('private','baran_private')),
+              'private_policies',(select count(*) from pg_policies where schemaname in ('private','baran_private')),
+              'private_triggers',(select count(*) from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('private','baran_private') and not t.tgisinternal),
+              'private_functions',(select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('private','baran_private')),
+              'private_sequences',(select count(*) from pg_sequences where schemaname in ('private','baran_private')),
+              'private_schema_acl',(select count(*) from pg_namespace n cross join lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) x where n.nspname in ('private','baran_private')),
+              'private_object_acl',(
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('r',c.relowner))) x where n.nspname in ('private','baran_private') and c.relkind in ('r','p'))+
+                (select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(coalesce(c.relacl,acldefault('S',c.relowner))) x where n.nspname in ('private','baran_private') and c.relkind='S')+
+                (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) x where n.nspname in ('private','baran_private'))+
+                (select count(*) from pg_attribute a join pg_class c on c.oid=a.attrelid join pg_namespace n on n.oid=c.relnamespace cross join lateral aclexplode(a.attacl) x where n.nspname in ('private','baran_private') and a.attnum>0 and not a.attisdropped and a.attacl is not null)
+              )
             )::text
           ")"
-          EXPECTED='{"tables":75,"columns":743,"constraints":439,"indexes":228,"policies":74,"triggers":48,"functions":143,"sequences":5,"disabled_triggers":4,"schema_acl":7,"object_acl":1435,"default_acl":72}'
+          EXPECTED='{"tables":75,"columns":743,"constraints":439,"indexes":228,"policies":74,"triggers":48,"functions":143,"sequences":5,"disabled_triggers":4,"schema_acl":7,"object_acl":1435,"default_acl":72,"private_tables":15,"private_columns":138,"private_constraints":72,"private_indexes":37,"private_policies":11,"private_triggers":1,"private_functions":7,"private_sequences":3,"private_schema_acl":6,"private_object_acl":183}'
           echo "Actual: $actual"
           echo "Expected: $EXPECTED"
           python3 - "$actual" "$EXPECTED" <<'PY'
