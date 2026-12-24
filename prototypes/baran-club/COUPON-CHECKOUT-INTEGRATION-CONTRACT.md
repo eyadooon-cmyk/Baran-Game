@@ -240,3 +240,16 @@ A disposable PostgreSQL fixture now exercises a proposed append-only supplier ev
 
 **Important boundary:** this fixture is not connected to `award_completed_order()`, the production finalizer, a supplier webhook/importer, or a live HomsCard settlement source. It proves only the internal contract model. It does not establish that an order has actually been settled by HomsCard, and it does not remove the production award release gate above. BARAN CLUB awards remain disabled until an authoritative evidence source and order-allocation integration are implemented and independently validated.
 
+
+
+## 12. BARAN CLUB earning basis — supplier cash settlement is not a gate
+
+The approved earning basis for BARAN CLUB is the order's verified realized profit, not the timing of BARAN's cash settlement with HomsCard or another supplier.
+
+For an eligible automatic-supplier order, the award engine may record the realized-profit event and calculate points only after all of the following are true: the order is completed; supplier fulfillment is confirmed succeeded; refund status is not required; and the immutable supplier cost and its currency/FX basis are present and valid. The engine calculates signed realized profit from the actual net sale amount minus that verified supplier cost. Positive profit may earn points under the active approved policy; zero or negative profit records the verified result but does not earn positive points.
+
+A supplier payable, transfer, invoice settlement, or batch payment being pending does **not** delay or block the order's CLUB earning event. Supplier cash settlement remains a separate BARAN finance/reconciliation process. The isolated supplier-settlement evidence lifecycle test is not a prerequisite or input to `award_completed_order`, tier qualification, or rolling-365-day realized-profit totals.
+
+If a later customer refund, chargeback, supplier-cost correction, or other authoritative reversal changes the realized economics, a separate idempotent correction/reversal workflow must adjust the original profit and related points. Do not model a pending supplier payment as a loss, a reversal, or missing order-cost evidence.
+
+This policy clarification applies to the isolated CLUB design only. It does not authorize production schema/function changes, enabling awards, changing HomsCard, or altering existing checkout/finalizer/finance flows. The current isolated `award_completed_order` already checks completed order + successful fulfillment + verified supplier cost and does not query the supplier cash-settlement evidence fixture; keep that separation in future integration work.
