@@ -2,6 +2,7 @@
 -- Retail prices are saved in SYP and never recalculated from FX automatically.
 -- Supplier USD costs use a two-source market-rate snapshot captured per new order.
 -- Existing orders and finance entries are intentionally untouched.
+-- Legacy protected-rate settings are ignored for retail pricing and supplier-cost accounting.
 
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS supplier_cost_exchange_rate_snapshot numeric(20,6),
@@ -504,8 +505,10 @@ BEGIN
      AND s.source_updated_at>=now()-interval '24 hours'
      AND s.source_updated_at<=now()+interval '5 minutes';
 
-  IF v_fx_status<>'success'
+  IF v_fx_status NOT IN ('success','rate_decrease_pending')
      OR v_last_success IS NULL OR v_last_success<v_batch_at
+     OR v_last_success>now()+interval '5 minutes'
+     OR v_last_success<now()-interval '8 hours'
      OR v_source_count<>2 OR v_row_count<>2
      OR v_a_id IS NULL OR v_b_id IS NULL
      OR v_batch_at IS NULL OR v_market_rate IS NULL OR v_market_rate<=0
