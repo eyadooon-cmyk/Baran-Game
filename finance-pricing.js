@@ -304,7 +304,7 @@
       '<div class="pricing-policy-grid">' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">هامش الربح الافتراضي للاقتراحات (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي لحساب تكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات. لا تُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات. لا تُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع</span><strong>محفوظ بالليرة السورية ويُعدّل بقرار الإدارة</strong><p class="small">تُعرض اقتراحات الأسعار للمراجعة فقط، ولا تُطبق تلقائياً.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
