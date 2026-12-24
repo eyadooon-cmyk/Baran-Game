@@ -56,8 +56,6 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
   assert.match(pricing, /const saleSyp = costAtMarket == null \? null : Number\(\(costAtMarket \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
   assert.match(pricing, /profitSyp: costAtMarket != null \? currentSyp - costAtMarket : null/);
   assert.doesNotMatch(pricing, /fxBufferSyp/);
-  assert.match(pricing, /profitSyp: costMarketRate > 0 \?/);
-  assert.match(pricing, /fxBufferSyp: costMarketRate > 0 \? costUsd \* \(saleRate - costMarketRate\) \/ 100 : null/);
   assert.match(pricing, /لا توجد قراءة حديثة ومتوافقة/);
 });
 
