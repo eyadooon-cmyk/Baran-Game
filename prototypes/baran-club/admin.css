@@ -26,4 +26,3 @@ body.club-admin *{box-sizing:border-box}body.club-admin button,body.club-admin i
 .club-admin-switch-row input{width:23px;height:23px;accent-color:#b77be4;flex:0 0 auto}
 .club-admin-control-state{margin:8px 0 12px;padding:11px 13px;border-radius:10px;background:#21172b;color:#e5c9f5;font-size:11px;line-height:1.7}
 .club-admin-switch-row input:disabled{opacity:.45}
-.club-control-notice[hidden],[hidden]{display:none!important}
