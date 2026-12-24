@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const featured = await readFile(new URL("../baran-home-featured-cards.js", import.meta.url), "utf8");
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
 test("verified Free Fire memberships remain independent of incomplete gem catalog", () => {
@@ -43,4 +44,13 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
   assert.match(storefrontCatalog, /if\(gameKey\(child\.name\)==="freefire"\)\{\s*window\.showSection\?\.\("freeFireStore",null\);\s*return;\s*\}\s*openCategory\(child\)/);
   assert.match(index, /if\(id==="freeFireStore"&&typeof window\.loadBaranInstantApps==="function"\)window\.loadBaranInstantApps\(true\);/);
   assert.match(index, /baran-storefront-catalog\.js\?v=20261222-single-freefire-store-v2/);
+});
+
+test("legacy Free Fire memberships are individually verified when absent from the bulk catalog", () => {
+  assert.match(gateway, /if \(!live && catalogSection === "freefire"/);
+  assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
+  assert.match(gateway, /homscardRequest\("\/products\\.php\\?products_id="/);
+  assert.match(gateway, /candidate\?\.available === true/);
+  assert.match(gateway, /free\\\\s\*fire\|freefire\|فري\\\\s\*فاير/);
+  assert.match(gateway, /price_verified_live: true/);
 });
