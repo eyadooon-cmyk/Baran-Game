@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 
-const root = new URL("../supabase/migration-recovery/production/", import.meta.url);
+const root = new URL("../supabase/migration-recovery/production-ledger/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("../supabase/migration-recovery/manifest.json", import.meta.url), "utf8"));
 
 test("recovered migration snapshot has the expected complete production ledger", () => {
-  assert.equal(manifest.status, "read_only_recovery_snapshot_not_deployable");
-  assert.equal(manifest.migration_count, 283);
-  assert.equal(manifest.entries.length, 283);
-  assert.equal(new Set(manifest.entries.map((entry) => entry.version)).size, 283);
-  assert.equal(new Set(manifest.entries.map((entry) => entry.file)).size, 283);
+  assert.equal(manifest.status, "complete_production_ledger_recovered");
+  assert.equal(manifest.migration_count, 291);
+  assert.equal(manifest.entries.length, 291);
+  assert.equal(new Set(manifest.entries.map((entry) => entry.version)).size, 291);
+  assert.equal(new Set(manifest.entries.map((entry) => entry.file)).size, 291);
 });
 
 test("every recovered SQL body exactly matches its recorded production SHA-256", async () => {
