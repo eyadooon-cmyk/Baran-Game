@@ -157,7 +157,8 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(link, /category === "telecom" \? 2/);
   assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
-  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /from\("fx_rate_state"\)/);
+  assert.doesNotMatch(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
 });
 
@@ -191,7 +192,7 @@ test("existing Syriatel SKU is reclassified as telecom during verified one-click
   const link = connector.slice(start, end);
   assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
   assert.match(link, /linkedProduct\.category === "game"/);
-  assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
+  assert.match(link, /\.update\(\{\s*category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /category: linkedProduct\.category/);
   assert.match(link, /category === "telecom" \? 2/);
 });
