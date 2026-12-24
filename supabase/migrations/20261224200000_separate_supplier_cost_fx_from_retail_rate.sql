@@ -70,13 +70,17 @@ END;
 $function$;
 
 -- Keep explicitly saved SYP prices unchanged on insert/update.
--- Only legacy rows inserted without a SYP price receive a one-time fallback.
+-- A legacy USD-to-SYP fallback is allowed only on INSERT, never on a later update.
 CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
 AS $function$
 DECLARE
   v_rate numeric;
 BEGIN
+  IF TG_OP <> 'INSERT' THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW.price_syp IS NOT NULL AND NEW.price_syp > 0 THEN
     RETURN NEW;
   END IF;
@@ -100,6 +104,15 @@ END;
 $function$;
 
 -- Supplier-cost changes and markup edits must not silently overwrite retail prices.
+-- This legacy trigger also rewrites price_usd (and telecom price_syp); keep it inert
+-- so the supplier mapping remains cost metadata only.
+CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()
+RETURNS trigger LANGUAGE plpgsql SET search_path = ''
+AS $function$
+BEGIN
+  RETURN NEW;
+END;
+$function$;
 CREATE OR REPLACE FUNCTION public.price_new_homscard_product_on_insert()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
 AS $function$
