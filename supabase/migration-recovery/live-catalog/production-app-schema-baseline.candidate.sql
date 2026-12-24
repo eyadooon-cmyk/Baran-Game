@@ -10309,9 +10309,9 @@ REVOKE ALL ON TABLE "private"."baran_supplier_api_configs" FROM PUBLIC, anon, au
 REVOKE ALL ON TABLE "private"."baran_supplier_balance_snapshots" FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE "private"."baran_supplier_events" FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON TABLE "private"."baran_supplier_order_attempts" FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE "undefined"."baran_monitor_alerts_id_seq" FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE "undefined"."baran_monitor_runs_id_seq" FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON SEQUENCE "undefined"."baran_purchase_control_events_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "private"."baran_monitor_alerts_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "private"."baran_monitor_runs_id_seq" FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON SEQUENCE "private"."baran_purchase_control_events_id_seq" FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.baran_can_upload_support_attachment(text, uuid) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.baran_link_shamcash_event_after_event_insert() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.baran_record_wallet_order_payment() FROM PUBLIC, anon, authenticated, service_role;
