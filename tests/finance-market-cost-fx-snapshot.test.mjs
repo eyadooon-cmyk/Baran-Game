@@ -96,3 +96,8 @@ test("Approved game retail prices remain fixed in storefront catalog responses",
   assert.match(gateway, /const saleSyp = savedSaleSyp/);
   assert.match(gateway, /savedSaleSyp \+ 0\.001 < liveCostAtMarketSyp/);
 });
+
+test("Only selected checkout overload with verified live supplier cost remains executable", () => {
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\\.baran_create_homscard_selected_order\\(\\s*uuid,text,integer,text,text,uuid\\s*\\) FROM PUBLIC, anon, authenticated, service_role/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.baran_create_homscard_selected_order\\(\\s*uuid,text,integer,text,text,uuid,numeric\\s*\\) TO service_role/);
+});
