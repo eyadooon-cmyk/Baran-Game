@@ -110,10 +110,13 @@ end $$;
 insert into members(user_id,available_points) values ('member-1',5);
 insert into orders(order_id,user_id,sale_amount,supplier_cost,original_profit,original_points)
 values ('order-1','member-1',20,10,10,20);
+insert into profit_history(event_key,order_id,user_id,profit_delta_syp)
+values ('profit:realized:order-1','order-1','member-1',1000);
 
 -- First verified partial refund halves profit and entitlement; spent points become recovery due.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
-values ('refund-1','order-1','customer_refund',5,'USD','succeeded');
+values ('refund-1','order-1','customer_refund',5,'USD','succeeded'),
+       ('refund-other','order-1','customer_refund',1,'USD','succeeded');
 select apply_verified_correction('correction-1','refund-1');
 do $$ begin
   if (select available_points from members where user_id='member-1') <> 0
@@ -127,7 +130,7 @@ end $$;
 select apply_verified_correction('correction-1','refund-1');
 do $$ begin
   begin
-    perform apply_verified_correction('correction-1','refund-2');
+    perform apply_verified_correction('correction-1','refund-other');
     raise exception 'FAIL changed payload accepted';
   exception when raise_exception then
     if sqlerrm='FAIL changed payload accepted' then raise; end if;
