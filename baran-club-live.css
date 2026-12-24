@@ -217,3 +217,7 @@
 #baranClubPage .club-paused-state h2{margin:0;font-size:22px;letter-spacing:2px}
 #baranClubPage .club-paused-state strong{font-size:15px;color:#e4c4fa}
 #baranClubPage .club-paused-state p{max-width:290px;margin:0;color:#bbaac9;font-size:12px;line-height:1.9}
+
+#baranClubPage{position:relative}
+#baranClubPage.club-checking>.app-shell{visibility:hidden}
+#baranClubPage.club-checking:after{content:"جارٍ التحقق من حالة BARAN CLUB…";position:absolute;inset:30px 12px auto;display:grid;place-items:center;min-height:180px;padding:24px;border:1px solid #604773;border-radius:20px;background:linear-gradient(145deg,#21172c,#100b16);color:#e4c4fa;font-size:13px;text-align:center}
