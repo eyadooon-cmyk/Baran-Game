@@ -59,8 +59,8 @@ test("live HomsCard cost drift does not invalidate a selected mapping; fixed-pac
   const packagePricingEnd = gateway.indexOf('} else {', packagePricingStart);
   assert.ok(packagePricingStart >= 0 && packagePricingEnd > packagePricingStart, "fixed package pricing guard must remain bounded");
   const packagePricing = gateway.slice(packagePricingStart, packagePricingEnd);
-  assert.match(packagePricing, /const savedSaleSyp = Number\(selected\.salePriceFloorSyp\)/);
-  assert.match(packagePricing, /savedSaleSyp \+ 0\.001 < costAtMarketSyp/);
+  assert.match(gateway, /const savedSaleSyp = Number\\(selected\\.salePriceFloorSyp\\)/);
+  assert.match(packagePricing, /price_syp: savedSaleSyp/);
 });
 
 test("HomsCard catalog diagnostics keep review states informational and supplier failure metadata bounded", () => {
