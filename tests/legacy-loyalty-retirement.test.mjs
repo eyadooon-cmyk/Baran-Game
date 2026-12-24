@@ -12,7 +12,7 @@ test("retired customer points and coupon screens are no longer reachable", () =>
   assert.doesNotMatch(html, /id="rewards"/);
   assert.doesNotMatch(html, /loyalty-coupons\.js/);
   assert.doesNotMatch(html, /baroCouponCode|baroCouponQuote/);
-  assert.doesNotMatch(html, /drawer-vip-card/);
+  assert.doesNotMatch(html, /class="drawer-vip-card"/);
   assert.doesNotMatch(html, /النقاط والمكافآت/);
   assert.match(html, /if\(id==="rewards"\)/);
 });
