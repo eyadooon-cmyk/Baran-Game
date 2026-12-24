@@ -37,3 +37,10 @@ The previously verified 13 completed orders all predate the immutable club activ
 ## Release boundary
 
 This query is a read-only candidate preview. Before any production qualification ledger is built, independently verify that every customer refund/reversal path is recorded against the original BARAN order and cannot bypass the evidence gate. Keep club and points disabled until a separately reviewed implementation is approved.
+
+
+## Finance-ledger reconciliation (read-only)
+- The 13 completed orders each have exactly one USD and one SYP finance sale entry.
+- All 13 USD/SYP sale and supplier-cost values reconcile exactly with the corresponding order and fulfillment snapshots.
+- The finance ledger has zero order-linked expense rows; one USD expense is unlinked. This does not prove there were no direct costs. Net-profit qualification stays blocked until direct-cost completeness is governed or costs are allocated with evidence.
+- SYP supplier-cost orders still need exact source-FX provenance. USD supplier costs can be compared using the stored USD snapshots directly.
