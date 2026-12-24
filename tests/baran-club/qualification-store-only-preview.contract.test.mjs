@@ -39,7 +39,7 @@ test("all automatic-store product categories remain eligible", () => {
 });
 
 test("missing immutable FX provenance fails closed", () => {
-  assert.match(sql, /when true then 'missing_immutable_fx_provenance'/i);
+  assert.match(sql, /when f.supplier_cost_exchange_rate is not null then 'missing_immutable_fx_provenance'/i);
   assert.match(sql, /never substitute a current\/nearby rate/i);
 });
 
