@@ -3,7 +3,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DEFAULT_POLICY, calculateOrderReward, summarizeRewards } = require('../../prototypes/baran-club/reward-calculation');
+const {
+  DEFAULT_POLICY,
+  calculateOrderReward: calculateOrderRewardCore,
+  summarizeRewards: summarizeRewardsCore,
+} = require('../../prototypes/baran-club/reward-calculation');
+
+// Explicitly test-only simulation values. These are not approved customer policy.
+const SIMULATION_POLICY = Object.freeze({
+  rewardRateBps: 200,
+  rewardRatesBps: Object.freeze({ bronze: 200, silver: 210, gold: 220, platinum: 230, diamond_vip: 240 }),
+  pointsPerUsd: 1000,
+});
+const calculateOrderReward = (order, policy = SIMULATION_POLICY) =>
+  calculateOrderRewardCore(order, policy);
+const summarizeRewards = (orders, policy = SIMULATION_POLICY) =>
+  summarizeRewardsCore(orders, policy);
 
 function eligibleOrder(overrides = {}) {
   return {
@@ -22,8 +37,10 @@ function eligibleOrder(overrides = {}) {
   };
 }
 
-test('default policy is the provisional 2% simulation baseline', () => {
-  assert.equal(DEFAULT_POLICY.rewardRateBps, 200);
+test('default policy has no reward rate and fails closed until an explicit policy is supplied', () => {
+  assert.equal(Object.hasOwn(DEFAULT_POLICY, 'rewardRateBps'), false);
+  assert.equal(Object.hasOwn(DEFAULT_POLICY, 'rewardRatesBps'), false);
+  assert.equal(calculateOrderRewardCore(eligibleOrder()).reason, 'invalid_policy');
   assert.equal(Object.hasOwn(DEFAULT_POLICY, 'eligibleCategories'), false);
 });
 
