@@ -96,7 +96,7 @@ jobs:
           node --input-type=module - <<'NODE'
           import { readFileSync } from "node:fs";
           const report = JSON.parse(readFileSync("artifacts/pre-ledger-deep-evidence.json", "utf8"));
-          if (report.migration_files_scanned !== 283 || report.targets_scanned !== 9 || report.tables.length !== 9) {
+          if (report.migration_files_scanned !== 291 || report.targets_scanned !== 9 || report.tables.length !== 9) {
             console.error(JSON.stringify({ migrations: report.migration_files_scanned, targets: report.targets_scanned, rows: report.tables.length }));
             process.exit(1);
           }
