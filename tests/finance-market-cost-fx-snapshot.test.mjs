@@ -91,9 +91,13 @@ test("Price approval is explicit, server-validated, and audited without activati
 
 
 
-test("Supplier mapping triggers cannot rewrite retail prices and legacy SYP fallback is insert-only", () => {
+test("Supplier mapping triggers cannot rewrite retail prices and SYP is never derived from FX", () => {
   assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()"));
-  assert.ok(migration.includes("IF TG_OP <> 'INSERT' THEN"));
+  const sypTriggerStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()");
+  const sypTriggerEnd = migration.indexOf("$function$;", sypTriggerStart);
+  const sypTrigger = migration.slice(sypTriggerStart, sypTriggerEnd);
+  assert.match(sypTrigger, /BEGIN\s+RETURN NEW/);
+  assert.doesNotMatch(sypTrigger, /price_usd|exchange_rate|ceil\(/);
 });
 
 test("Approved game retail prices remain fixed in storefront catalog responses", () => {
