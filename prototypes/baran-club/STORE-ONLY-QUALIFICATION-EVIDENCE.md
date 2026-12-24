@@ -17,7 +17,7 @@ For a store-only candidate, BARAN must have:
 3. Exactly one linked `order_payment` wallet transaction, matching customer, currency, and exact order amount.
 4. Matching fulfillment row with terminal `dispatch_state = 'succeeded'`.
 5. Fulfillment refund state explicitly `not_required`, no fulfillment refund transaction ID, and no linked BARAN `order_refund` transaction.
-6. Positive supplier cost snapshot and currency. Any required FX conversion must resolve to the exact immutable snapshot ID, source, rate, capture timestamp, and policy version used for that order; current production records do not yet link that provenance.
+6. Positive supplier cost snapshot and currency. USD sale and USD supplier cost use their persisted USD amounts directly, without conversion. SYP supplier costs require the exact immutable FX snapshot ID, source, rate, and capture timestamp; the current fulfillment row does not store that source link, so SYP-cost orders remain excluded.
 7. No null, duplicate, mismatch, unsupported currency, or ambiguous state. Any uncertainty fails closed.
 
 ## What this solves — and what it does not
@@ -26,7 +26,8 @@ For a store-only candidate, BARAN must have:
 - Keeps all supplier costs based on the immutable per-order cost snapshot stored by BARAN; never uses current catalog price or current supplier balance as a substitute.
 - Does not infer any supplier refund from an aggregate balance.
 - Does not handle a completed-order customer refund if BARAN has no authoritative local refund event path. Such an order must remain excluded until the store's refund/reversal evidence is made complete.
-- Current production does not link each order cost to the exact immutable FX snapshot used. The preview therefore fails closed with `missing_immutable_fx_provenance`; it never attaches a nearby snapshot or uses today's rate.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
+- For USD supplier costs, the sale USD amount and supplier USD cost are already stored per order, so no FX conversion is performed. The order also retains its sale exchange-rate snapshot for audit.
+- SYP supplier-cost orders remain quarantined as `missing_immutable_cost_fx_provenance` until the exact source FX snapshot is linked. No nearby or current rate is substituted.\n- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
 - Does not touch catalog, pricing, checkout, wallet, fulfillment, supplier integration, or production controls.
 
 ## Current production sample
