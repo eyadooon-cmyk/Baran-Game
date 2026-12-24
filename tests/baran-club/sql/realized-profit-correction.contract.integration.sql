@@ -84,9 +84,11 @@ begin
     raise exception 'verified evidence exceeds order economics';
   end if;
   v_profit := (o.sale_amount-v_refunds)-(o.supplier_cost-v_credits);
-  select corrected_profit into v_previous_profit from correction_events
-   where order_id=o.order_id order by created_at desc,event_key desc limit 1;
-  v_previous_profit := coalesce(v_previous_profit,o.original_profit);
+  select coalesce(sum(profit_delta_syp),0) / 100 into v_previous_profit
+    from profit_history where order_id=o.order_id;
+  if not exists(select 1 from profit_history where order_id=o.order_id) then
+    v_previous_profit := o.original_profit;
+  end if;
   v_entitlement := case when o.original_profit <= 0 then 0
     else least(o.original_points, floor(o.original_points * greatest(v_profit,0) / o.original_profit)) end;
   select coalesce(sum(points_reversed),0) into v_already_reversed
@@ -114,7 +116,7 @@ insert into members(user_id,available_points) values ('member-1',5);
 insert into orders(order_id,user_id,sale_amount,supplier_cost,original_profit,original_points)
 values ('order-1','member-1',20,10,10,20),
        ('order-2','member-1',10,5,5,10),
-       ('order-tier','member-1',120,40,80,20);
+       ('order-tier','member-1',150,40,110,20);
 insert into profit_history(event_key,order_id,user_id,profit_delta_syp)
 values ('profit:realized:order-1','order-1','member-1',1000),
        ('profit:realized:order-tier','order-tier','member-1',11000);
@@ -169,14 +171,14 @@ end $$;
 
 -- Rolling 365-day tier recalculates downward and upward from signed corrected profit.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
-values ('tier-refund','order-tier','customer_refund',20,'USD','succeeded');
+values ('tier-refund','order-tier','customer_refund',30,'USD','succeeded');
 select apply_verified_correction('tier-correction-down','tier-refund');
 do $$ begin
   if (select tier_code from members where user_id='member-1') <> 'bronze' then
     raise exception 'FAIL tier did not fall below the 10,000 SYP Silver threshold'; end if;
 end $$;
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
-values ('tier-supplier-credit','order-tier','supplier_credit',20,'USD','succeeded');
+values ('tier-supplier-credit','order-tier','supplier_credit',30,'USD','succeeded');
 select apply_verified_correction('tier-correction-up','tier-supplier-credit');
 do $$ begin
   if (select tier_code from members where user_id='member-1') <> 'silver' then
