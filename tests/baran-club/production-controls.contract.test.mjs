@@ -45,6 +45,7 @@ test("admin control endpoint authenticates the session and administrator before 
   assert.match(adminApi, /typeof body\.club_enabled !== "boolean"/);
   assert.match(adminApi, /typeof body\.points_enabled !== "boolean"/);
   assert.match(adminApi, /admin\.rpc\("admin_set_baran_club_controls"/);
+  assert.match(adminApi, /select\("id,club_enabled,points_enabled,activated_at,updated_by,updated_at"\)/);
   assert.match(adminApi, /p_admin_id: user\.id/);
 });
 
@@ -76,5 +77,7 @@ test("admin controls are server-backed, explicit, and never award or redeem poin
   assert.match(adminUi, /callAdminApi\("GET", null, "baran-club-controls"\)/);
   assert.match(adminUi, /action: "baran_club_controls_update"/);
   assert.match(adminUi, /window\.confirm\(/);
+  assert.match(adminUi, /controls\.activated_at/);
+  assert.match(adminUi, /تاريخ الإطلاق المسجل/);
   assert.doesNotMatch(adminUi, /award|redeem|coupon|wallet|checkout/i);
 });
