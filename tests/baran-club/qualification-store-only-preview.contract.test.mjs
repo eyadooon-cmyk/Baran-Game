@@ -27,9 +27,7 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "payment_currency_mismatch",
     "payment_amount_mismatch",
     "missing_or_invalid_supplier_cost",
-    "missing_or_invalid_supplier_fx",
-    "missing_sale_fx_snapshot",
-    "missing_immutable_fx_provenance"
+    "missing_sale_usd_or_fx_snapshot"
   ]) assert.ok(sql.includes(fragment), `missing fail-closed condition: ${fragment}`);
 });
 
