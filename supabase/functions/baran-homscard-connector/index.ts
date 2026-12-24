@@ -729,7 +729,8 @@ Deno.serve(async (req: Request) => {
         product_id: productId, local_product: created, supplier_mapping: link,
         product_approved: canAutoApprove, product_control_enabled: canAutoApprove, purchase_ready_by_controls: purchaseReady,
         pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
-          market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
+          live_market_rate_old: marketRate, sale_price_syp: salePriceSyp,
+          price_is_proposal: true, activation_requires_admin_approval: true },
         next_steps: ["مراجعة سعر البيع بالليرة واعتماده يدوياً قبل تفعيل المنتج", "يعاد فحص توفر المورد والتكلفة عند كل طلب"],
         safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
