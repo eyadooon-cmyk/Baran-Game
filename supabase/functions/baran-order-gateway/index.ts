@@ -481,7 +481,7 @@ Deno.serve(async (req: Request) => {
           : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
         products.push({
           wallet_key: walletKey,
           name: String(product.name ?? "").trim().slice(0, 100),
@@ -962,7 +962,7 @@ Deno.serve(async (req: Request) => {
               pushPreviewProduct("بيانات المنتج سليمة، لكن سعر البيع يحتاج مراجعة قبل إظهاره كمنتج قابل للشراء.");
               continue;
             }
-            const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
+            const saleSyp = Number((saleUsd * marketRate / 100).toFixed(2));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "package", catalog_group: localGroup, selected_homscard_product: true,
@@ -970,7 +970,7 @@ Deno.serve(async (req: Request) => {
               target_label: publicText(params[0], 80), requires_target: true, image, available: true, preview_only: false });
           } else {
             const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+            const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "quantity", catalog_group: localGroup, selected_homscard_product: true,
@@ -1014,7 +1014,7 @@ Deno.serve(async (req: Request) => {
             continue;
           }
           const saleUnitUsd = Number((appCost * (1 + appMarkup / 100)).toFixed(8));
-          const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+          const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
           appProducts.push({
             product_id: id,
             name: publicText(item?.name, 120),
@@ -1137,7 +1137,7 @@ Deno.serve(async (req: Request) => {
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
           ...(selectedLocalProduct && hasSupplierCost && hasQuantityLimits ? (() => {
             const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+            const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
             return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
           })() : {}),
           available: true,
@@ -1147,7 +1147,7 @@ Deno.serve(async (req: Request) => {
             selected_homscard_product: true,
             catalog_group: pricing.catalogGroup,
             price_usd: Number(pricing.salePriceFloorUsd),
-            price_syp: Number((Number(pricing.salePriceFloorUsd) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
+            price_syp: Number((Number(pricing.salePriceFloorUsd) * marketRate / 100).toFixed(8)),
           } : {}),
         });
       }
@@ -1252,7 +1252,7 @@ Deno.serve(async (req: Request) => {
           pushFreeFirePending("review");
           continue;
         }
-        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
+        const saleSyp = Number((saleUsd * marketRate / 100).toFixed(2));
         fixedProducts.push({
           product_id: product.id,
           supplier_sku: sku,
@@ -1332,7 +1332,7 @@ Deno.serve(async (req: Request) => {
         const params = Array.isArray(live.params) ? live.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 4) : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + walletMarkup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
         walletProducts.push({
           supplier_sku: sku, wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
           min_quantity: min, max_quantity: max, target_label: targetLabel,
@@ -1439,7 +1439,7 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "هامش ربح التطبيق غير صالح." }, 503);
       const totalCost = unitCost * quantity;
       const saleUsd = Number((totalCost * (1 + markupPercent / 100)).toFixed(4));
-      const saleSyp = Number((saleUsd * marketRate * (1 + bufferPercent / 100) / 100).toFixed(2));
+      const saleSyp = Number((saleUsd * marketRate / 100).toFixed(2));
       const quote = {
         product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity,
         max_quantity: maxQuantity, sale_usd: saleUsd, sale_syp: saleSyp,
@@ -1563,7 +1563,7 @@ Deno.serve(async (req: Request) => {
       const expectedUnitSale=Number((cost*(1+markup/100)).toFixed(type==="quantity" || product.category==="telecom" ? 8 : 2));
       const requiredUnitSaleSyp=product.category==="telecom"
         ? Math.ceil(expectedUnitSale*150-0.000000001)
-        : Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
+        : Number((expectedUnitSale*selectedMarketRate/100).toFixed(2));
       const telecomUsdMatches=product.category!=="telecom" ||
         Number(product.price_usd)+0.00000001>=expectedUnitSale;
       const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
@@ -1572,7 +1572,7 @@ Deno.serve(async (req: Request) => {
       const saleUsd=Number(product.price_usd)*quantity;
       const saleSyp=product.category==="telecom"
         ? Number((Number(product.price_syp)*quantity).toFixed(2))
-        : Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
+        : Number((Number(product.price_usd)*selectedMarketRate/100*quantity).toFixed(2));
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
         return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
       if(!marginReady)return json({success:false,code:"HOMSCARD_LIVE_COST_MARGIN_BLOCKED",can_create_order:false,
