@@ -23,6 +23,8 @@ test("Only a fresh, agreeing two-source market sell quote is accepted for suppli
   assert.match(migration, /v_source_count <> 2[\s\S]*v_source_rows <> 2/);
   assert.match(migration, /v_divergence > 2/);
   assert.match(migration, /avg\(s\.sell_new\)/);
+  assert.match(migration, /\(max\(s\.sell_new\) - min\(s\.sell_new\)\) \/ avg\(s\.sell_new\) \* 100/);
+  assert.doesNotMatch(migration, /\(max\(s\.sell_new\) - min\(s\.sell_new\)\) \/ avg\(s\.sell_old\)/);
   assert.match(migration, /v_fx_status NOT IN/);
   assert.match(migration, /'success','rate_decrease_pending'/);
   assert.match(migration, /v_last_success_at < v_fx_batch_at/);
