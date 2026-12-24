@@ -477,18 +477,14 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: productRows, error: productsError } = await admin.from("products")
-        .select("id,product_code,name,markup_percent")
+        .select("id,product_code,name,markup_percent,price_syp")
         .eq("is_active", true).in("product_code", [...approved.keys()]);
       if (productsError) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
-        .eq("id", "main").maybeSingle();
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "تعذر تحميل إعدادات التسعير." }, 503);
-      const marketRate = Number(settings.market_exchange_rate);
-      const buffer = Number(settings.fx_buffer_percent);
       const defaultMarkup = Number(settings.product_markup_percent);
-      if (![marketRate, buffer, defaultMarkup].every(Number.isFinite) ||
-          marketRate <= 0 || buffer < 0 || defaultMarkup < 0) {
+      if (!Number.isFinite(defaultMarkup) || defaultMarkup < 0) {
         return json({ success: false, error: "إعدادات تسعير المحافظ غير صالحة." }, 503);
       }
       const { data: walletSupplier, error: supplierError } = await admin.from("suppliers")
@@ -527,7 +523,8 @@ Deno.serve(async (req: Request) => {
           : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
+        const saleUnitSyp = Number(product.price_syp);
+        if (!Number.isFinite(saleUnitSyp) || saleUnitSyp <= 0) continue;
         products.push({
           wallet_key: walletKey,
           name: String(product.name ?? "").trim().slice(0, 100),
@@ -536,7 +533,6 @@ Deno.serve(async (req: Request) => {
           target_label: targetLabel,
           sale_unit_usd: saleUnitUsd,
           sale_unit_syp: saleUnitSyp,
-          market_rate_new: marketRate / 100,
           available: true,
         });
       }
@@ -1346,7 +1342,7 @@ Deno.serve(async (req: Request) => {
       let walletMappingByProduct = new Map<string, any>();
       if (catalogSection === "all" || catalogSection === "wallets" || isCustomSection) {
         const { data, error } = await admin.from("products")
-          .select("id,product_code,name,markup_percent")
+          .select("id,product_code,name,markup_percent,price_syp")
           .eq("is_active", true).in("product_code", [...approvedWallets.keys()]);
         if (error) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
         walletRows = data ?? [];
@@ -1378,12 +1374,13 @@ Deno.serve(async (req: Request) => {
         const params = Array.isArray(live.params) ? live.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 4) : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + walletMarkup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
+        const saleUnitSyp = Number(product.price_syp);
+        if (!Number.isFinite(saleUnitSyp) || saleUnitSyp <= 0) continue;
         walletProducts.push({
           supplier_sku: sku, wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
           min_quantity: min, max_quantity: max, target_label: targetLabel,
           sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp,
-          market_rate_new: marketRate / 100, available: true,
+          available: true,
         });
       }
       // Return only the requested storefront section. The legacy "all" response
