@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0712">
+<meta name="description" content="BARAN CLUB — لوحة إدارة تجريبية ببيانات وهمية">
+<title>BARAN CLUB | الإدارة التجريبية</title>
+<link rel="stylesheet" href="./admin.css">
+<script src="./club-controls.js" defer></script>
+<script src="./admin.js" defer></script>
+</head>
+<body class="club-admin">
+<div class="club-admin-admin-shell">
+<header class="club-admin-admin-header">
+<a class="club-admin-admin-brand" href="./index.html"><span class="club-admin-brand-mark">♛</span><span><b>BARAN</b><small>CLUB · ADMIN CONCEPT</small></span></a>
+<div class="club-admin-header-status"><span class="club-admin-live-dot"></span> نموذج محلي للعرض فقط</div>
+</header>
+<div class="club-admin-prototype-warning" role="note"><b>بيانات تجريبية فقط</b><span>لا توجد قراءة أو كتابة لبيانات العملاء الحقيقية. جميع الأرقام والسجلات المعروضة وهمية.</span></div>
+<div class="club-admin-admin-title"><div><span class="club-admin-eyebrow">CONTROL PLANE · REVIEW BUILD</span><h1>إدارة <em>BARAN CLUB</em></h1><p>مركز متابعة وسياسات الولاء — نسخة مراجعة غير تشغيلية.</p></div><span class="club-admin-readonly-tag">تحكم تجريبي محلي فقط</span></div>
+<nav class="club-admin-admin-tabs" aria-label="أقسام الإدارة">
+<button class="club-admin-active" data-panel="overview">نظرة عامة</button><button data-panel="members">الأعضاء</button><button data-panel="policy">سياسة المستويات</button><button data-panel="ledger">سجل النقاط</button><button data-panel="recovery">مستحقات الاسترداد</button><button data-panel="refund">معاينة الاسترداد</button><button data-panel="gates">بوابات الإطلاق</button><button data-panel="controls">إيقاف وتشغيل</button>
+</nav>
+<main>
+<section class="club-admin-panel club-admin-active" id="overview">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">SYSTEM SNAPSHOT</span><h2>ملخص النادي</h2></div><span class="club-admin-fixture-time">تاريخ بيانات المثال: 19-12-2026</span></div>
+<div class="club-admin-metric-grid">
+<article class="club-admin-metric"><span>أعضاء في العينة</span><b>4</b><small>سجلات اصطناعية</small></article>
+<article class="club-admin-metric"><span>مجموع النقاط المتاحة</span><b>8,195</b><small>قيمة توضيحية</small></article>
+<article class="club-admin-metric"><span>مستحقات الاسترداد</span><b>105</b><small>منفصلة عن الرصيد المتاح</small></article>
+<article class="club-admin-metric"><span>سياسة العرض</span><b>v0.3</b><small>غير مفعّلة إنتاجياً</small></article>
+</div>
+<div class="club-admin-content-grid">
+<article class="club-admin-surface"><div class="club-admin-surface-head"><h3>توزيع المستويات</h3><span class="club-admin-subtle">عينة وهمية</span></div><div class="club-admin-tier-bars"><div><span>BRONZE</span><i><b></b></i><strong>3</strong></div><div><span>SILVER</span><i><b></b></i><strong>1</strong></div></div></article>
+<article class="club-admin-surface"><div class="club-admin-surface-head"><h3>حالة بوابات الإطلاق</h3><span class="club-admin-subtle">مراجعة تصميم</span></div><ul class="club-admin-gate-list"><li><span class="club-admin-state club-admin-pending">بانتظار القرار</span><b>انتهاء النقاط وفترة السماح</b></li><li><span class="club-admin-state club-admin-pending">غير محسوم</span><b>تحويل النقاط إلى قسائم</b></li><li><span class="club-admin-state club-admin-pending">غير مدمج</span><b>تكامل القسائم مع checkout</b></li><li><span class="club-admin-state club-admin-done">موثق تصميمياً</span><b>معادلة تصحيح الربح</b></li></ul></article>
+</div>
+<div class="club-admin-notice"><b>تنبيه هندسي:</b> هذه الصفحة لا تستدعي أي API ولا تمنح صلاحيات تشغيلية. أرقام الملخص ليست مؤشرات إنتاج.</div>
+</section>
+<section class="club-admin-panel" id="members">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">SYNTHETIC MEMBERS</span><h2>دليل الأعضاء التجريبي</h2></div><span class="club-admin-subtle">معرّفات اصطناعية فقط</span></div>
+<div class="club-admin-toolbar"><label class="club-admin-search-box">بحث بمعرّف العينة<input id="member-search" type="search" placeholder="مثال: DEMO-1002" autocomplete="off"></label><span id="member-count" class="club-admin-result-count">4 سجلات</span></div>
+<div class="club-admin-table-wrap"><table><thead><tr><th>معرّف تجريبي</th><th>المستوى</th><th>ربح 365 يوم</th><th>نقاط متاحة</th><th>مستحق استرداد</th></tr></thead><tbody id="member-rows"></tbody></table></div>
+<p class="club-admin-footnote">لا أسماء أو أرقام هواتف أو بريد أو أرصدة محافظ أو أرقام طلبات حقيقية ضمن هذه العينة.</p>
+</section>
+<section class="club-admin-panel" id="policy">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">PROPOSED POLICY</span><h2>المستويات وحالة اعتماد السياسات</h2></div><span class="club-admin-state club-admin-pending">اتجاه تطويري غير مفعّل</span></div>
+<div class="club-admin-table-wrap"><table><thead><tr><th>المستوى</th><th>شرط التأهل خلال 365 يوم</th><th>سياسة النقاط</th></tr></thead><tbody>
+<tr><td>BRONZE</td><td>المستوى الأساسي</td><td>غير معتمدة</td></tr><tr><td>SILVER</td><td>10,000 ل.س جديدة</td><td>غير معتمدة</td></tr><tr><td>GOLD</td><td>غير معتمد</td><td>غير معتمدة</td></tr><tr><td>PLATINUM</td><td>غير معتمد</td><td>غير معتمدة</td></tr><tr><td>DIAMOND VIP</td><td>غير معتمد</td><td>غير معتمدة</td></tr></tbody></table></div>
+<div class="club-admin-notice">المستوى يُبنى على صافي الربح المحقق الموثق خلال 365 يوماً، وليس الإنفاق أو رصيد النقاط. حد Silver المعتمد للعرض هو 10,000 ل.س جديدة. طريقة تثبيت سعر الصرف التاريخي لكل حدث ربح ما زالت بوابة تنفيذ مفتوحة؛ لذلك لا تُحتسب أهلية إنتاجية حالياً. نسب النقاط والقسائم غير معتمدة ولا تظهر كسياسة.</div>
+<div class="club-admin-surface"><h3>قرارات ما زالت مفتوحة</h3><div class="club-admin-decision-chips"><span>انتهاء النقاط</span><span>فترة السماح</span><span>توقيت خفض المستوى</span><span>حدود القسائم</span><span>استعادة القسيمة</span></div></div>
+</section>
+<section class="club-admin-panel" id="ledger">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">APPEND-ONLY MODEL</span><h2>سجل النقاط التجريبي</h2></div><span class="club-admin-readonly-tag">عرض غير قابل للتعديل</span></div>
+<div class="club-admin-table-wrap"><table><thead><tr><th>مرجع الحدث</th><th>النوع</th><th>التغيير</th><th>إصدار السياسة</th><th>الرصيد بعد الحدث</th></tr></thead><tbody>
+<tr><td>EV-DEMO-301</td><td>ربح طلب مؤهل</td><td class="club-admin-positive">+120</td><td>club-v0.3</td><td>2,350</td></tr><tr><td>EV-DEMO-300</td><td>طلب بخسارة موثقة</td><td>0</td><td>club-v0.3</td><td>2,230</td></tr><tr><td>EV-DEMO-299</td><td>ربح طلب مؤهل</td><td class="club-admin-positive">+80</td><td>club-v0.3</td><td>2,230</td></tr></tbody></table></div>
+<p class="club-admin-footnote">السجل append-only في التصميم المستقبلي. هذه الصفوف أمثلة ثابتة وليست أحداثاً حقيقية.</p>
+</section>
+<section class="club-admin-panel" id="recovery">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">POINTS RECOVERY DUE</span><h2>مستحقات استرداد النقاط</h2></div><span class="club-admin-readonly-tag">رصيد مستقل</span></div>
+<div class="club-admin-recovery-card"><span>مثال على مستحق قائم</span><strong>75 <small>نقطة</small></strong><p>النقاط المتاحة قبل التصحيح: 45 · النقاط المطلوب عكسها: 120</p></div>
+<div class="club-admin-flow-steps"><div><b>1</b><span>نسحب المتاح فقط</span><small>45 نقطة من الرصيد المتاح</small></div><div><b>2</b><span>نسجل الباقي كمستحق</span><small>75 نقطة دون جعل الرصيد سالباً</small></div><div><b>3</b><span>الأرباح القادمة تسدد المستحق</span><small>لا يصبح الفائض متاحاً إلا بعد التسوية</small></div></div>
+<div class="club-admin-notice">وجود مستحق لا يوقف مشتريات العميل أو محفظته في التصميم. يمنع استبدال نقاط الولاء فقط ما دام المستحق قائماً. لا توجد هنا أزرار تسوية أو إعفاء.</div>
+</section>
+<section class="club-admin-panel" id="refund">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">REFUND IMPACT · LOCAL CALCULATOR</span><h2>معاينة أثر الاسترداد</h2></div><span class="club-admin-readonly-tag">حساب محلي فقط</span></div>
+<p class="club-admin-subtle club-admin-intro-copy">غيّر القيم لتشاهد المعادلة على مثال وهمي. لا يتم حفظ أي نتيجة أو إرسال أي طلب.</p>
+<div class="club-admin-calculator">
+<label>الربح المحقق الأصلي ($)<input id="profit-original" type="number" min="0" step="0.01" value="10"></label>
+<label>استرداد العميل المؤكد ($)<input id="customer-refund" type="number" min="0" step="0.01" value="3"></label>
+<label>استرداد المورد المؤكد ($)<input id="supplier-recovery" type="number" min="0" step="0.01" value="1"></label>
+<div class="club-admin-calc-result"><span>الربح المصحح في المثال</span><strong id="corrected-profit">$8.00</strong></div>
+</div>
+<div class="club-admin-notice">المعادلة: الربح الأصلي − المبلغ المسترد للعميل فعلياً + استرداد المورد المؤكد فقط. استرداد العميل وتحصيل المورد حدثان منفصلان.</div>
+</section>
+<section class="club-admin-panel" id="controls">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">EMERGENCY CONTROLS · PREVIEW</span><h2>إيقاف النادي والنقاط</h2></div><span class="club-admin-state club-admin-pending">معاينة محلية فقط</span></div>
+<div class="club-admin-control-card">
+<label class="club-admin-switch-row" for="club-enabled"><span><b>تشغيل نادي BARAN CLUB</b><small>عند إيقافه تختفي واجهة النادي ويتوقف معه قسم النقاط تلقائياً.</small></span><input id="club-enabled" type="checkbox" checked></label>
+<label class="club-admin-switch-row" for="points-enabled"><span><b>تشغيل النقاط</b><small>يمكن إيقاف النقاط وحدها مع إبقاء مستويات العضوية وتقدمها.</small></span><input id="points-enabled" type="checkbox" checked></label>
+<div id="club-control-state" class="club-admin-control-state" role="status" aria-live="polite">النادي والنقاط ظاهران في المعاينة.</div>
+</div>
+<div class="club-admin-notice"><b>مهم:</b> هذه المفاتيح تحفظ الحالة على هذا المتصفح فقط لتجربة الواجهة، ولا توقف أي خدمة حقيقية ولا تمنح صلاحيات إدارية. قبل الإطلاق يجب ربطها بصلاحية إدارية من الخادم وسجل تدقيق، وتطبيق الإيقاف على الاحتساب والاستبدال وكل مسارات التنفيذ.</div>
+</section>
+<section class="club-admin-panel" id="gates">
+<div class="club-admin-section-head"><div><span class="club-admin-eyebrow">AUDIT & RELEASE GATES</span><h2>متطلبات ما قبل الإطلاق</h2></div><span class="club-admin-state club-admin-pending">غير جاهز للإنتاج</span></div>
+<div class="club-admin-release-list"><article><span class="club-admin-state club-admin-done">موثق</span><div><b>فصل مستحقات الاسترداد عن الرصيد المتاح</b><small>تصميم append-only وتسوية من الأرباح المستقبلية.</small></div></article><article><span class="club-admin-state club-admin-pending">قرار مطلوب</span><div><b>اعتماد سياسات النقاط والقسائم</b><small>التحويل والحدود والانتهاء وفترة السماح ما زالت مفتوحة.</small></div></article><article><span class="club-admin-state club-admin-pending">غير منفذ</span><div><b>قراءة موثوقة ومحمية من الخادم</b><small>صلاحيات server-side وسجل تدقيق وصلاحيات أقل.</small></div></article><article><span class="club-admin-state club-admin-pending">غير مدمج</span><div><b>تكامل ذري مع checkout</b><small>لا خصم أو قسيمة قبل إثبات الذرية واختبارات الإنتاج المعزولة.</small></div></article><article><span class="club-admin-state club-admin-pending">اختبار مطلوب</span><div><b>قبول إداري حقيقي على الهاتف</b><small>جلسة مدير محمية واختبارات تفاعلية فعلية قبل أي قرار إطلاق.</small></div></article></div>
+<div class="club-admin-danger-note"><b>لا يوجد إطلاق أو تفعيل من هذه الصفحة.</b><p>لا موافقات مالية، لا استرداد أموال، لا إصدار أو خصم نقاط، لا تغيير مستويات، ولا اتصال ببيئة الإنتاج.</p></div>
+</section>
+</main>
+<footer class="club-admin-admin-footer">BARAN CLUB · PROTOTYPE ONLY · NO PRODUCTION CONNECTION</footer>
+</div>
+</body>
+</html>
