@@ -72,8 +72,8 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.ok(connector.includes("free\\s*fire") && connector.includes("فري\\s*فاير"));
   assert.match(connector, /const markupPercent = category === "telecom" \? 2/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
-  assert.match(connector, /const priceDigits = category === "telecom" \\|\\| String\\(d\\.product_type \\?\\? ""\\)\\.toLowerCase\\(\\) === "quantity" \\? 8 : 2/);
-  assert.match(connector, /const salePriceUsd = Number\\(\\(supplierPrice \\* \\(1 \\+ markupPercent \\/ 100\\)\\)\\.toFixed\\(priceDigits\\)\\)/);
+  assert.match(connector, /const priceDigits = category === "telecom" \|\| String\(d\.product_type \?\? ""\)\.toLowerCase\(\) === "quantity" \? 8 : 2/);
+  assert.match(connector, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
   assert.match(connector, /const savedPriceSyp = Number\(linkedProduct\?\.price_syp\)/);
   assert.match(connector, /retail_price_changed: false/);
   assert.doesNotMatch(connector, /pricePatch/);
