@@ -177,20 +177,24 @@
       const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
       const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
       const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
+      const currentUsd = Number(product.price_usd || 0);
+      const currentSyp = Number(product.price_syp || 0);
+      const saleSyp = Math.max(currentSyp, saleUsd * commercial / 100);
+      const costAtMarket = costMarketRate > 0 ? costUsd * costMarketRate / 100 : null;
       return {
         code: product.product_code,
         name: product.name,
         costUsd,
-        costAtMarket: costMarketRate > 0 ? costUsd * costMarketRate / 100 : null,
-        currentUsd: Number(product.price_usd || 0),
-        currentSyp: Number(product.price_syp || 0),
+        costAtMarket,
+        currentUsd,
+        currentSyp,
         saleUsd,
-        saleSyp: saleUsd * commercial / 100,
-        fxBufferSyp: costMarketRate > 0 ? costUsd * (saleRate - costMarketRate) / 100 : null,
-        markupSyp: (saleUsd - costUsd) * commercial / 100,
+        saleSyp,
+        fxBufferSyp: costMarketRate > 0 ? saleSyp - saleUsd * costMarketRate / 100 : null,
+        markupSyp: costMarketRate > 0 ? (saleUsd - costUsd) * costMarketRate / 100 : null,
         markupPercent: productMarkup,
         profitUsd: saleUsd - costUsd,
-        profitSyp: costMarketRate > 0 ? (saleUsd * commercial - costUsd * costMarketRate) / 100 : null,
+        profitSyp: costAtMarket != null ? saleSyp - costAtMarket : null,
         currency: link.currency
       };
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
@@ -208,7 +212,7 @@
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
       '<th>المنتج</th><th>تكلفة حمص كارد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
-      '<th>مخصص فرق الصرف</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +
+      '<th>فارق الحماية مقابل السوق</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +
       '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
       rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
         '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
