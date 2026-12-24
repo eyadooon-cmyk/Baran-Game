@@ -21,7 +21,7 @@ No points, coupons, transactions, wallets, orders, or finance rows were deleted 
 
 ## Application retirement
 
-The customer rewards page, customer drawer/account entry points, old coupon input, legacy customer script loading, old admin loyalty panel/shortcut, and customer-experience shortcut are removed or blocked. Admin overview no longer renders the old loyalty summary.
+The customer rewards page, customer drawer/account entry points, old coupon input, legacy customer script loading, old admin loyalty controls are replaced with an inert retirement notice, its hub/shortcut is removed, and the customer-experience shortcut is removed. The notice has no data bindings or mutation controls. Admin overview no longer renders the old loyalty summary.
 
 ## Important residual control
 
