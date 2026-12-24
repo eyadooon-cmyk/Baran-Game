@@ -79,15 +79,21 @@ if (!baselineFiles.length) {
 
 const baselineByName = new Map(baselineFiles.map(path => [path.split(/[\\/]/).at(-1), path]));
 const currentByName = new Map(currentFiles.map(path => [path.split(/[\\/]/).at(-1), path]));
-const missingCurrent = [...baselineByName.keys()].filter(name => !currentByName.has(name));
-const missingBaseline = [...currentByName.keys()].filter(name => !baselineByName.has(name));
+// BARAN CLUB intentionally replaces the retired admin loyalty panel. Compare
+// the new panel against that panel's baseline as a documented rename.
+const intentionalScreenshotRenames = { "loyalty.png": "baran-club.png" };
+const currentNameForBaseline = name => intentionalScreenshotRenames[name] || name;
+const usedCurrentNames = new Set([...baselineByName.keys()].map(currentNameForBaseline));
+const missingCurrent = [...baselineByName.keys()].filter(name => !currentByName.has(currentNameForBaseline(name)));
+const missingBaseline = [...currentByName.keys()].filter(name => !usedCurrentNames.has(name));
 const results = [];
 const errors = [];
 const dimensionChanges = [];
 
 for (const name of [...baselineByName.keys()].sort()) {
   const baselinePath = baselineByName.get(name);
-  const currentPath = currentByName.get(name);
+  const currentName = currentNameForBaseline(name);
+  const currentPath = currentByName.get(currentName);
   if (!currentPath) continue;
   const baselineBuffer = await readFile(baselinePath);
   const currentBuffer = await readFile(currentPath);
@@ -130,6 +136,8 @@ for (const name of [...baselineByName.keys()].sort()) {
   await writeFile(join(outputDir, diffName), PNG.sync.write(diff));
   results.push({
     name,
+    currentName,
+    intentionalRename: currentName !== name,
     width: compareWidth,
     height: compareHeight,
     baselineWidth: baseline.width,
@@ -161,6 +169,7 @@ const report = {
   changedScreenshots: results.filter(item => item.changedPixels > 0).length,
   missingCurrent,
   missingBaseline,
+  intentionalScreenshotRenames,
   dimensionChanges,
   errors,
   results,
@@ -177,6 +186,7 @@ const summary = [
   "- Total changed pixels: **" + report.totalChangedPixels.toLocaleString("en-US") + "**",
   "- Missing current screenshots: **" + missingCurrent.length + "**",
   "- Missing baseline screenshots: **" + missingBaseline.length + "**",
+  "- Intentional panel renames mapped: **" + Object.keys(intentionalScreenshotRenames).length + "**",
   "- Layout dimension changes (compared, not discarded): **" + dimensionChanges.length + "**",
   "- Invalid PNG errors: **" + errors.length + "**",
   "",
