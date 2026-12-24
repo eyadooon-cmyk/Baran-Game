@@ -92,6 +92,15 @@ test("Price approval is explicit, server-validated, and audited without activati
 
 
 
+test("changing the default suggestion markup syncs inherited metadata without changing retail prices", () => {
+  const start = migration.indexOf("CREATE OR REPLACE FUNCTION public.sync_default_product_markup()");
+  const end = migration.indexOf("$function$;", start) + "$function$;".length;
+  assert.ok(start >= 0 && end > start);
+  const fn = migration.slice(start, end);
+  assert.match(fn, /SET markup_percent = NEW\.product_markup_percent/);
+  assert.doesNotMatch(fn, /SET (?:price_syp|price_usd)\s*=/);
+});
+
 test("Supplier mapping triggers cannot rewrite retail prices and SYP is never derived from FX", () => {
   assert.ok(migration.includes("CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()"));
   const sypTriggerStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()");
