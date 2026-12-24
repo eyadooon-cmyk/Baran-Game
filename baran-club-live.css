@@ -211,3 +211,9 @@
 #baranClubPage .bottom-nav button:focus-visible,#baranClubPage .shortcut:focus-visible{outline:2px solid #d9b8fa;outline-offset:3px}
 #baranClubPage .view[hidden],#baranClubPage .club-live-state[hidden]{display:none!important}
 @media(max-width:390px){#baranClubPage .app-shell{padding-inline:12px}#baranClubPage .member-card{padding:16px 14px}}
+
+#baranClubPage .club-paused-state{display:grid;place-items:center;gap:12px;min-height:55vh;padding:30px 22px;text-align:center;border:1px solid #604773;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#4a2d6255,transparent 65%),linear-gradient(145deg,#21172c,#100b16);color:#f3e8fa}
+#baranClubPage .club-paused-state>span{display:grid;place-items:center;width:58px;height:58px;border:1px solid #a17bba;border-radius:18px;color:#e5c27c;font-size:30px}
+#baranClubPage .club-paused-state h2{margin:0;font-size:22px;letter-spacing:2px}
+#baranClubPage .club-paused-state strong{font-size:15px;color:#e4c4fa}
+#baranClubPage .club-paused-state p{max-width:290px;margin:0;color:#bbaac9;font-size:12px;line-height:1.9}
