@@ -120,6 +120,9 @@ Deno.serve(async(req:Request)=>{
   // SELL is the dealer's asking price: the store's cost to acquire USD for HomsCard.
   const candidate=Number(((a.sell_old+b.sell_old)/2).toFixed(2));
   // The live quote stays raw in snapshots; only the protected sale rate stores the buffered upward candidate.
+  const {data:settings,error:readSettingsError}=await admin.from("store_settings")
+   .select("market_exchange_rate,fx_buffer_percent").eq("id","main").single();
+  if(readSettingsError||!settings)return out({success:false,error:"تعذر قراءة سياسة الحماية؛ بقي سعر البيع السابق."},500,origin);
   const appliedBefore=num(settings.market_exchange_rate);
   const buffer=Number(settings.fx_buffer_percent ?? 0);
   if(!appliedBefore || !Number.isFinite(buffer) || buffer<0 || buffer>25)
