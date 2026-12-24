@@ -115,3 +115,12 @@ test("wallet storefront uses the dedicated public read-only catalog contract", (
   assert.match(dedicatedWalletCatalog, /charged: false/);
   assert.match(dedicatedWalletCatalog, /order_created: false/);
 });
+
+test("Wallet retail unit prices stay saved in SYP while live FX only converts the requested nominal amount", () => {
+  const dedicatedWalletCatalog = gateway.slice(gateway.indexOf("if (isPublicWalletCatalog)"), gateway.indexOf('if (body?.action === "homscard_telecom_catalog")'));
+  assert.match(dedicatedWalletCatalog, /price_syp/);
+  assert.match(dedicatedWalletCatalog, /const saleUnitSyp = Number\(product\.price_syp\)/);
+  assert.match(dedicatedWalletCatalog, /market_rate_new: marketRateNew/);
+  assert.match(walletProductPush, /const saleUnitSyp = Number\(product\.price_syp\)/);
+  assert.match(walletProductPush, /market_rate_new: Number\(marketFxEvidence\?\.sellNew\)/);
+});
