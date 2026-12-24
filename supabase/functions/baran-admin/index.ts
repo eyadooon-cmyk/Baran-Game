@@ -372,11 +372,14 @@ Deno.serve(async (req: Request) => {
       const fxLastSuccessAt = new Date(String(fxState?.last_success_at ?? "")).getTime();
       const fxStateFresh = Number.isFinite(fxLastSuccessAt) &&
         fxLastSuccessAt <= Date.now() + 5 * 60 * 1000 && fxLastSuccessAt >= fxFetchedAt;
-      const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
-        const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
-        return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
-          sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
-      });
+      const fxProviderSet = new Set(fxQuotes.map((quote) => String(quote.provider)));
+      const fxSourcesFresh = fxQuotes.length === 2 &&
+        fxProviderSet.has("Liraty") && fxProviderSet.has("LiraScope") &&
+        fxProviderSet.size === 2 && fxQuotes.every((quote) => {
+          const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
+          return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
+            sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+        });
       const fxFresh = fxStateUsable && fxStateFresh && fxSourcesFresh &&
         Number.isFinite(fxFetchedAt) && fxFetchedAt <= Date.now() && Date.now() - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
         Math.abs(Number(fxQuotes[0].sell_old) - Number(fxQuotes[1].sell_old)) / ((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2) * 100 <= 2;
