@@ -337,6 +337,9 @@ EXECUTE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change();
 REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(
   uuid,text,integer,text,text,uuid
 ) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(
+  uuid,text,integer,text,text,uuid,numeric
+) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order(
   uuid,text,integer,text,text,uuid,numeric
 ) TO service_role;
