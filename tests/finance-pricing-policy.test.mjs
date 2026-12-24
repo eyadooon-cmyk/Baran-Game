@@ -38,7 +38,7 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
   assert.match(pricing, /USD/);
   assert.match(pricing, /product_markup_percent/);
   assert.match(pricing, /saleSyp/);
-  assert.match(pricing, /const profitUsd = profitSyp != null && costMarketRate > 0[\\s\\S]*?profitSyp \/ \(costMarketRate \/ 100\)/);
+  assert.match(pricing, /const profitUsd = profitSyp != null && costMarketRate > 0[\s\S]*?profitSyp \/ \(costMarketRate \/ 100\)/);
   assert.doesNotMatch(pricing, /saleUsd|currentUsd/);
   assert.match(pricing, /سعر البيع المحفوظ/);
 });
