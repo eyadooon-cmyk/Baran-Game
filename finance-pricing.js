@@ -60,11 +60,12 @@
     if (!box) return;
     const state = data?.state || {};
     const snapshots = Array.isArray(data?.snapshots) ? data.snapshots : [];
-    const latest = {};
-    snapshots.forEach((item) => {
-      if (!latest[item.provider] || new Date(item.fetched_at) > new Date(latest[item.provider].fetched_at)) latest[item.provider] = item;
-    });
-    const liveRows = [latest.Liraty, latest.LiraScope].filter(Boolean);
+    const relevantSnapshots = snapshots.filter((item) =>
+      item.provider === "Liraty" || item.provider === "LiraScope");
+    const latestBatchAt = relevantSnapshots[0]?.fetched_at ?? null;
+    const liveRows = latestBatchAt
+      ? relevantSnapshots.filter((item) => item.fetched_at === latestBatchAt)
+      : [];
     const liveFetchedAt = liveRows.length === 2
       ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
       : 0;
@@ -84,6 +85,7 @@
       : null;
     const statusLabels = {
       success: "المصدران متوافقان — تم تحديث سعر السوق",
+      rate_decrease_pending: "قراءة السوق صالحة لتكلفة المورد؛ لم يتغير سعر البيع المحفوظ",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
       stale: "تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية",
