@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "status": "read_only_recovery_snapshot_not_deployable",
+  "status": "complete_production_ledger_recovered",
   "source": "Baran-Game production supabase_migrations.schema_migrations.statements",
   "project_ref": "yabpmdzsiuyxxkcqakfs",
-  "extracted_on": "2026-12-21",
+  "extracted_on": "2026-12-24",
   "extraction": "array_to_string(statements, E'\\n')",
   "hash_method": "encode(extensions.digest(convert_to(sql,'UTF8'),'sha256'),'hex')",
-  "migration_count": 283,
-  "total_sql_characters": 1014533,
+  "migration_count": 291,
+  "total_sql_characters": 1054612,
   "entries": [
     {
       "version": "20261105004511",
@@ -1989,6 +1989,62 @@
       "file": "20261221233259_homscard_full_catalog_import_20261222140000.sql",
       "sha256": "44fa6d4229175f5946ac9071a75c2798216ed07085f27adb8ad63513f706ab23",
       "characters": 11381
+    },
+    {
+      "version": "20261222002527",
+      "name": "fix_homscard_balance_poll_five_minute_cadence",
+      "file": "20261222002527_fix_homscard_balance_poll_five_minute_cadence.sql",
+      "sha256": "b1dfa2e40ddc81240806bccf3ecd5a651daaecd1496c0ebd1bc8905bac132e67",
+      "characters": 3158
+    },
+    {
+      "version": "20261222003509",
+      "name": "prepare_freefire_new_homscard_gems_20261222",
+      "file": "20261222003509_prepare_freefire_new_homscard_gems_20261222.sql",
+      "sha256": "a712fb8781f9b2e47320d3f07742899850b9c96a1d85c376c66697aaa9e7c225",
+      "characters": 16074
+    },
+    {
+      "version": "20261222005849",
+      "name": "notify_admin_when_homscard_balance_increases",
+      "file": "20261222005849_notify_admin_when_homscard_balance_increases.sql",
+      "sha256": "2808d68a60ec3f1186b9c758303b13d63d8928d79ce765965317e91cb66e93eb",
+      "characters": 4017
+    },
+    {
+      "version": "20261222153513",
+      "name": "allow_explicit_manual_pubg_price_decreases",
+      "file": "20261222153513_allow_explicit_manual_pubg_price_decreases.sql",
+      "sha256": "baf91a4f6dcde8bfdd31ad33eb9ddc746fac7a78479b5c1d8a4bc5afc9b0730b",
+      "characters": 2193
+    },
+    {
+      "version": "20261222181819",
+      "name": "telecom_150_pricing_contract_20261222",
+      "file": "20261222181819_telecom_150_pricing_contract_20261222.sql",
+      "sha256": "d7e4ad35ff52d2288be6e018ab7e0650941c42445c756df36b379353279cff4e",
+      "characters": 6804
+    },
+    {
+      "version": "20261222181909",
+      "name": "fix_telecom_order_price_snapshot_branch_20261222",
+      "file": "20261222181909_fix_telecom_order_price_snapshot_branch_20261222.sql",
+      "sha256": "1373b88870d7b3fca60b789fe7e68951159302724f945603b15abecd28251208",
+      "characters": 2403
+    },
+    {
+      "version": "20261224164352",
+      "name": "retire_legacy_baro_coupon_triggers_20261224",
+      "file": "20261224164352_retire_legacy_baro_coupon_triggers_20261224.sql",
+      "sha256": "3168162ea38a4dbe33a20355d1d41e023349b8ee4cc85b7884cabe14506db13b",
+      "characters": 767
+    },
+    {
+      "version": "20261224184213",
+      "name": "baran_club_controls_and_admin_pause_rpc",
+      "file": "20261224184213_baran_club_controls_and_admin_pause_rpc.sql",
+      "sha256": "63d48dd4ed6b48738e0b492fdb4f1888b6d8604b8b8e677f3a6edfd7154717df",
+      "characters": 4663
     }
   ]
 }
