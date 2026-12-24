@@ -167,7 +167,7 @@
     const costMarketRate = Number(policy.live_market_exchange_rate || 0);
     const buffer = Number(policy.fx_buffer_percent || 0);
     const markup = Number(policy.product_markup_percent || 0);
-    const commercial = saleRate * (1 + buffer / 100);
+    const commercial = saleRate;
     return links.filter((link) =>
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
@@ -186,7 +186,7 @@
         currentSyp: Number(product.price_syp || 0),
         saleUsd,
         saleSyp: saleUsd * commercial / 100,
-        fxBufferSyp: costMarketRate > 0 ? costUsd * (commercial - costMarketRate) / 100 : null,
+        fxBufferSyp: costMarketRate > 0 ? costUsd * (saleRate - costMarketRate) / 100 : null,
         markupSyp: (saleUsd - costUsd) * commercial / 100,
         markupPercent: productMarkup,
         profitUsd: saleUsd - costUsd,
@@ -225,7 +225,7 @@
       fx_buffer_percent: Number($("financeFxBuffer")?.value),
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
-    const commercial = policy.market_exchange_rate * (1 + policy.fx_buffer_percent / 100);
+    const commercial = policy.market_exchange_rate;
     const output = $("financeCommercialRate");
     if (output) output.textContent = Number.isFinite(commercial) ? number(commercial / 100, 2) + " ل.س جديدة" : "—";
     renderTable(getRows(latestPayload, policy));
@@ -241,7 +241,7 @@
     const liveMarket = Number(policy.live_market_exchange_rate || 0);
     const buffer = Number(policy.fx_buffer_percent ?? 2);
     const markup = Number(policy.product_markup_percent ?? 3);
-    const commercial = Number(policy.commercial_exchange_rate || market * (1 + buffer / 100));
+    const commercial = Number(policy.commercial_exchange_rate || market);
     const updated = policy.updated_at ? new Date(policy.updated_at).toLocaleString("ar") : "الإعدادات الأولية";
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
@@ -249,13 +249,13 @@
       '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يتحدث صعوداً ونزولاً لحساب التكلفة؛ سعر البيع يرتفع مع السوق ويبقى ثابتاً عند انخفاضه.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
       '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الحماية المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
-      '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
+      '<div class="pricing-policy-field"><label for="financeFxBuffer">حماية الزيادة عند ارتفاع السوق (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
       '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر الصرف العام المحفوظ في إعدادات المتجر</span><strong dir="ltr">' + (baseRate > 0 ? number(baseRate / 100,2) + ' ل.س جديدة' : 'غير متوفر') + '</strong><p class="small">القيمة العامة المسجلة؛ تُعرض منفصلة عن سعر السوق الحي وسعر الحماية ولا يتم تعديلها من هذه المعاينة.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات؛ لا نستخدم سعر الحماية بديلاً عنها.</p></div>' +
       '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
-      '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
+      '<p class="small">تُضاف هذه النسبة مرة واحدة فقط عند ارتفاع السوق بما يكفي لرفع سعر البيع المحمي؛ لا تُضاف فوق السعر المحمي الحالي.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
