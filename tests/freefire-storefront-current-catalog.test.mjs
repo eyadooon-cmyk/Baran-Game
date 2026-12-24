@@ -5,22 +5,30 @@ import { readFile } from "node:fs/promises";
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const featured = await readFile(new URL("../baran-home-featured-cards.js", import.meta.url), "utf8");
 const instantApps = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
-test("Free Fire section waits for all five exact live gem SKUs", () => {
+test("verified Free Fire memberships remain independent of incomplete gem catalog", () => {
   assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
   assert.ok(instantApps.includes('const attempts=scope==="freefire"?3:1'));
-  assert.ok(instantApps.includes('const FREE_FIRE_REQUIRED_GEM_SKUS=new Set(["1621","1622","1623","1624","1625"]);'));
-  assert.ok(instantApps.includes('const missingGemSkus=[...FREE_FIRE_REQUIRED_GEM_SKUS].filter'));
-  assert.ok(instantApps.includes('p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0'));
-  assert.ok(instantApps.includes("لم تكتمل باقات جواهر Free Fire المباشرة"));
+  assert.doesNotMatch(instantApps, /FREE_FIRE_REQUIRED_GEM_SKUS|missingGemSkus/);
+  assert.match(instantApps, /fixedGameProducts:.*data\.fixed_products\.filter\(p=>p&&p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/s);
   assert.ok(instantApps.includes("const liveOnly=scope===\"freefire\";"));
   assert.ok(instantApps.includes("const restored=liveOnly?false:restoreCatalogCache(category)"));
   assert.ok(instantApps.includes("if(hasCache&&!liveOnly)renderCatalog(host,category,scopedData)"));
   assert.ok(instantApps.includes("if(!hasCache||liveOnly)host.replaceChildren"));
   assert.ok(instantApps.includes("isApprovedFixedFreeFire"));
   assert.ok(instantApps.includes("sortFreeFireProducts(visibleProducts)"));
+  assert.match(instantApps, /عضوية.*أسبوع|عضوية.*اسبوع|weekly/);
+  assert.match(instantApps, /عضوية.*شهر|monthly/);
   assert.ok(index.includes('if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);'));
+});
+
+test("Free Fire checkout remains restricted to independently verified selected products", () => {
+  assert.ok(instantApps.includes('p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0'));
+  assert.ok(instantApps.includes('["homscard_fixed","homscard_variable"].includes(String(p.catalog_group||""))'));
+  assert.ok(instantApps.includes('invoke({action:"homscard_selected_quote"'));
+  assert.ok(instantApps.includes('invoke({action:"homscard_selected_create_order"'));
 });
 
 test("home featured game cards use current HomsCard PUBG and Free Fire quantities", () => {
@@ -36,4 +44,13 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
   assert.match(storefrontCatalog, /if\(gameKey\(child\.name\)==="freefire"\)\{\s*window\.showSection\?\.\("freeFireStore",null\);\s*return;\s*\}\s*openCategory\(child\)/);
   assert.match(index, /if\(id==="freeFireStore"&&typeof window\.loadBaranInstantApps==="function"\)window\.loadBaranInstantApps\(true\);/);
   assert.match(index, /baran-storefront-catalog\.js\?v=20261222-single-freefire-store-v2/);
+});
+
+test("legacy Free Fire memberships are individually verified when absent from the bulk catalog", () => {
+  assert.match(gateway, /if \(!live && catalogSection === "freefire"/);
+  assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
+  assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
+  assert.match(gateway, /candidate\?\.available === true/);
+  assert.match(gateway, /test\(identity\)/);
+  assert.match(gateway, /price_verified_live: true/);
 });
