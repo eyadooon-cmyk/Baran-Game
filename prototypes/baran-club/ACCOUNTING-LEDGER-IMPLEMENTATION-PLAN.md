@@ -43,7 +43,7 @@ An initial membership-profit event is eligible only when all are verified:
 - refund/reversal evidence is complete, explicit, and consistent;
 - resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy.
 
-Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. The current production data does not link the per-order cost to an exact immutable FX snapshot, so this gate is not currently satisfiable for the reviewed sample.
+Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. The current production fulfillment row does not link an SYP supplier-cost conversion rate to its exact immutable FX source snapshot; SYP-cost orders therefore remain quarantined. For USD supplier costs, the existing finance ledger stores paired USD/SYP sale and cost snapshots that can be reconciled to order/fulfillment values. The inspected 13 completed orders all have exactly one row in each currency and all four sale/cost values reconcile. However, the finance ledger contains no order-linked direct-expense rows, so net-profit qualification remains blocked until direct-cost completeness is explicitly governed.
 
 ## 4. Pause and launch semantics
 
@@ -97,7 +97,7 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 
 ## 9. Current release blockers
 
-1. Exact immutable FX snapshot provenance is not linked to the reviewed order-cost records.
+1. Exact immutable FX snapshot provenance is not linked to SYP supplier-cost conversions; USD cost snapshots can be reconciled directly without conversion.
 2. The current BARAN refund path is only a full failed-supplier refund, not a general completed-order/partial-refund evidence model.
 3. No numeric points award rate/formula is approved.
 4. No points conversion, coupon, or redemption policy is approved.
@@ -111,3 +111,10 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - Across all finance entries, there are 7 deposits in SYP, 1 USD expense not linked to an order, and the 26 sale rows (13 USD + 13 SYP).
 - No direct-expense row is linked to any of the 13 completed orders. This does not prove that no direct costs exist; it proves only that the inspected finance ledger does not allocate them to those orders.
 - Therefore the accounting policy must explicitly determine whether each automatic product order type has no additional direct costs or must link such costs before it can be called **net** profit. Do not silently assume zero direct costs.
+
+
+## Finance-ledger reconciliation findings (read-only, 2026-12-24)
+- All 13 reviewed completed orders have exactly one USD sale entry and exactly one SYP sale entry in `admin_finance_entries`.
+- All 13 match the immutable order sale amounts and the supplier-cost amounts in both currencies exactly at the existing precision policy: 0 sale mismatches and 0 cost mismatches.
+- The finance table's service-role grants include SELECT and INSERT but not UPDATE or DELETE; anon/authenticated are denied by RLS. No update/delete trigger exists. This supports the ledger as a historical snapshot for normal service paths, but does not make it an immutable cryptographic evidence source against privileged database operators.
+- There are zero order-linked expense rows. The one recorded USD expense is unlinked; no allocation may be inferred. Every otherwise valid order therefore remains quarantined until the owner-approved policy specifies when direct costs are not applicable by product/order type or adds a verifiable allocation source.
