@@ -183,6 +183,3 @@ body.baran-club-prototype .customer-data-state.partial{border-color:#806c45}
 
 /* Respect the native hidden attribute when fixture values are suppressed. */
 body.baran-club-prototype [hidden]{display:none}
-
-body.baran-club-prototype .club-control-notice{margin:0 0 16px;padding:14px 16px;border:1px solid #9a6b42;border-radius:13px;background:#2c2116;color:#f0d8a8;font-size:12px;line-height:1.9}
-body.baran-club-prototype [hidden]{display:none!important}
