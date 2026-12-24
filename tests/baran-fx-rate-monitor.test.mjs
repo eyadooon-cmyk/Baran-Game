@@ -72,5 +72,9 @@ test("FX provider fetch retries transient failures without weakening two-source 
   assert.match(worker, /good\.length!==2/);
 });
 
+
+test("FX monitor renders the latest common provider batch only", () => {
   assert.ok(ui.includes("const latestBatchAt = relevantSnapshots[0]?.fetched_at"));
   assert.ok(ui.includes("lastSuccessAt >= liveFetchedAt"));
+  assert.ok(ui.includes("const latest = Object.fromEntries(liveRows.map"));
+});
