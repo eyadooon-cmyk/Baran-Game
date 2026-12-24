@@ -16,6 +16,7 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
   const tierCode = order && typeof order === 'object' ? (order.tierCode || 'bronze') : 'bronze';
   const configuredRate = order && order.tierCode ? policy?.rewardRatesBps?.[tierCode] : policy?.rewardRateBps;
   if (!policy ||
+      typeof policy.policyVersion !== 'string' || !policy.policyVersion.trim() ||
       !Number.isSafeInteger(configuredRate) || configuredRate < 0 || configuredRate > 10000 ||
       !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
     return { eligible: false, reason: 'invalid_policy', pointsMilli: 0 };
@@ -56,6 +57,14 @@ function calculateOrderReward(order, policy = DEFAULT_POLICY) {
 function summarizeRewards(orders, policy = DEFAULT_POLICY) {
   if (!Array.isArray(orders)) {
     return { valid: false, reason: 'invalid_orders', orderCount: 0, eligibleCount: 0, profitCents: 0, pointsMilli: 0, results: [] };
+  }
+  const hasBaseRate = Number.isSafeInteger(policy?.rewardRateBps);
+  const hasTierRates = policy?.rewardRatesBps && typeof policy.rewardRatesBps === 'object' &&
+    Object.values(policy.rewardRatesBps).some(Number.isSafeInteger);
+  if (!policy || typeof policy.policyVersion !== 'string' || !policy.policyVersion.trim() ||
+      (!hasBaseRate && !hasTierRates) ||
+      !Number.isSafeInteger(policy.pointsPerUsd) || policy.pointsPerUsd <= 0) {
+    return { valid: false, reason: 'invalid_policy', orderCount: orders.length, eligibleCount: 0, profitCents: 0, pointsMilli: 0, results: [] };
   }
   const results = orders.map((order) => calculateOrderReward(order, policy));
   const profitCents = results.reduce((sum, result) => sum + BigInt(result.eligible ? result.profitCents : 0), 0n);
