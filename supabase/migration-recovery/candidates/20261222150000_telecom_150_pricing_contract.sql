@@ -140,16 +140,22 @@ $function$;
   IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger FX expression not found'; END IF;
   v_definition := v_rewritten;
 
-  v_rewritten := replace(v_definition,
-    'calculated_price_syp := round(NEW.price_usd * commercial_rate_new, 2);',
-    'calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150) ELSE round(NEW.price_usd * commercial_rate_new, 2) END;');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger rounding expression not found'; END IF;
-  EXECUTE v_rewritten;
+  IF position('calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)' in v_definition)=0 THEN
+    v_rewritten := replace(v_definition,
+      'calculated_price_syp := round(NEW.price_usd * commercial_rate_new, 2);',
+      'calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150) ELSE round(NEW.price_usd * commercial_rate_new, 2) END;');
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger rounding expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
+  IF v_definition IS DISTINCT FROM pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure) THEN
+    EXECUTE v_definition;
+  END IF;
 
   -- Supplier-cost sync already preserves higher prices. Correct its telecom target
   -- from store FX to the same approved 150 basis so future cost increases stay safe.
   v_definition := pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure);
-  v_rewritten := replace(v_definition,
+  IF position('ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)' in v_definition)=0 THEN
+    v_rewritten := replace(v_definition,
     'WHEN p.category = ''telecom'' THEN greatest('||E'\n'||
     '          coalesce(p.price_syp, 0),'||E'\n'||
     '          round('||E'\n'||
@@ -163,7 +169,11 @@ $function$;
     '          )'||E'\n'||
     '        )',
     'WHEN p.category = ''telecom'' THEN greatest(coalesce(p.price_syp,0),ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150))');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression not found'; END IF;
-  EXECUTE v_rewritten;
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
+  IF v_definition IS DISTINCT FROM pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure) THEN
+    EXECUTE v_definition;
+  END IF;
 END
 $migration$;
