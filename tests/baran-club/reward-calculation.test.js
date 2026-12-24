@@ -11,6 +11,7 @@ const {
 
 // Explicitly test-only simulation values. These are not approved customer policy.
 const SIMULATION_POLICY = Object.freeze({
+  policyVersion: 'simulation-only-v1',
   rewardRateBps: 200,
   rewardRatesBps: Object.freeze({ bronze: 200, silver: 210, gold: 220, platinum: 230, diamond_vip: 240 }),
   pointsPerUsd: 1000,
@@ -37,10 +38,11 @@ function eligibleOrder(overrides = {}) {
   };
 }
 
-test('default policy has no reward rate and fails closed until an explicit policy is supplied', () => {
+test('default policy has no reward rate and fails closed until an explicit versioned policy is supplied', () => {
   assert.equal(Object.hasOwn(DEFAULT_POLICY, 'rewardRateBps'), false);
   assert.equal(Object.hasOwn(DEFAULT_POLICY, 'rewardRatesBps'), false);
   assert.equal(calculateOrderRewardCore(eligibleOrder()).reason, 'invalid_policy');
+  assert.equal(summarizeRewardsCore([eligibleOrder()]).reason, 'invalid_policy');
   assert.equal(Object.hasOwn(DEFAULT_POLICY, 'eligibleCategories'), false);
 });
 
@@ -181,7 +183,7 @@ test('summarizer handles malformed input without throwing', () => {
 });
 
 test('summarizer detects aggregate money overflow instead of wrapping precision', () => {
-  const policy = { rewardRateBps: 1, pointsPerUsd: 1 };
+  const policy = { policyVersion: 'test-only-v1', rewardRateBps: 1, pointsPerUsd: 1 };
   const huge = eligibleOrder({ saleCents: 4600000000000000, costCents: 1 });
   const summary = summarizeRewards([huge, huge], policy);
   assert.equal(summary.valid, false);
