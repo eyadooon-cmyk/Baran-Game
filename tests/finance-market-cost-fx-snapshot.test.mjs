@@ -10,6 +10,8 @@ const financePricingSource = readFileSync(new URL("../finance-pricing.js", impor
 
 test("Saved SYP retail prices are independent from FX and legacy protection settings", () => {
   assert.match(migration, /NEW\.unit_price_syp := v_price_syp/);
+  assert.match(migration, /NEW\.unit_price_usd := round\(v_price_syp \/ v_cost_rate,8\)/);
+  assert.match(migration, /NEW\.total_price_usd := round\(NEW\.unit_price_usd \* NEW\.quantity,8\)/);
   assert.match(migration, /NEW\.total_price_syp := round\(v_price_syp \* NEW\.quantity,2\)/);
   assert.match(migration, /sync_product_syp_prices\(\)[\s\S]*?RETURN NEW/);
   assert.match(migration, /sync_homscard_product_syp_price_floor\(\)[\s\S]*?RETURN NEW/);
