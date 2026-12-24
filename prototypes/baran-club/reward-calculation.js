@@ -6,9 +6,9 @@
  */
 'use strict';
 
+// Deliberately contains no reward rate. No points can be calculated until an
+// explicitly approved, versioned policy is supplied by a trusted caller.
 const DEFAULT_POLICY = Object.freeze({
-  rewardRateBps: 200,
-  rewardRatesBps: Object.freeze({ bronze: 200, silver: 210, gold: 220, platinum: 230, diamond_vip: 240 }),
   pointsPerUsd: 1000,
 });
 
