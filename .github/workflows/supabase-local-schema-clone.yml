@@ -214,12 +214,13 @@ jobs:
               || '|' || (to_regprocedure('public.admin_approve_product_syp_price(uuid,uuid,numeric)') is not null)::text
               || '|' || (to_regprocedure('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)') is not null)::text
               || '|' || has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)','EXECUTE')::text
+              || '|' || has_function_privilege('service_role','public.admin_approve_product_syp_price(uuid,uuid,numeric)','EXECUTE')::text
               || '|' || has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)','EXECUTE')::text
               || '|' || (position('supplier_cost_exchange_rate_snapshot' in pg_get_functiondef('public.set_order_price_snapshot()'::regprocedure))>0)::text
               || '|' || (position('RETURN NEW;' in pg_get_functiondef('public.sync_product_syp_prices()'::regprocedure))>0)::text
-              || '|' || (select count(*)=4 from pg_constraint where conrelid='public.orders'::regclass and conname='orders_supplier_cost_fx_snapshot_complete_check')
+              || '|' || (select count(*)=1 from pg_constraint where conrelid='public.orders'::regclass and conname='orders_supplier_cost_fx_snapshot_complete_check')
           ")"
-          [[ "$finance_contract" == "true|true|true|true|false|true|true|true" ]] || { echo "::error::Finance/FX candidate did not preserve the expected schema, RPC ACLs and saved-price behavior: $finance_contract"; exit 1; }
+          [[ "$finance_contract" == "true|true|true|true|false|true|true|true|true" ]] || { echo "::error::Finance/FX candidate did not preserve the expected schema, RPC ACLs and saved-price behavior: $finance_contract"; exit 1; }
           echo "PASS: finance/FX candidate compiled on the disposable production-schema clone; order-time cost evidence, saved SYP retail prices, and service-role-only checkout are structurally present."
 
       - name: Smoke-test local Auth, REST and Storage APIs
