@@ -9,8 +9,8 @@ assert.ok(start >= 0 && end > start, "product_save action must exist");
 const save = admin.slice(start, end);
 
 test("explicit SYP retail price is accepted and validated independently from USD reference price", () => {
-  assert.match(save, /const hasExplicitSyp = body\.price_syp !== undefined/);
-  assert.match(save, /const explicitSyp = hasExplicitSyp \? Number\(body\.price_syp\) : null/);
+  assert.match(save, /const explicitSyp = typeof body\\.price_syp === "number" \\? body\\.price_syp : null/);
+  assert.match(save, /const hasExplicitSyp = explicitSyp !== null/);
   assert.match(save, /price_syp: syp/);
 });
 
