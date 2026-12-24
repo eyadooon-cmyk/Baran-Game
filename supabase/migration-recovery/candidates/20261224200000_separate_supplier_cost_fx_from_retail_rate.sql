@@ -268,6 +268,12 @@ BEGIN
   IF v_order_rate IS NULL OR v_order_rate<=0 THEN
     RAISE EXCEPTION 'سعر الصرف المرجعي غير متوفر لتسجيل الطلب.';
   END IF;
+  -- Internal USD revenue is the order-time equivalent of the saved SYP retail price.
+  -- This keeps the historical USD ledger aligned with the actual fixed SYP sale price.
+  IF v_is_homscard_usd THEN
+    NEW.unit_price_usd := round(v_price_syp / v_cost_rate,8);
+    NEW.total_price_usd := round(NEW.unit_price_usd * NEW.quantity,8);
+  END IF;
   NEW.exchange_rate := v_order_rate;
   RETURN NEW;
 END;
