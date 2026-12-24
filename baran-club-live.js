@@ -74,7 +74,10 @@
     if (!views.includes(view)) return;
     views.forEach(name => {
       const panel = root.querySelector("#club-" + name);
-      if (panel) panel.hidden = name !== view;
+      if (panel) {
+        panel.hidden = name !== view;
+        panel.classList.toggle("active", name === view);
+      }
     });
     root.querySelectorAll("[data-club-view]").forEach(button => {
       const active = button.dataset.clubView === view;
