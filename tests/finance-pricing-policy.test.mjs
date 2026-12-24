@@ -52,7 +52,7 @@ test("Live market rate is derived read-only from two recent agreeing provider sn
   assert.match(fxRates, /retail_prices_changed:false,store_settings_changed:false/);
   assert.doesNotMatch(fxRates, /protectedCandidate|fx_buffer_percent|market_exchange_rate/);
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
-  assert.match(pricing, /costAtMarket: costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
+  assert.match(pricing, /const costAtMarket = costMarketRate > 0 \\? costUsd \\* costMarketRate \\/ 100 : null/);
   assert.match(pricing, /const saleSyp = costAtMarket == null \? null : Number\(\(costAtMarket \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
   assert.match(pricing, /profitSyp: costAtMarket != null \? currentSyp - costAtMarket : null/);
   assert.doesNotMatch(pricing, /fxBufferSyp/);
