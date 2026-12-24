@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: baran-free-supabase-local-clone
+  group: baran-free-supabase-local-clone-${{ github.ref }}
   # Only the newest PR revision needs a disposable production-schema rehearsal.
   # Cancelling stale queued clones avoids wasting free runners on superseded commits.
   cancel-in-progress: true
