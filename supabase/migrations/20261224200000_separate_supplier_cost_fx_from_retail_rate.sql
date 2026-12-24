@@ -268,6 +268,7 @@ BEGIN
 
     IF v_fx_status IS NULL OR v_fx_status NOT IN ('success','rate_decrease_pending')
        OR v_last_success IS NULL OR v_last_success<v_batch_at
+       OR v_last_success>now()+interval '5 minutes'
        OR v_source_count<>2 OR v_row_count<>2
        OR v_a_id IS NULL OR v_b_id IS NULL
        OR v_batch_at IS NULL OR v_cost_rate IS NULL OR v_cost_rate<=0
