@@ -62,7 +62,7 @@ test("customer UI fails closed when club is paused or control lookup fails", () 
 });
 
 test("admin controls are server-backed, explicit, and never award or redeem points", () => {
-  assert.match(html, /showAdminPanel\('baran-club'\)/);
+  assert.match(html, /data-open-admin-panel="baran-club"/);
   assert.match(html, /data-admin-panel="baran-club"/);
   assert.match(lazyAdmin, /id==="baran-club"\?"baran-club-controls"/);
   assert.match(adminUi, /callAdminApi\("GET", null, "baran-club-controls"\)/);
