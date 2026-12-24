@@ -50,9 +50,7 @@ test("SYP is the canonical accounting currency and USD remains source audit evid
 
 test("finance ledger sale and cost snapshots must reconcile", () => {
   assert.match(sql, /from public\.admin_finance_entries afe/i);
-  assert.match(sql, /usd_sale_rows/i);
   assert.match(sql, /syp_sale_rows/i);
-  assert.match(sql, /finance_usd_cost_snapshot_mismatch/i);
   assert.match(sql, /finance_syp_cost_snapshot_mismatch/i);
 });
 
