@@ -1587,10 +1587,17 @@ Deno.serve(async (req: Request) => {
         if (typeof productMarkup !== "number" || !Number.isFinite(productMarkup) || productMarkup < 0 || productMarkup > 100) {
           return respond({ error: "تحقق من هامش الربح الافتراضي للاقتراحات." }, 400);
         }
+        const { data: legacyFxSettings, error: legacyFxSettingsError } = await admin.from("store_settings")
+          .select("market_exchange_rate,fx_buffer_percent").eq("id", "main").single();
+        if (legacyFxSettingsError || !legacyFxSettings) {
+          return respond({ error: "تعذر الحفاظ على إعدادات الصرف القديمة أثناء تحديث هامش الاقتراح." }, 500);
+        }
+        // Compatibility only: preserve legacy values until the audited migration replaces the RPC.
+        // The new RPC ignores both FX arguments and updates only product_markup_percent.
         const { data: pricingPolicy, error: pricingPolicyError } = await admin.rpc("admin_update_pricing_policy", {
           p_admin_id: user.id,
-          p_market_exchange_rate: 0,
-          p_fx_buffer_percent: 0,
+          p_market_exchange_rate: Number(legacyFxSettings.market_exchange_rate),
+          p_fx_buffer_percent: Number(legacyFxSettings.fx_buffer_percent),
           p_product_markup_percent: productMarkup,
         });
         if (pricingPolicyError) {
