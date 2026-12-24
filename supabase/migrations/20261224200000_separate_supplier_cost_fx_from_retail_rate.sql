@@ -69,36 +69,13 @@ BEGIN
 END;
 $function$;
 
--- Keep explicitly saved SYP prices unchanged on insert/update.
--- A legacy USD-to-SYP fallback is allowed only on INSERT, never on a later update.
+-- Retail prices must be entered explicitly in SYP. Keep this trigger function
+-- for compatibility with the existing trigger binding, but never derive retail
+-- prices from a market or legacy exchange-rate field.
 CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
 AS $function$
-DECLARE
-  v_rate numeric;
 BEGIN
-  IF TG_OP <> 'INSERT' THEN
-    RETURN NEW;
-  END IF;
-
-  IF NEW.price_syp IS NOT NULL AND NEW.price_syp > 0 THEN
-    RETURN NEW;
-  END IF;
-
-  IF NEW.price_usd IS NULL OR NEW.price_usd <= 0 THEN
-    RETURN NEW;
-  END IF;
-
-  IF NEW.category = 'telecom' THEN
-    NEW.price_syp := ceil(NEW.price_usd * 150);
-  ELSE
-    SELECT s.exchange_rate / 100.0 INTO v_rate
-      FROM public.store_settings s WHERE s.id='main';
-    IF v_rate IS NULL OR v_rate <= 0 THEN
-      RAISE EXCEPTION 'لا يوجد سعر مرجعي صالح لإنشاء سعر المنتج الأولي.';
-    END IF;
-    NEW.price_syp := round(NEW.price_usd * v_rate, 2);
-  END IF;
   RETURN NEW;
 END;
 $function$;
