@@ -51,7 +51,7 @@ LANGUAGE plpgsql AS $$
 DECLARE n integer; route_ok boolean; sku_ok boolean; cost_ok boolean; currency_ok boolean;
         is_active boolean; purchase_ok boolean; current_class text;
 BEGIN
-  SELECT p.active,p.visible,p.class,c.purchase_allowed
+  SELECT p.active,p.class,c.purchase_allowed
     INTO is_active,current_class,purchase_ok
   FROM cm_products p JOIN cm_controls c ON c.product_id=p.id
   WHERE p.id=p_id FOR UPDATE OF p,c;
