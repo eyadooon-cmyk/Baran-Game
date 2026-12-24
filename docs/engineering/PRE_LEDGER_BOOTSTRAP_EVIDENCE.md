@@ -155,7 +155,7 @@ The 291 tracked production migration statements were scanned for each of the 75 
 
 ### Next validation gates
 
-The next step is to complete the remaining catalog dependencies (ownership, default privileges, extension dependencies, schema-level ACLs and sequence ownership), then generate deterministic DDL from the captured current-state specification. That DDL must be applied only to an isolated disposable database and compared back against this snapshot. Until that round-trip comparison is clean, this artifact must not be copied into `supabase/migrations/`, the migration-freeze guard must remain enabled, and PR #876 must remain unmerged.
+The public-schema catalog dependencies (ownership, default privileges, schema ACLs, sequence ownership, function ACL signatures, and trigger enabled states) have now been captured. A review-only public-schema candidate has been generated. Remaining work is to capture app-owned private schemas and verify the candidate in the new isolated local rehearsal. Until structural and security metadata compare cleanly, the candidate must not be copied into `supabase/migrations/` or applied to production.
 
 
 ### Ownership and dependency metadata addendum
@@ -178,9 +178,9 @@ A schema-only candidate was generated at:
 
 It contains the current 75 table definitions, constraints, non-constraint indexes, 143 function definitions, 74 RLS policies, 48 triggers, comments, and sequence definitions. Identity-owned sequences are created by their identity columns and adjusted afterward; the standalone `baran_member_number_seq` is kept separate.
 
-**This candidate is not an executable migration and is not approved for production or clean-install use.** It intentionally does not create Supabase-managed schemas/roles and does not yet reproduce object ownership, grants/default privileges, or data/sequence runtime state. Those are captured separately in the JSON evidence and still need a deterministic emission step.
+**This candidate remains review-only and is not approved for production.** It now reconstructs the captured public table/function/sequence grants, column grants, schema ACL, schema-scoped default privileges, and the four disabled trigger states. Public relations and functions are created as `postgres`; the existing public schema owner is assumed to be `pg_database_owner`. It does not create Supabase-managed roles/schemas/extensions, include row data or live sequence positions, or yet cover the separate app-owned `private` and `baran_private` schemas.
 
-No local PostgreSQL/Supabase CLI or Docker runtime is available in this execution environment, and creating a hosted Supabase branch may incur cost. Therefore the required isolated round-trip test has not been run. Do not treat static generation as validation, do not move this candidate into `supabase/migrations/`, and do not lift the migration freeze until a genuinely isolated, cost-approved test target is available and the catalog diff is clean.
+The isolated rehearsal workflow has been added and is triggered by this PR; its result is not yet available at the time of this update. Do not treat static generation as validation, do not move this candidate into `supabase/migrations/`, and do not lift the migration freeze until the fresh local Supabase application and catalog comparison both pass.
 
 
 ### Trigger-state preservation
