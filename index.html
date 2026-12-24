@@ -4548,7 +4548,7 @@ function showSection(id,button,options){
       item.classList.toggle("active",active);
       if(active)item.setAttribute("aria-current","page");else item.removeAttribute("aria-current");
     });
-    bottomNav.classList.toggle("hidden",["admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
+    bottomNav.classList.toggle("hidden",["rewards","admin","baranAutoMonitor","baranAdminAssistant","baranFinancialSupportPanel","baranExperienceSuite","baranCatalogReadinessReport","baranFreeFireRegionTest","baranAdminOrderPreflight","supplierManagerAi","securityDepositsView","securityAuditView","baranAutoSupportPanel","adminSupportConversation","staffPortal","staffTasks","staffAssistant"].includes(id));
   }
   updateSectionBackButton();
   window.scrollTo({top:0,behavior:"smooth"});
