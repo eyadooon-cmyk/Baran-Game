@@ -90,6 +90,24 @@ Deno.serve(async (req: Request) => {
     console.log("baran-admin: admin check completed", { isAdmin: isAdmin === true });
     if (isAdmin !== true) return respond({ error: "Administrator access required" }, 403);
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "baran-club-controls") {
+      const { data, error } = await admin.from("baran_club_controls")
+        .select("id,club_enabled,points_enabled,updated_by,updated_at")
+        .eq("id", 1).maybeSingle();
+      if (error) {
+        console.error("baran-admin: BARAN CLUB controls load failed", error.message);
+        return respond({ error: "تعذر تحميل إعدادات BARAN CLUB." }, 500);
+      }
+      if (!data) return respond({ error: "إعدادات BARAN CLUB غير مهيأة." }, 503);
+      return respond({
+        controls: {
+          club_enabled: data.club_enabled === true,
+          points_enabled: data.points_enabled === true,
+          updated_at: data.updated_at,
+        },
+      });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "security-audit") {
       const [auditResult, notificationsResult] = await Promise.all([
         admin.from("admin_audit_log")
@@ -961,6 +979,8 @@ Deno.serve(async (req: Request) => {
     if (req.method === "POST") {
       let body: {
         action?: string;
+        club_enabled?: boolean;
+        points_enabled?: boolean;
         ban_duration?: string;
         ban_reason?: string;
         request_id?: string;
@@ -1040,6 +1060,25 @@ Deno.serve(async (req: Request) => {
         input_schema?: any;
       };
       try { body = await req.json(); } catch { return respond({ error: "Invalid JSON" }, 400); }
+
+      if (body.action === "baran_club_controls_update") {
+        if (typeof body.club_enabled !== "boolean" || typeof body.points_enabled !== "boolean") {
+          return respond({ error: "يجب تحديد حالة النادي والنقاط معاً." }, 400);
+        }
+        if (body.points_enabled && !body.club_enabled) {
+          return respond({ error: "لا يمكن تشغيل النقاط عندما يكون النادي متوقفاً." }, 400);
+        }
+        const { data, error } = await admin.rpc("admin_set_baran_club_controls", {
+          p_admin_id: user.id,
+          p_club_enabled: body.club_enabled,
+          p_points_enabled: body.points_enabled,
+        });
+        if (error) {
+          console.error("baran-admin: BARAN CLUB controls update failed", error.message);
+          return respond({ error: "تعذر حفظ إعدادات BARAN CLUB. لم يتم تأكيد التغيير." }, 500);
+        }
+        return respond({ success: true, controls: data });
+      }
 
       if (body.action === "customer_admin_note_update") {
         const targetId = typeof body.target_user_id === "string" ? body.target_user_id : "";
