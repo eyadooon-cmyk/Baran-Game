@@ -163,11 +163,8 @@
     );
     if (!homsCard) return [];
     const byId = new Map(products.map((product) => [product.id, product]));
-    const saleRate = Number(policy.market_exchange_rate || 15300);
     const costMarketRate = Number(policy.live_market_exchange_rate || 0);
-    const buffer = Number(policy.fx_buffer_percent || 0);
     const markup = Number(policy.product_markup_percent || 0);
-    const commercial = saleRate;
     return links.filter((link) =>
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
@@ -179,8 +176,8 @@
       const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
       const currentUsd = Number(product.price_usd || 0);
       const currentSyp = Number(product.price_syp || 0);
-      const saleSyp = Math.max(currentSyp, saleUsd * commercial / 100);
       const costAtMarket = costMarketRate > 0 ? costUsd * costMarketRate / 100 : null;
+      const saleSyp = costAtMarket == null ? null : Number((costAtMarket * (1 + productMarkup / 100)).toFixed(2));
       return {
         code: product.product_code,
         name: product.name,
@@ -190,11 +187,10 @@
         currentSyp,
         saleUsd,
         saleSyp,
-        fxBufferSyp: costMarketRate > 0 ? saleSyp - saleUsd * costMarketRate / 100 : null,
-        markupSyp: costMarketRate > 0 ? (saleUsd - costUsd) * costMarketRate / 100 : null,
+        markupSyp: costAtMarket == null ? null : Number((costAtMarket * productMarkup / 100).toFixed(2)),
         markupPercent: productMarkup,
         profitUsd: saleUsd - costUsd,
-        profitSyp: costAtMarket != null ? saleSyp - costAtMarket : null,
+        profitSyp: costAtMarket != null ? currentSyp - costAtMarket : null,
         currency: link.currency
       };
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
@@ -212,26 +208,23 @@
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
       '<th>المنتج</th><th>تكلفة حمص كارد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
-      '<th>فارق الحماية مقابل السوق</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +
+      '<th>ربح السعر الحالي قبل الرسوم</th><th>هامش الاقتراح</th>' +
       '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
       rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
         '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
         '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + syp(row.saleSyp) + '</td>' +
-        '<td dir="ltr">' + (row.fxBufferSyp == null ? '—' : syp(row.fxBufferSyp)) + '</td><td dir="ltr">' + syp(row.markupSyp) + '</td><td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
+        '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
       ).join("") + '</tbody></table></div>';
   }
 
   function previewFromInputs() {
     if (!latestPayload) return;
     const policy = {
-      market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
+      market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
       live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-      fx_buffer_percent: Number($("financeFxBuffer")?.value),
+      fx_buffer_percent: 0,
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
-    const commercial = policy.market_exchange_rate;
-    const output = $("financeCommercialRate");
-    if (output) output.textContent = Number.isFinite(commercial) ? number(commercial / 100, 2) + " ل.س جديدة" : "—";
     renderTable(getRows(latestPayload, policy));
   }
 
@@ -250,36 +243,28 @@
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
-      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يتحدث صعوداً ونزولاً لحساب التكلفة؛ سعر البيع يرتفع مع السوق ويبقى ثابتاً عند انخفاضه.</p></div><span class="finance-section-icon">💱</span></div>' +
+      '<p class="small">سعر السوق يُستخدم لتسجيل تكلفة المورد وقت الطلب فقط. أسعار البيع المحفوظة بالليرة لا تتغير تلقائياً عند صعود الدولار أو هبوطه.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
-      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الحماية المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
-      '<div class="pricing-policy-field"><label for="financeFxBuffer">حماية الزيادة عند ارتفاع السوق (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
-      '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
+      '<div class="pricing-policy-field"><label for="financeProductMarkup">هامش الربح الافتراضي للاقتراحات (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر الصرف العام المحفوظ في إعدادات المتجر</span><strong dir="ltr">' + (baseRate > 0 ? number(baseRate / 100,2) + ' ل.س جديدة' : 'غير متوفر') + '</strong><p class="small">القيمة العامة المسجلة؛ تُعرض منفصلة عن سعر السوق الحي وسعر الحماية ولا يتم تعديلها من هذه المعاينة.</p></div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات؛ لا نستخدم سعر الحماية بديلاً عنها.</p></div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع المحمي المعتمد</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
-      '<p class="small">تُضاف هذه النسبة مرة واحدة فقط عند ارتفاع السوق بما يكفي لرفع سعر البيع المحمي؛ لا تُضاف فوق السعر المحمي الحالي.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي لحساب تكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات. لا تُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع</span><strong>محفوظ بالليرة السورية ويُعدّل بقرار الإدارة</strong><p class="small">تُعرض اقتراحات الأسعار للمراجعة فقط، ولا تُطبق تلقائياً.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
       '<div id="financePricingStatus" class="pricing-policy-status" role="status" aria-live="polite"></div>' +
       '<div class="finance-section-heading" style="margin-top:18px"><div><span class="finance-kicker">HOMSCARD COST PREVIEW</span><h3>معاينة أسعار منتجات حمص كارد</h3>' +
-      '<p class="small">اقتراحات للعرض فقط. الفارق الإجمالي يشمل أثر فرق التحويل والزيادة على التكلفة، قبل رسوم الدفع وإعادة شراء الدولار. لا يتم تغيير أسعار المنتجات الحالية أو فتح الشحن تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
+      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. لا يتم تعديل أسعار المنتجات الحالية تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
       '<div id="financePricingPreview"></div>' +
       '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. قراءة السوق تُجلب من سجل المصدرين مباشرةً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
 
-    ["financeMarketRate","financeFxBuffer","financeProductMarkup"].forEach((id) => $(id)?.addEventListener("input", previewFromInputs));
+    ["financeProductMarkup"].forEach((id) => $(id)?.addEventListener("input", previewFromInputs));
     $("financePricingSave")?.addEventListener("click", async () => {
-      const marketRate = Number($("financeMarketRate")?.value) * 100;
-      const fxBuffer = Number($("financeFxBuffer")?.value);
       const markup = Number($("financeProductMarkup")?.value);
       const status = $("financePricingStatus");
       const button = $("financePricingSave");
-      if (!Number.isFinite(marketRate) || marketRate <= 0 || marketRate > 100000000 ||
-          !Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > 25 ||
-          !Number.isFinite(markup) || markup < 0 || markup > 100) {
-        status.textContent = "تحقق من سعر السوق وفرق التحويل والزيادة على التكلفة.";
+      if (!Number.isFinite(markup) || markup < 0 || markup > 100) {
+        status.textContent = "تحقق من هامش الربح الافتراضي للاقتراحات.";
         return;
       }
       button.disabled = true;
@@ -288,8 +273,8 @@
         if (typeof window.callAdminApi !== "function") throw new Error("واجهة الإدارة غير جاهزة. حدّث الصفحة وحاول مجدداً.");
         const result = await window.callAdminApi("POST", {
           action: "pricing_policy_update",
-          market_exchange_rate: marketRate,
-          fx_buffer_percent: fxBuffer,
+          market_exchange_rate: Number(latestPayload?.pricing_policy?.market_exchange_rate || 0),
+          fx_buffer_percent: 0,
           product_markup_percent: markup
         });
         if (!result?.pricing_policy) throw new Error("لم يؤكد الخادم حفظ سياسة التسعير.");
@@ -303,14 +288,14 @@
     });
     $("financePricingExport")?.addEventListener("click", () => {
       const rows = getRows(latestPayload, {
-        market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
+        market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
         live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-        fx_buffer_percent: Number($("financeFxBuffer")?.value),
+        fx_buffer_percent: 0,
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
       const csv = [
-        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","suggested_sale_usd","suggested_sale_syp","fx_buffer_reserve_syp","product_markup_syp","gross_spread_before_fees_syp","current_sale_usd","current_sale_syp"],
-        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.saleUsd,row.saleSyp,row.fxBufferSyp,row.markupSyp,row.profitSyp,row.currentUsd,row.currentSyp])
+        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","suggested_sale_usd","suggested_sale_syp","current_profit_before_fees_syp","suggested_markup_syp","current_sale_usd","current_sale_syp"],
+        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.saleUsd,row.saleSyp,row.profitSyp,row.markupSyp,row.currentUsd,row.currentSyp])
       ].map((line) => line.map((value) => '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"').join(",")).join("\r\n");
       const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);
