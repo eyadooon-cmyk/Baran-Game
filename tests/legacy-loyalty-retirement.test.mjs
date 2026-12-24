@@ -12,7 +12,7 @@ const adminApi = read("../supabase/functions/baran-admin/index.ts");
 test("legacy points and coupon UI stays retired while the new BARAN CLUB customer page is reachable", () => {
   assert.match(html, /<section id="rewards"/);
   assert.match(html, /id="baranClubPage"/);
-  assert.match(html, /showSection\('rewards',null\)/);
+  assert.match(html, /data-open-section="rewards"/);
   assert.doesNotMatch(html, /تم إيقاف نظام النقاط والقسائم السابق/);
   assert.doesNotMatch(html, /loyalty-coupons\.js/);
   assert.doesNotMatch(html, /baroCouponCode|baroCouponQuote/);
