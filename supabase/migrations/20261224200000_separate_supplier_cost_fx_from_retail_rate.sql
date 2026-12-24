@@ -433,6 +433,7 @@ AS $function$
 DECLARE
   v_product public.products%rowtype;
   v_supplier_cost numeric;
+  v_previous_price_syp numeric;
   v_market_rate numeric;
   v_a_id bigint;
   v_b_id bigint;
@@ -515,6 +516,7 @@ BEGIN
     RAISE EXCEPTION USING errcode='55000',message='السعر المقترح أقل من تكلفة المورد بسعر السوق؛ لم نعتمده.';
   END IF;
 
+  v_previous_price_syp:=v_product.price_syp;
   UPDATE public.products
      SET price_syp=p_price_syp,updated_at=now()
    WHERE id=p_product_id
@@ -523,7 +525,7 @@ BEGIN
   INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)
   VALUES(p_admin_id,'product_syp_price_suggestion_approved','products',p_product_id::text,
     jsonb_build_object(
-      'previous_price_syp',v_product.price_syp,
+      'previous_price_syp',v_previous_price_syp,
       'approved_price_syp',p_price_syp,
       'supplier_cost_usd',v_supplier_cost,
       'market_rate_new',round(v_market_rate,6),
