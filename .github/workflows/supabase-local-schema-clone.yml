@@ -156,6 +156,103 @@ jobs:
             }));
           '
 
+      - name: Verify BARO manual loyalty retirement on disposable clone only
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          # DB_URL is the disposable local clone, never the production source.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $baran$
+          DECLARE
+            v_target_count integer;
+            v_function_count integer;
+            v_expected text[] := ARRAY[
+              'baro_coupon_completion_margin_guard',
+              'baro_manual_capture_payment_fx_trigger',
+              'baro_manual_order_finance_notification_trigger',
+              'baro_manual_wallet_settlement_after_status',
+              'baro_manual_wallet_settlement_guard',
+              'baro_release_coupon_on_failed_order',
+              'block_banned_customer_baro_orders'
+            ];
+            v_actual text[];
+          BEGIN
+            SELECT count(*) INTO v_target_count
+            FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relname='leo_manual_orders'
+              AND t.tgname='baro_manual_award_loyalty_points' AND NOT t.tgisinternal;
+            IF v_target_count <> 1 THEN
+              RAISE EXCEPTION 'Expected one target trigger before local test; found %', v_target_count;
+            END IF;
+
+            SELECT count(*) INTO v_function_count
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='public' AND p.proname='baro_award_manual_order_loyalty_points';
+            IF v_function_count <> 1 THEN
+              RAISE EXCEPTION 'Historical award function missing or ambiguous: %', v_function_count;
+            END IF;
+
+            SELECT array_agg(t.tgname ORDER BY t.tgname) INTO v_actual
+            FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relname='leo_manual_orders'
+              AND NOT t.tgisinternal AND t.tgname <> 'baro_manual_award_loyalty_points';
+            IF v_actual IS DISTINCT FROM v_expected THEN
+              RAISE EXCEPTION 'Other manual-order triggers differ. Actual: %', v_actual;
+            END IF;
+          END
+          $baran$;
+
+          DROP TRIGGER baro_manual_award_loyalty_points ON public.leo_manual_orders;
+
+          DO $baran$
+          DECLARE
+            v_target_count integer;
+            v_function_count integer;
+            v_expected text[] := ARRAY[
+              'baro_coupon_completion_margin_guard',
+              'baro_manual_capture_payment_fx_trigger',
+              'baro_manual_order_finance_notification_trigger',
+              'baro_manual_wallet_settlement_after_status',
+              'baro_manual_wallet_settlement_guard',
+              'baro_release_coupon_on_failed_order',
+              'block_banned_customer_baro_orders'
+            ];
+            v_actual text[];
+          BEGIN
+            SELECT count(*) INTO v_target_count
+            FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relname='leo_manual_orders'
+              AND t.tgname='baro_manual_award_loyalty_points' AND NOT t.tgisinternal;
+            IF v_target_count <> 0 THEN
+              RAISE EXCEPTION 'Target BARO loyalty trigger still exists after local drop';
+            END IF;
+
+            SELECT count(*) INTO v_function_count
+            FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+            WHERE n.nspname='public' AND p.proname='baro_award_manual_order_loyalty_points';
+            IF v_function_count <> 1 THEN
+              RAISE EXCEPTION 'Historical award function was not preserved: %', v_function_count;
+            END IF;
+
+            SELECT array_agg(t.tgname ORDER BY t.tgname) INTO v_actual
+            FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='public' AND c.relname='leo_manual_orders' AND NOT t.tgisinternal;
+            IF v_actual IS DISTINCT FROM v_expected THEN
+              RAISE EXCEPTION 'Remaining manual-order triggers changed. Actual: %', v_actual;
+            END IF;
+          END
+          $baran$;
+
+          SELECT 'PASS: target trigger removed locally; historical function and all seven other triggers preserved.' AS result;
+          SQL
+
       - name: Smoke-test local Auth, REST and Storage APIs
         shell: bash
         run: |
