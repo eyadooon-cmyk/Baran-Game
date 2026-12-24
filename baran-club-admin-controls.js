@@ -92,7 +92,4 @@
   document.addEventListener("change", event => {
     if (event.target === clubInput() || event.target === pointsInput()) updateDirty();
   });
-  document.addEventListener("DOMContentLoaded", () => {
-    if (clubInput()) window.loadBaranClubAdminControls();
-  }, { once: true });
 })();
