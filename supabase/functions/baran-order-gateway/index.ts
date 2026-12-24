@@ -1170,7 +1170,27 @@ Deno.serve(async (req: Request) => {
         if (!selectedLocal || !mapping || mapping.currency !== "USD") continue;
         const sku = String(mapping.supplier_sku ?? "").trim();
         if (!/^\d{1,10}$/.test(sku)) continue;
-        const live = liveById.get(sku);
+        let live = liveById.get(sku);
+        // Legacy Free Fire memberships are selected locally and may be omitted from
+        // HomsCard's bulk catalog response. Verify only those missing membership SKUs
+        // through the individual read endpoint; never trust stored prices for display.
+        if (!live && catalogSection === "freefire" &&
+            /عضوية|membership|weekly|monthly|أسبوع|اسبوع|شهر/i.test(String(product.name ?? ""))) {
+          try {
+            const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
+            const rows = Array.isArray(individual.payload?.data) ? individual.payload.data :
+              individual.payload?.data && typeof individual.payload.data === "object" ? [individual.payload.data] : [];
+            const candidate = rows.find((item: any) => String(item?.id ?? "").trim() === sku);
+            const identity = String(candidate?.category ?? "") + " " + String(candidate?.name ?? "");
+            if (individual.http_status === 200 && individual.payload?.status === "OK" &&
+                candidate?.available === true && /(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i.test(identity)) {
+              live = candidate;
+            }
+          } catch (error) {
+            console.warn("HOMSCARD_FREEFIRE_MEMBERSHIP_LOOKUP_FAILED", sku,
+              error instanceof Error ? error.message.slice(0, 100) : "lookup_failed");
+          }
+        }
         const liveCost = Number(live?.price);
         const params = Array.isArray(live?.params)
           ? live.params.filter((v: unknown) => typeof v === "string" && v.trim()) : [];
