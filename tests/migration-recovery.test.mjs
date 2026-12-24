@@ -10,8 +10,8 @@ test("recovered migration snapshot has the expected complete production ledger",
   assert.equal(manifest.status, "complete_production_ledger_recovered");
   assert.equal(manifest.migration_count, 291);
   assert.equal(manifest.entries.length, 291);
-  assert.equal(new Set(manifest.entries.map((entry) => entry.version)).size, 283);
-  assert.equal(new Set(manifest.entries.map((entry) => entry.file)).size, 283);
+  assert.equal(new Set(manifest.entries.map((entry) => entry.version)).size, 291);
+  assert.equal(new Set(manifest.entries.map((entry) => entry.file)).size, 291);
 });
 
 test("every recovered SQL body exactly matches its recorded production SHA-256", async () => {
