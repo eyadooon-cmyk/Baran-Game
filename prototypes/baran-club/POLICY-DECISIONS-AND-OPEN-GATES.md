@@ -159,11 +159,14 @@ The following are release blockers from the read-only review; this section does 
 - Until each eligible USD-cost event can resolve an immutable FX evidence record (snapshot ID, provider/source, rate, source/capture timestamps, and policy version), do not calculate or award membership profit from that event.
 - Keep the membership-profit ledger and points ledger separate. The points-award percentage and award formula remain unapproved, so no point amounts may be calculated or written even after the launch timestamp is recorded.
 
-### Pause semantics remain an owner decision
+### Owner-approved pause semantics — 2026-12-24
 
-The server controls are separate: pausing the whole club also disables points; pausing points alone leaves membership visibility available. The first club activation timestamp is immutable and is never reset by re-enabling the club. However, the following operational treatment must be confirmed before implementing a profit/points event processor:
+The owner approved the conservative pause policy below for isolated implementation and tests. This approval does not authorize production activation, migration, deployment, or financial ledger writes.
 
-1. While the whole club is disabled, should membership-profit qualification pause completely, or should eligible post-launch orders continue accumulating silently for the next reactivation?
-2. While only points are disabled, the safe default is no point awards during that disabled interval and no retroactive catch-up when points are re-enabled; membership-tier qualification remains independent. This is documented as a proposed default, not an owner-approved financial policy.
+1. **Whole-club pause:** the server disables both membership and points. Eligible orders completed during the whole-club pause are excluded from membership qualification and points earning permanently. They are not accumulated silently and are never backfilled after reactivation.
+2. **Points-only pause:** membership visibility and verified membership-tier qualification continue normally. No points are awarded for events during the points-disabled interval, and no retroactive catch-up occurs after points are re-enabled.
+3. **Reactivation:** restore the customer's previously recorded tier/history/points ledger state; do not reset, erase, or recreate prior balances or history. Resume processing prospectively from the reactivation timestamp under the active approved policy. Do not backfill events from either pause interval.
+4. **Store independence:** either pause affects only BARAN CLUB behavior. Store catalog visibility, product prices, checkout, orders, wallet, fulfillment, and supplier integrations remain unchanged and operational.
+5. **Audit and enforcement:** pause/re-enable transitions must be server-enforced, role-authorized, timestamped, and recorded with actor and before/after state in the admin audit log. Client-side flags or local storage are not authoritative.
 
-Until the pause semantics and award formula are approved, the implementation must not infer them, backfill events, or write a ledger.
+The first activation timestamp remains immutable and is never reset by re-enabling the club. The pause timestamps are separate operational events and must not overwrite the original launch timestamp. The points-award percentage/formula and financial evidence requirements remain separate release blockers; this pause decision does not approve any award rate, conversion, redemption, coupon, migration, production write, or deployment.
