@@ -1,6 +1,8 @@
 -- REVIEW-ONLY CANDIDATE. DO NOT APPLY.
 -- Generated from the live production catalog snapshot.
--- Schema-only; excludes row data, role creation, object ownership, grants/default privileges, and platform-managed schemas.
+-- Schema-only; excludes row data, role creation, runtime sequence values, and Supabase-managed schemas/platform objects.
+-- Public relation/function/sequence objects are created as postgres; the existing public schema owner is assumed to be pg_database_owner.
+-- Captured public object ACLs and schema-scoped default privileges are reconstructed below; required Supabase roles must already exist.
 -- Identity-owned sequences are created by their IDENTITY columns; their sequence options are adjusted afterward.
 -- Requires isolated Supabase-compatible round-trip validation before any use.
 SET check_function_bodies = off;
