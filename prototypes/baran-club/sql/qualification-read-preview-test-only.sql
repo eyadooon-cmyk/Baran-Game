@@ -53,7 +53,7 @@ order_evidence as (
       when o.created_at is null or o.created_at < cc.activated_at then 'before_launch'
       when o.status <> 'completed' then 'order_not_completed'
       when p.id is null then 'product_unmatched'
-      when p.category not in ('game', 'telecom') then 'category_not_approved_for_preview'
+      when p.category is null or p.category not in ('game', 'telecom') then 'category_not_approved_for_preview'
       when f.order_id is null then 'missing_fulfillment'
       when f.dispatch_state is distinct from 'succeeded' then 'delivery_not_confirmed'
       when f.refund_status is distinct from 'not_required' or f.refund_transaction_id is not null
