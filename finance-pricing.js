@@ -74,12 +74,15 @@
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
     const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(state.status ?? ""));
+    const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
+    const fxStateFresh = Number.isFinite(lastSuccessAt) && lastSuccessAt <= Date.now() + 5 * 60 * 1000 &&
+      lastSuccessAt >= liveFetchedAt - 1000;
     const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
         Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
     });
-    const liveMarket = fxStateUsable && liveQuotesAgree && liveSourcesFresh && Number.isFinite(liveFetchedAt) &&
+    const liveMarket = fxStateUsable && fxStateFresh && liveQuotesAgree && liveSourcesFresh && Number.isFinite(liveFetchedAt) &&
       liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 8 * 60 * 60 * 1000
       ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
       : null;
