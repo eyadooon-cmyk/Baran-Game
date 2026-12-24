@@ -67,3 +67,10 @@ test("supplier recovery is not a gate for successfully delivered completed order
   assert.match(sql, /supplier recovery is never inferred/i);
   assert.match(sql, /not an approved profit calculation/i);
 });
+
+
+test("supplier submit estimate is never used as final cost or direct expense evidence", () => {
+  assert.doesNotMatch(sql, /baran_supplier_events|estimated_cost/i);
+  assert.match(sql, /f\.supplier_total_cost/);
+  assert.match(sql, /direct_cost_completeness_policy_unresolved/);
+});
