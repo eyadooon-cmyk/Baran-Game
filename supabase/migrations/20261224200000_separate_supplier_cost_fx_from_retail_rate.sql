@@ -58,6 +58,7 @@ DECLARE
   v_lirascope_id bigint;
   v_fx_batch_at timestamptz;
   v_source_count integer;
+  v_source_rows integer;
   v_divergence numeric;
 BEGIN
   SELECT p.price_usd, p.price_syp, p.catalog_group, p.category
@@ -132,6 +133,7 @@ BEGIN
       max(s.id) FILTER (WHERE s.provider = 'LiraScope'),
       max(s.fetched_at),
       count(DISTINCT s.provider)::integer,
+      count(*)::integer,
       CASE WHEN avg(s.sell_old) > 0
         THEN (max(s.sell_old) - min(s.sell_old)) / avg(s.sell_old) * 100
         ELSE NULL END
@@ -141,6 +143,7 @@ BEGIN
       v_lirascope_id,
       v_fx_batch_at,
       v_source_count,
+      v_source_rows,
       v_divergence
     FROM public.fx_rate_snapshots s
     WHERE s.city = 'damascus'
@@ -159,6 +162,7 @@ BEGIN
       AND s.source_updated_at <= now() + interval '5 minutes';
 
     IF v_source_count <> 2
+       OR v_source_rows <> 2
        OR v_liraty_id IS NULL
        OR v_lirascope_id IS NULL
        OR v_fx_batch_at IS NULL
