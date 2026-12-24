@@ -21,7 +21,12 @@ test("editing an existing product without a new SYP value preserves its saved re
   assert.doesNotMatch(save, /Math\.round\(Number\(usd\) \* Number\(settings\.exchange_rate\)\)/);
 });
 
-test("new product fallback converts the legacy stored FX unit once, without the retired 100x scale", () => {
-  assert.match(save, /One-time initial fallback only/);
-  assert.match(save, /Math\.round\(Number\(usd\) \* Number\(settings\.exchange_rate\) \/ 100\)/);
+test("new products require an explicit SYP retail price and never derive it from FX", () => {
+  assert.match(save, /else if \(!hasExplicitSyp && !body\.product_id\)/);
+  assert.match(save, /أدخل سعر البيع بالليرة السورية قبل إنشاء المنتج/);
+  assert.doesNotMatch(save, /exchange_rate|One-time initial fallback/);
+});
+
+test("bulk-created products stay inactive until an administrator assigns a SYP price", () => {
+  assert.match(admin, /price_usd: null, price_syp: null, is_active: false/);
 });
