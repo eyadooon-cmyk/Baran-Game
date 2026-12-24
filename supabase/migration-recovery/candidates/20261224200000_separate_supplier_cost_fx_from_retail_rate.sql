@@ -61,11 +61,31 @@ BEGIN
 END;
 $function$;
 
--- A default markup change is a future suggestion input, not a bulk repricing command.
+-- A default markup change updates inherited suggestion metadata only.
+-- The retail-price triggers below are inert, so this never changes sale prices.
 CREATE OR REPLACE FUNCTION public.sync_default_product_markup()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
 AS $function$
 BEGIN
+  IF NEW.product_markup_percent IS NOT DISTINCT FROM OLD.product_markup_percent THEN
+    RETURN NEW;
+  END IF;
+
+  UPDATE public.products p
+     SET markup_percent = NEW.product_markup_percent,
+         updated_at = now()
+   WHERE p.markup_percent = OLD.product_markup_percent
+     AND p.category IN ('game','app','ai','vpn','gift_card')
+     AND EXISTS (
+       SELECT 1
+         FROM public.supplier_products sp
+         JOIN public.suppliers su ON su.id=sp.supplier_id
+        WHERE sp.product_id=p.id
+          AND su.name='HomsCard'
+          AND sp.is_preferred=true
+          AND upper(sp.currency)='USD'
+          AND sp.unit_cost>0
+     );
   RETURN NEW;
 END;
 $function$;
