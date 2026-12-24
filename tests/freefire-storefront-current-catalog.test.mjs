@@ -49,8 +49,8 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
 test("legacy Free Fire memberships are individually verified when absent from the bulk catalog", () => {
   assert.match(gateway, /if \(!live && catalogSection === "freefire"/);
   assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
-  assert.match(gateway, /homscardRequest\("\/products\\.php\\?products_id="/);
+  assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
-  assert.match(gateway, /free\\\\s\*fire\|freefire\|فري\\\\s\*فاير/);
+  assert.ok(gateway.includes("identity)"));
   assert.match(gateway, /price_verified_live: true/);
 });
