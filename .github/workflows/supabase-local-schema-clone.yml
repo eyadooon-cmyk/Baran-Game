@@ -204,6 +204,24 @@ jobs:
           [[ "$pricing_contract" == "true|true|true|true|true" ]] || { echo "::error::Telecom pricing candidate did not update checkout, snapshot, product trigger, and supplier-cost sync: $pricing_contract"; exit 1; }
           echo "PASS: telecom pricing candidate compiled and aligned both checkout overloads, order snapshots, product pricing trigger, and supplier-cost sync on the disposable current production schema only."
 
+          # Apply finance/FX separation candidate only to the disposable schema clone.
+          finance_candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql"
+          test -s "$finance_candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$finance_candidate"
+          finance_contract="$(psql "$DB_URL" -Atqc "
+            select
+              (select count(*)=4 from information_schema.columns where table_schema='public' and table_name='orders' and column_name in ('supplier_cost_exchange_rate_snapshot','supplier_cost_fx_source_a_id','supplier_cost_fx_source_b_id','supplier_cost_fx_captured_at'))::text
+              || '|' || (to_regprocedure('public.admin_approve_product_syp_price(uuid,uuid,numeric)') is not null)::text
+              || '|' || (to_regprocedure('public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)') is not null)::text
+              || '|' || has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid,numeric)','EXECUTE')::text
+              || '|' || has_function_privilege('service_role','public.baran_create_homscard_selected_order(uuid,text,integer,text,text,uuid)','EXECUTE')::text
+              || '|' || (position('supplier_cost_exchange_rate_snapshot' in pg_get_functiondef('public.set_order_price_snapshot()'::regprocedure))>0)::text
+              || '|' || (position('RETURN NEW;' in pg_get_functiondef('public.sync_product_syp_prices()'::regprocedure))>0)::text
+              || '|' || (select count(*)=4 from pg_constraint where conrelid='public.orders'::regclass and conname='orders_supplier_cost_fx_snapshot_complete_check')
+          ")"
+          [[ "$finance_contract" == "true|true|true|true|false|true|true|true" ]] || { echo "::error::Finance/FX candidate did not preserve the expected schema, RPC ACLs and saved-price behavior: $finance_contract"; exit 1; }
+          echo "PASS: finance/FX candidate compiled on the disposable production-schema clone; order-time cost evidence, saved SYP retail prices, and service-role-only checkout are structurally present."
+
       - name: Smoke-test local Auth, REST and Storage APIs
         shell: bash
         run: |
