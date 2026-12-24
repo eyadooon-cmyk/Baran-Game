@@ -746,11 +746,17 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate), buffer = Number(settings.fx_buffer_percent), markup = Number(settings.product_markup_percent);
-      if (![marketRate,buffer,markup].every(Number.isFinite) || marketRate <= 0 || buffer < 0 || markup < 0)
-        return json({ success: false, error: "إعدادات التسعير غير صالحة." }, 503);
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
+      const { data: variableFxState, error: variableFxError } = await admin.from("fx_rate_state")
+        .select("status,applied_rate_old,last_success_at").eq("id", "main").maybeSingle();
+      const marketRate = Number(variableFxState?.applied_rate_old);
+      const variableFxAt = variableFxState?.last_success_at ? new Date(variableFxState.last_success_at).getTime() : 0;
+      const variableFxFresh = Number.isFinite(variableFxAt) && variableFxAt > 0
+        && Date.now() - variableFxAt <= 8 * 60 * 60 * 1000;
+      const markup = Number(settings?.product_markup_percent);
+      if (settingsError || variableFxError || !settings || !variableFxState || variableFxState.status !== "success"
+          || !variableFxFresh || !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
+        return json({ success: false, error: "سعر السوق أو إعدادات الاقتراح غير متاحة." }, 503);
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
@@ -945,36 +951,27 @@ Deno.serve(async (req: Request) => {
             continue;
           }
           const name = publicText(item?.name || selected.productCode, 120);
+          const savedSaleUsd = Number(selected.salePriceFloorUsd);
+          const savedSaleSyp = Number(selected.salePriceFloorSyp);
+          const costAtMarketSyp = Number((cost * marketRate / 100).toFixed(2));
+          if (!Number.isFinite(savedSaleUsd) || savedSaleUsd <= 0 ||
+              !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
+              !Number.isFinite(costAtMarketSyp) || costAtMarketSyp <= 0 ||
+              savedSaleSyp + 0.001 < costAtMarketSyp) {
+            pushPreviewProduct("سعر البيع المحفوظ يحتاج مراجعة مقابل تكلفة المورد بسعر السوق الحالي.");
+            continue;
+          }
           if (productType === "package") {
-            const saleUsd = Number(selected.salePriceFloorUsd);
-            const expectedUsd = Number((cost * (1 + markup / 100)).toFixed(2));
-            if (!Number.isFinite(saleUsd) || saleUsd <= 0 || saleUsd + 0.000001 < expectedUsd) {
-              if (localGroup === "homscard_fixed" && /^FREEFIRE_/i.test(String(selected?.productCode ?? ""))) {
-                console.info("BARAN_FREEFIRE_CUSTOM_SECTION_PRICE_REVIEW", {
-                  supplier_sku: id,
-                  product_code: String(selected.productCode),
-                  live_cost: Number.isFinite(cost) ? cost : null,
-                  markup: Number.isFinite(markup) ? markup : null,
-                  sale_price_usd: Number.isFinite(saleUsd) ? saleUsd : null,
-                  required_sale_usd: Number.isFinite(expectedUsd) ? expectedUsd : null,
-                });
-              }
-              pushPreviewProduct("بيانات المنتج سليمة، لكن سعر البيع يحتاج مراجعة قبل إظهاره كمنتج قابل للشراء.");
-              continue;
-            }
-            const saleSyp = Number((saleUsd * marketRate / 100).toFixed(2));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "package", catalog_group: localGroup, selected_homscard_product: true,
-              price_usd: saleUsd, price_syp: saleSyp, markup_percent: markup, min_quantity: 1, max_quantity: 1,
+              price_usd: savedSaleUsd, price_syp: savedSaleSyp, markup_percent: markup, min_quantity: 1, max_quantity: 1,
               target_label: publicText(params[0], 80), requires_target: true, image, available: true, preview_only: false });
           } else {
-            const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "quantity", catalog_group: localGroup, selected_homscard_product: true,
-              sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp, markup_percent: markup, min_quantity: min, max_quantity: max,
+              sale_unit_usd: savedSaleUsd, sale_unit_syp: savedSaleSyp, markup_percent: markup, min_quantity: min, max_quantity: max,
               target_label: publicText(params[0], 80), requires_target: true, image, available: true, preview_only: false });
           }
           continue;
