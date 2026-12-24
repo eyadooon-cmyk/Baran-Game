@@ -22,6 +22,20 @@ payment_evidence as (
     and wt.transaction_type in ('order_payment', 'order_refund')
   group by wt.order_id
 ),
+finance_evidence as (
+  select
+    afe.order_id,
+    count(*) filter (where afe.entry_type = 'sale' and afe.currency = 'USD') as usd_sale_rows,
+    count(*) filter (where afe.entry_type = 'sale' and afe.currency = 'SYP') as syp_sale_rows,
+    min(afe.amount) filter (where afe.entry_type = 'sale' and afe.currency = 'USD') as usd_sale_amount,
+    min(afe.cost_amount) filter (where afe.entry_type = 'sale' and afe.currency = 'USD') as usd_cost_amount,
+    min(afe.amount) filter (where afe.entry_type = 'sale' and afe.currency = 'SYP') as syp_sale_amount,
+    min(afe.cost_amount) filter (where afe.entry_type = 'sale' and afe.currency = 'SYP') as syp_cost_amount,
+    count(*) filter (where afe.entry_type = 'expense') as linked_direct_expense_rows
+  from public.admin_finance_entries afe
+  where afe.order_id is not null
+  group by afe.order_id
+),
 order_evidence as (
   select
     o.id as order_id,
@@ -47,6 +61,13 @@ order_evidence as (
     pe.payment_amount as recorded_payment_amount,
     pe.payment_transaction_id,
     coalesce(pe.refund_rows, 0) as wallet_refund_rows,
+    coalesce(fe.usd_sale_rows, 0) as finance_usd_sale_rows,
+    coalesce(fe.syp_sale_rows, 0) as finance_syp_sale_rows,
+    fe.usd_sale_amount as finance_usd_sale_amount,
+    fe.usd_cost_amount as finance_usd_cost_amount,
+    fe.syp_sale_amount as finance_syp_sale_amount,
+    fe.syp_cost_amount as finance_syp_cost_amount,
+    coalesce(fe.linked_direct_expense_rows, 0) as linked_direct_expense_rows,
     cc.activated_at,
     case
       when cc.activated_at is null then 'not_launched'
@@ -68,6 +89,11 @@ order_evidence as (
         then 'payment_amount_mismatch'
       when o.payment_currency not in ('USD', 'SYP') or o.payment_currency is null
         then 'unsupported_sale_currency'
+      when coalesce(fe.usd_sale_rows, 0) <> 1 or coalesce(fe.syp_sale_rows, 0) <> 1
+        then 'finance_sale_snapshot_missing_or_duplicated'
+      when fe.usd_sale_amount is distinct from round(o.total_price_usd, case when p.category = 'telecom' then 8 else 2 end)
+        or fe.syp_sale_amount is distinct from round(o.total_price_syp, 2)
+        then 'finance_sale_snapshot_mismatch'
       when f.supplier_total_cost is null or f.supplier_total_cost <= 0
         then 'missing_or_invalid_supplier_cost'
       when f.supplier_cost_currency is null then 'missing_supplier_cost_currency'
@@ -75,15 +101,22 @@ order_evidence as (
         then 'missing_or_invalid_supplier_fx'
       when f.supplier_cost_currency = 'SYP' then 'missing_immutable_cost_fx_provenance'
       when f.supplier_cost_currency <> 'USD' then 'unsupported_supplier_cost_currency'
+      when fe.usd_cost_amount is distinct from round(f.supplier_total_cost, case when p.category = 'telecom' then 8 else 2 end)
+        then 'finance_usd_cost_snapshot_mismatch'
+      when fe.syp_cost_amount is distinct from round(f.supplier_total_cost * f.supplier_cost_exchange_rate, 2)
+        then 'finance_syp_cost_snapshot_mismatch'
       when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0 or o.total_price_usd is null or o.total_price_usd <= 0)
         then 'missing_sale_usd_or_fx_snapshot'
+      when coalesce(fe.linked_direct_expense_rows, 0) = 0
+        then 'direct_cost_completeness_policy_unresolved'
       else 'evidence_complete_candidate_only'
     end as evidence_state
   from public.orders o
   left join public.products p on p.product_code = o.product_code
   left join public.order_fulfillment f on f.order_id = o.id
   left join payment_evidence pe on pe.order_id = o.id
+  left join finance_evidence fe on fe.order_id = o.id
   cross join club_control cc
 )
 select
@@ -107,8 +140,14 @@ order by order_created_at desc nulls last;
 -- 4) SYP supplier costs require an exact immutable source-FX link; the current
 --    fulfillment row has only a numeric rate and no source snapshot ID, so those
 --    rows fail closed as missing_immutable_cost_fx_provenance.
--- 5) BARAN-local refund/reversal indicators must be complete and consistent.
--- 6) This is not an approved profit calculation, points award, tier update,
+-- 5) Finance ledger must contain exactly one USD and one SYP sale snapshot per
+--    order, and both sale/cost values must reconcile to the immutable order and
+--    fulfillment snapshots using the original category precision policy.
+-- 6) Direct expenses are not currently allocated to completed orders. Until an
+--    approved order-type completeness policy or evidenced allocation exists,
+--    all otherwise valid orders fail closed as direct_cost_completeness_policy_unresolved.
+-- 7) BARAN-local refund/reversal indicators must be complete and consistent.
+-- 8) This is not an approved profit calculation, points award, tier update,
 --    or production ledger.
--- 7) Supplier recovery is never inferred from aggregate balance or assumed zero.
--- 8) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
+-- 9) Supplier recovery is never inferred from aggregate balance or assumed zero.
+-- 10) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
