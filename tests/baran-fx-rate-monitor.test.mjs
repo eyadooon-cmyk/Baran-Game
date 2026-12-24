@@ -56,11 +56,11 @@ test("Market decreases are accepted as market data, not held as retail-price cha
   assert.match(worker, /status:"success",last_success_at:now,applied_rate_old:candidate/);
   assert.match(worker, /rate_basis:"average_of_two_provider_sell_quotes_for_supplier_cost_accounting"/);
   assert.match(worker, /retail_prices_changed:false,store_settings_changed:false/);
-  assert.match(ui, /rate_decrease_pending:/);
+  assert.doesNotMatch(ui, /rate_decrease_pending/);
 });
 
 test("A failed latest refresh cannot make old FX snapshots appear as live cost rates", () => {
-  assert.match(ui, /const fxStateUsable = state\.status === "success" \|\| state\.status === "rate_decrease_pending"/);
+  assert.match(ui, /const fxStateUsable = state\.status === "success"/);
   assert.match(ui, /sourceUpdatedAt <= Date\.now\(\) \+ 5 \* 60 \* 1000/);
   assert.match(ui, /تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية/);
 });
