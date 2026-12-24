@@ -44,7 +44,7 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
 
 test("Live market rate is derived read-only from two recent agreeing provider snapshots", () => {
   assert.match(edge, /from\("fx_rate_snapshots"\)/);
-  assert.match(edge, /provider === "Liraty" \|\| provider === "LiraScope"/);
+  assert.match(edge, /providers.has\("Liraty"\) && providers.has\("LiraScope"\)/);
   assert.match(edge, /Date\.now\(\) - fxFetchedAt <= 8 \* 60 \* 60 \* 1000/);
   assert.match(edge, /live_market_exchange_rate: liveMarketRate/);
   assert.doesNotMatch(edge, /\.update\(\{\s*live_market_exchange_rate/);
@@ -110,7 +110,7 @@ test("Pricing policy save accepts only the suggestion markup and ignores retired
   assert.match(action, /p_market_exchange_rate: Number\(legacyFxSettings\.market_exchange_rate\)/);
   assert.match(action, /p_fx_buffer_percent: Number\(legacyFxSettings\.fx_buffer_percent\)/);
   assert.doesNotMatch(action, /body\.market_exchange_rate|body\.fx_buffer_percent/);
-  assert.doesNotMatch(pricing, /market_exchange_rate: Number\(latestPayload/);
+  assert.doesNotMatch(pricing, /(?<!live_)market_exchange_rate: Number\(latestPayload/);
   assert.doesNotMatch(pricing, /fx_buffer_percent: 0/);
 });
 
