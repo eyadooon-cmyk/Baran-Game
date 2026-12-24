@@ -3193,7 +3193,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card" data-admin-search="الموردون المنتجات الاسعار التكلفة الربط api catalog suppliers" onclick="showAdminPanel('suppliers')"><span class="admin-hub-icon">🤝</span><strong>الموردون والكتالوج</strong><small>تابع الموردين، أسعار التكلفة، ربط المنتجات، وجاهزية البيع.</small><span class="admin-hub-open">إدارة المنتجات والموردين <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="baro بَارو الشحن اليدوي كتالوج ليو طلبات يدوية عروض اسعار" onclick="showAdminPanel('baro')"><span class="admin-hub-icon">🟣</span><strong>BARO · الشحن اليدوي</strong><small>مساحة مستقلة لكتالوج BARO وطلباته اليدوية وعروض الأسعار، بعيداً عن الشحن الآلي.</small><span class="admin-hub-open">الدخول إلى BARO <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="baro طلبات الشحن اليدوي متابعة التنفيذ player id" onclick="showAdminPanel('baro-orders')"><span class="admin-hub-icon">📦</span><strong>طلبات BARO اليدوية</strong><small>متابعة الطلبات والوصول المباشر إلى الطلب من الإشعار.</small><span class="admin-hub-open">فتح الطلبات <b>←</b></span></button>
-            <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
+            <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" onclick="showAdminPanel('baran-club')"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
+             onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>03</span><div><strong>العملاء وخدمة المتجر</strong><small>حسابات العملاء، طلبات المساعدة، واستعادة الوصول للحسابات.</small></div><em>CUSTOMER CARE</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card" data-admin-search="المستخدمين العملاء الزبائن الحسابات محافظ المستخدم users" onclick="showAdminPanel('users')"><span class="admin-hub-icon">👥</span><strong>ملفات العملاء</strong><small>اعرض حسابات الزبائن ومعلومات محافظهم ضمن صلاحياتك.</small><span class="admin-hub-open">إدارة العملاء <b>←</b></span></button>
@@ -3688,12 +3689,18 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
         <h3>العروض المحفوظة</h3><div id="promoCampaignsList" class="ops-list">جاري التحميل...</div>
       </div>
 
-      <div class="admin-subpanel hidden" data-admin-panel="loyalty">
-        <section class="admin-panel-card">
-          <h2>النقاط والقسائم القديمة متوقفة</h2>
-          <p>تم إيقاف نظام النقاط والقسائم السابق. السجلات التاريخية محفوظة للتدقيق فقط، ولا يمكن إضافة نقاط أو إصدار قسائم أو استبدالها من هذا القسم.</p>
-          <p>سيُعرض BARAN CLUB الجديد بعد اكتمال تصميمه وربطه الآمن، دون نقل أرصدة أو قسائم من النظام السابق.</p>
+      <div class="admin-subpanel hidden" data-admin-panel="baran-club">
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>إدارة BARAN CLUB ♛</h2></div>
+        <section class="admin-panel-card baran-club-admin-card">
+          <h3>مفاتيح تشغيل النادي</h3>
+          <p>التحكم محفوظ على الخادم ولا يعتمد على المتصفح. إيقاف النادي يوقف النقاط معه، وإيقاف النقاط وحدها يبقي مستويات العضوية ظاهرة.</p>
+          <div class="baran-club-control-row"><div><strong>تشغيل BARAN CLUB</strong><small>يشمل ظهور النادي ومتابعة مستويات العضوية.</small></div><label class="baran-club-switch"><input id="baranClubEnabled" type="checkbox" disabled><span></span></label></div>
+          <div class="baran-club-control-row"><div><strong>تشغيل النقاط</strong><small>مفتاح مستقل؛ لا يفعّل منح النقاط أو استبدالها قبل اعتماد القواعد.</small></div><label class="baran-club-switch"><input id="baranClubPointsEnabled" type="checkbox" disabled><span></span></label></div>
+          <div class="baran-club-admin-status" id="baranClubAdminStatus" role="status" aria-live="polite">جاري تحميل حالة المفاتيح...</div>
+          <div class="baran-club-admin-actions"><button type="button" class="secondary" id="baranClubControlsRefresh" onclick="loadBaranClubAdminControls()">تحديث الحالة</button><button type="button" class="full" id="baranClubControlsSave" onclick="saveBaranClubAdminControls()" disabled>حفظ التغييرات</button></div>
+          <p class="small">كل تغيير يُسجّل في سجل عمليات الإدارة. هذا التحكم لا يمنح نقاطاً ولا يصدر قسائم ولا يغيّر الطلبات أو المحافظ.</p>
         </section>
+        <section class="admin-panel-card"><h3>حالة الربط</h3><p>قراءة أرصدة النقاط والتقدم الشخصي ما زالت غير متاحة حتى اعتماد مصدر البيانات الموثوق. لا يتم عرض أرصدة النظام القديم ضمن النادي الجديد.</p></section>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="security">
         <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>الأمان والإيداعات</h2></div>
@@ -5543,7 +5550,7 @@ async function callAdminApi(method="GET",payload=null,scope=null,options={}){
   if(sessionError||!session) throw new Error("انتهت الجلسة. سجّل الدخول مجدداً.");
   let endpoint=SUPABASE_URL+"/functions/v1/baran-admin";
   if(method==="GET"){
-    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit")endpoint+="?scope="+encodeURIComponent(scope);
+    if(scope==="overview"||scope==="deposits"||scope==="customers"||scope==="orders"||scope==="finance"||scope==="shamcash-control"||scope==="support"||scope==="recovery"||scope==="suppliers"||scope==="loyalty"||scope==="customer-experience"||scope==="security-audit"||scope==="baran-club-controls")endpoint+="?scope="+encodeURIComponent(scope);
     if(scope==="customers"){
       const params=new URLSearchParams();
       params.set("page",String(options.page||1));
@@ -6607,7 +6614,10 @@ async function loadAdminPanel(scope="all",customerOptions={}){
     const linksBox=document.getElementById("opsSupplierProducts");
     if(suppliersBox)suppliersBox.textContent="جاري تحميل دليل الموردين...";
     if(linksBox)linksBox.textContent="جاري تحميل روابط المنتجات والأسعار...";
-  }else if(scope==="loyalty"){
+  }else if(scope==="baran-club-controls"){
+     const clubBox=document.getElementById("baranClubAdminStatus");
+     if(clubBox)clubBox.textContent="جاري تحميل إعدادات النادي...";
+   }else if(scope==="loyalty"){
     const loyaltyBox=document.getElementById("opsLoyaltyCustomers");
     const loyaltyStats=document.getElementById("opsLoyaltyStats");
     if(loyaltyBox)loyaltyBox.textContent="جاري تحميل أرصدة النقاط...";
@@ -6650,7 +6660,12 @@ async function loadAdminPanel(scope="all",customerOptions={}){
   }
   message.textContent="";
   try{
-    if(scope==="shamcash-control"){
+    if(scope==="baran-club-controls"){
+       const result=await callAdminApi("GET",null,"baran-club-controls");
+       if(typeof window.renderBaranClubAdminControls==="function")window.renderBaranClubAdminControls(result.controls||null);
+       return result;
+     }
+     if(scope==="shamcash-control"){
       const result=await callAdminApi("GET",null,"shamcash-control");
       renderShamCashAutoControl(result.shamcash_control||null);
       return result;
