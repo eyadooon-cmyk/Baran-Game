@@ -1,5 +1,5 @@
 name: BARAN CLUB PostgreSQL integration
-# Keep isolated settlement contract checks in the same disposable PostgreSQL gate.
+# Keep isolated settlement and realized-profit correction contract checks in the same disposable PostgreSQL gate.
 
 on:
   pull_request:
