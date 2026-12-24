@@ -114,3 +114,16 @@ The snapshot now also records:
 - Seven installed extensions and versions; no extension-owned object was identified inside the public schema by the catalog dependency scan.
 
 This closes the catalog-capture fields needed to design a faithful application-schema reconstruction. It does **not** make a generated SQL baseline safe to run: role availability, Supabase-managed extension setup, platform defaults, and isolated round-trip comparison still need explicit validation.
+
+
+### Review-only DDL candidate generated
+
+A schema-only candidate was generated at:
+
+`supabase/migration-recovery/live-catalog/production-public-schema-baseline.candidate.sql`
+
+It contains the current 75 table definitions, constraints, non-constraint indexes, 143 function definitions, 74 RLS policies, 48 triggers, comments, and sequence definitions. Identity-owned sequences are created by their identity columns and adjusted afterward; the standalone `baran_member_number_seq` is kept separate.
+
+**This candidate is not an executable migration and is not approved for production or clean-install use.** It intentionally does not create Supabase-managed schemas/roles and does not yet reproduce object ownership, grants/default privileges, or data/sequence runtime state. Those are captured separately in the JSON evidence and still need a deterministic emission step.
+
+No local PostgreSQL/Supabase CLI or Docker runtime is available in this execution environment, and creating a hosted Supabase branch may incur cost. Therefore the required isolated round-trip test has not been run. Do not treat static generation as validation, do not move this candidate into `supabase/migrations/`, and do not lift the migration freeze until a genuinely isolated, cost-approved test target is available and the catalog diff is clean.
