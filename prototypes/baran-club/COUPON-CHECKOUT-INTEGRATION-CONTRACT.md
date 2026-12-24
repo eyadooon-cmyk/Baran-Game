@@ -215,30 +215,24 @@ The deployed production functions must remain untouched. No real purchase or sup
 - Therefore coupon checkout remains unavailable to customers and this contract is a design/test boundary only.
 
 
-## Supplier settlement evidence lifecycle — unresolved release gate
+## Supplier cash-settlement evidence — separate finance reconciliation workstream
 
-This is a release requirement, not an implemented production schema or RPC. Supplier fulfillment success, a supplier balance snapshot, and a supplier settlement are different facts and must never be treated as interchangeable.
+Supplier cash settlement remains useful for BARAN's supplier-payables reconciliation, batch allocation, audit history, and later financial corrections. It is **not a BARAN CLUB earning prerequisite, release gate, or input to tier qualification**.
 
-Before BARAN CLUB awards can be activated, the implementation review must define and test:
+The CLUB award engine must not require a HomsCard cash-transfer receipt, supplier invoice payment, settled batch, or settlement-allocation row. It must use the completed order's actual net sale amount and the verified supplier cost already recorded by the trusted fulfillment/finalizer path. A delayed supplier payment does not change the order's realized profit and must not hold up the customer's points or tier progress.
 
-1. **Evidence source and identity:** retain the authoritative supplier settlement/credit-note reference, supplier account identity, settlement currency and amount, event timestamp, and a stable source-event identifier. For imported evidence, retain a payload hash and ingestion/source metadata so the evidence can be audited without trusting client input.
-2. **Order allocation:** support explicit allocation of a settlement batch across one or more supplier orders. Do not assume one supplier payment maps to one order, and do not infer per-order settlement from a balance decrease or balance snapshot.
-3. **Append-only lifecycle:** represent at least pending, settled, and reversed/chargeback outcomes as linked events. A correction must reference the prior evidence/event; do not overwrite or delete the original evidence.
-4. **Idempotency and replay:** enforce a unique supplier/source-event key and deterministic allocation key so webhook retries, polling overlap, or manual re-import cannot create duplicate settlement or correction events.
-5. **Unknown is not settled:** missing, ambiguous, delayed, or conflicting evidence remains unresolved. It must not be promoted to settled merely because the supplier reported fulfillment success or because the supplier balance changed.
-6. **Reversal handling:** define a bounded, idempotent CLUB correction linked to the original order award and settlement allocation. A reversal must not silently mutate historical points or create duplicate negative entries; customer debt/hold behavior must be explicitly approved before activation.
-7. **Separation of concerns:** settlement evidence must not call supplier dispatch, create purchases, alter wallet balances, or rewrite the existing live-cost checkout/finalizer/finance path.
-8. **Award-engine enforcement:** the private award engine must require a settled allocation row matching the exact order ID, supplier account, supplier order reference, settlement source-event key, allocated amount, and cost currency recorded by the verified fulfillment. A settled batch for another order, supplier, amount, or currency is not evidence for this order. The check must occur inside the same transaction and after locking the order/fulfillment rows; the caller must not be able to pass a boolean or proof ID that bypasses server-side lookup.
-9. **Fail-closed test matrix:** invoke the core award entrypoint directly with (a) no allocation, (b) pending allocation, (c) allocation for another order, (d) wrong supplier, (e) wrong supplier-order reference, (f) under/over-allocated amount, (g) wrong currency, (h) reversed allocation, and (i) one exact settled allocation. Cases (a)–(h) must leave both the points ledger and realized-profit ledger unchanged; only (i) may proceed. Replay must remain idempotent after success.
+The separate supplier-finance reconciliation workstream may eventually need:
+1. An authoritative supplier statement, payment, credit-note, or balance-ledger source with stable source-event identity.
+2. Explicit allocation of supplier batch amounts to supplier orders, without assuming one payment maps to one order.
+3. Append-only pending/settled/reversed evidence and idempotent import/replay handling.
+4. A separate correction process for supplier credits, debit notes, or financial reversals, without rewriting historical order cost or CLUB events.
+5. Tests proving that finance reconciliation never dispatches orders, moves customer wallet funds, or changes the existing HomsCard checkout/finalizer paths.
 
+The isolated `supplier-settlement-evidence-lifecycle.integration.sql` fixture models part of that possible finance-reconciliation workflow only. It is not connected to the CLUB award engine, the production finalizer, a supplier importer/webhook, or a live HomsCard source. Passing that fixture is not required for points awards and does not prove a live supplier settlement.
 
-Until these conditions have an authoritative source, reviewed allocation model, reversal policy, and disposable PostgreSQL replay/concurrency tests, completed-order awards remain blocked from production activation. No such settlement lifecycle is currently claimed to exist in production, and no production supplier, finance, order, or wallet state is changed by this design note.
+If a later customer refund, chargeback, or authoritative supplier-cost correction changes the order's realized economics, CLUB needs its own bounded, idempotent profit/points correction tied to that order. Do not treat an unpaid supplier payable as such a correction.
 
-### Isolated evidence-contract test status — 2026-12-24
-
-A disposable PostgreSQL fixture now exercises a proposed append-only supplier evidence lifecycle with explicit batch-to-order allocations, pending → settled → reversed links, exact allocation preservation, immutable evidence rows, duplicate terminal-transition rejection, and conflicting idempotency-payload rejection. The fixture serializes identical source-event keys with a transaction-scoped advisory lock and rejects blank batch/source keys. The test passed on commit `19c9c220600976ef89c9657411c53a78aff4878d`; a follow-up hardening commit `8d73764b0e948f18cf918835c4d15566d01762d4` adds concurrent-replay serialization and blank-key validation and is awaiting CI.
-
-**Important boundary:** this fixture is not connected to `award_completed_order()`, the production finalizer, a supplier webhook/importer, or a live HomsCard settlement source. It proves only the internal contract model. It does not establish that an order has actually been settled by HomsCard, and it does not remove the production award release gate above. BARAN CLUB awards remain disabled until an authoritative evidence source and order-allocation integration are implemented and independently validated.
+No production supplier, finance, order, wallet, CLUB schema, or award state is changed by this design note.
 
 
 
