@@ -6,6 +6,21 @@
 
 BARAN must not treat a customer refund as proof that the supplier returned BARAN's cost. Supplier recovery can reduce the cost side of realized profit only when the supplier provides independently verifiable, order-attributable credit evidence.
 
+## Verified public HomsCard documentation (reviewed 2026-12-24)
+
+The public reseller API documents profile/balance, products, order submission, and order-status lookup. It documents automatic return of the supplier amount for failed/cancelled orders, but the documented response does not expose a credit-note ID or a separate order-linked supplier-credit event. The profile endpoint exposes only an aggregate account balance. The public contract reviewed here does not document a dedicated credit-note, refund-ledger, or supplier-recovery endpoint.
+
+HomsCard's public refund policy says:
+- a successfully delivered digital product cannot be cancelled or refunded;
+- refund eligibility is described for supplier execution failure, technical delivery failure, or cancellation before execution;
+- an eligible refund is returned to the HomsCard account wallet, not the original payment method, and is usually credited automatically when the order is cancelled.
+
+These statements describe HomsCard's public customer policy and documented reseller API behavior. They do **not** prove that BARAN has access to a transaction-level wallet ledger, a credit-note record, or an order-attributed supplier-recovery event. An aggregate balance change remains insufficient evidence.
+
+Sources reviewed:
+- API contract: https://homscard.com/api-docs.php
+- Public refund policy: https://homscard.com/pages/refund.php
+
 ## Minimum provider evidence contract
 
 A supplier integration is acceptable only if it can provide all of the following for each credit or cost adjustment:
@@ -34,13 +49,14 @@ Do not count any of these as supplier recovery:
 
 ## HomsCard discovery status
 
-The currently reviewed documented HomsCard routes are order submission (`/reseller/order.php`), order status lookup (`/check.php`), and aggregate profile/balance (`/profile.php`). No documented order-linked credit-note or supplier-recovery route was found in the reviewed API contract.
+The currently reviewed documented HomsCard routes are order submission (`/reseller/order.php`), order status lookup (`/check.php`), and aggregate profile/balance (`/profile.php`). The public contract also documents automatic balance return for failed/cancelled orders. No documented order-linked credit-note or supplier-recovery route was found in the reviewed API contract.
 
 Until HomsCard supplies a verifiable source meeting this checklist, supplier recovery for completed-order corrections remains **unknown and quarantined**. Do not silently substitute zero, infer credit from a balance delta, or assume the supplier refunded cost because BARAN refunded a customer.
 
 ## Provider questions to resolve before implementation
 
 - Is there an API route or statement export for supplier-side refunds, credit notes, cancellations, and cost adjustments?
+- For automatically returned failed/cancelled orders, can HomsCard provide a transaction-level wallet-credit record with the original supplier order UUID?
 - Does each event include the original supplier order UUID?
 - Is there a unique immutable credit transaction/reference ID?
 - Which states mean the credit is final and posted to the reseller account?
