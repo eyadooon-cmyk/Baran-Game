@@ -19,6 +19,7 @@ test("qualification preview requires post-activation completed orders and truste
     "cc.activated_at is null",
     "o.created_at < cc.activated_at",
     "o.status <> 'completed'",
+    "p.category is null or p.category not in ('game', 'telecom')",
     "f.dispatch_state is distinct from 'succeeded'",
     "f.refund_status is distinct from 'not_required'",
     "payment_missing_or_duplicated",
