@@ -74,9 +74,11 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
   assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
   assert.match(connector, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
-  assert.match(connector, /const pricePatch: Record<string, number>/);
-  assert.match(connector, /Math\.max\(Number\(linkedProduct\?\.price_usd/);
-  assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.pricePatch/);
+  assert.match(connector, /const savedPriceSyp = Number\(linkedProduct\?\.price_syp\)/);
+  assert.match(connector, /retail_price_changed: false/);
+  assert.doesNotMatch(connector, /pricePatch/);
+  assert.match(connector, /const canAutoApprove = false/);
+  assert.match(connector, /سعر البيع المحفوظ غير معتمد/);
   assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
 });
 
@@ -126,9 +128,11 @@ test("selected game storefront routes imported fixed and variable products throu
   assert.match(telecomUi, /selectedProduct\s*\n\s*\?await invoke/);
 });
 
-test("selected product quote uses the live store exchange rate for exact variable-quantity totals", () => {
-  assert.match(gateway, /selectedPricingSettings/);
-  assert.match(gateway, /product\\.price_usd\\)\\*selectedMarketRate\\/100\\*quantity/);
+test("selected product quote uses the saved SYP retail price for exact variable-quantity totals", () => {
+  assert.match(gateway, /from\("fx_rate_state"\)/);
+  assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
+  assert.match(gateway, /savedRetailUnitSyp\*quantity/);
+  assert.match(gateway, /const costAtMarketSyp=Number\(\(cost\*marketRateNew\)\.toFixed\(2\)\)/);
   assert.match(gateway, /selectedLocalProduct/);
   assert.match(telecomUi, /toLowerCase\(\)==="quantity"\?6:2/);
 });
