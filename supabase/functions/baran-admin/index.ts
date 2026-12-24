@@ -1691,6 +1691,9 @@ Deno.serve(async (req: Request) => {
             return respond({ error: "تعذر قراءة سعر البيع المحفوظ للمنتج." }, 404);
           }
           syp = existingProduct.price_syp === null ? null : Number(existingProduct.price_syp);
+          if (!Number.isFinite(syp) || syp <= 0) {
+            return respond({ error: "المنتج لا يملك سعر بيع محفوظاً؛ أدخل سعره بالليرة قبل الحفظ." }, 409);
+          }
         } else if (!hasExplicitSyp && !body.product_id && usd !== null) {
           const { data: settings, error: settingsError } = await admin
             .from("store_settings").select("exchange_rate").eq("id", "main").single();
