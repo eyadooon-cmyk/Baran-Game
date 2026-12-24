@@ -4515,6 +4515,7 @@ function showSection(id,button,options){
   }
   document.querySelectorAll("main > section[id]").forEach(s=>s.classList.add("hidden"));
   target.classList.remove("hidden");
+  if(id==="rewards"&&typeof window.loadBaranClubCustomerState==="function")void window.loadBaranClubCustomerState();
   // Always refresh Free Fire from the live catalog when its store is opened.
   // This avoids relying only on the section observer or a stale tab cache.
   if(id==="freeFireStore"&&typeof window.loadBaranInstantApps==="function")window.loadBaranInstantApps(true);
