@@ -46,11 +46,13 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
   assert.match(index, /baran-storefront-catalog\.js\?v=20261222-single-freefire-store-v2/);
 });
 
-test("legacy Free Fire memberships are individually verified when absent from the bulk catalog", () => {
-  assert.match(gateway, /if \(!live && catalogSection === "freefire"/);
-  assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
+test("all selected Free Fire SKUs are individually verified when absent from the bulk catalog", () => {
+  assert.match(gateway, /const localFreeFireProduct =/);
+  assert.match(gateway, /\["HOMSCARD_483", "HOMSCARD_484"\]/);
+  assert.match(gateway, /if \(!live && catalogSection === "freefire" && localFreeFireProduct\)/);
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
-  assert.match(gateway, /test\(identity\)/);
+  assert.match(gateway, /supplierIdentifiesFreeFire \|\| localFreeFireProduct/);
+  assert.match(gateway, /String\(live\?\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
 });
