@@ -134,11 +134,13 @@ $function$;
   -- The product price trigger also runs for price_usd updates; preserve upward-only
   -- SYP pricing but use ceil(USD * 150) for telecom instead of store-wide FX.
   v_definition := pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure);
-  v_pattern := '[(][[:space:]]*s[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
-  v_replacement := 'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END';
-  v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger FX expression not found'; END IF;
-  v_definition := v_rewritten;
+  IF position('CASE WHEN NEW.category = ''telecom'' THEN 1.5' in v_definition)=0 THEN
+    v_pattern := '[(][[:space:]]*s[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
+    v_replacement := 'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END';
+    v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger FX expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
 
   IF position('calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)' in v_definition)=0 THEN
     v_rewritten := replace(v_definition,
