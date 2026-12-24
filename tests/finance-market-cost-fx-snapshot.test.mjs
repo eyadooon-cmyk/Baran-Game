@@ -108,6 +108,7 @@ test("Supplier mapping triggers cannot rewrite retail prices and SYP is never de
   const usdSync = migration.slice(usdSyncStart, usdSyncEnd);
   assert.match(usdSync, /p\.category='telecom'/);
   assert.match(usdSync, /SET price_usd=greatest/);
+  assert.match(usdSync, /coalesce\(p\.price_usd,0\)<round\(NEW\.unit_cost\*1\.02,8\)/);
   assert.doesNotMatch(usdSync, /price_syp\s*=/);
 
   const sypTriggerStart = migration.indexOf("CREATE OR REPLACE FUNCTION public.set_product_price_syp_new_currency()");
