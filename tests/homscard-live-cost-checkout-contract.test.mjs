@@ -11,11 +11,14 @@ test("selected checkout passes the verified live HomsCard cost to the transactio
   assert.doesNotMatch(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)/);
 });
 
-test("live supplier cost is checked against the existing sale price before checkout", () => {
-  assert.match(gateway, /const expectedUnitSale=Number\(\(cost\*\(1\+markup\/100\)\)/);
+test("live supplier cost is compared with the saved SYP retail price using the live market FX reference", () => {
+  assert.match(gateway, /from\("fx_rate_state"\)/);
+  assert.match(gateway, /const marketRateNew=Number\(fxState\?\.applied_rate_old\)\/100/);
+  assert.match(gateway, /const costAtMarketSyp=Number\(\(cost\*marketRateNew\)\.toFixed\(2\)\)/);
+  assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
+  assert.match(gateway, /savedRetailUnitSyp\+0\.001>=costAtMarketSyp/);
+  assert.match(gateway, /const saleSyp=Number\(\(savedRetailUnitSyp\*quantity\)\.toFixed\(2\)\)/);
   assert.match(gateway, /HOMSCARD_LIVE_COST_MARGIN_BLOCKED/);
-  assert.match(gateway, /Number\(product\.price_usd\)\+0\.00000001>=expectedUnitSale/);
-  assert.match(gateway, /Number\(product\.price_syp\)\+0\.001>=requiredUnitSaleSyp/);
 });
 
 test("SQL candidate validates the live cost and uses it for margin and balance checks", () => {
