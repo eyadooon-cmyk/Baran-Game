@@ -52,7 +52,7 @@ No production DDL, DML, migration, migration-ledger repair, restore, supplier or
 The missing historical pre-ledger bootstrap has not been recovered, and this delta map must not be presented as that historical source. To avoid a backup restore or application rollback, a separate current-state baseline candidate is now generated from the exact live catalog snapshot:
 
 - Evidence: supabase/migration-recovery/live-catalog/production-public-catalog-2026-12-24.json
-- Review-only DDL: supabase/migration-recovery/live-catalog/production-public-schema-baseline.candidate.sql
+- Review-only DDL: supabase/migration-recovery/live-catalog/production-app-schema-baseline.candidate.sql
 - Isolated rehearsal: .github/workflows/live-catalog-baseline-rehearsal.yml
 
 This candidate represents the current production schema, not the pre-2026-11-05 schema. It is not to be combined with a replay of later migrations. The rehearsal applies it only to a fresh local Supabase instance and compares object counts. Production migration freeze remains active until the isolated test and detailed object comparison pass.
