@@ -431,3 +431,23 @@ A further review found a PL/pgSQL target-list mismatch in the same disposable `c
 - Commit: `436d3a339b5be213e266cae247be9f5a33751522`.
 - The correction is confined to the temporary-table integration test and does not change production code or data.
 - A new PostgreSQL integration workflow was queued for this commit (run #1497) when checked. It has not yet completed; no CI pass is claimed.
+
+
+## Checkout snapshot and supplier-settlement evidence boundary — 2026-12-24
+
+Reviewed the disposable checkout and finalizer integration contracts against the captured production RPC definitions.
+
+### Confirmed in the test harness (not production wiring)
+
+- The captured HomsCard checkout clone reads the product's server-side classification, rejects `manual_only` and `review_required` before order creation/wallet debit, and stores the classification on the order in the same checkout transaction.
+- The harness adds a test-only immutable order-snapshot trigger and verifies both authenticated and service-role attempts cannot rewrite the stored classification. It also verifies a later product classification edit does not rewrite an existing order snapshot, and that duplicate checkout replay does not debit twice.
+- The captured finalizer harness checks supplier-attempt identity/UUID, separates unknown supplier outcomes from confirmed failure, prevents duplicate wallet refunds, refunds the net paid amount for discounted orders, and invokes the isolated CLUB award only after a successful completion transition.
+- These are valuable contract rehearsals, but the live production schema still has no order provenance column or immutability trigger, and the current captured production checkout/finalizer have not been replaced by this draft.
+
+### Additional settlement blocker
+
+The captured finalizer currently accepts a trusted server-supplied supplier unit cost on the success callback and persists cost/currency/FX before completing the order. The draft CLUB award engine verifies completed supplier status, successful dispatch, no pending refund, positive recorded cost, and FX. Neither reviewed contract establishes a separate authoritative supplier-credit/settlement or chargeback evidence record. A successful supplier callback plus a recorded cost must not be silently treated as proof that the supplier-side liability has cleared or cannot later be reversed.
+
+Before production CLUB awards are enabled, define and test the authoritative supplier settlement evidence lifecycle (including pending, settled, reversed/chargeback, and replay states), and ensure any later reversal can create a bounded, idempotent CLUB correction without making historical order snapshots mutable. Until then, supplier-credit/chargeback proof remains a release blocker; do not infer it from the current balance snapshot or supplier success status.
+
+No production code, schema, order, supplier state, finance, or wallet was changed during this review.
