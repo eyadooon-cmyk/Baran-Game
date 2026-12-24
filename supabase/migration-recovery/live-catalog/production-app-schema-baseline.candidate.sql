@@ -9632,9 +9632,9 @@ ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supp
 ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_order_id_attempt_number_key" UNIQUE (order_id, attempt_number);
 ALTER TABLE "private"."baran_supplier_order_attempts" ADD CONSTRAINT "baran_supplier_order_attempts_pkey" PRIMARY KEY (id);
 
-ALTER SEQUENCE "undefined"."baran_monitor_alerts_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
-ALTER SEQUENCE "undefined"."baran_monitor_runs_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
-ALTER SEQUENCE "undefined"."baran_purchase_control_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE "private"."baran_monitor_alerts_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE "private"."baran_monitor_runs_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE "private"."baran_purchase_control_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
 
 CREATE INDEX baran_homscard_balance_poll_replays_expiry_idx ON private.baran_homscard_balance_poll_replays USING btree (expires_at);
 CREATE INDEX baran_monitor_alerts_issue_open_idx ON private.baran_monitor_alerts USING btree (issue_code, last_seen_at DESC) WHERE (resolved_at IS NULL);
