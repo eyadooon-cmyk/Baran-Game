@@ -20,7 +20,7 @@
       const scopedData={
         products:Array.isArray(cached.products)?cached.products:[],
         appProducts:Array.isArray(cached.appProducts)?cached.appProducts:[],
-        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0).map(p=>({...p,price_verified_live:false,price_review_required:true})):[],
+        fixedGameProducts:Array.isArray(cached.fixedGameProducts)?cached.fixedGameProducts.filter(p=>p&&((p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.price_review_required===true)).map(p=>({...p,price_verified_live:false,price_review_required:true})):[],
         categoryName:String(cached.categoryName||"")
       };
       catalogDataByScope.set(scope,scopedData);
@@ -160,7 +160,7 @@
         }
         return (isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true;
       }
-      if(isFixedGame)return isSelectedHomsCardProduct(p)&&Number(p.price_usd)>0&&Number(p.price_syp)>0;
+      if(isFixedGame)return isSelectedHomsCardProduct(p)&&((Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.price_review_required===true);
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
       const identity=source+" "+String(p.name||"");
@@ -202,7 +202,8 @@
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
       const needsPriceReview=p.price_review_required===true&&p.price_verified_live!==true;
-      appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":needsPriceReview?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",needsPriceReview?"سعر البيع قيد المراجعة":null);
+      const statusText=p.available===false?(p.availability_state==="unavailable"?"غير متاح مؤقتاً":"التوفر قيد التحقق"):needsPriceReview?"السعر قيد المراجعة":null;
+      appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":needsPriceReview?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",statusText);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
       body.append(price,button);card.append(art,body);grid.append(card);
@@ -214,7 +215,7 @@
       products:(["jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.products)?data.products:[],
       appProducts:(scope==="apps"||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.app_products)?data.app_products:[],
       fixedGameProducts:(["pubg","freefire","jawaker","games"].includes(scope)||/^[0-9a-f-]{36}$/i.test(scope))&&Array.isArray(data.fixed_products)
-        ?data.fixed_products.filter(p=>p&&p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0).map(p=>({...p,price_review_required:false})):[],
+        ?data.fixed_products.filter(p=>p&&((p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.price_review_required===true)).map(p=>({...p,price_review_required:p.price_verified_live!==true})):[],
       categoryName:String(data.category_name||(scope==="games"?"كتالوج الألعاب الكامل":""))
     };
     catalogDataByScope.set(scope,scopedData);
@@ -361,8 +362,9 @@
       :"بيانات الحساب/التسليم غير مؤكدة بعد؛ لا يمكن اعتماد المنتج للشحن.";
     const detailsBuy=$("baranIaDetails").querySelector(".baran-ia-details-buy");
     const selectedProduct=isSelectedHomsCardProduct(product);
-    detailsBuy.disabled=!(fixedGame||selectedProduct);
-    detailsBuy.title=(fixedGame||selectedProduct)?"مراجعة المنتج":"الشراء غير متاح لهذا المنتج";
+    detailsBuy.disabled=!(fixedGame||selectedProduct)||product.available===false;
+    detailsBuy.textContent=product.available===false?"غير متاح مؤقتاً":"شراء الآن";
+    detailsBuy.title=product.available===false?"المنتج غير متاح حالياً لدى المورد":(fixedGame||selectedProduct)?"مراجعة المنتج":"الشراء غير متاح لهذا المنتج";
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openCheckout(product){
