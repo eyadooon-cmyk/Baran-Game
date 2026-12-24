@@ -81,7 +81,7 @@ test("Finance preview is read-only and does not mutate current product prices", 
 test("Finance cost conversion requires a successful FX state and fresh provider source timestamps", () => {
   assert.match(edge, /from\("fx_rate_state"\)/);
   assert.match(edge, /source_updated_at/);
-  assert.match(edge, /fxState\?\.status === "success" \|\| fxState\?\.status === "rate_decrease_pending"/);
+  assert.match(edge, /const fxStateUsable = fxState\?\.status === "success"/);
   assert.match(edge, /Date\.now\(\) - sourceUpdatedAt <= 24 \* 60 \* 60 \* 1000/);
   assert.match(edge, /fx_state: fxState/);
   assert.match(pricing, /const fxStateUsable = state\.status === "success"/);
