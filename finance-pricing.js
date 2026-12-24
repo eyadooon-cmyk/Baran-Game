@@ -220,9 +220,7 @@
   function previewFromInputs() {
     if (!latestPayload) return;
     const policy = {
-      market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
       live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-      fx_buffer_percent: 0,
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
     renderTable(getRows(latestPayload, policy));
@@ -282,9 +280,7 @@
     });
     $("financePricingExport")?.addEventListener("click", () => {
       const rows = getRows(latestPayload, {
-        market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
         live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-        fx_buffer_percent: 0,
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
       const csv = [
