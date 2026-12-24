@@ -53,7 +53,6 @@ order_evidence as (
       when o.created_at is null or o.created_at < cc.activated_at then 'before_launch'
       when o.status <> 'completed' then 'order_not_completed'
       when p.id is null then 'product_unmatched'
-      when p.category is null or p.category not in ('game', 'telecom') then 'category_not_approved_for_preview'
       when f.order_id is null then 'missing_fulfillment'
       when f.dispatch_state is distinct from 'succeeded' then 'delivery_not_confirmed'
       when f.refund_status is distinct from 'not_required' or f.refund_transaction_id is not null
@@ -75,6 +74,7 @@ order_evidence as (
       when f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0
         then 'missing_or_invalid_supplier_fx'
       when f.supplier_cost_currency <> 'USD' then 'supplier_currency_needs_policy_review'
+      when true then 'missing_immutable_fx_provenance'
       when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0)
         then 'missing_sale_fx_snapshot'
@@ -97,14 +97,15 @@ from order_evidence
 order by order_created_at desc nulls last;
 
 -- Interpretation and deliberate limits:
--- 1) Only game/telecom are in this temporary preview allowlist; they are the
---    only categories observed in the completed-order sample.
--- 2) This store-only alternative does NOT require supplier-credit evidence for a
---    successfully fulfilled completed order: supplier recovery is relevant to
---    failed/cancelled supplier orders, which are excluded from this candidate.
--- 3) BARAN-local refund/reversal indicators must be complete and consistent;
---    any refund, reversal, missing fulfillment, or mismatch remains excluded.
--- 4) This is only an evidence candidate, not an approved profit calculation,
---    points award, tier update, or production ledger.
--- 5) Supplier recovery is never inferred from aggregate balance or assumed zero.
--- 6) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
+-- 1) Product eligibility is universal across automatic-store categories; category
+--    names never gate eligibility. Only an unmatched product identity is rejected.
+-- 2) A successfully fulfilled completed order does not require supplier-credit
+--    evidence to validate its original cost snapshot.
+-- 3) Production has no immutable per-order FK to the exact FX snapshot used for
+--    cost normalization. All otherwise complete candidates therefore fail closed
+--    as missing_immutable_fx_provenance; never substitute a current/nearby rate.
+-- 4) BARAN-local refund/reversal indicators must be complete and consistent.
+-- 5) This is not an approved profit calculation, points award, tier update,
+--    or production ledger.
+-- 6) Supplier recovery is never inferred from aggregate balance or assumed zero.
+-- 7) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
