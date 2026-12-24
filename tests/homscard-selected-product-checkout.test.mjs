@@ -128,7 +128,7 @@ test("selected game storefront routes imported fixed and variable products throu
 
 test("selected product quote uses the live store exchange rate for exact variable-quantity totals", () => {
   assert.match(gateway, /selectedPricingSettings/);
-  assert.match(gateway, /product\.price_usd\)\*selectedMarketRate\*\(1\+selectedFxBuffer\/100\)\/100\*quantity/);
+  assert.match(gateway, /product\\.price_usd\\)\\*selectedMarketRate\\/100\\*quantity/);
   assert.match(gateway, /selectedLocalProduct/);
   assert.match(telecomUi, /toLowerCase\(\)==="quantity"\?6:2/);
 });
