@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
         fx_state: fxState ?? null,
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
         exchange_rate: Number(settings.exchange_rate),
-        pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
+        pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate, updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });
     }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
@@ -970,7 +970,7 @@ Deno.serve(async (req: Request) => {
           market_exchange_rate: Number(settings.market_exchange_rate),
           fx_buffer_percent: Number(settings.fx_buffer_percent),
           product_markup_percent: Number(settings.product_markup_percent),
-          commercial_exchange_rate: Number(settings.market_exchange_rate) * (1 + Number(settings.fx_buffer_percent) / 100),
+          commercial_exchange_rate: Number(settings.market_exchange_rate),
           updated_at: settings.pricing_updated_at,
           updated_by: settings.pricing_updated_by,
         },
