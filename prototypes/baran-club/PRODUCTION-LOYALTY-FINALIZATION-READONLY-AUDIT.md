@@ -409,3 +409,16 @@ At checkout, the trusted server RPC must lock/read the authoritative product sta
 ### Release boundary
 
 This cross-check is read-only evidence. It does not authorize or perform a production column, trigger, RPC, grant, migration, Edge Function deployment, catalog edit, supplier action, order, wallet debit, points award, or coupon issuance. The current branch's event-driven TEMP-table rehearsal is not production wiring. Its CI result must be checked on the exact tested commit before treating that rehearsal as verified. Migration freeze remains in force; no production migration should be attempted or bypassed.
+
+
+## Eligibility regression-test correction — 2026-12-24
+
+A cross-check of the disposable catalog-mutation rehearsal found that one helper (tests/baran-club/sql/catalog-mutation-rpc-atomic.integration.sql) incorrectly included the presentation-only visible flag in its eligibility predicate. That contradicted the release design above. Corrected the helper to remove visibility from the evaluator and added assertions that hiding/showing an otherwise eligible item does not change automatic_supplier, and that a manual_only item cannot be promoted by visibility changes.
+
+Added the same visibility-independence assertion to catalog-mutation-production-shape.integration.sql.
+
+Commits:
+- 1384c1c65d8ae025074051be5b18cf8b81a1ca9e — correct the atomic mutation rehearsal.
+- 5d9e7d0c24346e10df2a8561cd3c68dc9c8afd74 — add production-shape regression assertion.
+
+The exact latest commit currently has no GitHub Actions workflow runs or commit statuses returned by the repository connector. Treat these edits as committed but not CI-verified yet. They are disposable-test-only changes; no production code, schema, catalog, orders, supplier state, finance, or wallet was changed.
