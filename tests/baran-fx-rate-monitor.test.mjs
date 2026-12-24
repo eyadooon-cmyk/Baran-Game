@@ -38,7 +38,7 @@ test("Automatic refresh is scheduled conservatively within the free LiraScope mo
 
 test("The store uses the dealer sell quote to calculate USD acquisition cost", () => {
   assert.match(worker, /average_of_two_provider_sell_quotes/);
-  assert.match(worker, /market_exchange_rate:candidate/);
+  assert.match(worker, /market_exchange_rate:protectedCandidate/);
   assert.match(worker, /products_changed:false,wallets_changed:false,orders_changed:false/);
 });
 
@@ -52,13 +52,15 @@ test("Admin FX monitor UI provides a manual check and shows both sources", () =>
 });
 
 test("Automatic FX refresh only raises the stored market rate and holds decreases", () => {
-  assert.match(worker, /\.lt\("market_exchange_rate",candidate\)/);
+  assert.match(worker, /\.lt\("market_exchange_rate",protectedCandidate\)/);
   assert.match(worker, /const candidate=Number\(\(\(a\.sell_old\+b\.sell_old\)\/2\)\.toFixed\(2\)\)/);
-  assert.match(worker, /const decreased=candidate<applied/);
+  assert.match(worker, /const decreased=protectedCandidate<applied/);
   assert.match(worker, /status:nextStatus/);
   assert.match(worker, /nextStatus=decreased\?"rate_decrease_pending":"success"/);
   assert.match(worker, /retained_previous_rate:decreased/);
   assert.match(worker, /candidate_rate_old:candidate/);
+  assert.match(worker, /protected_candidate_rate_old:protectedCandidate/);
+  assert.match(worker, /candidate\\*\\(1\\+buffer\\/100\\)/);
   assert.match(worker, /last_error:decreased\?/);
   assert.match(ui, /rate_decrease_pending:/);
 });
