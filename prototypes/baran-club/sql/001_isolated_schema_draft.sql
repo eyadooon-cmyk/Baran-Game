@@ -27,7 +27,7 @@ create table if not exists baran_club_private.policy_versions (
       and (tier_reward_rates->>'platinum')::numeric >= (tier_reward_rates->>'gold')::numeric
       and (tier_reward_rates->>'diamond_vip')::numeric >= (tier_reward_rates->>'platinum')::numeric
     ),
-  tier_profit_thresholds jsonb not null default '{"bronze":0,"silver":62.60,"gold":187.80,"platinum":469.50,"diamond_vip":939.00}'::jsonb
+  tier_profit_thresholds jsonb not null default '{"bronze":0,"silver":62.60,"gold":null,"platinum":null,"diamond_vip":null}'::jsonb
     check (
       jsonb_typeof(tier_profit_thresholds) = 'object'
       and (tier_profit_thresholds - array['bronze','silver','gold','platinum','diamond_vip']::text[]) = '{}'::jsonb
@@ -38,7 +38,7 @@ create table if not exists baran_club_private.policy_versions (
       and (tier_profit_thresholds->>'platinum')::numeric >= (tier_profit_thresholds->>'gold')::numeric
       and (tier_profit_thresholds->>'diamond_vip')::numeric >= (tier_profit_thresholds->>'platinum')::numeric
     ),
-  tier_display_thresholds_syp jsonb not null default '{"bronze":0,"silver":10000,"gold":30000,"platinum":75000,"diamond_vip":150000}'::jsonb
+  tier_display_thresholds_syp jsonb not null default '{"bronze":0,"silver":10000,"gold":null,"platinum":null,"diamond_vip":null}'::jsonb
     check (
       jsonb_typeof(tier_display_thresholds_syp) = 'object'
       and (tier_display_thresholds_syp - array['bronze','silver','gold','platinum','diamond_vip']::text[]) = '{}'::jsonb
