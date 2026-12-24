@@ -371,7 +371,7 @@ Deno.serve(async (req: Request) => {
       const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(fxState?.status ?? ""));
       const fxLastSuccessAt = new Date(String(fxState?.last_success_at ?? "")).getTime();
       const fxStateFresh = Number.isFinite(fxLastSuccessAt) &&
-        fxLastSuccessAt <= Date.now() + 5 * 60 * 1000 && fxLastSuccessAt >= fxFetchedAt - 1000;
+        fxLastSuccessAt <= Date.now() + 5 * 60 * 1000 && fxLastSuccessAt >= fxFetchedAt;
       const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
         const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
         return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
