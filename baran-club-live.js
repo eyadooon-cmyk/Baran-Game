@@ -71,7 +71,7 @@
       <button type="button" data-club-view="tiers"><span>♛</span><small>المستويات</small></button>
       <button type="button" data-club-view="history"><span>◷</span><small>السجل</small></button>
     </nav>
-  </div>`;
+  </div>`);
   const views = ["home","rewards","tiers","history"];
   let clubFlags = null;
   let clubFlagsPromise = null;
