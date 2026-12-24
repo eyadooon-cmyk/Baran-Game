@@ -160,3 +160,10 @@ Points expiry, tier downgrade grace, point-recovery debt, coupon conversion/rede
 ## Owner-confirmed Syrian-pound tier ladder — 2026-12-20
 
 The previous USD threshold examples in this document are superseded for the current isolated development baseline. Customer-facing thresholds are Bronze 0, Silver 10,000 SYP, Gold 30,000 SYP, Platinum 75,000 SYP, and Diamond VIP 150,000 SYP. Rates remain 2.0%–2.4%. Internal accounting remains USD cents using the fixed 159.75 SYP/USD reference for the nearest-cent equivalents. This is prototype/test policy only, not production activation.
+
+
+## Current policy correction — 2026-12-24 (supersedes historical draft rates and thresholds)
+
+This file contains historical design notes that conflict with the current owner-confirmed policy. Treat all earlier reward-rate schedules, point-to-currency conversions, USD tier thresholds, fixed FX equivalents, and upper-tier numeric examples as withdrawn historical fixtures only. The only approved numeric tier threshold is Silver at **10,000 new SYP**; Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are unapproved. Reward rates, points conversion, coupons, and redemption are unapproved and must not be implemented or promised.
+
+The current isolated JavaScript tier core requires signed, verified SYP-normalized profit and FX provenance for USD-source events. The FX source/rate selection, snapshot timing, and fractional-SYP rounding policy remain open. No production code, database, customer, wallet, order, HomsCard integration, or loyalty state may be changed under this draft.
