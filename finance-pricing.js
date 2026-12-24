@@ -10,6 +10,7 @@
   const syp = (value) => Number(value || 0).toLocaleString("en-US", {minimumFractionDigits:2,maximumFractionDigits:2}) + " ل.س جديدة";
   const usd = (value) => number(value, 2) + " $";
   let latestPayload = null;
+  let latestRows = [];
 
   const style = document.createElement("style");
   style.textContent = [
@@ -168,7 +169,9 @@
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
       const product = byId.get(link.product_id);
-      if (!product || product.is_active !== true || product.product_code === "JAWAKER_TOKENS") return null;
+      const inactiveDraft = product && product.is_active !== true && product.catalog_visible === false &&
+        ["homscard_fixed","homscard_variable"].includes(String(product.catalog_group || ""));
+      if (!product || (product.is_active !== true && !inactiveDraft) || product.product_code === "JAWAKER_TOKENS") return null;
       const costUsd = Number(link.unit_cost || 0);
       const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
       const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
@@ -178,6 +181,9 @@
       const costAtMarket = costMarketRate > 0 ? costUsd * costMarketRate / 100 : null;
       const saleSyp = costAtMarket == null ? null : Number((costAtMarket * (1 + productMarkup / 100)).toFixed(2));
       return {
+        productId: product.id,
+        category: product.category,
+        isActive: product.is_active === true,
         code: product.product_code,
         name: product.name,
         costUsd,
@@ -195,25 +201,74 @@
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
   }
 
+  async function approveSuggestedPrice(productId, button) {
+    const row = latestRows.find((item) => String(item.productId) === String(productId));
+    if (!row || row.saleSyp == null || !Number.isFinite(Number(row.saleSyp))) return;
+    if (!["game","app","ai","vpn","gift_card"].includes(String(row.category))) {
+      const status = $("financePricingStatus");
+      if (status) status.textContent = "اعتماد الأسعار عبر هذه الشاشة غير متاح لهذا التصنيف.";
+      return;
+    }
+    const message = "اعتماد سعر البيع المقترح للمنتج: " + row.name +
+      "\\nالسعر الحالي: " + syp(row.currentSyp) +
+      "\\nالسعر المقترح: " + syp(row.saleSyp) +
+      "\\nسيتم حفظ سعر الليرة فقط، ولن يتغير سعر الدولار أو حالة تفعيل المنتج.";
+    if (typeof window.confirm === "function" && !window.confirm(message)) return;
+    const status = $("financePricingStatus");
+    if (button) { button.disabled = true; button.textContent = "جارٍ الاعتماد..."; }
+    try {
+      if (typeof window.callAdminApi !== "function") throw new Error("واجهة الإدارة غير جاهزة.");
+      const result = await window.callAdminApi("POST", {
+        action: "pricing_suggestion_approve",
+        product_id: row.productId,
+        price_syp: Number(row.saleSyp.toFixed(2))
+      });
+      if (!result?.approval?.approved) throw new Error("لم يؤكد الخادم اعتماد السعر.");
+      const product = (latestPayload?.products || []).find((item) => String(item.id) === String(row.productId));
+      if (product) product.price_syp = Number(result.approval.price_syp);
+      const message = result.approval.activated === false
+        ? "تم اعتماد السعر وتسجيل الموافقة. لم يتم تفعيل المنتج أو تغيير سعر الدولار."
+        : "تم اعتماد السعر المقترح.";
+      if (status) status.textContent = message;
+      renderTable(getRows(latestPayload, {
+        live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
+        product_markup_percent: Number($("financeProductMarkup")?.value)
+      }));
+    } catch (error) {
+      if (status) status.textContent = "تعذر اعتماد السعر: " + (error?.message || "خطأ غير معروف");
+      if (button) { button.disabled = false; button.textContent = "اعتماد السعر"; }
+    }
+  }
+
   function renderTable(rows) {
     const box = $("financePricingPreview");
     if (!box) return;
-    if (!rows.length) {
-      box.innerHTML = '<p class="small">لم نعثر على منتجات نشطة مرتبطة بحمص كارد بتكلفة بالدولار. لم يتم تعديل أي سعر.</p>';
+    latestRows = Array.isArray(rows) ? rows : [];
+    if (!latestRows.length) {
+      box.innerHTML = '<p class="small">لم نعثر على منتجات مرتبطة بحمص كارد بتكلفة بالدولار. لم يتم تعديل أي سعر.</p>';
       return;
     }
-    const hasLiveCost = rows.some((row) => row.costAtMarket != null);
+    const hasLiveCost = latestRows.some((row) => row.costAtMarket != null);
     box.innerHTML = (hasLiveCost ? "" : '<p class="small" role="status">قراءة الصرف الحالية غير موثوقة أو متقادمة؛ أخفينا تكلفة الشراء المحوّلة والربح بالليرة حتى وصول قراءة مؤكدة.</p>') +
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
-      '<th>المنتج</th><th>تكلفة حمص كارد</th><th>التكلفة بسعر السوق</th>' +
+      '<th>المنتج</th><th>تكلفة المورد</th><th>التكلفة بسعر السوق</th>' +
       '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
       '<th>ربح السعر الحالي قبل الرسوم</th><th>هامش الاقتراح</th>' +
-      '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
-      rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
-        '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
-        '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
-        '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
-      ).join("") + '</tbody></table></div>';
+      '<th>السعر الحالي USD / SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
+      latestRows.map((row) => {
+        const canApprove = row.costAtMarket != null && row.saleSyp != null &&
+          ["game","app","ai","vpn","gift_card"].includes(String(row.category));
+        const state = row.isActive ? "نشط" : "مسودة غير مفعّلة";
+        return '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) +
+          '</small><small style="display:block;color:#a998b8">' + state + '</small></td>' +
+          '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
+          '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
+          '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td>' +
+          '<td>' + (canApprove ? '<button type="button" class="secondary" data-approve-price="' + esc(row.productId) + '">اعتماد السعر</button>' : '—') + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+    box.querySelectorAll("[data-approve-price]").forEach((button) => {
+      button.addEventListener("click", () => void approveSuggestedPrice(button.getAttribute("data-approve-price"), button));
+    });
   }
 
   function previewFromInputs() {
