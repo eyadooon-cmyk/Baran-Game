@@ -10,24 +10,24 @@ const event = (profitCents, settledAt = '2026-12-18T11:00:00.000Z', extra = {}) 
   verified: true, profitCents, settledAt, ...extra,
 });
 
-test('tier calculator contains only owner-approved Bronze and Silver thresholds', () => {
-  assert.deepEqual(TIERS.map(({ code, thresholdProfitCents, rewardRateBps }) => [code, thresholdProfitCents, rewardRateBps]), [
-    ['bronze', 0, 200],
-    ['silver', 6260, 210],
+test('tier calculator contains only approved Bronze and Silver thresholds and no reward rates', () => {
+  assert.deepEqual(TIERS, [
+    { code: 'bronze', thresholdProfitCents: 0 },
+    { code: 'silver', thresholdProfitCents: 6260 },
   ]);
 });
 
 test('tier boundaries are inclusive at exact net realized-profit thresholds', () => {
-  for (const [profitCents, tierCode, rate] of [
-    [0, 'bronze', 200],
-    [6259, 'bronze', 200],
-    [6260, 'silver', 210],
-    [18780, 'silver', 210],
-    [93900, 'silver', 210],
+  for (const [profitCents, tierCode] of [
+    [0, 'bronze'],
+    [6259, 'bronze'],
+    [6260, 'silver'],
+    [18780, 'silver'],
+    [93900, 'silver'],
   ]) {
     const result = calculateRollingTier([event(profitCents)], asOf);
     assert.equal(result.tierCode, tierCode, `net profit cents ${profitCents}`);
-    assert.equal(result.rewardRateBps, rate, `net profit cents ${profitCents}`);
+    assert.equal(Object.hasOwn(result, 'rewardRateBps'), false, 'unapproved reward rate must not be emitted');
   }
 });
 
@@ -87,12 +87,12 @@ test('Silver downgrades after its only approved threshold event ages out', () =>
   const after = calculateRollingTier(onlyEvent, afterExpiry);
   assert.equal(after.netProfitCents, 0);
   assert.equal(after.tierCode, 'bronze');
-  assert.equal(after.rewardRateBps, 200);
 });
 
 test('unapproved upper-tier thresholds cannot be inferred by the isolated calculator', () => {
   const result = calculateRollingTier([event(200000)], asOf);
   assert.equal(result.tierCode, 'silver');
-  assert.equal(result.rewardRateBps, 210);
+  assert.equal(result.tierCode, 'silver');
+  assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
 });
 
