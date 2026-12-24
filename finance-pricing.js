@@ -314,7 +314,7 @@
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
       '<div id="financePricingStatus" class="pricing-policy-status" role="status" aria-live="polite"></div>' +
       '<div class="finance-section-heading" style="margin-top:18px"><div><span class="finance-kicker">HOMSCARD COST PREVIEW</span><h3>معاينة أسعار منتجات حمص كارد</h3>' +
-      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. الاتصالات لها سياسة تسعير منفصلة ولا تدخل في هذه الاقتراحات. لا يتم تعديل أسعار المنتجات الحالية تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
+      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. الاتصالات لها سياسة تسعير منفصلة ولا تدخل في هذه الاقتراحات. لا يتم تعديل أسعار المنتجات الحالية تلقائياً؛ كل تغيير يحتاج موافقة صريحة على المنتج.</p></div><span class="finance-section-icon">🧮</span></div>' +
       '<div id="financePricingPreview"></div>' +
       '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. قراءة السوق تُجلب من سجل المصدرين مباشرةً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
 
