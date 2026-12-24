@@ -19,6 +19,7 @@ create table orders (
   supplier_cost numeric(20,6) not null check (supplier_cost >= 0),
   original_profit numeric(20,6) not null,
   original_points numeric(20,6) not null check (original_points >= 0),
+  currency text not null default 'USD',
   silver_threshold_syp numeric(20,6) not null default 10000
 );
 create table evidence_events (
@@ -80,6 +81,10 @@ begin
    where order_id=o.order_id and event_type='customer_refund' and terminal_status='succeeded';
   select coalesce(sum(amount),0) into v_credits from evidence_events
    where order_id=o.order_id and event_type='supplier_credit' and terminal_status='succeeded';
+  if exists(select 1 from evidence_events where order_id=o.order_id
+      and terminal_status='succeeded' and upper(trim(currency)) <> upper(trim(o.currency))) then
+    raise exception 'verified evidence currency mismatch';
+  end if;
   if v_refunds > o.sale_amount or v_credits > o.supplier_cost then
     raise exception 'verified evidence exceeds order economics';
   end if;
@@ -207,6 +212,25 @@ begin
     raise exception 'FAIL failed correction leaked partial writes';
   end if;
 end $$;
+
+-- Successful evidence in a different currency is rejected before any correction write.
+insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
+values ('refund-wrong-currency','order-2','customer_refund',1,'EUR','succeeded');
+do $ declare v_before_events integer;
+begin
+  select count(*) into v_before_events from correction_events;
+  begin
+    perform apply_verified_correction('correction-wrong-currency','refund-wrong-currency');
+    raise exception 'FAIL mismatched currency accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL mismatched currency accepted' then raise; end if;
+    if sqlerrm not like '%verified evidence currency mismatch%' then raise; end if;
+  end;
+  if (select count(*) from correction_events) <> v_before_events
+    or exists(select 1 from profit_history where event_key='profit:correction-wrong-currency') then
+    raise exception 'FAIL currency mismatch leaked correction writes';
+  end if;
+end $;
 
 -- Pending/failed refund evidence cannot alter profit or points.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
