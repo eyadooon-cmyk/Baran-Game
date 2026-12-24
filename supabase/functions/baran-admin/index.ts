@@ -947,6 +947,49 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "تعذر تحميل إعدادات ربط المورد." }, 500);
       }
       if (productCountError || supplierCountError) return respond({ error: "Could not load catalogue statistics" }, 500);
+      const [{ data: fxState, error: fxStateError }, { data: fxRows, error: fxRowsError }] = await Promise.all([
+        admin.from("fx_rate_state").select("status,last_success_at").eq("id","main").maybeSingle(),
+        admin.from("fx_rate_snapshots")
+          .select("provider,sell_new,source_updated_at,fetched_at")
+          .eq("city","damascus").eq("currency","USD")
+          .in("provider",["Liraty","LiraScope"])
+          .order("fetched_at",{ascending:false}).limit(10),
+      ]);
+      let liveMarketRate = 0;
+      let liveSourcesFresh = false;
+      let latestFxBatchAt: string | null = null;
+      const fxStateUsable = ["success","rate_decrease_pending"].includes(String(fxState?.status ?? ""));
+      if (!fxStateError && !fxRowsError && fxStateUsable && Array.isArray(fxRows) && fxRows.length) {
+        latestFxBatchAt = String(fxRows[0]?.fetched_at ?? "");
+        const batch = fxRows.filter((row) => String(row.fetched_at ?? "") === latestFxBatchAt);
+        const fxFetchedAt = new Date(latestFxBatchAt).getTime();
+        const fxLastSuccessAt = new Date(String(fxState?.last_success_at ?? "")).getTime();
+        const now = Date.now();
+        const providers = new Set(batch.map((row) => String(row.provider)));
+        const sourceTimesValid = batch.every((row) => {
+          const sourceUpdatedAt = new Date(String(row.source_updated_at ?? "")).getTime();
+          return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= now + 5 * 60 * 1000 &&
+            now - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+        });
+        const quotes = batch.map((row) => Number(row.sell_new));
+        const average = quotes.length ? quotes.reduce((sum,value) => sum + value,0) / quotes.length : 0;
+        const divergence = quotes.length === 2 && average > 0 ? Math.abs(quotes[0]-quotes[1])/average*100 : Infinity;
+        liveSourcesFresh = Number.isFinite(fxFetchedAt) && fxFetchedAt <= now + 5 * 60 * 1000 &&
+          now - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
+          Number.isFinite(fxLastSuccessAt) && fxLastSuccessAt >= fxFetchedAt &&
+          fxLastSuccessAt <= now + 5 * 60 * 1000 && now - fxLastSuccessAt <= 8 * 60 * 60 * 1000 &&
+          batch.length === 2 && providers.has("Liraty") && providers.has("LiraScope") &&
+          sourceTimesValid && quotes.every((value) => Number.isFinite(value) && value > 0) &&
+          Number.isFinite(divergence) && divergence <= 2;
+        if (liveSourcesFresh) liveMarketRate = average;
+      }
+      const pricingFxEvidence = {
+        live_market_exchange_rate: liveMarketRate,
+        fx_state: fxState ?? null,
+        live_sources_fresh: liveSourcesFresh,
+        latest_fx_batch_at: latestFxBatchAt,
+      };
+
       return respond({
         requests: enriched,
         notifications: visibleNotifications,
@@ -975,6 +1018,7 @@ Deno.serve(async (req: Request) => {
           fx_buffer_percent: Number(settings.fx_buffer_percent),
           product_markup_percent: Number(settings.product_markup_percent),
           commercial_exchange_rate: Number(settings.market_exchange_rate),
+          ...pricingFxEvidence,
           updated_at: settings.pricing_updated_at,
           updated_by: settings.pricing_updated_by,
         },
@@ -1065,6 +1109,28 @@ Deno.serve(async (req: Request) => {
         input_schema?: any;
       };
       try { body = await req.json(); } catch { return respond({ error: "Invalid JSON" }, 400); }
+
+      if (body.action === "pricing_suggestion_approve") {
+        const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
+        const priceSyp = Number(body.price_syp);
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidPattern.test(productId) || !Number.isFinite(priceSyp) || priceSyp <= 0) {
+          return respond({ error: "بيانات اعتماد سعر المنتج غير صحيحة." }, 400);
+        }
+        const { data: approval, error } = await admin.rpc("admin_approve_product_syp_price", {
+          p_admin_id: user.id,
+          p_product_id: productId,
+          p_price_syp: Number(priceSyp.toFixed(2)),
+        });
+        if (error) {
+          console.error("baran-admin: product SYP price approval failed", error.message);
+          return respond({ error: error.message || "تعذر اعتماد سعر المنتج." }, error.code === "42501" ? 403 : 409);
+        }
+        if (!approval || approval.approved !== true || approval.activated !== false) {
+          return respond({ error: "لم يؤكد الخادم اعتماد السعر دون تفعيل المنتج." }, 409);
+        }
+        return respond({ success: true, approval });
+      }
 
       if (body.action === "baran_club_controls_update") {
         if (typeof body.club_enabled !== "boolean" || typeof body.points_enabled !== "boolean") {
