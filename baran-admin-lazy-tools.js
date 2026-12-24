@@ -291,8 +291,8 @@ async function showAdminPanel(id){
   buildAdminSectionNav(admin.querySelector('.admin-subpanel[data-admin-panel="'+id+'"]'),id);
   if(BARAN_SECTION_ASSISTANTS[id])ensureBaranSectionAssistant(id);
   let panelLoad=Promise.resolve();
-  if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
-    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":id==="shamcash-control"?"shamcash-control":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="customer-experience"?"customer-experience":"all");
+  if(id==="overview"||id==="financial-support"||id==="users"||id==="user-directory"||id==="customer-experience"||id==="orders"||id==="suppliers"||id==="loyalty"||id==="baran-club"||id==="security"||id==="recovery"||id==="support"||id==="finance"||id==="shamcash-control"){
+    if(typeof loadAdminPanel==="function")panelLoad=loadAdminPanel(id==="overview"?"overview":id==="security"?"deposits":(id==="users"||id==="user-directory")?"customers":id==="orders"?"orders":id==="finance"?"finance":id==="shamcash-control"?"shamcash-control":(id==="support"||id==="financial-support")?"support":id==="recovery"?"recovery":id==="suppliers"?"suppliers":id==="loyalty"?"loyalty":id==="baran-club"?"baran-club-controls":id==="customer-experience"?"customer-experience":"all");
   }
   if(id==="guest-support"&&typeof window.loadBaranGuestSupportAdmin==="function")panelLoad=Promise.resolve(window.loadBaranGuestSupportAdmin());
   if(id==="visitor-analytics"&&typeof window.loadBaranVisitorAnalytics==="function")panelLoad=Promise.resolve(window.loadBaranVisitorAnalytics());
