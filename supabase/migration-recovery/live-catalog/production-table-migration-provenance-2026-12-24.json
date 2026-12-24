@@ -1,0 +1,527 @@
+[
+  {
+    "table_name": "account_recovery_audit",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261106010559",
+    "last_mention": "20261106010559"
+  },
+  {
+    "table_name": "admin_audit_log",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 38,
+    "first_mention": "20261107140323",
+    "last_mention": "20261224184213"
+  },
+  {
+    "table_name": "admin_finance_entries",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 10,
+    "first_mention": "20261105020446",
+    "last_mention": "20261208111810"
+  },
+  {
+    "table_name": "admin_treasury_entries",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 5,
+    "first_mention": "20261122150632",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "admin_users",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 50,
+    "first_mention": "20261105020446",
+    "last_mention": "20261224184213"
+  },
+  {
+    "table_name": "admin_wallet_advances",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 2,
+    "first_mention": "20261122155709",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "ai_usage_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261121012726",
+    "last_mention": "20261121012726"
+  },
+  {
+    "table_name": "baran_admin_chat_presence",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261206215822",
+    "last_mention": "20261206215822"
+  },
+  {
+    "table_name": "baran_admin_memory",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 1,
+    "first_mention": "20261110150557",
+    "last_mention": "20261110150557"
+  },
+  {
+    "table_name": "baran_admin_work_plan",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 5,
+    "first_mention": "20261109220701",
+    "last_mention": "20261110152447"
+  },
+  {
+    "table_name": "baran_auto_support_queue",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261106163600",
+    "last_mention": "20261110125158"
+  },
+  {
+    "table_name": "baran_club_controls",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261224184213",
+    "last_mention": "20261224184213"
+  },
+  {
+    "table_name": "baran_customer_chat_presence",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261206220407",
+    "last_mention": "20261206220407"
+  },
+  {
+    "table_name": "baran_direct_conversations",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 5,
+    "first_mention": "20261119164633",
+    "last_mention": "20261206220407"
+  },
+  {
+    "table_name": "baran_direct_messages",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261119164633",
+    "last_mention": "20261119165013"
+  },
+  {
+    "table_name": "baran_guest_support_messages",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261122180911",
+    "last_mention": "20261122180911"
+  },
+  {
+    "table_name": "baran_guest_support_tickets",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261122180911",
+    "last_mention": "20261122180911"
+  },
+  {
+    "table_name": "baran_homscard_audit_items",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 15,
+    "first_mention": "20261126000253",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "baran_homscard_audit_runs",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261126000253",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "baran_homscard_catalog_cache",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 6,
+    "first_mention": "20261129122608",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "baran_homscard_catalog_change_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261129123610",
+    "last_mention": "20261129220446"
+  },
+  {
+    "table_name": "baran_homscard_catalog_sync_runs",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261129122608",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "baran_homscard_import_registry",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261221233259",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "baran_notification_preferences",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261117143915",
+    "last_mention": "20261117143915"
+  },
+  {
+    "table_name": "baran_notifications",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 34,
+    "first_mention": "20261106125717",
+    "last_mention": "20261222005849"
+  },
+  {
+    "table_name": "baran_push_delivery_logs",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261119154517",
+    "last_mention": "20261129200840"
+  },
+  {
+    "table_name": "baran_push_subscriptions",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261106202142",
+    "last_mention": "20261107022515"
+  },
+  {
+    "table_name": "baran_staff_roles",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 2,
+    "first_mention": "20261110125426",
+    "last_mention": "20261110150557"
+  },
+  {
+    "table_name": "baran_support_messages",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261117133601",
+    "last_mention": "20261117200409"
+  },
+  {
+    "table_name": "baran_visitor_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261123012726",
+    "last_mention": "20261123012726"
+  },
+  {
+    "table_name": "baro_manual_backup_snapshots",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261117070202",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "baro_manual_external_sales",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 4,
+    "first_mention": "20261119063946",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "baro_manual_finance_entries",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 15,
+    "first_mention": "20261117070154",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "baro_manual_product_price_history",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 4,
+    "first_mention": "20261117070154",
+    "last_mention": "20261118140113"
+  },
+  {
+    "table_name": "baro_manual_settings",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 21,
+    "first_mention": "20261116181957",
+    "last_mention": "20261121153958"
+  },
+  {
+    "table_name": "baro_manual_supplier_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 4,
+    "first_mention": "20261117070154",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "baro_manual_supplier_products",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261117070154",
+    "last_mention": "20261117070205"
+  },
+  {
+    "table_name": "baro_manual_suppliers",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 5,
+    "first_mention": "20261117070202",
+    "last_mention": "20261121071717"
+  },
+  {
+    "table_name": "baro_manual_wallet_holds",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 9,
+    "first_mention": "20261119070659",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "baro_staff_permissions",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261117070154",
+    "last_mention": "20261117070202"
+  },
+  {
+    "table_name": "coupon_redemptions",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 4,
+    "first_mention": "20261111135959",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "customer_account_controls",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261117200400",
+    "last_mention": "20261117200409"
+  },
+  {
+    "table_name": "customer_admin_notes",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261119172716",
+    "last_mention": "20261119172804"
+  },
+  {
+    "table_name": "customer_auth_attempts",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261117200409",
+    "last_mention": "20261117200409"
+  },
+  {
+    "table_name": "customer_feedback",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 22,
+    "first_mention": "20261105203828",
+    "last_mention": "20261122180911"
+  },
+  {
+    "table_name": "customer_loyalty",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 8,
+    "first_mention": "20261111142849",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "customer_presence",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261117192420",
+    "last_mention": "20261117192420"
+  },
+  {
+    "table_name": "customer_referrals",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261117192925",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "customer_security_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261117200400",
+    "last_mention": "20261117200409"
+  },
+  {
+    "table_name": "customer_vip_tags",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261119180548",
+    "last_mention": "20261119191853"
+  },
+  {
+    "table_name": "deposit_requests",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 24,
+    "first_mention": "20261106125717",
+    "last_mention": "20261208111810"
+  },
+  {
+    "table_name": "fx_rate_snapshots",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 1,
+    "first_mention": "20261127143920",
+    "last_mention": "20261127143920"
+  },
+  {
+    "table_name": "fx_rate_state",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 2,
+    "first_mention": "20261127143920",
+    "last_mention": "20261203064107"
+  },
+  {
+    "table_name": "leo_manual_order_events",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 25,
+    "first_mention": "20261116181939",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "leo_manual_orders",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 33,
+    "first_mention": "20261116181939",
+    "last_mention": "20261224164352"
+  },
+  {
+    "table_name": "leo_manual_products",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 25,
+    "first_mention": "20261116181939",
+    "last_mention": "20261121153958"
+  },
+  {
+    "table_name": "loyalty_coupons",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 9,
+    "first_mention": "20261121073920",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "loyalty_tiers",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 2,
+    "first_mention": "20261121153958",
+    "last_mention": "20261121202330"
+  },
+  {
+    "table_name": "loyalty_transactions",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 8,
+    "first_mention": "20261111142849",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "order_fulfillment",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 28,
+    "first_mention": "20261106135924",
+    "last_mention": "20261206203125"
+  },
+  {
+    "table_name": "order_status_events",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 8,
+    "first_mention": "20261109165244",
+    "last_mention": "20261202230508"
+  },
+  {
+    "table_name": "orders",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 72,
+    "first_mention": "20261105004511",
+    "last_mention": "20261224164352"
+  },
+  {
+    "table_name": "product_storefront_placements",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261202184347",
+    "last_mention": "20261206143443"
+  },
+  {
+    "table_name": "products",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 84,
+    "first_mention": "20261105160227",
+    "last_mention": "20261222181909"
+  },
+  {
+    "table_name": "profiles",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 13,
+    "first_mention": "20261105004511",
+    "last_mention": "20261201143201"
+  },
+  {
+    "table_name": "store_announcements",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 2,
+    "first_mention": "20261110125158",
+    "last_mention": "20261110150557"
+  },
+  {
+    "table_name": "store_campaigns",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 5,
+    "first_mention": "20261111135959",
+    "last_mention": "20261111150430"
+  },
+  {
+    "table_name": "store_coupons",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 6,
+    "first_mention": "20261111135959",
+    "last_mention": "20261121202330"
+  },
+  {
+    "table_name": "store_settings",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 30,
+    "first_mention": "20261105201020",
+    "last_mention": "20261222181909"
+  },
+  {
+    "table_name": "storefront_categories",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 3,
+    "first_mention": "20261202184347",
+    "last_mention": "20261206143443"
+  },
+  {
+    "table_name": "supplier_products",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 42,
+    "first_mention": "20261109165725",
+    "last_mention": "20261222003509"
+  },
+  {
+    "table_name": "suppliers",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 53,
+    "first_mention": "20261109165244",
+    "last_mention": "20261222005849"
+  },
+  {
+    "table_name": "wallet_transactions",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 41,
+    "first_mention": "20261105004511",
+    "last_mention": "20261208111810"
+  },
+  {
+    "table_name": "wallet_transfers",
+    "exact_create_mentions": 1,
+    "any_migration_mentions": 8,
+    "first_mention": "20261107135905",
+    "last_mention": "20261130073115"
+  },
+  {
+    "table_name": "wallets",
+    "exact_create_mentions": 0,
+    "any_migration_mentions": 43,
+    "first_mention": "20261105004511",
+    "last_mention": "20261208111810"
+  }
+]
