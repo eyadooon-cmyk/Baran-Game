@@ -212,7 +212,7 @@
       '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
       rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
         '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
-        '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + syp(row.saleSyp) + '</td>' +
+        '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
         '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
       ).join("") + '</tbody></table></div>';
   }
