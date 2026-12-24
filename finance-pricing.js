@@ -72,7 +72,7 @@
       Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
-    const fxStateUsable = state.status === "success";
+    const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(state.status ?? ""));
     const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
