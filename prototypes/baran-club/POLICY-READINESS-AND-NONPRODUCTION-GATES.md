@@ -42,3 +42,10 @@ A future cleanup should split the Club-only disposable PostgreSQL tests from sup
 ## Release decision
 
 BARAN CLUB remains a prototype. Keep PR #775 as Draft and do not merge or deploy until the scope is isolated, policy defaults are corrected, FX provenance is specified, and the missing completed-refund evidence source is implemented and independently reviewed. Existing production loyalty and checkout paths remain unchanged.
+
+
+## 5. Isolated SYP qualification contract (prototype only)
+
+The tier calculator now expresses the approved Silver threshold directly as **10,000 new SYP**, not as a permanent USD-cent conversion. It consumes a verified, integer `qualificationProfitSyp` per event. For USD-source events it requires an immutable FX provenance record containing a snapshot ID, source, rate, capture timestamp, and policy version. It rejects missing provenance and does not fetch or substitute a current rate during rolling recalculation.
+
+**Important unresolved policy decision:** this contract deliberately does not choose how the source FX rate is selected, when it is captured, or how fractional SYP conversion is rounded. The supplied normalized SYP amount must be produced and verified by a future trusted server-side policy. A demo FX snapshot in tests is only a fixture, not an approved rate or policy. Production remains blocked until that conversion rule is explicitly approved and independently tested.
