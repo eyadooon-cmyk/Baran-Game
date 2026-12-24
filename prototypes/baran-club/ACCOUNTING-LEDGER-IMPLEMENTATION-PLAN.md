@@ -21,7 +21,7 @@ Each immutable event should include:
 - signed normalized profit amount using exact decimal/numeric arithmetic;
 - original sale amount/currency and original payment transaction ID;
 - original supplier cost amount/currency and fulfillment record ID;
-- exact immutable FX snapshot ID, provider/source, rate, source timestamp, captured timestamp, and policy version for every required conversion;
+- exact immutable FX snapshot ID, provider/source, rate, source timestamp, captured timestamp, and policy version for every required conversion. If sale and supplier cost are both already persisted in USD, compare those immutable USD amounts directly and do not perform an unnecessary FX conversion;
 - product identity resolved from the order, with no category allowlist;
 - activation timestamp and club/pause eligibility decision captured at event time;
 - accounting policy version, calculation version, evidence references/digests, actor/source, and recorded timestamp.
