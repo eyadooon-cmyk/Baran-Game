@@ -422,3 +422,12 @@ Commits:
 - 5d9e7d0c24346e10df2a8561cd3c68dc9c8afd74 — add production-shape regression assertion.
 
 The exact latest commit currently has no GitHub Actions workflow runs or commit statuses returned by the repository connector. Treat these edits as committed but not CI-verified yet. They are disposable-test-only changes; no production code, schema, catalog, orders, supplier state, finance, or wallet was changed.
+
+
+## Catalog mutation helper projection fix — 2026-12-24
+
+A further review found a PL/pgSQL target-list mismatch in the same disposable `cm_refresh` helper: its SELECT projected four columns while the INTO clause had three targets. This would prevent the helper from compiling when the integration step reached it. Corrected the projection to read only the three required values (active state, current class, and product purchase control); the visibility field is not read or used by the evaluator.
+
+- Commit: `436d3a339b5be213e266cae247be9f5a33751522`.
+- The correction is confined to the temporary-table integration test and does not change production code or data.
+- A new PostgreSQL integration workflow was queued for this commit (run #1497) when checked. It has not yet completed; no CI pass is claimed.
