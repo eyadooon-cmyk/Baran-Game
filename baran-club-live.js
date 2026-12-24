@@ -75,6 +75,7 @@
   async function ensureClubFlags() {
     if (clubFlags) return true;
     if (clubFlagsPromise) return clubFlagsPromise;
+    root.classList.add("club-checking");
     clubFlagsPromise = (async () => {
       try {
         const client = window.sb;
@@ -84,6 +85,7 @@
           throw new Error(data?.error || error?.message || "تعذر التحقق من حالة النادي.");
         }
         clubFlags = { club_enabled: data.club_enabled, points_enabled: data.points_enabled && data.club_enabled };
+        root.classList.remove("club-checking");
         if (!clubFlags.club_enabled) {
           root.innerHTML = '<div class="app-shell"><div class="club-paused-state"><span>♛</span><h2>BARAN CLUB</h2><strong>النادي متوقف حالياً</strong><p>سيعود قسم النادي عند إعادة تفعيله من الإدارة.</p></div></div>';
           return false;
@@ -96,6 +98,7 @@
         }
         return true;
       } catch (error) {
+        root.classList.remove("club-checking");
         root.innerHTML = '<div class="app-shell"><div class="club-paused-state" role="alert"><span>♛</span><h2>BARAN CLUB</h2><strong>تعذر التحقق من حالة النادي</strong><p>لم نفتح بيانات النادي لأن الاتصال الآمن لم يكتمل. حدّث الصفحة وحاول مجدداً.</p></div></div>';
         return false;
       }
@@ -125,5 +128,5 @@
     event.preventDefault();
     void show(control.dataset.clubView);
   });
-  void show("home");
+  window.loadBaranClubCustomerState = ensureClubFlags;
 })();
