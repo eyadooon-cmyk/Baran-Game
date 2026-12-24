@@ -70,3 +70,15 @@ test("HomsCard imports never reprice an existing retail product or auto-activate
   assert.doesNotMatch(connector, /pricePatch/);
   assert.match(connector, /const canAutoApprove = false/);
 });
+
+
+test("Price approval is explicit, server-validated, and audited without activating the product", () => {
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\.admin_approve_product_syp_price/);
+  assert.match(migration, /p_price_syp\+0\.001<round\(v_supplier_cost\*v_market_rate,2\)/);
+  assert.match(migration, /product_syp_price_suggestion_approved/);
+  assert.match(migration, /'product_activated',false/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.admin_approve_product_syp_price\(uuid,uuid,numeric\)/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.admin_approve_product_syp_price\(uuid,uuid,numeric\)\s+TO service_role/);
+  assert.match(gateway, /action === "pricing_suggestion_approve"/);
+  assert.match(gateway, /admin_approve_product_syp_price/);
+});
