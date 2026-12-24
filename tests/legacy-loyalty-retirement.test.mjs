@@ -7,6 +7,7 @@ const html = read("../index.html");
 const adminLazy = read("../baran-admin-lazy-tools.js");
 const experience = read("../customer-experience-suite.js");
 const operations = read("../admin-operations.js");
+const adminApi = read("../supabase/functions/baran-admin/index.ts");
 
 test("retired customer points and coupon screens are no longer reachable", () => {
   assert.doesNotMatch(html, /id="rewards"/);
