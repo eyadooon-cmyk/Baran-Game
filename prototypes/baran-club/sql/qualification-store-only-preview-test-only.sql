@@ -74,10 +74,10 @@ order_evidence as (
       when f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0
         then 'missing_or_invalid_supplier_fx'
       when f.supplier_cost_currency <> 'USD' then 'supplier_currency_needs_policy_review'
-      when true then 'missing_immutable_fx_provenance'
       when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0)
         then 'missing_sale_fx_snapshot'
+      when true then 'missing_immutable_fx_provenance'
       else 'evidence_complete_candidate_only'
     end as evidence_state
   from public.orders o
