@@ -3143,6 +3143,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <p id="accountInfo" class="small account-info-note"></p>
       <div class="account-dashboard-label"><strong>اختصارات حسابك</strong><span>وصول سريع لأهم الأقسام</span></div>
       <div class="account-shortcuts-grid">
+        <button class="account-shortcut-pro" type="button" onclick="showSection('rewards',null)"><span class="account-pro-icon">♛</span><span><strong>BARAN CLUB</strong><small>مستويات العضوية والنقاط</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('wallet',null)"><span class="account-pro-icon">◈</span><span><strong>المحفظة</strong><small>رصيدك وعملياتك</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('orders',null)"><span class="account-pro-icon">▣</span><span><strong>طلباتي</strong><small>متابعة المشتريات</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('support',null)"><span class="account-pro-icon">◌</span><span><strong>الدعم والمحادثات</strong><small>تواصل مع فريق Baran</small></span><b>←</b></button>
@@ -4525,7 +4526,7 @@ function showSection(id,button,options){
     if(active)link.setAttribute("aria-current","page");
     else link.removeAttribute("aria-current");
   });
-  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",support:"الدعم الفني",customerNotificationsPage:"الإشعارات",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
+  const labels={home:"الرئيسية",games:"الشحن الآلي",automaticGames:"الألعاب",pubgStore:"متجر PUBG",freeFireStore:"متجر Free Fire",jawakerStore:"متجر جواكر",yallaLudoStore:"متجر يلا لودو",ludoClubStore:"متجر لودو كلوب",billiardsStore:"متجر 8 Ball Pool",whiteoutStore:"متجر Whiteout Survival",mobileLegendsStore:"متجر Mobile Legends",baroManual:"BARO – الشحن اليدوي",services:"الخدمات الرقمية",digitalWalletsStore:"المحافظ",chatgptStore:"ChatGPT",vpnStore:"VPN",giftCardsStore:"بطاقات الهدايا",appsStore:"التطبيقات",telecomStore:"الاتصالات",subscriptionStore:"الاشتراكات والترفيه",favorites:"المفضلة",rewards:"BARAN CLUB",wallet:"المحفظة",paymentMethods:"طرق الدفع",shamCashPayment:"الدفع عبر شام كاش",orders:"طلباتي",support:"الدعم الفني",customerNotificationsPage:"الإشعارات",settings:"الإعدادات",account:"حسابي",learning:"مركز التعلم",admin:"لوحة الإدارة",staffPortal:"بوابة المشرفة",staffTasks:"مهامي"};
   const label=document.getElementById("currentSectionLabel");
   if(label)label.textContent=labels[id]||"BARAN GAME";
   closeSideMenu();
