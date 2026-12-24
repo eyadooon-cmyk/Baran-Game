@@ -38,9 +38,10 @@ test("selected HomsCard quote and order APIs enforce SYP-only customer payment a
   assert.match(handler, /currency !== "SYP"/);
   assert.match(handler, /code:"SYP_ONLY"/);
   assert.doesNotMatch(handler, /\["USD","SYP"\]\.includes\(currency\)/);
-  assert.match(financeCandidate, /v_old_currency text := \$old\$ OR p_payment_currency IS NULL OR p_payment_currency NOT IN \('USD','SYP'\)/);
-  assert.match(financeCandidate, /p_payment_currency <> 'SYP'/);
-  assert.match(financeCandidate, /position\(v_new_currency IN v_definition\)>0/);
+  assert.match(financeCandidate, /NEW\.payment_currency IS DISTINCT FROM 'SYP'/);
+  assert.match(financeCandidate, /BEFORE INSERT guard runs/);
+  assert.match(financeCandidate, /position\(v_new_pricing IN v_definition\)>0/);
+  assert.match(financeCandidate, /position\(v_new_insert IN v_definition\)>0/);
 });
 
 test("selected product order RPC is atomic, idempotent, SKU-scoped and service-role only", () => {
