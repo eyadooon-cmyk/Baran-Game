@@ -14,9 +14,11 @@ test("verified Free Fire memberships remain independent of incomplete gem catalo
   assert.doesNotMatch(instantApps, /FREE_FIRE_REQUIRED_GEM_SKUS|missingGemSkus/);
   assert.match(instantApps, /fixedGameProducts:.*data\.fixed_products\.filter\(p=>p&&p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0/s);
   assert.ok(instantApps.includes("const liveOnly=scope===\"freefire\";"));
-  assert.ok(instantApps.includes("const restored=liveOnly?false:restoreCatalogCache(category)"));
-  assert.ok(instantApps.includes("if(hasCache&&!liveOnly)renderCatalog(host,category,scopedData)"));
-  assert.ok(instantApps.includes("if(!hasCache||liveOnly)host.replaceChildren"));
+  assert.ok(instantApps.includes("const restored=restoreCatalogCache(category);"));
+  assert.ok(instantApps.includes("if(hasCache){const displayData=liveOnly?"));
+  assert.ok(instantApps.includes("price_verified_live:false,price_review_required:true"));
+  assert.ok(instantApps.includes("if(!hasCache)host.replaceChildren"));
+  assert.ok(instantApps.includes("المنتجات المعروضة من آخر تحقق ناجح"));
   assert.ok(instantApps.includes("isApprovedFixedFreeFire"));
   assert.ok(instantApps.includes("sortFreeFireProducts(visibleProducts)"));
   assert.match(instantApps, /عضوية.*أسبوع|عضوية.*اسبوع|weekly/);
@@ -46,12 +48,13 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
   assert.match(index, /baran-storefront-catalog\.js\?v=20261222-single-freefire-store-v2/);
 });
 
-test("legacy Free Fire memberships are individually verified when absent from the bulk catalog", () => {
-  assert.match(gateway, /if \(!live && catalogSection === "freefire"/);
-  assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
+test("all selected Free Fire SKUs are individually verified when absent from the bulk catalog", () => {
+  assert.match(gateway, /const localFreeFireProduct =/);
+  assert.match(gateway, /\["HOMSCARD_483", "HOMSCARD_484"\]/);
+  assert.match(gateway, /if \(!live && catalogSection === "freefire" && localFreeFireProduct\)/);
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
-  assert.match(gateway, /\/\(free\\s\*fire\|freefire/);
-  assert.match(gateway, /test\(identity\)/);
+  assert.match(gateway, /supplierIdentifiesFreeFire \|\| localFreeFireProduct/);
+  assert.match(gateway, /String\(live\?\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
 });
