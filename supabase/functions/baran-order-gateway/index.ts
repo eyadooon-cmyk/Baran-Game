@@ -1202,18 +1202,43 @@ Deno.serve(async (req: Request) => {
         // so validate the section against both identities while retaining the live SKU checks.
         const sectionIdentity = liveIdentity + " " + String(product.product_code ?? "") + " " + String(product.name ?? "");
         const gameScope = /(pubg|ببجي)/i.test(sectionIdentity) ? "pubg"
-          : /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity) ? "freefire"
+          : (localFreeFireProduct || /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)) ? "freefire"
           : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
         const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
+        const pushFreeFirePending = (availabilityState: string) => {
+          if (catalogSection !== "freefire" || !localFreeFireProduct || !sectionMatches) return;
+          fixedProducts.push({
+            product_id: product.id, supplier_sku: sku, product_code: code,
+            name: publicText(product.name || code, 120),
+            description: publicText(product.description || "", 1200),
+            category: "game", source_category: publicText(live?.category ?? "فري فاير", 80),
+            product_type: "package", game_scope: "freefire",
+            selected_homscard_product: true, catalog_group: "homscard_fixed",
+            price_usd: 0, price_syp: 0,
+            markup_percent: Number(product.markup_percent ?? markup) || 0,
+            sort_order: Number(product.sort_order) || 0,
+            target_label: "Player ID", requires_target: true,
+            image: typeof live?.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
+            available: false, availability_state: availabilityState,
+            price_verified_live: false, price_review_required: true,
+            review_reason: "supplier_unavailable_or_unverified",
+          });
+        };
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
-            (!sectionMatches)) continue;
+            (!sectionMatches)) {
+          if (sectionMatches) pushFreeFirePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
+          continue;
+        }
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
         if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd) continue;
+            saleUsd + 0.000001 < minimumSaleUsd) {
+          pushFreeFirePending("review");
+          continue;
+        }
         const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
         fixedProducts.push({
           product_id: product.id,
