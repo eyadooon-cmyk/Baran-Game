@@ -71,3 +71,6 @@ test("FX provider fetch retries transient failures without weakening two-source 
   assert.match(worker, /Promise\.allSettled\(\[liraty\(\),lirascope\(\)\]\)/);
   assert.match(worker, /good\.length!==2/);
 });
+
+  assert.ok(ui.includes("const latestBatchAt = relevantSnapshots[0]?.fetched_at"));
+  assert.ok(ui.includes("lastSuccessAt >= liveFetchedAt"));
