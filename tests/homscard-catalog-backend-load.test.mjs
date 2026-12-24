@@ -59,7 +59,7 @@ test("live HomsCard cost drift does not invalidate a selected mapping; fixed-pac
   const packagePricingEnd = gateway.indexOf('} else {', packagePricingStart);
   assert.ok(packagePricingStart >= 0 && packagePricingEnd > packagePricingStart, "fixed package pricing guard must remain bounded");
   const packagePricing = gateway.slice(packagePricingStart, packagePricingEnd);
-  assert.match(gateway, /const savedSaleSyp = Number\\(selected\\.salePriceFloorSyp\\)/);
+  assert.match(gateway, /const savedSaleSyp = Number\(selected\.salePriceFloorSyp\)/);
   assert.match(packagePricing, /price_syp: savedSaleSyp/);
 });
 
