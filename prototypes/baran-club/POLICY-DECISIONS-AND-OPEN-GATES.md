@@ -147,3 +147,23 @@ The new BARAN CLUB is prospective only. Its effective start is the actual produc
 - Keep the membership-profit ledger and points ledger distinct: post-launch verified losses may affect tier qualification under the approved signed-net-profit rule, while points are only considered for separately approved eligible positive-profit events. No award rate, conversion, redemption, or coupon entitlement is approved by this timing decision.
 - Persist the effective activation timestamp and policy version server-side and audit the activation. If activation time or evidence is missing, fail closed; do not infer it from deployment timestamps or historical order dates.
 - This decision does not authorize activation, production writes, migration, backfill, or deployment. The existing Draft PR remains non-production until separately approved and all evidence gates pass.
+
+
+## Read-only evidence audit and pause semantics — 2026-12-24
+
+The following are release blockers from the read-only review; this section does not authorize a database change or a production calculation.
+
+- The reviewed sample contains 13 completed orders with fulfillment-cost and sale-snapshot evidence.
+- None of those 13 orders has a linked refund/reversal ledger entry. This is not sufficient proof that all future or out-of-band refund cases are represented; the production eligibility engine must require authoritative refund/reversal evidence and fail closed when it is missing or ambiguous.
+- The reviewed orders do not carry an explicit immutable foreign key to the exact FX snapshot used for cost normalization. Nearby provider snapshots are candidates only; their capture/source timestamps and values do not prove which rate was applied. Do not attach the nearest snapshot, substitute today's rate, or infer provenance from the order's protected store exchange rate.
+- Until each eligible USD-cost event can resolve an immutable FX evidence record (snapshot ID, provider/source, rate, source/capture timestamps, and policy version), do not calculate or award membership profit from that event.
+- Keep the membership-profit ledger and points ledger separate. The points-award percentage and award formula remain unapproved, so no point amounts may be calculated or written even after the launch timestamp is recorded.
+
+### Pause semantics remain an owner decision
+
+The server controls are separate: pausing the whole club also disables points; pausing points alone leaves membership visibility available. The first club activation timestamp is immutable and is never reset by re-enabling the club. However, the following operational treatment must be confirmed before implementing a profit/points event processor:
+
+1. While the whole club is disabled, should membership-profit qualification pause completely, or should eligible post-launch orders continue accumulating silently for the next reactivation?
+2. While only points are disabled, the safe default is no point awards during that disabled interval and no retroactive catch-up when points are re-enabled; membership-tier qualification remains independent. This is documented as a proposed default, not an owner-approved financial policy.
+
+Until the pause semantics and award formula are approved, the implementation must not infer them, backfill events, or write a ledger.
