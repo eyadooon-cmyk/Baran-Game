@@ -124,3 +124,10 @@ The half-SYP Platinum display result (119,812.5) is rounded up to the next whole
 ## 12. Revised Syrian-pound tier thresholds — 2026-12-20
 
 The owner confirmed Silver begins at 10,000 new Syrian pounds, equivalent to one million old Syrian pounds after removing two zeros. This is the only numeric tier threshold approved for customer-facing display. Gold, Platinum, and Diamond VIP thresholds remain undecided; the simulator's previous values are candidate fixtures only and must not be presented as confirmed policy or used for production tier selection. The 159.75 SYP/USD reference is fixed for display and conversion only. No production policy or account has been changed.
+
+
+## Current policy correction — 2026-12-24 (supersedes earlier tables and examples)
+
+The only approved numeric tier threshold is Silver at **10,000 new SYP**; Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are unapproved and must not be encoded as numeric eligibility thresholds or shown as confirmed. Reward rates (including the historical 2.0%–2.4% development schedule), points-to-currency conversion, coupons, and redemption are unapproved and must not be treated as policy. Historical examples and tables above are retained as design history only.
+
+The isolated JavaScript tier calculator now consumes signed, verified SYP-normalized profit events and applies a 10,000 SYP Silver threshold. A USD-source event must carry immutable FX snapshot provenance (snapshot ID, source, rate, capture timestamp, and policy version). The calculator does not select a rate, fetch live FX, or define fractional-SYP rounding. The trusted conversion rule and rounding method remain explicit open gates. Production stays unchanged and the PR remains Draft.
