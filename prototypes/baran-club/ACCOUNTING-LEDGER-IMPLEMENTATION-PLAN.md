@@ -19,6 +19,7 @@ Each immutable event should include:
 - BARAN order ID and customer ID;
 - event kind: initial realization or separately verified signed correction;
 - signed normalized profit amount using exact decimal/numeric arithmetic;
+- order-linked direct related costs with source transaction IDs and currency/FX provenance. If direct costs cannot be proven complete or explicitly governed as not applicable for that order type, quarantine the event rather than assume zero;
 - original sale amount/currency and original payment transaction ID;
 - original supplier cost amount/currency and fulfillment record ID;
 - exact immutable FX snapshot ID, provider/source, rate, source timestamp, captured timestamp, and policy version for every required conversion. If sale and supplier cost are both already persisted in USD, compare those immutable USD amounts directly and do not perform an unnecessary FX conversion;
@@ -103,3 +104,10 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 5. The 13-order pre-launch sample is not a sufficient cohort for reward-cost simulation.
 
 **Current decision:** continue isolated design and synthetic tests only. Keep the club and points disabled. No production schema/RPC/function, activation, financial write, supplier call, or customer-facing reward promise.
+
+
+## Production finance evidence note (read-only, 2026-12-24)
+- The 13 completed orders each have one USD and one SYP `admin_finance_entries` sale row, with the sale amount and corresponding supplier cost snapshot embedded in each row.
+- Across all finance entries, there are 7 deposits in SYP, 1 USD expense not linked to an order, and the 26 sale rows (13 USD + 13 SYP).
+- No direct-expense row is linked to any of the 13 completed orders. This does not prove that no direct costs exist; it proves only that the inspected finance ledger does not allocate them to those orders.
+- Therefore the accounting policy must explicitly determine whether each automatic product order type has no additional direct costs or must link such costs before it can be called **net** profit. Do not silently assume zero direct costs.
