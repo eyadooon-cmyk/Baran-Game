@@ -86,18 +86,23 @@ order_evidence as (
   left join payment_evidence pe on pe.order_id = o.id
   cross join club_control cc
 )
-select *
+select
+  order_evidence.*,
+  case
+    when evidence_state <> 'evidence_complete_candidate_only'
+      then 'excluded_or_needs_reconciliation'
+    else 'quarantined_missing_authoritative_completed_refund_and_supplier_credit_evidence'
+  end as qualification_gate
 from order_evidence
 order by order_created_at desc nulls last;
 
 -- Interpretation and deliberate limits:
--- 1) Only game/telecom are in this temporary preview allowlist because these are
---    the only categories observed in the completed-order sample. Expand only after
---    separately validating the approved automated category mapping.
--- 2) "evidence_complete_candidate_only" is not a realized-profit posting.
--- 3) Completed-order refund settlement and supplier-credit evidence are not
---    comprehensively modeled by the current production contract. Any pending,
---    disputed, or unknown correction keeps the order quarantined.
+-- 1) Only game/telecom are in this temporary preview allowlist; they are the
+--    only categories observed in the completed-order sample.
+-- 2) Even a candidate with complete local payment/fulfillment/cost snapshots is
+--    ALWAYS quarantined: production has no authoritative completed-order refund
+--    settlement and order-linked supplier-credit evidence source.
+-- 3) Do not remove that quarantine until both evidence sources are implemented,
+--    independently verified, and covered by correction/reversal tests.
 -- 4) Supplier cash settlement timing is not a qualification input.
--- 5) This query performs SELECT only: no ledger writes, awards, tier changes,
---    wallet/order/checkout/catalog/supplier changes, or customer-facing behavior.
+-- 5) SELECT only: no ledger writes, awards, tier changes, or store/supplier effects.
