@@ -652,20 +652,25 @@ Deno.serve(async (req: Request) => {
       const sourceDescription = String(d.description ?? "").trim();
       const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
       const { data: pricingSettings, error: pricingError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (pricingError || !pricingSettings) return json({ success: false, error: "تعذر تحميل سياسة التسعير؛ لم ننشئ المسودة." }, 503, origin);
-      const marketRate = Number(pricingSettings.market_exchange_rate);
-      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
-      const defaultMarkup = Number(pricingSettings.product_markup_percent);
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
+      const { data: fxState, error: fxError } = await admin.from("fx_rate_state")
+        .select("status,applied_rate_old,last_success_at").eq("id", "main").maybeSingle();
+      const marketRate = Number(fxState?.applied_rate_old);
+      const fxCapturedAt = fxState?.last_success_at ? new Date(fxState.last_success_at).getTime() : 0;
+      const fxFresh = Number.isFinite(fxCapturedAt) && fxCapturedAt > 0
+        && Date.now() - fxCapturedAt <= 8 * 60 * 60 * 1000;
+      const defaultMarkup = Number(pricingSettings?.product_markup_percent);
       const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
       const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
       const markupPercent = category === "telecom" ? 2
         : category === "game" && !isProtectedLegacyGame ? 10 : defaultMarkup;
-      if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
-        return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
+      if (pricingError || fxError || !pricingSettings || !fxState || fxState.status !== "success"
+          || !fxFresh || !Number.isFinite(marketRate) || marketRate <= 0
+          || !Number.isFinite(markupPercent) || markupPercent < 0)
+        return json({ success: false, error: "سعر السوق أو إعدادات هامش الاقتراح غير متاحة؛ لم ننشئ المسودة." }, 503, origin);
       const priceDigits = category === "telecom" || String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
       const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-      const salePriceSyp = Number((salePriceUsd * marketRate * (category === "telecom" ? (1 + fxBuffer / 100) : 1) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+      const salePriceSyp = Number((salePriceUsd * marketRate / 100).toFixed(priceDigits === 8 ? 6 : 2));
       if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
         return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
       const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر المعروض اقتراحي ويحتاج اعتماد المدير قبل التفعيل.")
