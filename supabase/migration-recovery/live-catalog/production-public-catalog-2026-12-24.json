@@ -25853,5 +25853,1282 @@
         "is_grantable": false
       }
     ]
+  },
+  "environment": {
+    "schema": [
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "PUBLIC",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "anon",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "authenticated",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "pg_database_owner",
+        "privilege_type": "CREATE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "pg_database_owner",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "postgres",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "schema_name": "public",
+        "owner": "pg_database_owner",
+        "grantee": "service_role",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      }
+    ],
+    "relations": [
+      {
+        "name": "account_recovery_audit",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "admin_audit_log",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "admin_finance_entries",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "admin_treasury_entries",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "admin_users",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "admin_wallet_advances",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "ai_usage_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_admin_chat_presence",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_admin_memory",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_admin_work_plan",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_auto_support_queue",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_auto_support_queue_id_seq",
+        "kind": "S",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_club_controls",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_customer_chat_presence",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_direct_conversations",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_direct_messages",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_guest_support_messages",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_guest_support_tickets",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_audit_items",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_audit_runs",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_catalog_cache",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_catalog_change_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_catalog_change_events_id_seq",
+        "kind": "S",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_catalog_sync_runs",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_homscard_import_registry",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_member_number_seq",
+        "kind": "S",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_notification_preferences",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_notifications",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_push_delivery_logs",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_push_subscriptions",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_staff_roles",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_support_messages",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_visitor_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baran_visitor_events_id_seq",
+        "kind": "S",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_backup_snapshots",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_external_sales",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_finance_entries",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_product_price_history",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_settings",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_supplier_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_supplier_products",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_suppliers",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_manual_wallet_holds",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "baro_staff_permissions",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "coupon_redemptions",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_account_controls",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_admin_notes",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_auth_attempts",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_feedback",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_loyalty",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_presence",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_referrals",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_security_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "customer_vip_tags",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "deposit_requests",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "fx_rate_snapshots",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "fx_rate_snapshots_id_seq",
+        "kind": "S",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "fx_rate_state",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "leo_manual_order_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "leo_manual_orders",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "leo_manual_products",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "loyalty_coupons",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "loyalty_tiers",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "loyalty_transactions",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "order_fulfillment",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "order_status_events",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "orders",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "product_storefront_placements",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "products",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "profiles",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "store_announcements",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "store_campaigns",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "store_coupons",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "store_settings",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "storefront_categories",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "supplier_products",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "suppliers",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "wallet_transactions",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "wallet_transfers",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      },
+      {
+        "name": "wallets",
+        "kind": "r",
+        "owner": "postgres",
+        "persistence": "p",
+        "options": null,
+        "is_partition": false
+      }
+    ],
+    "sequences": [
+      {
+        "sequence_name": "baran_auto_support_queue_id_seq",
+        "owner_table": "public.baran_auto_support_queue",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "sequence_name": "baran_homscard_catalog_change_events_id_seq",
+        "owner_table": "public.baran_homscard_catalog_change_events",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "sequence_name": "baran_member_number_seq",
+        "owner_table": null,
+        "owner_column": null,
+        "dependency_type": null
+      },
+      {
+        "sequence_name": "baran_visitor_events_id_seq",
+        "owner_table": "public.baran_visitor_events",
+        "owner_column": "id",
+        "dependency_type": "i"
+      },
+      {
+        "sequence_name": "fx_rate_snapshots_id_seq",
+        "owner_table": "public.fx_rate_snapshots",
+        "owner_column": "id",
+        "dependency_type": "i"
+      }
+    ],
+    "default_privileges": [
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "anon",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "anon",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "anon",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "authenticated",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "authenticated",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "authenticated",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "S",
+        "grantee": "postgres",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "service_role",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "service_role",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "S",
+        "grantee": "service_role",
+        "privilege_type": "USAGE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "f",
+        "grantee": "anon",
+        "privilege_type": "EXECUTE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "f",
+        "grantee": "authenticated",
+        "privilege_type": "EXECUTE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "f",
+        "grantee": "postgres",
+        "privilege_type": "EXECUTE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "f",
+        "grantee": "postgres",
+        "privilege_type": "EXECUTE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "f",
+        "grantee": "service_role",
+        "privilege_type": "EXECUTE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "DELETE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "INSERT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "anon",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "DELETE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "INSERT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "authenticated",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "DELETE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "DELETE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "INSERT",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "INSERT",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "postgres",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "DELETE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "INSERT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "MAINTAIN",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "REFERENCES",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "SELECT",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "TRIGGER",
+        "is_grantable": false
+      },
+      {
+        "owner": "postgres",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "TRUNCATE",
+        "is_grantable": false
+      },
+      {
+        "owner": "supabase_admin",
+        "object_type": "r",
+        "grantee": "service_role",
+        "privilege_type": "UPDATE",
+        "is_grantable": false
+      }
+    ],
+    "extensions": [
+      {
+        "name": "pg_cron",
+        "version": "1.6.4",
+        "schema_name": "pg_catalog",
+        "relocatable": false
+      },
+      {
+        "name": "pg_net",
+        "version": "0.20.4",
+        "schema_name": "extensions",
+        "relocatable": false
+      },
+      {
+        "name": "pg_stat_statements",
+        "version": "1.11",
+        "schema_name": "extensions",
+        "relocatable": true
+      },
+      {
+        "name": "pgcrypto",
+        "version": "1.3",
+        "schema_name": "extensions",
+        "relocatable": true
+      },
+      {
+        "name": "plpgsql",
+        "version": "1.0",
+        "schema_name": "pg_catalog",
+        "relocatable": false
+      },
+      {
+        "name": "supabase_vault",
+        "version": "0.3.1",
+        "schema_name": "vault",
+        "relocatable": false
+      },
+      {
+        "name": "uuid-ossp",
+        "version": "1.1",
+        "schema_name": "extensions",
+        "relocatable": true
+      }
+    ]
   }
 }
