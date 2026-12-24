@@ -1,8 +1,7 @@
 -- BARAN CLUB read-only qualification preview
--- TEST/DESIGN ONLY. This file is a SELECT query, not a migration.
--- Do not run as a production view/function or use it to award points.
--- Launch timestamp is read from the immutable server-side club control row.
--- If launch is not activated, no order can qualify.
+-- TEST/DESIGN ONLY. SELECT-only; not a migration, view, RPC, or award engine.
+-- Never use this candidate query to post realized profit or points.
+-- Launch timestamp comes only from the immutable server-side club control row.
 
 with club_control as (
   select activated_at
@@ -53,6 +52,8 @@ order_evidence as (
       when cc.activated_at is null then 'not_launched'
       when o.created_at is null or o.created_at < cc.activated_at then 'before_launch'
       when o.status <> 'completed' then 'order_not_completed'
+      when p.id is null then 'product_unmatched'
+      when p.category not in ('game', 'telecom') then 'category_not_approved_for_preview'
       when f.order_id is null then 'missing_fulfillment'
       when f.dispatch_state <> 'succeeded' then 'delivery_not_confirmed'
       when f.refund_status <> 'not_required' or f.refund_transaction_id is not null
@@ -74,7 +75,7 @@ order_evidence as (
       when f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0
         then 'missing_or_invalid_supplier_fx'
       when f.supplier_cost_currency <> 'USD' then 'supplier_currency_needs_policy_review'
-      when o.payment_currency = 'USD'
+      when o.payment_currency = 'SYP'
         and (o.exchange_rate is null or o.exchange_rate <= 0)
         then 'missing_sale_fx_snapshot'
       else 'evidence_complete_candidate_only'
@@ -89,11 +90,14 @@ select *
 from order_evidence
 order by order_created_at desc nulls last;
 
--- Important interpretation:
--- 1) "evidence_complete_candidate_only" is not a realized-profit posting.
--- 2) Refund settlement and supplier-credit evidence for completed orders are not
---    comprehensively modeled by the current production contract. A candidate
---    must remain quarantined if any such event is pending, disputed, or unknown.
--- 3) Supplier cash settlement timing is not a qualification input.
--- 4) This query intentionally creates no rows, writes no ledgers, awards no points,
---    changes no tier, and does not modify orders, wallet, checkout, catalog, or supplier.
+-- Interpretation and deliberate limits:
+-- 1) Only game/telecom are in this temporary preview allowlist because these are
+--    the only categories observed in the completed-order sample. Expand only after
+--    separately validating the approved automated category mapping.
+-- 2) "evidence_complete_candidate_only" is not a realized-profit posting.
+-- 3) Completed-order refund settlement and supplier-credit evidence are not
+--    comprehensively modeled by the current production contract. Any pending,
+--    disputed, or unknown correction keeps the order quarantined.
+-- 4) Supplier cash settlement timing is not a qualification input.
+-- 5) This query performs SELECT only: no ledger writes, awards, tier changes,
+--    wallet/order/checkout/catalog/supplier changes, or customer-facing behavior.
