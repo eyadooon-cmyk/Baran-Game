@@ -1768,14 +1768,14 @@ Deno.serve(async (req: Request) => {
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
         const usd = body.price_usd === null || body.price_usd === undefined || body.price_usd === "" ? null : body.price_usd;
-        const hasExplicitSyp = body.price_syp !== undefined && body.price_syp !== null && body.price_syp !== "";
-        const explicitSyp = hasExplicitSyp ? Number(body.price_syp) : null;
+        const explicitSyp = typeof body.price_syp === "number" ? body.price_syp : null;
+        const hasExplicitSyp = explicitSyp !== null;
         const markupPercent = body.markup_percent === undefined ? 4 : Number(body.markup_percent);
         const sortOrder = body.sort_order ?? 100;
         if (body.product_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.product_id)) {
           return respond({ error: "معرّف المنتج غير صحيح." }, 400);
         }
-        if (hasExplicitSyp && (!Number.isFinite(explicitSyp) || explicitSyp <= 0 || explicitSyp > 1000000000000)) {
+        if (explicitSyp !== null && (!Number.isFinite(explicitSyp) || explicitSyp <= 0 || explicitSyp > 1000000000000)) {
           return respond({ error: "أدخل سعر بيع صحيحاً بالليرة السورية." }, 400);
         }
         let syp: number | null = explicitSyp;
@@ -1786,7 +1786,7 @@ Deno.serve(async (req: Request) => {
             return respond({ error: "تعذر قراءة سعر البيع المحفوظ للمنتج." }, 404);
           }
           syp = existingProduct.price_syp === null ? null : Number(existingProduct.price_syp);
-          if (!Number.isFinite(syp) || syp <= 0) {
+          if (syp === null || !Number.isFinite(syp) || syp <= 0) {
             return respond({ error: "المنتج لا يملك سعر بيع محفوظاً؛ أدخل سعره بالليرة قبل الحفظ." }, 409);
           }
         } else if (!hasExplicitSyp && !body.product_id) {
