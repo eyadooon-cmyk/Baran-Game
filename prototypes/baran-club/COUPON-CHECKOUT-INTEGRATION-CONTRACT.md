@@ -247,3 +247,6 @@ A supplier payable, transfer, invoice settlement, or batch payment being pending
 If a later customer refund, chargeback, supplier-cost correction, or other authoritative reversal changes the realized economics, a separate idempotent correction/reversal workflow must adjust the original profit and related points. Do not model a pending supplier payment as a loss, a reversal, or missing order-cost evidence.
 
 This policy clarification applies to the isolated CLUB design only. It does not authorize production schema/function changes, enabling awards, changing HomsCard, or altering existing checkout/finalizer/finance flows. The current isolated `award_completed_order` already checks completed order + successful fulfillment + verified supplier cost and does not query the supplier cash-settlement evidence fixture; keep that separation in future integration work.
+
+
+Correction policy is specified separately in `prototypes/baran-club/REALIZED-PROFIT-CORRECTION-CONTRACT.md`. It covers authoritative refund/chargeback and supplier-cost correction evidence, bounded point reversals, recovery-due handling for already-spent points, and rolling-365-day tier recalculation. This remains a design contract only; the current profit-event validator still rejects reversal/adjustment events, and no correction RPC is implemented or enabled.
