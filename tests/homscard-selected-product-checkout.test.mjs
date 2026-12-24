@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
+const financeCandidate = await readFile(new URL("../supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202065022_20261202100000_homscard_selected_product_checkout.sql", import.meta.url), "utf8");
 const telecomCheckoutMigration = await readFile(new URL("../supabase/migrations/20261202193000_allow_homscard_telecom_phone_checkout.sql", import.meta.url), "utf8");
 const gameControlMigration = await readFile(new URL("../supabase/migrations/20261202140000_homscard_selected_game_purchase_controls.sql", import.meta.url), "utf8");
@@ -28,6 +29,20 @@ test("selected HomsCard checkout validates local product, preferred mapping, liv
     'baran_create_homscard_selected_order','homscardDispatchOrder'
   ]) assert.ok(handler.includes(token), 'missing selected checkout guard: '+token);
   assert.match(handler, /charged:false,order_created:false/);
+});
+
+test("selected HomsCard quote and order APIs enforce SYP-only customer payment at both server boundaries", () => {
+  const start = gateway.indexOf('if (body?.action === "homscard_selected_quote"');
+  const end = gateway.indexOf('if (body?.action === "homscard_selected_check_order")', start);
+  const handler = gateway.slice(start, end);
+  assert.match(handler, /currency !== "SYP"/);
+  assert.match(handler, /code:"SYP_ONLY"/);
+  assert.doesNotMatch(handler, /\["USD","SYP"\]\.includes\(currency\)/);
+  assert.match(financeCandidate, /NEW\.payment_currency IS DISTINCT FROM 'SYP'/);
+  assert.ok(financeCandidate.includes("v_group IN ('homscard_fixed','homscard_variable','homscard_wallet')"));
+  assert.match(financeCandidate, /BEFORE INSERT guard runs/);
+  assert.match(financeCandidate, /v_sale_unit:=v_product\.price_usd;' IN v_definition/);
+  assert.match(financeCandidate, /v_order\.supplier_cost_exchange_rate_snapshot IS NULL' IN v_definition/);
 });
 
 test("selected product order RPC is atomic, idempotent, SKU-scoped and service-role only", () => {
@@ -63,20 +78,22 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
   assert.match(connector, /p_actor_id: authData\.user\.id/);
   assert.match(connector, /is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /catalog_group: catalogGroup/);
   assert.match(connector, /store and supplier master switches remain independent/);
   assert.match(connector, /const defaultMarkup = Number\(pricingSettings\?\.product_markup_percent\)/);
   assert.match(connector, /const isProtectedLegacyGame = category === "game"/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10/);
-  assert.match(connector, /Number\.isFinite\(linkedMarkup\) && linkedMarkup >= 0 \? linkedMarkup : defaultMarkup/);
+
   assert.ok(connector.includes("free\\s*fire") && connector.includes("فري\\s*فاير"));
   assert.match(connector, /const markupPercent = category === "telecom" \? 2/);
   assert.match(connector, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
-  assert.match(connector, /const priceDigits = category === "telecom" \|\| productType === "quantity" \? 8 : 2/);
-  assert.match(connector, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
-  assert.match(connector, /const pricePatch: Record<string, number>/);
-  assert.match(connector, /Math\.max\(Number\(linkedProduct\?\.price_usd/);
-  assert.match(connector, /local_product: \{ \.\.\.linkedProduct, \.\.\.pricePatch/);
+  assert.match(connector, /const priceDigits = category === "telecom" \|\| String\(d\.product_type \?\? ""\)\.toLowerCase\(\) === "quantity" \? 8 : 2/);
+  assert.match(connector, /const salePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)\.toFixed\(priceDigits\)\)/);
+  assert.match(connector, /const savedPriceSyp = Number\(linkedProduct\?\.price_syp\)/);
+  assert.match(connector, /retail_price_changed: false/);
+  assert.doesNotMatch(connector, /pricePatch/);
+  assert.match(connector, /const canAutoApprove = false/);
+  assert.match(connector, /سعر البيع المحفوظ غير معتمد/);
   assert.match(migration, /Created for an administrator-selected HomsCard SKU/);
 });
 
@@ -126,9 +143,11 @@ test("selected game storefront routes imported fixed and variable products throu
   assert.match(telecomUi, /selectedProduct\s*\n\s*\?await invoke/);
 });
 
-test("selected product quote uses the live store exchange rate for exact variable-quantity totals", () => {
-  assert.match(gateway, /selectedPricingSettings/);
-  assert.match(gateway, /product\.price_usd\)\*selectedMarketRate\*\(1\+selectedFxBuffer\/100\)\/100\*quantity/);
+test("selected product quote uses the saved SYP retail price for exact variable-quantity totals", () => {
+  assert.match(gateway, /from\("fx_rate_state"\)/);
+  assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
+  assert.match(gateway, /savedRetailUnitSyp\*quantity/);
+  assert.match(gateway, /const costAtMarketSyp=Number\(\(cost\*marketRateNew\)\.toFixed\(2\)\)/);
   assert.match(gateway, /selectedLocalProduct/);
   assert.match(telecomUi, /toLowerCase\(\)==="quantity"\?6:2/);
 });
@@ -297,4 +316,18 @@ test("telecom checkout database fallback also defaults to 2% when product margin
 test("telecom checkout JavaScript and CSS receive fresh storefront cache keys", () => {
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.js?v=20261222-telecom-150-pricing-v7"));
   assert.ok(storefrontHtml.includes("./baran-homscard-instant-apps-20261127-v3.css?v=20261206-telecom-checkout-ready-state-v1"));
+});
+
+
+test("approved custom-section products publish their saved SYP price and only gate against live supplier cost", () => {
+  const start = gateway.indexOf('if (isCustomSection) {');
+  const end = gateway.indexOf('if (!isSupportedCategory', start);
+  assert.ok(start >= 0 && end > start, "custom-section selected product block must exist");
+  const block = gateway.slice(start, end);
+  assert.match(block, /const savedSaleSyp = Number\(selected\.salePriceFloorSyp\)/);
+  assert.match(block, /const costAtMarketSyp = Number\(\(cost \* marketRate \/ 100\)\.toFixed\(2\)\)/);
+  assert.match(block, /savedSaleSyp \+ 0\.001 < costAtMarketSyp/);
+  assert.match(block, /price_syp: savedSaleSyp/);
+  assert.match(block, /sale_unit_syp: savedSaleSyp/);
+  assert.doesNotMatch(block, /saleUsd \* marketRate|saleUnitUsd \* marketRate/);
 });

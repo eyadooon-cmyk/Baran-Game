@@ -10,6 +10,7 @@
   const syp = (value) => Number(value || 0).toLocaleString("en-US", {minimumFractionDigits:2,maximumFractionDigits:2}) + " ل.س جديدة";
   const usd = (value) => number(value, 2) + " $";
   let latestPayload = null;
+  let latestRows = [];
 
   const style = document.createElement("style");
   style.textContent = [
@@ -59,11 +60,16 @@
     if (!box) return;
     const state = data?.state || {};
     const snapshots = Array.isArray(data?.snapshots) ? data.snapshots : [];
-    const latest = {};
-    snapshots.forEach((item) => {
-      if (!latest[item.provider] || new Date(item.fetched_at) > new Date(latest[item.provider].fetched_at)) latest[item.provider] = item;
-    });
-    const liveRows = [latest.Liraty, latest.LiraScope].filter(Boolean);
+    const relevantSnapshots = snapshots.filter((item) =>
+      item.provider === "Liraty" || item.provider === "LiraScope");
+    const latestBatchAt = relevantSnapshots[0]?.fetched_at ?? null;
+    const liveRows = latestBatchAt
+      ? relevantSnapshots.filter((item) => item.fetched_at === latestBatchAt)
+      : [];
+    const liveProviderSet = new Set(liveRows.map((item) => String(item.provider)));
+    const liveProvidersDistinct = liveRows.length === 2 && liveProviderSet.size === 2 &&
+      liveProviderSet.has("Liraty") && liveProviderSet.has("LiraScope");
+    const latest = Object.fromEntries(liveRows.map((item) => [item.provider, item]));
     const liveFetchedAt = liveRows.length === 2
       ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
       : 0;
@@ -71,19 +77,22 @@
       Number(liveRows[0].sell_old) > 0 && Number(liveRows[1].sell_old) > 0 &&
       Math.abs(Number(liveRows[0].sell_old) - Number(liveRows[1].sell_old)) /
         ((Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2) * 100 <= 2;
-    const fxStateUsable = state.status === "success" || state.status === "rate_decrease_pending";
-    const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
+    const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(state.status ?? ""));
+    const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
+    const fxStateFresh = Number.isFinite(lastSuccessAt) && lastSuccessAt <= Date.now() + 5 * 60 * 1000 &&
+      lastSuccessAt >= liveFetchedAt;
+    const liveSourcesFresh = liveProvidersDistinct && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
         Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
     });
-    const liveMarket = fxStateUsable && liveQuotesAgree && liveSourcesFresh && Number.isFinite(liveFetchedAt) &&
+    const liveMarket = fxStateUsable && fxStateFresh && liveQuotesAgree && liveSourcesFresh && Number.isFinite(liveFetchedAt) &&
       liveFetchedAt <= Date.now() && Date.now() - liveFetchedAt <= 8 * 60 * 60 * 1000
       ? (Number(liveRows[0].sell_old) + Number(liveRows[1].sell_old)) / 2
       : null;
     const statusLabels = {
       success: "المصدران متوافقان — تم تحديث سعر السوق",
-      rate_decrease_pending: "السوق انخفض — التكلفة تتحدث وسعر البيع يبقى محمياً",
+      rate_decrease_pending: "قراءة السوق صالحة لتكلفة المورد؛ لم يتغير سعر البيع المحفوظ",
       source_disagreement: "اختلاف بين المصدرين — أوقفنا الاعتماد الآلي",
       source_unavailable: "تعذر الوصول للمصدرين — احتفظنا بالسعر السابق",
       stale: "تعذر آخر تحديث — آخر قراءة محفوظة غير معتمدة كتكلفة حالية",
@@ -97,10 +106,10 @@
         : '<strong>لا توجد قراءة</strong><span class="fx-monitor-meta">لم يتم استلام سعر موثوق</span>') + '</div>';
     box.innerHTML =
       '<div class="fx-monitor-card"><div class="finance-section-heading"><div><span class="finance-kicker">LIVE SYRIAN FX</span><h3>مراقب سعر الصرف السوري التلقائي</h3>' +
-      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً؛ سعر البيع محمي من الانخفاض</p></div><span class="finance-section-icon">📡</span></div>' +
+      '<p class="small">مرجع دمشق · مصدران مستقلان · تحديث كل 6 ساعات · سعر السوق الفعلي يتحدث صعوداً ونزولاً ويُستخدم لتكلفة المورد فقط؛ أسعار البيع محفوظة</p></div><span class="finance-section-icon">📡</span></div>' +
       '<div class="fx-monitor-grid">' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر البيع المعتمد</span><strong dir="ltr">' + (state.applied_rate_old == null ? '—' : syp(Number(state.applied_rate_old)/100)) + '</strong><span class="fx-monitor-meta">لا ينخفض تلقائياً؛ يحمي أسعار الزبائن</span></div>' +
-      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">يتحدث صعوداً ونزولاً بعد توافق المصدرين</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">أسعار البيع للزبائن</span><strong>محفوظة بالليرة</strong><span class="fx-monitor-meta">لا تتغير تلقائياً؛ تعديلها بعد مراجعة واعتماد الإدارة</span></div>' +
+      '<div class="fx-monitor-stat"><span class="fx-monitor-meta">سعر السوق الفعلي للتكلفة</span><strong dir="ltr">' + (liveMarket == null ? '—' : syp(liveMarket/100)) + '</strong><span class="fx-monitor-meta">متوسط المصدرين المستقلين بعد التوافق</span></div>' +
       sourceCard("Liraty", latest.Liraty) + sourceCard("LiraScope", latest.LiraScope) +
       '</div><div class="fx-monitor-meta">الحالة: ' + esc(statusLabels[state.status] || state.status || "غير معروف") +
       ' · فرق المصدرين: ' + (state.source_difference_percent == null ? "—" : number(state.source_difference_percent,2) + "%") +
@@ -108,8 +117,8 @@
       '<br>آخر محاولة: ' + (state.last_attempt_at ? esc(new Date(state.last_attempt_at).toLocaleString("ar")) : "—") +
       (state.last_error ? '<br><span style="color:#e8bd83">ملاحظة: ' + esc(state.last_error) + '</span>' : '') +
       '</div><div class="ops-actions" style="margin-top:10px"><button type="button" id="financeFxRefresh">فحص السعر الآن</button></div>' +
-      '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "الأسعار استرشادية؛ عند اختلاف المصدرين بأكثر من 2% لا نغير سعر المتجر.") + '</div>' +
-      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. سعر السوق الفعلي يتحدث صعوداً ونزولاً، أما سعر البيع فيرتفع تلقائياً ولا ينخفض تلقائياً.</p></div>';
+      '<div id="financeFxStatus" class="pricing-policy-status" role="status" aria-live="polite">' + esc(message || "عند اختلاف المصدرين بأكثر من 2% لا نعتمد قراءة جديدة لتكلفة المورد.") + '</div>' +
+      '<p class="fx-monitor-meta">المصدران: <a href="https://liraty.com/developers" target="_blank" rel="noopener">Liraty</a> و <a href="https://lirascope.syria-cloud.sy/ar/api-docs" target="_blank" rel="noopener">LiraScope</a>. تُحفظ قراءات المصدر بالليرة القديمة داخلياً وتُعرض هنا بالليرة الجديدة بعد القسمة على 100. سعر المبيع هو تكلفة شراء الدولار من الصراف. تُستخدم القراءة لتسجيل تكلفة المورد وقت الطلب فقط، ولا تُعدّل أسعار البيع المحفوظة تلقائياً.</p></div>';
     $("financeFxRefresh")?.addEventListener("click", async () => {
       const button = $("financeFxRefresh"), status = $("financeFxStatus");
       button.disabled = true; status.textContent = "جاري فحص المصدرين...";
@@ -123,8 +132,8 @@
           return;
         }
         const latestData = await window.callFxRatesApi();
-        renderFxMonitor(latestData, result.status === "rate_decrease_pending" ? "السوق انخفض؛ لم نخفض سعر المتجر. التخفيض يحتاج قرار المدير." : (result.status === "success" ? "تمت مطابقة المصدرين وتحديث سعر السوق عند الارتفاع فقط." : (result.message || "لم نعتمد سعراً جديداً.")));
-        if (result.status === "success" || result.status === "rate_decrease_pending") {
+        renderFxMonitor(latestData, result.status === "success" ? "تمت مطابقة المصدرين وتحديث مرجع تكلفة المورد. أسعار البيع لم تتغير." : (result.message || "لم نعتمد قراءة جديدة لتكلفة المورد."));
+        if (result.status === "success") {
           if (typeof window.loadAdminPanel === "function") await window.loadAdminPanel("finance");
         }
       } catch (error) {
@@ -163,71 +172,123 @@
     );
     if (!homsCard) return [];
     const byId = new Map(products.map((product) => [product.id, product]));
-    const saleRate = Number(policy.market_exchange_rate || 15300);
     const costMarketRate = Number(policy.live_market_exchange_rate || 0);
-    const buffer = Number(policy.fx_buffer_percent || 0);
     const markup = Number(policy.product_markup_percent || 0);
-    const commercial = saleRate * (1 + buffer / 100);
+    const suggestionCategories = new Set(["game","app","ai","vpn","gift_card"]);
     return links.filter((link) =>
       link.supplier_id === homsCard.id && String(link.currency || "").toUpperCase() === "USD"
     ).map((link) => {
       const product = byId.get(link.product_id);
-      if (!product || product.is_active !== true || product.product_code === "JAWAKER_TOKENS") return null;
+      const inactiveDraft = product && product.is_active !== true && product.catalog_visible === false &&
+        ["homscard_fixed","homscard_variable"].includes(String(product.catalog_group || ""));
+      if (!product || !suggestionCategories.has(String(product.category)) ||
+          (product.is_active !== true && !inactiveDraft) || product.product_code === "JAWAKER_TOKENS") return null;
       const costUsd = Number(link.unit_cost || 0);
       const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
       const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
-      const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
+      const currentSyp = Number(product.price_syp || 0);
+      const costAtMarket = costMarketRate > 0 ? costUsd * costMarketRate / 100 : null;
+      const saleSyp = costAtMarket == null ? null : Number((costAtMarket * (1 + productMarkup / 100)).toFixed(2));
+      const profitSyp = costAtMarket != null ? currentSyp - costAtMarket : null;
+      const profitUsd = profitSyp != null && costMarketRate > 0
+        ? Number((profitSyp / (costMarketRate / 100)).toFixed(2)) : null;
       return {
+        productId: product.id,
+        category: product.category,
+        isActive: product.is_active === true,
         code: product.product_code,
         name: product.name,
         costUsd,
-        costAtMarket: costMarketRate > 0 ? costUsd * costMarketRate / 100 : null,
-        currentUsd: Number(product.price_usd || 0),
-        currentSyp: Number(product.price_syp || 0),
-        saleUsd,
-        saleSyp: saleUsd * commercial / 100,
-        fxBufferSyp: costMarketRate > 0 ? costUsd * (commercial - costMarketRate) / 100 : null,
-        markupSyp: (saleUsd - costUsd) * commercial / 100,
+        costAtMarket,
+        currentSyp,
+        saleSyp,
+        markupSyp: costAtMarket == null ? null : Number((costAtMarket * productMarkup / 100).toFixed(2)),
         markupPercent: productMarkup,
-        profitUsd: saleUsd - costUsd,
-        profitSyp: costMarketRate > 0 ? (saleUsd * commercial - costUsd * costMarketRate) / 100 : null,
+        profitUsd,
+        profitSyp,
         currency: link.currency
       };
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
   }
 
+  async function approveSuggestedPrice(productId, button) {
+    const row = latestRows.find((item) => String(item.productId) === String(productId));
+    if (!row || row.saleSyp == null || !Number.isFinite(Number(row.saleSyp))) return;
+    if (!["game","app","ai","vpn","gift_card"].includes(String(row.category))) {
+      const status = $("financePricingStatus");
+      if (status) status.textContent = "اعتماد الأسعار عبر هذه الشاشة غير متاح لهذا التصنيف.";
+      return;
+    }
+    const message = "اعتماد سعر البيع المقترح للمنتج: " + row.name +
+      "\\nالسعر الحالي: " + syp(row.currentSyp) +
+      "\\nالسعر المقترح: " + syp(row.saleSyp) +
+      "\\nسيتم حفظ سعر الليرة فقط، ولن يتغير سعر الدولار أو حالة تفعيل المنتج.";
+    if (typeof window.confirm !== "function") throw new Error("تعذر عرض تأكيد اعتماد السعر؛ لم يتم الحفظ.");
+    if (!window.confirm(message)) return;
+    const status = $("financePricingStatus");
+    if (button) { button.disabled = true; button.textContent = "جارٍ الاعتماد..."; }
+    try {
+      if (typeof window.callAdminApi !== "function") throw new Error("واجهة الإدارة غير جاهزة.");
+      const result = await window.callAdminApi("POST", {
+        action: "pricing_suggestion_approve",
+        product_id: row.productId,
+        price_syp: Number(row.saleSyp.toFixed(2))
+      });
+      if (!result?.approval?.approved) throw new Error("لم يؤكد الخادم اعتماد السعر.");
+      const product = (latestPayload?.products || []).find((item) => String(item.id) === String(row.productId));
+      if (product) product.price_syp = Number(result.approval.price_syp);
+      const message = result.approval.activated === false
+        ? "تم اعتماد السعر وتسجيل الموافقة. لم يتم تفعيل المنتج أو تغيير سعر الدولار."
+        : "تم اعتماد السعر المقترح.";
+      if (status) status.textContent = message;
+      renderTable(getRows(latestPayload, {
+        live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
+        product_markup_percent: Number($("financeProductMarkup")?.value)
+      }));
+    } catch (error) {
+      if (status) status.textContent = "تعذر اعتماد السعر: " + (error?.message || "خطأ غير معروف");
+      if (button) { button.disabled = false; button.textContent = "اعتماد السعر"; }
+    }
+  }
+
   function renderTable(rows) {
     const box = $("financePricingPreview");
     if (!box) return;
-    if (!rows.length) {
-      box.innerHTML = '<p class="small">لم نعثر على منتجات نشطة مرتبطة بحمص كارد بتكلفة بالدولار. لم يتم تعديل أي سعر.</p>';
+    latestRows = Array.isArray(rows) ? rows : [];
+    if (!latestRows.length) {
+      box.innerHTML = '<p class="small">لم نعثر على منتجات مرتبطة بحمص كارد بتكلفة بالدولار. لم يتم تعديل أي سعر.</p>';
       return;
     }
-    const hasLiveCost = rows.some((row) => row.costAtMarket != null);
+    const hasLiveCost = latestRows.some((row) => row.costAtMarket != null);
     box.innerHTML = (hasLiveCost ? "" : '<p class="small" role="status">قراءة الصرف الحالية غير موثوقة أو متقادمة؛ أخفينا تكلفة الشراء المحوّلة والربح بالليرة حتى وصول قراءة مؤكدة.</p>') +
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
-      '<th>المنتج</th><th>تكلفة حمص كارد</th><th>التكلفة بسعر السوق</th>' +
-      '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
-      '<th>مخصص فرق الصرف</th><th>زيادة المنتج</th><th>الفارق الإجمالي قبل الرسوم</th>' +
-      '<th>السعر الحالي USD / SYP</th></tr></thead><tbody>' +
-      rows.map((row) => '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) + '</small></td>' +
-        '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
-        '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + syp(row.saleSyp) + '</td>' +
-        '<td dir="ltr">' + (row.fxBufferSyp == null ? '—' : syp(row.fxBufferSyp)) + '</td><td dir="ltr">' + syp(row.markupSyp) + '</td><td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td></tr>'
-      ).join("") + '</tbody></table></div>';
+      '<th>المنتج</th><th>تكلفة المورد</th><th>التكلفة بسعر السوق</th>' +
+      '<th>سعر البيع المسجل SYP</th><th>سعر البيع المقترح SYP</th>' +
+      '<th>الربح الحالي قبل الرسوم SYP</th><th>الربح الحالي المكافئ USD</th>' +
+      '<th>نسبة الاقتراح</th><th>زيادة الاقتراح SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
+      latestRows.map((row) => {
+        const canApprove = row.costAtMarket != null && row.saleSyp != null &&
+          ["game","app","ai","vpn","gift_card"].includes(String(row.category));
+        const state = row.isActive ? "نشط" : "مسودة غير مفعّلة";
+        return '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) +
+          '</small><small style="display:block;color:#a998b8">' + state + '</small></td>' +
+          '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
+          '<td dir="ltr">' + syp(row.currentSyp) + '</td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
+          '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.profitUsd == null ? '—' : usd(row.profitUsd)) + '</td>' +
+          '<td dir="ltr">' + number(row.markupPercent,1) + '%</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td>' +
+          '<td>' + (canApprove ? '<button type="button" class="secondary" data-approve-price="' + esc(row.productId) + '">اعتماد السعر</button>' : '—') + '</td></tr>';
+      }).join("") + '</tbody></table></div>';
+    box.querySelectorAll("[data-approve-price]").forEach((button) => {
+      button.addEventListener("click", () => void approveSuggestedPrice(button.getAttribute("data-approve-price"), button));
+    });
   }
 
   function previewFromInputs() {
     if (!latestPayload) return;
     const policy = {
-      market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
       live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-      fx_buffer_percent: Number($("financeFxBuffer")?.value),
       product_markup_percent: Number($("financeProductMarkup")?.value)
     };
-    const commercial = policy.market_exchange_rate * (1 + policy.fx_buffer_percent / 100);
-    const output = $("financeCommercialRate");
-    if (output) output.textContent = Number.isFinite(commercial) ? number(commercial / 100, 2) + " ل.س جديدة" : "—";
     renderTable(getRows(latestPayload, policy));
   }
 
@@ -236,46 +297,34 @@
     const mount = $("financePricingPolicyMount");
     if (!mount) return;
     const policy = payload?.pricing_policy || {};
-    const market = Number(policy.market_exchange_rate || 15300);
-    const baseRate = Number(payload?.exchange_rate || 0);
     const liveMarket = Number(policy.live_market_exchange_rate || 0);
-    const buffer = Number(policy.fx_buffer_percent ?? 2);
     const markup = Number(policy.product_markup_percent ?? 3);
-    const commercial = Number(policy.commercial_exchange_rate || market * (1 + buffer / 100));
     const updated = policy.updated_at ? new Date(policy.updated_at).toLocaleString("ar") : "الإعدادات الأولية";
     mount.innerHTML =
       '<div id="financeFxRateMount"></div>' +
       '<div class="finance-section-heading"><div><span class="finance-kicker">PRICING POLICY</span><h3>سياسة التسعير وسعر الصرف</h3>' +
-      '<p class="small">تكلفة المورد بالدولار. سعر السوق الفعلي يتحدث صعوداً ونزولاً لحساب التكلفة؛ سعر البيع يرتفع مع السوق ويبقى ثابتاً عند انخفاضه.</p></div><span class="finance-section-icon">💱</span></div>' +
+      '<p class="small">سعر السوق يُستخدم لتسجيل تكلفة المورد وقت الطلب فقط. أسعار البيع المحفوظة بالليرة لا تتغير تلقائياً عند صعود الدولار أو هبوطه.</p></div><span class="finance-section-icon">💱</span></div>' +
       '<div class="pricing-policy-grid">' +
-      '<div class="pricing-policy-field"><label for="financeMarketRate">سعر الحماية المعتمد للبيع (ل.س جديدة)</label><input id="financeMarketRate" type="number" min="0.01" step="0.01" value="' + esc(market / 100) + '"></div>' +
-      '<div class="pricing-policy-field"><label for="financeFxBuffer">فرق التحويل التجاري (%)</label><input id="financeFxBuffer" type="number" min="0" max="25" step="0.1" value="' + esc(buffer) + '"></div>' +
-      '<div class="pricing-policy-field"><label for="financeProductMarkup">الزيادة على تكلفة المنتج (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
+      '<div class="pricing-policy-field"><label for="financeProductMarkup">هامش الربح الافتراضي للاقتراحات (%)</label><input id="financeProductMarkup" type="number" min="0" max="100" step="0.1" value="' + esc(markup) + '"></div>' +
       '</div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر الصرف العام المحفوظ في إعدادات المتجر</span><strong dir="ltr">' + (baseRate > 0 ? number(baseRate / 100,2) + ' ل.س جديدة' : 'غير متوفر') + '</strong><p class="small">القيمة العامة المسجلة؛ تُعرض منفصلة عن سعر السوق الحي وسعر الحماية ولا يتم تعديلها من هذه المعاينة.</p></div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر السوق الفعلي المستخدم لحساب التكلفة</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات؛ لا نستخدم سعر الحماية بديلاً عنها.</p></div>' +
-      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر التحويل التجاري لسعر البيع</span><strong id="financeCommercialRate" dir="ltr">' + number(commercial / 100,2) + ' ل.س جديدة</strong>' +
-      '<p class="small">سعر البيع المعتمد × (1 + فرق التحويل التجاري). هذا الفرق ليس ربحاً صافياً قبل احتساب رسوم الدفع وتكلفة إعادة شراء الدولار.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">مرجع السوق المسجل لتكلفة المورد</span><strong dir="ltr">' + (liveMarket > 0 ? number(liveMarket / 100,2) + ' ل.س جديدة' : 'لا توجد قراءة حديثة ومتوافقة') + '</strong><p class="small">قراءة المصدرين المتوافقة خلال آخر 8 ساعات. لا تُستخدم لتغيير سعر البيع المحفوظ.</p></div>' +
+      '<div class="pricing-policy-result" style="margin-top:12px"><span class="small">سعر البيع</span><strong>محفوظ بالليرة السورية ويُعدّل بقرار الإدارة</strong><p class="small">تُعرض اقتراحات الأسعار للمراجعة فقط، ولا تُطبق تلقائياً.</p></div>' +
       '<div class="finance-grid" style="margin-top:12px"><div class="pricing-policy-result"><span class="small">المنتج المقترح</span><strong>تكلفة المورد + ' + number(markup,1) + '%</strong></div>' +
       '<div class="pricing-policy-result"><span class="small">المورد المعتمد للمعاينة</span><strong>HomsCard · USD</strong></div></div>' +
       '<div class="ops-actions" style="margin-top:12px"><button type="button" id="financePricingSave">حفظ سياسة التسعير</button><button type="button" class="secondary" id="financePricingExport">تصدير معاينة الأسعار CSV</button></div>' +
       '<div id="financePricingStatus" class="pricing-policy-status" role="status" aria-live="polite"></div>' +
       '<div class="finance-section-heading" style="margin-top:18px"><div><span class="finance-kicker">HOMSCARD COST PREVIEW</span><h3>معاينة أسعار منتجات حمص كارد</h3>' +
-      '<p class="small">اقتراحات للعرض فقط. الفارق الإجمالي يشمل أثر فرق التحويل والزيادة على التكلفة، قبل رسوم الدفع وإعادة شراء الدولار. لا يتم تغيير أسعار المنتجات الحالية أو فتح الشحن تلقائياً.</p></div><span class="finance-section-icon">🧮</span></div>' +
+      '<p class="small">اقتراحات للعرض فقط: نقارن السعر الحالي بتكلفة المورد بسعر السوق، ونحسب سعراً مقترحاً بهامش الربح المحدد. الاتصالات لها سياسة تسعير منفصلة ولا تدخل في هذه الاقتراحات. لا يتم تعديل أسعار المنتجات الحالية تلقائياً؛ كل تغيير يحتاج موافقة صريحة على المنتج.</p></div><span class="finance-section-icon">🧮</span></div>' +
       '<div id="financePricingPreview"></div>' +
       '<p class="small" style="margin-top:10px">آخر حفظ لسياسة التسعير: ' + esc(updated) + '. قراءة السوق تُجلب من سجل المصدرين مباشرةً، وتُعرض جميع الأسعار التجارية بالليرة الجديدة بعد القسمة على 100.</p>';
 
-    ["financeMarketRate","financeFxBuffer","financeProductMarkup"].forEach((id) => $(id)?.addEventListener("input", previewFromInputs));
+    ["financeProductMarkup"].forEach((id) => $(id)?.addEventListener("input", previewFromInputs));
     $("financePricingSave")?.addEventListener("click", async () => {
-      const marketRate = Number($("financeMarketRate")?.value) * 100;
-      const fxBuffer = Number($("financeFxBuffer")?.value);
       const markup = Number($("financeProductMarkup")?.value);
       const status = $("financePricingStatus");
       const button = $("financePricingSave");
-      if (!Number.isFinite(marketRate) || marketRate <= 0 || marketRate > 100000000 ||
-          !Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > 25 ||
-          !Number.isFinite(markup) || markup < 0 || markup > 100) {
-        status.textContent = "تحقق من سعر السوق وفرق التحويل والزيادة على التكلفة.";
+      if (!Number.isFinite(markup) || markup < 0 || markup > 100) {
+        status.textContent = "تحقق من هامش الربح الافتراضي للاقتراحات.";
         return;
       }
       button.disabled = true;
@@ -284,8 +333,6 @@
         if (typeof window.callAdminApi !== "function") throw new Error("واجهة الإدارة غير جاهزة. حدّث الصفحة وحاول مجدداً.");
         const result = await window.callAdminApi("POST", {
           action: "pricing_policy_update",
-          market_exchange_rate: marketRate,
-          fx_buffer_percent: fxBuffer,
           product_markup_percent: markup
         });
         if (!result?.pricing_policy) throw new Error("لم يؤكد الخادم حفظ سياسة التسعير.");
@@ -299,14 +346,12 @@
     });
     $("financePricingExport")?.addEventListener("click", () => {
       const rows = getRows(latestPayload, {
-        market_exchange_rate: Number($("financeMarketRate")?.value) * 100,
         live_market_exchange_rate: Number(latestPayload?.pricing_policy?.live_market_exchange_rate || 0),
-        fx_buffer_percent: Number($("financeFxBuffer")?.value),
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
       const csv = [
-        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","suggested_sale_usd","suggested_sale_syp","fx_buffer_reserve_syp","product_markup_syp","gross_spread_before_fees_syp","current_sale_usd","current_sale_syp"],
-        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.saleUsd,row.saleSyp,row.fxBufferSyp,row.markupSyp,row.profitSyp,row.currentUsd,row.currentSyp])
+        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","current_sale_syp","suggested_sale_syp","current_profit_before_fees_syp","current_profit_equivalent_usd","suggested_markup_percent","suggested_markup_syp"],
+        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.currentSyp,row.saleSyp,row.profitSyp,row.profitUsd,row.markupPercent,row.markupSyp])
       ].map((line) => line.map((value) => '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"').join(",")).join("\r\n");
       const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);

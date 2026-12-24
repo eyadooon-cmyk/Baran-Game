@@ -93,13 +93,13 @@ test("existing HomsCard links rebuild missing input_schema from the current supp
   assert.doesNotMatch(link, /existingInputSchema/);
 });
 
-test("selected package/quantity with one verified Player ID is activated and gets an audited SKU-only control", () => {
-  assert.match(connector, /const canAutoApprove = \["package","quantity"\]/);
-  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
-  assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
-  assert.match(connector, /p_actor_id: authData\.user\.id/);
+test("new HomsCard products remain inactive drafts until an administrator approves their SYP retail price", () => {
+  assert.match(connector, /const canAutoApprove = false/);
+  assert.match(connector, /catalog_group: catalogGroup/);
+  assert.match(connector, /price_is_proposal: true, activation_requires_admin_approval: true/);
+  assert.match(connector, /live_market_rate_old: marketRate/);
+  assert.match(connector, /retail_price_changed: false/);
   assert.match(connector, /status: canAutoApprove \? "selected_ready" : "draft_created"/);
-  assert.match(connector, /store and supplier master switches remain independent/);
   assert.match(connector, /product_approved: canAutoApprove/);
 });
 
@@ -111,7 +111,8 @@ test("one-click linking prices and maps a selected product while keeping global 
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(link, /category === "telecom" \? 2/);
   assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
-  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /from\("fx_rate_state"\)/);
+  assert.doesNotMatch(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
   assert.match(link, /unit_cost: supplierPrice, currency: "USD", is_preferred: true/);
   assert.match(link, /input_schema: inputSchema/);
@@ -119,7 +120,7 @@ test("one-click linking prices and maps a selected product while keeping global 
   assert.match(link, /qty max:/);
   assert.match(link, /supplier_sku: productId/);
   assert.match(link, /HOMSCARD_/);
-  assert.match(link, /status: "selected_ready"/);
+  assert.match(link, /status: canAutoApprove \? "selected_ready" : "draft_created"/);
   assert.match(link, /\.delete\(\)\.eq\("id", created\.id\)/);
   assert.doesNotMatch(link, /baran_purchase_controls|orders|wallet_transactions|dispatch/i);
 });
@@ -156,7 +157,8 @@ test("HomsCard known catalog families are inferred from supplier category, name,
   assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove/);
   assert.match(link, /category === "telecom" \? 2/);
   assert.match(link, /category === "game" && !isProtectedLegacyGame \? 10 : defaultMarkup/);
-  assert.match(link, /fx_buffer_percent/);
+  assert.match(link, /from\("fx_rate_state"\)/);
+  assert.doesNotMatch(link, /fx_buffer_percent/);
   assert.match(link, /purchase_enabled: false/);
 });
 
@@ -169,19 +171,18 @@ test("existing Syriatel mapping is classified from the current supplier identity
   assert.match(link, /linkedCategoryMatches/);
 });
 
-test("existing single preferred USD mapping with zero sale price is repaired and auto-activated", () => {
+test("existing linked product without an approved saved retail price is not auto-activated", () => {
   const start = connector.indexOf('if (action === "prepare_link")');
   const end = connector.indexOf('if (!apiToken)', start);
   const link = connector.slice(start, end);
   assert.match(link, /single preferred USD mapping with a matching local product is repairable/);
   assert.match(link, /&& linkedCategoryMatches/);
   assert.match(link, /product_markup_percent/);
-  assert.match(link, /const calculatedSalePriceUsd = Number\(\(supplierPrice \* \(1 \+ markupPercent \/ 100\)\)/);
-  assert.match(link, /price_usd: salePriceUsd, price_syp: salePriceSyp/);
-  assert.match(link, /Math\.max\(Number\(linkedProduct\?\.price_usd/);
-  assert.match(link, /Math\.max\(Number\(linkedProduct\?\.price_syp/);
-  assert.match(link, /catalog_visible: true, catalog_group: catalogGroup/);
-  assert.match(link, /status: "selected_ready"/);
+  assert.match(link, /const savedPriceSyp = Number\(linkedProduct\?\.price_syp\)/);
+  assert.match(link, /const savedPriceUsd = Number\(linkedProduct\?\.price_usd\)/);
+  assert.match(link, /سعر البيع المحفوظ غير معتمد/);
+  assert.doesNotMatch(link, /pricePatch/);
+  assert.match(link, /retail_price_changed: false/);
 });
 
 
@@ -191,7 +192,7 @@ test("existing Syriatel SKU is reclassified as telecom during verified one-click
   const link = connector.slice(start, end);
   assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
   assert.match(link, /linkedProduct\.category === "game"/);
-  assert.match(link, /\.update\(\{\s*\.\.\.pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
-  assert.match(link, /category: linkedProduct\.category/);
+  assert.match(link, /\.update\(\{\s*category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
+  assert.match(link, /category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /category === "telecom" \? 2/);
 });

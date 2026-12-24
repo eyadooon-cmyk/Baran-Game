@@ -11,11 +11,16 @@ test("selected checkout passes the verified live HomsCard cost to the transactio
   assert.doesNotMatch(gateway, /Math\.abs\(cost-Number\(mapping\.unit_cost\)\)/);
 });
 
-test("live supplier cost is checked against the existing sale price before checkout", () => {
-  assert.match(gateway, /const expectedUnitSale=Number\(\(cost\*\(1\+markup\/100\)\)/);
+test("live supplier cost is compared with the saved SYP retail price using the live market FX reference", () => {
+  assert.match(gateway, /from\("fx_rate_state"\)/);
+  assert.match(gateway, /async function readFreshMarketFxEvidence/);
+  assert.match(gateway, /const marketFxEvidence = await readFreshMarketFxEvidence\(admin\)/);
+  assert.match(gateway, /const marketRateNew = Number\(marketFxEvidence\?\.sellNew\)/);
+  assert.match(gateway, /const costAtMarketSyp=Number\(\(cost\*marketRateNew\)\.toFixed\(2\)\)/);
+  assert.match(gateway, /const savedRetailUnitSyp=Number\(product\.price_syp\)/);
+  assert.match(gateway, /savedRetailUnitSyp\+0\.001>=costAtMarketSyp/);
+  assert.match(gateway, /const saleSyp=Number\(\(savedRetailUnitSyp\*quantity\)\.toFixed\(2\)\)/);
   assert.match(gateway, /HOMSCARD_LIVE_COST_MARGIN_BLOCKED/);
-  assert.match(gateway, /Number\(product\.price_usd\)\+0\.00000001>=expectedUnitSale/);
-  assert.match(gateway, /Number\(product\.price_syp\)\+0\.001>=requiredUnitSaleSyp/);
 });
 
 test("SQL candidate validates the live cost and uses it for margin and balance checks", () => {
@@ -45,12 +50,16 @@ test("selected catalog products remain eligible when the live cost differs from 
 });
 
 
-test("telecom catalog eligibility uses live cost without requiring equality to the sync mapping", () => {
+test("telecom checkout keeps its live supplier-cost guard but the catalog exposes only saved SYP retail prices", () => {
   const start = gateway.indexOf("const selectedForCheckout = Boolean(selectedProduct && selectedMapping)");
-  const end = gateway.indexOf("const salePriceSyp = selectedForCheckout", start);
+  const end = gateway.indexOf("// Only manager-approved local SYP retail prices are customer-visible.", start);
   assert.ok(start >= 0 && end > start, "telecom checkout eligibility block must exist");
   const eligibility = gateway.slice(start, end);
   assert.match(eligibility, /Number\(selectedProduct\.price_usd\) \+ 0\.000001 >= Number\(\(cost \* 1\.02\)\.toFixed\(8\)\)/);
   assert.match(eligibility, /Math\.ceil\(cost \* 1\.02 \* 150/);
   assert.doesNotMatch(eligibility, /Math\.abs\(Number\(selectedMapping\.unit_cost\) - cost\)/);
+  const catalogPrice = gateway.slice(end, gateway.indexOf("const image", end));
+  assert.match(catalogPrice, /if \(!selectedForCheckout\) \{\s*excludedUnmatched\+\+;\s*continue;/);
+  assert.match(catalogPrice, /const salePriceSyp = Number\(selectedProduct\.price_syp\)/);
+  assert.doesNotMatch(catalogPrice, /Math\.ceil\(cost \* 1\.02 \* 150/);
 });

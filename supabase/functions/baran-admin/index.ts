@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
           .select("id,supplier_id,product_id,supplier_sku,unit_cost,currency,is_preferred,lead_time_hours,notes,input_schema,updated_at")
           .order("updated_at", { ascending: false }),
         admin.from("products")
-          .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+          .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group,sort_order,created_at,updated_at")
           .order("sort_order", { ascending: true })
           .order("created_at", { ascending: false }),
         admin.rpc("baran_admin_supplier_integration_data", { p_admin_id: user.id }),
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
           const pageSize = 250;
           for (let offset = 0; ; offset += pageSize) {
             const linkedProducts = await admin.from("products")
-              .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,sort_order,created_at,updated_at")
+              .select("id,product_code,category,name,description,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group,sort_order,created_at,updated_at")
               .order("id", { ascending: true })
               .range(offset, offset + pageSize - 1);
             if (linkedProducts.error) {
@@ -360,20 +360,27 @@ Deno.serve(async (req: Request) => {
       const settings = settingsResult.data;
       const fxState = fxStateResult.data;
       const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
-      const latestFxByProvider = new Map<string, Record<string, unknown>>();
-      for (const snapshot of fxSnapshotsResult.data ?? []) {
-        const provider = String(snapshot.provider || "");
-        if ((provider === "Liraty" || provider === "LiraScope") && !latestFxByProvider.has(provider)) latestFxByProvider.set(provider, snapshot);
-      }
-      const fxQuotes = [...latestFxByProvider.values()];
-      const fxFetchedAt = fxQuotes.length === 2 ? Math.min(...fxQuotes.map((quote) => new Date(String(quote.fetched_at)).getTime())) : 0;
-      const fxStateUsable = fxState?.status === "success" || fxState?.status === "rate_decrease_pending";
-      const fxSourcesFresh = fxQuotes.length === 2 && fxQuotes.every((quote) => {
-        const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
-        return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
-          sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
-      });
-      const fxFresh = fxStateUsable && fxSourcesFresh &&
+      const relevantFxSnapshots = (fxSnapshotsResult.data ?? []).filter((snapshot) =>
+        snapshot.provider === "Liraty" || snapshot.provider === "LiraScope");
+      const latestFxBatchAt = relevantFxSnapshots[0]?.fetched_at ?? null;
+      const fxQuotes = latestFxBatchAt
+        ? relevantFxSnapshots.filter((snapshot) => snapshot.fetched_at === latestFxBatchAt)
+        : [];
+      const fxFetchedAt = fxQuotes.length === 2
+        ? new Date(String(latestFxBatchAt)).getTime() : 0;
+      const fxStateUsable = ["success", "rate_decrease_pending"].includes(String(fxState?.status ?? ""));
+      const fxLastSuccessAt = new Date(String(fxState?.last_success_at ?? "")).getTime();
+      const fxStateFresh = Number.isFinite(fxLastSuccessAt) &&
+        fxLastSuccessAt <= Date.now() + 5 * 60 * 1000 && fxLastSuccessAt >= fxFetchedAt;
+      const fxProviderSet = new Set(fxQuotes.map((quote) => String(quote.provider)));
+      const fxSourcesFresh = fxQuotes.length === 2 &&
+        fxProviderSet.has("Liraty") && fxProviderSet.has("LiraScope") &&
+        fxProviderSet.size === 2 && fxQuotes.every((quote) => {
+          const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
+          return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
+            sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+        });
+      const fxFresh = fxStateUsable && fxStateFresh && fxSourcesFresh &&
         Number.isFinite(fxFetchedAt) && fxFetchedAt <= Date.now() && Date.now() - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
         Math.abs(Number(fxQuotes[0].sell_old) - Number(fxQuotes[1].sell_old)) / ((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2) * 100 <= 2;
       const liveMarketRate = fxFresh ? Number(((Number(fxQuotes[0].sell_old) + Number(fxQuotes[1].sell_old)) / 2).toFixed(2)) : null;
@@ -382,7 +389,7 @@ Deno.serve(async (req: Request) => {
         fx_state: fxState ?? null,
         treasury: treasuryResult.data ?? {}, suppliers: suppliersResult.data ?? [], supplier_products: supplierProducts, products,
         exchange_rate: Number(settings.exchange_rate),
-        pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate * (1 + fxBuffer / 100), updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
+        pricing_policy: { market_exchange_rate: marketRate, live_market_exchange_rate: liveMarketRate, live_market_fetched_at: fxFresh ? fxQuotes[0].fetched_at : null, fx_buffer_percent: fxBuffer, product_markup_percent: Number(settings.product_markup_percent), commercial_exchange_rate: marketRate, updated_at: settings.pricing_updated_at, updated_by: settings.pricing_updated_by },
       });
     }
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "overview") {
@@ -943,6 +950,49 @@ Deno.serve(async (req: Request) => {
         return respond({ error: "تعذر تحميل إعدادات ربط المورد." }, 500);
       }
       if (productCountError || supplierCountError) return respond({ error: "Could not load catalogue statistics" }, 500);
+      const [{ data: fxState, error: fxStateError }, { data: fxRows, error: fxRowsError }] = await Promise.all([
+        admin.from("fx_rate_state").select("status,last_success_at").eq("id","main").maybeSingle(),
+        admin.from("fx_rate_snapshots")
+          .select("provider,sell_old,source_updated_at,fetched_at")
+          .eq("city","damascus").eq("currency","USD")
+          .in("provider",["Liraty","LiraScope"])
+          .order("fetched_at",{ascending:false}).limit(10),
+      ]);
+      let liveMarketRate = 0;
+      let liveSourcesFresh = false;
+      let latestFxBatchAt: string | null = null;
+      const fxStateUsable = ["success","rate_decrease_pending"].includes(String(fxState?.status ?? ""));
+      if (!fxStateError && !fxRowsError && fxStateUsable && Array.isArray(fxRows) && fxRows.length) {
+        latestFxBatchAt = String(fxRows[0]?.fetched_at ?? "");
+        const batch = fxRows.filter((row) => String(row.fetched_at ?? "") === latestFxBatchAt);
+        const fxFetchedAt = new Date(latestFxBatchAt).getTime();
+        const fxLastSuccessAt = new Date(String(fxState?.last_success_at ?? "")).getTime();
+        const now = Date.now();
+        const providers = new Set(batch.map((row) => String(row.provider)));
+        const sourceTimesValid = batch.every((row) => {
+          const sourceUpdatedAt = new Date(String(row.source_updated_at ?? "")).getTime();
+          return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= now + 5 * 60 * 1000 &&
+            now - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
+        });
+        const quotes = batch.map((row) => Number(row.sell_old));
+        const average = quotes.length ? quotes.reduce((sum,value) => sum + value,0) / quotes.length : 0;
+        const divergence = quotes.length === 2 && average > 0 ? Math.abs(quotes[0]-quotes[1])/average*100 : Infinity;
+        liveSourcesFresh = Number.isFinite(fxFetchedAt) && fxFetchedAt <= now + 5 * 60 * 1000 &&
+          now - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
+          Number.isFinite(fxLastSuccessAt) && fxLastSuccessAt >= fxFetchedAt &&
+          fxLastSuccessAt <= now + 5 * 60 * 1000 && now - fxLastSuccessAt <= 8 * 60 * 60 * 1000 &&
+          batch.length === 2 && providers.has("Liraty") && providers.has("LiraScope") &&
+          sourceTimesValid && quotes.every((value) => Number.isFinite(value) && value > 0) &&
+          Number.isFinite(divergence) && divergence <= 2;
+        if (liveSourcesFresh) liveMarketRate = average;
+      }
+      const pricingFxEvidence = {
+        live_market_exchange_rate: liveMarketRate,
+        fx_state: fxState ?? null,
+        live_sources_fresh: liveSourcesFresh,
+        latest_fx_batch_at: latestFxBatchAt,
+      };
+
       return respond({
         requests: enriched,
         notifications: visibleNotifications,
@@ -970,7 +1020,8 @@ Deno.serve(async (req: Request) => {
           market_exchange_rate: Number(settings.market_exchange_rate),
           fx_buffer_percent: Number(settings.fx_buffer_percent),
           product_markup_percent: Number(settings.product_markup_percent),
-          commercial_exchange_rate: Number(settings.market_exchange_rate) * (1 + Number(settings.fx_buffer_percent) / 100),
+          commercial_exchange_rate: Number(settings.market_exchange_rate),
+          ...pricingFxEvidence,
           updated_at: settings.pricing_updated_at,
           updated_by: settings.pricing_updated_by,
         },
@@ -1003,7 +1054,7 @@ Deno.serve(async (req: Request) => {
         name?: string;
         description?: string;
         price_usd?: number | string | null;
-        price_syp?: number;
+        price_syp?: number | string | null;
         markup_percent?: number;
         is_active?: boolean;
         sort_order?: number;
@@ -1061,6 +1112,28 @@ Deno.serve(async (req: Request) => {
         input_schema?: any;
       };
       try { body = await req.json(); } catch { return respond({ error: "Invalid JSON" }, 400); }
+
+      if (body.action === "pricing_suggestion_approve") {
+        const productId = typeof body.product_id === "string" ? body.product_id.trim() : "";
+        const priceSyp = Number(body.price_syp);
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (!uuidPattern.test(productId) || !Number.isFinite(priceSyp) || priceSyp <= 0) {
+          return respond({ error: "بيانات اعتماد سعر المنتج غير صحيحة." }, 400);
+        }
+        const { data: approval, error } = await admin.rpc("admin_approve_product_syp_price", {
+          p_admin_id: user.id,
+          p_product_id: productId,
+          p_price_syp: Number(priceSyp.toFixed(2)),
+        });
+        if (error) {
+          console.error("baran-admin: product SYP price approval failed", error.message);
+          return respond({ error: error.message || "تعذر اعتماد سعر المنتج." }, error.code === "42501" ? 403 : 409);
+        }
+        if (!approval || approval.approved !== true || approval.activated !== false) {
+          return respond({ error: "لم يؤكد الخادم اعتماد السعر دون تفعيل المنتج." }, 409);
+        }
+        return respond({ success: true, approval });
+      }
 
       if (body.action === "baran_club_controls_update") {
         if (typeof body.club_enabled !== "boolean" || typeof body.points_enabled !== "boolean") {
@@ -1583,18 +1656,18 @@ Deno.serve(async (req: Request) => {
       }
 
       if (body.action === "pricing_policy_update") {
-        const marketRate = body.market_exchange_rate;
-        const fxBuffer = body.fx_buffer_percent;
         const productMarkup = body.product_markup_percent;
-        if (typeof marketRate !== "number" || !Number.isFinite(marketRate) || marketRate <= 0 || marketRate > 100000000 ||
-            typeof fxBuffer !== "number" || !Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > 25 ||
-            typeof productMarkup !== "number" || !Number.isFinite(productMarkup) || productMarkup < 0 || productMarkup > 100) {
-          return respond({ error: "تحقق من سعر السوق وفرق التحويل والزيادة على تكلفة المنتج." }, 400);
+        if (typeof productMarkup !== "number" || !Number.isFinite(productMarkup) || productMarkup < 0 || productMarkup > 100) {
+          return respond({ error: "تحقق من هامش الربح الافتراضي للاقتراحات." }, 400);
         }
+        // The retained RPC signature includes legacy FX arguments, but the new
+        // server function ignores them and updates only the suggestion markup.
+        // Pass neutral values so the admin path no longer reads or depends on
+        // the retired protected-rate settings.
         const { data: pricingPolicy, error: pricingPolicyError } = await admin.rpc("admin_update_pricing_policy", {
           p_admin_id: user.id,
-          p_market_exchange_rate: marketRate,
-          p_fx_buffer_percent: fxBuffer,
+          p_market_exchange_rate: 0,
+          p_fx_buffer_percent: 0,
           p_product_markup_percent: productMarkup,
         });
         if (pricingPolicyError) {
@@ -1602,6 +1675,25 @@ Deno.serve(async (req: Request) => {
           return respond({ error: pricingPolicyError.message || "تعذر حفظ سياسة التسعير." }, 400);
         }
         return respond({ pricing_policy: pricingPolicy });
+      }
+
+      if (body.action === "pricing_suggestion_approve") {
+        const productId = typeof body.product_id === "string" ? body.product_id : "";
+        const priceSyp = body.price_syp;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId) ||
+            typeof priceSyp !== "number" || !Number.isFinite(priceSyp) || priceSyp <= 0 || priceSyp > 1000000000000) {
+          return respond({ error: "بيانات اعتماد سعر البيع غير صحيحة." }, 400);
+        }
+        const { data: approval, error: approvalError } = await admin.rpc("admin_approve_product_syp_price", {
+          p_admin_id: user.id,
+          p_product_id: productId,
+          p_price_syp: priceSyp,
+        });
+        if (approvalError) {
+          console.error("baran-admin: SYP price suggestion approval failed", approvalError.message);
+          return respond({ error: approvalError.message || "تعذر اعتماد سعر البيع المقترح." }, 409);
+        }
+        return respond({ approval });
       }
 
       if (body.action === "exchange_rate_update") {
@@ -1655,7 +1747,7 @@ Deno.serve(async (req: Request) => {
           }
           const { error: insertError } = await admin.from("products").insert({
             product_code: code, category, name, description,
-            price_usd: null, price_syp: null, is_active: item?.is_active !== false,
+            price_usd: null, price_syp: null, is_active: false,
             sort_order: sortOrder, updated_at: new Date().toISOString()
           });
           results.push({ product_code: code, status: insertError ? "error" : "created", name });
@@ -1673,15 +1765,30 @@ Deno.serve(async (req: Request) => {
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const description = typeof body.description === "string" ? body.description.trim() : "";
         const usd = body.price_usd === null || body.price_usd === undefined || body.price_usd === "" ? null : body.price_usd;
+        const hasExplicitSyp = body.price_syp !== undefined && body.price_syp !== null && body.price_syp !== "";
+        const explicitSyp = hasExplicitSyp ? Number(body.price_syp) : null;
         const markupPercent = body.markup_percent === undefined ? 4 : Number(body.markup_percent);
         const sortOrder = body.sort_order ?? 100;
-        const { data: settings, error: settingsError } = await admin
-          .from("store_settings").select("exchange_rate").eq("id", "main").single();
-        if (settingsError) {
-          console.error("baran-admin: exchange rate lookup failed", settingsError.message);
-          return respond({ error: "تعذر قراءة سعر الصرف الحالي." }, 500);
+        if (body.product_id && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.product_id)) {
+          return respond({ error: "معرّف المنتج غير صحيح." }, 400);
         }
-        const syp = usd === null ? null : Math.round(Number(usd) * Number(settings.exchange_rate));
+        if (explicitSyp !== null && (!Number.isFinite(explicitSyp) || explicitSyp <= 0 || explicitSyp > 1000000000000)) {
+          return respond({ error: "أدخل سعر بيع صحيحاً بالليرة السورية." }, 400);
+        }
+        let syp: number | null = explicitSyp;
+        if (!hasExplicitSyp && body.product_id) {
+          const { data: existingProduct, error: existingProductError } = await admin.from("products")
+            .select("price_syp").eq("id", body.product_id).maybeSingle();
+          if (existingProductError || !existingProduct) {
+            return respond({ error: "تعذر قراءة سعر البيع المحفوظ للمنتج." }, 404);
+          }
+          syp = existingProduct.price_syp === null ? null : Number(existingProduct.price_syp);
+          if (syp === null || !Number.isFinite(syp) || syp <= 0) {
+            return respond({ error: "المنتج لا يملك سعر بيع محفوظاً؛ أدخل سعره بالليرة قبل الحفظ." }, 409);
+          }
+        } else if (!hasExplicitSyp && !body.product_id) {
+          return respond({ error: "أدخل سعر البيع بالليرة السورية قبل إنشاء المنتج؛ لا نشتق سعر البيع من سعر الدولار." }, 409);
+        }
         if (!/^[A-Z0-9][A-Z0-9_-]{1,59}$/.test(code)) {
           return respond({ error: "رمز المنتج يجب أن يكون من 2 إلى 60 حرفاً إنجليزياً أو رقماً." }, 400);
         }

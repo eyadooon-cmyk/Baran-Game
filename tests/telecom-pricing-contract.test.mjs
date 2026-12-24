@@ -19,11 +19,16 @@ test("telecom catalog only selects a purchasable product when both approved pric
   assert.ok(catalog.includes("order_created: false"));
 });
 
-test("telecom selected quote uses stored SYP sale price and 150 SYP/USD floor", () => {
-  assert.ok(gateway.includes('product.category==="telecom"\n        ? Math.ceil(expectedUnitSale*150'));
-  assert.ok(gateway.includes('Number(product.price_usd)+0.00000001>=expectedUnitSale'));
-  assert.ok(gateway.includes('Number((Number(product.price_syp)*quantity).toFixed(2))'));
-  assert.ok(gateway.includes('product.category!=="telecom"'));
+test("telecom selected quote uses the saved SYP retail price without recalculating it", () => {
+  assert.ok(gateway.includes('const savedRetailUnitSyp=Number(product.price_syp);'));
+  assert.ok(gateway.includes('const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));'));
+  assert.ok(gateway.includes('product.category==="telecom"\n        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0'));
+  assert.equal(gateway.includes("Math.ceil(expectedUnitSale*150"), false);
+  assert.ok(gateway.includes("const expectedSaleUsd = Number((cost * 1.02).toFixed(8));"));
+  assert.ok(gateway.includes("Number(product.price_usd) + 0.000001 < expectedSaleUsd"));
+  assert.ok(gateway.includes("const savedRetailUnitSyp=Number(product.price_syp);"));
+  assert.equal(gateway.includes('Number((Number(product.price_syp)*quantity).toFixed(2))'), false);
+
 });
 
 test("database candidate updates both checkout overloads and preserves non-telecom FX", () => {

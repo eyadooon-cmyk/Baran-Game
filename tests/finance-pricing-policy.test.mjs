@@ -38,22 +38,25 @@ test("Finance hub loads HomsCard USD costs and keeps the retail rate separate", 
   assert.match(pricing, /USD/);
   assert.match(pricing, /product_markup_percent/);
   assert.match(pricing, /saleSyp/);
-  assert.match(pricing, /profitUsd: saleUsd - costUsd/);
-  assert.match(pricing, /سعر البيع المعتمد/);
+  assert.match(pricing, /const profitUsd = profitSyp != null && costMarketRate > 0[\s\S]*?profitSyp \/ \(costMarketRate \/ 100\)/);
+  assert.doesNotMatch(pricing, /saleUsd|currentUsd/);
+  assert.match(pricing, /سعر البيع المحفوظ/);
 });
 
 test("Live market rate is derived read-only from two recent agreeing provider snapshots", () => {
   assert.match(edge, /from\("fx_rate_snapshots"\)/);
-  assert.match(edge, /provider === "Liraty" \|\| provider === "LiraScope"/);
+  assert.match(edge, /snapshot\.provider === "Liraty" \|\| snapshot\.provider === "LiraScope"/);
   assert.match(edge, /Date\.now\(\) - fxFetchedAt <= 8 \* 60 \* 60 \* 1000/);
   assert.match(edge, /live_market_exchange_rate: liveMarketRate/);
   assert.doesNotMatch(edge, /\.update\(\{\s*live_market_exchange_rate/);
   assert.match(fxRates, /insert\(rows\)/);
-  assert.match(fxRates, /lt\("market_exchange_rate",candidate\)/);
+  assert.match(fxRates, /retail_prices_changed:false,store_settings_changed:false/);
+  assert.doesNotMatch(fxRates, /protectedCandidate|fx_buffer_percent|market_exchange_rate/);
   assert.doesNotMatch(fxRates, /live_market_exchange_rate/);
-  assert.match(pricing, /costAtMarket: costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
-  assert.match(pricing, /saleSyp: saleUsd \* commercial \/ 100/);
-  assert.match(pricing, /profitSyp: costMarketRate > 0 \?/);
+  assert.match(pricing, /const costAtMarket = costMarketRate > 0 \? costUsd \* costMarketRate \/ 100 : null/);
+  assert.match(pricing, /const saleSyp = costAtMarket == null \? null : Number\(\(costAtMarket \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
+  assert.match(pricing, /const profitSyp = costAtMarket != null \? currentSyp - costAtMarket : null/);
+  assert.doesNotMatch(pricing, /fxBufferSyp/);
   assert.match(pricing, /لا توجد قراءة حديثة ومتوافقة/);
 });
 
@@ -71,7 +74,7 @@ test("Missing live market quote never silently falls back to the protected sale 
 
 test("Finance preview is read-only and does not mutate current product prices", () => {
   assert.match(pricing, /اقتراحات للعرض فقط/);
-  assert.match(pricing, /لا يتم تغيير أسعار المنتجات الحالية/);
+  assert.match(pricing, /لا يتم تعديل أسعار المنتجات الحالية تلقائياً/);
   assert.match(pricing, /لم يتم تغيير أسعار المنتجات/);
 });
 
@@ -79,11 +82,15 @@ test("Finance preview is read-only and does not mutate current product prices", 
 test("Finance cost conversion requires a successful FX state and fresh provider source timestamps", () => {
   assert.match(edge, /from\("fx_rate_state"\)/);
   assert.match(edge, /source_updated_at/);
-  assert.match(edge, /fxState\?\.status === "success" \|\| fxState\?\.status === "rate_decrease_pending"/);
+  assert.ok(edge.includes('const fxStateUsable = ["success", "rate_decrease_pending"].includes'));
   assert.match(edge, /Date\.now\(\) - sourceUpdatedAt <= 24 \* 60 \* 60 \* 1000/);
   assert.match(edge, /fx_state: fxState/);
-  assert.match(pricing, /state\.status === "success" \|\| state\.status === "rate_decrease_pending"/);
+  assert.ok(pricing.includes('const fxStateUsable = ["success", "rate_decrease_pending"].includes'));
   assert.match(pricing, /liveSourcesFresh/);
+  assert.match(pricing, /liveProvidersDistinct/);
+  assert.match(pricing, /مرجع السوق المسجل لتكلفة المورد/);
+  assert.match(pricing, /أسعار البيع المحفوظة/);
+  assert.doesNotMatch(pricing, /سعر البيع محمي من الانخفاض|سعر البيع يرتفع تلقائياً/);
   assert.match(pricing, /أخفينا تكلفة الشراء المحوّلة والربح بالليرة/);
 });
 
@@ -91,6 +98,35 @@ test("Finance cost conversion requires a successful FX state and fresh provider 
 test("Finance preview uses each product's configured markup instead of the global default", () => {
   assert.match(pricing, /product\.markup_percent == null \? markup : Number\(product\.markup_percent\)/);
   assert.match(pricing, /const productMarkup = Number\.isFinite\(configuredMarkup\) && configuredMarkup >= 0 \? configuredMarkup : markup/);
-  assert.match(pricing, /costUsd \* \(1 \+ productMarkup \/ 100\)/);
-  assert.doesNotMatch(pricing, /costUsd \* \(1 \+ markup \/ 100\)/);
+  assert.match(pricing, /costAtMarket \* \(1 \+ productMarkup \/ 100\)/);
+  assert.doesNotMatch(pricing, /costAtMarket \* \(1 \+ markup \/ 100\)/);
+});
+
+test("Pricing policy save accepts only the suggestion markup and ignores retired FX settings", () => {
+  const start = edge.indexOf('if (body.action === "pricing_policy_update")');
+  const end = edge.indexOf('if (body.action === "exchange_rate_update")', start);
+  assert.ok(start >= 0 && end > start);
+  const action = edge.slice(start, end);
+  assert.match(action, /const productMarkup = body\.product_markup_percent/);
+  assert.match(action, /p_market_exchange_rate: 0/);
+  assert.match(action, /p_fx_buffer_percent: 0/);
+  assert.doesNotMatch(action, /\.from\("store_settings"\)|\.select\("market_exchange_rate,fx_buffer_percent"\)/);
+  assert.doesNotMatch(action, /body\.market_exchange_rate|body\.fx_buffer_percent/);
+  assert.doesNotMatch(pricing, /(?<!live_)market_exchange_rate: Number\(latestPayload/);
+  assert.doesNotMatch(pricing, /fx_buffer_percent: 0/);
+});
+
+
+test("Finance preview offers a confirmed per-product price approval action", () => {
+  assert.match(pricing, /data-approve-price/);
+  assert.match(pricing, /window\.confirm\(message\)/);
+  assert.match(pricing, /action: "pricing_suggestion_approve"/);
+  assert.match(pricing, /price_syp: Number\(row\.saleSyp\.toFixed\(2\)\)/);
+  assert.match(pricing, /لم يتم تفعيل المنتج أو تغيير سعر الدولار/);
+});
+
+
+test("Finance API derives cost FX from the latest common two-source batch", () => {
+  assert.ok(edge.includes("latestFxBatchAt"));
+  assert.ok(edge.includes("fxLastSuccessAt >= fxFetchedAt"));
 });

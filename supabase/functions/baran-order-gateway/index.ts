@@ -29,6 +29,52 @@ function isSyrianMobileNumber(value: string): boolean {
   return /^9[3-9]\d{7}$/.test(digits);
 }
 
+// Read the latest common two-provider market batch directly. The legacy
+// rate_decrease_pending state means retail FX was held, not that market evidence
+// failed; accept it only while the underlying provider batch remains fresh/agreed.
+async function readFreshMarketFxEvidence(admin: any) {
+  const [{ data: state, error: stateError }, { data: rows, error: rowsError }] = await Promise.all([
+    admin.from("fx_rate_state").select("status,last_success_at").eq("id", "main").maybeSingle(),
+    admin.from("fx_rate_snapshots")
+      .select("id,provider,sell_old,sell_new,source_updated_at,fetched_at")
+      .eq("city", "damascus").eq("currency", "USD")
+      .in("provider", ["Liraty", "LiraScope"])
+      .order("fetched_at", { ascending: false }).limit(10),
+  ]);
+  if (stateError || rowsError || !state ||
+      !["success", "rate_decrease_pending"].includes(String(state.status ?? "")) ||
+      !Array.isArray(rows) || !rows.length) return null;
+
+  const latestBatchAt = String(rows[0]?.fetched_at ?? "");
+  const batch = rows.filter((row: any) => String(row.fetched_at ?? "") === latestBatchAt);
+  if (batch.length !== 2 || new Set(batch.map((row: any) => String(row.provider))).size !== 2) return null;
+  const liraty = batch.find((row: any) => row.provider === "Liraty");
+  const liraScope = batch.find((row: any) => row.provider === "LiraScope");
+  if (!liraty || !liraScope) return null;
+
+  const now = Date.now();
+  const fetchedAt = new Date(latestBatchAt).getTime();
+  const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
+  if (!Number.isFinite(fetchedAt) || fetchedAt > now + 5 * 60 * 1000 ||
+      now - fetchedAt > 8 * 60 * 60 * 1000 ||
+      !Number.isFinite(lastSuccessAt) || lastSuccessAt > now + 5 * 60 * 1000 ||
+      now - lastSuccessAt > 8 * 60 * 60 * 1000 || lastSuccessAt < fetchedAt) return null;
+
+  for (const quote of batch) {
+    const sourceUpdatedAt = new Date(String(quote.source_updated_at ?? "")).getTime();
+    if (!Number.isFinite(sourceUpdatedAt) || sourceUpdatedAt > now + 5 * 60 * 1000 ||
+        now - sourceUpdatedAt > 24 * 60 * 60 * 1000 ||
+        !Number.isFinite(Number(quote.sell_old)) || Number(quote.sell_old) <= 0 ||
+        !Number.isFinite(Number(quote.sell_new)) || Number(quote.sell_new) <= 0) return null;
+  }
+  const sellOld = (Number(liraty.sell_old) + Number(liraScope.sell_old)) / 2;
+  const sellNew = (Number(liraty.sell_new) + Number(liraScope.sell_new)) / 2;
+  const divergence = Math.abs(Number(liraty.sell_new) - Number(liraScope.sell_new)) / sellNew * 100;
+  if (!Number.isFinite(sellOld) || sellOld <= 0 || !Number.isFinite(sellNew) || sellNew <= 0 ||
+      !Number.isFinite(divergence) || divergence > 2) return null;
+  return { sellOld, sellNew, fetchedAt: latestBatchAt };
+}
+
 
 function homscardConfirmedRejection(code: number) {
   return [100, 103, 109, 110, 112, 113, 114].includes(Number(code));
@@ -431,19 +477,18 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: productRows, error: productsError } = await admin.from("products")
-        .select("id,product_code,name,markup_percent")
+        .select("id,product_code,name,markup_percent,price_syp")
         .eq("is_active", true).in("product_code", [...approved.keys()]);
       if (productsError) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent")
-        .eq("id", "main").maybeSingle();
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
       if (settingsError || !settings) return json({ success: false, error: "تعذر تحميل إعدادات التسعير." }, 503);
-      const marketRate = Number(settings.market_exchange_rate);
-      const buffer = Number(settings.fx_buffer_percent);
       const defaultMarkup = Number(settings.product_markup_percent);
-      if (![marketRate, buffer, defaultMarkup].every(Number.isFinite) ||
-          marketRate <= 0 || buffer < 0 || defaultMarkup < 0) {
-        return json({ success: false, error: "إعدادات تسعير المحافظ غير صالحة." }, 503);
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRateNew = Number(marketFxEvidence?.sellNew);
+      if (!Number.isFinite(defaultMarkup) || defaultMarkup < 0 ||
+          !marketFxEvidence || !Number.isFinite(marketRateNew) || marketRateNew <= 0) {
+        return json({ success: false, error: "إعدادات التسعير أو سعر السوق غير متاحة." }, 503);
       }
       const { data: walletSupplier, error: supplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
@@ -481,7 +526,8 @@ Deno.serve(async (req: Request) => {
           : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        const saleUnitSyp = Number(product.price_syp);
+        if (!Number.isFinite(saleUnitSyp) || saleUnitSyp <= 0) continue;
         products.push({
           wallet_key: walletKey,
           name: String(product.name ?? "").trim().slice(0, 100),
@@ -490,7 +536,7 @@ Deno.serve(async (req: Request) => {
           target_label: targetLabel,
           sale_unit_usd: saleUnitUsd,
           sale_unit_syp: saleUnitSyp,
-          market_rate_new: marketRate / 100,
+          market_rate_new: marketRateNew,
           available: true,
         });
       }
@@ -523,14 +569,6 @@ Deno.serve(async (req: Request) => {
         });
         return json({ success: false, error: "لم يصل رد صالح من الكتالوج المباشر. لم نعرض بيانات مخزنة." }, 503);
       }
-
-      const { data: pricingSettings, error: pricingSettingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent").eq("id", "main").maybeSingle();
-      if (pricingSettingsError || !pricingSettings) return json({ success: false, error: "إعدادات تسعير الاتصالات غير متاحة." }, 503);
-      const marketRate = Number(pricingSettings.market_exchange_rate);
-      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
-      if (!Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(fxBuffer) || fxBuffer < 0)
-        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
 
       const { data: telecomSupplier, error: telecomSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
@@ -591,9 +629,13 @@ Deno.serve(async (req: Request) => {
           params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(params[0]) &&
           inputSchema.length === 1 && inputSchema[0]?.required === true &&
           /player\s*id|معرف اللاعب|ايدي اللاعب|phone|mobile|telephone|رقم\s*الهاتف|رقم\s*الموبايل/i.test(String(inputSchema[0]?.label ?? "") + " " + String(inputSchema[0]?.name ?? ""));
-        const salePriceSyp = selectedForCheckout
-          ? Number(selectedProduct.price_syp)
-          : Math.ceil(cost * 1.02 * 150 - 0.000000001);
+        // Only manager-approved local SYP retail prices are customer-visible.
+        // Unlinked live supplier rows remain excluded; never invent a retail price from USD cost.
+        if (!selectedForCheckout) {
+          excludedUnmatched++;
+          continue;
+        }
+        const salePriceSyp = Number(selectedProduct.price_syp);
         if (!Number.isFinite(salePriceSyp) || salePriceSyp <= 0) {
           excludedUnmatched++;
           continue;
@@ -636,7 +678,7 @@ Deno.serve(async (req: Request) => {
         can_create_order: false,
         charged: false,
         order_created: false,
-        pricing: "telecom_cost_usd_x_150_x_1_02_rounded_up_syp",
+        pricing: "saved_syp_retail_price_only",
         currency: "SYP_NEW",
         excluded_unavailable_count: excludedUnavailable,
         excluded_unmatched_count: excludedUnmatched,
@@ -746,11 +788,13 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (settingsError || !settings) return json({ success: false, error: "إعدادات التسعير غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate), buffer = Number(settings.fx_buffer_percent), markup = Number(settings.product_markup_percent);
-      if (![marketRate,buffer,markup].every(Number.isFinite) || marketRate <= 0 || buffer < 0 || markup < 0)
-        return json({ success: false, error: "إعدادات التسعير غير صالحة." }, 503);
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRate = Number(marketFxEvidence?.sellOld);
+      const markup = Number(settings?.product_markup_percent);
+      if (settingsError || !settings || !marketFxEvidence ||
+          !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
+        return json({ success: false, error: "سعر السوق أو إعدادات الاقتراح غير متاحة." }, 503);
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
@@ -945,36 +989,27 @@ Deno.serve(async (req: Request) => {
             continue;
           }
           const name = publicText(item?.name || selected.productCode, 120);
+          const savedSaleUsd = Number(selected.salePriceFloorUsd);
+          const savedSaleSyp = Number(selected.salePriceFloorSyp);
+          const costAtMarketSyp = Number((cost * marketRate / 100).toFixed(2));
+          if (!Number.isFinite(savedSaleUsd) || savedSaleUsd <= 0 ||
+              !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
+              !Number.isFinite(costAtMarketSyp) || costAtMarketSyp <= 0 ||
+              savedSaleSyp + 0.001 < costAtMarketSyp) {
+            pushPreviewProduct("سعر البيع المحفوظ يحتاج مراجعة مقابل تكلفة المورد بسعر السوق الحالي.");
+            continue;
+          }
           if (productType === "package") {
-            const saleUsd = Number(selected.salePriceFloorUsd);
-            const expectedUsd = Number((cost * (1 + markup / 100)).toFixed(2));
-            if (!Number.isFinite(saleUsd) || saleUsd <= 0 || saleUsd + 0.000001 < expectedUsd) {
-              if (localGroup === "homscard_fixed" && /^FREEFIRE_/i.test(String(selected?.productCode ?? ""))) {
-                console.info("BARAN_FREEFIRE_CUSTOM_SECTION_PRICE_REVIEW", {
-                  supplier_sku: id,
-                  product_code: String(selected.productCode),
-                  live_cost: Number.isFinite(cost) ? cost : null,
-                  markup: Number.isFinite(markup) ? markup : null,
-                  sale_price_usd: Number.isFinite(saleUsd) ? saleUsd : null,
-                  required_sale_usd: Number.isFinite(expectedUsd) ? expectedUsd : null,
-                });
-              }
-              pushPreviewProduct("بيانات المنتج سليمة، لكن سعر البيع يحتاج مراجعة قبل إظهاره كمنتج قابل للشراء.");
-              continue;
-            }
-            const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "package", catalog_group: localGroup, selected_homscard_product: true,
-              price_usd: saleUsd, price_syp: saleSyp, markup_percent: markup, min_quantity: 1, max_quantity: 1,
+              price_usd: savedSaleUsd, price_syp: savedSaleSyp, markup_percent: markup, min_quantity: 1, max_quantity: 1,
               target_label: publicText(params[0], 80), requires_target: true, image, available: true, preview_only: false });
           } else {
-            const saleUnitUsd = Number((cost * (1 + markup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
             customProducts.push({ product_id: id, product_code: selected.productCode, name,
               description: publicText(item?.description || "", 1200), category: localCategory, source_category: publicText(rawCategory, 80),
               product_type: "quantity", catalog_group: localGroup, selected_homscard_product: true,
-              sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp, markup_percent: markup, min_quantity: min, max_quantity: max,
+              sale_unit_usd: savedSaleUsd, sale_unit_syp: savedSaleSyp, markup_percent: markup, min_quantity: min, max_quantity: max,
               target_label: publicText(params[0], 80), requires_target: true, image, available: true, preview_only: false });
           }
           continue;
@@ -1014,7 +1049,7 @@ Deno.serve(async (req: Request) => {
             continue;
           }
           const saleUnitUsd = Number((appCost * (1 + appMarkup / 100)).toFixed(8));
-          const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+          const saleUnitSyp = Number((saleUnitUsd * marketRate / 100).toFixed(8));
           appProducts.push({
             product_id: id,
             name: publicText(item?.name, 120),
@@ -1136,9 +1171,10 @@ Deno.serve(async (req: Request) => {
           price_review_required: !hasSupplierCost || (productType === "quantity" && !hasQuantityLimits),
           review_reason: !hasSupplierCost ? "سعر المورد غير متاح" : (productType === "quantity" && !hasQuantityLimits ? "حدود الكمية غير مكتملة" : null),
           ...(selectedLocalProduct && hasSupplierCost && hasQuantityLimits ? (() => {
-            const saleUnitUsd = Number((cost * (1 + itemMarkup / 100)).toFixed(8));
-            const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
-            return { markup_percent: itemMarkup, sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp };
+            // The approved SYP retail price is authoritative. Live FX is used only
+            // by the checkout cost-coverage guard, never to rewrite the displayed price.
+            return { markup_percent: itemMarkup, sale_unit_usd: Number(pricing.salePriceFloorUsd),
+              sale_unit_syp: Number(pricing.salePriceFloorSyp) };
           })() : {}),
           available: true,
           preview_only: !selectedLocalProduct,
@@ -1147,7 +1183,7 @@ Deno.serve(async (req: Request) => {
             selected_homscard_product: true,
             catalog_group: pricing.catalogGroup,
             price_usd: Number(pricing.salePriceFloorUsd),
-            price_syp: Number((Number(pricing.salePriceFloorUsd) * marketRate * (1 + buffer / 100) / 100).toFixed(8)),
+            price_syp: Number(pricing.salePriceFloorSyp),
           } : {}),
         });
       }
@@ -1247,12 +1283,18 @@ Deno.serve(async (req: Request) => {
         const productMarkup = Number(product.markup_percent ?? markup);
         const minimumSaleUsd = Number((liveCost * (1 + productMarkup / 100)).toFixed(2));
         const saleUsd = Number(Number(product.price_usd).toFixed(2));
+        const savedSaleSyp = Number(product.price_syp);
+        const liveCostAtMarketSyp = Number((liveCost * marketRate / 100).toFixed(2));
         if (!Number.isFinite(productMarkup) || productMarkup < 0 || !(saleUsd > 0) ||
-            saleUsd + 0.000001 < minimumSaleUsd) {
+            saleUsd + 0.000001 < minimumSaleUsd ||
+            !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
+            !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
+            savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
           pushFreeFirePending("review");
           continue;
         }
-        const saleSyp = Number((saleUsd * marketRate * (1 + buffer / 100) / 100).toFixed(2));
+        // Keep the manager-approved SYP retail price unchanged when market FX moves.
+        const saleSyp = savedSaleSyp;
         fixedProducts.push({
           product_id: product.id,
           supplier_sku: sku,
@@ -1300,7 +1342,7 @@ Deno.serve(async (req: Request) => {
       let walletMappingByProduct = new Map<string, any>();
       if (catalogSection === "all" || catalogSection === "wallets" || isCustomSection) {
         const { data, error } = await admin.from("products")
-          .select("id,product_code,name,markup_percent")
+          .select("id,product_code,name,markup_percent,price_syp")
           .eq("is_active", true).in("product_code", [...approvedWallets.keys()]);
         if (error) return json({ success: false, error: "تعذر تحميل إعدادات المحافظ." }, 503);
         walletRows = data ?? [];
@@ -1332,12 +1374,14 @@ Deno.serve(async (req: Request) => {
         const params = Array.isArray(live.params) ? live.params.filter((value: unknown) => typeof value === "string" && value.trim()).slice(0, 4) : [];
         const targetLabel = params.length ? String(params[0]).trim().slice(0, 120) : "بيانات الحساب";
         const saleUnitUsd = Number((cost * (1 + walletMarkup / 100)).toFixed(8));
-        const saleUnitSyp = Number((saleUnitUsd * marketRate * (1 + buffer / 100) / 100).toFixed(8));
+        const saleUnitSyp = Number(product.price_syp);
+        if (!Number.isFinite(saleUnitSyp) || saleUnitSyp <= 0) continue;
         walletProducts.push({
           supplier_sku: sku, wallet_key: walletKey, name: String(product.name ?? "").trim().slice(0, 100),
           min_quantity: min, max_quantity: max, target_label: targetLabel,
           sale_unit_usd: saleUnitUsd, sale_unit_syp: saleUnitSyp,
-          market_rate_new: marketRate / 100, available: true,
+          market_rate_new: Number(marketFxEvidence?.sellNew),
+          available: true,
         });
       }
       // Return only the requested storefront section. The legacy "all" response
@@ -1421,11 +1465,12 @@ Deno.serve(async (req: Request) => {
       if (productType === "package" && quantity !== 1)
         return json({ success: false, error: "هذه باقة ثابتة؛ الكمية الصحيحة هي 1." }, 400);
       const { data: settings, error: settingsError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (settingsError || !settings) return json({ success: false, error: "إعدادات تسعير التطبيقات غير متاحة." }, 503);
-      const marketRate = Number(settings.market_exchange_rate), bufferPercent = Number(settings.fx_buffer_percent);
-      if (![marketRate, bufferPercent].every(Number.isFinite) || marketRate <= 0 || bufferPercent < 0)
-        return json({ success: false, error: "إعدادات سعر الصرف غير صالحة." }, 503);
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
+      if (settingsError || !settings) return json({ success: false, error: "إعدادات اقتراح التطبيقات غير متاحة." }, 503);
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRateNew = Number(marketFxEvidence?.sellNew);
+      if (!marketFxEvidence || !Number.isFinite(marketRateNew) || marketRateNew <= 0)
+        return json({ success: false, error: "سعر السوق غير متاح أو قديم؛ لا يمكن حساب معاينة موثوقة." }, 503);
       const { data: appSupplier, error: appSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (appSupplierError || !appSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
@@ -1439,11 +1484,12 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "هامش ربح التطبيق غير صالح." }, 503);
       const totalCost = unitCost * quantity;
       const saleUsd = Number((totalCost * (1 + markupPercent / 100)).toFixed(4));
-      const saleSyp = Number((saleUsd * marketRate * (1 + bufferPercent / 100) / 100).toFixed(2));
+      const saleSyp = Number((saleUsd * marketRateNew).toFixed(2));
       const quote = {
         product_id: productId, product_name: liveName, quantity, min_quantity: minQuantity,
-        max_quantity: maxQuantity, sale_usd: saleUsd, sale_syp: saleSyp,
+        max_quantity: maxQuantity, sale_syp: saleSyp,
         currency: "SYP_NEW", markup_percent: markupPercent, source: "live_supplier_api",
+        price_is_estimate: true, price_review_required: true, retail_price_saved: false,
       };
       return json({ success: true, mode: "live_read_only_quote", can_create_order: false,
         can_purchase: false, charged: false, order_created: false, quote,
@@ -1465,8 +1511,11 @@ Deno.serve(async (req: Request) => {
       const currency = typeof body.payment_currency === "string" ? body.payment_currency.toUpperCase() : "SYP";
       const playerId = typeof body.player_id === "string" ? body.player_id.trim() : "";
       const requestId = typeof body.request_id === "string" ? body.request_id.trim() : "";
+      if (currency !== "SYP") {
+        return json({success:false,code:"SYP_ONLY",error:"الدفع متاح بالليرة السورية فقط."},400);
+      }
       if (!/^[A-Z0-9_]{3,100}$/.test(productCode) || !Number.isSafeInteger(quantity) || quantity < 1 ||
-          quantity > 100000000 || !["USD","SYP"].includes(currency) || playerId.length < 2 || playerId.length > 100 ||
+          quantity > 100000000 || playerId.length < 2 || playerId.length > 100 ||
           (isCreate && !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
         return json({success:false,error:"بيانات المنتج أو الكمية أو Player ID غير صالحة."},400);
       }
@@ -1546,37 +1595,28 @@ Deno.serve(async (req: Request) => {
         if (!Number.isFinite(markup) || Math.abs(markup - 2) > 0.000001 ||
             Number(product.price_usd) + 0.000001 < expectedSaleUsd)
           return json({success:false,code:"TELECOM_PRICE_REVIEW_REQUIRED",
-            error:"سعر باقة الاتصالات أو هامشها لا يطابق تكلفة المورد وهامش الاتصالات 2%؛ أوقفنا الطلب قبل الخصم."},409);
+            error:"سعر باقة الاتصالات يحتاج مراجعة مقابل تكلفة المورد؛ أوقفنا الطلب قبل الخصم."},409);
       }
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
       const purchaseReady=!purchaseError&&purchaseAllowed===true;
-      const {data:selectedPricingSettings,error:selectedPricingError}=await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id","main").maybeSingle();
-      const selectedMarketRate=Number(selectedPricingSettings?.market_exchange_rate);
-      const selectedFxBuffer=Number(selectedPricingSettings?.fx_buffer_percent);
-      if(selectedPricingError||!selectedPricingSettings||!Number.isFinite(selectedMarketRate)||selectedMarketRate<=0||
-         !Number.isFinite(selectedFxBuffer)||selectedFxBuffer<0)
-        return json({success:false,error:"إعدادات سعر الصرف غير متاحة؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
-      const markup=Number(product.markup_percent ?? (product.category==="telecom" ? 2 : selectedPricingSettings.product_markup_percent));
-      const expectedUnitSale=Number((cost*(1+markup/100)).toFixed(type==="quantity" || product.category==="telecom" ? 8 : 2));
-      const requiredUnitSaleSyp=product.category==="telecom"
-        ? Math.ceil(expectedUnitSale*150-0.000000001)
-        : Number((expectedUnitSale*selectedMarketRate*(1+selectedFxBuffer/100)/100).toFixed(2));
-      const telecomUsdMatches=product.category!=="telecom" ||
-        Number(product.price_usd)+0.00000001>=expectedUnitSale;
-      const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
-        Number(product.price_usd)+0.00000001>=expectedUnitSale&&telecomUsdMatches&&
-        Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
+      const marketFxEvidence = await readFreshMarketFxEvidence(admin);
+      const marketRateNew = Number(marketFxEvidence?.sellNew);
+      if (!marketFxEvidence || !Number.isFinite(marketRateNew) || marketRateNew <= 0)
+        return json({success:false,error:"سعر السوق غير متاح أو قديم؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
+      const costAtMarketSyp=Number((cost*marketRateNew).toFixed(2));
+      const savedRetailUnitSyp=Number(product.price_syp);
       const saleUsd=Number(product.price_usd)*quantity;
-      const saleSyp=product.category==="telecom"
-        ? Number((Number(product.price_syp)*quantity).toFixed(2))
-        : Number((Number(product.price_usd)*selectedMarketRate*(1+selectedFxBuffer/100)/100*quantity).toFixed(2));
+      const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));
+      const marginReady=product.category==="telecom"
+        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0
+        : Number.isFinite(costAtMarketSyp)&&costAtMarketSyp>0&&
+          Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp+0.001>=costAtMarketSyp;
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
-        return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
+        return json({success:false,error:"تعذر قراءة سعر البيع المحفوظ."},503);
       if(!marginReady)return json({success:false,code:"HOMSCARD_LIVE_COST_MARGIN_BLOCKED",can_create_order:false,
-        can_purchase:false,charged:false,order_created:false,error:"تكلفة المورد الحالية لا يغطيها سعر البيع والهامش المعتمد؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
+        can_purchase:false,charged:false,order_created:false,error:"سعر البيع المحفوظ لا يغطي تكلفة المورد بسعر السوق الحالي؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
       if(!isCreate){
         return json({success:true,mode:"selected_product_quote",can_create_order:purchaseReady,can_purchase:purchaseReady,
           charged:false,order_created:false,quote:{product_code:product.product_code,product_id:sku,

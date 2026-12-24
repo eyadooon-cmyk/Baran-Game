@@ -585,45 +585,21 @@ Deno.serve(async (req: Request) => {
           && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
         if (canAutoApprove) {
           const catalogGroup = productType === "quantity" ? "homscard_variable" : "homscard_fixed";
-          const { data: pricingSettings, error: pricingError } = await admin.from("store_settings")
-            .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-          const marketRate = Number(pricingSettings?.market_exchange_rate);
-          const fxBuffer = Number(pricingSettings?.fx_buffer_percent);
-          const defaultMarkup = Number(pricingSettings?.product_markup_percent);
-          const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
-          const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
-          const linkedMarkup = Number(linkedProduct?.markup_percent);
-          const markupPercent = category === "telecom" ? 2
-            : category === "game" && !isProtectedLegacyGame ? 10
-            : Number.isFinite(linkedMarkup) && linkedMarkup >= 0 ? linkedMarkup : defaultMarkup;
-          if (pricingError || !pricingSettings || ![marketRate, fxBuffer, markupPercent].every(Number.isFinite)
-              || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
-            return json({ success: false, error: "تعذر تحميل إعدادات التسعير؛ لم نفعّل المنتج." }, 503, origin);
-          const priceDigits = category === "telecom" || productType === "quantity" ? 8 : 2;
-          const calculatedSalePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-          const salePriceUsd = category === "telecom"
-            ? Math.max(Number(linkedProduct?.price_usd ?? 0), calculatedSalePriceUsd)
-            : calculatedSalePriceUsd;
-          const calculatedSalePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
-          const salePriceSyp = category === "telecom"
-            ? Math.max(Number(linkedProduct?.price_syp ?? 0), calculatedSalePriceSyp)
-            : calculatedSalePriceSyp;
-          if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
-            return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم نفعّل المنتج." }, 503, origin);
-          const pricePatch: Record<string, number> = {
-            markup_percent: markupPercent, price_usd: salePriceUsd, price_syp: salePriceSyp
-          };
+          // Existing products keep their explicitly saved retail prices.
+          // Supplier imports may refresh cost metadata, but never reprice the customer catalog.
+          const savedPriceUsd = Number(linkedProduct?.price_usd);
+          const savedPriceSyp = Number(linkedProduct?.price_syp);
+          if (!Number.isFinite(savedPriceUsd) || savedPriceUsd <= 0
+              || !Number.isFinite(savedPriceSyp) || savedPriceSyp <= 0)
+            return json({ success: false, error: "سعر البيع المحفوظ غير معتمد؛ لم نفعّل المنتج ولم نغيّر سعره." }, 409, origin);
           const { error: activateError } = await admin.from("products").update({
-            ...pricePatch, category, is_active: true, catalog_visible: true, catalog_group: catalogGroup
+            category, is_active: true, catalog_visible: true, catalog_group: catalogGroup
           }).eq("id", linkedProduct.id);
           if (activateError) return json({ success: false, error: "تعذر اعتماد المنتج للشراء؛ أبقينا حالته السابقة." }, 500, origin);
           const { error: refreshMappingError } = await admin.from("supplier_products").update({
             unit_cost: supplierPrice, currency: "USD", input_schema: inputSchema
           }).eq("id", existingMappings[0].id);
           if (refreshMappingError) {
-            await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
-              catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
-              price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تحديث تكلفة ربط المورد؛ أعد المحاولة ولم نفتح شراء المنتج." }, 503, origin);
           }
           const { error: controlError } = await admin.rpc("baran_set_purchase_control", {
@@ -632,9 +608,6 @@ Deno.serve(async (req: Request) => {
             p_actor_id: authData.user.id
           });
           if (controlError) {
-            await admin.from("products").update({ category: linkedProduct.category, is_active: linkedProduct.is_active, catalog_visible: linkedProduct.catalog_visible,
-              catalog_group: linkedProduct.catalog_group, markup_percent: linkedProduct.markup_percent,
-              price_usd: linkedProduct.price_usd, price_syp: linkedProduct.price_syp }).eq("id", linkedProduct.id);
             return json({ success: false, error: "تعذر تسجيل اعتماد SKU؛ لم نفعّل الشراء لهذا المنتج." }, 503, origin);
           }
           const { data: selectedPurchaseAllowed, error: selectedPurchaseControlError } = await admin.rpc(
@@ -644,9 +617,9 @@ Deno.serve(async (req: Request) => {
           return json({ success: true, action, result: {
             status: "selected_ready", status_label: purchaseReady ? "المنتج جاهز للشراء بعد الفحص" : "المنتج معتمد؛ أحد مفاتيح الشراء العامة متوقف",
             product_id: productId, mappings: existingMappings, products: linkedProducts ?? [],
-            local_product: { ...linkedProduct, ...pricePatch, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
-            pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent,
-              sale_price_usd: salePriceUsd, sale_price_syp: salePriceSyp },
+            local_product: { ...linkedProduct, is_active: true, catalog_visible: true, catalog_group: catalogGroup },
+            pricing: { supplier_cost_usd: supplierPrice, sale_price_usd: savedPriceUsd, sale_price_syp: savedPriceSyp,
+              retail_price_source: "saved_admin_approved_price", retail_price_changed: false },
             product_approved: true, product_control_enabled: true, purchase_ready_by_controls: purchaseReady,
             safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false },
             note: "لم نغيّر مفاتيح المتجر أو المورد العامة؛ تم اعتماد SKU المختار فقط، ويعاد التحقق من المورد والتكلفة عند كل طلب."
@@ -679,33 +652,37 @@ Deno.serve(async (req: Request) => {
       const sourceDescription = String(d.description ?? "").trim();
       const boundsNote = d.product_type === "quantity" ? " · حدود الكمية لدى المورد: " + String(qty.min ?? "؟") + "–" + String(qty.max ?? "؟") : "";
       const { data: pricingSettings, error: pricingError } = await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id", "main").maybeSingle();
-      if (pricingError || !pricingSettings) return json({ success: false, error: "تعذر تحميل سياسة التسعير؛ لم ننشئ المسودة." }, 503, origin);
-      const marketRate = Number(pricingSettings.market_exchange_rate);
-      const fxBuffer = Number(pricingSettings.fx_buffer_percent);
-      const defaultMarkup = Number(pricingSettings.product_markup_percent);
+        .select("product_markup_percent").eq("id", "main").maybeSingle();
+      const { data: fxState, error: fxError } = await admin.from("fx_rate_state")
+        .select("status,applied_rate_old,last_success_at").eq("id", "main").maybeSingle();
+      const marketRate = Number(fxState?.applied_rate_old);
+      const fxCapturedAt = fxState?.last_success_at ? new Date(fxState.last_success_at).getTime() : 0;
+      const fxFresh = Number.isFinite(fxCapturedAt) && fxCapturedAt > 0
+        && fxCapturedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - fxCapturedAt <= 8 * 60 * 60 * 1000;
+      const defaultMarkup = Number(pricingSettings?.product_markup_percent);
       const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
       const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
       const markupPercent = category === "telecom" ? 2
         : category === "game" && !isProtectedLegacyGame ? 10 : defaultMarkup;
-      if (![marketRate, fxBuffer, markupPercent].every(Number.isFinite) || marketRate <= 0 || fxBuffer < 0 || markupPercent < 0)
-        return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
+      if (pricingError || fxError || !pricingSettings || !fxState || fxState.status !== "success"
+          || !fxFresh || !Number.isFinite(marketRate) || marketRate <= 0
+          || !Number.isFinite(markupPercent) || markupPercent < 0)
+        return json({ success: false, error: "سعر السوق أو إعدادات هامش الاقتراح غير متاحة؛ لم ننشئ المسودة." }, 503, origin);
       const priceDigits = category === "telecom" || String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
       const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+      const salePriceSyp = Number((salePriceUsd * marketRate / 100).toFixed(priceDigits === 8 ? 6 : 2));
       if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
         return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
-      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
+      const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر المعروض اقتراحي ويحتاج اعتماد المدير قبل التفعيل.")
         .concat(" · نوع المورد: ", String(d.product_type ?? "غير محدد"), boundsNote).slice(0, 500);
-      const canAutoApprove = ["package","quantity"].includes(String(d.product_type ?? "").toLowerCase())
-        && params.length === 1 && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(params[0])
-        && inputSchema.length === 1 && inputSchema[0]?.required === true && inputSchema[0]?.name === "player_id"
-        && /player\s*id|معرف اللاعب|ايدي اللاعب/i.test(String(verified.page_data?.text ?? ""));
+      // New supplier products are drafts until an administrator explicitly approves
+      // their retail SYP price. Supplier import must never publish an unreviewed price.
+      const canAutoApprove = false;
       const catalogGroup = String(d.product_type ?? "").toLowerCase() === "quantity" ? "homscard_variable" : "homscard_fixed";
       const { data: created, error: createError } = await admin.from("products").insert({
         product_code: productCode, category, name: productName, description,
         price_usd: salePriceUsd, price_syp: salePriceSyp, is_active: canAutoApprove, catalog_visible: canAutoApprove,
-        catalog_group: canAutoApprove ? catalogGroup : null,
+        catalog_group: catalogGroup,
         markup_percent: markupPercent, sort_order: 9000
       }).select("id,product_code,name,category,price_usd,price_syp,markup_percent,is_active,catalog_visible,catalog_group").single();
       if (createError || !created) {
@@ -748,16 +725,13 @@ Deno.serve(async (req: Request) => {
       const purchaseReady = !selectedPurchaseControlError && selectedPurchaseAllowed === true;
       return json({ success: true, action, result: {
         status: canAutoApprove ? "selected_ready" : "draft_created",
-        status_label: canAutoApprove
-          ? (purchaseReady ? "تم ربط المنتج وأصبح جاهزاً للشراء" : "تم اعتماد المنتج؛ أحد مفاتيح الشراء العامة متوقف")
-          : "تم إنشاء مسودة محلية وربطها بالمورد",
+        status_label: "تم إنشاء مسودة محلية وربطها بالمورد؛ يلزم اعتماد سعر البيع قبل التفعيل",
         product_id: productId, local_product: created, supplier_mapping: link,
         product_approved: canAutoApprove, product_control_enabled: canAutoApprove, purchase_ready_by_controls: purchaseReady,
         pricing: { supplier_cost_usd: supplierPrice, markup_percent: markupPercent, sale_price_usd: salePriceUsd,
-          market_exchange_rate: marketRate, fx_buffer_percent: fxBuffer, sale_price_syp: salePriceSyp },
-        next_steps: canAutoApprove
-          ? ["لم نغيّر مفاتيح المتجر أو المورد العامة؛ يعاد فحص توفر المورد والتكلفة عند كل طلب"]
-          : ["مراجعة حقول المنتج؛ لا يتم تفعيله تلقائياً إذا لم يكن حقل Player ID واحداً"],
+          live_market_rate_old: marketRate, sale_price_syp: salePriceSyp,
+          price_is_proposal: true, activation_requires_admin_approval: true },
+        next_steps: ["مراجعة سعر البيع بالليرة واعتماده يدوياً قبل تفعيل المنتج", "يعاد فحص توفر المورد والتكلفة عند كل طلب"],
         safety: { purchase_enabled: purchaseReady, order_created: false, supplier_order_sent: false, wallet_charged: false }
       } }, 200, origin);
     }

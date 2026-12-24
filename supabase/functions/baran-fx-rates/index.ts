@@ -117,33 +117,20 @@ Deno.serve(async(req:Request)=>{
    await admin.from("fx_rate_state").update({status:"source_disagreement",source_difference_percent:Number(divergence.toFixed(4)),last_error:"اختلاف المصدرين تجاوز 2%؛ يلزم تدقيق.",updated_at:now}).eq("id","main");
    return out({success:false,status:"source_disagreement",divergence_percent:divergence,sources:rows,retained_previous_rate:true},409,origin);
   }
-  // SELL is the dealer's asking price: the store's cost to acquire USD for HomsCard.
+  // SELL is the dealer's asking price: the store's USD acquisition-cost reference.
+  // Refresh only the market snapshot and monitor state. Retail prices and retired
+  // protected-rate settings are never changed by an automatic FX refresh.
   const candidate=Number(((a.sell_old+b.sell_old)/2).toFixed(2));
-  // The live market quote is retained in fx_rate_snapshots and never stored
-  // in the protected retail-pricing field. Only raise the retail rate on increases.
-  const {error:settingsError}=await admin.from("store_settings")
-   .update({market_exchange_rate:candidate}).eq("id","main").lt("market_exchange_rate",candidate);
-  if(settingsError)return out({success:false,error:"تعذر تحديث سعر البيع المعتمد؛ بقي السعر السابق."},500,origin);
-  const {data:settings,error:readSettingsError}=await admin.from("store_settings")
-   .select("market_exchange_rate").eq("id","main").single();
-  if(readSettingsError||!settings)return out({success:false,error:"تعذر قراءة سعر المتجر الحالي؛ لم نغيره."},500,origin);
-  const applied=num(settings.market_exchange_rate);
-  if(!applied)return out({success:false,error:"سعر البيع المعتمد غير صالح؛ لم نغيّره."},500,origin);
-  const decreased=candidate<applied;
-  const nextStatus=decreased?"rate_decrease_pending":"success";
   const {error:updateError}=await admin.from("fx_rate_state").update({
-   status:nextStatus,last_success_at:now,applied_rate_old:applied,
-   source_difference_percent:Number(divergence.toFixed(4)),
-   last_error:decreased?"السوق انخفض؛ احتفظنا بسعر المتجر حتى يقرر المدير التخفيض.":null,
-   updated_at:now
+   status:"success",last_success_at:now,applied_rate_old:candidate,
+   source_difference_percent:Number(divergence.toFixed(4)),last_error:null,updated_at:now
   }).eq("id","main");
-  if(updateError)return out({success:false,error:"تعذر تحديث حالة المراقب."},500,origin);
+  if(updateError)return out({success:false,error:"تعذر تحديث حالة مراقبة سعر السوق."},500,origin);
   return out({
-   success:true,status:nextStatus,applied_rate_old:applied,live_market_rate_old:candidate,candidate_rate_old:candidate,
-   retained_previous_rate:decreased,
-   rate_basis:"average_of_two_provider_sell_quotes_with_upward_only_auto_adjustment",
+   success:true,status:"success",live_market_rate_old:candidate,candidate_rate_old:candidate,
+   rate_basis:"average_of_two_provider_sell_quotes_for_supplier_cost_accounting",
    sources:rows,divergence_percent:Number(divergence.toFixed(4)),
-   products_changed:false,wallets_changed:false,orders_changed:false
+   retail_prices_changed:false,store_settings_changed:false,wallets_changed:false,orders_changed:false
   },200,origin);
  }catch(e){console.error("baran-fx-rates",e instanceof Error?e.message:"unknown");return out({error:"تعذر جلب سعر الصرف؛ بقي السعر السابق دون تغيير."},500,origin);}
 });

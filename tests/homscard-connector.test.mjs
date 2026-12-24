@@ -315,6 +315,10 @@ test("HomsCard app checkout displays a server quote without creating an order or
   assert.match(orderGateway, /target_label/);
   assert.doesNotMatch(instantAppsUi, /تسليم فوري/);
   assert.match(orderGateway, /mode: "live_read_only_quote"/);
+  assert.match(orderGateway, /readFreshMarketFxEvidence\(admin\)/);
+  assert.match(orderGateway, /marketRateNew = Number\(marketFxEvidence\?\.sellNew\)/);
+  assert.match(orderGateway, /price_is_estimate: true, price_review_required: true, retail_price_saved: false/);
+  assert.doesNotMatch(orderGateway, /market_exchange_rate|fx_buffer_percent|sale_usd: saleUsd/);
   assert.match(orderGateway, /can_create_order: false/);
   assert.match(orderGateway, /charged: false/);
   assert.match(instantAppsUi, /الشراء والشحن غير متاحين حالياً/);
@@ -345,10 +349,11 @@ test("Wallet storefront renders only the live API catalog and never mounts the m
   assert.match(instantAppsUi, /baran-telecom-cost-catalog/);
 });
 
-test("Telecom catalog prices are calculated server-side from store FX settings in new SYP without exposing USD costs", () => {
-  assert.match(orderGateway, /select\("market_exchange_rate,fx_buffer_percent"\)/);
+test("Telecom live catalog exposes only saved SYP retail prices and excludes unapproved supplier rows", () => {
+  assert.match(orderGateway, /if \(!selectedForCheckout\) \{\s*excludedUnmatched\+\+;\s*continue;/);
   assert.match(orderGateway, /sale_price_syp: salePriceSyp/);
-  assert.match(orderGateway, /telecom_cost_usd_x_150_x_1_02_rounded_up_syp/);
+  assert.match(orderGateway, /saved_syp_retail_price_only/);
+  assert.doesNotMatch(orderGateway, /market_exchange_rate|fx_buffer_percent/);
   assert.doesNotMatch(orderGateway, /supplier_cost_usd: cost/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
@@ -459,8 +464,8 @@ test("Telecom checkout requires network identity, Syrian mobile validation, and 
   assert.match(orderGateway, /selectedProduct\.category === "telecom"/);
 });
 
-test("HomsCard telecom prices use API reseller account cost plus the agreed 2% telecom margin", () => {
-  assert.match(orderGateway, /pricing: "telecom_cost_usd_x_150_x_1_02_rounded_up_syp"/);
+test("HomsCard telecom storefront uses saved SYP prices; supplier USD cost is only a checkout guard", () => {
+  assert.match(orderGateway, /pricing: "saved_syp_retail_price_only"/);
   assert.match(orderGateway, /Number\(item\?\.price\)/);
   assert.doesNotMatch(instantAppsUi, /BARAN_USD_SYP_RATE/);
   assert.match(instantAppsUi, /Number\(p\?\.sale_price_syp\)/);

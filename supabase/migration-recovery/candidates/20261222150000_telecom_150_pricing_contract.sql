@@ -19,31 +19,43 @@ BEGIN
       RAISE EXCEPTION 'Missing selected HomsCard checkout overload: %', v_signature;
     END IF;
 
-    v_pattern := 'ss[.]market_exchange_rate[[:space:]]*[ *][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*ss[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
-    v_replacement := 'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END';
-    v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout FX expression not found in %', v_signature;
+    -- Accept the already-approved telecom branch when present in production.
+    -- Otherwise transform only the known legacy expressions; unknown definitions fail closed.
+    IF position('CASE WHEN v_product.category=''telecom'' THEN 1.5' in v_definition)=0 THEN
+      v_pattern := 'ss[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*ss[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
+      v_replacement := 'CASE WHEN v_product.category=''telecom'' THEN 1.5 ELSE ss.market_exchange_rate*(1+ss.fx_buffer_percent/100)/100 END';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout FX expression is neither legacy nor approved telecom form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
     END IF;
-    v_definition := v_rewritten;
 
-    v_rewritten := replace(v_definition,
-      'v_product.price_syp+0.001<round(v_expected_sale*v_rate,2)',
-      'v_product.price_syp+0.001 < (CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END)');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout SYP floor expression not found in %', v_signature;
+    IF position('ceil(v_expected_sale*150)' in v_definition)=0 THEN
+      v_pattern := 'v_product[.]price_syp[[:space:]]*[+][[:space:]]*0[.]001[[:space:]]*<[[:space:]]*round[[:space:]]*[(][[:space:]]*v_expected_sale[[:space:]]*[*][[:space:]]*v_rate[[:space:]]*,[[:space:]]*2[[:space:]]*[)]';
+      v_replacement := 'v_product.price_syp+0.001 < (CASE WHEN v_product.category=''telecom'' THEN ceil(v_expected_sale*150) ELSE round(v_expected_sale*v_rate,2) END)';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout SYP floor is neither legacy nor approved telecom form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
     END IF;
-    v_definition := v_rewritten;
 
-    v_rewritten := replace(v_definition,
-      'IF v_product.category=''telecom'' AND ('||E'\n'||
-      '       abs(v_markup-2)>0.000001 OR abs(v_product.price_usd-v_expected_sale)>0.0000001'||E'\n'||
-      '     ) THEN',
-      'IF v_product.category=''telecom'' AND abs(v_markup-2)>0.000001 THEN');
-    IF v_rewritten=v_definition THEN
-      RAISE EXCEPTION 'Checkout telecom margin condition not found in %', v_signature;
+    IF position('abs(v_product.price_usd-v_expected_sale)>0.0000001' in v_definition)>0 THEN
+      v_pattern := 'IF[[:space:]]+v_product[.]category[[:space:]]*=[[:space:]]*''telecom''[[:space:]]+AND[[:space:]]*[(][[:space:]]*abs[[:space:]]*[(][[:space:]]*v_markup[[:space:]]*-[[:space:]]*2[[:space:]]*[)][[:space:]]*>[[:space:]]*0[.]000001[[:space:]]+OR[[:space:]]+abs[[:space:]]*[(][[:space:]]*v_product[.]price_usd[[:space:]]*-[[:space:]]*v_expected_sale[[:space:]]*[)][[:space:]]*>[[:space:]]*0[.]0000001[[:space:]]*[)][[:space:]]+THEN';
+      v_replacement := 'IF v_product.category=''telecom'' AND abs(v_markup-2)>0.000001 THEN';
+      v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+      IF v_rewritten=v_definition THEN
+        RAISE EXCEPTION 'Checkout telecom margin condition is not in the known legacy form in %', v_signature;
+      END IF;
+      v_definition := v_rewritten;
+    ELSIF position('abs(v_markup-2)>0.000001' in v_definition)=0 THEN
+      RAISE EXCEPTION 'Checkout telecom margin guard missing in %', v_signature;
     END IF;
-    EXECUTE v_rewritten;
+
+    IF v_definition IS DISTINCT FROM pg_get_functiondef(v_signature::regprocedure) THEN
+      EXECUTE v_definition;
+    END IF;
   END LOOP;
 
   -- Replace the snapshot function explicitly. Keep rate selection, unit price,
@@ -122,22 +134,30 @@ $function$;
   -- The product price trigger also runs for price_usd updates; preserve upward-only
   -- SYP pricing but use ceil(USD * 150) for telecom instead of store-wide FX.
   v_definition := pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure);
-  v_pattern := '[(][[:space:]]*s[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
-  v_replacement := 'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END';
-  v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger FX expression not found'; END IF;
-  v_definition := v_rewritten;
+  IF position('CASE WHEN NEW.category = ''telecom'' THEN 1.5' in v_definition)=0 THEN
+    v_pattern := '[(][[:space:]]*s[.]market_exchange_rate[[:space:]]*[*][[:space:]]*[(][[:space:]]*1[[:space:]]*[+][[:space:]]*s[.]fx_buffer_percent[[:space:]]*[/][[:space:]]*100[[:space:]]*[)][[:space:]]*[)][[:space:]]*[/][[:space:]]*100';
+    v_replacement := 'CASE WHEN NEW.category = ''telecom'' THEN 1.5 ELSE (s.market_exchange_rate * (1 + s.fx_buffer_percent / 100)) / 100 END';
+    v_rewritten := regexp_replace(v_definition,v_pattern,v_replacement,'');
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger FX expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
 
-  v_rewritten := replace(v_definition,
-    'calculated_price_syp := round(NEW.price_usd * commercial_rate_new, 2);',
-    'calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150) ELSE round(NEW.price_usd * commercial_rate_new, 2) END;');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger rounding expression not found'; END IF;
-  EXECUTE v_rewritten;
+  IF position('calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150)' in v_definition)=0 THEN
+    v_rewritten := replace(v_definition,
+      'calculated_price_syp := round(NEW.price_usd * commercial_rate_new, 2);',
+      'calculated_price_syp := CASE WHEN NEW.category = ''telecom'' THEN ceil(NEW.price_usd * 150) ELSE round(NEW.price_usd * commercial_rate_new, 2) END;');
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Product pricing trigger rounding expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
+  IF v_definition IS DISTINCT FROM pg_get_functiondef('public.set_product_price_syp_new_currency()'::regprocedure) THEN
+    EXECUTE v_definition;
+  END IF;
 
   -- Supplier-cost sync already preserves higher prices. Correct its telecom target
   -- from store FX to the same approved 150 basis so future cost increases stay safe.
   v_definition := pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure);
-  v_rewritten := replace(v_definition,
+  IF position('ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150)' in v_definition)=0 THEN
+    v_rewritten := replace(v_definition,
     'WHEN p.category = ''telecom'' THEN greatest('||E'\n'||
     '          coalesce(p.price_syp, 0),'||E'\n'||
     '          round('||E'\n'||
@@ -151,7 +171,11 @@ $function$;
     '          )'||E'\n'||
     '        )',
     'WHEN p.category = ''telecom'' THEN greatest(coalesce(p.price_syp,0),ceil(greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8))*150))');
-  IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression not found'; END IF;
-  EXECUTE v_rewritten;
+    IF v_rewritten=v_definition THEN RAISE EXCEPTION 'Supplier-cost sync telecom SYP expression is neither legacy nor approved'; END IF;
+    v_definition := v_rewritten;
+  END IF;
+  IF v_definition IS DISTINCT FROM pg_get_functiondef('public.sync_homscard_product_usd_price()'::regprocedure) THEN
+    EXECUTE v_definition;
+  END IF;
 END
 $migration$;

@@ -629,7 +629,7 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
  const allowed=new Set(["game","app","wallet","telecom"]);
  if(localCategory&&!allowed.has(localCategory)){if(status)status.textContent="تصنيف داخلي غير صالح؛ لم يتم إنشاء أي سجل.";return;}
  const client=typeof sb!=="undefined"?sb:window.sb;
- button.disabled=true;button.textContent="جارٍ اعتماد المنتج وربطه…";
+ button.disabled=true;button.textContent="جارٍ إنشاء مسودة وربطها…";
  try{
   const {data,error}=await client.functions.invoke("baran-homscard-connector",{body:{action:"prepare_link",product_id:String(row.product_id),...(localCategory?{local_category:localCategory}:{})}});
   if(error||!data?.success||!data.result)throw Error(data?.error||error?.message||"تعذر تجهيز الربط.");
@@ -650,8 +650,11 @@ async function prepareManualLink(row,localCategory,button,resultBox,status){
    await renderStorefrontPlacementPicker(String(linked.local_product?.product_code||"HOMSCARD_"+row.product_id),resultBox);
   }else if(linked.status==="draft_created"){
    const draft=node("section","hci-draft-created");
-   draft.append(node("strong","","تم إنشاء مسودة وربطها بالمورد"));
-   draft.append(node("p","hci-note","المنتج لم يُفعّل لأن حقول المورد لا تطابق حالياً عقد Player ID المدعوم. لا يظهر للزبائن ولا يمكن شراؤه."));
+   draft.append(node("strong","","تم إنشاء مسودة وربطها بالمورد؛ السعر يحتاج اعتماداً"));
+   draft.append(node("p","hci-note","السعر المقترح بالليرة الجديدة: "+String(linked.pricing?.sale_price_syp||"—")+" · تكلفة المورد بالدولار: "+String(linked.pricing?.supplier_cost_usd||"—")+" · هامش الاقتراح: "+String(linked.pricing?.markup_percent??"—")+"%"));
+   draft.append(node("p","hci-note","سعر السوق المستخدم للاقتراح: "+String(linked.pricing?.live_market_rate_old ? Number(linked.pricing.live_market_rate_old/100).toFixed(2) : "—")+" ل.س جديدة لكل دولار."));
+   draft.append(node("p","hci-note","هذا اقتراح أولي فقط؛ المنتج غير مفعّل ولا يظهر للزبائن. يلزم اعتماد سعر البيع بالليرة من الإدارة قبل فتح الشراء."));
+   resultBox.append(draft);
   }else if(linked.status==="already_linked")resultBox.append(node("p","hci-note","هذا المنتج مرتبط مسبقاً؛ لم ننشئ نسخة مكررة."));
   else resultBox.append(node("p","hci-note",linked.status_label||"الربط السابق يحتاج مراجعة."));
   resultBox.append(node("p","hci-note","حماية ثابتة: لا طلب، لا شحن، ولا خصم رصيد أثناء التجهيز."));
