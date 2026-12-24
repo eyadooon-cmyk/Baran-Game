@@ -55,8 +55,8 @@ order_evidence as (
       when p.id is null then 'product_unmatched'
       when p.category not in ('game', 'telecom') then 'category_not_approved_for_preview'
       when f.order_id is null then 'missing_fulfillment'
-      when f.dispatch_state <> 'succeeded' then 'delivery_not_confirmed'
-      when f.refund_status <> 'not_required' or f.refund_transaction_id is not null
+      when f.dispatch_state is distinct from 'succeeded' then 'delivery_not_confirmed'
+      when f.refund_status is distinct from 'not_required' or f.refund_transaction_id is not null
         or coalesce(pe.refund_rows, 0) > 0 then 'refund_or_reversal_review'
       when coalesce(pe.payment_rows, 0) <> 1 then 'payment_missing_or_duplicated'
       when pe.payment_user_id is distinct from o.user_id::text then 'payment_user_mismatch'
