@@ -37,7 +37,7 @@ test("Automatic refresh is scheduled conservatively within the free LiraScope mo
 });
 
 test("The store uses the dealer sell quote to calculate USD acquisition cost", () => {
-  assert.match(worker, /average_of_two_provider_sell_quotes/);
+  assert.match(worker, /const candidate=Number\(\(\(a\.sell_old\+b\.sell_old\)\/2\)\.toFixed\(2\)\)/);
   assert.match(worker, /market_exchange_rate:protectedCandidate/);
   assert.match(worker, /products_changed:false,wallets_changed:false,orders_changed:false/);
 });
