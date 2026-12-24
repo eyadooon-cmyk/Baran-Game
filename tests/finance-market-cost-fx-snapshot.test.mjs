@@ -117,3 +117,8 @@ test("A legacy retail-decrease hold does not invalidate fresh two-source supplie
   assert.ok(gateway.includes("sellNew"));
   assert.ok(gateway.includes("sellOld"));
 });
+
+test("Market FX order snapshots reject future state timestamps", () => {
+  assert.ok(migration.includes("v_last_success>now()+interval '5 minutes'"));
+  assert.ok(gateway.includes("lastSuccessAt > now + 5 * 60 * 1000"));
+});
