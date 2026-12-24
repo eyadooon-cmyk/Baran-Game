@@ -73,6 +73,8 @@ Use disposable PostgreSQL only. No live purchase, wallet movement, production mi
 
 ## 7. Current implementation boundary
 
+A disposable contract-model test has now been added at `tests/baran-club/sql/realized-profit-correction.contract.integration.sql`, with a separate two-session concurrency fixture at `tests/baran-club/sql/realized-profit-correction-concurrency.fixture.sql` and runner `tests/baran-club/sql/concurrent-realized-profit-correction.sh`. These exercise arithmetic, replay protection, recovery-due bounds, tier movement, atomic rollback, and serialized partial corrections in synthetic tables only. Passing these model tests does not establish that production evidence is available or that a production correction RPC exists.
+
 The current isolated draft has append-only ledger shapes for reversals and recovery due, but:
 - `validate_ledger_insert()` bounds a points reversal against an earning and serializes on the original earning row;
 - `validate_realized_profit_event()` currently rejects reversal/adjustment profit events pending a separately approved evidence workflow;
