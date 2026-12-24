@@ -415,3 +415,141 @@ BEGIN
   EXECUTE v_definition;
 END
 $baran_checkout$;
+
+
+-- Explicit, auditable approval for a single SYP retail-price proposal.
+-- It reads the current HomsCard USD mapping and fresh two-source market evidence
+-- on the server; it never activates or publishes the product.
+CREATE OR REPLACE FUNCTION public.admin_approve_product_syp_price(
+  p_admin_id uuid,
+  p_product_id uuid,
+  p_price_syp numeric
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_product public.products%rowtype;
+  v_supplier_cost numeric;
+  v_market_rate numeric;
+  v_a_id bigint;
+  v_b_id bigint;
+  v_batch_at timestamptz;
+  v_source_count integer;
+  v_row_count integer;
+  v_divergence numeric;
+  v_fx_status text;
+  v_last_success timestamptz;
+BEGIN
+  IF p_admin_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.admin_users WHERE user_id=p_admin_id
+  ) THEN
+    RAISE EXCEPTION USING errcode='42501',message='Administrator access required';
+  END IF;
+  IF p_product_id IS NULL OR p_price_syp IS NULL
+     OR p_price_syp<=0 OR p_price_syp>1000000000000 THEN
+    RAISE EXCEPTION USING errcode='22023',message='سعر البيع المقترح غير صالح.';
+  END IF;
+
+  SELECT * INTO v_product
+    FROM public.products
+   WHERE id=p_product_id
+     AND category IN ('game','app','ai','vpn','gift_card')
+     AND catalog_group IN ('homscard_fixed','homscard_variable')
+   FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION USING errcode='P0002',message='المنتج غير موجود أو خارج نطاق اعتماد الأسعار.';
+  END IF;
+
+  SELECT sp.unit_cost INTO v_supplier_cost
+    FROM public.supplier_products sp
+    JOIN public.suppliers su ON su.id=sp.supplier_id
+   WHERE sp.product_id=p_product_id
+     AND sp.is_preferred=true
+     AND upper(sp.currency)='USD'
+     AND sp.unit_cost>0
+     AND su.is_active=true
+     AND lower(trim(su.name))='homscard'
+   LIMIT 1;
+  IF v_supplier_cost IS NULL OR v_supplier_cost<=0 THEN
+    RAISE EXCEPTION USING errcode='55000',message='تكلفة مورد HomsCard بالدولار غير متوفرة لهذا المنتج.';
+  END IF;
+
+  SELECT status,last_success_at INTO v_fx_status,v_last_success
+    FROM public.fx_rate_state WHERE id='main';
+  SELECT avg(s.sell_new),
+    max(s.id) FILTER (WHERE s.provider='Liraty'),
+    max(s.id) FILTER (WHERE s.provider='LiraScope'),
+    max(s.fetched_at),
+    count(DISTINCT s.provider)::integer,
+    count(*)::integer,
+    CASE WHEN avg(s.sell_new)>0
+      THEN (max(s.sell_new)-min(s.sell_new))/avg(s.sell_new)*100
+      ELSE NULL END
+    INTO v_market_rate,v_a_id,v_b_id,v_batch_at,v_source_count,v_row_count,v_divergence
+    FROM public.fx_rate_snapshots s
+   WHERE s.city='damascus' AND s.currency='USD'
+     AND s.provider IN ('Liraty','LiraScope')
+     AND s.fetched_at=(
+       SELECT max(x.fetched_at) FROM public.fx_rate_snapshots x
+        WHERE x.city='damascus' AND x.currency='USD'
+          AND x.provider IN ('Liraty','LiraScope')
+     )
+     AND s.fetched_at>=now()-interval '8 hours'
+     AND s.fetched_at<=now()+interval '5 minutes'
+     AND s.source_updated_at>=now()-interval '24 hours'
+     AND s.source_updated_at<=now()+interval '5 minutes';
+
+  IF v_fx_status<>'success'
+     OR v_last_success IS NULL OR v_last_success<v_batch_at
+     OR v_source_count<>2 OR v_row_count<>2
+     OR v_a_id IS NULL OR v_b_id IS NULL
+     OR v_batch_at IS NULL OR v_market_rate IS NULL OR v_market_rate<=0
+     OR v_divergence IS NULL OR v_divergence>2 THEN
+    RAISE EXCEPTION USING errcode='55000',message='سعر السوق غير موثوق حالياً؛ لم نعتمد السعر.';
+  END IF;
+
+  IF p_price_syp+0.001<round(v_supplier_cost*v_market_rate,2) THEN
+    RAISE EXCEPTION USING errcode='55000',message='السعر المقترح أقل من تكلفة المورد بسعر السوق؛ لم نعتمده.';
+  END IF;
+
+  UPDATE public.products
+     SET price_syp=p_price_syp,updated_at=now()
+   WHERE id=p_product_id
+   RETURNING * INTO v_product;
+
+  INSERT INTO public.admin_audit_log(admin_id,action,entity_type,entity_id,details)
+  VALUES(p_admin_id,'product_syp_price_suggestion_approved','products',p_product_id::text,
+    jsonb_build_object(
+      'previous_price_syp',v_product.price_syp,
+      'approved_price_syp',p_price_syp,
+      'supplier_cost_usd',v_supplier_cost,
+      'market_rate_new',round(v_market_rate,6),
+      'fx_source_a_id',v_a_id,
+      'fx_source_b_id',v_b_id,
+      'fx_captured_at',v_batch_at,
+      'product_activated',false,
+      'retail_price_auto_applied',false
+    ));
+
+  RETURN jsonb_build_object(
+    'approved',true,
+    'product_id',v_product.id,
+    'product_code',v_product.product_code,
+    'price_syp',v_product.price_syp,
+    'activated',false,
+    'market_rate_new',round(v_market_rate,6),
+    'supplier_cost_usd',v_supplier_cost,
+    'fx_source_a_id',v_a_id,
+    'fx_source_b_id',v_b_id,
+    'fx_captured_at',v_batch_at
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.admin_approve_product_syp_price(uuid,uuid,numeric)
+  FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_approve_product_syp_price(uuid,uuid,numeric)
+  TO service_role;
