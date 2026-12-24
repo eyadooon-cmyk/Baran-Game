@@ -141,8 +141,8 @@ BEGIN
       max(s.fetched_at),
       count(DISTINCT s.provider)::integer,
       count(*)::integer,
-      CASE WHEN avg(s.sell_old) > 0
-        THEN (max(s.sell_new) - min(s.sell_new)) / avg(s.sell_old) * 100
+      CASE WHEN avg(s.sell_new) > 0
+        THEN (max(s.sell_new) - min(s.sell_new)) / avg(s.sell_new) * 100
         ELSE NULL END
     INTO
       v_cost_market_rate,
