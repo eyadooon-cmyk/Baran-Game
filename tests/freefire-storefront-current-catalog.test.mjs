@@ -51,6 +51,7 @@ test("legacy Free Fire memberships are individually verified when absent from th
   assert.match(gateway, /عضوية\|membership\|weekly\|monthly/);
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
+  assert.match(gateway, /\/\(free\\s\*fire\|freefire/);
   assert.match(gateway, /test\(identity\)/);
   assert.match(gateway, /price_verified_live: true/);
 });
