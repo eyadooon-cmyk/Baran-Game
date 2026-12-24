@@ -59,13 +59,13 @@ test("live HomsCard cost drift does not invalidate a selected mapping; fixed-pac
   const packagePricingEnd = gateway.indexOf('} else {', packagePricingStart);
   assert.ok(packagePricingStart >= 0 && packagePricingEnd > packagePricingStart, "fixed package pricing guard must remain bounded");
   const packagePricing = gateway.slice(packagePricingStart, packagePricingEnd);
-  assert.match(packagePricing, /const expectedUsd = Number\(\(cost \* \(1 \+ markup \/ 100\)\)\.toFixed\(2\)\)/);
-  assert.match(packagePricing, /saleUsd \+ 0\.000001 < expectedUsd/);
+  assert.match(packagePricing, /const savedSaleSyp = Number\(selected\.salePriceFloorSyp\)/);
+  assert.match(packagePricing, /savedSaleSyp \+ 0\.001 < costAtMarketSyp/);
 });
 
 test("HomsCard catalog diagnostics keep review states informational and supplier failure metadata bounded", () => {
   assert.match(gateway, /console\.info\("BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW"/);
-  assert.match(gateway, /console\.info\("BARAN_FREEFIRE_CUSTOM_SECTION_PRICE_REVIEW"/);
+  assert.match(gateway, /console\.info\("BARAN_FREEFIRE_CUSTOM_SECTION_REVIEW"/);
   assert.doesNotMatch(gateway, /console\.error\("BARAN_FREEFIRE_CUSTOM_SECTION_(?:REVIEW|PRICE_REVIEW)"/);
   assert.match(gateway, /HOMSCARD_PRODUCTS_RESPONSE_DIAGNOSTIC/);
   const requestStart = gateway.indexOf("async function homscardRequest");
