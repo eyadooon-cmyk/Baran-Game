@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const migration = readFileSync(new URL("../supabase/migrations/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
 const gateway = readFileSync(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const connector = readFileSync(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const adminFinanceSource = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
