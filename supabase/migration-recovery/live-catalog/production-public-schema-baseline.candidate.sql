@@ -5,7 +5,7 @@
 -- Requires isolated Supabase-compatible round-trip validation before any use.
 SET check_function_bodies = off;
 
-CREATE SEQUENCE public."baran_member_number_seq" AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854776000 START WITH 1 CACHE 1 NO CYCLE;
+CREATE SEQUENCE public."baran_member_number_seq" AS bigint INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1 NO CYCLE;
 
 CREATE TABLE public."account_recovery_audit" (
   "id" uuid DEFAULT gen_random_uuid() NOT NULL,
@@ -1357,11 +1357,11 @@ ALTER TABLE public."wallets" ADD CONSTRAINT "wallets_balance_usd_nonnegative" CH
 ALTER TABLE public."wallets" ADD CONSTRAINT "wallets_pkey" PRIMARY KEY (user_id);
 ALTER TABLE public."wallets" ADD CONSTRAINT "wallets_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-ALTER SEQUENCE public."baran_auto_support_queue_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854776000 START WITH 1 CACHE 1 NO CYCLE;
-ALTER SEQUENCE public."baran_homscard_catalog_change_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854776000 START WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE public."baran_auto_support_queue_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE public."baran_homscard_catalog_change_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
 -- Standalone sequence: public."baran_member_number_seq" (no OWNED BY dependency in production).
-ALTER SEQUENCE public."baran_visitor_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854776000 START WITH 1 CACHE 1 NO CYCLE;
-ALTER SEQUENCE public."fx_rate_snapshots_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854776000 START WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE public."baran_visitor_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
+ALTER SEQUENCE public."fx_rate_snapshots_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 RESTART WITH 1 CACHE 1 NO CYCLE;
 
 CREATE INDEX account_recovery_audit_admin_id_idx ON public.account_recovery_audit USING btree (admin_id);
 CREATE INDEX account_recovery_audit_target_created_idx ON public.account_recovery_audit USING btree (target_user_id, created_at DESC);
