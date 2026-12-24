@@ -10,8 +10,8 @@
 const WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 
 const TIERS = Object.freeze([
-  Object.freeze({ code: 'bronze', thresholdProfitCents: 0, rewardRateBps: 200 }),
-  Object.freeze({ code: 'silver', thresholdProfitCents: 6260, rewardRateBps: 210 }),
+  Object.freeze({ code: 'bronze', thresholdProfitCents: 0 }),
+  Object.freeze({ code: 'silver', thresholdProfitCents: 6260 }),
 ]);
 
 function calculateRollingTier(profitEvents, asOf = new Date()) {
@@ -52,7 +52,6 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
     netProfitCents: total,
     netProfitUsd: total / 100,
     tierCode: tier.code,
-    rewardRateBps: tier.rewardRateBps,
     windowStart: new Date(cutoff).toISOString(),
     windowEnd: asOf.toISOString(),
   };
