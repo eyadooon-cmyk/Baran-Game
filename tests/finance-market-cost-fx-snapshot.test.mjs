@@ -110,6 +110,7 @@ test("Approved game retail prices remain fixed in storefront catalog responses",
 test("Only selected checkout overload with verified live supplier cost remains executable", () => {
   assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order("));
   assert.ok(migration.includes("FROM PUBLIC, anon, authenticated, service_role;"));
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.baran_create_homscard_selected_order(\n  uuid,text,integer,text,text,uuid,numeric\n) FROM PUBLIC, anon, authenticated, service_role;"));
   assert.ok(migration.includes("GRANT EXECUTE ON FUNCTION public.baran_create_homscard_selected_order("));
   assert.ok(migration.includes("uuid,text,integer,text,text,uuid,numeric"));
 });
