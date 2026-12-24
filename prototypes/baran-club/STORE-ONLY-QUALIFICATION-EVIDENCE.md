@@ -1,0 +1,38 @@
+# BARAN CLUB — store-only evidence alternative
+
+**Status:** design/test-only, SELECT-only preview. No production migration, RPC, ledger, award engine, points calculation, or supplier interaction is authorized or implemented by this document.
+
+## Decision
+
+BARAN can classify a completed order for *local evidence review* without requiring a separate HomsCard credit-note record, provided the order was successfully fulfilled and BARAN's own records are internally consistent.
+
+The rationale is narrow: supplier recovery evidence concerns a supplier-side credit or cost reversal. A successfully fulfilled completed order is not a failed/cancelled supplier order, so a supplier credit is not a prerequisite for its original cost snapshot. This does not claim that supplier recovery never matters; it remains a separate unresolved path for failed/cancelled orders and any later cost correction.
+
+## Local evidence required
+
+For a store-only candidate, BARAN must have:
+
+1. Immutable club activation timestamp, with order created at or after activation. No backfill.
+2. Completed BARAN order and a matched product in the currently limited preview categories.
+3. Exactly one linked `order_payment` wallet transaction, matching customer, currency, and exact order amount.
+4. Matching fulfillment row with terminal `dispatch_state = 'succeeded'`.
+5. Fulfillment refund state explicitly `not_required`, no fulfillment refund transaction ID, and no linked BARAN `order_refund` transaction.
+6. Positive supplier cost snapshot, currency, and positive cost FX snapshot; for SYP customer payment, a positive sale FX snapshot.
+7. No null, duplicate, mismatch, unsupported currency, or ambiguous state. Any uncertainty fails closed.
+
+## What this solves — and what it does not
+
+- Removes the unnecessary supplier-credit dependency from the original-cost qualification of a successfully delivered completed order.
+- Keeps all supplier costs based on the immutable per-order cost snapshot stored by BARAN; never uses current catalog price or current supplier balance as a substitute.
+- Does not infer any supplier refund from an aggregate balance.
+- Does not handle a completed-order customer refund if BARAN has no authoritative local refund event path. Such an order must remain excluded until the store's refund/reversal evidence is made complete.
+- Does not calculate realized net profit, points, tier qualification, or reward liability. Those require the separately approved accounting policy, rounding/currency decisions, append-only ledgers, and correction/reversal tests.
+- Does not touch catalog, pricing, checkout, wallet, fulfillment, supplier integration, or production controls.
+
+## Current production sample
+
+The previously verified 13 completed orders all predate the immutable club activation timestamp, which is currently null. Therefore they remain permanently excluded by the no-backfill launch rule. The alternative does not change that result.
+
+## Release boundary
+
+This query is a read-only candidate preview. Before any production qualification ledger is built, independently verify that every customer refund/reversal path is recorded against the original BARAN order and cannot bypass the evidence gate. Keep club and points disabled until a separately reviewed implementation is approved.
