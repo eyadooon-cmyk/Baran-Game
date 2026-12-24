@@ -63,7 +63,7 @@ jobs:
           set -a
           source "$RUNNER_TEMP/baran-live-catalog.env"
           set +a
-          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/live-catalog/production-public-schema-baseline.candidate.sql"
+          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/live-catalog/production-app-schema-baseline.candidate.sql"
           test -s "$candidate"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
           echo "Candidate SQL applied successfully to an empty disposable local Supabase database."
