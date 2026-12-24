@@ -122,7 +122,7 @@ BEGIN
        AND su.id=NEW.supplier_id
        AND lower(trim(su.name))='homscard'
        AND p.category='telecom'
-       AND p.price_usd<round(NEW.unit_cost*1.02,8);
+       AND coalesce(p.price_usd,0)<round(NEW.unit_cost*1.02,8);
   END IF;
   RETURN NEW;
 END;
