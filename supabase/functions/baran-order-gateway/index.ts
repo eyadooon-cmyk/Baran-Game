@@ -1546,37 +1546,31 @@ Deno.serve(async (req: Request) => {
         if (!Number.isFinite(markup) || Math.abs(markup - 2) > 0.000001 ||
             Number(product.price_usd) + 0.000001 < expectedSaleUsd)
           return json({success:false,code:"TELECOM_PRICE_REVIEW_REQUIRED",
-            error:"سعر باقة الاتصالات أو هامشها لا يطابق تكلفة المورد وهامش الاتصالات 2%؛ أوقفنا الطلب قبل الخصم."},409);
+            error:"سعر باقة الاتصالات يحتاج مراجعة مقابل تكلفة المورد؛ أوقفنا الطلب قبل الخصم."},409);
       }
       if(type==="quantity"&&(Number(audit.product_data?.qty_values?.min)!==min||Number(audit.product_data?.qty_values?.max)!==max))
         return json({success:false,error:"حدود الكمية لا تطابق آخر تدقيق."},409);
       const {data:purchaseAllowed,error:purchaseError}=await admin.rpc("baran_homscard_selected_purchase_allows",{p_product_sku:sku});
       const purchaseReady=!purchaseError&&purchaseAllowed===true;
-      const {data:selectedPricingSettings,error:selectedPricingError}=await admin.from("store_settings")
-        .select("market_exchange_rate,fx_buffer_percent,product_markup_percent").eq("id","main").maybeSingle();
-      const selectedMarketRate=Number(selectedPricingSettings?.market_exchange_rate);
-      const selectedFxBuffer=Number(selectedPricingSettings?.fx_buffer_percent);
-      if(selectedPricingError||!selectedPricingSettings||!Number.isFinite(selectedMarketRate)||selectedMarketRate<=0||
-         !Number.isFinite(selectedFxBuffer)||selectedFxBuffer<0)
-        return json({success:false,error:"إعدادات سعر الصرف غير متاحة؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
-      const markup=Number(product.markup_percent ?? (product.category==="telecom" ? 2 : selectedPricingSettings.product_markup_percent));
-      const expectedUnitSale=Number((cost*(1+markup/100)).toFixed(type==="quantity" || product.category==="telecom" ? 8 : 2));
-      const requiredUnitSaleSyp=product.category==="telecom"
-        ? Math.ceil(expectedUnitSale*150-0.000000001)
-        : Number((expectedUnitSale*selectedMarketRate/100).toFixed(2));
-      const telecomUsdMatches=product.category!=="telecom" ||
-        Number(product.price_usd)+0.00000001>=expectedUnitSale;
-      const marginReady=Number.isFinite(markup)&&markup>=0&&Number.isFinite(expectedUnitSale)&&expectedUnitSale>0&&
-        Number(product.price_usd)+0.00000001>=expectedUnitSale&&telecomUsdMatches&&
-        Number(product.price_syp)+0.001>=requiredUnitSaleSyp;
+      const {data:fxState,error:fxStateError}=await admin.from("fx_rate_state")
+        .select("status,applied_rate_old,last_success_at").eq("id","main").maybeSingle();
+      const marketRateNew=Number(fxState?.applied_rate_old)/100;
+      const fxCapturedAt=fxState?.last_success_at?new Date(fxState.last_success_at).getTime():0;
+      const fxFresh=Number.isFinite(fxCapturedAt)&&fxCapturedAt>0&&Date.now()-fxCapturedAt<=8*60*60*1000;
+      if(fxStateError||!fxState||fxState.status!=="success"||!Number.isFinite(marketRateNew)||marketRateNew<=0||!fxFresh)
+        return json({success:false,error:"سعر السوق غير متاح أو قديم؛ لم ننشئ طلباً أو نخصم رصيداً."},503);
+      const costAtMarketSyp=Number((cost*marketRateNew).toFixed(2));
+      const savedRetailUnitSyp=Number(product.price_syp);
       const saleUsd=Number(product.price_usd)*quantity;
-      const saleSyp=product.category==="telecom"
-        ? Number((Number(product.price_syp)*quantity).toFixed(2))
-        : Number((Number(product.price_usd)*selectedMarketRate/100*quantity).toFixed(2));
+      const saleSyp=Number((savedRetailUnitSyp*quantity).toFixed(2));
+      const marginReady=product.category==="telecom"
+        ? Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp>0
+        : Number.isFinite(costAtMarketSyp)&&costAtMarketSyp>0&&
+          Number.isFinite(savedRetailUnitSyp)&&savedRetailUnitSyp+0.001>=costAtMarketSyp;
       if(!Number.isFinite(saleUsd)||saleUsd<=0||!Number.isFinite(saleSyp)||saleSyp<=0)
-        return json({success:false,error:"تعذر حساب إجمالي سعر البيع."},503);
+        return json({success:false,error:"تعذر قراءة سعر البيع المحفوظ."},503);
       if(!marginReady)return json({success:false,code:"HOMSCARD_LIVE_COST_MARGIN_BLOCKED",can_create_order:false,
-        can_purchase:false,charged:false,order_created:false,error:"تكلفة المورد الحالية لا يغطيها سعر البيع والهامش المعتمد؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
+        can_purchase:false,charged:false,order_created:false,error:"سعر البيع المحفوظ لا يغطي تكلفة المورد بسعر السوق الحالي؛ لم ننشئ طلباً ولم نخصم رصيداً."},409);
       if(!isCreate){
         return json({success:true,mode:"selected_product_quote",can_create_order:purchaseReady,can_purchase:purchaseReady,
           charged:false,order_created:false,quote:{product_code:product.product_code,product_id:sku,
