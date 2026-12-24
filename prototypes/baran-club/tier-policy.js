@@ -1,0 +1,69 @@
+/**
+ * BARAN CLUB tier qualification — isolated deterministic SYP calculation.
+ * This module consumes already-verified SYP-normalized profit events.
+ * It does NOT choose an FX rate, perform currency conversion, or award points.
+ * USD events must carry immutable FX snapshot provenance; production must
+ * verify the normalized amount against that snapshot before calling this core.
+ */
+'use strict';
+
+const WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
+const TIERS = Object.freeze([
+  Object.freeze({ code: 'bronze', thresholdProfitSyp: 0 }),
+  Object.freeze({ code: 'silver', thresholdProfitSyp: 10000 }),
+]);
+
+function validFxSnapshot(snapshot, event) {
+  if (event.sourceCurrency === 'SYP_NEW') return snapshot === null;
+  if (event.sourceCurrency !== 'USD_CENT' || !snapshot || typeof snapshot !== 'object') return false;
+  return typeof snapshot.snapshotId === 'string' && snapshot.snapshotId.trim().length > 0 &&
+    typeof snapshot.source === 'string' && snapshot.source.trim().length > 0 &&
+    typeof snapshot.rateSypPerUsd === 'string' && /^\d+(\.\d+)?$/.test(snapshot.rateSypPerUsd) &&
+    typeof snapshot.capturedAt === 'string' && Number.isFinite(Date.parse(snapshot.capturedAt)) &&
+    typeof snapshot.policyVersion === 'string' && snapshot.policyVersion.trim().length > 0;
+}
+
+function validProfitEvent(event) {
+  return !!event && typeof event === 'object' &&
+    event.verified === true &&
+    Number.isSafeInteger(event.qualificationProfitSyp) &&
+    Number.isSafeInteger(event.sourceProfitMinor) &&
+    ['SYP_NEW', 'USD_CENT'].includes(event.sourceCurrency) &&
+    typeof event.settledAt === 'string' && Number.isFinite(Date.parse(event.settledAt)) &&
+    validFxSnapshot(event.fxSnapshot, event);
+}
+
+function calculateRollingTier(profitEvents, asOf = new Date()) {
+  if (!Array.isArray(profitEvents) || !(asOf instanceof Date) || !Number.isFinite(asOf.getTime())) {
+    return { valid: false, reason: 'invalid_input' };
+  }
+
+  const cutoff = asOf.getTime() - WINDOW_MS;
+  let netProfitSyp = 0n;
+  for (const event of profitEvents) {
+    if (!validProfitEvent(event)) return { valid: false, reason: 'invalid_profit_event' };
+    const settledAt = Date.parse(event.settledAt);
+    if (settledAt < cutoff || settledAt > asOf.getTime()) continue;
+    netProfitSyp += BigInt(event.qualificationProfitSyp);
+  }
+
+  if (netProfitSyp > BigInt(Number.MAX_SAFE_INTEGER) ||
+      netProfitSyp < BigInt(Number.MIN_SAFE_INTEGER)) {
+    return { valid: false, reason: 'profit_overflow' };
+  }
+
+  const total = Number(netProfitSyp);
+  let tier = TIERS[0];
+  for (const candidate of TIERS) {
+    if (total >= candidate.thresholdProfitSyp) tier = candidate;
+  }
+  return {
+    valid: true,
+    netProfitSyp: total,
+    tierCode: tier.code,
+    windowStart: new Date(cutoff).toISOString(),
+    windowEnd: asOf.toISOString(),
+  };
+}
+
+module.exports = { TIERS, WINDOW_MS, calculateRollingTier };
