@@ -143,11 +143,11 @@ END $$;
 
 -- Catalog visibility is presentation-only; it must not be a purchase-eligibility gate.
 UPDATE ps_products SET visible=false WHERE id='existing';
-DO $ BEGIN
+DO $$ BEGIN
  IF pg_temp.ps_refresh('existing')<>'automatic_supplier' THEN
    RAISE EXCEPTION 'hidden catalog item incorrectly lost automatic eligibility';
  END IF;
-END $;
+END $$;
 UPDATE ps_products SET visible=true WHERE id='existing';
 
 -- Generic active toggle must not silently mutate visibility or purchase controls.
