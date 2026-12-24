@@ -19,6 +19,9 @@ test("club control record is private, starts paused, and enforces points under c
   assert.match(migration, /when p_club_enabled and v_before\.activated_at is null then now\(\)/);
   assert.match(migration, /else v_before\.activated_at/);
   assert.match(migration, /else v_before\.activated_by/);
+  assert.match(migration, /club_activation_is_immutable/);
+  assert.match(migration, /club_activation_actor_required/);
+  assert.match(migration, /before update on public\\.baran_club_controls/i);
   assert.match(migration, /check \(points_enabled = false or club_enabled = true\)/);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /revoke all on table public\.baran_club_controls from public, anon, authenticated/i);
