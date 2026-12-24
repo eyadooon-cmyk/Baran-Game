@@ -1,9 +1,9 @@
 'use strict';
 const demoMembers=[
- {ref:'DEMO-1001',tier:'GOLD',profit:420,points:2350,due:75},
- {ref:'DEMO-1002',tier:'SILVER',profit:180,points:910,due:0},
- {ref:'DEMO-1003',tier:'PLATINUM',profit:920,points:4810,due:0},
- {ref:'DEMO-1004',tier:'BRONZE',profit:64,points:125,due:30}
+ {ref:'DEMO-1001',tier:'BRONZE',points:2350,due:75},
+ {ref:'DEMO-1002',tier:'SILVER · مثال',points:910,due:0},
+ {ref:'DEMO-1003',tier:'BRONZE',points:4810,due:0},
+ {ref:'DEMO-1004',tier:'BRONZE',points:125,due:30}
 ];
 const rows=document.getElementById('member-rows');
 const search=document.getElementById('member-search');
@@ -13,7 +13,7 @@ function renderMembers(){
  rows.replaceChildren();
  found.forEach(member=>{
   const tr=document.createElement('tr');
-  [member.ref,member.tier,'$'+member.profit.toFixed(2),member.points.toLocaleString('en-US'),member.due.toLocaleString('en-US')].forEach(value=>{
+  [member.ref,member.tier,'—',member.points.toLocaleString('en-US'),member.due.toLocaleString('en-US')].forEach(value=>{
    const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
   });
   rows.appendChild(tr);
