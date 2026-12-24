@@ -92,7 +92,7 @@ Deno.serve(async (req: Request) => {
 
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "baran-club-controls") {
       const { data, error } = await admin.from("baran_club_controls")
-        .select("id,club_enabled,points_enabled,updated_by,updated_at")
+        .select("id,club_enabled,points_enabled,activated_at,updated_by,updated_at")
         .eq("id", 1).maybeSingle();
       if (error) {
         console.error("baran-admin: BARAN CLUB controls load failed", error.message);
@@ -103,6 +103,7 @@ Deno.serve(async (req: Request) => {
         controls: {
           club_enabled: data.club_enabled === true,
           points_enabled: data.points_enabled === true,
+          activated_at: data.activated_at,
           updated_at: data.updated_at,
         },
       });
