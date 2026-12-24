@@ -406,18 +406,18 @@ The eight recovered versions are:
 | `20261224164352` | `retire_legacy_baro_coupon_triggers_20261224` | 767 |
 | `20261224184213` | `baran_club_controls_and_admin_pause_rpc` | 4,663 |
 
-Each body was archived under `supabase/migration-recovery/production-ledger/`. The manifest was updated to 291 entries and includes SHA-256 fingerprints calculated from the exact UTF-8 SQL text. All eight recovered fingerprints and character counts were independently compared with PostgreSQL's `extensions.digest(convert_to(statements[1],'UTF8'),'sha256')` and `length(statements[1])`; all eight matched.
+Each body was archived under `supabase/migration-recovery/production-ledger/`. The manifest was updated to 292 entries and includes SHA-256 fingerprints calculated from the exact UTF-8 SQL text. All eight recovered fingerprints and character counts were independently compared with PostgreSQL's `extensions.digest(convert_to(statements[1],'UTF8'),'sha256')` and `length(statements[1])`; all eight matched.
 
 The full live ledger aggregate was also checked read-only:
 
-- 291 rows and 291 distinct versions.
-- 291 total SQL statements; every row contains exactly one non-empty statement.
-- 1,054,612 total SQL characters.
+- 292 rows and 292 distinct versions.
+- 292 total SQL statements; every row contains exactly one non-empty statement.
+- 1,079,029 total SQL characters.
 - First version: `20261105004511`.
-- Latest version: `20261224184213`.
-- Recovery manifest: 291 entries, matching the production row count.
+- Latest version: `20261224221501`.
+- Recovery manifest: 292 entries, matching the production row count.
 
-No SQL from these eight recovered migrations was executed. No production migration row, schema object, customer data, wallet, order, finance entry, supplier balance, or application setting was modified during this recovery.
+No SQL from these eight recovered migrations was executed during the archive recovery. The later, separately authorized finance migration is documented below.
 
 ### Remaining release blocker
 
@@ -429,4 +429,29 @@ Therefore:
 - Do not copy recovered historical files into `supabase/migrations/`.
 - Do not run `db push`, `migration repair`, or replay the archive against an empty database.
 - Continue with read-only schema comparison and recovery of the pre-2026-11-05 bootstrap evidence.
-- Validate the proposed finance migration against an isolated clone of the current production schema only after the repository's approved migration-freeze process permits that rehearsal.
+- The finance migration below was rehearsed against an isolated clone of the current production schema before its one-off application. Any future migration requires its own explicit authorization and isolated rehearsal.
+
+
+### Controlled finance migration — applied 2026-12-24 UTC
+
+The owner explicitly authorized this specific additive finance migration and the coordinated Edge Function rollout. The migration was applied through Supabase migration management after the read-only production-schema export was restored into a disposable local Supabase project and the HomsCard, telecom, and finance candidates passed there. It was not applied with `db push`, `migration repair`, or by replaying the historical archive.
+
+| Field | Verified value |
+| --- | --- |
+| Version | `20261224221501` |
+| Name | `separate_supplier_cost_fx_from_retail_rate` |
+| SQL characters | 24,417 |
+| SHA-256 | `ef7fdc611ca211b235f46da0ad1f375310986794ae8b2a870667b3986ff2346e` |
+| Archive | `supabase/migration-recovery/production-ledger/20261224221501_separate_supplier_cost_fx_from_retail_rate.sql` |
+
+The migration adds immutable order-time supplier-cost FX evidence, uses the verified market rate for supplier-cost accounting, keeps saved SYP retail prices independent of FX, and provides explicit per-product admin price approval. HomsCard fixed, variable, and wallet product orders are SYP-only at the gateway and the database's BEFORE INSERT order snapshot trigger, before wallet debit.
+
+Post-application verification:
+- The live ledger contains 292 distinct migrations and 1,079,029 SQL characters.
+- All 13 historical orders remain without a new FX snapshot; no historical order was backfilled.
+- Counts remain 13 orders, 13 fulfillment rows, and 53 active visible products with saved prices.
+- Legacy `store_settings.market_exchange_rate` and `fx_buffer_percent` fields remain stored for compatibility but are no longer used by the active finance, quote, or selected-checkout paths.
+- The existing FX refresh job was invoked once after deploying the new rate function. It recorded market sell rate 144 new SYP (14,400 old SYP), with Liraty and LiraScope agreeing at 0.0000% divergence; snapshot time and last-success time match. No retail price, wallet, order, or supplier balance was changed by this refresh.
+- Edge Functions deployed: `baran-fx-rates` v5, `baran-admin` v90, `baran-homscard-connector` v39, and `baran-order-gateway` v89. JWT verification settings were preserved.
+
+This is a narrow, owner-authorized exception for one additive finance migration. It does not recover the missing pre-2026-11-05 bootstrap schema, lift the historical migration freeze, authorize replay of archived files, or permit other production DDL.

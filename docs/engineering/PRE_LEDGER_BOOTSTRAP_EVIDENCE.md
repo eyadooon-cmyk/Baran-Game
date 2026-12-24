@@ -132,3 +132,18 @@ The database also has application/platform schemas beyond `public`, including `p
 ### Safety boundary
 
 This inventory was read-only. No schema, migration history, customer data, product price, wallet, order, finance record, supplier integration, or production setting was changed. Do not restore an older application or database version, do not edit the production migration ledger, and do not bypass the migration-freeze guard. The live-catalog baseline is a forward recovery path that preserves the current BARAN state.
+
+
+---
+
+## Controlled additive finance migration — 2026-12-24 UTC / 2026-12-25 Syria local
+
+The owner explicitly authorized one specific additive finance migration and coordinated Edge Function deployment after the current production schema was exported read-only and successfully restored into a disposable local Supabase project. The migration was applied through Supabase migration management, not `db push` or `migration repair`.
+
+- Applied version: `20261224221501_separate_supplier_cost_fx_from_retail_rate`.
+- Exact SQL body archived in `supabase/migration-recovery/production-ledger/`, SHA-256 `ef7fdc611ca211b235f46da0ad1f375310986794ae8b2a870667b3986ff2346e`.
+- No historical orders were backfilled: all 13 pre-existing orders still have null supplier-cost FX snapshots.
+- Product/order/fulfillment counts remained unchanged (53 active visible priced products, 13 orders, 13 fulfillment rows).
+- The new FX function was deployed and the existing FX refresh cron command was triggered once. It recorded a live sell rate of 144 new SYP / 14,400 old SYP; the two providers agreed with 0.0000% divergence and the snapshot timestamp matched the successful refresh timestamp.
+- Edge Function versions: `baran-fx-rates` v5, `baran-admin` v90, `baran-homscard-connector` v39, `baran-order-gateway` v89. Existing JWT verification settings were preserved.
+- The active migration freeze remains in place for historical replay and all other production DDL. This one-off authorization does not resolve the missing bootstrap baseline and does not authorize replaying the archive.
