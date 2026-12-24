@@ -52,6 +52,8 @@ declare
   v_lifetime numeric(20,6);
   v_settlements integer;
 begin
+  -- CLUB earning depends on completed fulfillment plus verified supplier cost/profit only.
+  -- No HomsCard cash-settlement event/table is created or consulted by this award test.
   -- First 30-point earning settles 30 of the 75 due; nothing becomes spendable.
   v_first:=baran_club_private.award_completed_order('30000000-0000-0000-0000-000000000031');
   if (v_first->>'points')::numeric<>30
