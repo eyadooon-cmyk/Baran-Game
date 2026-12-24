@@ -57,11 +57,11 @@ test('runs a deterministic 12-month synthetic cohort without live data', () => {
   assert.match(result.disclaimer, /Synthetic scenario only/);
 });
 
-test('applies the tier held before each order and recalculates monthly rolling tier', () => {
+test('applies the tier held before each order and never infers unapproved upper thresholds', () => {
   const result = simulateClubEconomics(fixture());
   const growing = result.customers.find((customer) => customer.customerId === 'growing');
   assert.equal(growing.monthly[0].tierCode, 'bronze');
-  assert.equal(growing.monthly[11].tierCode, 'platinum');
+  assert.equal(growing.monthly[11].tierCode, 'silver');
   assert.ok(growing.monthly[11].rollingProfitCents > growing.monthly[0].rollingProfitCents);
 });
 
@@ -128,18 +128,18 @@ test('invalid conversion assumptions are rejected', () => {
 test('reference cohort produces exact aggregate profit, points, and liability sensitivities', () => {
   const result = simulateClubEconomics(fixture());
   assert.equal(result.realizedProfitCents, 47500);
-  assert.equal(result.pointsEarnedMilli, 13650000);
+  assert.equal(result.pointsEarnedMilli, 13350000);
   assert.deepEqual(result.finalTierCounts, {
-    bronze: 2, silver: 0, gold: 0, platinum: 1, diamond_vip: 0,
+    bronze: 2, silver: 1, gold: 0, platinum: 0, diamond_vip: 0,
   });
   assert.deepEqual(result.liabilityScenarios.map((scenario) => [
     scenario.pointsPerUsd,
     scenario.liabilityUsdMicros,
     scenario.liabilityBasisPointsOfPositiveProfit,
   ]), [
-    [500, 27300000, 574],
-    [1000, 13650000, 287],
-    [2000, 6825000, 143],
-    [5000, 2730000, 57],
+    [500, 26700000, 562],
+    [1000, 13350000, 281],
+    [2000, 6675000, 140],
+    [5000, 2670000, 56],
   ]);
 });
