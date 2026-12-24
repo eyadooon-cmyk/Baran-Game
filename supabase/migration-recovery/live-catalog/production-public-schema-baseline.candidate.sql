@@ -9555,4 +9555,7 @@ CREATE TRIGGER baran_treasury_allocate_baro_wallet_charge AFTER INSERT ON wallet
 CREATE TRIGGER baran_wallet_order_payment_record AFTER INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION private.baran_record_wallet_order_payment();
 CREATE TRIGGER wallet_transactions_link_deposit_request BEFORE INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION link_wallet_transaction_to_deposit_request();
 CREATE TRIGGER block_banned_customer_wallets BEFORE INSERT OR DELETE OR UPDATE ON wallets FOR EACH ROW EXECUTE FUNCTION block_banned_customer_writes();
-
+ALTER TABLE public."leo_manual_orders" DISABLE TRIGGER "baro_coupon_completion_margin_guard";
+ALTER TABLE public."leo_manual_orders" DISABLE TRIGGER "baro_manual_award_loyalty_points";
+ALTER TABLE public."leo_manual_orders" DISABLE TRIGGER "baro_release_coupon_on_failed_order";
+ALTER TABLE public."orders" DISABLE TRIGGER "baran_award_order_loyalty_points";
