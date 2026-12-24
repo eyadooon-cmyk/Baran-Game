@@ -13,7 +13,7 @@ test("Saved SYP retail prices are independent from FX and legacy protection sett
   assert.match(migration, /NEW\.total_price_syp := round\(v_price_syp \* NEW\.quantity,2\)/);
   assert.match(migration, /sync_product_syp_prices\(\)[\s\S]*?RETURN NEW/);
   assert.match(migration, /sync_homscard_product_syp_price_floor\(\)[\s\S]*?RETURN NEW/);
-  assert.match(migration, /protected-rate settings/);
+  assert.match(migration, /Legacy protected-rate settings are ignored/);
   assert.doesNotMatch(migration, /UPDATE public\.orders\s+SET/i);
   assert.doesNotMatch(migration, /UPDATE public\.admin_finance_entries/i);
 });
@@ -86,8 +86,8 @@ test("Price approval is explicit, server-validated, and audited without activati
   assert.match(migration, /'product_activated',false/);
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.admin_approve_product_syp_price\(uuid,uuid,numeric\)/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.admin_approve_product_syp_price\(uuid,uuid,numeric\)\s+TO service_role/);
-  assert.match(gateway, /action === "pricing_suggestion_approve"/);
-  assert.match(gateway, /admin_approve_product_syp_price/);
+  assert.match(adminFinanceSource, /body.action === "pricing_suggestion_approve"/);
+  assert.match(adminFinanceSource, /admin_approve_product_syp_price/);
 });
 
 
