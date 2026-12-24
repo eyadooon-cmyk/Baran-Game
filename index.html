@@ -3144,7 +3144,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <p id="accountInfo" class="small account-info-note"></p>
       <div class="account-dashboard-label"><strong>اختصارات حسابك</strong><span>وصول سريع لأهم الأقسام</span></div>
       <div class="account-shortcuts-grid">
-        <button class="account-shortcut-pro" type="button" onclick="showSection('rewards',null)"><span class="account-pro-icon">♛</span><span><strong>BARAN CLUB</strong><small>مستويات العضوية والنقاط</small></span><b>←</b></button>
+        <button class="account-shortcut-pro" type="button" data-open-section="rewards"><span class="account-pro-icon">♛</span><span><strong>BARAN CLUB</strong><small>مستويات العضوية والنقاط</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('wallet',null)"><span class="account-pro-icon">◈</span><span><strong>المحفظة</strong><small>رصيدك وعملياتك</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('orders',null)"><span class="account-pro-icon">▣</span><span><strong>طلباتي</strong><small>متابعة المشتريات</small></span><b>←</b></button>
         <button class="account-shortcut-pro" type="button" onclick="showSection('support',null)"><span class="account-pro-icon">◌</span><span><strong>الدعم والمحادثات</strong><small>تواصل مع فريق Baran</small></span><b>←</b></button>
@@ -3194,7 +3194,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card" data-admin-search="الموردون المنتجات الاسعار التكلفة الربط api catalog suppliers" onclick="showAdminPanel('suppliers')"><span class="admin-hub-icon">🤝</span><strong>الموردون والكتالوج</strong><small>تابع الموردين، أسعار التكلفة، ربط المنتجات، وجاهزية البيع.</small><span class="admin-hub-open">إدارة المنتجات والموردين <b>←</b></span></button>
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="baro بَارو الشحن اليدوي كتالوج ليو طلبات يدوية عروض اسعار" onclick="showAdminPanel('baro')"><span class="admin-hub-icon">🟣</span><strong>BARO · الشحن اليدوي</strong><small>مساحة مستقلة لكتالوج BARO وطلباته اليدوية وعروض الأسعار، بعيداً عن الشحن الآلي.</small><span class="admin-hub-open">الدخول إلى BARO <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="baro طلبات الشحن اليدوي متابعة التنفيذ player id" onclick="showAdminPanel('baro-orders')"><span class="admin-hub-icon">📦</span><strong>طلبات BARO اليدوية</strong><small>متابعة الطلبات والوصول المباشر إلى الطلب من الإشعار.</small><span class="admin-hub-open">فتح الطلبات <b>←</b></span></button>
-            <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" onclick="showAdminPanel('baran-club')"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
+            <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" data-open-admin-panel="baran-club"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
              onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>03</span><div><strong>العملاء وخدمة المتجر</strong><small>حسابات العملاء، طلبات المساعدة، واستعادة الوصول للحسابات.</small></div><em>CUSTOMER CARE</em></div><div class="admin-hub-grid">
@@ -3223,7 +3223,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           </div>
       </div>
       <div class="admin-subpanel hidden" data-admin-panel="payment-gateway">
-        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" onclick="closeAdminPanel()">← رجوع للأقسام</button><h2>بوابة الدفع والتحصيل 💳</h2></div>
+        <div class="admin-subpanel-head"><button type="button" class="secondary admin-back baran-back-button" data-close-admin-panel="true">← رجوع للأقسام</button><h2>بوابة الدفع والتحصيل 💳</h2></div>
         <section class="deposit-card" style="margin:12px 0;border-color:#70528a">
           <h3>ربط ShamCash API</h3>
           <p class="small">هذا الربط مستقل تماماً عن موردي الألعاب. التسجيل يعرّف عنوان Webhook لدى ShamCash فقط، ولا يضيف رصيداً للزبائن ولا ينفّذ أي حركة مالية.</p>
@@ -3698,7 +3698,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="baran-club-control-row"><div><strong>تشغيل BARAN CLUB</strong><small>يشمل ظهور النادي ومتابعة مستويات العضوية.</small></div><label class="baran-club-switch"><input id="baranClubEnabled" type="checkbox" disabled><span></span></label></div>
           <div class="baran-club-control-row"><div><strong>تشغيل النقاط</strong><small>مفتاح مستقل؛ لا يفعّل منح النقاط أو استبدالها قبل اعتماد القواعد.</small></div><label class="baran-club-switch"><input id="baranClubPointsEnabled" type="checkbox" disabled><span></span></label></div>
           <div class="baran-club-admin-status" id="baranClubAdminStatus" role="status" aria-live="polite">جاري تحميل حالة المفاتيح...</div>
-          <div class="baran-club-admin-actions"><button type="button" class="secondary" id="baranClubControlsRefresh" onclick="loadBaranClubAdminControls()">تحديث الحالة</button><button type="button" class="full" id="baranClubControlsSave" onclick="saveBaranClubAdminControls()" disabled>حفظ التغييرات</button></div>
+          <div class="baran-club-admin-actions"><button type="button" class="secondary" id="baranClubControlsRefresh" data-refresh-baran-club-controls="true">تحديث الحالة</button><button type="button" class="full" id="baranClubControlsSave" data-save-baran-club-controls="true" disabled>حفظ التغييرات</button></div>
           <p class="small">كل تغيير يُسجّل في سجل عمليات الإدارة. هذا التحكم لا يمنح نقاطاً ولا يصدر قسائم ولا يغيّر الطلبات أو المحافظ.</p>
         </section>
         <section class="admin-panel-card"><h3>حالة الربط</h3><p>قراءة أرصدة النقاط والتقدم الشخصي ما زالت غير متاحة حتى اعتماد مصدر البيانات الموثوق. لا يتم عرض أرصدة النظام القديم ضمن النادي الجديد.</p></section>
