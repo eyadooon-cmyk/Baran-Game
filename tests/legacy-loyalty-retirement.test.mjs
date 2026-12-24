@@ -22,6 +22,6 @@ test("legacy loyalty admin entry points are blocked and not rendered", () => {
   assert.doesNotMatch(html, /baran-club-admin-hub-card/);
   assert.match(adminLazy, /if\(id==="loyalty"\)/);
   assert.doesNotMatch(experience, /الولاء والنقاط|loyalty_customers|loyalty_points/);
-  assert.doesNotMatch(adminApi, /admin_adjust_loyalty|loyalty_customers|loyalty_points|scope[^\\n]*loyalty|loyalty_adjust/);
+  assert.doesNotMatch(adminApi, /admin_adjust_loyalty|customer_loyalty|loyalty_customers|loyalty_points|loyalty_adjust/);
   assert.doesNotMatch(operations, /renderOpsLoyalty\(data\.customers\|\|\[\]/);
 });
