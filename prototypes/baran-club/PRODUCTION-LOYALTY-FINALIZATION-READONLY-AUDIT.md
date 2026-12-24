@@ -346,3 +346,32 @@ Other workflows on the parallel commit attempt were cancelled before their test 
 ### Unreviewed provenance fixture check correction — 2026-12-20
 
 The new `review_required` finalizer fixture initially failed in disposable PostgreSQL because the bootstrap schema already carried a narrower named check constraint on `orders.catalog_fulfillment_class`. Widening the column declaration with `ADD COLUMN IF NOT EXISTS` does not replace a constraint that already exists. The isolated test now explicitly drops and recreates the disposable orders/products classification checks to allow the three intended states (`automatic_supplier`, `manual_only`, `review_required`). This change is test-fixture schema only; it is not a production migration. Code commit: `37175fb87bd593ab931d359489b40b75e51d592e`. Unit tests passed on the preceding code head; PostgreSQL rerun for this correction has not yet been observed, so the new review-required case remains unverified until CI completes.
+
+
+## Production legacy loyalty and BARO retirement verification — 2026-12-24
+
+A new live production verification was performed after the separate BARO manual retirement request. This section supersedes earlier statements in this document that no production trigger change had ever been made; the change below was explicitly authorized by the owner.
+
+### Verified production state
+
+- `public.baran_manual_settings.id='main'`: `enabled=false`.
+- `public.leo_manual_orders`: 0 rows.
+- `baro_manual_award_loyalty_points` on `public.leo_manual_orders`: explicitly disabled with `ALTER TABLE ... DISABLE TRIGGER`; post-change `pg_trigger.tgenabled='D'`.
+- `baran_award_order_loyalty_points` on `public.orders`: remains disabled (`tgenabled='D'`); it was not changed in this operation.
+- Existing legacy `public.customer_loyalty`: 11 rows, but all 11 have `points_balance=0` and `lifetime_earned=0`; aggregate totals are both zero.
+- `public.loyalty_transactions`: 0 rows.
+- `public.loyalty_coupons`: 0 rows.
+- `public.coupon_redemptions`: 0 rows.
+- `public.store_coupons`: 0 rows.
+
+### Scope and preservation
+
+Only the BARO manual points-award trigger was disabled. The historical award function, customer_loyalty rows, finance/settlement triggers, coupon guard/release triggers, and all other manual-order triggers were preserved. No rows were deleted and no customer balances were edited.
+
+The deployed `baran-baro-manual` Edge Function was also updated to reject any attempt to set BARO manual intake back to enabled; production reports version 26 active. The GitHub follow-up is PR #865.
+
+### BARAN CLUB consequence
+
+The old points and coupon ledgers currently contain no balances, transactions, or coupon records requiring migration. The 11 zero-valued `customer_loyalty` rows are retained as inert historical/compatibility records, not deleted. The old order-completion award trigger and BARO manual award trigger are both disabled.
+
+This does **not** make BARAN CLUB production-ready. The remaining production blockers stay unchanged: server-owned automatic/manual catalog classification and immutable order snapshot, production CLUB schema/RPC deployment and trusted finalizer integration, and authoritative completed-order refund plus supplier-credit evidence. No new CLUB points or coupons were issued, and the existing checkout, supplier finalizer, finance, wallet, and refund paths were not modified.
