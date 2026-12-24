@@ -211,3 +211,32 @@ BEGIN
   EXECUTE replace(v_definition, v_old, v_new);
 END;
 $$;
+
+-- Protect the captured cost-FX evidence from later edits. Corrections belong
+-- in a separate audited accounting adjustment, never by rewriting the order.
+CREATE OR REPLACE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $function$
+BEGIN
+  IF OLD.supplier_cost_exchange_rate_snapshot IS DISTINCT FROM NEW.supplier_cost_exchange_rate_snapshot
+     OR OLD.supplier_cost_fx_source_a_id IS DISTINCT FROM NEW.supplier_cost_fx_source_a_id
+     OR OLD.supplier_cost_fx_source_b_id IS DISTINCT FROM NEW.supplier_cost_fx_source_b_id
+     OR OLD.supplier_cost_fx_captured_at IS DISTINCT FROM NEW.supplier_cost_fx_captured_at THEN
+    RAISE EXCEPTION 'لا يمكن تعديل دليل سعر تكلفة المورد بعد إنشاء الطلب؛ يلزم قيد تسوية منفصل.'
+      USING errcode = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS orders_supplier_cost_fx_snapshot_immutable ON public.orders;
+CREATE TRIGGER orders_supplier_cost_fx_snapshot_immutable
+BEFORE UPDATE OF supplier_cost_exchange_rate_snapshot,
+                 supplier_cost_fx_source_a_id,
+                 supplier_cost_fx_source_b_id,
+                 supplier_cost_fx_captured_at
+ON public.orders
+FOR EACH ROW
+EXECUTE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change();
