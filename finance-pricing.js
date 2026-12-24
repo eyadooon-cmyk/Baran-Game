@@ -66,6 +66,7 @@
     const liveRows = latestBatchAt
       ? relevantSnapshots.filter((item) => item.fetched_at === latestBatchAt)
       : [];
+    const latest = Object.fromEntries(liveRows.map((item) => [item.provider, item]));
     const liveFetchedAt = liveRows.length === 2
       ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
       : 0;
