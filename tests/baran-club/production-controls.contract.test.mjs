@@ -14,6 +14,11 @@ const lazyAdmin = read("../../baran-admin-lazy-tools.js");
 test("club control record is private, starts paused, and enforces points under club", () => {
   assert.match(migration, /club_enabled boolean not null default false/);
   assert.match(migration, /points_enabled boolean not null default false/);
+  assert.match(migration, /activated_at timestamptz/);
+  assert.match(migration, /activated_by uuid/);
+  assert.match(migration, /when p_club_enabled and v_before\.activated_at is null then now\(\)/);
+  assert.match(migration, /else v_before\.activated_at/);
+  assert.match(migration, /else v_before\.activated_by/);
   assert.match(migration, /check \(points_enabled = false or club_enabled = true\)/);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /revoke all on table public\.baran_club_controls from public, anon, authenticated/i);
