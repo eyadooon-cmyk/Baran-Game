@@ -83,7 +83,7 @@ jobs:
             console.error(`Expected complete 75/75 live-table coverage; got ${report.current_live_public_tables_indexed}/${report.current_live_public_tables_expected}.`);
             process.exit(1);
           }
-          if (!Array.isArray(report.tables) || report.tables.length < 74) {
+          if (!Array.isArray(report.tables) || report.tables.length < 75) {
             console.error("The provenance report is incomplete.");
             process.exit(1);
           }
