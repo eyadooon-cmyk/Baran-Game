@@ -39,7 +39,7 @@ test("selected HomsCard quote and order APIs enforce SYP-only customer payment a
   assert.match(handler, /code:"SYP_ONLY"/);
   assert.doesNotMatch(handler, /\["USD","SYP"\]\.includes\(currency\)/);
   assert.match(financeCandidate, /NEW\.payment_currency IS DISTINCT FROM 'SYP'/);
-  assert.match(financeCandidate, /v_group IN \\('homscard_fixed','homscard_variable','homscard_wallet'\\)/);
+  assert.ok(financeCandidate.includes("v_group IN ('homscard_fixed','homscard_variable','homscard_wallet')"));
   assert.match(financeCandidate, /BEFORE INSERT guard runs/);
   assert.match(financeCandidate, /position\(v_new_pricing IN v_definition\)>0/);
   assert.match(financeCandidate, /position\(v_new_insert IN v_definition\)>0/);
