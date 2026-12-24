@@ -1583,18 +1583,14 @@ Deno.serve(async (req: Request) => {
       }
 
       if (body.action === "pricing_policy_update") {
-        const marketRate = body.market_exchange_rate;
-        const fxBuffer = body.fx_buffer_percent;
         const productMarkup = body.product_markup_percent;
-        if (typeof marketRate !== "number" || !Number.isFinite(marketRate) || marketRate <= 0 || marketRate > 100000000 ||
-            typeof fxBuffer !== "number" || !Number.isFinite(fxBuffer) || fxBuffer < 0 || fxBuffer > 25 ||
-            typeof productMarkup !== "number" || !Number.isFinite(productMarkup) || productMarkup < 0 || productMarkup > 100) {
-          return respond({ error: "تحقق من سعر السوق وفرق التحويل والزيادة على تكلفة المنتج." }, 400);
+        if (typeof productMarkup !== "number" || !Number.isFinite(productMarkup) || productMarkup < 0 || productMarkup > 100) {
+          return respond({ error: "تحقق من هامش الربح الافتراضي للاقتراحات." }, 400);
         }
         const { data: pricingPolicy, error: pricingPolicyError } = await admin.rpc("admin_update_pricing_policy", {
           p_admin_id: user.id,
-          p_market_exchange_rate: marketRate,
-          p_fx_buffer_percent: fxBuffer,
+          p_market_exchange_rate: 0,
+          p_fx_buffer_percent: 0,
           p_product_markup_percent: productMarkup,
         });
         if (pricingPolicyError) {
