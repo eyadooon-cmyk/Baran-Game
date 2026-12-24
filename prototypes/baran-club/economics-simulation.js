@@ -10,6 +10,7 @@ const { calculateOrderReward } = require('./reward-calculation');
 
 // Explicit prototype-only assumptions. Not an approved customer policy.
 const SIMULATION_REWARD_POLICY = Object.freeze({
+  policyVersion: 'simulation-only-v1',
   rewardRateBps: 200,
   rewardRatesBps: Object.freeze({ bronze: 200, silver: 210 }),
   pointsPerUsd: 1000,
