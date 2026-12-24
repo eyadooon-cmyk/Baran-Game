@@ -70,6 +70,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/coupon-currency-rounding.integration.sql
       - name: Exercise points recovery-due contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/points-recovery-due.contract.integration.sql
+      - name: Exercise realized-profit correction contract model (disposable schema only)
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/realized-profit-correction.contract.integration.sql
       - name: Exercise isolated discounted-checkout contract model (not production RPC integration)
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/discounted-checkout.integration.sql
       - name: Exercise live-cost checkout contract reproduction (not production RPC integration)
