@@ -6,16 +6,16 @@ Status: design artifact only. Not approved for production implementation.
 
 - Membership tier is calculated from signed, verified net realized profit across all BARAN automatic-store purchases in a rolling 365-day window. Verified losses reduce the tier total; customer spend and points balance do not determine membership.
 - Owner-confirmed customer-facing thresholds: Bronze is the starting tier and Silver begins at 10,000 new SYP. Gold, Platinum, and Diamond VIP thresholds are not approved and must remain unset. The rolling-365-day basis remains signed, verified net realized profit; the internal isolated engine uses USD cents with the fixed 159.75 SYP/USD reference and stores canonical SYP display thresholds separately.
-- Isolated development reward-rate assumptions (not production entitlements): Bronze 2.0%, Silver 2.1%, Gold 2.2%, Platinum 2.3%, Diamond VIP 2.4%. Only Bronze and Silver are currently reachable by the approved tier thresholds. Rates apply only to positive verified realized profit at the pre-order tier.
+- Reward rates and point-conversion rules are not approved. No tier-specific percentage or customer reward amount may be emitted by the calculator or presented as a policy. Historical simulation rates elsewhere in this document are non-binding test inputs only.
 - Point conversion remains undecided. 1,000 points per $1 is a simulation sensitivity only, not an approved customer promise or production award authorization.
-- The isolated SQL draft implements a database-side rolling-profit tier snapshot, per-account serialization, a tier/rate snapshot on each earning row, and cached tier refresh after an award. Customer reads and scheduled refresh are not connected; tier aging/downgrade must not be claimed as automatic until a read/refresh path exists.
+- The isolated SQL draft implements a database-side rolling-profit tier snapshot and per-account serialization. Do not treat any historical reward-rate field or snapshot as an approved customer benefit. Customer reads and scheduled refresh are not connected; tier aging/downgrade must not be claimed as automatic until a read/refresh path exists.
 - Points balance is spendable; lifetime earned points are historical and never reduced by redemption. Spending points must not affect tier.
 - Fractional points must be retained at customer level (or as exact ledger decimals) and carried forward. Never floor each order independently and discard fractions. Redemption remains limited to whole points.
 - Coupons are discounts, not cash, not wallet balance, and not withdrawable.
 - Completed-order partial-refund evidence and supplier-cost recovery are not currently represented by an authoritative production record. Reversal RPCs remain blocked; never estimate reversed profit or points by applying a simple refund percentage.
 
 - Points do not expire at launch in the conservative design baseline. No separate tier grace period is used; tier remains based on the rolling 365-day window. These are isolated design defaults, not production activation.
-- Point-to-coupon redemption is excluded from the first release design; tier benefit is limited to the approved reward-rate schedule. No customer-facing coupon value or redemption promise is authorized.
+- Point-to-coupon redemption is excluded from the first release design. No percentage benefit, coupon value, or customer-facing reward promise is authorized.
 
 ## 2. Eligible order lifecycle
 
@@ -126,7 +126,7 @@ Do not alter production schema until these are approved:
 
 1. Confirm the authoritative evidence and signed net-realized-profit calculation across all automatic-store categories.
 2. Finalize reward budget and exact fractional-point carry behavior.
-3. Confirm the already selected tier thresholds and rates for isolated development; decide separately whether/when to authorize them for production.
+3. Keep only the Silver threshold at 10,000 new SYP. Reward rates, point conversion, and upper-tier thresholds require separate explicit approval.
 4. Decide points expiry and downgrade grace policy; both remain open and must not be guessed.
 5. Approve coupon conversion, restrictions, and atomic checkout/refund behavior.
 6. Establish authoritative completed/partial-refund and supplier-cost recovery evidence.
@@ -164,38 +164,30 @@ At the earlier 3% sensitivity rate, aggregating fractional points across the eli
 
 - These figures are a small historical sample, not a forecast and not evidence that any customer should receive points now.
 - Historical simulation note only: the observed telecom order had non-positive profit and therefore earned no points under the earlier test fixture. This does not exclude telecom or any other category from BARAN CLUB; all automatic-store categories are covered universally when the order has verified positive profit for earning.
-- The 2.0%–2.4% tier schedule below is the owner-confirmed working direction for isolated development. It is not activated in production and does not authorize awarding points.
+- The percentage values in this historical sensitivity section are unapproved simulation inputs only. They are not an owner-confirmed schedule, must not be used by the current calculator, and do not authorize awarding points.
 - This 2026-12-18 aggregate sample used earlier candidate spend thresholds and is historical context only. It must not be used to validate or replace the later owner-confirmed $100/$300/$750/$1,500 signed-profit thresholds.
 - No points were awarded, no tier was changed, and no coupon was created.
 - Re-run the same aggregate analysis over a larger history and across more customers before approving thresholds, reward rates, or multipliers.
 
 
-## Owner-confirmed tier policy direction — 2026-12-18 (supersedes earlier candidate tier rules)
+## Historical tier/reward proposal — superseded 2026-12-24
 
-The owner confirmed the five-level structure and the working reward-rate schedule for isolated development:
+The five-tier thresholds and 2.0%–2.4% reward-rate schedule recorded in earlier revisions of this document are withdrawn and are not current policy. They remain only as historical design context and must not be used in code, tests, customer copy, or reward calculations.
 
-| Tier | Rolling 365-day verified realized profit threshold | Reward rate |
-|---|---:|---:|
-| Bronze | Starting tier | 2.0% |
-| Silver | $100 | 2.1% |
-| Gold | $300 | 2.2% |
-| Platinum | $750 | 2.3% |
-| Diamond VIP | $1,500 | 2.4% |
+Current policy: Bronze is the starting tier; Silver begins at 10,000 new SYP. Gold, Platinum, and Diamond VIP thresholds are unset. Reward rates and point conversion are unapproved. The calculator selects only Bronze/Silver and returns no reward-rate field. Any future benefit requires a separate explicit owner decision and review.
 
-This supersedes the earlier $50/$150/$400 net-spend candidate thresholds and the four-tier draft. Tier is based on BARAN's signed net realized profit from customer purchases, not customer spend or points. Verified losses reduce the rolling total. Thresholds are inclusive. Calculate the customer's tier before the current order's earning; the current order affects the next evaluation. No grace period or point expiry behavior is selected yet. The 1,000-points-per-$1 conversion remains a simulation assumption, not a separately approved customer promise. See POLICY-DECISIONS-AND-OPEN-GATES.md.
-
-The isolated JS and SQL drafts now calculate tier-specific earning rates from the pre-order rolling 365-day realized-profit tier and immutable policy thresholds/rates. The SQL award test verifies a threshold-crossing order uses the previous tier and the following order uses the new tier. Completed-order reversal profit projection, customer tier reads/expiry refresh, and production checkout/finalizer integration remain open; do not treat the feature as complete.
+The rolling 365-day signed, verified net-realized-profit basis remains a design direction, but no production award, customer points, or coupon activation is authorized.
 
 ## 13. Net realized profit qualification — required SQL parity
 
-Tier qualification must sum signed verified realized profit across all completed BARAN automatic-store orders in the rolling 365-day window. Verified gains increase the tier total; verified losses reduce it. Negative net profit remains Bronze. Loss-making and zero-profit orders earn no points, but verified losses still affect tier qualification. Reward rate applies only to positive realized profit and uses the tier held before the current order.
+Tier qualification must sum signed verified realized profit across all completed BARAN automatic-store orders in the rolling 365-day window. Verified gains increase the tier total; verified losses reduce it. Negative net profit remains Bronze. Loss-making and zero-profit orders earn no points, but verified losses still affect tier qualification. Any future reward formula requires separate owner approval; the current tier calculator only determines the tier and does not calculate rewards.
 
 The isolated JavaScript calculator and SQL draft now implement signed realized-profit events separately from the points ledger. The award function selects the pre-order tier, awards points only when realized profit is positive, records verified zero/loss events without points, and refreshes the tier atomically. Disposable PostgreSQL tests cover loss-driven tier downgrade, the next order's pre-order reward rate, and negative rolling net profit. This remains isolated draft code and has not been deployed to production. Reversal events remain blocked until authoritative refund and supplier-cost recovery evidence is available. Keep PR #775 Draft pending the full test suite; do not activate or merge to production.
 
 
 ## 14. Owner-confirmed Syrian-pound tier threshold update — 2026-12-20
 
-This update supersedes the earlier candidate USD thresholds in this design for the current isolated implementation baseline. Customer-facing tier thresholds are Bronze 0 SYP, Silver 10,000 SYP, Gold 30,000 SYP, Platinum 75,000 SYP, and Diamond VIP 150,000 SYP. Reward rates remain 2.0% through 2.4%. The calculation engine remains integer USD cents; the isolated policy uses nearest-cent USD equivalents ($62.60, $187.80, $469.50, and $939.00) and stores the canonical SYP display thresholds separately with the fixed 159.75 SYP/USD reference. The isolated customer membership read now includes SYP threshold fields; this remains draft/test-only and is not deployed or connected to production accounts.
+This historical 2026-12-20 section is superseded by the 2026-12-24 policy correction below. Only Silver at 10,000 new SYP is approved; upper-tier thresholds, reward rates, and point conversion remain unset. Do not use the historical USD equivalents or five-tier values in current code or customer-facing copy.
 
 
 ## Policy correction — 2026-12-24
