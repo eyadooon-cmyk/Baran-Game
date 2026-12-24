@@ -106,8 +106,9 @@ test("Pricing policy save accepts only the suggestion markup and ignores retired
   assert.ok(start >= 0 && end > start);
   const action = edge.slice(start, end);
   assert.match(action, /const productMarkup = body\.product_markup_percent/);
-  assert.match(action, /p_market_exchange_rate: 0/);
-  assert.match(action, /p_fx_buffer_percent: 0/);
+  assert.match(action, /select\("market_exchange_rate,fx_buffer_percent"\)/);
+  assert.match(action, /p_market_exchange_rate: Number\(legacyFxSettings\.market_exchange_rate\)/);
+  assert.match(action, /p_fx_buffer_percent: Number\(legacyFxSettings\.fx_buffer_percent\)/);
   assert.doesNotMatch(action, /body\.market_exchange_rate|body\.fx_buffer_percent/);
   assert.doesNotMatch(pricing, /market_exchange_rate: Number\(latestPayload/);
   assert.doesNotMatch(pricing, /fx_buffer_percent: 0/);
