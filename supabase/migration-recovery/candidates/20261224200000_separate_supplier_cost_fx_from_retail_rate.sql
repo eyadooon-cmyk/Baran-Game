@@ -466,8 +466,8 @@ BEGIN
 
   -- Re-running this recovery candidate against a schema that already includes
   -- the finance migration must be a no-op, not a false drift failure.
-  IF position(v_new_pricing IN v_definition)>0
-     AND position(v_new_insert IN v_definition)>0 THEN
+  IF position('v_sale_unit:=v_product.price_usd;' IN v_definition)>0
+     AND position('v_order.supplier_cost_exchange_rate_snapshot IS NULL' IN v_definition)>0 THEN
     NULL;
   ELSE
     IF length(v_definition)-length(replace(v_definition,v_old_pricing,''))<>length(v_old_pricing)
