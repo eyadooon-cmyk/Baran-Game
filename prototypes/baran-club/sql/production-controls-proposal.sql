@@ -17,6 +17,34 @@ insert into public.baran_club_controls (id, club_enabled, points_enabled)
 values (1, false, false)
 on conflict (id) do nothing;
 
+-- The first activation timestamp is a one-way server record. Re-enabling the
+-- club must never reset it or make pre-launch activity eligible.
+create or replace function public.baran_club_keep_first_activation_immutable()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public, pg_temp
+as $
+begin
+  if old.activated_at is not null and (
+    new.activated_at is distinct from old.activated_at
+    or new.activated_by is distinct from old.activated_by
+  ) then
+    raise exception 'club_activation_is_immutable' using errcode = '22023';
+  end if;
+  if new.activated_at is not null and new.activated_by is null then
+    raise exception 'club_activation_actor_required' using errcode = '22023';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists baran_club_activation_immutable
+  on public.baran_club_controls;
+create trigger baran_club_activation_immutable
+before update on public.baran_club_controls
+for each row execute function public.baran_club_keep_first_activation_immutable();
+
 alter table public.baran_club_controls enable row level security;
 revoke all on table public.baran_club_controls from public, anon, authenticated;
 grant select, insert, update on table public.baran_club_controls to service_role;
