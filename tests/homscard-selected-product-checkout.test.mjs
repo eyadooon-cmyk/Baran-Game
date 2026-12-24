@@ -63,7 +63,7 @@ test("selected SKU approval is admin-only and leaves global store and supplier s
   assert.match(connector, /p_scope: "product", p_scope_key: productId, p_enabled: true/);
   assert.match(connector, /p_actor_id: authData\.user\.id/);
   assert.match(connector, /is_active: canAutoApprove, catalog_visible: canAutoApprove/);
-  assert.match(connector, /catalog_group: canAutoApprove \? catalogGroup : null/);
+  assert.match(connector, /catalog_group: catalogGroup/);
   assert.match(connector, /store and supplier master switches remain independent/);
   assert.match(connector, /const defaultMarkup = Number\(pricingSettings\?\.product_markup_percent\)/);
   assert.match(connector, /const isProtectedLegacyGame = category === "game"/);
