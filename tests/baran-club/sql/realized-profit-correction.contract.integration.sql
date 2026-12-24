@@ -171,22 +171,22 @@ end $$;
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
 values ('tier-refund','order-tier','customer_refund',20,'USD','succeeded');
 select apply_verified_correction('tier-correction-down','tier-refund');
-do $ begin
+do $$ begin
   if (select tier_code from members where user_id='member-1') <> 'bronze' then
     raise exception 'FAIL tier did not fall below the 10,000 SYP Silver threshold'; end if;
-end $;
+end $$;
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
 values ('tier-supplier-credit','order-tier','supplier_credit',20,'USD','succeeded');
 select apply_verified_correction('tier-correction-up','tier-supplier-credit');
-do $ begin
+do $$ begin
   if (select tier_code from members where user_id='member-1') <> 'silver' then
     raise exception 'FAIL tier did not recover after verified profit credit'; end if;
-end $;
+end $$;
 
 -- An over-limit verified refund must fail atomically without ledger/projection writes.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
 values ('refund-over-limit','order-1','customer_refund',100,'USD','succeeded');
-do $ declare v_before_due numeric; v_before_available numeric; v_before_events integer;
+do $$ declare v_before_due numeric; v_before_available numeric; v_before_events integer;
 begin
   select recovery_due_points,available_points into v_before_due,v_before_available
     from members where user_id='member-1';
@@ -204,7 +204,7 @@ begin
     or exists(select 1 from profit_history where event_key='profit:correction-over-limit') then
     raise exception 'FAIL failed correction leaked partial writes';
   end if;
-end $;
+end $$;
 
 -- Pending/failed refund evidence cannot alter profit or points.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
