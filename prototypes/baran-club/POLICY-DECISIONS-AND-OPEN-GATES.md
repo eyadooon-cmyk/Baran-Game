@@ -1,6 +1,9 @@
 # BARAN CLUB — owner-confirmed policy direction and open gates
 
-Status: isolated implementation policy draft. This records the owner's latest decisions for development and tests. It is not a production activation authorization.
+Status: isolated implementation policy draft. This records decisions and historical design context for development and tests. It is not a production activation authorization.
+
+> **Current-policy precedence (2026-12-24):** The final section titled “Current policy correction” is authoritative and supersedes any conflicting historical table, example, proposal, or dated note in this file. No reward percentage/rate, points-to-currency conversion, coupon issuance, coupon redemption, or FX rate is currently approved. Silver at 10,000 new SYP is the only approved numeric tier threshold. Any historical 2.0%–2.4% rates or 159.75 SYP/USD references below are archival context only: do not display them to customers, use them as a current FX rule, or treat them as an active policy. Supplier settlement remains separate from loyalty earning. This document and PR remain non-production design only.
+
 
 ## 1. Confirmed policy and unresolved tier thresholds
 
@@ -8,11 +11,11 @@ Membership is based on BARAN's signed, verified net realized profit from the cus
 
 | Tier | Rolling 365-day realized profit | Reward rate on the eligible order's realized profit |
 |---|---:|---:|
-| Bronze | Starting tier | 2.0% (development rate) |
-| Silver | 10,000 ل.س جديدة | 2.1% (development rate) |
-| Gold | Not approved | 2.2% (simulation only) |
-| Platinum | Not approved | 2.3% (simulation only) |
-| Diamond VIP | Not approved | 2.4% (simulation only) |
+| Bronze | Starting tier | Not approved |
+| Silver | 10,000 ل.س جديدة | Not approved |
+| Gold | Not approved | Not approved |
+| Platinum | Not approved | Not approved |
+| Diamond VIP | Not approved | Not approved |
 
 Only the Silver threshold of 10,000 new SYP is owner-confirmed. Gold, Platinum, and Diamond VIP thresholds must remain unset and must not be shown to customers or used for production tier selection. Tier is calculated before the current order's earning is awarded; the order's own profit affects the next tier evaluation, not its own reward rate. No retroactive repricing of earlier reward events.
 
@@ -96,7 +99,9 @@ The following are recommendations to make the remaining decisions easier. They a
 No proposal in this section becomes confirmed until the owner explicitly approves it. No schema migration, production write, customer-facing redemption, coupon activation, or release may be inferred from this proposal section.
 
 
-## 10. Owner-delegated conservative launch baseline — 2026-12-20
+## 10. Historical owner-delegated design baseline — 2026-12-20 (not current authorization)
+
+The coupon expiry, stacking, discount ceiling, restoration, and conversion details in this historical section are not current approvals. The 2026-12-24 correction below supersedes them: coupon conversion, issuance, and redemption remain unapproved and disabled.
 
 The owner delegated conservative engineering choices for isolated design/testing only. These choices do not create new tier thresholds or authorize production activation or customer-facing promises.
 
@@ -114,16 +119,16 @@ The owner delegated conservative engineering choices for isolated design/testing
 These choices are the selected engineering baseline for the next isolated design/test pass. Any production schema, checkout, wallet, order, points balance, customer promise, or deployment still requires a separate release decision and complete regression evidence.
 
 
-## 11. Syrian-pound display for tier thresholds — 2026-12-20
+## 11. Historical Syrian-pound display proposal — 2026-12-20 (superseded; do not use)
 
-The customer-facing tier prototype displays the confirmed Silver qualification threshold in new Syrian pounds. The fixed reference display rate is 159.75 SYP per USD. Gold, Platinum, and Diamond VIP thresholds remain intentionally unset until the owner confirms them. The 2.0%–2.4% rates in the isolated simulator are development assumptions only and are not live customer entitlements.
+Historical note only — superseded by the 2026-12-24 current-policy correction below. The earlier prototype used a 159.75 SYP/USD display assumption and a 2.0%–2.4% development schedule. Neither is approved for current use, customer display, conversion, or production policy.
 
 The half-SYP Platinum display result (119,812.5) is rounded up to the next whole SYP. This is a presentation conversion only: the underlying tier engine, immutable profit evidence, and accounting remain in integer USD cents. The display rate is not a live FX feed and must not revalue historical profit or change tier qualification when market FX moves. Any change to this fixed display rate requires a separate owner decision. This remains prototype-only and does not activate customer accounts or production loyalty behavior.
 
 
-## 12. Revised Syrian-pound tier thresholds — 2026-12-20
+## 12. Historical Syrian-pound tier note — 2026-12-20 (superseded; do not use)
 
-The owner confirmed Silver begins at 10,000 new Syrian pounds, equivalent to one million old Syrian pounds after removing two zeros. This is the only numeric tier threshold approved for customer-facing display. Gold, Platinum, and Diamond VIP thresholds remain undecided; the simulator's previous values are candidate fixtures only and must not be presented as confirmed policy or used for production tier selection. The 159.75 SYP/USD reference is fixed for display and conversion only. No production policy or account has been changed.
+Historical note only — superseded by the 2026-12-24 current-policy correction below. Silver at 10,000 new SYP remains the only approved numeric tier threshold. The earlier 159.75 SYP/USD reference is not a current FX rule and must not be used for display, conversion, or calculations. No production policy or account was changed.
 
 
 ## Current policy correction — 2026-12-24 (supersedes earlier tables and examples)
