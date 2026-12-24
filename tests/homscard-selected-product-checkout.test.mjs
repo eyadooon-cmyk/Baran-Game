@@ -41,8 +41,8 @@ test("selected HomsCard quote and order APIs enforce SYP-only customer payment a
   assert.match(financeCandidate, /NEW\.payment_currency IS DISTINCT FROM 'SYP'/);
   assert.ok(financeCandidate.includes("v_group IN ('homscard_fixed','homscard_variable','homscard_wallet')"));
   assert.match(financeCandidate, /BEFORE INSERT guard runs/);
-  assert.match(financeCandidate, /position\(v_new_pricing IN v_definition\)>0/);
-  assert.match(financeCandidate, /position\(v_new_insert IN v_definition\)>0/);
+  assert.match(financeCandidate, /v_sale_unit:=v_product\.price_usd;' IN v_definition/);
+  assert.match(financeCandidate, /v_order\.supplier_cost_exchange_rate_snapshot IS NULL' IN v_definition/);
 });
 
 test("selected product order RPC is atomic, idempotent, SKU-scoped and service-role only", () => {
