@@ -118,3 +118,11 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - All 13 match the immutable order sale amounts and the supplier-cost amounts in both currencies exactly at the existing precision policy: 0 sale mismatches and 0 cost mismatches.
 - The finance table's service-role grants include SELECT and INSERT but not UPDATE or DELETE; anon/authenticated are denied by RLS. No update/delete trigger exists. This supports the ledger as a historical snapshot for normal service paths, but does not make it an immutable cryptographic evidence source against privileged database operators.
 - There are zero order-linked expense rows. The one recorded USD expense is unlinked; no allocation may be inferred. Every otherwise valid order therefore remains quarantined until the owner-approved policy specifies when direct costs are not applicable by product/order type or adds a verifiable allocation source.
+
+
+## Supplier submit-event cross-check (read-only, 2026-12-24)
+- All 13 reviewed completed orders have exactly one private supplier `order_submit` event.
+- Its `details.estimated_cost` is an estimate captured at submission time, not the final posted supplier cost. For all 13 reviewed orders it differs from the later `order_fulfillment.supplier_total_cost` snapshot; currency matches for all 13.
+- Therefore the submit-event estimate must never be substituted for final supplier cost or treated as an additional expense/fee. Qualification uses the final fulfillment cost snapshot only.
+- The reviewed completed cohort consists of 12 game orders and 1 telecom order; all use `homscard_fixed` catalog group and USD supplier cost. This sample is not enough to declare that all future product types have no additional direct costs.
+- The inspected schema exposes no separate fee/commission column in the core order, fulfillment, wallet-transaction, or finance-entry records. This is a bounded schema inspection, not proof that no external payment or operational fees exist.
