@@ -604,7 +604,7 @@ Deno.serve(async (req: Request) => {
           const salePriceUsd = category === "telecom"
             ? Math.max(Number(linkedProduct?.price_usd ?? 0), calculatedSalePriceUsd)
             : calculatedSalePriceUsd;
-          const calculatedSalePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+          const calculatedSalePriceSyp = Number((salePriceUsd * marketRate * (category === "telecom" ? (1 + fxBuffer / 100) : 1) / 100).toFixed(priceDigits === 8 ? 6 : 2));
           const salePriceSyp = category === "telecom"
             ? Math.max(Number(linkedProduct?.price_syp ?? 0), calculatedSalePriceSyp)
             : calculatedSalePriceSyp;
@@ -692,7 +692,7 @@ Deno.serve(async (req: Request) => {
         return json({ success: false, error: "إعدادات التسعير غير صالحة؛ لم ننشئ المسودة." }, 503, origin);
       const priceDigits = category === "telecom" || String(d.product_type ?? "").toLowerCase() === "quantity" ? 8 : 2;
       const salePriceUsd = Number((supplierPrice * (1 + markupPercent / 100)).toFixed(priceDigits));
-      const salePriceSyp = Number((salePriceUsd * marketRate * (1 + fxBuffer / 100) / 100).toFixed(priceDigits === 8 ? 6 : 2));
+      const salePriceSyp = Number((salePriceUsd * marketRate * (category === "telecom" ? (1 + fxBuffer / 100) : 1) / 100).toFixed(priceDigits === 8 ? 6 : 2));
       if (!Number.isFinite(salePriceUsd) || salePriceUsd <= 0 || !Number.isFinite(salePriceSyp) || salePriceSyp <= 0)
         return json({ success: false, error: "تعذر حساب سعر بيع صالح؛ لم ننشئ المسودة." }, 503, origin);
       const description = (sourceDescription || "مسودة مستوردة من HomsCard؛ السعر محسوب تلقائياً وتحتاج مراجعة قبل التفعيل.")
