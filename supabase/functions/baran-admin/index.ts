@@ -1681,7 +1681,7 @@ Deno.serve(async (req: Request) => {
           }
           const { error: insertError } = await admin.from("products").insert({
             product_code: code, category, name, description,
-            price_usd: null, price_syp: null, is_active: item?.is_active !== false,
+            price_usd: null, price_syp: null, is_active: false,
             sort_order: sortOrder, updated_at: new Date().toISOString()
           });
           results.push({ product_code: code, status: insertError ? "error" : "created", name });
@@ -1720,15 +1720,8 @@ Deno.serve(async (req: Request) => {
           if (!Number.isFinite(syp) || syp <= 0) {
             return respond({ error: "المنتج لا يملك سعر بيع محفوظاً؛ أدخل سعره بالليرة قبل الحفظ." }, 409);
           }
-        } else if (!hasExplicitSyp && !body.product_id && usd !== null) {
-          const { data: settings, error: settingsError } = await admin
-            .from("store_settings").select("exchange_rate").eq("id", "main").single();
-          if (settingsError || !settings || !Number.isFinite(Number(settings.exchange_rate)) || Number(settings.exchange_rate) <= 0) {
-            console.error("baran-admin: initial product FX lookup failed", settingsError?.message);
-            return respond({ error: "تعذر حساب سعر المنتج الأولي؛ أدخل سعر البيع بالليرة يدوياً." }, 500);
-          }
-          // One-time initial fallback only. Subsequent edits preserve the saved SYP price.
-          syp = Math.round(Number(usd) * Number(settings.exchange_rate) / 100);
+        } else if (!hasExplicitSyp && !body.product_id) {
+          return respond({ error: "أدخل سعر البيع بالليرة السورية قبل إنشاء المنتج؛ لا نشتق سعر البيع من سعر الدولار." }, 409);
         }
         if (!/^[A-Z0-9][A-Z0-9_-]{1,59}$/.test(code)) {
           return respond({ error: "رمز المنتج يجب أن يكون من 2 إلى 60 حرفاً إنجليزياً أو رقماً." }, 400);
