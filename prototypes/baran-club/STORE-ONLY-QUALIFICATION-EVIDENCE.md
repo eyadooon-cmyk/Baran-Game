@@ -44,3 +44,7 @@ This query is a read-only candidate preview. Before any production qualification
 - All 13 USD/SYP sale and supplier-cost values reconcile exactly with the corresponding order and fulfillment snapshots.
 - The finance ledger has zero order-linked expense rows; one USD expense is unlinked. This does not prove there were no direct costs. Net-profit qualification stays blocked until direct-cost completeness is governed or costs are allocated with evidence.
 - SYP supplier-cost orders still need exact source-FX provenance. USD supplier costs can be compared using the stored USD snapshots directly.
+
+
+## Supplier submission estimate is not the final cost
+A read-only cross-check found one `order_submit` event for each of the 13 reviewed completed orders. Its `details.estimated_cost` differs from the final `order_fulfillment.supplier_total_cost` for all 13; currencies match. The submit estimate is therefore not a valid substitute for the final supplier-cost snapshot and is not an extra expense. The qualification preview uses the final fulfillment cost only. The sample contains 12 game orders and 1 telecom order, all currently in `homscard_fixed`; it cannot establish a universal no-additional-cost rule for future product types or suppliers.
