@@ -186,11 +186,12 @@
       const costUsd = Number(link.unit_cost || 0);
       const configuredMarkup = product.markup_percent == null ? markup : Number(product.markup_percent);
       const productMarkup = Number.isFinite(configuredMarkup) && configuredMarkup >= 0 ? configuredMarkup : markup;
-      const saleUsd = Number((costUsd * (1 + productMarkup / 100)).toFixed(2));
-      const currentUsd = Number(product.price_usd || 0);
       const currentSyp = Number(product.price_syp || 0);
       const costAtMarket = costMarketRate > 0 ? costUsd * costMarketRate / 100 : null;
       const saleSyp = costAtMarket == null ? null : Number((costAtMarket * (1 + productMarkup / 100)).toFixed(2));
+      const profitSyp = costAtMarket != null ? currentSyp - costAtMarket : null;
+      const profitUsd = profitSyp != null && costMarketRate > 0
+        ? Number((profitSyp / (costMarketRate / 100)).toFixed(2)) : null;
       return {
         productId: product.id,
         category: product.category,
@@ -199,14 +200,12 @@
         name: product.name,
         costUsd,
         costAtMarket,
-        currentUsd,
         currentSyp,
-        saleUsd,
         saleSyp,
         markupSyp: costAtMarket == null ? null : Number((costAtMarket * productMarkup / 100).toFixed(2)),
         markupPercent: productMarkup,
-        profitUsd: saleUsd - costUsd,
-        profitSyp: costAtMarket != null ? currentSyp - costAtMarket : null,
+        profitUsd,
+        profitSyp,
         currency: link.currency
       };
     }).filter(Boolean).sort((a,b) => a.name.localeCompare(b.name, "ar"));
@@ -264,9 +263,9 @@
     box.innerHTML = (hasLiveCost ? "" : '<p class="small" role="status">قراءة الصرف الحالية غير موثوقة أو متقادمة؛ أخفينا تكلفة الشراء المحوّلة والربح بالليرة حتى وصول قراءة مؤكدة.</p>') +
       '<div class="pricing-preview-wrap"><table><thead><tr>' +
       '<th>المنتج</th><th>تكلفة المورد</th><th>التكلفة بسعر السوق</th>' +
-      '<th>سعر البيع المقترح USD</th><th>هامش المنتج USD</th><th>سعر البيع المقترح SYP</th>' +
-      '<th>ربح السعر المسجل قبل الرسوم</th><th>هامش الاقتراح</th>' +
-      '<th>السعر المسجل USD / SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
+      '<th>سعر البيع المسجل SYP</th><th>سعر البيع المقترح SYP</th>' +
+      '<th>الربح الحالي قبل الرسوم SYP</th><th>الربح الحالي المكافئ USD</th>' +
+      '<th>نسبة الاقتراح</th><th>زيادة الاقتراح SYP</th><th>اعتماد السعر</th></tr></thead><tbody>' +
       latestRows.map((row) => {
         const canApprove = row.costAtMarket != null && row.saleSyp != null &&
           ["game","app","ai","vpn","gift_card"].includes(String(row.category));
@@ -274,8 +273,9 @@
         return '<tr><td>' + esc(row.name) + '<small style="display:block;color:#a998b8">' + esc(row.code) +
           '</small><small style="display:block;color:#a998b8">' + state + '</small></td>' +
           '<td dir="ltr">' + usd(row.costUsd) + '</td><td dir="ltr">' + (row.costAtMarket == null ? '—' : syp(row.costAtMarket)) + '</td>' +
-          '<td dir="ltr">' + usd(row.saleUsd) + '</td><td dir="ltr"><strong style="color:#8ce0b2">' + usd(row.profitUsd) + '</strong></td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
-          '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td><td dir="ltr">' + usd(row.currentUsd) + ' / ' + syp(row.currentSyp) + '</td>' +
+          '<td dir="ltr">' + syp(row.currentSyp) + '</td><td dir="ltr">' + (row.saleSyp == null ? '—' : syp(row.saleSyp)) + '</td>' +
+          '<td dir="ltr">' + (row.profitSyp == null ? '—' : syp(row.profitSyp)) + '</td><td dir="ltr">' + (row.profitUsd == null ? '—' : usd(row.profitUsd)) + '</td>' +
+          '<td dir="ltr">' + number(row.markupPercent,1) + '%</td><td dir="ltr">' + (row.markupSyp == null ? '—' : syp(row.markupSyp)) + '</td>' +
           '<td>' + (canApprove ? '<button type="button" class="secondary" data-approve-price="' + esc(row.productId) + '">اعتماد السعر</button>' : '—') + '</td></tr>';
       }).join("") + '</tbody></table></div>';
     box.querySelectorAll("[data-approve-price]").forEach((button) => {
@@ -350,8 +350,8 @@
         product_markup_percent: Number($("financeProductMarkup")?.value)
       });
       const csv = [
-        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","suggested_sale_usd","suggested_sale_syp","current_profit_before_fees_syp","suggested_markup_syp","current_sale_usd","current_sale_syp"],
-        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.saleUsd,row.saleSyp,row.profitSyp,row.markupSyp,row.currentUsd,row.currentSyp])
+        ["product_code","product_name","supplier_cost_usd","cost_at_market_syp","current_sale_syp","suggested_sale_syp","current_profit_before_fees_syp","current_profit_equivalent_usd","suggested_markup_percent","suggested_markup_syp"],
+        ...rows.map((row) => [row.code,row.name,row.costUsd,row.costAtMarket,row.currentSyp,row.saleSyp,row.profitSyp,row.profitUsd,row.markupPercent,row.markupSyp])
       ].map((line) => line.map((value) => '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"').join(",")).join("\r\n");
       const blob = new Blob(["\ufeff" + csv], {type:"text/csv;charset=utf-8"});
       const url = URL.createObjectURL(blob);
