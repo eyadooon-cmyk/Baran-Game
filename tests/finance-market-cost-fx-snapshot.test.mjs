@@ -6,6 +6,7 @@ const migration = readFileSync(new URL("../supabase/migration-recovery/candidate
 const gateway = readFileSync(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const connector = readFileSync(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const adminFinanceSource = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
+const financePricingSource = readFileSync(new URL("../finance-pricing.js", import.meta.url), "utf8");
 
 test("Saved SYP retail prices are independent from FX and legacy protection settings", () => {
   assert.match(migration, /NEW\.unit_price_syp := v_price_syp/);
@@ -132,4 +133,11 @@ test("Market evidence and FX state must refer to the exact same successful batch
   assert.ok(gateway.includes("lastSuccessAt < fetchedAt"));
   assert.ok(adminFinanceSource.includes("latestFxBatchAt"));
   assert.ok(adminFinanceSource.includes("fxLastSuccessAt >= fxFetchedAt"));
+});
+
+
+test("Telecom and unsupported product categories stay outside FX-based retail suggestions", () => {
+  assert.match(financePricingSource, /suggestionCategories = new Set\(\["game","app","ai","vpn","gift_card"\]\)/);
+  assert.match(financePricingSource, /!suggestionCategories\.has\(String\(product\.category\)\)/);
+  assert.match(financePricingSource, /الاتصالات لها سياسة تسعير منفصلة ولا تدخل في هذه الاقتراحات/);
 });
