@@ -25,7 +25,14 @@ The customer rewards page, customer drawer/account entry points, old coupon inpu
 
 ## Production trigger cutover — verified 2026-12-24
 
-The production migration ledger records `20261224164352` as `retire_legacy_baro_coupon_triggers_20261224`. Its applied SQL disabled these four legacy award/coupon triggers:
+The production migration ledger records `20261224164352` as `retire_legacy_baro_coupon_triggers_20261224`. The migration SQL explicitly disabled these two triggers:
+
+| Table | Trigger | Change in migration |
+| --- | --- | --- |
+| `public.leo_manual_orders` | `baro_coupon_completion_margin_guard` | Disabled |
+| `public.leo_manual_orders` | `baro_release_coupon_on_failed_order` | Disabled |
+
+A separate post-cutover catalog check confirmed all four legacy award/coupon triggers below are disabled. The other two were already disabled and were verified as such; they are not claimed as changes made by this migration.
 
 | Table | Trigger | Verified state |
 | --- | --- | --- |
@@ -34,7 +41,7 @@ The production migration ledger records `20261224164352` as `retire_legacy_baro_
 | `public.leo_manual_orders` | `baro_release_coupon_on_failed_order` | Disabled |
 | `public.orders` | `baran_award_order_loyalty_points` | Disabled |
 
-The migration was applied to production and then independently checked against `pg_trigger`. The trigger functions and historical tables were retained; this was a reversible trigger cutover, not a data deletion.
+The trigger functions and historical tables were retained; this was a reversible trigger cutover, not a data deletion.
 
 ## Migration provenance boundary
 
