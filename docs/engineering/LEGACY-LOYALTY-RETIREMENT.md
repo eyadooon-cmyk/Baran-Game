@@ -11,8 +11,9 @@ The following legacy customer RPCs no longer grant execution to `PUBLIC`, `anon`
 - `public.get_my_loyalty_coupons()`
 - `public.get_my_loyalty_reward_config()`
 - `public.get_my_baro_coupon_quote(text,text,text)`
+- `public.admin_adjust_loyalty(uuid,uuid,bigint,text)` (including `service_role`, preventing the retired admin adjustment path)
 
-Direct customer reads were also revoked from `public.customer_loyalty` and `public.loyalty_transactions`. Verification confirmed authenticated and anon cannot execute the old RPCs or select these ledgers; `service_role` retains read access for controlled administrative/audit work.
+Direct customer reads were also revoked from `public.customer_loyalty`, `public.loyalty_transactions`, and `public.loyalty_tiers`. Verification confirmed authenticated and anon cannot execute the old RPCs or select these ledgers; `service_role` retains read access for controlled administrative/audit work.
 
 ## Historical data retained
 
