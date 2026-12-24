@@ -104,13 +104,26 @@ BEGIN
 END;
 $function$;
 
--- Supplier-cost changes and markup edits must not silently overwrite retail prices.
--- This legacy trigger also rewrites price_usd (and telecom price_syp); keep it inert
--- so the supplier mapping remains cost metadata only.
+-- Supplier-cost changes must never rewrite the saved SYP retail price.
+-- Telecom keeps its separate internal USD cost guard; update only that non-customer
+-- reference upward when the preferred HomsCard USD cost rises.
 CREATE OR REPLACE FUNCTION public.sync_homscard_product_usd_price()
 RETURNS trigger LANGUAGE plpgsql SET search_path = ''
 AS $function$
 BEGIN
+  IF NEW.is_preferred IS TRUE
+     AND upper(coalesce(NEW.currency,''))='USD'
+     AND NEW.unit_cost>0 THEN
+    UPDATE public.products p
+       SET price_usd=greatest(coalesce(p.price_usd,0),round(NEW.unit_cost*1.02,8)),
+           updated_at=now()
+      FROM public.suppliers su
+     WHERE p.id=NEW.product_id
+       AND su.id=NEW.supplier_id
+       AND lower(trim(su.name))='homscard'
+       AND p.category='telecom'
+       AND p.price_usd<round(NEW.unit_cost*1.02,8);
+  END IF;
   RETURN NEW;
 END;
 $function$;
