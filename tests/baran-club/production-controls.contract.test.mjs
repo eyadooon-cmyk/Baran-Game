@@ -8,7 +8,7 @@ const customerUi = read("../../baran-club-live.js");
 const adminUi = read("../../baran-club-admin-controls.js");
 const adminApi = read("../../supabase/functions/baran-admin/index.ts");
 const publicApi = read("../../supabase/functions/baran-club-public/index.ts");
-const migration = read("../../supabase/migrations/20261224210000_baran_club_admin_controls.sql");
+const migration = read("../../prototypes/baran-club/sql/production-controls-proposal.sql");
 const lazyAdmin = read("../../baran-admin-lazy-tools.js");
 
 test("club control record is private, starts paused, and enforces points under club", () => {
