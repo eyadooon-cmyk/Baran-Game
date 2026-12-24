@@ -66,6 +66,9 @@
     const liveRows = latestBatchAt
       ? relevantSnapshots.filter((item) => item.fetched_at === latestBatchAt)
       : [];
+    const liveProviderSet = new Set(liveRows.map((item) => String(item.provider)));
+    const liveProvidersDistinct = liveRows.length === 2 && liveProviderSet.size === 2 &&
+      liveProviderSet.has("Liraty") && liveProviderSet.has("LiraScope");
     const latest = Object.fromEntries(liveRows.map((item) => [item.provider, item]));
     const liveFetchedAt = liveRows.length === 2
       ? Math.min(...liveRows.map((item) => new Date(item.fetched_at).getTime()))
@@ -78,7 +81,7 @@
     const lastSuccessAt = new Date(String(state.last_success_at ?? "")).getTime();
     const fxStateFresh = Number.isFinite(lastSuccessAt) && lastSuccessAt <= Date.now() + 5 * 60 * 1000 &&
       lastSuccessAt >= liveFetchedAt;
-    const liveSourcesFresh = liveRows.length === 2 && liveRows.every((item) => {
+    const liveSourcesFresh = liveProvidersDistinct && liveRows.every((item) => {
       const sourceUpdatedAt = new Date(item.source_updated_at).getTime();
       return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= Date.now() + 5 * 60 * 1000 &&
         Date.now() - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
