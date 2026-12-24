@@ -102,3 +102,15 @@ The 291 tracked production migration statements were scanned for each of the 75 
 ### Next validation gates
 
 The next step is to complete the remaining catalog dependencies (ownership, default privileges, extension dependencies, schema-level ACLs and sequence ownership), then generate deterministic DDL from the captured current-state specification. That DDL must be applied only to an isolated disposable database and compared back against this snapshot. Until that round-trip comparison is clean, this artifact must not be copied into `supabase/migrations/`, the migration-freeze guard must remain enabled, and PR #876 must remain unmerged.
+
+
+### Ownership and dependency metadata addendum
+
+The snapshot now also records:
+- Public schema owner and schema ACLs.
+- Owner, persistence, relation kind, options, tablespace, and partition flags for all 80 public relations (75 tables plus 5 sequences); application relations are owned by `postgres`.
+- All five public sequences and their ownership dependencies. Four are owned by table columns; `baran_member_number_seq` is standalone and must be preserved as such unless a verified dependency is found.
+- 72 public-schema default-privilege ACL entries.
+- Seven installed extensions and versions; no extension-owned object was identified inside the public schema by the catalog dependency scan.
+
+This closes the catalog-capture fields needed to design a faithful application-schema reconstruction. It does **not** make a generated SQL baseline safe to run: role availability, Supabase-managed extension setup, platform defaults, and isolated round-trip comparison still need explicit validation.
