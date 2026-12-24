@@ -62,6 +62,7 @@ declare
   v_reverse numeric(20,6);
   v_take numeric(20,6);
   v_due numeric(20,6);
+  v_previous_profit numeric(20,6);
 begin
   select * into e from evidence_events where event_key=p_source_key;
   if not found then raise exception 'evidence missing'; end if;
@@ -83,6 +84,9 @@ begin
     raise exception 'verified evidence exceeds order economics';
   end if;
   v_profit := (o.sale_amount-v_refunds)-(o.supplier_cost-v_credits);
+  select corrected_profit into v_previous_profit from correction_events
+   where order_id=o.order_id order by created_at desc,event_key desc limit 1;
+  v_previous_profit := coalesce(v_previous_profit,o.original_profit);
   v_entitlement := case when o.original_profit <= 0 then 0
     else least(o.original_points, floor(o.original_points * greatest(v_profit,0) / o.original_profit)) end;
   select coalesce(sum(points_reversed),0) into v_already_reversed
@@ -97,8 +101,7 @@ begin
     recovery_due_points=recovery_due_points+v_due where user_id=o.user_id;
   insert into profit_history(event_key,order_id,user_id,profit_delta_syp)
   values('profit:'||p_event_key,o.order_id,o.user_id,
-    (v_profit - (select coalesce(sum(profit_delta_syp),0) from profit_history
-      where order_id=o.order_id)) * 100);
+    (v_profit - v_previous_profit) * 100);
   update members set tier_code=case when
     (select coalesce(sum(profit_delta_syp),0) from profit_history
       where user_id=o.user_id and created_at >= now()-interval '365 days')
@@ -178,6 +181,29 @@ select apply_verified_correction('tier-correction-up','tier-supplier-credit');
 do $ begin
   if (select tier_code from members where user_id='member-1') <> 'silver' then
     raise exception 'FAIL tier did not recover after verified profit credit'; end if;
+end $;
+
+-- An over-limit verified refund must fail atomically without ledger/projection writes.
+insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
+values ('refund-over-limit','order-1','customer_refund',100,'USD','succeeded');
+do $ declare v_before_due numeric; v_before_available numeric; v_before_events integer;
+begin
+  select recovery_due_points,available_points into v_before_due,v_before_available
+    from members where user_id='member-1';
+  select count(*) into v_before_events from correction_events;
+  begin
+    perform apply_verified_correction('correction-over-limit','refund-over-limit');
+    raise exception 'FAIL over-limit correction accepted';
+  exception when raise_exception then
+    if sqlerrm='FAIL over-limit correction accepted' then raise; end if;
+    if sqlerrm not like '%verified evidence exceeds order economics%' then raise; end if;
+  end;
+  if (select recovery_due_points from members where user_id='member-1') <> v_before_due
+    or (select available_points from members where user_id='member-1') <> v_before_available
+    or (select count(*) from correction_events) <> v_before_events
+    or exists(select 1 from profit_history where event_key='profit:correction-over-limit') then
+    raise exception 'FAIL failed correction leaked partial writes';
+  end if;
 end $;
 
 -- Pending/failed refund evidence cannot alter profit or points.
