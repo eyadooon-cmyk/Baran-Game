@@ -173,13 +173,12 @@ test("customer wallet and top-up UI expose Syrian pounds only", () => {
 });
 
 
-test("general finance restores the three distinct exchange-rate references", () => {
+test("general finance uses live FX only for supplier cost and keeps retail prices saved", () => {
   const pricing = readFileSync(new URL("../finance-pricing.js", import.meta.url), "utf8");
-  assert.match(pricing, /payload\?\.exchange_rate/);
-  assert.match(pricing, /سعر الصرف العام المحفوظ في إعدادات المتجر/);
-  assert.match(pricing, /سعر السوق الفعلي المستخدم لحساب التكلفة/);
-  assert.match(pricing, /سعر الحماية المعتمد للبيع/);
   assert.match(pricing, /live_market_exchange_rate/);
+  assert.match(pricing, /مرجع السوق المسجل لتكلفة المورد/);
+  assert.match(pricing, /أسعار البيع المحفوظة/);
+  assert.doesNotMatch(pricing, /سعر الحماية المعتمد للبيع|سعر البيع محمي من الانخفاض/);
 });
 
 test("retired BARO customer and admin surfaces stay hidden and unreachable", () => {
