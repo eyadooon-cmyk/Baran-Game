@@ -130,3 +130,25 @@ test("Finance API derives cost FX from the latest common two-source batch", () =
   assert.ok(edge.includes("latestFxBatchAt"));
   assert.ok(edge.includes("fxLastSuccessAt >= fxFetchedAt"));
 });
+
+
+test("Finance overview distinguishes USD-equivalent reporting from actual SYP customer payments", () => {
+  const renderer = index.slice(index.indexOf("function renderFinance(finance)"), index.indexOf("function updateFinanceForm()"));
+  assert.match(renderer, /دفتر القيمة المكافئة بالدولار/);
+  assert.match(renderer, /طلبات الزبائن المسددة بالليرة/);
+  assert.match(renderer, /لا تجمع صافي الدفترين معاً/);
+  assert.match(renderer, /رأس المال المسجل في دفتر المالية/);
+});
+
+test("HomsCard supplier top-up expense is visibly flagged for classification review without changing ledger values", () => {
+  const renderer = index.slice(index.indexOf("function renderFinance(finance)"), index.indexOf("function updateFinanceForm()"));
+  assert.match(renderer, /تعبئة رصيد مورد HomsCard/);
+  assert.match(renderer, /لم نغيّر تصنيفه أو قيمته/);
+  assert.match(renderer, /إيصال الدفع وسجل رصيد المورد/);
+});
+
+test("FX monitor explains both snapshot freshness and source-data age", () => {
+  assert.match(pricing, /عمر البيانات: /);
+  assert.match(pricing, /الحد الأقصى 24 ساعة/);
+  assert.match(pricing, /الجلب المشترك خلال آخر 8 ساعات/);
+});
