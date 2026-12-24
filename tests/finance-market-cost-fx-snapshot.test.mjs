@@ -122,3 +122,9 @@ test("Market FX order snapshots reject future state timestamps", () => {
   assert.ok(migration.includes("v_last_success>now()+interval '5 minutes'"));
   assert.ok(gateway.includes("lastSuccessAt > now + 5 * 60 * 1000"));
 });
+
+test("Market evidence and FX state must refer to the exact same successful batch", () => {
+  assert.ok(gateway.includes("lastSuccessAt < fetchedAt"));
+  assert.ok(adminFinanceSource.includes("latestFxBatchAt"));
+  assert.ok(adminFinanceSource.includes("fxLastSuccessAt >= fxFetchedAt"));
+});
