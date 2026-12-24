@@ -375,3 +375,37 @@ The deployed `baran-baro-manual` Edge Function was also updated to reject any at
 The old points and coupon ledgers currently contain no balances, transactions, or coupon records requiring migration. The 11 zero-valued `customer_loyalty` rows are retained as inert historical/compatibility records, not deleted. The old order-completion award trigger and BARO manual award trigger are both disabled.
 
 This does **not** make BARAN CLUB production-ready. The remaining production blockers stay unchanged: server-owned automatic/manual catalog classification and immutable order snapshot, production CLUB schema/RPC deployment and trusted finalizer integration, and authoritative completed-order refund plus supplier-credit evidence. No new CLUB points or coupons were issued, and the existing checkout, supplier finalizer, finance, wallet, and refund paths were not modified.
+
+
+## Live catalog mutation-route cross-check — read-only — 2026-12-24
+
+A second production read-only check focused on the catalog write paths needed for future automatic/manual eligibility refresh. No production writes, deployments, supplier requests, checkout calls, or order mutations were performed.
+
+### Live schema and trigger findings
+
+- `public.products` currently has product identity, category, active/visible flags, catalog group, prices, and markup, but no `catalog_fulfillment_class` or equivalent CLUB eligibility field.
+- `public.orders` has no immutable catalog-origin/fulfillment-class snapshot.
+- `public.supplier_products` stores supplier/product mapping, SKU, cost, currency, preferred state, and input schema; it has no authoritative CLUB eligibility state.
+- Live non-internal triggers on `public.products` are pricing-only: HomsCard margin repricing, initial HomsCard price, and SYP price synchronization.
+- Live non-internal trigger on `public.supplier_products` is the existing HomsCard USD-price synchronization trigger.
+- No live eligibility-refresh trigger was found on `products`, `supplier_products`, or `suppliers`.
+- `public.orders` retains the disabled legacy loyalty trigger and existing finance, notification, timeline, banned-customer, and referral triggers. Do not replace or bypass these.
+
+### Deployed writer-path findings
+
+- `baran-admin-safe-actions` is active at version 40. Its product creation path inserts new products inactive; its supplier-product creation path inserts a mapping directly. Its product field allowlist does not include a CLUB classification, and the deployed product/mapping write paths do not call a CLUB eligibility refresh RPC.
+- `baran-homscard-catalog-sync` is active at version 15 and is the deployed supplier catalog synchronization worker. It remains a separate writer that a future eligibility design must account for; do not modify or redeploy it as part of this read-only audit.
+- `baran-order-gateway` is active at version 87 and contains the existing HomsCard order gateway. The current live order schema still has no order-time provenance snapshot.
+- `baran-supplier-manager` is retired (HTTP 410) and is not an active catalog mutation route.
+
+### Required production-parity design before any CLUB release
+
+Use one database-owned eligibility evaluator, not client flags or category/SKU allowlists. It must fail closed to `review_required` and promote only when all required conditions are true: product active and not retired; exactly one valid preferred mapping; non-empty supplier SKU; supplier active and execution route enabled; product purchase control allows the route; mapping and cost evidence are valid; and the product is not in the retired manual-only scope. Visibility must not determine eligibility.
+
+All catalog mutation paths must serialize through the same product/supplier control locks and refresh the derived classification atomically: product creation/update/activation, supplier-product mapping insert/update/delete/preferred changes, supplier readiness changes, purchase-control changes, and HomsCard catalog sync promotion/demotion. The refresh must be invoked by trusted database-side hooks or a single atomic server RPC used by every writer. A scheduled sweep may detect drift, but must not be the only enforcement mechanism.
+
+At checkout, the trusted server RPC must lock/read the authoritative product state, reject `review_required` and `manual_only`, and copy the exact classification into an immutable order snapshot in the same transaction as order creation and wallet debit. The client must not submit or update the classification. The CLUB award engine must independently require the exact `automatic_supplier` snapshot plus completed verified supplier fulfillment, trusted cost/FX, positive realized profit, and idempotency.
+
+### Release boundary
+
+This cross-check is read-only evidence. It does not authorize or perform a production column, trigger, RPC, grant, migration, Edge Function deployment, catalog edit, supplier action, order, wallet debit, points award, or coupon issuance. The current branch's event-driven TEMP-table rehearsal is not production wiring. Its CI result must be checked on the exact tested commit before treating that rehearsal as verified. Migration freeze remains in force; no production migration should be attempted or bypassed.
