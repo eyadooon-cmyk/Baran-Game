@@ -10,7 +10,10 @@ test("Supplier-cost FX is stored separately from the protected retail exchange r
   assert.match(migration, /supplier_cost_fx_source_b_id bigint REFERENCES public\.fx_rate_snapshots\(id\)/);
   assert.match(migration, /supplier_cost_fx_captured_at timestamptz/);
   assert.match(migration, /new\.exchange_rate := current_rate/);
-  assert.match(migration, /current_rate := market_rate \* \(1 \+ fx_buffer \/ 100\) \/ 100/);
+  assert.match(migration, /current_rate := market_rate \/ 100/);
+  assert.doesNotMatch(migration, /current_rate := market_rate \* \(1 \+ fx_buffer \/ 100\) \/ 100/);
+  assert.match(migration, /v_commercial_rate:=v_settings\.market_exchange_rate;/);
+  assert.match(migration, /protected sale rate/);
   assert.match(migration, /greatest\(round\(current_price \* current_rate\), coalesce\(current_price_syp, 0\)\)/);
 });
 
