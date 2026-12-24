@@ -86,6 +86,7 @@ test("Finance cost conversion requires a successful FX state and fresh provider 
   assert.match(edge, /fx_state: fxState/);
   assert.ok(pricing.includes('const fxStateUsable = ["success", "rate_decrease_pending"].includes'));
   assert.match(pricing, /liveSourcesFresh/);
+  assert.match(pricing, /liveProvidersDistinct/);
   assert.match(pricing, /مرجع السوق المسجل لتكلفة المورد/);
   assert.match(pricing, /أسعار البيع المحفوظة/);
   assert.doesNotMatch(pricing, /سعر البيع محمي من الانخفاض|سعر البيع يرتفع تلقائياً/);
