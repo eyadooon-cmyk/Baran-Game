@@ -950,7 +950,7 @@ Deno.serve(async (req: Request) => {
       const [{ data: fxState, error: fxStateError }, { data: fxRows, error: fxRowsError }] = await Promise.all([
         admin.from("fx_rate_state").select("status,last_success_at").eq("id","main").maybeSingle(),
         admin.from("fx_rate_snapshots")
-          .select("provider,sell_new,source_updated_at,fetched_at")
+          .select("provider,sell_old,source_updated_at,fetched_at")
           .eq("city","damascus").eq("currency","USD")
           .in("provider",["Liraty","LiraScope"])
           .order("fetched_at",{ascending:false}).limit(10),
@@ -971,7 +971,7 @@ Deno.serve(async (req: Request) => {
           return Number.isFinite(sourceUpdatedAt) && sourceUpdatedAt <= now + 5 * 60 * 1000 &&
             now - sourceUpdatedAt <= 24 * 60 * 60 * 1000;
         });
-        const quotes = batch.map((row) => Number(row.sell_new));
+        const quotes = batch.map((row) => Number(row.sell_old));
         const average = quotes.length ? quotes.reduce((sum,value) => sum + value,0) / quotes.length : 0;
         const divergence = quotes.length === 2 && average > 0 ? Math.abs(quotes[0]-quotes[1])/average*100 : Infinity;
         liveSourcesFresh = Number.isFinite(fxFetchedAt) && fxFetchedAt <= now + 5 * 60 * 1000 &&
