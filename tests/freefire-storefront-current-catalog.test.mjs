@@ -26,7 +26,8 @@ test("verified Free Fire memberships remain independent of incomplete gem catalo
 test("Free Fire checkout remains restricted to independently verified selected products", () => {
   assert.ok(instantApps.includes('p.price_verified_live===true&&Number(p.price_usd)>0&&Number(p.price_syp)>0'));
   assert.ok(instantApps.includes('["homscard_fixed","homscard_variable"].includes(String(p.catalog_group||""))'));
-  assert.ok(instantApps.includes("selected_homscard_product"));
+  assert.ok(instantApps.includes('invoke({action:"homscard_selected_quote"'));
+  assert.ok(instantApps.includes('invoke({action:"homscard_selected_create_order"'));
 });
 
 test("home featured game cards use current HomsCard PUBG and Free Fire quantities", () => {
