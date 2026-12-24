@@ -19,7 +19,9 @@ test("retired customer points and coupon screens are no longer reachable", () =>
 });
 
 test("legacy loyalty admin entry points are blocked and not rendered", () => {
-  assert.doesNotMatch(html, /data-admin-panel="loyalty"/);
+  assert.match(html, /data-admin-panel="loyalty"/);
+  assert.match(html, /النقاط والقسائم القديمة متوقفة/);
+  assert.doesNotMatch(html, /opsLoyaltyCustomer|opsLoyaltyCustomers|opsPointsDelta|opsPointsReason/);
   assert.doesNotMatch(html, /class="[^"]*baran-club-admin-hub-card[^"]*"/);
   assert.match(adminLazy, /if\(id==="loyalty"\)/);
   assert.doesNotMatch(experience, /الولاء والنقاط|loyalty_customers|loyalty_points/);
