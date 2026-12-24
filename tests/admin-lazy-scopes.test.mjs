@@ -139,9 +139,9 @@ test("supplier management has an isolated read-only scope", () => {
 });
 
 test("legacy loyalty reads and adjustments are no longer exposed by the admin API", () => {
-  assert.doesNotMatch(admin, /searchParams\\.get\\("scope"\\) === "loyalty"/);
-  assert.doesNotMatch(admin, /body\\.action === "loyalty_adjust"|admin_adjust_loyalty/);
-  assert.doesNotMatch(index, /callAdminApi\\("GET",null,"loyalty"\\)|renderOpsLoyalty\\(/);
+  assert.doesNotMatch(admin, /searchParams\.get\("scope"\) === "loyalty"/);
+  assert.doesNotMatch(admin, /body\.action === "loyalty_adjust"|admin_adjust_loyalty/);
+  assert.doesNotMatch(index, /callAdminApi\("GET",null,"loyalty"\)|renderOpsLoyalty\(/);
 });
 
 test("customer experience loads only the dedicated data scopes it needs", () => {
