@@ -96,3 +96,16 @@ test("Finance preview uses each product's configured markup instead of the globa
   assert.match(pricing, /costUsd \* \(1 \+ productMarkup \/ 100\)/);
   assert.doesNotMatch(pricing, /costUsd \* \(1 \+ markup \/ 100\)/);
 });
+
+test("Pricing policy save accepts only the suggestion markup and ignores retired FX settings", () => {
+  const start = edge.indexOf('if (body.action === "pricing_policy_update")');
+  const end = edge.indexOf('if (body.action === "exchange_rate_update")', start);
+  assert.ok(start >= 0 && end > start);
+  const action = edge.slice(start, end);
+  assert.match(action, /const productMarkup = body\.product_markup_percent/);
+  assert.match(action, /p_market_exchange_rate: 0/);
+  assert.match(action, /p_fx_buffer_percent: 0/);
+  assert.doesNotMatch(action, /body\.market_exchange_rate|body\.fx_buffer_percent/);
+  assert.doesNotMatch(pricing, /market_exchange_rate: Number\(latestPayload/);
+  assert.doesNotMatch(pricing, /fx_buffer_percent: 0/);
+});
