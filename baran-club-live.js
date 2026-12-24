@@ -70,8 +70,41 @@
     </nav>
   </div>`;
   const views = ["home","rewards","tiers","history"];
-  function show(view) {
+  let clubFlags = null;
+  let clubFlagsPromise = null;
+  async function ensureClubFlags() {
+    if (clubFlags) return true;
+    if (clubFlagsPromise) return clubFlagsPromise;
+    clubFlagsPromise = (async () => {
+      try {
+        const client = window.sb;
+        if (!client?.functions?.invoke) throw new Error("تعذر الوصول إلى خدمة النادي.");
+        const { data, error } = await client.functions.invoke("baran-club-public", { body: {} });
+        if (error || !data || typeof data.club_enabled !== "boolean" || typeof data.points_enabled !== "boolean") {
+          throw new Error(data?.error || error?.message || "تعذر التحقق من حالة النادي.");
+        }
+        clubFlags = { club_enabled: data.club_enabled, points_enabled: data.points_enabled && data.club_enabled };
+        if (!clubFlags.club_enabled) {
+          root.innerHTML = '<div class="app-shell"><div class="club-paused-state"><span>♛</span><h2>BARAN CLUB</h2><strong>النادي متوقف حالياً</strong><p>سيعود قسم النادي عند إعادة تفعيله من الإدارة.</p></div></div>';
+          return false;
+        }
+        if (!clubFlags.points_enabled) {
+          const pointsView = root.querySelector("#club-rewards");
+          if (pointsView) pointsView.innerHTML = '<div class="page-intro"><span class="eyebrow">POINTS STATUS</span><h1>قسم <em>النقاط</em></h1><p>مستويات العضوية تبقى متاحة حتى عند إيقاف النقاط.</p></div><div class="club-live-state"><strong>النقاط متوقفة حالياً</strong><p>تم إيقاف قسم النقاط من الإدارة. هذا لا يؤثر على مستويات العضوية أو متابعة التقدم.</p></div>';
+          const historyView = root.querySelector("#club-history");
+          if (historyView) historyView.innerHTML = '<div class="page-intro"><span class="eyebrow">MEMBERSHIP ACTIVITY</span><h1>سجل <em>نشاط العضوية</em></h1></div><div class="club-live-state"><strong>سجل النقاط متوقف حالياً</strong><p>سيظهر سجل النقاط عند إعادة تفعيل النقاط وربط مصدر البيانات المعتمد.</p></div>';
+        }
+        return true;
+      } catch (error) {
+        root.innerHTML = '<div class="app-shell"><div class="club-paused-state" role="alert"><span>♛</span><h2>BARAN CLUB</h2><strong>تعذر التحقق من حالة النادي</strong><p>لم نفتح بيانات النادي لأن الاتصال الآمن لم يكتمل. حدّث الصفحة وحاول مجدداً.</p></div></div>';
+        return false;
+      }
+    })();
+    return clubFlagsPromise;
+  }
+  async function show(view) {
     if (!views.includes(view)) return;
+    if (!await ensureClubFlags()) return;
     views.forEach(name => {
       const panel = root.querySelector("#club-" + name);
       if (panel) {
@@ -90,6 +123,7 @@
     const control = event.target instanceof Element ? event.target.closest("[data-club-view]") : null;
     if (!control) return;
     event.preventDefault();
-    show(control.dataset.clubView);
+    void show(control.dataset.clubView);
   });
+  void show("home");
 })();
