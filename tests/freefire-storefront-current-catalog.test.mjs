@@ -61,6 +61,6 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
   assert.match(gateway, /supplierIdentifiesFreeFire \|\| localFreeFireProduct/);
-  assert.match(gateway, /String\(live\?\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
+  assert.match(gateway, /String\(live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
 });
