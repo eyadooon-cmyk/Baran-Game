@@ -1600,6 +1600,25 @@ Deno.serve(async (req: Request) => {
         return respond({ pricing_policy: pricingPolicy });
       }
 
+      if (body.action === "pricing_suggestion_approve") {
+        const productId = typeof body.product_id === "string" ? body.product_id : "";
+        const priceSyp = body.price_syp;
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId) ||
+            typeof priceSyp !== "number" || !Number.isFinite(priceSyp) || priceSyp <= 0 || priceSyp > 1000000000000) {
+          return respond({ error: "بيانات اعتماد سعر البيع غير صحيحة." }, 400);
+        }
+        const { data: approval, error: approvalError } = await admin.rpc("admin_approve_product_syp_price", {
+          p_admin_id: user.id,
+          p_product_id: productId,
+          p_price_syp: priceSyp,
+        });
+        if (approvalError) {
+          console.error("baran-admin: SYP price suggestion approval failed", approvalError.message);
+          return respond({ error: approvalError.message || "تعذر اعتماد سعر البيع المقترح." }, 409);
+        }
+        return respond({ approval });
+      }
+
       if (body.action === "exchange_rate_update") {
         const rate = body.exchange_rate;
         if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0 || rate > 100000000) {
