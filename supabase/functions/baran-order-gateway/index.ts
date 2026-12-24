@@ -1171,23 +1171,26 @@ Deno.serve(async (req: Request) => {
         const sku = String(mapping.supplier_sku ?? "").trim();
         if (!/^\d{1,10}$/.test(sku)) continue;
         let live = liveById.get(sku);
-        // Legacy Free Fire memberships are selected locally and may be omitted from
-        // HomsCard's bulk catalog response. Verify only those missing membership SKUs
-        // through the individual read endpoint; never trust stored prices for display.
-        if (!live && catalogSection === "freefire" &&
-            /عضوية|membership|weekly|monthly|أسبوع|اسبوع|شهر/i.test(String(product.name ?? ""))) {
+        // HomsCard's bulk catalog can omit selected Free Fire SKUs. Recover each
+        // locally approved Free Fire package independently (gems and legacy memberships),
+        // while keeping the supplier's current availability, type, price and input checks.
+        const localFreeFireProduct =
+          /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
+          ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
+        if (!live && catalogSection === "freefire" && localFreeFireProduct) {
           try {
             const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
             const rows = Array.isArray(individual.payload?.data) ? individual.payload.data :
               individual.payload?.data && typeof individual.payload.data === "object" ? [individual.payload.data] : [];
             const candidate = rows.find((item: any) => String(item?.id ?? "").trim() === sku);
             const identity = String(candidate?.category ?? "") + " " + String(candidate?.name ?? "");
+            const supplierIdentifiesFreeFire = /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity);
             if (individual.http_status === 200 && individual.payload?.status === "OK" &&
-                candidate?.available === true && /(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i.test(identity)) {
+                candidate?.available === true && (supplierIdentifiesFreeFire || localFreeFireProduct)) {
               live = candidate;
             }
           } catch (error) {
-            console.warn("HOMSCARD_FREEFIRE_MEMBERSHIP_LOOKUP_FAILED", sku,
+            console.warn("HOMSCARD_FREEFIRE_SKU_LOOKUP_FAILED", sku,
               error instanceof Error ? error.message.slice(0, 100) : "lookup_failed");
           }
         }
