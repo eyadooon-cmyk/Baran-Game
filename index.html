@@ -2376,6 +2376,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
 
 <link rel="stylesheet" href="baran-auth-experience.css?v=1">
 
+  <link rel="stylesheet" href="./baran-club-live.css?v=20261224-club-shell-v1">
 </head>
 <body>
 
@@ -4080,7 +4081,8 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
       <button id="moderatorAssistantSend" type="button" class="full" onclick="sendModeratorAssistantMessage()">إرسال السؤال للتحليل</button>
       <div id="moderatorAssistantStatus" class="small" role="status" aria-live="polite"></div>
     </section>
-  </main>
+    <section id="rewards" class="hidden" aria-label="BARAN CLUB"><div id="baranClubPage"></div></section>
+</main>
   <nav id="baranBottomNav" class="baran-bottom-nav" aria-label="التنقل الرئيسي">
     <button type="button" data-nav="account" aria-label="حسابي" onclick="showSection('account',null)"><span class="baran-bottom-icon" aria-hidden="true">♙</span><span>حسابي</span></button>
     <button type="button" data-nav="wallet" aria-label="رصيدي" onclick="showSection('wallet',null)"><span class="baran-bottom-icon" aria-hidden="true">◉</span><span>رصيدي</span></button>
@@ -4486,7 +4488,6 @@ function showTelecomProvider(provider){
 }
 function showSection(id,button,options){
   if(id==="manualGames"||id==="baroManual")return;
-  if(id==="rewards"){alert("تم إيقاف نظام النقاط والقسائم السابق. سيُعلن عن BARAN CLUB الجديد عند جاهزيته.");return;}
   const publicSections=new Set(["home","games","automaticGames","pubgStore","freeFireStore","jawakerStore","yallaLudoStore","ludoClubStore","billiardsStore","whiteoutStore","mobileLegendsStore","services","chatgptStore","vpnStore","giftCardsStore","appsStore","digitalWalletsStore","telecomStore","subscriptionStore","favorites"]);
   const requestedSection=document.getElementById(id);
   if(!currentUser&&!publicSections.has(id)&&requestedSection?.dataset.baranPublicSection!=="true"){showGuestAccountPrompt("سجّل الدخول للوصول إلى هذه الخدمة وإكمال طلباتك بأمان.");return;}
@@ -9935,6 +9936,7 @@ function baranAttachCatalogSearch(container,cardSelector,placeholder){
 
 
 
+  <script src="./baran-club-live.js?v=20261224-club-shell-v1" defer></script>
 </body>
 </html>
 
