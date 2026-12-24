@@ -658,7 +658,7 @@ Deno.serve(async (req: Request) => {
       const marketRate = Number(fxState?.applied_rate_old);
       const fxCapturedAt = fxState?.last_success_at ? new Date(fxState.last_success_at).getTime() : 0;
       const fxFresh = Number.isFinite(fxCapturedAt) && fxCapturedAt > 0
-        && Date.now() - fxCapturedAt <= 8 * 60 * 60 * 1000;
+        && fxCapturedAt <= Date.now() + 5 * 60 * 1000 && Date.now() - fxCapturedAt <= 8 * 60 * 60 * 1000;
       const defaultMarkup = Number(pricingSettings?.product_markup_percent);
       const gameIdentity = [d.category, d.name, productId].map((value: unknown) => String(value ?? "")).join(" ");
       const isProtectedLegacyGame = category === "game" && /(pubg|ببجي|ببجى|free\s*fire|freefire|فري\s*فاير|فريفاير|jawaker|جواكر)/i.test(gameIdentity);
