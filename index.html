@@ -6658,18 +6658,12 @@ async function loadAdminPanel(scope="all",customerOptions={}){
       if(typeof renderOpsSupplierIntegration==="function")renderOpsSupplierIntegration(result.supplier_integration||{},result.suppliers||[]);
       return result;
     }
-    if(scope==="loyalty"){
-      const result=await callAdminApi("GET",null,"loyalty");
-      if(typeof renderOpsLoyalty==="function")renderOpsLoyalty(result.customers||[],result.loyalty_customers||[]);
-      return result;
-    }
     if(scope==="customer-experience"){
       const experienceResult=await callAdminApi("GET",null,"customer-experience");
       const experienceData={
         customers:[],
         orders:[],
         feedback:experienceResult.feedback||[],
-        loyalty_customers:experienceResult.loyalty_customers||[],
         customer_security_events:experienceResult.customer_security_events||[],
         summary_scope_limited:true
       };
