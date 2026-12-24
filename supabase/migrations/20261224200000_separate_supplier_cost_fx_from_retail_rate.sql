@@ -6,7 +6,7 @@ ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_source_b_id bigint REFERENCES public.fx_rate_snapshots(id),
   ADD COLUMN IF NOT EXISTS supplier_cost_fx_captured_at timestamptz;
 
-DO $$$
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
@@ -196,7 +196,7 @@ $function$;
 
 -- Keep the existing finalization function and all of its checks intact; change
 -- only which immutable rate is copied to fulfillment for USD supplier costs.
-DO $$$
+DO $$
 DECLARE
   v_definition text;
   v_old text := 'supplier_cost_exchange_rate=v_order.exchange_rate';
