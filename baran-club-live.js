@@ -122,6 +122,12 @@
     });
     root.querySelector(".app-shell")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   }
+  document.addEventListener("click", event => {
+    const opener = event.target instanceof Element ? event.target.closest("[data-open-section='rewards']") : null;
+    if (!opener) return;
+    event.preventDefault();
+    if (typeof window.showSection === "function") window.showSection("rewards", null);
+  });
   root.addEventListener("click", event => {
     const control = event.target instanceof Element ? event.target.closest("[data-club-view]") : null;
     if (!control) return;
