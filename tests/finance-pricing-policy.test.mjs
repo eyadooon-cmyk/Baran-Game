@@ -84,8 +84,11 @@ test("Finance cost conversion requires a successful FX state and fresh provider 
   assert.match(edge, /fxState\?\.status === "success" \|\| fxState\?\.status === "rate_decrease_pending"/);
   assert.match(edge, /Date\.now\(\) - sourceUpdatedAt <= 24 \* 60 \* 60 \* 1000/);
   assert.match(edge, /fx_state: fxState/);
-  assert.match(pricing, /state\.status === "success" \|\| state\.status === "rate_decrease_pending"/);
+  assert.match(pricing, /const fxStateUsable = state\.status === "success"/);
   assert.match(pricing, /liveSourcesFresh/);
+  assert.match(pricing, /مرجع السوق المسجل لتكلفة المورد/);
+  assert.match(pricing, /أسعار البيع المحفوظة/);
+  assert.doesNotMatch(pricing, /سعر البيع محمي من الانخفاض|سعر البيع يرتفع تلقائياً/);
   assert.match(pricing, /أخفينا تكلفة الشراء المحوّلة والربح بالليرة/);
 });
 
