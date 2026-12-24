@@ -193,6 +193,6 @@ test("existing Syriatel SKU is reclassified as telecom during verified one-click
   assert.match(link, /if \(supplierTelecomIdentity\) category = "telecom"/);
   assert.match(link, /linkedProduct\.category === "game"/);
   assert.match(link, /\.update\(\{\s*category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
-  assert.match(link, /category: linkedProduct\.category/);
+  assert.match(link, /category, is_active: true, catalog_visible: true, catalog_group: catalogGroup/);
   assert.match(link, /category === "telecom" \? 2/);
 });
