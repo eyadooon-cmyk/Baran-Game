@@ -32,7 +32,7 @@ END;
 $$;
 
 COMMENT ON COLUMN public.orders.supplier_cost_exchange_rate_snapshot IS
-  'Order-time actual market sell rate (old SYP per USD) for converting USD supplier cost to SYP; excludes retail FX buffer.';
+  'Order-time actual market sell rate (new SYP per USD) for converting USD supplier cost to SYP; excludes retail FX buffer.';
 COMMENT ON COLUMN public.orders.supplier_cost_fx_source_a_id IS
   'Liraty fx_rate_snapshots row proving the order-time supplier-cost FX rate.';
 COMMENT ON COLUMN public.orders.supplier_cost_fx_source_b_id IS
@@ -135,14 +135,14 @@ BEGIN
      WHERE id = 'main';
 
     SELECT
-      avg(s.sell_old),
+      avg(s.sell_new),
       max(s.id) FILTER (WHERE s.provider = 'Liraty'),
       max(s.id) FILTER (WHERE s.provider = 'LiraScope'),
       max(s.fetched_at),
       count(DISTINCT s.provider)::integer,
       count(*)::integer,
       CASE WHEN avg(s.sell_old) > 0
-        THEN (max(s.sell_old) - min(s.sell_old)) / avg(s.sell_old) * 100
+        THEN (max(s.sell_new) - min(s.sell_new)) / avg(s.sell_old) * 100
         ELSE NULL END
     INTO
       v_cost_market_rate,
