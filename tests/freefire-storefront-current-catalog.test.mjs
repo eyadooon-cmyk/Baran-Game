@@ -53,6 +53,9 @@ test("Free Fire game tile and featured cards use one canonical storefront", () =
 
 test("all selected Free Fire SKUs are individually verified when absent from the bulk catalog", () => {
   assert.match(gateway, /const localFreeFireProduct =/);
+  assert.match(gateway, /let liveCatalogUnavailable = false/);
+  assert.match(gateway, /live_unavailable_local_freefire_products_only/);
+  assert.match(gateway, /!liveCatalogUnavailable/);
   assert.match(gateway, /const pushFreeFirePending =/);
   assert.match(gateway, /availability_state: availabilityState/);
   assert.match(gateway, /price_usd: 0, price_syp: 0/);
