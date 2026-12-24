@@ -123,5 +123,8 @@ test("Finance preview offers a confirmed per-product price approval action", () 
   assert.match(pricing, /لم يتم تفعيل المنتج أو تغيير سعر الدولار/);
 });
 
+
+test("Finance API derives cost FX from the latest common two-source batch", () => {
   assert.ok(edge.includes("latestFxBatchAt"));
   assert.ok(edge.includes("fxLastSuccessAt >= fxFetchedAt"));
+});
