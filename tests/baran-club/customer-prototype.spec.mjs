@@ -35,12 +35,17 @@ test.describe('BARAN CLUB customer prototype', () => {
     const fillWidth = await page.locator('.progress-fill-demo').evaluate(el => getComputedStyle(el).width);
     const trackWidth = await page.locator('.progress-track').evaluate(el => getComputedStyle(el).width);
     expect(Number.parseFloat(fillWidth) / Number.parseFloat(trackWidth)).toBeCloseTo(0.60, 2);
-    await expect(page.locator('.progress-top h3')).toContainText('4,000 ل.س');
+    await expect(page.locator('.progress-top h3')).toContainText('SILVER');
     await expect(page.locator('#tiers .tier-list')).toContainText('10,000 ل.س');
     await expect(page.locator('#tiers .tier-list')).toContainText('قيد التحديد');
     await expect(page.locator('#tiers .tier-list')).not.toContainText('30,000 ل.س');
     await expect(page.locator('#tiers .tier-list')).not.toContainText('75,000 ل.س');
     await expect(page.locator('#tiers .tier-list')).not.toContainText('150,000 ل.س');
+    const customerCopy = await page.locator('body').innerText();
+    expect(customerCopy).not.toContain('ربح المتجر');
+    expect(customerCopy).not.toContain('159.75');
+    expect(customerCopy).not.toContain('2.0%');
+    expect(customerCopy).not.toContain('2.4%');
   });
 
   test('keeps every view within common mobile widths', async ({ page }) => {
