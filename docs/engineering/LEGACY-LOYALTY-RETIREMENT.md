@@ -23,11 +23,29 @@ No points, coupons, transactions, wallets, orders, or finance rows were deleted 
 
 The customer rewards page, customer drawer/account entry points, old coupon input, legacy customer script loading, old admin loyalty controls are replaced with an inert retirement notice, its hub/shortcut is removed, and the customer-experience shortcut is removed. The notice has no data bindings or mutation controls. Admin overview no longer renders the old loyalty summary.
 
-## Important residual control
+## Production trigger cutover — verified 2026-12-24
 
-The automatic BARAN order-points trigger is already disabled in production. The old BARO manual-order points trigger is still enabled at the database catalog level, but the `leo_manual_orders` table currently has no rows. It was not changed here because the repository's migration-provenance gate currently blocks a safe canonical schema migration. BARO remains retired/hidden; do not create or complete legacy BARO orders. Disable this trigger through a reviewed migration after migration history is reconciled.
+The production migration ledger records `20261224164352` as `retire_legacy_baro_coupon_triggers_20261224`. The migration SQL explicitly disabled these two triggers:
 
-The production privilege revokes were applied as a reversible access-control cutover; a canonical migration still needs to be added when migration provenance is cleared so a future rebuild cannot re-grant the old RPCs.
+| Table | Trigger | Change in migration |
+| --- | --- | --- |
+| `public.leo_manual_orders` | `baro_coupon_completion_margin_guard` | Disabled |
+| `public.leo_manual_orders` | `baro_release_coupon_on_failed_order` | Disabled |
+
+A separate post-cutover catalog check confirmed all four legacy award/coupon triggers below are disabled. The other two were already disabled and were verified as such; they are not claimed as changes made by this migration.
+
+| Table | Trigger | Verified state |
+| --- | --- | --- |
+| `public.leo_manual_orders` | `baro_coupon_completion_margin_guard` | Disabled |
+| `public.leo_manual_orders` | `baro_manual_award_loyalty_points` | Disabled |
+| `public.leo_manual_orders` | `baro_release_coupon_on_failed_order` | Disabled |
+| `public.orders` | `baran_award_order_loyalty_points` | Disabled |
+
+The trigger functions and historical tables were retained; this was a reversible trigger cutover, not a data deletion.
+
+## Migration provenance boundary
+
+The repository's migration freeze remains active because the deployable `supabase/migrations/` history is not yet reconciled with production. The production ledger confirms the applied version above, but this documentation update does not add a runnable migration file, alter the migration guard, or repair/rewrite the ledger. Do not copy recovery-archive SQL into the deployable migration directory or bypass the guard. Preserve the exact applied SQL in the production recovery evidence and complete the repository's approved provenance/reconciliation procedure before any future canonical migration work.
 
 ## BARAN CLUB replacement boundary
 
