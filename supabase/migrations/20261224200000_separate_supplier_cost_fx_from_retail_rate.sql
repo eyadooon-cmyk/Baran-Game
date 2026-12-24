@@ -253,7 +253,7 @@ $$;
 -- The stored market_exchange_rate is the retained protected sale rate. Apply the
 -- 2% buffer only when the live market rises enough to lift that protected rate;
 -- do not multiply the retained rate by the buffer again at every price calculation.
-DO $
+DO $$
 DECLARE
   v_item record;
   v_definition text;
@@ -301,8 +301,7 @@ BEGIN
     EXECUTE replace(v_definition, v_item.old_text, v_item.new_text);
   END LOOP;
 END;
-$;
-
+$$;
 -- Protect the captured cost-FX evidence from later edits. Corrections belong
 -- in a separate audited accounting adjustment, never by rewriting the order.
 CREATE OR REPLACE FUNCTION public.prevent_order_supplier_cost_fx_snapshot_change()
