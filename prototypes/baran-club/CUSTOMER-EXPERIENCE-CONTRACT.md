@@ -8,7 +8,7 @@ Build an informational, read-only BARAN CLUB experience using clearly labeled fi
 
 The first slice includes:
 - Club overview with current tier, verified rolling-365-day net realized profit, and progress to the next tier.
-- Tier ladder showing the five agreed thresholds and reward rates.
+- Tier ladder showing only approved thresholds; unapproved upper tiers may appear as visual placeholders without numeric thresholds or reward promises.
 - Points summary with available points and, only when applicable, a separately labeled points-recovery-due amount.
 - Append-only points activity history with event date, event type, signed points, and a concise explanation.
 - Clear empty, loading, unavailable, and error states.
@@ -43,10 +43,10 @@ Never display internal supplier names, supplier costs, internal profit, fraud si
 
 ### C. Tier details
 Explain in plain Arabic:
-- Qualification uses verified net realized profit from automatic-store purchases over the last 365 days.
-- Positive profit can earn points; zero or loss earns no points.
+- Qualification uses verified net realized profit from automatic-store purchases over the last 365 days, normalized through a trusted, auditable historical FX snapshot when source profit is denominated in USD.
+- Point-award rules and reward rates are not approved; do not promise or calculate customer rewards.
 - Verified losses reduce tier qualification.
-- The reward rate for an order is based on the tier held before that order.
+- No tier-based reward rate is currently approved.
 - BARO manual products are excluded.
 
 Do not imply that tier is based on customer spending or wallet deposits.
@@ -54,9 +54,9 @@ Do not imply that tier is based on customer spending or wallet deposits.
 ## 3. Data contract
 
 The eventual read model should expose only customer-safe, server-calculated fields:
-- `tier_code`, `tier_label`, `reward_rate`
-- `qualifying_profit_usd`, `window_start`, `window_end`
-- `next_tier_code`, `next_tier_threshold_usd`, `remaining_profit_usd`
+- `tier_code`, `tier_label`
+- `qualifying_profit_syp`, `window_start`, `window_end`
+- `next_tier_code`, `next_tier_threshold_syp`, `remaining_profit_syp`
 - `spendable_points`, `points_recovery_due`
 - A paginated activity list with `event_id`, `occurred_at`, `event_type`, `points_delta`, `display_reason`, and an optional authorized customer-visible order reference.
 
@@ -103,3 +103,8 @@ This UI contract may be implemented and tested in the existing Draft PR with fix
 6. Full regression, syntax, real mobile browser smoke, security, and release-gate checks.
 
 Until those gates are met, this remains a non-production prototype.
+
+
+## Current policy correction — 2026-12-24
+
+This section supersedes earlier UX language in this file. The only approved numeric tier threshold is Silver at **10,000 new SYP**. Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are not approved. Reward rates, point conversion, coupons, and redemption are not approved; do not display a rate, monetary benefit, or spendability promise. Any fixture points must be visibly marked as sample data. The customer-safe read model uses SYP qualification fields, not USD threshold fields. For USD-source profit events, historical FX provenance is mandatory; the rate-selection and rounding policy remain open and must not be invented by the UI.
