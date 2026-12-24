@@ -25,6 +25,8 @@ test("club control record is private, starts paused, and enforces points under c
   assert.match(migration, /check \(points_enabled = false or club_enabled = true\)/);
   assert.match(migration, /enable row level security/i);
   assert.match(migration, /revoke all on table public\.baran_club_controls from public, anon, authenticated/i);
+  assert.match(migration, /grant select, update on table public\.baran_club_controls to service_role/);
+  assert.doesNotMatch(migration, /grant select, insert, update on table public\.baran_club_controls/);
   assert.doesNotMatch(migration, /create policy/i);
   assert.match(migration, /security invoker/i);
   assert.doesNotMatch(migration, /security definer/i);
