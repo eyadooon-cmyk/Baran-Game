@@ -216,7 +216,7 @@ end $$;
 -- Successful evidence in a different currency is rejected before any correction write.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
 values ('refund-wrong-currency','order-2','customer_refund',1,'EUR','succeeded');
-do $ declare v_before_events integer;
+do $$ declare v_before_events integer;
 begin
   select count(*) into v_before_events from correction_events;
   begin
@@ -230,7 +230,7 @@ begin
     or exists(select 1 from profit_history where event_key='profit:correction-wrong-currency') then
     raise exception 'FAIL currency mismatch leaked correction writes';
   end if;
-end $;
+end $$;
 
 -- Pending/failed refund evidence cannot alter profit or points.
 insert into evidence_events(event_key,order_id,event_type,amount,currency,terminal_status)
