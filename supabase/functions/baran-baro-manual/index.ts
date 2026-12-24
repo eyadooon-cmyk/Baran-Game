@@ -407,10 +407,13 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "manual_toggle") {
-      if (!(await isStoreAdmin())) return json({ error: "فتح وإيقاف استقبال BARO مخصص لمدير المتجر." }, 403);
-      if (typeof body.enabled !== "boolean") return json({ error: "حالة BARO غير صحيحة." }, 400);
-      const { data, error } = await admin.rpc("baro_manual_set_enabled_atomic", { p_admin_id: user.id, p_enabled: body.enabled });
-      if (error || !data?.success) return json({ error: "تعذر تحديث حالة استقبال BARO وتسجيل التدقيق." }, 400);
+      if (!(await isStoreAdmin())) return json({ error: "إيقاف استقبال BARO مخصص لمدير المتجر." }, 403);
+      if (body.enabled === true) {
+        return json({ error: "تم تقاعد استقبال BARO اليدوي نهائياً ولا يمكن إعادة تفعيله." }, 410);
+      }
+      if (body.enabled !== false) return json({ error: "حالة BARO غير صحيحة." }, 400);
+      const { data, error } = await admin.rpc("baro_manual_set_enabled_atomic", { p_admin_id: user.id, p_enabled: false });
+      if (error || !data?.success) return json({ error: "تعذر تثبيت إيقاف استقبال BARO وتسجيل التدقيق." }, 400);
       return json(data);
     }
 
