@@ -94,17 +94,31 @@ function simulateClubEconomics(input) {
         const settledAt = new Date(Date.UTC(
           start.getUTCFullYear(), start.getUTCMonth() + month, 15, 12, index
         )).toISOString();
-        const preOrderTier = calculateRollingTier(profitEvents, new Date(settledAt));
+        if (!isSafeInteger(order.qualificationProfitSyp)) {
+          return { valid: false, reason: 'missing_syp_profit_fixture' };
+        }
+        const realizedProfitCents = order.saleCents - order.costCents;
+        if (Math.sign(order.qualificationProfitSyp) !== Math.sign(realizedProfitCents)) {
+          return { valid: false, reason: 'syp_profit_sign_mismatch' };
+        }
+        const preOrderTier = calculateRollingTier(profitEvents, new Date(settledAt), start);
         if (!preOrderTier.valid) return { valid: false, reason: 'invalid_profit_history' };
 
         const reward = calculateOrderReward({
           ...order,
           tierCode: preOrderTier.tierCode,
         }, SIMULATION_REWARD_POLICY);
-        const realizedProfitCents = order.saleCents - order.costCents;
-
+        // SYP tier economics are supplied as a separate synthetic fixture; this
+        // simulator must never invent a historical or current FX conversion.
         // Verified losses and zero-profit orders affect tier qualification but never earn points.
-        profitEvents.push({ verified: true, profitCents: realizedProfitCents, settledAt });
+        profitEvents.push({
+          verified: true,
+          qualificationProfitSyp: order.qualificationProfitSyp,
+          sourceProfitMinor: order.qualificationProfitSyp,
+          sourceCurrency: 'SYP_NEW',
+          fxSnapshot: null,
+          settledAt,
+        });
         monthProfitCents += BigInt(realizedProfitCents);
         customerProfitCents += BigInt(realizedProfitCents);
         totalProfitCents += BigInt(realizedProfitCents);
@@ -122,7 +136,7 @@ function simulateClubEconomics(input) {
       const monthEnd = new Date(Date.UTC(
         start.getUTCFullYear(), start.getUTCMonth() + month + 1, 0, 23, 59, 59, 999
       ));
-      const tierAtMonthEnd = calculateRollingTier(profitEvents, monthEnd);
+      const tierAtMonthEnd = calculateRollingTier(profitEvents, monthEnd, start);
       if (!tierAtMonthEnd.valid) return { valid: false, reason: 'invalid_month_end_tier' };
 
       monthly.push({
@@ -131,7 +145,7 @@ function simulateClubEconomics(input) {
         excludedOrders: monthExcludedOrders,
         realizedProfitCents: Number(monthProfitCents),
         pointsEarnedMilli: Number(monthPointsMilli),
-        rollingProfitCents: tierAtMonthEnd.netProfitCents,
+        rollingProfitSyp: tierAtMonthEnd.netProfitSyp,
         tierCode: tierAtMonthEnd.tierCode,
       });
       customerExcludedOrders += monthExcludedOrders;
