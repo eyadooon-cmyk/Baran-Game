@@ -4,7 +4,7 @@
     "./customer-management-redesign.css?v=20261119-v2",
     "./admin-command-center.css?v=20261119-command-v1",
     "./finance-center-redesign.css?v=20261225-ledger-visual-v1",
-    "./baran-club-admin-premium.css?v=20261121-v1",
+    "./baran-club-admin-premium.css?v=20261225-admin-club-entry-v1",
     "./admin-dashboard-redesign.css?v=20261119-admin-v1",
     "./admin-homscard-only.css?v=20261202-homscard-only-v1",
     "./customer-admin-redesign.css?v=20261119-crm-v1",
