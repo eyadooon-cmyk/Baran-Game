@@ -59,7 +59,9 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /availability_state: availabilityState/);
   assert.match(gateway, /price_usd: 0, price_syp: 0/);
   assert.match(gateway, /\["HOMSCARD_483", "HOMSCARD_484"\]/);
-  assert.match(gateway, /if \(!live && catalogSection === "freefire" && localFreeFireProduct\)/);
+  assert.match(gateway, /const bulkRowNeedsIndependentCheck = !live \\|\\| live\\.available !== true/);
+  assert.match(gateway, /if \\(bulkRowNeedsIndependentCheck && catalogSection === "freefire" && localFreeFireProduct\\)/);
+  assert.match(gateway, /const individualCandidateVerified = candidate\\?\\.available === true/);
   assert.doesNotMatch(gateway, /localFreeFireProduct && !liveCatalogUnavailable/);
   assert.ok(gateway.includes('homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET")'));
   assert.match(gateway, /candidate\?\.available === true/);
