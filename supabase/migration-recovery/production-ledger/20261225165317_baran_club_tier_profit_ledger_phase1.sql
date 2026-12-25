@@ -222,18 +222,19 @@ begin
     return new;
   elsif tg_table_name = 'baran_payment_intents' then
     if new.order_id is not null
-       and exists (select 1 from private.baran_club_profit_events e where e.order_id = new.order_id)
-       and (
-         tg_op = 'INSERT'
-         or old.order_id is distinct from new.order_id
+       and exists (select 1 from private.baran_club_profit_events e where e.order_id = new.order_id) then
+      if tg_op = 'INSERT' then
+        raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
+          using errcode = '55000';
+      elsif old.order_id is distinct from new.order_id
          or old.provider_key is distinct from new.provider_key
          or old.amount is distinct from new.amount
          or old.currency is distinct from new.currency
          or old.status is distinct from new.status
-         or old.provider_transaction_id is distinct from new.provider_transaction_id
-       ) then
-      raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
-        using errcode = '55000';
+         or old.provider_transaction_id is distinct from new.provider_transaction_id then
+        raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
+          using errcode = '55000';
+      end if;
     end if;
     return new;
   end if;
