@@ -79,6 +79,7 @@ test('same idempotency key with changed economics is rejected', () => {
   changed.financeEntries[0].saleAmount = '13000.00';
   changed.order.saleAmountSyp = '13000.00';
   changed.order.saleAmountUsd = '0.866667';
+  changed.financeEntries[1].saleAmount = '0.866667';
   changed.payments[0].amount = '13000.00';
   assert.equal(ledger.appendInitial(changed, NOW).reason, 'idempotency_payload_conflict');
   assert.equal(ledger.listEvents().length, 1);
