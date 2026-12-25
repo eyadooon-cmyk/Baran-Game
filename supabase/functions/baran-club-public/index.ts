@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
 
     return respond({
       club_enabled: data.club_enabled === true,
-      points_enabled: data.club_enabled === true && data.points_enabled === true,
+      points_enabled: false,
       membership,
     });
   } catch (error) {
