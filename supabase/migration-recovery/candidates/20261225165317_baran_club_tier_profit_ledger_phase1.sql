@@ -784,7 +784,19 @@ begin
       then v_order.supplier_cost_exchange_rate_snapshot else null end,
     'supplier_fx_source_a_id', v_order.supplier_cost_fx_source_a_id,
     'supplier_fx_source_b_id', v_order.supplier_cost_fx_source_b_id,
-    'supplier_cost_fx_captured_at', v_order.supplier_cost_fx_captured_at
+    'supplier_cost_fx_captured_at', v_order.supplier_cost_fx_captured_at,
+    'supplier_fx_source_a', case when upper(v_f.supplier_cost_currency)='USD' then
+      jsonb_build_object(
+        'id', v_fx_a.id, 'provider', v_fx_a.provider, 'city', v_fx_a.city,
+        'currency', v_fx_a.currency, 'fetched_at', v_fx_a.fetched_at,
+        'source_updated_at', v_fx_a.source_updated_at, 'sell_new', v_fx_a.sell_new
+      ) else null end,
+    'supplier_fx_source_b', case when upper(v_f.supplier_cost_currency)='USD' then
+      jsonb_build_object(
+        'id', v_fx_b.id, 'provider', v_fx_b.provider, 'city', v_fx_b.city,
+        'currency', v_fx_b.currency, 'fetched_at', v_fx_b.fetched_at,
+        'source_updated_at', v_fx_b.source_updated_at, 'sell_new', v_fx_b.sell_new
+      ) else null end
   );
 
   insert into private.baran_club_profit_events (
