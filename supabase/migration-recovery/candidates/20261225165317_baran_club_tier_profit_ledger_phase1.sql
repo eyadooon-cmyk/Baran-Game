@@ -339,6 +339,7 @@ declare
   v_payment_currency text;
   v_intent_count integer := 0;
   v_intent_id uuid;
+  v_finance_total_count integer := 0;
   v_sale_count integer := 0;
   v_syp_sale_count integer := 0;
   v_usd_sale_count integer := 0;
@@ -401,8 +402,10 @@ begin
   from public.products p
   where p.product_code = v_order.product_code;
 
-  if not found or v_product.catalog_group is null then
-    v_reason := 'product_identity_or_catalog_group_missing';
+  if not found or v_product.catalog_group is null
+     or v_product.catalog_group ilike 'manual%'
+     or v_product.catalog_group ilike 'baro%' then
+    v_reason := 'product_identity_or_automatic_catalog_group_missing';
   end if;
 
   if v_reason is null then
@@ -478,15 +481,16 @@ begin
   end if;
 
   if v_reason is null then
-    select count(*) filter (where afe.entry_type = 'sale'),
+    select count(*),
+           count(*) filter (where afe.entry_type = 'sale'),
            count(*) filter (where afe.entry_type = 'sale' and afe.currency = 'SYP'),
            count(*) filter (where afe.entry_type = 'sale' and afe.currency = 'USD'),
            count(*) filter (where afe.entry_type = 'expense')
-    into v_sale_count, v_syp_sale_count, v_usd_sale_count, v_direct_expense_count
+    into v_finance_total_count, v_sale_count, v_syp_sale_count, v_usd_sale_count, v_direct_expense_count
     from public.admin_finance_entries afe
     where afe.order_id = p_order_id;
 
-    if v_sale_count <> 2 or v_syp_sale_count <> 1 or v_usd_sale_count <> 1 then
+    if v_finance_total_count <> 2 or v_sale_count <> 2 or v_syp_sale_count <> 1 or v_usd_sale_count <> 1 then
       v_reason := 'finance_sale_snapshots_missing_duplicated_or_unsupported';
     elsif v_direct_expense_count <> 0 then
       v_reason := 'new_order_linked_direct_cost_requires_policy_review';
@@ -547,10 +551,12 @@ begin
            or v_fx_b.fetched_at is distinct from v_order.supplier_cost_fx_captured_at
            or v_order.supplier_cost_fx_captured_at < v_order.created_at - interval '8 hours'
            or v_order.supplier_cost_fx_captured_at > v_order.created_at + interval '5 minutes'
+           or v_fx_a.source_updated_at is null or v_fx_b.source_updated_at is null
            or v_fx_a.source_updated_at < v_order.supplier_cost_fx_captured_at - interval '24 hours'
            or v_fx_b.source_updated_at < v_order.supplier_cost_fx_captured_at - interval '24 hours'
            or v_fx_a.source_updated_at > v_order.supplier_cost_fx_captured_at + interval '5 minutes'
            or v_fx_b.source_updated_at > v_order.supplier_cost_fx_captured_at + interval '5 minutes'
+           or v_fx_a.sell_new is null or v_fx_b.sell_new is null
            or v_fx_a.sell_new <= 0 or v_fx_b.sell_new <= 0
            or abs(v_fx_a.sell_new - v_fx_b.sell_new)
                 / nullif((v_fx_a.sell_new + v_fx_b.sell_new) / 2, 0) > 0.02
