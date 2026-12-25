@@ -129,7 +129,9 @@ revoke all on table private.baran_club_tier_policy,
   private.baran_club_profit_events,
   private.baran_club_qualification_quarantine
   from public, anon, authenticated, service_role;
-revoke all on all sequences in schema private from public, anon, authenticated, service_role;
+revoke all on sequence private.baran_club_profit_events_event_id_seq,
+  private.baran_club_qualification_quarantine_quarantine_id_seq
+  from public, anon, authenticated, service_role;
 revoke all on function private.baran_club_reject_ledger_mutation()
   from public, anon, authenticated, service_role;
 
@@ -376,7 +378,7 @@ begin
          or v_order.supplier_cost_fx_source_a_id is null
          or v_order.supplier_cost_fx_source_b_id is null
          or v_order.supplier_cost_fx_source_a_id = v_order.supplier_cost_fx_source_b_id
-         or v_order.supplier_cost_fx_captured_at is null then
+         or v_order.supplier_cost_fx_captured_at is null\n         or v_order.created_at is null then
         v_reason := 'legacy_unverified_supplier_fx_provenance';
       else
         select * into v_fx_a
@@ -513,15 +515,20 @@ exception
     -- Never fail a paid store order because of a loyalty subsystem problem.
     -- The exception is recorded only as a quarantine marker; order/fulfillment
     -- and finance transactions continue under their existing contracts.
-    insert into private.baran_club_qualification_quarantine
-      (order_id, policy_version, reason, evidence_snapshot)
-    values (
-      p_order_id,
-      v_policy_version,
-      'qualification_engine_error',
-      jsonb_build_object('order_id', p_order_id, 'sqlstate', sqlstate)
-    )
-    on conflict (order_id, policy_version, reason) do nothing;
+    begin
+      insert into private.baran_club_qualification_quarantine
+        (order_id, policy_version, reason, evidence_snapshot)
+      values (
+        p_order_id,
+        v_policy_version,
+        'qualification_engine_error',
+        jsonb_build_object('order_id', p_order_id, 'sqlstate', sqlstate)
+      )
+      on conflict (order_id, policy_version, reason) do nothing;
+    exception when others then
+      -- Quarantine logging is best-effort; it must not block a customer order.
+      null;
+    end;
     return;
 end;
 $$;
