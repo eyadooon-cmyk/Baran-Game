@@ -152,6 +152,7 @@ begin
   from public.orders o
   left join finance_by_order f on f.order_id=o.id
   left join public.order_fulfillment ofl on ofl.order_id=o.id
+  left join public.products p on p.product_code=o.product_code
   where o.user_id=p_target_user_id and o.status='completed'
     and v_control.activated_at is not null and o.completed_at < v_control.activated_at;
 
