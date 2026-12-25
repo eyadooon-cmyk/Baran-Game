@@ -14,7 +14,7 @@ function opsCustomerDisplayName(customer){
   return id?"عضو BARAN #"+id.slice(0,6).toUpperCase():"عضو BARAN";
 }
 function opsDate(value){return value?new Date(value).toLocaleString("ar"): "—";}
-function opsMoney(value,currency){return Number(value||0).toLocaleString("en-US",{maximumFractionDigits:2})+(currency==="USD"?" $":" ل.س");}
+function opsMoney(value,currency){return Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+(currency==="USD"?" $":" ل.س");}
 function opsNode(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;}
 function opsOption(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.appendChild(o);}
 
@@ -247,9 +247,16 @@ function renderOpsOrders(orders){
       if(fulfillment.supplier_total_cost!==null&&fulfillment.supplier_total_cost!==undefined){
         const costCurrency=fulfillment.supplier_cost_currency||"USD";
         content.append(opsNode("div","ops-muted","تكلفة المورد الفعلية: "+opsMoney(fulfillment.supplier_total_cost,costCurrency)));
-        const costUsd=costCurrency==="USD"?Number(fulfillment.supplier_total_cost):Number(fulfillment.supplier_total_cost)/Number(fulfillment.supplier_cost_exchange_rate||0);
-        if(Number.isFinite(costUsd)&&Number(fulfillment.supplier_cost_exchange_rate)>0&&order.total_price_usd!==null){
-          content.append(opsNode("div","ops-muted","الربح الإجمالي التقديري: "+opsMoney(Number(order.total_price_usd)-costUsd,"USD")+" (قبل المصاريف الأخرى)"));
+        const supplierCost=Number(fulfillment.supplier_total_cost);
+        const supplierRate=Number(fulfillment.supplier_cost_exchange_rate||0);
+        const costUsd=costCurrency==="USD"?supplierCost:(supplierRate>0?supplierCost/supplierRate:null);
+        const costSyp=costCurrency==="SYP"?supplierCost:(supplierRate>0?supplierCost*supplierRate:null);
+        if(costUsd!==null&&Number.isFinite(costUsd)&&order.total_price_usd!==null){
+          content.append(opsNode("div","ops-profit-summary","الربح الإجمالي التقديري بالدولار: "+opsMoney(Number(order.total_price_usd)-costUsd,"USD")));
+        }
+        if(costSyp!==null&&Number.isFinite(costSyp)&&order.total_price_syp!==null){
+          const orderSyp=Number(order.total_price_syp)/(Number(order.exchange_rate)>1000?100:1);
+          content.append(opsNode("div","ops-profit-summary","الربح الإجمالي التقديري بالليرة: "+opsMoney(orderSyp-costSyp,"SYP")));
         }
       }
       if(fulfillment.internal_notes)content.append(opsNode("div","ops-muted","ملاحظة داخلية: "+fulfillment.internal_notes));
