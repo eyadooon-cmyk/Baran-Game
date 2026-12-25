@@ -66,8 +66,12 @@ test("customer UI fails closed when club is paused or control lookup fails", () 
   assert.match(html, /loadBaranClubCustomerState/);
   assert.match(customerUi, /functions\.invoke\("baran-club-public"/);
   assert.match(customerUi, /if \(!clubFlags\.club_enabled\)/);
-  assert.match(customerUi, /النادي متوقف حالياً/);
-  assert.match(customerUi, /النقاط متوقفة حالياً/);
+  assert.match(customerUi, /معاينة تعريفية — النادي لم يُطلق بعد/);
+  assert.match(customerUi, /homeView\.prepend\(notice\)/);
+  assert.match(customerUi, /النقاط غير مفعّلة حالياً/);
+  assert.match(customerUi, /السجل غير متاح قبل إطلاق النادي/);
+  assert.doesNotMatch(customerUi, /النادي متوقف حالياً/);
+  assert.match(customerUi, /if \(!clubFlags\.points_enabled\)/);
   assert.match(customerUi, /تعذر التحقق من حالة النادي/);
   assert.doesNotMatch(customerUi, /localStorage|redeem_loyalty_coupon|get_my_loyalty/);
   assert.match(customerUi, /حد Silver المعتمد: 10,000 ل\.س جديدة/);
