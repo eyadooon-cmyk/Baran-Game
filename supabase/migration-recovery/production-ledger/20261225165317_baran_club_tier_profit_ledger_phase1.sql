@@ -378,7 +378,8 @@ begin
          or v_order.supplier_cost_fx_source_a_id is null
          or v_order.supplier_cost_fx_source_b_id is null
          or v_order.supplier_cost_fx_source_a_id = v_order.supplier_cost_fx_source_b_id
-         or v_order.supplier_cost_fx_captured_at is null\n         or v_order.created_at is null then
+         or v_order.supplier_cost_fx_captured_at is null
+         or v_order.created_at is null then
         v_reason := 'legacy_unverified_supplier_fx_provenance';
       else
         select * into v_fx_a
