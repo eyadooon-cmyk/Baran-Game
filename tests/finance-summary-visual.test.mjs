@@ -25,9 +25,10 @@ test("finance visual module loads after the existing finance renderers", () => {
 });
 
 test("finance ledger layout stays readable on mobile and distinguishes net results", () => {
-  assert.match(styles, /\.finance-net-hero/);
-  assert.match(styles, /\.finance-period-grid/);
-  assert.match(styles, /\.finance-ledger-caution/);
+  assert.match(visual, /finance-net-hero/);
+  assert.match(visual, /finance-period-grid/);
+  assert.match(visual, /finance-ledger-caution/);
+  assert.match(visual, /baran-finance-visual-styles/);
   assert.match(styles, /@media\(max-width:760px\)/);
   assert.match(styles, /@media\(max-width:420px\)/);
 });
