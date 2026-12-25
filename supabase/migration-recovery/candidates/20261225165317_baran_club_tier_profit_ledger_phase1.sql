@@ -455,6 +455,9 @@ declare
   v_usd_scale integer := 2;
   v_expected_usd_cost numeric;
   v_profit_syp numeric(20,6);
+  v_enabled_at_creation boolean;
+  v_enabled_at_payment boolean;
+  v_enabled_at_paid boolean;
   v_enabled_at_completion boolean;
   v_reason text;
   v_evidence jsonb;
@@ -478,6 +481,26 @@ begin
      or v_order.created_at is null
      or v_order.created_at < v_control.activated_at
      or v_order.completed_at < v_control.activated_at then
+    return;
+  end if;
+
+  -- A pre-activation order or an order created during a whole-club pause is
+  -- permanently excluded, even if it is fulfilled after a later resume.
+  select case
+    when a.details #>> '{after,club_enabled}' = 'true' then true
+    when a.details #>> '{after,club_enabled}' = 'false' then false
+    else null
+  end
+  into v_enabled_at_creation
+  from public.admin_audit_log a
+  where a.action = 'baran_club_controls_updated'
+    and a.entity_type = 'baran_club_controls'
+    and a.entity_id = '1'
+    and a.created_at <= v_order.created_at
+  order by a.created_at desc, a.id desc
+  limit 1;
+
+  if v_enabled_at_creation is distinct from true then
     return;
   end if;
 
@@ -623,6 +646,39 @@ begin
       from private.baran_payment_intents pi
       where pi.id = v_intent_id
       for share;
+
+      select case
+        when a.details #>> '{after,club_enabled}' = 'true' then true
+        when a.details #>> '{after,club_enabled}' = 'false' then false
+        else null
+      end
+      into v_enabled_at_payment
+      from public.admin_audit_log a
+      where a.action = 'baran_club_controls_updated'
+        and a.entity_type = 'baran_club_controls'
+        and a.entity_id = '1'
+        and a.created_at <= v_payment_created_at
+      order by a.created_at desc, a.id desc
+      limit 1;
+
+      select case
+        when a.details #>> '{after,club_enabled}' = 'true' then true
+        when a.details #>> '{after,club_enabled}' = 'false' then false
+        else null
+      end
+      into v_enabled_at_paid
+      from public.admin_audit_log a
+      where a.action = 'baran_club_controls_updated'
+        and a.entity_type = 'baran_club_controls'
+        and a.entity_id = '1'
+        and a.created_at <= v_intent.paid_at
+      order by a.created_at desc, a.id desc
+      limit 1;
+
+      if v_enabled_at_payment is distinct from true
+         or v_enabled_at_paid is distinct from true then
+        return;
+      end if;
     end if;
   end if;
 
