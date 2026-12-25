@@ -121,12 +121,25 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object(
     'order_id',o.id,'product_code',o.product_code,'completed_at',o.completed_at,
     'historical_profit_syp',case when f.syp_sale_rows=1 and f.direct_expense_rows=0
+      and f.sale_syp is not null and f.supplier_cost_syp is not null
+      and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
+      and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
+      and not exists (select 1 from public.wallet_transactions wt
+        where wt.order_id=o.id and wt.transaction_type='order_refund')
       then f.sale_syp-f.supplier_cost_syp else null end,
+    'historical_profit_verified',case when f.syp_sale_rows=1 and f.direct_expense_rows=0
+      and f.sale_syp is not null and f.supplier_cost_syp is not null
+      and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
+      and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
+      and not exists (select 1 from public.wallet_transactions wt
+        where wt.order_id=o.id and wt.transaction_type='order_refund')
+      then true else false end,
     'reason','completed_before_club_activation'
   ) order by o.completed_at desc),'[]'::jsonb)
   into v_excluded
   from public.orders o
   left join finance_by_order f on f.order_id=o.id
+  left join public.order_fulfillment ofl on ofl.order_id=o.id
   where o.user_id=p_target_user_id and o.status='completed'
     and v_control.activated_at is not null and o.completed_at < v_control.activated_at;
 
