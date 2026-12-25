@@ -39,7 +39,7 @@ An initial membership-profit event is eligible only when all are verified:
 - order is completed and fulfillment dispatch is terminal succeeded;
 - exactly one original customer payment matches order, user, currency, and amount;
 - supplier cost snapshot is positive and attributable to that exact fulfillment;
-- every required FX conversion resolves to the exact immutable source snapshot used for the order; never use current FX, nearest timestamp, or an inferred rate;
+- for USD supplier cost, the order's immutable `supplier_cost_exchange_rate_snapshot`, `supplier_cost_fx_source_a_id`, `supplier_cost_fx_source_b_id`, and `supplier_cost_fx_captured_at` resolve to the exact Liraty/LiraScope `fx_rate_snapshots` rows from the same capture batch; validate provider, Damascus/USD identity, source freshness at capture, and the two-source average. The fulfillment FX must equal the order snapshot. Never infer provenance from the numeric rate or use current/nearest FX. Pre-migration orders missing these fields remain `legacy_unverified`;
 - refund/reversal evidence is complete, explicit, and consistent;
 - resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy. Under the current direct-cost policy, profit is SYP sale snapshot minus SYP supplier-cost snapshot, with no additional direct-cost deduction unless a new verified order-linked cost is introduced.
 
@@ -85,7 +85,7 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - universal product coverage, including a previously unseen category and supplier;
 - pre-launch and whole-club-pause exclusion with no backfill;
 - points-only pause continues tier qualification but awards nothing;
-- missing exact FX snapshot provenance quarantines the order;
+- exact order-time FX snapshot/source-ID mismatch or missing provenance quarantines the order; modern orders must resolve the two persisted source IDs, while pre-migration rows remain legacy-unverified;
 - mismatched/duplicate/missing payment evidence;
 - pending, ambiguous, or duplicate refund evidence;
 - zero/negative profit and signed loss reducing rolling tier total;
@@ -101,7 +101,8 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 2. The current BARAN refund path is only a full failed-supplier refund, not a general completed-order/partial-refund evidence model.
 3. No numeric points award rate/formula is approved.
 4. No points conversion, coupon, or redemption policy is approved.
-5. The 13-order pre-launch sample is not a sufficient cohort for reward-cost simulation.
+5. Pre-migration orders without immutable order-time supplier-FX source IDs remain legacy-unverified; do not restate them with current FX.
+6. The 13-order pre-launch sample is not a sufficient cohort for reward-cost simulation.
 
 **Current decision:** continue isolated design and synthetic tests only. Keep the club and points disabled. No production schema/RPC/function, activation, financial write, supplier call, or customer-facing reward promise.
 
