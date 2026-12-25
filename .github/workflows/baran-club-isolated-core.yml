@@ -27,6 +27,8 @@ on:
       - 'tests/baran-club/sql/concurrent-realized-profit-correction.sh'
       - 'tests/baran-club/sql/membership-profit-ledger*'
       - 'tests/baran-club/sql/concurrent-membership-profit-ledger.sh'
+      - 'tests/baran-club/sql/membership-profit-correction*'
+      - 'tests/baran-club/sql/concurrent-membership-profit-correction.sh'
       - '.github/workflows/baran-club-isolated-core.yml'
 permissions:
   contents: read
