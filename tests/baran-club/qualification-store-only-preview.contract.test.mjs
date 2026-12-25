@@ -55,6 +55,8 @@ test("SYP is the canonical accounting currency and USD remains source audit evid
   assert.match(sql, /s_b\.provider is distinct from 'LiraScope'/i);
   assert.match(sql, /round\(\(s_a\.sell_new \+ s_b\.sell_new\) \/ 2, 6\)/i);
   assert.match(sql, /f\.supplier_cost_exchange_rate is distinct from o\.supplier_cost_exchange_rate_snapshot/i);
+  assert.match(sql, /supplier_cost_fx_captured_at < o\.created_at - interval '8 hours'/i);
+  assert.match(sql, /supplier_cost_fx_captured_at > o\.created_at \+ interval '5 minutes'/i);
   assert.match(sql, /legacy_unverified_supplier_fx_provenance/i);
   assert.match(sql, /f\.supplier_cost_currency = 'SYP'[\s\S]{0,180}round\(f\.supplier_total_cost, 2\)/i);
   assert.doesNotMatch(sql, /missing_immutable_cost_fx_provenance|missing_sale_usd_or_fx_snapshot/i);
