@@ -713,6 +713,8 @@ begin
     'product_code', v_order.product_code,
     'product_id', v_product.id,
     'supplier_product_id', v_supplier_product_id,
+    'supplier_product_sku', v_supplier_mapping.supplier_sku,
+    'supplier_product_currency', v_supplier_mapping.currency,
     'product_category', v_product.category,
     'catalog_group', v_product.catalog_group,
     'created_at', v_order.created_at,
