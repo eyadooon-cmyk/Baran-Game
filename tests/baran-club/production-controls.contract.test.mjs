@@ -78,10 +78,10 @@ test("customer UI fails closed when club is paused or control lookup fails", () 
   assert.match(customerUi, /تعذر التحقق من حالة النادي/);
   assert.doesNotMatch(customerUi, /localStorage|redeem_loyalty_coupon|get_my_loyalty/);
   assert.match(customerUi, /حد Silver المعتمد: 10,000 ل\.س جديدة/);
-  assert.match(customerUi, /حالة النادي<\\/small><b>معاينة قبل الإطلاق/);
+  assert.ok(customerUi.includes('حالة النادي</small><b>معاينة قبل الإطلاق</b>'));
   assert.match(customerUi, /ستظهر عضويتك الشخصية بعد إطلاق النادي/);
   assert.match(customerUi, /بيانات العضوية الشخصية بعد الإطلاق/);
-  assert.doesNotMatch(customerUi, /حالة الربط<\\/small><b>قيد الاستكمال/);
+  assert.ok(!customerUi.includes('حالة الربط</small><b>قيد الاستكمال</b>'));
   assert.doesNotMatch(customerUi, /مصدر بيانات التقدم الآمن لم يُربط بعد/);
 });
 
