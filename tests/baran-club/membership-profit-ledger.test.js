@@ -152,4 +152,30 @@ test('rolling tier projection uses signed verified events and five approved tier
   const tier = ledger.projectTier('customer-001', '2026-12-25T12:00:00.000Z', '2026-12-01T00:00:00.000Z');
   assert.deepEqual(tier, { valid: true, netProfitSyp: '10000', tierCode: 'silver' });
   assert.equal(Object.keys(ledger.listEvents()[0]).some(key => /points|reward|coupon|liability/i.test(key)), false);
+  assert.equal(ledger.projectTier('customer-001', '2026-12-25T12:00:00.000Z', '2026-11-30T00:00:00.000Z').reason, 'activation_snapshot_mismatch');
+  assert.throws(() => { ledger.listEvents()[0].signedProfitSyp = '1'; }, TypeError);
+});
+
+
+test('a verified loss is stored as a signed negative event, not clamped to zero', () => {
+  const loss = base();
+  loss.order.id = 'order-loss';
+  loss.order.saleAmountSyp = '1000.00';
+  loss.order.saleAmountUsd = '0.066667';
+  loss.financeEntries[0].id = 'finance-syp-loss';
+  loss.financeEntries[0].orderId = 'order-loss';
+  loss.financeEntries[0].saleAmount = '1000.00';
+  loss.financeEntries[1].id = 'finance-usd-loss';
+  loss.financeEntries[1].orderId = 'order-loss';
+  loss.financeEntries[1].saleAmount = '0.066667';
+  loss.fulfillment.id = 'fulfillment-loss';
+  loss.fulfillment.orderId = 'order-loss';
+  loss.payments[0].transactionId = 'payment-loss';
+  loss.payments[0].orderId = 'order-loss';
+  loss.payments[0].amount = '1000.00';
+  const ledger = new AppendOnlyMembershipProfitLedger();
+  const result = ledger.appendInitial(loss, NOW);
+  assert.equal(result.valid, true);
+  assert.equal(result.event.signedProfitSyp, '-1000');
+  assert.equal(ledger.projectTier('customer-001', '2026-12-25T12:00:00.000Z', '2026-12-01T00:00:00.000Z').tierCode, 'bronze');
 });
