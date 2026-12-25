@@ -44,7 +44,7 @@
     const activatedLabel = saved.activated_at
       ? "تاريخ الإطلاق المسجل: " + new Date(saved.activated_at).toLocaleString("ar")
       : "لم يُسجّل إطلاق النادي بعد.";
-    status("تم تحميل الحالة المحفوظة على الخادم. " + activatedLabel);
+    status("تم تحميل الحالة المحفوظة على الخادم. " + activatedLabel + " النقاط مؤجلة في المرحلة الأولى.");
   };
   window.loadBaranClubAdminControls = async () => {
     if (!statusBox()) return;
