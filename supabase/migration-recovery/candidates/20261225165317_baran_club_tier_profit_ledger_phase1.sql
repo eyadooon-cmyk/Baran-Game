@@ -319,7 +319,7 @@ revoke all on function private.baran_club_guard_posted_order_evidence()
 
 drop trigger if exists baran_club_guard_orders_posted_evidence on public.orders;
 create trigger baran_club_guard_orders_posted_evidence
-before update of user_id, product_code, quantity, status, payment_currency,
+before update of user_id, product_code, quantity, status, created_at, payment_currency,
   total_price_usd, total_price_syp, completed_at,
   supplier_cost_exchange_rate_snapshot, supplier_cost_fx_source_a_id,
   supplier_cost_fx_source_b_id, supplier_cost_fx_captured_at
@@ -328,7 +328,7 @@ for each row execute function private.baran_club_guard_posted_order_evidence();
 
 drop trigger if exists baran_club_guard_fulfillment_posted_evidence on public.order_fulfillment;
 create trigger baran_club_guard_fulfillment_posted_evidence
-before update of supplier_id, supplier_reference, supplier_status,
+before update of order_id, supplier_id, supplier_reference, supplier_status,
   supplier_total_cost, supplier_cost_currency, supplier_cost_exchange_rate,
   dispatch_state, refund_status, refund_transaction_id
 on public.order_fulfillment
