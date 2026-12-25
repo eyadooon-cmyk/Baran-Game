@@ -232,6 +232,33 @@ begin
         using errcode = '55000';
     end if;
     return new;
+  elsif tg_table_name = 'fx_rate_snapshots' then
+    if tg_op = 'DELETE' then
+      if exists (
+        select 1 from private.baran_club_profit_events e
+        where e.supplier_fx_source_a_id = old.id
+           or e.supplier_fx_source_b_id = old.id
+      ) then
+        raise exception 'baran_club_posted_fx_source_requires_verified_correction'
+          using errcode = '55000';
+      end if;
+      return old;
+    elsif exists (
+      select 1 from private.baran_club_profit_events e
+      where (e.supplier_fx_source_a_id = old.id or e.supplier_fx_source_b_id = old.id)
+        and (
+          old.provider is distinct from new.provider
+          or old.city is distinct from new.city
+          or old.currency is distinct from new.currency
+          or old.fetched_at is distinct from new.fetched_at
+          or old.source_updated_at is distinct from new.source_updated_at
+          or old.sell_new is distinct from new.sell_new
+        )
+    ) then
+      raise exception 'baran_club_posted_fx_source_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
   elsif tg_table_name = 'wallet_transactions' then
     if tg_op = 'INSERT' then
       if new.order_id is not null
@@ -325,6 +352,17 @@ for each row execute function private.baran_club_guard_posted_order_evidence();
 drop trigger if exists baran_club_guard_supplier_mapping_delete_posted_evidence on public.supplier_products;
 create trigger baran_club_guard_supplier_mapping_delete_posted_evidence
 before delete on public.supplier_products
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_fx_source_posted_evidence on public.fx_rate_snapshots;
+create trigger baran_club_guard_fx_source_posted_evidence
+before update of provider, city, currency, fetched_at, source_updated_at, sell_new
+on public.fx_rate_snapshots
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_fx_source_delete_posted_evidence on public.fx_rate_snapshots;
+create trigger baran_club_guard_fx_source_delete_posted_evidence
+before delete on public.fx_rate_snapshots
 for each row execute function private.baran_club_guard_posted_order_evidence();
 
 drop trigger if exists baran_club_guard_wallet_posted_evidence on public.wallet_transactions;
@@ -638,11 +676,13 @@ begin
       else
         select * into v_fx_a
         from public.fx_rate_snapshots s
-        where s.id = v_order.supplier_cost_fx_source_a_id;
+        where s.id = v_order.supplier_cost_fx_source_a_id
+        for share;
 
         select * into v_fx_b
         from public.fx_rate_snapshots s
-        where s.id = v_order.supplier_cost_fx_source_b_id;
+        where s.id = v_order.supplier_cost_fx_source_b_id
+        for share;
 
         if not found
            or v_fx_a.id is null or v_fx_b.id is null
