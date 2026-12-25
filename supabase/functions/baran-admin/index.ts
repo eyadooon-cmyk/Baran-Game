@@ -109,6 +109,23 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "baran-club-member-progress") {
+      const params = new URL(req.url).searchParams;
+      const targetUserId = String(params.get("user_id") || "").trim();
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetUserId)) {
+        return respond({ error: "معرّف العميل غير صالح." }, 400);
+      }
+      const { data, error } = await admin.rpc("admin_baran_club_member_progress", {
+        p_admin_id: user.id,
+        p_target_user_id: targetUserId,
+      });
+      if (error) {
+        console.error("baran-admin: BARAN CLUB member progress failed", error.message);
+        return respond({ error: "تعذر تحميل تقدم عضوية BARAN CLUB لهذا العميل." }, 500);
+      }
+      return respond({ membership_progress: data ?? null });
+    }
+
     if (req.method === "GET" && new URL(req.url).searchParams.get("scope") === "security-audit") {
       const [auditResult, notificationsResult] = await Promise.all([
         admin.from("admin_audit_log")

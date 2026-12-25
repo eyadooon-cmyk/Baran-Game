@@ -324,6 +324,69 @@
       const m=node("div","baran-profile-metric");m.append(node("small","",i+" "+l),node("strong","",v));metrics.append(m);
     });
     dialog.append(metrics);
+    const clubBox=node("section","baran-profile-section");
+    clubBox.append(node("h4","","♛ تقدم BARAN CLUB — عرض إداري"));
+    const clubStatus=node("p","baran-experience-muted","جاري تحميل سجل العضوية والتحقق من الأدلة...");
+    clubBox.append(clubStatus);
+    const clubDetails=node("div","baran-club-admin-progress-details");
+    clubBox.append(clubDetails);
+    dialog.append(clubBox);
+    void (async()=>{
+      try{
+        const {data:{session},error:sessionError}=await sb.auth.getSession();
+        if(sessionError||!session)throw new Error("انتهت جلسة المدير.");
+        const url=new URL(SUPABASE_URL+"/functions/v1/baran-admin");
+        url.searchParams.set("scope","baran-club-member-progress");
+        url.searchParams.set("user_id",customer.id);
+        const response=await fetch(url.toString(),{
+          method:"GET",
+          headers:{"Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_KEY}
+        });
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok)throw new Error(result.error||"تعذر تحميل تقدم العضوية.");
+        const progress=result.membership_progress;
+        if(!progress)throw new Error("لا توجد بيانات عضوية متاحة.");
+        clubDetails.replaceChildren();
+        const syp=value=>Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ل.س";
+        const tierLabels={bronze:"Bronze — برونزي",silver:"Silver — فضي",gold:"Gold — ذهبي",platinum:"Platinum — بلاتيني",diamond_vip:"Diamond VIP — ماسي"};
+        clubStatus.textContent=progress.active?"حالة النادي: مفعّل · آخر تحديث: "+date(progress.as_of):"النادي غير مفعّل حالياً.";
+        const addMetric=(label,value)=>{
+          const row=node("div","baran-profile-row");
+          row.append(node("span","",label),node("strong","",String(value)));
+          clubDetails.append(row);
+        };
+        addMetric("المستوى الحالي",tierLabels[progress.tier_code]||"Bronze — برونزي");
+        addMetric("الربح المؤهل خلال 365 يوماً",syp(progress.eligible_profit_syp));
+        if(progress.next_tier_code){
+          addMetric("المتبقي للمستوى التالي",syp(progress.remaining_to_next_tier_syp)+" · "+(tierLabels[progress.next_tier_code]||progress.next_tier_code));
+        }else{
+          addMetric("المستوى التالي","أعلى مستوى متاح");
+        }
+        addMetric("الربح التاريخي الموثق (غير مؤهل تلقائياً)",syp(progress.historical_verified_profit_syp));
+        addMetric("الطلبات التاريخية الموثقة",Number(progress.historical_verified_order_count||0));
+        addMetric("النقاط","متوقفة");
+        const addOrderGroup=(title,rows,reasonText)=>{
+          const list=node("div","baran-club-admin-order-list");
+          list.append(node("strong","",title+" ("+rows.length+")"));
+          if(!rows.length){list.append(node("p","baran-experience-muted","لا توجد طلبات ضمن هذه الفئة."));}
+          rows.forEach(item=>{
+            const entry=node("div","baran-profile-record");
+            entry.append(node("strong","",String(item.product_code||"طلب")+" · #"+String(item.order_id||"").slice(0,8)));
+            entry.append(node("small","",date(item.completed_at)+" · "+reasonText(item)));
+            list.append(entry);
+          });
+          clubDetails.append(list);
+        };
+        addOrderGroup("طلبات قبل إطلاق النادي",progress.excluded_prelaunch_orders||[],item=>
+          "مستبعد من التأهل لأنه اكتمل قبل الإطلاق"+(item.historical_profit_syp!=null?" · ربح تاريخي: "+syp(item.historical_profit_syp):""));
+        addOrderGroup("طلبات قيد مراجعة الأدلة",progress.quarantined_orders||[],item=>
+          "سبب المراجعة: "+String(item.reason||"غير محدد"));
+        addOrderGroup("طلبات مكتملة بانتظار التسجيل",progress.unposted_postlaunch_orders||[],()=>
+          "لم تُسجّل بعد في دفتر العضوية؛ لا تُحتسب حتى اكتمال التحقق.");
+      }catch(error){
+        clubStatus.textContent="تعذر تحميل سجل BARAN CLUB: "+(error?.message||"خطأ غير معروف");
+      }
+    })();
     const segmentBox=node("section","baran-profile-section");
     segmentBox.append(node("h4","","🏷️ تصنيف العميل"));
     const segmentName=customerSegment(customer);
