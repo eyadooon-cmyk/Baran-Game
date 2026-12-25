@@ -41,6 +41,10 @@ test("customer membership returns purchase progress without exposing profit", ()
 test("optional Silver gift is reserved but cannot be issued or enabled without future approval", () => {
   assert.match(migration, /baran_club_reward_policy/);
   assert.match(migration, /baran-club-silver-first-reach-gift-v1/);
+  assert.match(migration, /baran_club_reward_claims/);
+  assert.match(migration, /unique \(user_id,reward_key\)/);
+  assert.match(migration, /default 'pending_approval'/);
+  assert.doesNotMatch(migration, /insert into private\.baran_club_reward_claims/i);
   assert.match(migration, /milestone_tier_code='silver'/);
   assert.match(migration, /enabled boolean not null default false/);
   assert.match(migration, /requires_manual_approval boolean not null default true/);
