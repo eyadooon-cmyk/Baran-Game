@@ -270,7 +270,7 @@ begin
     if sqlerrm not like '%FX provenance%' then raise; end if;
   end;
   begin
-    perform append_initial_membership_profit('silver-order','policy-v2','duplicate-order','10000','digest-silver');
+    perform append_initial_membership_profit('silver-order','policy-v1','duplicate-order','10000','digest-silver');
     raise exception 'FAIL second initial event accepted';
   exception when unique_violation or raise_exception then
     if sqlerrm='FAIL second initial event accepted' then raise; end if;
