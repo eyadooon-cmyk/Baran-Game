@@ -35,7 +35,7 @@
           <button class="bclub-shortcut" type="button" data-club-view="tiers"><span class="bclub-shortcut-icon bclub-crown">♛</span><span><b>المستويات</b><small>تعرّف على مستويات العضوية</small></span><i>←</i></button>
         </div>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">كيف يُحسب تقدمك؟</span><h2>الربح المحقق هو الأساس</h2></div></div>
-        <div class="bclub-benefit-strip"><span>✓</span><div><b>مراجعة العمليات المؤهلة</b><small>يعتمد التقدم على صافي الربح المحقق والموثق من عمليات المتجر الآلي خلال آخر 365 يوماً.</small></div></div>
+        <div class="bclub-benefit-strip"><span>✓</span><div><b>مراجعة العمليات المؤهلة</b><small>يعتمد التقدم على استيفاء شروط العضوية من نشاطك المؤهل خلال آخر 365 يوماً.</small></div></div>
         <div class="bclub-benefit-strip"><span>✧</span><div><b>المكافآت قيد الاعتماد</b><small>لا توجد حالياً نسبة مكافأة أو قيمة استبدال نقاط معتمدة.</small></div></div>
       </section>
       <section class="bclub-view" id="club-rewards" aria-label="النقاط" hidden>
@@ -47,17 +47,17 @@
         <div class="bclub-benefit-strip"><span>2</span><div><b>لا استبدال حالياً</b><small>لم تُعتمد قيمة النقطة أو قواعد القسائم، لذلك لا يوجد زر استبدال.</small></div></div>
       </section>
       <section class="bclub-view" id="club-tiers" aria-label="المستويات" hidden>
-        <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP JOURNEY</span><h1>ارتقِ <em>بمستواك</em></h1><p>تُحدد العضوية وفق صافي الربح المحقق والموثق خلال آخر 365 يوماً.</p></div>
-        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>يُحتسب التقدم من صافي الربح المحقق للعمليات المؤهلة، وليس من إجمالي الإنفاق أو عدد النقاط.</span><small>حد Silver المعتمد: 10,000 ل.س جديدة. لم تُعتمد الحدود الرقمية لبقية المستويات.</small></div>
+        <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP JOURNEY</span><h1>ارتقِ <em>بمستواك</em></h1><p>تُحدد العضوية وفق شروط التأهل المعتمدة خلال آخر 365 يوماً.</p></div>
+        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>تُراجع أهلية الترقية وفق نشاطك المؤهل، ولا ترتبط بعدد المشتريات أو رصيد النقاط.</span><small>تختلف متطلبات الانتقال بين المستويات، وتظهر تفاصيل تقدمك الشخصي بعد إطلاق النادي.</small></div>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">FIVE MEMBERSHIP LEVELS</span><h2>مستويات النادي</h2></div></div>
         <div class="bclub-tier-list">
           <article class="bclub-tier-row bclub-club-level-bronze"><span class="bclub-tier-icon">♛</span><div><b>BRONZE</b><small>مستوى البداية</small></div><span class="bclub-tier-state">البداية</span></article>
-          <article class="bclub-tier-row bclub-club-level-silver"><span class="bclub-tier-icon">♛</span><div><b>SILVER</b><small>حد الترقية: 10,000 ل.س جديدة</small></div><span class="bclub-tier-state">10,000 ل.س</span></article>
-          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
+          <article class="bclub-tier-row bclub-club-level-silver"><span class="bclub-tier-icon">♛</span><div><b>SILVER</b><small>متطلبات المستوى الفضي</small></div><span class="bclub-tier-state">مستوى مميز</span></article>
+          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>مستوى متقدم</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
           <article class="bclub-tier-row bclub-club-level-platinum"><span class="bclub-tier-icon">♛</span><div><b>PLATINUM</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
           <article class="bclub-tier-row bclub-club-level-diamond"><span class="bclub-tier-icon">✧</span><div><b>DIAMOND VIP</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
         </div>
-        <div class="bclub-club-live-state"><strong>مستواك الشخصي يظهر بعد الإطلاق</strong><p>هذه معاينة للمستويات الخمسة والحد المؤكد فقط. سيظهر مستواك بعد إطلاق النادي والتحقق من بيانات العضوية.</p></div>
+        <div class="bclub-club-live-state"><strong>مستواك الشخصي يظهر بعد الإطلاق</strong><p>هذه معاينة تعريفية للمستويات الخمسة. سيظهر مستواك بعد إطلاق النادي والتحقق من بيانات العضوية.</p></div>
       </section>
       <section class="bclub-view" id="club-history" aria-label="السجل" hidden>
         <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP ACTIVITY</span><h1>سجل <em>نشاطك</em></h1><p>سجل واضح لحركات النقاط والعضوية.</p></div>
