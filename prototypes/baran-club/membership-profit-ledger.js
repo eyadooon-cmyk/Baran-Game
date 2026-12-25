@@ -39,7 +39,7 @@ function sameAmount(a, b) {
 }
 function validUsdFx(order, fulfillment, financeUsd, nowMs) {
   const fx = order.supplierCostFxSnapshot;
-  if (!fx || typeof fx !== 'object' || typeof fx.rateSypPerUsd !== 'string' ||
+  if (!fx || typeof fx !== 'object' || typeof fx.snapshotId !== 'string' || !fx.snapshotId.trim() || typeof fx.rateSypPerUsd !== 'string' ||
       parseSyp(fx.rateSypPerUsd) === null || parseSyp(fx.rateSypPerUsd) <= 0n ||
       !validDate(fx.capturedAt) || !validDate(order.createdAt)) return false;
   const captured = Date.parse(fx.capturedAt), created = Date.parse(order.createdAt);
@@ -56,8 +56,8 @@ function validUsdFx(order, fulfillment, financeUsd, nowMs) {
       !validDate(a.sourceUpdatedAt) || !validDate(b.sourceUpdatedAt)) return false;
   for (const source of [a, b]) {
     const fetched = Date.parse(source.fetchedAt), updated = Date.parse(source.sourceUpdatedAt);
-    if (fetched > nowMs + MAX_DATE_SKEW_MS || nowMs - fetched > 8 * 60 * 60 * 1000 ||
-        updated > nowMs + MAX_DATE_SKEW_MS || nowMs - updated > 24 * 60 * 60 * 1000) return false;
+    if (fetched > captured + MAX_DATE_SKEW_MS || captured - fetched > 8 * 60 * 60 * 1000 ||
+        updated > captured + MAX_DATE_SKEW_MS || captured - updated > 24 * 60 * 60 * 1000) return false;
   }
   const rateA = parseSyp(a.rateSypPerUsd), rateB = parseSyp(b.rateSypPerUsd);
   if (rateA === null || rateB === null || rateA <= 0n || rateB <= 0n) return false;
@@ -82,18 +82,20 @@ function validateInitial(input, now = new Date()) {
       Date.parse(order.completedAt) < Date.parse(input.activatedAt) ||
       Date.parse(order.completedAt) > now.getTime() + MAX_DATE_SKEW_MS ||
       Date.parse(order.createdAt) > Date.parse(order.completedAt)) return fail('pre_activation_or_invalid_activation');
-  if (input.wholeClubPaused === true) return fail('whole_club_paused');
+  if (input.wholeClubPaused !== false) return fail('whole_club_pause_state_unverified');
   if (order.status !== 'completed' || fulfillment.dispatchState !== 'succeeded' ||
       fulfillment.orderId !== order.id || !fulfillment.id) return fail('order_not_fully_fulfilled');
 
   const sypRows = financeEntries.filter(row => row && row.kind === 'sale' && row.currency === 'SYP_NEW' && row.orderId === order.id);
   const usdRows = financeEntries.filter(row => row && row.kind === 'sale' && row.currency === 'USD' && row.orderId === order.id);
-  if (sypRows.length !== 1 || usdRows.length !== 1 || financeEntries.length !== 2) return fail('finance_snapshot_not_unique');
+  if (sypRows.length !== 1 || usdRows.length !== 1 || financeEntries.length !== 2 ||
+      typeof sypRows[0]?.id !== 'string' || typeof usdRows[0]?.id !== 'string') return fail('finance_snapshot_not_unique');
   const financeSyp = sypRows[0], financeUsd = usdRows[0];
   if (!sameAmount(financeSyp.saleAmount, order.saleAmountSyp) ||
       !sameAmount(financeUsd.saleAmount, order.saleAmountUsd) ||
       parseSyp(financeSyp.saleAmount) === null || parseSyp(financeSyp.supplierCostAmount) === null ||
-      parseSyp(financeUsd.saleAmount) === null || parseSyp(financeUsd.supplierCostAmount) === null) return fail('finance_snapshot_mismatch');
+      parseSyp(financeUsd.saleAmount) === null || parseSyp(financeUsd.supplierCostAmount) === null ||
+      parseSyp(financeSyp.supplierCostAmount) <= 0n || parseSyp(financeUsd.supplierCostAmount) <= 0n) return fail('finance_snapshot_mismatch');
 
   if (payments.length !== 1) return fail('payment_not_unique');
   const payment = payments[0];
@@ -103,7 +105,8 @@ function validateInitial(input, now = new Date()) {
   if (refundEvidence.status !== 'not_required' || !Array.isArray(refundEvidence.transactionIds) ||
       refundEvidence.transactionIds.length !== 0) return fail('refund_evidence_ambiguous');
 
-  if (!sameAmount(fulfillment.supplierCostSypSnapshot, financeSyp.supplierCostAmount) ||
+  if (!order.supplierCostFxSnapshot ||
+      !sameAmount(fulfillment.supplierCostSypSnapshot, financeSyp.supplierCostAmount) ||
       fulfillment.supplierCostSypFxSnapshotId !== order.supplierCostFxSnapshot.snapshotId ||
       financeSyp.supplierCostFxSnapshotId !== order.supplierCostFxSnapshot.snapshotId ||
       fulfillment.supplierCostCurrency !== 'USD' ||
