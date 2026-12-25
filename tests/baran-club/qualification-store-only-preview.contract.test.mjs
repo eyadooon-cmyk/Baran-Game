@@ -15,8 +15,8 @@ test("store-only preview is read-only and has no supplier API dependency", () =>
 
 test("store-only candidate requires local launch, payment, fulfillment, cost and refund evidence", () => {
   for (const fragment of [
-    "cc.activated_at is null",
-    "o.created_at < cc.activated_at",
+    "cc.activated_at is not null and (o.created_at is null or o.created_at < cc.activated_at)",
+    "activated_at is null then 'club_not_launched'",
     "o.status <> 'completed'",
     "f.supplier_status is distinct from 'completed'",
     "supplier_not_completed",
@@ -91,4 +91,12 @@ test("supplier submit estimate is never used as final cost or direct expense evi
   assert.doesNotMatch(sql, /baran_supplier_events|estimated_cost/i);
   assert.match(sql, /f\.supplier_total_cost/);
   assert.match(sql, /no additional direct/);
+});
+
+
+test("disabled club state does not mask legacy financial evidence gaps", () => {
+  assert.ok(!sql.includes("when cc.activated_at is null then 'not_launched'"));
+  assert.match(sql, /legacy_unverified_supplier_fx_provenance/i);
+  assert.ok(sql.includes("when activated_at is null then 'club_not_launched'"));
+  assert.match(sql, /Preview intentionally reports financial evidence even while the club is disabled/i);
 });
