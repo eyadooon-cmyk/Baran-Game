@@ -64,10 +64,6 @@
     const club = clubInput(), points = pointsInput(), save = saveButton();
     if (!loaded || !saved || !club || !points || !save || save.disabled) return;
     const next = { club_enabled: club.checked, points_enabled: false };
-    if (next.points_enabled && !next.club_enabled) {
-      status("لا يمكن تشغيل النقاط عندما يكون النادي متوقفاً.", true);
-      return;
-    }
     const changeSummary = [
       "حالة النادي: " + (next.club_enabled ? "تشغيل" : "إيقاف"),
       "حالة النقاط: مؤجلة في المرحلة الأولى (متوقفة)"
