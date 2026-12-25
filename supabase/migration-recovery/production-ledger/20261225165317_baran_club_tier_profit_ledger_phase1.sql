@@ -549,12 +549,12 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $baran_club_trigger$
 begin
   perform private.baran_club_try_record_profit(new.id);
   return new;
 end;
-$;
+$baran_club_trigger$;
 
 revoke all on function private.baran_club_try_record_profit(uuid)
   from public, anon, authenticated, service_role;
