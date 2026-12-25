@@ -1400,14 +1400,6 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 
 /* BARAN CLUB admin center — mobile-first */
 .baran-club-admin-hub-card{border-color:#a17ac0!important;background:radial-gradient(circle at 8% 8%,#9a6cc344,transparent 42%),linear-gradient(145deg,#382448,#17111f)!important}
-.admin-club-preview-entry{width:100%;display:flex;align-items:center;gap:13px;margin:0 0 15px;padding:15px 17px;border:1px solid #a17ac0;border-radius:17px;background:radial-gradient(circle at 8% 8%,#b78bd533,transparent 42%),linear-gradient(115deg,#382448,#17111f 72%);color:#f5eafa;text-align:right;box-shadow:0 10px 26px #0004;cursor:pointer}
-.admin-club-preview-mark{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #c49bdd;border-radius:14px;background:#a979cb22;color:#f0d7ff;font-size:25px}
-.admin-club-preview-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
-.admin-club-preview-copy strong{font-size:15px;letter-spacing:1px;color:#f5eafa}
-.admin-club-preview-copy small{font-size:11px;line-height:1.7;color:#d4c0e2}
-.admin-club-preview-open{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:#e5c7f7;font-size:11px;font-weight:900}
-.admin-club-preview-entry:focus-visible{outline:2px solid #e1b9ff;outline-offset:3px}
-@media(max-width:420px){.admin-club-preview-entry{gap:9px;padding:12px}.admin-club-preview-mark{flex-basis:38px;width:38px;height:38px;font-size:21px}.admin-club-preview-open{font-size:10px}}
 
 .baran-club-admin-panel{background:radial-gradient(ellipse at 95% 0%,#6e438c22,transparent 35%),linear-gradient(180deg,#17121f,#100d15)!important}
 .baran-club-admin-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;overflow:hidden;margin:12px 0 18px;padding:20px;border:1px solid #79549a;border-radius:18px;background:radial-gradient(circle at 8% 10%,#9a6cc344,transparent 38%),linear-gradient(125deg,#352342,#17111f 78%);box-shadow:0 10px 25px #0004}
@@ -3180,7 +3172,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="admin-command-emblem" aria-hidden="true"><span>B</span><i></i></div>
           <div class="admin-command-foot"><span><b></b> مركز الإدارة</span><span>تنظيم • متابعة • حماية</span></div>
         </div>
-        <button type="button" class="admin-club-preview-entry" onclick="showAdminPanel('baran-club')" aria-label="فتح معاينة وإعدادات BARAN CLUB">
+        <button type="button" class="admin-club-preview-entry" data-open-admin-panel="baran-club" aria-label="فتح معاينة وإعدادات BARAN CLUB">
           <span class="admin-club-preview-mark" aria-hidden="true">♛</span>
           <span class="admin-club-preview-copy"><strong>BARAN CLUB</strong><small>معاينة لوحة النادي وحالته الحالية — دون تشغيل النادي أو النقاط</small></span>
           <span class="admin-club-preview-open">فتح المعاينة <b>←</b></span>
@@ -3207,7 +3199,7 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
             <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="baro بَارو الشحن اليدوي كتالوج ليو طلبات يدوية عروض اسعار" onclick="showAdminPanel('baro')"><span class="admin-hub-icon">🟣</span><strong>BARO · الشحن اليدوي</strong><small>مساحة مستقلة لكتالوج BARO وطلباته اليدوية وعروض الأسعار، بعيداً عن الشحن الآلي.</small><span class="admin-hub-open">الدخول إلى BARO <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="baro طلبات الشحن اليدوي متابعة التنفيذ player id" onclick="showAdminPanel('baro-orders')"><span class="admin-hub-icon">📦</span><strong>طلبات BARO اليدوية</strong><small>متابعة الطلبات والوصول المباشر إلى الطلب من الإشعار.</small><span class="admin-hub-open">فتح الطلبات <b>←</b></span></button>
             <button type="button" class="admin-hub-card" data-admin-search="العروض الكوبونات الخصومات promotions" onclick="showAdminPanel('promotions')"><span class="admin-hub-icon">🏷️</span><strong>العروض والكوبونات</strong><small>جهّز العروض والكوبونات ونظّم حملات المتجر.</small><span class="admin-hub-open">إدارة العروض <b>←</b></span></button>
-            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" onclick="showAdminPanel('baran-club')"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
+            <button type="button" class="admin-hub-card admin-hub-card-primary" data-admin-search="BARAN CLUB النادي مستويات العضوية النقاط إيقاف الولاء" data-open-admin-panel="baran-club"><span class="admin-hub-icon">♛</span><strong>BARAN CLUB</strong><small>إدارة تشغيل النادي والنقاط بشكل مستقل مع سجل تدقيق.</small><span class="admin-hub-open">إدارة النادي <b>←</b></span></button>
           </div></section>
           <section class="admin-hub-group" data-admin-group><div class="admin-hub-group-title"><span>03</span><div><strong>العملاء وخدمة المتجر</strong><small>حسابات العملاء، طلبات المساعدة، واستعادة الوصول للحسابات.</small></div><em>CUSTOMER CARE</em></div><div class="admin-hub-grid">
             <button type="button" class="admin-hub-card" data-admin-search="المستخدمين العملاء الزبائن الحسابات محافظ المستخدم users" onclick="showAdminPanel('users')"><span class="admin-hub-icon">👥</span><strong>ملفات العملاء</strong><small>اعرض حسابات الزبائن ومعلومات محافظهم ضمن صلاحياتك.</small><span class="admin-hub-open">إدارة العملاء <b>←</b></span></button>
