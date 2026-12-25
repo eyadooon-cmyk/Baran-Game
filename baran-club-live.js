@@ -34,7 +34,7 @@
           <button class="bclub-shortcut" type="button" data-club-view="rewards"><span class="bclub-shortcut-icon bclub-gift">✧</span><span><b>النقاط</b><small>حالة رصيدك وسجل النقاط</small></span><i>←</i></button>
           <button class="bclub-shortcut" type="button" data-club-view="tiers"><span class="bclub-shortcut-icon bclub-crown">♛</span><span><b>المستويات</b><small>تعرّف على مستويات العضوية</small></span><i>←</i></button>
         </div>
-        <div class="bclub-section-heading"><div><span class="bclub-eyebrow">كيف يُحسب تقدمك؟</span><h2>الربح المحقق هو الأساس</h2></div></div>
+        <div class="bclub-section-heading"><div><span class="bclub-eyebrow">كيف يُحسب تقدمك؟</span><h2>نشاطك المؤهل هو الأساس</h2></div></div>
         <div class="bclub-benefit-strip"><span>✓</span><div><b>مراجعة العمليات المؤهلة</b><small>يعتمد التقدم على استيفاء شروط العضوية من نشاطك المؤهل خلال آخر 365 يوماً.</small></div></div>
         <div class="bclub-benefit-strip"><span>✧</span><div><b>المكافآت قيد الاعتماد</b><small>لا توجد حالياً نسبة مكافأة أو قيمة استبدال نقاط معتمدة.</small></div></div>
       </section>
