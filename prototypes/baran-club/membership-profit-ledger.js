@@ -104,6 +104,8 @@ function validateInitial(input, now = new Date()) {
       refundEvidence.transactionIds.length !== 0) return fail('refund_evidence_ambiguous');
 
   if (!sameAmount(fulfillment.supplierCostSypSnapshot, financeSyp.supplierCostAmount) ||
+      fulfillment.supplierCostSypFxSnapshotId !== order.supplierCostFxSnapshot.snapshotId ||
+      financeSyp.supplierCostFxSnapshotId !== order.supplierCostFxSnapshot.snapshotId ||
       fulfillment.supplierCostCurrency !== 'USD' ||
       !sameAmount(fulfillment.supplierCostAmount, financeUsd.supplierCostAmount)) return fail('supplier_cost_snapshot_mismatch');
   if (!validUsdFx(order, fulfillment, financeUsd, now.getTime())) return fail('supplier_fx_provenance_invalid');
