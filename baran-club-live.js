@@ -90,8 +90,19 @@
         clubFlags = { club_enabled: data.club_enabled, points_enabled: data.points_enabled && data.club_enabled };
         host.classList.remove("bclub-club-checking");
         if (!clubFlags.club_enabled) {
-          setMarkup('<div class="bclub-app-shell"><div class="bclub-club-paused-state"><span>♛</span><h2>BARAN CLUB</h2><strong>النادي متوقف حالياً</strong><p>سيعود قسم النادي عند إعادة تفعيله من الإدارة.</p></div></div>');
-          return false;
+          const homeView = root.querySelector("#club-home");
+          if (homeView) {
+            const notice = document.createElement("div");
+            notice.className = "bclub-club-live-state";
+            notice.setAttribute("role", "status");
+            notice.innerHTML = '<strong>معاينة تعريفية — النادي لم يُطلق بعد</strong><p>تعرّف على BARAN CLUB ومستويات العضوية. هذه معاينة فقط؛ لا يتم احتساب تقدم أو منح نقاط أو تفعيل مكافآت حالياً.</p>';
+            homeView.prepend(notice);
+          }
+          const rewardsView = root.querySelector("#club-rewards");
+          if (rewardsView) rewardsView.innerHTML = '<div class="bclub-page-intro"><span class="bclub-eyebrow">POINTS STATUS</span><h1>قسم <em>النقاط</em></h1><p>معلومات القسم ستتوفر عند الإطلاق.</p></div><div class="bclub-club-live-state" role="status"><strong>النقاط غير مفعّلة حالياً</strong><p>هذه المعاينة لا تمنح نقاطاً ولا تتيح استبدالها أو استخدام قسائم.</p></div>';
+          const historyView = root.querySelector("#club-history");
+          if (historyView) historyView.innerHTML = '<div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP ACTIVITY</span><h1>سجل <em>النشاط</em></h1></div><div class="bclub-club-live-state" role="status"><strong>السجل غير متاح قبل إطلاق النادي</strong><p>لن تظهر حركات أو أرصدة تجريبية في هذه الصفحة.</p></div>';
+          return true;
         }
         if (!clubFlags.points_enabled) {
           const pointsView = root.querySelector("#club-rewards");
