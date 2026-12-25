@@ -27,6 +27,8 @@ test("phase one stores the owner-approved five-tier policy only in the private p
 
 test("only post-activation completion transitions can create immutable initial profit events", () => {
   assert.match(migration, /add column if not exists completed_at timestamptz/i);
+  assert.match(migration, /order_created_at_is_immutable/);
+  assert.match(migration, /before update of status, completed_at, created_at on public\.orders/);
   assert.match(migration, /order_completed_at_cannot_be_backfilled/);
   assert.match(migration, /order_completed_at_is_immutable/);
   assert.match(migration, /after update of status on public\.orders/i);
