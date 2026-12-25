@@ -475,6 +475,8 @@ begin
 
   if not found or v_control.club_enabled is not true
      or v_control.activated_at is null
+     or v_order.created_at is null
+     or v_order.created_at < v_control.activated_at
      or v_order.completed_at < v_control.activated_at then
     return;
   end if;
