@@ -81,6 +81,9 @@ test("customer UI fails closed when club is paused or control lookup fails", () 
   assert.doesNotMatch(customerUi, /10,000|25,000|50,000|100,000|صافي الربح|تكلفة المورد|هامش الربح/);
   assert.match(customerUi, /تختلف متطلبات الانتقال بين المستويات/);
   assert.doesNotMatch(customerPreview, /10,000|25,000|50,000|100,000|صافي الربح|تكلفة المورد|هامش الربح/);
+  assert.doesNotMatch(customerUi, /الربح المحقق هو الأساس/);
+  assert.doesNotMatch(customerPreview, /2,350|\\+120|\\+80|POINTS OVERVIEW|POINTS ACTIVITY|رصيد النقاط/);
+  assert.match(customerPreview, /المرحلة الأولى مخصصة لمستويات العضوية والتقدير فقط/);
   assert.ok(customerUi.includes('حالة النادي</small><b>معاينة قبل الإطلاق</b>'));
   assert.match(customerUi, /ستظهر عضويتك الشخصية بعد إطلاق النادي/);
   assert.match(customerUi, /بيانات العضوية الشخصية بعد الإطلاق/);
