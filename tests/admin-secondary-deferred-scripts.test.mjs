@@ -145,7 +145,7 @@ test("a failed admin stylesheet does not prevent any admin JavaScript module fro
   const loaded = await window.loadBaranAdminModules();
   assert.equal(loaded, true);
   assert.equal(styleLoads, 9);
-  assert.equal(scriptLoads, 9);
+  assert.equal(scriptLoads, 10);
   assert.equal(window.baranAdminModulesReady, true);
   assert.equal(window.baranAdminStylesErrors.length, 1);
   assert.equal(warnings.length, 1);
@@ -164,11 +164,11 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   };
   runInNewContext(loader, { window, document, Event, console: { warn() {}, error(...args) { throw new Error(args.map(String).join(" ")); } }, queueMicrotask });
   assert.equal(await window.loadBaranAdminModules(), true);
-  assert.equal(loadedScripts.length, 9, "only shared modules load at admin entry");
+  assert.equal(loadedScripts.length, 10, "only shared modules load at admin entry");
   assert.equal(await window.loadBaranAdminSectionModules("homscard"), true);
-  assert.ok(loadedScripts[9].includes("homscard-analysis.js"));
-  assert.ok(loadedScripts[10].includes("homscard-intelligence.js"));
-  assert.ok(loadedScripts[11].includes("homscard-admin-workspace.js"));
+  assert.ok(loadedScripts[10].includes("homscard-analysis.js"));
+  assert.ok(loadedScripts[11].includes("homscard-intelligence.js"));
+  assert.ok(loadedScripts[12].includes("homscard-admin-workspace.js"));
   const beforeBaro = loadedScripts.length;
   const [baro, orders] = await Promise.all([
     window.loadBaranAdminSectionModules("baro"),
@@ -183,5 +183,5 @@ test("section modules are fetched on first open, in dependency order, and dedupl
   assert.equal(loadedScripts.length - beforeBaro, 2, "later BARO sections reuse the already loaded files");
   assert.equal(await window.loadBaranAdminSectionModules("guest-support"), true);
   assert.equal(await window.loadBaranAdminSectionModules("visitor-analytics"), true);
-  assert.equal(loadedScripts.length, 17, "HomsCard diagnostics shortcut is included in the lazy module set");
+  assert.equal(loadedScripts.length, 18, "HomsCard diagnostics shortcut is included in the lazy module set");
 });
