@@ -90,3 +90,10 @@
     transform:none!important;
   }
 }
+
+/* Order profit visibility — scoped to admin order cards. */
+.ops-order-card .ops-profit-summary{
+  margin-top:8px;padding:10px 12px;border:1px solid #5b456d;border-radius:10px;
+  background:linear-gradient(110deg,#2b1d37,#1b1424);color:#f0e5f8;
+  font-weight:800;line-height:1.7;overflow-wrap:anywhere;
+}
