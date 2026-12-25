@@ -71,9 +71,24 @@ Deno.serve(async (req: Request) => {
     }
     if (!data) return respond({ error: "حالة BARAN CLUB غير مهيأة." }, 503);
 
+    let membership: { tier_code: string } | null = null;
+    if (data.club_enabled === true) {
+      const { data: membershipData, error: membershipError } =
+        await userClient.rpc("baran_club_my_membership");
+      const allowedTiers = new Set(["bronze", "silver", "gold", "platinum", "diamond_vip"]);
+      if (membershipError || !membershipData || membershipData.active !== true ||
+          typeof membershipData.tier_code !== "string" ||
+          !allowedTiers.has(membershipData.tier_code)) {
+        console.error("baran-club-public membership read failed", membershipError?.message ?? "invalid membership payload");
+        return respond({ error: "تعذر تحميل مستوى عضويتك الموثّق." }, 503);
+      }
+      membership = { tier_code: membershipData.tier_code };
+    }
+
     return respond({
       club_enabled: data.club_enabled === true,
       points_enabled: data.club_enabled === true && data.points_enabled === true,
+      membership,
     });
   } catch (error) {
     console.error("baran-club-public unexpected error", error instanceof Error ? error.message : "unknown");
