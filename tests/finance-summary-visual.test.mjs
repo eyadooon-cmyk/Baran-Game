@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const visual = read("../finance-summary-redesign.js");
 const loader = read("../baran-admin-module-loader.js");
-const styles = read("../finance-center-redesign.css");
 
 test("general finance visual module wraps the existing renderer without changing its data", () => {
   assert.match(visual, /window\.renderFinance/);
