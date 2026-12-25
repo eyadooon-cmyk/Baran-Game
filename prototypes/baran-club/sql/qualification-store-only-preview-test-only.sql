@@ -86,8 +86,7 @@ order_evidence as (
     coalesce(fe.linked_direct_expense_rows, 0) as linked_direct_expense_rows,
     cc.activated_at,
     case
-      when cc.activated_at is null then 'not_launched'
-      when o.created_at is null or o.created_at < cc.activated_at then 'before_launch'
+      when cc.activated_at is not null and (o.created_at is null or o.created_at < cc.activated_at) then 'before_launch'
       when o.status <> 'completed' then 'order_not_completed'
       when p.id is null then 'product_unmatched'
       when f.order_id is null then 'missing_fulfillment'
@@ -179,6 +178,7 @@ order_evidence as (
 select
   order_evidence.*,
   case
+    when activated_at is null then 'club_not_launched'
     when evidence_state <> 'evidence_complete_candidate_only'
       then 'excluded_or_needs_reconciliation'
     else 'store_evidence_candidate_pending_policy_and_ledger_review'
@@ -186,6 +186,9 @@ select
 from order_evidence
 order by order_created_at desc nulls last;
 
+-- Preview intentionally reports financial evidence even while the club is disabled.
+-- qualification_gate separately reports club_not_launched; do not hide legacy
+-- evidence gaps behind a not_launched evidence_state.
 -- Interpretation and deliberate limits:
 -- 1) Product eligibility is universal across automatic-store categories; category
 --    names never gate eligibility. Only an unmatched product identity is rejected.
