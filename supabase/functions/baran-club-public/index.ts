@@ -10,7 +10,7 @@ function isAllowedOrigin(origin: string): boolean {
 }
 function corsHeaders(origin = ""): Record<string, string> {
   const headers: Record<string, string> = {
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Content-Type": "application/json",
     "Vary": "Origin",
