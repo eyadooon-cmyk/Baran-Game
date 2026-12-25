@@ -134,3 +134,12 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - Under the current policy, realized order margin is the immutable SYP sale snapshot minus the immutable SYP supplier-cost snapshot. No additional direct costs are deducted unless a new verified order-linked cost is introduced.
 - Supplier USD values are retained as source/audit evidence only. The existing SYP finance cost snapshot is the accounting input; it must reconcile to the original supplier cost and order-time FX snapshot. Never use a current FX rate to restate a historical order.
 - Points, once a numeric award policy is separately approved, must derive only from positive verified SYP net profit—not order value, order count, or activity. No numeric points rate is approved by this decision.
+
+
+## Owner-approved five-tier thresholds — 2026-12-25 (supersedes prior upper-tier statements)
+
+The owner approved the complete internal tier ladder: Bronze is the starting tier; Silver 10,000; Gold 25,000; Platinum 50,000; Diamond VIP 100,000 new SYP. These are internal qualification thresholds based on signed, verified net realized profit over a rolling 365-day window beginning no earlier than activation. Verified losses reduce the total. This decision supersedes earlier statements in this document that upper-tier thresholds were unset or unapproved.
+
+**Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
+
+This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.

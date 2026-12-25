@@ -200,3 +200,12 @@ This correction supersedes earlier statements in this document and older simulat
 The only approved numeric tier threshold is Silver at **10,000 new SYP**; Bronze is the starting tier. Gold, Platinum, and Diamond VIP thresholds are unapproved. Reward rates and point conversion are unapproved; no reward rate may be emitted or inferred. Historical USD-cent equivalents, fixed 159.75 examples, five-tier threshold tables, and 2.0%–2.4% schedules above are historical/simulation context only and must not be used by current code, tests, customer copy, or production tier selection.
 
 The current isolated JavaScript tier core compares signed, verified SYP-normalized profit against 10,000 SYP. USD-source events require immutable FX snapshot provenance. The source-rate selection, capture timing, and fractional-SYP rounding rule are not yet approved; no live-rate lookup or historical revaluation is permitted. This JavaScript contract does not authorize or implement production conversion, schema, awards, or refund correction.
+
+
+## Owner-approved five-tier thresholds — 2026-12-25 (supersedes prior upper-tier statements)
+
+The owner approved the complete internal tier ladder: Bronze is the starting tier; Silver 10,000; Gold 25,000; Platinum 50,000; Diamond VIP 100,000 new SYP. These are internal qualification thresholds based on signed, verified net realized profit over a rolling 365-day window beginning no earlier than activation. Verified losses reduce the total. This decision supersedes earlier statements in this document that upper-tier thresholds were unset or unapproved.
+
+**Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
+
+This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.

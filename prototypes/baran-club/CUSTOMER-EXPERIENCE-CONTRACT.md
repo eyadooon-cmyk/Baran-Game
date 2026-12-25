@@ -113,3 +113,12 @@ This section supersedes earlier UX language in this file. The only approved nume
 ## Launch-date behavior — owner-confirmed 2026-12-24
 
 BARAN CLUB starts counting only from its actual server-recorded production activation/launch timestamp. Pre-launch orders and customer activity are not backfilled into the new club's qualifying profit or points history. Points earning begins prospectively at launch only, and only after the earning policy and backend verification gates are separately approved. The UI must not imply that historical purchases earned points. If the effective launch timestamp is unavailable or unverified, show an unavailable state rather than estimating it. This UX decision does not authorize production activation or any points award.
+
+
+## Owner-approved five-tier thresholds — 2026-12-25 (supersedes prior upper-tier statements)
+
+The owner approved the complete internal tier ladder: Bronze is the starting tier; Silver 10,000; Gold 25,000; Platinum 50,000; Diamond VIP 100,000 new SYP. These are internal qualification thresholds based on signed, verified net realized profit over a rolling 365-day window beginning no earlier than activation. Verified losses reduce the total. This decision supersedes earlier statements in this document that upper-tier thresholds were unset or unapproved.
+
+**Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
+
+This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.

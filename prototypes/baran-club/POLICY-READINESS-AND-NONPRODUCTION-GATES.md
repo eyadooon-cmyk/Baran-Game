@@ -55,3 +55,12 @@ The PR is limited to Club prototype assets, Club tests, and its dedicated workfl
 ## Release decision
 
 Keep PR #866 as Draft and unmerged. Do not deploy or activate points, coupons, redemption, or reward rates until the reward policy, FX provenance policy, completed-order refund evidence, supplier-credit evidence, legacy-loyalty cutover, and independent production migration review are closed. Existing production loyalty, checkout, wallet, and HomsCard paths remain unchanged.
+
+
+## Owner-approved five-tier thresholds — 2026-12-25 (supersedes prior upper-tier statements)
+
+The owner approved the complete internal tier ladder: Bronze is the starting tier; Silver 10,000; Gold 25,000; Platinum 50,000; Diamond VIP 100,000 new SYP. These are internal qualification thresholds based on signed, verified net realized profit over a rolling 365-day window beginning no earlier than activation. Verified losses reduce the total. This decision supersedes earlier statements in this document that upper-tier thresholds were unset or unapproved.
+
+**Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
+
+This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.
