@@ -356,15 +356,16 @@
           clubDetails.append(row);
         };
         addMetric("المستوى الحالي",tierLabels[progress.tier_code]||"Bronze — برونزي");
-        addMetric("الربح المؤهل خلال 365 يوماً",syp(progress.eligible_profit_syp));
+        addMetric("إجمالي المشتريات المؤهلة خلال 365 يوماً",syp(progress.purchase_total_syp));
+        addMetric("عدد الطلبات المؤهلة",Number(progress.qualified_order_count||0));
         if(progress.next_tier_code){
           addMetric("المتبقي للمستوى التالي",syp(progress.remaining_to_next_tier_syp)+" · "+(tierLabels[progress.next_tier_code]||progress.next_tier_code));
+          addMetric("نسبة التقدم",Number(progress.progress_percent||0)+"%");
         }else{
           addMetric("المستوى التالي","أعلى مستوى متاح");
         }
-        addMetric("الربح التاريخي الموثق (غير مؤهل تلقائياً)",syp(progress.historical_verified_profit_syp));
-        addMetric("الطلبات التاريخية الموثقة",Number(progress.historical_verified_order_count||0));
         addMetric("النقاط","متوقفة");
+        addMetric("هدية الوصول إلى Silver","محجوزة للمستقبل · غير مفعّلة");
         const addOrderGroup=(title,rows,reasonText)=>{
           const list=node("div","baran-club-admin-order-list");
           list.append(node("strong","",title+" ("+rows.length+")"));
@@ -372,17 +373,16 @@
           rows.forEach(item=>{
             const entry=node("div","baran-profile-record");
             entry.append(node("strong","",String(item.product_code||"طلب")+" · #"+String(item.order_id||"").slice(0,8)));
-            entry.append(node("small","",date(item.completed_at)+" · "+reasonText(item)));
+            entry.append(node("small","",date(item.purchase_at||item.completed_at)+" · "+reasonText(item)));
             list.append(entry);
           });
           clubDetails.append(list);
         };
-        addOrderGroup("طلبات قبل إطلاق النادي",progress.excluded_prelaunch_orders||[],item=>
-          "مستبعد من التأهل لأنه اكتمل قبل الإطلاق"+(item.historical_profit_syp!=null?" · ربح تاريخي: "+syp(item.historical_profit_syp):""));
-        addOrderGroup("طلبات قيد مراجعة الأدلة",progress.quarantined_orders||[],item=>
-          "سبب المراجعة: "+String(item.reason||"غير محدد"));
-        addOrderGroup("طلبات مكتملة بانتظار التسجيل",progress.unposted_postlaunch_orders||[],()=>
-          "لم تُسجّل بعد في دفتر العضوية؛ لا تُحتسب حتى اكتمال التحقق.");
+        addOrderGroup("الطلبات المحتسبة",progress.qualified_orders||[],item=>
+          "مشتريات مؤهلة: "+syp(item.purchase_amount_syp)+
+          (item.completion_timestamp_source==="order_fulfillment.updated_at_legacy"?" · وقت التنفيذ من سجل قديم":" · وقت الاكتمال موثق"));
+        addOrderGroup("طلبات مكتملة غير محتسبة",progress.excluded_completed_orders||[],item=>
+          "سبب الاستبعاد: "+String(item.reason||"يحتاج مراجعة"));
       }catch(error){
         clubStatus.textContent="تعذر تحميل سجل BARAN CLUB: "+(error?.message||"خطأ غير معروف");
       }

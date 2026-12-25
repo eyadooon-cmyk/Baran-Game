@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!data) return respond({ error: "حالة BARAN CLUB غير مهيأة." }, 503);
 
-    let membership: { active: true; tier_code: string } | null = null;
+    let membership: { active: true; tier_code: string; purchase_total_syp: number; next_tier_code: string | null; next_threshold_syp: number | null; remaining_to_next_tier_syp: number; progress_percent: number; window_start: string; as_of: string } | null = null;
     if (data.club_enabled === true) {
       const { data: membershipData, error: membershipError } =
         await userClient.rpc("baran_club_my_membership");
@@ -82,7 +82,26 @@ Deno.serve(async (req: Request) => {
         console.error("baran-club-public membership read failed", membershipError?.message ?? "invalid membership payload");
         return respond({ error: "تعذر تحميل مستوى عضويتك الموثّق." }, 503);
       }
-      membership = { active: true, tier_code: membershipData.tier_code };
+      const numericFields = ["purchase_total_syp", "remaining_to_next_tier_syp", "progress_percent"];
+      if (numericFields.some((key) => !Number.isFinite(Number(membershipData[key]))) ||
+          typeof membershipData.window_start !== "string" ||
+          typeof membershipData.as_of !== "string" ||
+          (membershipData.next_tier_code !== null && typeof membershipData.next_tier_code !== "string") ||
+          (membershipData.next_threshold_syp !== null && !Number.isFinite(Number(membershipData.next_threshold_syp)))) {
+        console.error("baran-club-public membership progress payload invalid");
+        return respond({ error: "بيانات تقدم العضوية غير مكتملة." }, 503);
+      }
+      membership = {
+        active: true,
+        tier_code: membershipData.tier_code,
+        purchase_total_syp: Number(membershipData.purchase_total_syp),
+        next_tier_code: membershipData.next_tier_code,
+        next_threshold_syp: membershipData.next_threshold_syp === null ? null : Number(membershipData.next_threshold_syp),
+        remaining_to_next_tier_syp: Number(membershipData.remaining_to_next_tier_syp),
+        progress_percent: Number(membershipData.progress_percent),
+        window_start: membershipData.window_start,
+        as_of: membershipData.as_of,
+      };
     }
 
     return respond({

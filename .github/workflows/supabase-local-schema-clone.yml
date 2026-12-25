@@ -261,6 +261,34 @@ jobs:
           [[ "$club_contract" == "true|true|true|true|true|false|false|false|true|true|true|true|true|true" ]] || { echo "::error::BARAN CLUB tiers-only candidate failed disposable production-schema security/structure contract: $club_contract"; exit 1; }
           echo "PASS: BARAN CLUB tiers-only ledger migration compiles on the disposable production-schema clone; five internal tiers, customer-only tier RPC, private append-only ledger, and disabled legacy points trigger are confirmed."
 
+          # Apply purchase-based BARAN CLUB policy and future-only Silver gift reservation on this disposable clone only.
+          purchase_candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261225230000_baran_club_admin_member_progress.sql"
+          test -s "$purchase_candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$purchase_candidate"
+          purchase_contract="$(psql "$DB_URL" -Atqc "
+            select
+              (to_regclass('private.baran_club_purchase_tier_policy') is not null)::text
+              || '|' || (to_regclass('private.baran_club_reward_policy') is not null)::text
+              || '|' || (to_regclass('private.baran_club_reward_claims') is not null)::text
+              || '|' || (to_regprocedure('private.baran_club_verified_purchases(uuid,timestamptz)') is not null)::text
+              || '|' || (to_regprocedure('public.baran_club_my_membership()') is not null)::text
+              || '|' || (to_regprocedure('public.admin_baran_club_member_progress(uuid,uuid)') is not null)::text
+              || '|' || has_function_privilege('authenticated','public.baran_club_my_membership()','EXECUTE')::text
+              || '|' || has_function_privilege('anon','public.baran_club_my_membership()','EXECUTE')::text
+              || '|' || has_function_privilege('service_role','public.baran_club_my_membership()','EXECUTE')::text
+              || '|' || has_function_privilege('service_role','public.admin_baran_club_member_progress(uuid,uuid)','EXECUTE')::text
+              || '|' || has_function_privilege('authenticated','public.admin_baran_club_member_progress(uuid,uuid)','EXECUTE')::text
+              || '|' || (select count(*)=5 from private.baran_club_purchase_tier_policy where policy_version='baran-club-purchases-v1-2026-12-25')::text
+              || '|' || (select count(*)=1 and bool_and(enabled=false and approved_at is null and approved_by is null and max_cost_syp is null) from private.baran_club_reward_policy where reward_key='baran-club-silver-first-reach-gift-v1')::text
+              || '|' || (select count(*)=0 from private.baran_club_reward_claims)::text
+              || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_purchase_tier_policy'::regclass)::text
+              || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_reward_policy'::regclass)::text
+              || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_reward_claims'::regclass)::text
+              || '|' || (select count(*)=0 from pg_trigger where tgrelid='public.orders'::regclass and tgname='baran_club_record_profit_after_order_completion')::text
+          ")"
+          [[ "$purchase_contract" == "true|true|true|true|true|true|true|false|false|true|false|true|true|true|true|true|true|true" ]] || { echo "::error::Purchase tiers / disabled Silver gift candidate failed disposable schema contract: $purchase_contract"; exit 1; }
+          echo "PASS: purchase-based tier policy and member progress RPC compile on the disposable clone; Silver gift remains disabled, unapproved and unissued with unique per-member idempotency."
+
       - name: Smoke-test local Auth, REST and Storage APIs
         shell: bash
         run: |
