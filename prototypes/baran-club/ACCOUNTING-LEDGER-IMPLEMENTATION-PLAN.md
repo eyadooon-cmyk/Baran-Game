@@ -1,0 +1,136 @@
+# BARAN CLUB — isolated accounting-ledger implementation plan
+
+**Status:** design only. This is not SQL migration code and does not authorize production tables, RPCs, triggers, financial writes, points awards, activation, merge, or deployment.
+
+## 1. Non-negotiable separation
+
+The implementation must use three independent append-only domains:
+
+1. **Membership-profit ledger** — signed, verified net realized profit events used only for rolling 365-day tier qualification.
+2. **Points ledger** — points earned, reversed, placed into recovery due, settled against future earnings, and (only after separate approval) redeemed. No points rate or award formula is currently approved, so no earning amount may be calculated or written.
+3. **Redemption/liability ledger** — future coupon or redemption obligations. This remains out of scope and disabled until conversion, margin limits, checkout atomicity, and refund restoration are separately approved.
+
+A profit event is not a points event. A tier change is not a points award. A customer wallet transaction is not a points ledger entry.
+
+## 2. Membership-profit event contract
+
+Each immutable event should include:
+- unique event UUID and deterministic idempotency key;
+- BARAN order ID and customer ID;
+- event kind: initial realization or separately verified signed correction;
+- signed normalized profit amount in **SYP**, the BARAN customer-pricing and BARAN CLUB accounting currency, using exact decimal/numeric arithmetic;
+- order-linked direct related costs with source transaction IDs and currency/FX provenance. Current owner-confirmed policy (2026-12-25): there are no additional direct order costs at present beyond the verified supplier cost already captured in the order finance snapshot. Therefore direct costs are currently not applicable (zero) for the existing automatic-store order flow; do not invent or allocate general overhead to an order. If a new direct fee/cost is introduced later, it must be linked and verified before qualification.
+- original sale amount in SYP and original payment transaction ID; retain other currency snapshots only as reconciliation/audit evidence;
+- original supplier cost amount/currency and fulfillment record ID;
+- the persisted order-time SYP supplier-cost snapshot from `admin_finance_entries` as the accounting input. When supplier source cost is USD, retain the original USD fulfillment cost and order-time FX rate as audit provenance and require the SYP finance cost snapshot to reconcile to them. Never use today's FX rate to recalculate a past order;
+- product identity resolved from the order, with no category allowlist;
+- activation timestamp and club/pause eligibility decision captured at event time;
+- accounting policy version, calculation version, evidence references/digests, actor/source, and recorded timestamp.
+
+Uniqueness: at most one initial realization event per order and policy version. Corrections are separate append-only events with unique source-evidence identity and stable idempotency keys. Replaying the same key and payload returns the prior result; the same key with changed payload is rejected.
+
+Only automatic-store orders are in scope. Every current and future product category and supplier inherits eligibility automatically. Product identity must resolve, but category labels must never be used as an allowlist or exclusion switch. Non-automatic/manual flows are outside this store-order pipeline.
+
+## 3. Qualification gate
+
+An initial membership-profit event is eligible only when all are verified:
+- immutable server-side club activation timestamp exists and order completion is at/after activation;
+- whole-club pause is off at the eligible event timestamp;
+- order is completed and fulfillment dispatch is terminal succeeded;
+- exactly one original customer payment matches order, user, currency, and amount;
+- supplier cost snapshot is positive and attributable to that exact fulfillment;
+- for USD supplier cost, the order's immutable `supplier_cost_exchange_rate_snapshot`, `supplier_cost_fx_source_a_id`, `supplier_cost_fx_source_b_id`, and `supplier_cost_fx_captured_at` resolve to the exact Liraty/LiraScope `fx_rate_snapshots` rows from the same capture batch; validate provider, Damascus/USD identity, source freshness at capture, and the two-source average. The fulfillment FX must equal the order snapshot. Never infer provenance from the numeric rate or use current/nearest FX. Pre-migration orders missing these fields remain `legacy_unverified`;
+- refund/reversal evidence is complete, explicit, and consistent;
+- resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy. Under the current direct-cost policy, profit is SYP sale snapshot minus SYP supplier-cost snapshot, with no additional direct-cost deduction unless a new verified order-linked cost is introduced.
+
+Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. SYP is the canonical accounting currency. The SYP sale and supplier-cost values already persisted in `admin_finance_entries` are the calculation inputs; USD supplier cost remains original source/audit evidence only. For USD supplier costs, the SYP cost snapshot must reconcile to the immutable fulfillment USD cost and its order-time FX snapshot; for SYP supplier costs, it must reconcile directly to the fulfillment SYP cost. The inspected 13 completed orders have paired USD/SYP snapshots and all values reconcile. The owner confirmed on 2026-12-25 that there are currently no additional direct costs beyond supplier cost. Treat direct costs as not applicable for the current automatic-store flow; do not allocate the unlinked general USD expense to individual orders. Reopen this gate only if a new order-attributable fee/cost is introduced.
+
+## 4. Pause and launch semantics
+
+- Pre-activation orders are permanently excluded; no backfill.
+- Whole-club pause excludes both membership profit and points events during the interval permanently.
+- Points-only pause does not stop membership-profit qualification, but points are not accrued during that interval and are never backfilled.
+- Reactivation resumes prospectively; prior history and balances remain unchanged.
+- Pause transitions are server-authorized, timestamped, and audited. They do not affect store, catalog, pricing, checkout, orders, wallet, fulfillment, or supplier processing.
+
+## 5. Points ledger contract — no award until policy approval
+
+When and only when a separate numeric award policy is approved, a points event must reference the exact qualifying profit event and immutable policy version. Preserve fractional points with exact numeric arithmetic. Enforce one award per eligible order, idempotency, append-only history, and row-level serialization.
+
+A reversal must reference the original earning, be append-only and idempotent, and never exceed original points after prior reversals. Available points must never become negative. If previously spent points exceed remaining available points, record the exact shortfall as recovery due; do not debit the customer's wallet. Future earnings settle recovery due before becoming spendable. No redemption or coupon issuance is part of this plan.
+
+## 6. Rolling tier projection
+
+Tier is derived from signed verified membership-profit events in the rolling 365-day window, beginning no earlier than club activation. Verified losses reduce the total. The only approved numeric threshold is Silver at 10,000 new SYP; Bronze is the starting tier. Higher thresholds remain unset.
+
+The projection must be recomputable from the append-only profit ledger and one authoritative policy version. Corrections append signed deltas and trigger recalculation; they never rewrite prior events. Do not claim automatic expiry/downgrade until a server-side refresh/read path is implemented and tested.
+
+## 7. Atomic correction workflow
+
+A future server-only correction operation must:
+1. validate authoritative refund/cost-correction evidence and unique event identity;
+2. lock the order and original profit/earning events in a stable lock order;
+3. compute cumulative corrected economics from independently verified customer refunds and supplier credits/cost changes;
+4. append the signed profit correction;
+5. calculate any permitted points reversal using the original earning policy snapshot;
+6. reverse available points or append recovery due for the exact shortfall;
+7. refresh the rolling tier projection;
+8. commit all writes atomically, or roll back all of them.
+
+Do not reuse the existing failed-supplier full-wallet-refund routine as a completed-order correction path. Do not weaken the existing one-refund-per-order uniqueness guard.
+
+## 8. Required disposable-PostgreSQL tests
+
+- duplicate initial completion event and replay with changed payload;
+- universal product coverage, including a previously unseen category and supplier;
+- pre-launch and whole-club-pause exclusion with no backfill;
+- points-only pause continues tier qualification but awards nothing;
+- exact order-time FX snapshot/source-ID mismatch or missing provenance quarantines the order; modern orders must resolve the two persisted source IDs, while pre-migration rows remain legacy-unverified;
+- mismatched/duplicate/missing payment evidence;
+- pending, ambiguous, or duplicate refund evidence;
+- zero/negative profit and signed loss reducing rolling tier total;
+- partial correction races, cumulative refund bounds, and reversal cap;
+- already-spent points create recovery due without negative available balance;
+- failure injection between each ledger/projection write rolls back atomically;
+- original failed-supplier refund behavior and its uniqueness constraint remain unchanged;
+- no client role can insert or mutate any ledger or evidence record.
+
+## 9. Current release blockers
+
+1. SYP sale/cost finance snapshots must be present exactly once and reconcile to immutable order/fulfillment snapshots; no current-rate recalculation is permitted.
+2. The current BARAN refund path is only a full failed-supplier refund, not a general completed-order/partial-refund evidence model.
+3. No numeric points award rate/formula is approved.
+4. No points conversion, coupon, or redemption policy is approved.
+5. Pre-migration orders without immutable order-time supplier-FX source IDs remain legacy-unverified; do not restate them with current FX.
+6. The 13-order pre-launch sample is not a sufficient cohort for reward-cost simulation.
+
+**Current decision:** continue isolated design and synthetic tests only. Keep the club and points disabled. No production schema/RPC/function, activation, financial write, supplier call, or customer-facing reward promise.
+
+
+## Production finance evidence note (read-only, 2026-12-24)
+- The 13 completed orders each have one USD and one SYP `admin_finance_entries` sale row, with the sale amount and corresponding supplier cost snapshot embedded in each row.
+- Across all finance entries, there are 7 deposits in SYP, 1 USD expense not linked to an order, and the 26 sale rows (13 USD + 13 SYP).
+- No direct-expense row is linked to any of the 13 completed orders. The owner confirmed on 2026-12-25 that there are currently no additional direct order costs beyond supplier cost; the unlinked USD expense remains general overhead and is not allocated.
+- The owner-confirmed current policy treats additional direct costs as not applicable for the existing automatic-store flow. Reopen this only if a new order-attributable fee/cost is introduced; do not allocate general overhead to orders.
+
+
+## Finance-ledger reconciliation findings (read-only, 2026-12-24)
+- All 13 reviewed completed orders have exactly one USD sale entry and exactly one SYP sale entry in `admin_finance_entries`.
+- All 13 match the immutable order sale amounts and the supplier-cost amounts in both currencies exactly at the existing precision policy: 0 sale mismatches and 0 cost mismatches.
+- The finance table's service-role grants include SELECT and INSERT but not UPDATE or DELETE; anon/authenticated are denied by RLS. No update/delete trigger exists. This supports the ledger as a historical snapshot for normal service paths, but does not make it an immutable cryptographic evidence source against privileged database operators.
+- There are zero order-linked expense rows. The one recorded USD expense is unlinked and remains a general expense; no allocation is inferred. The owner confirmed there are currently no additional direct order costs beyond supplier cost, so this absence is governed as not applicable for the current automatic-store flow.
+
+
+## Supplier submit-event cross-check (read-only, 2026-12-24)
+- All 13 reviewed completed orders have exactly one private supplier `order_submit` event.
+- Its `details.estimated_cost` is an estimate captured at submission time, not the final posted supplier cost. For all 13 reviewed orders it differs from the later `order_fulfillment.supplier_total_cost` snapshot; currency matches for all 13.
+- Therefore the submit-event estimate must never be substituted for final supplier cost or treated as an additional expense/fee. Qualification uses the final fulfillment cost snapshot only.
+- The reviewed completed cohort consists of 12 game orders and 1 telecom order; all use `homscard_fixed` catalog group and USD supplier cost. The owner-confirmed no-additional-direct-cost policy applies to the current automatic-store flow, not as a claim about future fee changes.
+- The inspected schema exposes no separate fee/commission column in the core order, fulfillment, wallet-transaction, or finance-entry records. This is a bounded schema inspection, not proof that no external payment or operational fees exist.
+
+
+## Owner accounting-currency decision (2026-12-24)
+- BARAN CLUB accounting and tier qualification are denominated in Syrian pounds (SYP), matching customer-facing product prices and embedded product margin.
+- Under the current policy, realized order margin is the immutable SYP sale snapshot minus the immutable SYP supplier-cost snapshot. No additional direct costs are deducted unless a new verified order-linked cost is introduced.
+- Supplier USD values are retained as source/audit evidence only. The existing SYP finance cost snapshot is the accounting input; it must reconcile to the original supplier cost and order-time FX snapshot. Never use a current FX rate to restate a historical order.
+- Points, once a numeric award policy is separately approved, must derive only from positive verified SYP net profit—not order value, order count, or activity. No numeric points rate is approved by this decision.
