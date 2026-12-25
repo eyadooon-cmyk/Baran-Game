@@ -53,6 +53,8 @@ test("admin control endpoint authenticates the session and administrator before 
 });
 
 test("customer status endpoint returns only the two flags after Supabase Auth verification", () => {
+  assert.match(publicApi, /"Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type"/);
+  assert.match(publicApi, /if \(req\.method === "OPTIONS"\)/);
   const auth = publicApi.indexOf("userClient.auth.getUser(token)");
   const readFlags = publicApi.indexOf('select("club_enabled,points_enabled")');
   assert.ok(auth >= 0 && readFlags > auth);
