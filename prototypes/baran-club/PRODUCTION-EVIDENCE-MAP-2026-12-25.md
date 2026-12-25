@@ -45,24 +45,34 @@ The repository supplier integration documents order submission, order-status rec
 
 **Decision:** supplier recovery is not evidenced. Do not infer it from a customer refund, a supplier order status, a balance check, an aggregate balance movement, or a supplier top-up record. Any future recovery must have a provider-side unique reference, supplier/order mapping, final settled amount/currency, timestamp and immutable evidence.
 
-## 4. Direct costs and immutable FX
+## 4. Direct costs and immutable FX — critical legacy gap found
 
-The live `public.order_fulfillment` table stores supplier cost amount/currency and order-time supplier cost exchange-rate fields. The live `public.orders` table stores the immutable supplier-cost FX snapshot, source snapshot IDs and capture timestamp.
+The live `public.order_fulfillment` table stores supplier cost amount/currency and a legacy fulfillment-level exchange-rate field. The live `public.orders` table also has the newer immutable supplier-cost FX snapshot fields and source snapshot references.
+
+Read-only aggregate result for the 13 successfully completed orders:
+- Supplier cost amount and currency present: 13/13.
+- Supplier cost currency: USD for all 13.
+- Legacy `order_fulfillment.supplier_cost_exchange_rate` field present: 13/13.
+- Complete newer order-level FX evidence (snapshot rate + both source IDs + captured timestamp): 0/13.
+- All 13 orders were created between 2026-12-01 01:17 UTC and 2026-12-24 13:56 UTC, before the new order-level FX snapshot migration dated 2026-12-24 22:15 UTC.
+
+**Important:** the legacy fulfillment-level rate is not a substitute for the newer immutable order-time FX evidence. These 13 historical orders are legacy for supplier-cost FX qualification. Do not backfill them using today's rate, a current supplier balance, or an assumed historical rate. Keep them out of the membership profit ledger unless a separately approved, independently verifiable historical source is found and a formal reconciliation policy is approved.
 
 Current owner-confirmed accounting policy (2026-12-25): there are no additional direct order costs on the automatic order path beyond the supplier cost already captured. General overhead remains general and is not allocated to orders.
 
-**Decision:** use the original order's captured supplier-cost evidence and FX snapshot. Do not use current FX, current supplier balance, current catalog price, or guessed direct costs. If a new order-linked direct cost is introduced later, require its own verified evidence and order reference before it can affect realized profit.
+For orders created after the new snapshot gate, require the order-level snapshot, both source references and capture timestamp, and validate their time/source consistency. If a new order-linked direct cost is introduced later, require its own verified evidence and order reference before it can affect realized profit.
 
 ## 5. Membership-ledger candidate rule
 
-For the current production dataset, the payment link and successful supplier completion are present for all 13 orders, and no refund markers are present. This is evidence availability only; it is not authorization to activate BARAN CLUB or post earnings.
+The 13 current orders have exact original wallet-payment evidence and successful supplier completion, with no refund markers. However, **none of the 13 has the newer immutable order-level supplier-cost FX snapshot**. Therefore, the current dataset does not provide complete evidence for membership-profit posting under the approved FX policy.
 
 Before any future production posting, the implementation must still apply the already-approved policy:
 - club activation timestamp bounds the qualification window;
 - only successful, fully reconciled orders qualify;
 - exactly one matching original wallet payment is required;
-- supplier cost and FX snapshots must be valid and immutable;
+- supplier cost and the newer immutable order-level FX snapshot must be valid;
 - any refund, ambiguous status, mismatch, missing evidence or later correction quarantines/reconciles the order;
+- legacy orders without the required snapshot are not retroactively assigned a rate;
 - general overhead is not allocated;
 - phase one is tiers only, with no points, rewards, coupons or redemption.
 
