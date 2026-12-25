@@ -301,6 +301,7 @@ begin
          or old.status is distinct from new.status
          or old.provider_transaction_id is distinct from new.provider_transaction_id
          or old.provider_reference is distinct from new.provider_reference
+         or old.metadata is distinct from new.metadata
          or old.paid_at is distinct from new.paid_at
          or old.created_at is distinct from new.created_at then
         raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
@@ -378,7 +379,7 @@ for each row execute function private.baran_club_guard_posted_order_evidence();
 
 drop trigger if exists baran_club_guard_payment_intent_posted_evidence on private.baran_payment_intents;
 create trigger baran_club_guard_payment_intent_posted_evidence
-before insert or update of order_id, provider_key, amount, currency, status, provider_transaction_id, provider_reference, paid_at, created_at
+before insert or update of order_id, provider_key, amount, currency, status, provider_transaction_id, provider_reference, metadata, paid_at, created_at
 on private.baran_payment_intents
 for each row execute function private.baran_club_guard_posted_order_evidence();
 
@@ -771,6 +772,7 @@ begin
     'payment_intent_paid_at', v_intent.paid_at,
     'payment_intent_provider_reference', v_intent.provider_reference,
     'payment_intent_provider_transaction_id', v_intent.provider_transaction_id,
+    'payment_intent_wallet_transaction_id', v_intent.metadata ->> 'wallet_transaction_id',
     'finance_syp_entry_id', v_syp_finance.id,
     'finance_usd_entry_id', v_usd_finance.id,
     'sale_syp', v_syp_finance.amount,
