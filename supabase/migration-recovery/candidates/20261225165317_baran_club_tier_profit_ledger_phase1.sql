@@ -392,6 +392,7 @@ declare
   v_f public.order_fulfillment%rowtype;
   v_product public.products%rowtype;
   v_supplier_product_id uuid;
+  v_supplier_mapping public.supplier_products%rowtype;
   v_supplier_product_count integer := 0;
   v_control public.baran_club_controls%rowtype;
   v_syp_finance public.admin_finance_entries%rowtype;
@@ -501,9 +502,16 @@ begin
       if v_supplier_product_count <> 1 then
         v_reason := 'automatic_supplier_product_link_missing';
       else
-        perform 1 from public.supplier_products sp
+        select * into v_supplier_mapping
+        from public.supplier_products sp
         where sp.id = v_supplier_product_id
         for share;
+
+        if not found
+           or v_supplier_mapping.product_id is distinct from v_product.id
+           or v_supplier_mapping.supplier_id is distinct from v_f.supplier_id then
+          v_reason := 'automatic_supplier_product_link_missing';
+        end if;
       end if;
     end if;
 
@@ -572,7 +580,8 @@ begin
     else
       select * into v_intent
       from private.baran_payment_intents pi
-      where pi.id = v_intent_id;
+      where pi.id = v_intent_id
+      for share;
     end if;
   end if;
 
