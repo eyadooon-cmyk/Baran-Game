@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const { calculateRollingTier } = require('./tier-policy');
+const { TIERS, calculateRollingTier } = require('./tier-policy');
 
 function isSafeInteger(value) {
   return Number.isSafeInteger(value);
@@ -28,7 +28,7 @@ function simulateClubEconomics(input) {
   let totalVerifiedOrders = 0;
   let totalExcludedOrders = 0;
   let totalProfitSyp = 0n;
-  const finalTierCounts = { bronze: 0, silver: 0 };
+  const finalTierCounts = Object.fromEntries(TIERS.map(({ code }) => [code, 0]));
 
   for (const customer of input.customers) {
     if (!customer || typeof customer.id !== 'string' || !customer.id.trim() ||
