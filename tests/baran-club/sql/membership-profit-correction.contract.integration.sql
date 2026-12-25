@@ -124,6 +124,11 @@ begin
   select * into o from order_financials where order_id=p_order_id for update;
   if not found then raise exception 'original order financial evidence missing'; end if;
 
+  if not exists(select 1 from membership_profit_events
+    where order_id=p_order_id and policy_version=o.policy_version and event_kind='initial_realization') then
+    raise exception 'verified initial realization event missing';
+  end if;
+
   select * into e from correction_evidence
     where evidence_id=p_evidence_id and order_id=p_order_id;
   if not found then raise exception 'correction source evidence missing'; end if;
@@ -202,7 +207,7 @@ begin
     signed_profit_syp,source_evidence_id,evidence_digest,settled_at,activated_at
   ) values (
     p_idempotency_key,p_order_id,o.customer_id,o.policy_version,'verified_correction',
-    v_delta,p_evidence_id,p_evidence_digest,clock_timestamp(),o.activated_at
+    v_delta,p_evidence_id,p_evidence_digest,o.settled_at,o.activated_at
   ) returning event_id into v_event_id;
 
   return v_event_id;
@@ -311,6 +316,10 @@ begin
   end if;
   if (select count(*) from membership_profit_events where order_id='order-correct-1')<>4 then
     raise exception 'FAIL unexpected correction event count';
+  end if;
+  if exists(select 1 from membership_profit_events where order_id='order-correct-1'
+    and settled_at <> '2026-12-20T10:00:00Z'::timestamptz) then
+    raise exception 'FAIL correction changed original qualification settlement date';
   end if;
   begin
     update membership_profit_events set signed_profit_syp=0 where source_evidence_id='refund-3000';
