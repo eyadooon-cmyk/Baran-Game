@@ -109,11 +109,12 @@ order_evidence as (
         then 'finance_syp_cost_snapshot_mismatch'
       when o.total_price_syp is null or o.total_price_syp <= 0
         then 'missing_syp_sale_snapshot'
-      -- A linked expense row alone does not prove completeness: it may cover
-      -- only one fee or a partial allocation. Keep all orders blocked until a
-      -- separately approved order-type completeness policy and reconciliation
-      -- rule exists, regardless of whether a row happens to be present.
-      else 'direct_cost_completeness_policy_unresolved'
+      -- Owner-confirmed current policy (2026-12-25): no additional direct
+      -- order costs exist in the current automatic-store flow beyond supplier
+      -- cost. Do not allocate unlinked general overhead to orders. If a new
+      -- direct fee is introduced later, add verified order-linked evidence
+      -- before qualifying affected orders.
+      else 'evidence_complete_candidate_only'
     end as evidence_state
   from public.orders o
   left join public.products p on p.product_code = o.product_code
@@ -147,9 +148,10 @@ order by order_created_at desc nulls last;
 --    input; the USD source remains audit evidence only.
 -- 5) Finance ledger must contain exactly one SYP sale snapshot per order, and
 --    its sale/cost values must reconcile to immutable order/fulfillment snapshots.
--- 6) Direct-expense completeness has no approved order-type policy or complete
---    allocation contract. A mere expense row is insufficient evidence; all
---    otherwise valid orders remain blocked as direct_cost_completeness_policy_unresolved.
+-- 6) Owner-confirmed current policy: no additional direct order costs exist
+--    beyond supplier cost in the current automatic-store flow. The unlinked
+--    general USD expense is not allocated to orders. Revisit this policy if a
+--    new order-attributable fee/cost is introduced.
 -- 7) BARAN-local refund/reversal indicators must be complete and consistent.
 -- 8) This is not an approved profit calculation, points award, tier update,
 --    or production ledger.
