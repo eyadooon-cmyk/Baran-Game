@@ -66,6 +66,30 @@ alter table private.baran_club_reward_policy enable row level security;
 revoke all on table private.baran_club_reward_policy
   from public, anon, authenticated, service_role;
 
+-- Idempotency reservation for a future, explicitly approved one-time gift.
+-- No claim rows are created now; no automatic gift delivery is implemented.
+create table if not exists private.baran_club_reward_claims (
+  id uuid primary key default gen_random_uuid(),
+  reward_key text not null references private.baran_club_reward_policy(reward_key),
+  user_id uuid not null references auth.users(id),
+  status text not null default 'pending_approval'
+    check (status in ('pending_approval','approved','fulfilled','cancelled')),
+  reached_tier_at timestamptz not null,
+  approved_at timestamptz,
+  approved_by uuid references auth.users(id),
+  fulfilled_at timestamptz,
+  fulfillment_reference text,
+  cost_syp numeric(20,6) check (cost_syp is null or cost_syp > 0),
+  created_at timestamptz not null default now(),
+  unique (user_id,reward_key),
+  check (status not in ('approved','fulfilled') or (approved_at is not null and approved_by is not null)),
+  check (status <> 'fulfilled' or (fulfilled_at is not null and cost_syp is not null))
+);
+
+alter table private.baran_club_reward_claims enable row level security;
+revoke all on table private.baran_club_reward_claims
+  from public, anon, authenticated, service_role;
+
 -- This helper returns only completed, paid, fully fulfilled and non-refunded
 -- SYP purchases with matching wallet payment + paid intent evidence.
 -- Legacy orders without orders.completed_at use fulfillment.updated_at and
