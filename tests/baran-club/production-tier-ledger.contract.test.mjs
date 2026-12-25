@@ -32,6 +32,9 @@ test("only post-activation completion transitions can create immutable initial p
   assert.match(migration, /after update of status on public\.orders/i);
   assert.match(migration, /old\.status is distinct from new\.status/);
   assert.match(migration, /v_order\.created_at < v_control\.activated_at/);
+  assert.match(migration, /v_enabled_at_creation is distinct from true/);
+  assert.match(migration, /v_enabled_at_payment is distinct from true/);
+  assert.match(migration, /v_enabled_at_paid is distinct from true/);
   assert.match(migration, /v_order\.completed_at < v_control\.activated_at/);
   assert.match(migration, /a\.details #>> '\{after,club_enabled\}'/);
   assert.match(migration, /for share/);
