@@ -81,7 +81,7 @@
     host.classList.add("bclub-club-checking");
     clubFlagsPromise = (async () => {
       try {
-        const client = window.sb;
+        const client = window.baranSupabaseClient || window.sb;
         if (!client?.functions?.invoke) throw new Error("تعذر الوصول إلى خدمة النادي.");
         const { data, error } = await client.functions.invoke("baran-club-public", { body: {} });
         if (error || !data || typeof data.club_enabled !== "boolean" || typeof data.points_enabled !== "boolean") {
