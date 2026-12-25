@@ -20,6 +20,8 @@ test("tiers are based on verified completed SYP purchases in a rolling 365-day w
   assert.match(migration, /w\.transaction_type='order_payment'/);
   assert.match(migration, /i\.status='paid'/);
   assert.match(migration, /i\.currency='SYP'/);
+  assert.match(migration, /lower\(r\.transaction_type\) like '%refund%'/);
+  assert.match(migration, /f\.refund_status='not_required'/);
   assert.match(migration, /p_as_of - interval '365 days'/);
   assert.doesNotMatch(migration, /signed_profit_syp|threshold_profit_syp/);
 });
@@ -33,7 +35,7 @@ test("customer membership returns purchase progress without exposing profit", ()
   assert.match(customer, /مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً/);
   assert.match(customer, /متبقي /);
   assert.match(customer, /10,000 ل\.س/);
-  assert.doesNotMatch(customer, /ربحك|أرباحك|صافي الربح/);
+  assert.doesNotMatch(customer, /ربحك|أرباحك|صافي الربح|هدية|هدية Silver/);
 });
 
 test("optional Silver gift is reserved but cannot be issued or enabled without future approval", () => {
