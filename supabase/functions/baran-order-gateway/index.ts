@@ -942,7 +942,7 @@ Deno.serve(async (req: Request) => {
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
           if (productType !== "package" && productType !== "quantity") continue;
-          const isFreeFireCustomItem = /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
+          const isFreeFireCustomItem = /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
           const pushPreviewProduct = (reason: string) => {
             const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values) ? item.qty_values : {};
             const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
@@ -1225,7 +1225,7 @@ Deno.serve(async (req: Request) => {
         // snapshots can carry stale availability while the exact SKU endpoint is current.
         // This is GET-only; the normal live package/price/Player ID checks below remain mandatory.
         const localFreeFireProduct =
-          /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
+          /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
           ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
         const bulkRowNeedsIndependentCheck = !live || live.available !== true ||
           !Number.isFinite(Number(live.price)) || Number(live.price) <= 0;
@@ -1236,7 +1236,7 @@ Deno.serve(async (req: Request) => {
               individual.payload?.data && typeof individual.payload.data === "object" ? [individual.payload.data] : [];
             const candidate = rows.find((item: any) => String(item?.id ?? "").trim() === sku);
             const identity = String(candidate?.category ?? "") + " " + String(candidate?.name ?? "");
-            const supplierIdentifiesFreeFire = /(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i.test(identity);
+            const supplierIdentifiesFreeFire = /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(identity);
             const candidateParams = Array.isArray(candidate?.params)
               ? candidate.params.filter((value: unknown) => typeof value === "string" && value.trim()) : [];
             const candidatePrice = Number(candidate?.price);
@@ -1244,7 +1244,7 @@ Deno.serve(async (req: Request) => {
               String(candidate?.product_type ?? "").toLowerCase() === "package" &&
               Number.isFinite(candidatePrice) && candidatePrice > 0 &&
               candidateParams.length === 1 &&
-              /player\\s*id|معرّف اللاعب|ايدي اللاعب/i.test(candidateParams[0]);
+              /player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(candidateParams[0]);
             if (individual.http_status === 200 && individual.payload?.status === "OK" &&
                 individualCandidateVerified && (supplierIdentifiesFreeFire || localFreeFireProduct)) {
               live = candidate;
