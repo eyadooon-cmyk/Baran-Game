@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migrationPath = new URL("../../supabase/migration-recovery/production-ledger/20261225165317_baran_club_tier_profit_ledger_phase1.sql", import.meta.url);
+const migrationPath = new URL("../../supabase/migration-recovery/candidates/20261225165317_baran_club_tier_profit_ledger_phase1.sql", import.meta.url);
 const migration = await readFile(migrationPath, "utf8");
 const edge = await readFile(new URL("../../supabase/functions/baran-club-public/index.ts", import.meta.url), "utf8");
 const customerUi = await readFile(new URL("../../baran-club-live.js", import.meta.url), "utf8");
