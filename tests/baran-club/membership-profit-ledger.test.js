@@ -125,6 +125,8 @@ test('USD supplier evidence requires immutable two-source same-batch FX provenan
   assert.equal(validateInitial(batchMismatch, NOW).reason, 'supplier_fx_provenance_invalid');
   const averageMismatch = base(); averageMismatch.order.supplierCostFxSnapshot.rateSypPerUsd = '15500.000000';
   assert.equal(validateInitial(averageMismatch, NOW).reason, 'supplier_fx_provenance_invalid');
+  const sypLinkMismatch = base(); sypLinkMismatch.financeEntries[0].supplierCostFxSnapshotId = 'other-snapshot';
+  assert.equal(validateInitial(sypLinkMismatch, NOW).reason, 'supplier_cost_snapshot_mismatch');
   const stale = base(); stale.order.supplierCostFxSnapshot.sourceA.fetchedAt = '2026-12-24T00:00:00.000Z';
   assert.equal(validateInitial(stale, NOW).reason, 'supplier_fx_provenance_invalid');
 });
