@@ -5,6 +5,7 @@ on:
       - 'prototypes/baran-club/**'
       - 'tests/baran-club/reward-calculation.test.js'
       - 'tests/baran-club/tier-policy.test.js'
+      - 'tests/baran-club/membership-profit-ledger.test.js'
       - 'tests/baran-club/club-controls.test.js'
       - 'tests/baran-club/qualification-*-preview.contract.test.mjs'
       - 'tests/baran-club/sql/realized-profit-correction*'
@@ -31,7 +32,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/baran-club/reward-calculation.test.js tests/baran-club/tier-policy.test.js tests/baran-club/club-controls.test.js tests/baran-club/qualification-read-preview.contract.test.mjs tests/baran-club/qualification-store-only-preview.contract.test.mjs
+      - run: node --test tests/baran-club/reward-calculation.test.js tests/baran-club/tier-policy.test.js tests/baran-club/membership-profit-ledger.test.js tests/baran-club/club-controls.test.js tests/baran-club/qualification-read-preview.contract.test.mjs tests/baran-club/qualification-store-only-preview.contract.test.mjs
   postgres-correction-contract:
     runs-on: ubuntu-latest
     services:
