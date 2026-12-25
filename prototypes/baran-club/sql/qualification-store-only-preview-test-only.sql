@@ -91,6 +91,7 @@ order_evidence as (
       when o.status <> 'completed' then 'order_not_completed'
       when p.id is null then 'product_unmatched'
       when f.order_id is null then 'missing_fulfillment'
+      when f.supplier_status is distinct from 'completed' then 'supplier_not_completed'
       when f.dispatch_state is distinct from 'succeeded' then 'delivery_not_confirmed'
       when f.refund_status is distinct from 'not_required' or f.refund_transaction_id is not null
         or coalesce(pe.refund_rows, 0) > 0 then 'refund_or_reversal_review'
@@ -105,6 +106,10 @@ order_evidence as (
         then 'payment_amount_mismatch'
       when o.payment_currency not in ('USD', 'SYP') or o.payment_currency is null
         then 'unsupported_sale_currency'
+      when coalesce(fe.usd_sale_rows, 0) <> 1
+        then 'finance_usd_sale_snapshot_missing_or_duplicated'
+      when fe.usd_sale_amount is distinct from round(o.total_price_usd, 2)
+        then 'finance_usd_sale_snapshot_mismatch'
       when coalesce(fe.syp_sale_rows, 0) <> 1
         then 'finance_syp_sale_snapshot_missing_or_duplicated'
       when fe.syp_sale_amount is distinct from round(o.total_price_syp, 2)
