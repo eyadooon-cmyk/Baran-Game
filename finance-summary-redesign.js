@@ -28,10 +28,6 @@
 [data-admin-panel="finance"] .finance-product-profit-metric.is-profit strong{
   color:#9ce3b9;font-size:15px;font-weight:900;
 }
-[data-admin-panel="finance"] .ops-profit-summary{
-  margin-top:8px;padding:10px 12px;border:1px solid #5b456d;border-radius:10px;
-  background:#21182c;color:#f0e5f8;font-weight:800;line-height:1.7;
-}
 @media(max-width:600px){
   [data-admin-panel="finance"] .finance-product-profit-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
