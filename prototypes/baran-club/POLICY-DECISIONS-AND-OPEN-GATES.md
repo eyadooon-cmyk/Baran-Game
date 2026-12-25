@@ -185,3 +185,12 @@ The owner approved the conservative accounting direction below for isolated desi
 7. **Accounting review before launch:** run a read-only simulation against verified eligible post-launch evidence, report excluded/unresolved events separately, model customer cohorts and concentrated redemption scenarios, and demonstrate that projected reward cost remains within the approved share of realized profit before proposing a rate. Do not treat the current 13-order audit sample as a sufficient statistical basis or infer missing FX provenance.
 
 This owner approval confirms the direction and safeguards only. It does not approve any numeric reward percentage, tier threshold beyond Silver at 10,000 new SYP, conversion, coupon, redemption, production migration, financial write, feature activation, merge, or deployment.
+
+
+## Owner-approved five-tier thresholds — 2026-12-25 (supersedes prior upper-tier statements)
+
+The owner approved the complete internal tier ladder: Bronze is the starting tier; Silver 10,000; Gold 25,000; Platinum 50,000; Diamond VIP 100,000 new SYP. These are internal qualification thresholds based on signed, verified net realized profit over a rolling 365-day window beginning no earlier than activation. Verified losses reduce the total. This decision supersedes earlier statements in this document that upper-tier thresholds were unset or unapproved.
+
+**Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
+
+This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.
