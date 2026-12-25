@@ -67,9 +67,10 @@ test("finance ledger sale and cost snapshots must reconcile", () => {
 });
 
 test("direct-expense presence alone never approves net-profit qualification", () => {
-  assert.match(sql, /else 'direct_cost_completeness_policy_unresolved'/i);
-  assert.match(sql, /a mere expense row is insufficient evidence/i);
-  assert.doesNotMatch(sql, /linked_direct_expense_rows\s*=\s*0[\s\S]{0,100}evidence_complete_candidate_only/i);
+  assert.match(sql, /no additional direct[\s\S]*?order costs exist/i);
+  assert.match(sql, /unlinked general overhead to orders/i);
+  assert.match(sql, /linked_direct_expense_rows/i);
+  assert.doesNotMatch(sql, /linked_direct_expense_rows\s*=\s*0[\s\S]{0,100}then/i);
 });
 
 test("supplier recovery is not a gate for successfully delivered completed orders", () => {
