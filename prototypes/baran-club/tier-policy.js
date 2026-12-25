@@ -33,17 +33,24 @@ function validProfitEvent(event) {
     validFxSnapshot(event.fxSnapshot, event);
 }
 
-function calculateRollingTier(profitEvents, asOf = new Date()) {
-  if (!Array.isArray(profitEvents) || !(asOf instanceof Date) || !Number.isFinite(asOf.getTime())) {
+/**
+ * activatedAt is mandatory: the rolling window may never include pre-launch
+ * history, even if a caller accidentally supplies legacy/pre-launch events.
+ */
+function calculateRollingTier(profitEvents, asOf = new Date(), activatedAt) {
+  if (!Array.isArray(profitEvents) || !(asOf instanceof Date) || !Number.isFinite(asOf.getTime()) ||
+      !(activatedAt instanceof Date) || !Number.isFinite(activatedAt.getTime()) ||
+      activatedAt.getTime() > asOf.getTime()) {
     return { valid: false, reason: 'invalid_input' };
   }
 
-  const cutoff = asOf.getTime() - WINDOW_MS;
+  const rollingCutoff = asOf.getTime() - WINDOW_MS;
+  const windowStartMs = Math.max(rollingCutoff, activatedAt.getTime());
   let netProfitSyp = 0n;
   for (const event of profitEvents) {
     if (!validProfitEvent(event)) return { valid: false, reason: 'invalid_profit_event' };
     const settledAt = Date.parse(event.settledAt);
-    if (settledAt < cutoff || settledAt > asOf.getTime()) continue;
+    if (settledAt < windowStartMs || settledAt > asOf.getTime()) continue;
     netProfitSyp += BigInt(event.qualificationProfitSyp);
   }
 
@@ -61,8 +68,9 @@ function calculateRollingTier(profitEvents, asOf = new Date()) {
     valid: true,
     netProfitSyp: total,
     tierCode: tier.code,
-    windowStart: new Date(cutoff).toISOString(),
+    windowStart: new Date(windowStartMs).toISOString(),
     windowEnd: asOf.toISOString(),
+    activatedAt: activatedAt.toISOString(),
   };
 }
 
