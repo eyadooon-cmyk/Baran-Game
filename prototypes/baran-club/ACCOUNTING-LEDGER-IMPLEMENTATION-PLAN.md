@@ -109,8 +109,8 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 ## Production finance evidence note (read-only, 2026-12-24)
 - The 13 completed orders each have one USD and one SYP `admin_finance_entries` sale row, with the sale amount and corresponding supplier cost snapshot embedded in each row.
 - Across all finance entries, there are 7 deposits in SYP, 1 USD expense not linked to an order, and the 26 sale rows (13 USD + 13 SYP).
-- No direct-expense row is linked to any of the 13 completed orders. This does not prove that no direct costs exist; it proves only that the inspected finance ledger does not allocate them to those orders.
-- Therefore the accounting policy must explicitly determine whether each automatic product order type has no additional direct costs or must link such costs before it can be called **net** profit. Do not silently assume zero direct costs.
+- No direct-expense row is linked to any of the 13 completed orders. The owner confirmed on 2026-12-25 that there are currently no additional direct order costs beyond supplier cost; the unlinked USD expense remains general overhead and is not allocated.
+- The owner-confirmed current policy treats additional direct costs as not applicable for the existing automatic-store flow. Reopen this only if a new order-attributable fee/cost is introduced; do not allocate general overhead to orders.
 
 
 ## Finance-ledger reconciliation findings (read-only, 2026-12-24)
@@ -124,12 +124,12 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - All 13 reviewed completed orders have exactly one private supplier `order_submit` event.
 - Its `details.estimated_cost` is an estimate captured at submission time, not the final posted supplier cost. For all 13 reviewed orders it differs from the later `order_fulfillment.supplier_total_cost` snapshot; currency matches for all 13.
 - Therefore the submit-event estimate must never be substituted for final supplier cost or treated as an additional expense/fee. Qualification uses the final fulfillment cost snapshot only.
-- The reviewed completed cohort consists of 12 game orders and 1 telecom order; all use `homscard_fixed` catalog group and USD supplier cost. This sample is not enough to declare that all future product types have no additional direct costs.
+- The reviewed completed cohort consists of 12 game orders and 1 telecom order; all use `homscard_fixed` catalog group and USD supplier cost. The owner-confirmed no-additional-direct-cost policy applies to the current automatic-store flow, not as a claim about future fee changes.
 - The inspected schema exposes no separate fee/commission column in the core order, fulfillment, wallet-transaction, or finance-entry records. This is a bounded schema inspection, not proof that no external payment or operational fees exist.
 
 
 ## Owner accounting-currency decision (2026-12-24)
 - BARAN CLUB accounting and tier qualification are denominated in Syrian pounds (SYP), matching customer-facing product prices and embedded product margin.
-- Realized order margin is evaluated as the immutable SYP sale snapshot minus the immutable SYP supplier-cost snapshot, then minus any separately verified, order-linked direct costs under the approved completeness policy.
+- Under the current policy, realized order margin is the immutable SYP sale snapshot minus the immutable SYP supplier-cost snapshot. No additional direct costs are deducted unless a new verified order-linked cost is introduced.
 - Supplier USD values are retained as source/audit evidence only. The existing SYP finance cost snapshot is the accounting input; it must reconcile to the original supplier cost and order-time FX snapshot. Never use a current FX rate to restate a historical order.
 - Points, once a numeric award policy is separately approved, must derive only from positive verified SYP net profit—not order value, order count, or activity. No numeric points rate is approved by this decision.
