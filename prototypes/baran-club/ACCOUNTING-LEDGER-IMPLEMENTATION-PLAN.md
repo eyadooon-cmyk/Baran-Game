@@ -159,3 +159,20 @@ The prototype in `membership-profit-ledger.js` is an in-memory reference model f
 - Tier projection reads the approved five-tier policy and sums signed events in the rolling 365-day window. No customer-facing financial values are produced.
 
 The tests are synthetic fixtures only. They do not prove production schema compatibility or permit any production write. A future database implementation requires independent schema review, a separately approved accounting precision/rounding contract, server-only authorization, append-only enforcement, concurrency/idempotency guarantees, and disposable-PostgreSQL failure-injection tests before any production proposal.
+
+
+## Disposable PostgreSQL persistence contract — 2026-12-25
+
+The next-stage SQL files under `tests/baran-club/sql/membership-profit-ledger*` are **test fixtures only** and run only against the PostgreSQL 17 service created by GitHub Actions. They are not Supabase migrations and must never be applied to the BARAN production project.
+
+The contract model verifies:
+- a separate append-only membership-profit event table with a deterministic idempotency key and a unique initial event per order/policy;
+- an order-row lock before idempotency and uniqueness checks, with a concurrent race test proving only one initial event can be appended for the same order/policy;
+- fail-closed eligibility gates for automatic-store identity, completion and successful fulfillment, activation boundary, whole-club pause, one matching SYP payment, explicit no-refund evidence, verified supplier-cost FX provenance, verified direct-cost evidence, and matching evidence digest;
+- exact six-decimal SYP reconciliation of sale less supplier cost less explicitly linked direct costs, including signed negative profit;
+- append-only enforcement against UPDATE and DELETE, same-payload replay, changed-payload rejection, and rolling 365-day tier projection across the owner-approved five tiers;
+- no PUBLIC privileges on the isolated schema.
+
+The SQL model receives already-normalized synthetic evidence fixtures. It does **not** connect to Supabase, query production, authorize an application caller, prove source records cryptographically, implement correction/refund workflows, or approve production precision/rounding. The JavaScript verifier remains the richer source-evidence contract, including the two-source order-time FX provenance checks. These two test layers complement each other; neither alone is production-ready.
+
+**Remaining work before any production proposal:** run the complete CI suite; review SQL security and transaction semantics; test all failure paths and concurrent replay; design a separate atomic correction/refund workflow using authoritative refund and supplier-credit evidence; verify schema mappings against a disposable clone; and only then prepare a production migration for explicit owner review. No production migration, write, activation, points, rewards, customer UI, checkout, wallet, pricing, or supplier change is authorized by this test stage.
