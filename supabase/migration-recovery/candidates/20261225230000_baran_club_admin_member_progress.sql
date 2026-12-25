@@ -113,7 +113,7 @@ as $$
   select
     o.id,
     o.product_code,
-    coalesce(o.completed_at,f.updated_at),
+    paid.paid_at,
     o.total_price_syp::numeric(20,6),
     case when o.completed_at is not null
       then 'orders.completed_at'
@@ -121,11 +121,29 @@ as $$
     end
   from public.orders o
   join public.order_fulfillment f on f.order_id=o.id
+  join lateral (
+    select count(*) as intent_count,min(i.paid_at) as paid_at
+    from private.baran_payment_intents i
+    join public.wallet_transactions w on w.id::text=i.provider_transaction_id
+    where i.order_id=o.id
+      and i.provider_key='wallet'
+      and i.status='paid'
+      and i.currency='SYP'
+      and i.amount=o.total_price_syp
+      and w.order_id=o.id
+      and w.user_id=o.user_id
+      and w.transaction_type='order_payment'
+      and w.currency='SYP'
+      and w.amount=o.total_price_syp
+      and i.metadata->>'wallet_transaction_id'=w.id::text
+      and i.paid_at>=o.created_at
+      and i.paid_at<=coalesce(o.completed_at,f.updated_at)
+  ) paid on paid.intent_count=1
   where o.user_id=p_user_id
     and o.status='completed'
     and o.total_price_syp > 0
-    and coalesce(o.completed_at,f.updated_at) >= p_as_of - interval '365 days'
-    and coalesce(o.completed_at,f.updated_at) <= p_as_of
+    and paid.paid_at >= p_as_of - interval '365 days'
+    and paid.paid_at <= p_as_of
     and f.supplier_status='completed'
     and f.dispatch_state='succeeded'
     and f.refund_status='not_required'
@@ -143,25 +161,7 @@ as $$
         and w.currency='SYP'
         and w.amount=o.total_price_syp
     )=1
-    and (
-      select count(*)
-      from private.baran_payment_intents i
-      join public.wallet_transactions w
-        on w.id::text=i.provider_transaction_id
-      where i.order_id=o.id
-        and i.provider_key='wallet'
-        and i.status='paid'
-        and i.currency='SYP'
-        and i.amount=o.total_price_syp
-        and w.order_id=o.id
-        and w.user_id=o.user_id
-        and w.transaction_type='order_payment'
-        and w.currency='SYP'
-        and w.amount=o.total_price_syp
-        and i.metadata->>'wallet_transaction_id'=w.id::text
-        and i.paid_at>=o.created_at
-        and i.paid_at<=coalesce(o.completed_at,f.updated_at)
-    )=1;
+;
 $$;
 
 revoke all on function private.baran_club_verified_purchases(uuid,timestamptz)
@@ -332,8 +332,8 @@ begin
   left join public.order_fulfillment f on f.order_id=o.id
   where o.user_id=p_target_user_id
     and o.status='completed'
-    and coalesce(o.completed_at,f.updated_at)>=v_window_start
-    and coalesce(o.completed_at,f.updated_at)<=v_as_of
+    and o.created_at>=v_window_start
+    and o.created_at<=v_as_of
     and not exists(
       select 1 from private.baran_club_verified_purchases(p_target_user_id,v_as_of) p
       where p.order_id=o.id
