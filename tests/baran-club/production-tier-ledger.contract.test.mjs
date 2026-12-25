@@ -99,3 +99,16 @@ test("phase one enforces points disabled in database, admin API, and admin UI", 
   assert.match(adminUi, /points\.disabled = true/);
   assert.match(adminUi, /points_enabled: false/);
 });
+
+
+test("posted order evidence cannot be silently rewritten after membership realization", () => {
+  assert.match(migration, /baran_club_guard_posted_order_evidence/);
+  assert.match(migration, /baran_club_posted_order_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_fulfillment_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_payment_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_finance_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_payment_intent_requires_verified_correction/);
+  assert.match(migration, /before update of supplier_id, supplier_reference, supplier_status/);
+  assert.match(migration, /before insert on public\.admin_finance_entries/);
+  assert.match(migration, /before insert or update of user_id, order_id, amount, currency, transaction_type/);
+});
