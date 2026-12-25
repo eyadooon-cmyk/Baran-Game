@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { TIERS, WINDOW_MS, calculateRollingTier } = require('../../prototypes/baran-club/tier-policy');
 
 const asOf = new Date('2026-12-18T12:00:00.000Z');
+const activatedAt = new Date('2026-01-01T00:00:00.000Z');
 const event = (qualificationProfitSyp, settledAt = '2026-12-18T11:00:00.000Z', extra = {}) => ({
   verified: true,
   qualificationProfitSyp,
@@ -39,20 +40,20 @@ test('tier calculator uses the approved new-SYP Silver threshold and no USD cent
 
 test('tier boundaries are inclusive at exact net realized-profit thresholds', () => {
   for (const [profit, tier] of [[0,'bronze'],[9999,'bronze'],[10000,'silver'],[50000,'silver']]) {
-    const result = calculateRollingTier([event(profit)], asOf);
+    const result = calculateRollingTier([event(profit)], asOf, activatedAt);
     assert.equal(result.tierCode, tier);
     assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
   }
 });
 
 test('verified order losses reduce net tier-qualifying profit', () => {
-  const result = calculateRollingTier([event(12000), event(-2500)], asOf);
+  const result = calculateRollingTier([event(12000), event(-2500)], asOf, activatedAt);
   assert.equal(result.netProfitSyp, 9500);
   assert.equal(result.tierCode, 'bronze');
 });
 
 test('negative net rolling profit remains negative and Bronze', () => {
-  const result = calculateRollingTier([event(4000), event(-7000)], asOf);
+  const result = calculateRollingTier([event(4000), event(-7000)], asOf, activatedAt);
   assert.equal(result.netProfitSyp, -3000);
   assert.equal(result.tierCode, 'bronze');
 });
@@ -61,18 +62,47 @@ test('rolling window includes exact cutoff and excludes older or future events',
   const cutoff = new Date(asOf.getTime() - WINDOW_MS).toISOString();
   const older = new Date(asOf.getTime() - WINDOW_MS - 1).toISOString();
   const future = new Date(asOf.getTime() + 1).toISOString();
-  const result = calculateRollingTier([event(10000, cutoff), event(-50000, older), event(-50000, future)], asOf);
+  const earlyActivation = new Date('2025-01-01T00:00:00.000Z');
+  const result = calculateRollingTier([
+    event(10000, cutoff), event(-50000, older), event(-50000, future),
+  ], asOf, earlyActivation);
   assert.equal(result.netProfitSyp, 10000);
   assert.equal(result.tierCode, 'silver');
 });
 
+test('pre-activation events are permanently excluded even when inside the 365-day window', () => {
+  const oneMillisecondBefore = new Date(activatedAt.getTime() - 1).toISOString();
+  const result = calculateRollingTier([
+    event(50000, oneMillisecondBefore),
+    event(4000, activatedAt.toISOString()),
+  ], asOf, activatedAt);
+  assert.equal(result.netProfitSyp, 4000);
+  assert.equal(result.tierCode, 'bronze');
+  assert.equal(result.windowStart, activatedAt.toISOString());
+});
+
+test('the 365-day cutoff and activation boundary are inclusive', () => {
+  const cutoff = new Date(asOf.getTime() - WINDOW_MS);
+  const result = calculateRollingTier([
+    event(10000, cutoff.toISOString()),
+    event(-50000, new Date(cutoff.getTime() - 1).toISOString()),
+  ], asOf, new Date('2025-01-01T00:00:00.000Z'));
+  assert.equal(result.netProfitSyp, 10000);
+});
+
+test('activation timestamp is mandatory, valid, and cannot be in the future', () => {
+  assert.equal(calculateRollingTier([event(10000)], asOf).reason, 'invalid_input');
+  assert.equal(calculateRollingTier([event(10000)], asOf, new Date('invalid')).reason, 'invalid_input');
+  assert.equal(calculateRollingTier([event(10000)], asOf, new Date('2027-01-01T00:00:00.000Z')).reason, 'invalid_input');
+});
+
 test('USD-denominated event requires immutable FX snapshot provenance', () => {
-  const valid = calculateRollingTier([usdEvent(10000)], asOf);
+  const valid = calculateRollingTier([usdEvent(10000)], asOf, activatedAt);
   assert.equal(valid.valid, true);
   assert.equal(valid.tierCode, 'silver');
-  assert.equal(calculateRollingTier([{
-    ...usdEvent(10000), fxSnapshot: null,
-  }], asOf).reason, 'invalid_profit_event');
+  assert.equal(calculateRollingTier([
+    { ...usdEvent(10000), fxSnapshot: null },
+  ], asOf, activatedAt).reason, 'invalid_profit_event');
 });
 
 test('FX snapshot missing source, rate, timestamp, id, or policy version is rejected', () => {
@@ -80,35 +110,37 @@ test('FX snapshot missing source, rate, timestamp, id, or policy version is reje
     const item = usdEvent(10000);
     const snapshot = { ...item.fxSnapshot };
     delete snapshot[field];
-    assert.equal(calculateRollingTier([{ ...item, fxSnapshot: snapshot }], asOf).reason, 'invalid_profit_event', field);
+    assert.equal(calculateRollingTier([
+      { ...item, fxSnapshot: snapshot },
+    ], asOf, activatedAt).reason, 'invalid_profit_event', field);
   }
 });
 
 test('SYP-denominated event rejects an unnecessary or misleading FX snapshot', () => {
   assert.equal(calculateRollingTier([event(10000, undefined, {
     fxSnapshot: { snapshotId: 'not-applicable' },
-  })], asOf).reason, 'invalid_profit_event');
+  })], asOf, activatedAt).reason, 'invalid_profit_event');
 });
 
 test('unverified, malformed, or floating-point monetary events fail closed', () => {
-  assert.equal(calculateRollingTier([event(10000, undefined, { verified: false })], asOf).reason, 'invalid_profit_event');
-  assert.equal(calculateRollingTier([event(1.5)], asOf).reason, 'invalid_profit_event');
-  assert.equal(calculateRollingTier([event(10000, 'not-a-date')], asOf).reason, 'invalid_profit_event');
-  assert.equal(calculateRollingTier(null, asOf).reason, 'invalid_input');
+  assert.equal(calculateRollingTier([event(10000, undefined, { verified: false })], asOf, activatedAt).reason, 'invalid_profit_event');
+  assert.equal(calculateRollingTier([event(1.5)], asOf, activatedAt).reason, 'invalid_profit_event');
+  assert.equal(calculateRollingTier([event(10000, 'not-a-date')], asOf, activatedAt).reason, 'invalid_profit_event');
+  assert.equal(calculateRollingTier(null, asOf, activatedAt).reason, 'invalid_input');
 });
 
 test('Silver downgrades after its qualifying event ages out of the rolling window', () => {
   const realizedAt = new Date(asOf.getTime() - 300 * 24 * 60 * 60 * 1000).toISOString();
   const onlyEvent = [event(10000, realizedAt)];
-  assert.equal(calculateRollingTier(onlyEvent, asOf).tierCode, 'silver');
+  assert.equal(calculateRollingTier(onlyEvent, asOf, activatedAt).tierCode, 'silver');
   const afterExpiry = new Date(Date.parse(realizedAt) + WINDOW_MS + 1);
-  const after = calculateRollingTier(onlyEvent, afterExpiry);
+  const after = calculateRollingTier(onlyEvent, afterExpiry, activatedAt);
   assert.equal(after.netProfitSyp, 0);
   assert.equal(after.tierCode, 'bronze');
 });
 
 test('unapproved upper-tier thresholds cannot be inferred by the calculator', () => {
-  const result = calculateRollingTier([event(200000)], asOf);
+  const result = calculateRollingTier([event(200000)], asOf, activatedAt);
   assert.equal(result.tierCode, 'silver');
   assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
 });
