@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const operations = await readFile(new URL("../admin-operations.js", import.meta.url), "utf8");
 const visual = await readFile(new URL("../finance-summary-redesign.js", import.meta.url), "utf8");
+const adminCss = await readFile(new URL("../admin-command-center.css", import.meta.url), "utf8");
 
 test("finance amounts preserve cents in both USD and SYP ledgers", () => {
   assert.match(index, /function financeMoney\(value,currency\)[\s\S]*const digits=2;/);
@@ -22,4 +23,5 @@ test("order detail shows estimated gross profit in USD and SYP without changing 
   assert.match(operations, /الربح الإجمالي التقديري بالليرة/);
   assert.match(operations, /const costSyp=costCurrency==="SYP"\?supplierCost/);
   assert.match(operations, /minimumFractionDigits:2,maximumFractionDigits:2/);
+  assert.match(adminCss, /\.ops-order-card \.ops-profit-summary/);
 });
