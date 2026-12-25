@@ -284,8 +284,9 @@ jobs:
               || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_purchase_tier_policy'::regclass)::text
               || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_reward_policy'::regclass)::text
               || '|' || (select relrowsecurity from pg_class where oid='private.baran_club_reward_claims'::regclass)::text
+              || '|' || (select count(*)=0 from pg_trigger where tgrelid='public.orders'::regclass and tgname='baran_club_record_profit_after_order_completion')::text
           ")"
-          [[ "$purchase_contract" == "true|true|true|true|true|true|true|false|false|true|false|true|true|true|true|true|true" ]] || { echo "::error::Purchase tiers / disabled Silver gift candidate failed disposable schema contract: $purchase_contract"; exit 1; }
+          [[ "$purchase_contract" == "true|true|true|true|true|true|true|false|false|true|false|true|true|true|true|true|true|true" ]] || { echo "::error::Purchase tiers / disabled Silver gift candidate failed disposable schema contract: $purchase_contract"; exit 1; }
           echo "PASS: purchase-based tier policy and member progress RPC compile on the disposable clone; Silver gift remains disabled, unapproved and unissued with unique per-member idempotency."
 
       - name: Smoke-test local Auth, REST and Storage APIs
