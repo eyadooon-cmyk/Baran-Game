@@ -86,7 +86,7 @@ test("customer UI renders verified tier names and never exposes internal thresho
   assert.match(customerUi, /"DIAMOND VIP"/);
   assert.match(customerUi, /"مستواك الحالي"/);
   assert.match(customerUi, /"النقاط"/);
-  assert.match(customerUi, /"غير مفعّلة في المرحلة الأولى\."/);
+  assert.match(customerUi, /"المرحلة الأولى مخصصة للمستويات فقط\."/);
   assert.doesNotMatch(customerUi, /10,?000|25,?000|50,?000|100,?000/);
   assert.doesNotMatch(customerUi, /10000|25000|50000|100000/);
 });
