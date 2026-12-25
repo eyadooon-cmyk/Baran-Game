@@ -35,8 +35,8 @@ test("only post-activation completion transitions can create immutable initial p
   assert.match(migration, /unique \(order_id, policy_version\)/i);
   assert.match(migration, /initial:' \|\| v_order\.id::text \|\| ':' \|\| v_policy_version/);
   assert.match(migration, /baran_club_profit_events_immutable/);
-  assert.match(migration, /extensions\.digest\(v_evidence::text, 'sha256'\)/);
-  assert.match(migration, /evidence_digest text not null check \(evidence_digest ~ '\^\[0-9a-f\]\{64\}\
+  assert.ok(migration.includes("extensions.digest(v_evidence::text, 'sha256')"));
+  assert.ok(migration.includes("evidence_digest text not null check (evidence_digest ~ '^[0-9a-f]{64}$')"));
   assert.match(migration, /before update or delete on private\.baran_club_profit_events/i);
 });
 
