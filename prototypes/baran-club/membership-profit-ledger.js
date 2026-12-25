@@ -74,8 +74,10 @@ function validateInitial(input, now = new Date()) {
       typeof order.id !== 'string' || !order.id.trim() || typeof order.customerId !== 'string' ||
       !order.customerId.trim() || typeof order.productId !== 'string' || !order.productId.trim() ||
       order.automaticStore !== true) return fail('unresolved_order_identity');
-  if (!validDate(input.activatedAt) || !validDate(order.completedAt) ||
-      Date.parse(order.completedAt) < Date.parse(input.activatedAt)) return fail('pre_activation_or_invalid_activation');
+  if (!validDate(input.activatedAt) || !validDate(order.createdAt) || !validDate(order.completedAt) ||
+      Date.parse(order.completedAt) < Date.parse(input.activatedAt) ||
+      Date.parse(order.completedAt) > now.getTime() + MAX_DATE_SKEW_MS ||
+      Date.parse(order.createdAt) > Date.parse(order.completedAt)) return fail('pre_activation_or_invalid_activation');
   if (input.wholeClubPaused === true) return fail('whole_club_paused');
   if (order.status !== 'completed' || fulfillment.dispatchState !== 'succeeded' ||
       fulfillment.orderId !== order.id || !fulfillment.id) return fail('order_not_fully_fulfilled');
@@ -85,6 +87,7 @@ function validateInitial(input, now = new Date()) {
   if (sypRows.length !== 1 || usdRows.length !== 1 || financeEntries.length !== 2) return fail('finance_snapshot_not_unique');
   const financeSyp = sypRows[0], financeUsd = usdRows[0];
   if (!sameAmount(financeSyp.saleAmount, order.saleAmountSyp) ||
+      !sameAmount(financeUsd.saleAmount, order.saleAmountUsd) ||
       parseSyp(financeSyp.saleAmount) === null || parseSyp(financeSyp.supplierCostAmount) === null ||
       parseSyp(financeUsd.saleAmount) === null || parseSyp(financeUsd.supplierCostAmount) === null) return fail('finance_snapshot_mismatch');
 
@@ -118,7 +121,7 @@ function validateInitial(input, now = new Date()) {
       eventId: 'membership-profit:' + order.id + ':' + input.policyVersion,
       idempotencyKey: 'initial:' + order.id + ':' + input.policyVersion,
       orderId: order.id, customerId: order.customerId, eventKind: 'initial_realization',
-      policyVersion: input.policyVersion, signedProfitSyp: formatSyp(profitUnits),
+      policyVersion: input.policyVersion, evidenceDigest: stableStringify(input), signedProfitSyp: formatSyp(profitUnits),
       saleSyp: formatSyp(saleUnits), supplierCostSyp: formatSyp(supplierCostUnits),
       directCostsSyp: formatSyp(directCostUnits), paymentTransactionId: payment.transactionId,
       fulfillmentId: fulfillment.id, productId: order.productId, settledAt: order.completedAt,
