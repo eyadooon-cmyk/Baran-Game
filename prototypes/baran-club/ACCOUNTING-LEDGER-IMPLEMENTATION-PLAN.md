@@ -143,3 +143,19 @@ The owner approved the complete internal tier ladder: Bronze is the starting tie
 **Customer privacy:** Never expose any threshold amount, BARAN profit, supplier cost, direct cost, or margin in customer-facing UI or copy. Customer messaging may refer only to qualifying activity and membership levels; do not show financial amounts or financial progress bars. Thresholds belong in the internal policy engine and authorized admin views only.
 
 This policy approval does not activate the club or authorize points, coupons, discounts, reward rates, production writes, migrations, function deployments, or changes to checkout, wallet, orders, pricing, or suppliers. Canonical decision file: prototypes/baran-club/OWNER-APPROVED-TIER-THRESHOLDS-2026-12-25.md.
+
+
+## Isolated membership-profit ledger prototype — 2026-12-25
+
+The prototype in `membership-profit-ledger.js` is an in-memory reference model for the initial realization event only. It is not a database ledger and is not production-ready. It deliberately has no Supabase dependency, migration, RPC, trigger, points calculation, coupon, redemption, or correction/refund write path.
+
+- It accepts only automatic-store orders with a resolved product, post-activation completion, successful dispatch, one matching settled SYP payment, exactly one USD and one SYP sale snapshot, and explicit `refund_status=not_required` evidence.
+- The USD supplier cost must match the final fulfillment cost; the SYP supplier-cost snapshot must link to the same immutable order-time FX snapshot as the fulfillment and finance row. The two FX source IDs must be distinct, from one batch, one each from Liraty/LiraScope, Damascus/USD, fresh at capture, within 2%, and the captured rate must match their average within the stored six-decimal precision.
+- Monetary arithmetic uses decimal strings and integer micro-SYP units (six fractional places). Values with more than six fractional places are rejected; there is no implicit rounding. This is a prototype representation constraint, not a production accounting-rounding approval.
+- The deterministic key is order ID plus accounting policy version. Same-key/same-payload replay returns the original event; changed payload is rejected. The evidence digest is retained with the immutable event.
+- Only verified, order-linked SYP direct costs are deducted. An empty direct-cost list represents the currently confirmed no-additional-direct-cost policy. General overhead is never allocated.
+- Whole-club pause and pre-activation activity are excluded. Points-only pause does not stop tier qualification, but this prototype does not award or model points.
+- Refunds, reversals, partial corrections, supplier credits, and ambiguous evidence are not written as events here; they remain quarantined until a separately reviewed atomic correction design and verified evidence workflow exist.
+- Tier projection reads the approved five-tier policy and sums signed events in the rolling 365-day window. No customer-facing financial values are produced.
+
+The tests are synthetic fixtures only. They do not prove production schema compatibility or permit any production write. A future database implementation requires independent schema review, a separately approved accounting precision/rounding contract, server-only authorization, append-only enforcement, concurrency/idempotency guarantees, and disposable-PostgreSQL failure-injection tests before any production proposal.

@@ -149,3 +149,6 @@ test('approved upper-tier thresholds select the correct tier without reward fiel
     assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
   }
 });
+
+// Keep the isolated membership-profit ledger contract in the existing CI test entrypoint.
+require('./membership-profit-ledger.test.js');
