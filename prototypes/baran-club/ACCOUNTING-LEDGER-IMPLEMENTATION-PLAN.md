@@ -19,7 +19,7 @@ Each immutable event should include:
 - BARAN order ID and customer ID;
 - event kind: initial realization or separately verified signed correction;
 - signed normalized profit amount in **SYP**, the BARAN customer-pricing and BARAN CLUB accounting currency, using exact decimal/numeric arithmetic;
-- order-linked direct related costs with source transaction IDs and currency/FX provenance. If direct costs cannot be proven complete or explicitly governed as not applicable for that order type, quarantine the event rather than assume zero;
+- order-linked direct related costs with source transaction IDs and currency/FX provenance. Current owner-confirmed policy (2026-12-25): there are no additional direct order costs at present beyond the verified supplier cost already captured in the order finance snapshot. Therefore direct costs are currently not applicable (zero) for the existing automatic-store order flow; do not invent or allocate general overhead to an order. If a new direct fee/cost is introduced later, it must be linked and verified before qualification.
 - original sale amount in SYP and original payment transaction ID; retain other currency snapshots only as reconciliation/audit evidence;
 - original supplier cost amount/currency and fulfillment record ID;
 - the persisted order-time SYP supplier-cost snapshot from `admin_finance_entries` as the accounting input. When supplier source cost is USD, retain the original USD fulfillment cost and order-time FX rate as audit provenance and require the SYP finance cost snapshot to reconcile to them. Never use today's FX rate to recalculate a past order;
@@ -41,9 +41,9 @@ An initial membership-profit event is eligible only when all are verified:
 - supplier cost snapshot is positive and attributable to that exact fulfillment;
 - every required FX conversion resolves to the exact immutable source snapshot used for the order; never use current FX, nearest timestamp, or an inferred rate;
 - refund/reversal evidence is complete, explicit, and consistent;
-- resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy.
+- resulting signed realized profit is calculated under a versioned, approved accounting/rounding policy. Under the current direct-cost policy, profit is SYP sale snapshot minus SYP supplier-cost snapshot, with no additional direct-cost deduction unless a new verified order-linked cost is introduced.
 
-Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. SYP is the canonical accounting currency. The SYP sale and supplier-cost values already persisted in `admin_finance_entries` are the calculation inputs; USD supplier cost remains original source/audit evidence only. For USD supplier costs, the SYP cost snapshot must reconcile to the immutable fulfillment USD cost and its order-time FX snapshot; for SYP supplier costs, it must reconcile directly to the fulfillment SYP cost. The inspected 13 completed orders have paired USD/SYP snapshots and all values reconcile. However, the finance ledger contains no order-linked direct-expense rows, so net-profit qualification remains blocked until direct-cost completeness is explicitly governed.
+Any missing or ambiguous evidence is quarantined with a reason; it must not create a zero-profit or points event. SYP is the canonical accounting currency. The SYP sale and supplier-cost values already persisted in `admin_finance_entries` are the calculation inputs; USD supplier cost remains original source/audit evidence only. For USD supplier costs, the SYP cost snapshot must reconcile to the immutable fulfillment USD cost and its order-time FX snapshot; for SYP supplier costs, it must reconcile directly to the fulfillment SYP cost. The inspected 13 completed orders have paired USD/SYP snapshots and all values reconcile. The owner confirmed on 2026-12-25 that there are currently no additional direct costs beyond supplier cost. Treat direct costs as not applicable for the current automatic-store flow; do not allocate the unlinked general USD expense to individual orders. Reopen this gate only if a new order-attributable fee/cost is introduced.
 
 ## 4. Pause and launch semantics
 
@@ -117,7 +117,7 @@ Do not reuse the existing failed-supplier full-wallet-refund routine as a comple
 - All 13 reviewed completed orders have exactly one USD sale entry and exactly one SYP sale entry in `admin_finance_entries`.
 - All 13 match the immutable order sale amounts and the supplier-cost amounts in both currencies exactly at the existing precision policy: 0 sale mismatches and 0 cost mismatches.
 - The finance table's service-role grants include SELECT and INSERT but not UPDATE or DELETE; anon/authenticated are denied by RLS. No update/delete trigger exists. This supports the ledger as a historical snapshot for normal service paths, but does not make it an immutable cryptographic evidence source against privileged database operators.
-- There are zero order-linked expense rows. The one recorded USD expense is unlinked; no allocation may be inferred. Every otherwise valid order therefore remains quarantined until the owner-approved policy specifies when direct costs are not applicable by product/order type or adds a verifiable allocation source.
+- There are zero order-linked expense rows. The one recorded USD expense is unlinked and remains a general expense; no allocation is inferred. The owner confirmed there are currently no additional direct order costs beyond supplier cost, so this absence is governed as not applicable for the current automatic-store flow.
 
 
 ## Supplier submit-event cross-check (read-only, 2026-12-24)
