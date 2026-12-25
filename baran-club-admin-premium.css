@@ -142,5 +142,4 @@
 .admin-club-preview-copy small{font-size:11px;line-height:1.7;color:#d4c0e2}
 .admin-club-preview-open{display:flex;align-items:center;gap:7px;flex:0 0 auto;color:#e5c7f7;font-size:clamp(10px,2.8vw,11px);font-weight:900}
 .admin-club-preview-entry:focus-visible{outline:2px solid #e1b9ff;outline-offset:3px}
-@media(max-width:420px){.admin-club-preview-entry{gap:9px;padding:12px}.admin-club-preview-mark{flex-basis:38px;width:38px;height:38px;font-size:21px}.admin-club-preview-open{font-size:10px}}
 
