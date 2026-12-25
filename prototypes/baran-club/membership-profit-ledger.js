@@ -178,6 +178,7 @@ class AppendOnlyMembershipProfitLedger {
     let total = 0n;
     for (const event of this.listEvents()) {
       if (event.customerId !== customerId) continue;
+      if (Date.parse(event.activatedAt) !== activation) return { valid: false, reason: 'activation_snapshot_mismatch' };
       const at = Date.parse(event.settledAt);
       if (at < start || at > end || at < activation) continue;
       total += parseSyp(event.signedProfitSyp);
