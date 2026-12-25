@@ -90,6 +90,11 @@ alter table private.baran_club_reward_claims enable row level security;
 revoke all on table private.baran_club_reward_claims
   from public, anon, authenticated, service_role;
 
+-- Purchase value is now the sole tier basis. Preserve any historical profit
+-- events for audit, but stop generating new membership-profit events.
+drop trigger if exists baran_club_record_profit_after_order_completion
+  on public.orders;
+
 -- This helper returns only completed, paid, fully fulfilled and non-refunded
 -- SYP purchases with matching wallet payment + paid intent evidence.
 -- Legacy orders without orders.completed_at use fulfillment.updated_at and
