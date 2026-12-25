@@ -50,9 +50,9 @@ test("optional Silver gift is reserved but cannot be issued or enabled without f
   assert.match(migration, /requires_manual_approval boolean not null default true/);
   assert.match(migration, /approved_at is not null/);
   assert.match(migration, /max_cost_syp is not null/);
-  assert.match(migration, /insert into private\.baran_club_reward_policy[\s\S]*false,null,null,true/);
+  assert.match(migration, /\('baran-club-silver-first-reach-gift-v1',\s*'silver',\s*'gift',\s*false,\s*null,\s*null,\s*true\)/);
   assert.match(migration, /'silver_gift_enabled',false/);
-  assert.doesNotMatch(migration, /insert into private\.baran_club_reward_policy[\s\S]*true,/);
+  assert.doesNotMatch(migration, /\('baran-club-silver-first-reach-gift-v1',\s*'silver',\s*'gift',\s*true/);
 });
 
 test("admin member progress remains read-only and restricted to verified administrators", () => {
