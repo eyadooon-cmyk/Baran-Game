@@ -68,7 +68,9 @@ begin
   with finance_by_order as (
     select afe.order_id,
       count(*) filter (where afe.entry_type='sale' and afe.currency='SYP') as syp_sale_rows,
+      count(*) filter (where afe.entry_type='sale' and afe.currency='USD') as usd_sale_rows,
       sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as sale_syp,
+      sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='USD') as sale_usd,
       sum(afe.cost_amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as supplier_cost_syp,
       count(*) filter (where afe.entry_type='expense') as direct_expense_rows
     from public.admin_finance_entries afe
@@ -78,15 +80,18 @@ begin
   reviewed as (
     select o.id, o.product_code, o.created_at, o.completed_at, o.status,
       coalesce(f.syp_sale_rows,0) as syp_sale_rows,
-      f.sale_syp, f.supplier_cost_syp,
+      coalesce(f.usd_sale_rows,0) as usd_sale_rows,
+      f.sale_syp, f.sale_usd, f.supplier_cost_syp,
       coalesce(f.direct_expense_rows,0) as direct_expense_rows,
       ofl.supplier_status, ofl.dispatch_state, ofl.refund_status,
       ofl.refund_transaction_id,
       (select count(*) from public.wallet_transactions wt
        where wt.order_id=o.id and wt.transaction_type='order_refund') as refund_rows,
-      case when coalesce(f.syp_sale_rows,0)=1
+      case when coalesce(f.syp_sale_rows,0)=1 and coalesce(f.usd_sale_rows,0)=1
         and coalesce(f.direct_expense_rows,0)=0
         and f.sale_syp is not null and f.supplier_cost_syp is not null
+        and f.sale_syp=round(o.total_price_syp,2)
+        and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
         and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
         and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
         and not exists (select 1 from public.wallet_transactions wt
@@ -96,6 +101,7 @@ begin
     from public.orders o
     left join finance_by_order f on f.order_id=o.id
     left join public.order_fulfillment ofl on ofl.order_id=o.id
+    left join public.products p on p.product_code=o.product_code
     where o.user_id=p_target_user_id and o.status='completed'
   )
   select count(*) filter (where verified_historical_profit_syp is not null),
@@ -111,7 +117,9 @@ begin
   with finance_by_order as (
     select afe.order_id,
       count(*) filter (where afe.entry_type='sale' and afe.currency='SYP') as syp_sale_rows,
+      count(*) filter (where afe.entry_type='sale' and afe.currency='USD') as usd_sale_rows,
       sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as sale_syp,
+      sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='USD') as sale_usd,
       sum(afe.cost_amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as supplier_cost_syp,
       count(*) filter (where afe.entry_type='expense') as direct_expense_rows
     from public.admin_finance_entries afe
@@ -120,15 +128,19 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'order_id',o.id,'product_code',o.product_code,'completed_at',o.completed_at,
-    'historical_profit_syp',case when f.syp_sale_rows=1 and f.direct_expense_rows=0
+    'historical_profit_syp',case when f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
       and f.sale_syp is not null and f.supplier_cost_syp is not null
+      and f.sale_syp=round(o.total_price_syp,2)
+      and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
         where wt.order_id=o.id and wt.transaction_type='order_refund')
       then f.sale_syp-f.supplier_cost_syp else null end,
-    'historical_profit_verified',case when f.syp_sale_rows=1 and f.direct_expense_rows=0
+    'historical_profit_verified',case when f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
       and f.sale_syp is not null and f.supplier_cost_syp is not null
+      and f.sale_syp=round(o.total_price_syp,2)
+      and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
