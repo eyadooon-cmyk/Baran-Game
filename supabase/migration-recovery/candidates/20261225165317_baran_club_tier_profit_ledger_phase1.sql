@@ -162,6 +162,7 @@ begin
          or old.product_code is distinct from new.product_code
          or old.quantity is distinct from new.quantity
          or old.status is distinct from new.status
+         or old.created_at is distinct from new.created_at
          or old.payment_currency is distinct from new.payment_currency
          or old.total_price_usd is distinct from new.total_price_usd
          or old.total_price_syp is distinct from new.total_price_syp
@@ -178,7 +179,8 @@ begin
   elsif tg_table_name = 'order_fulfillment' then
     if exists (select 1 from private.baran_club_profit_events e where e.order_id = old.order_id)
        and (
-         old.supplier_id is distinct from new.supplier_id
+         old.order_id is distinct from new.order_id
+         or old.supplier_id is distinct from new.supplier_id
          or old.supplier_reference is distinct from new.supplier_reference
          or old.supplier_status is distinct from new.supplier_status
          or old.supplier_total_cost is distinct from new.supplier_total_cost
@@ -206,6 +208,7 @@ begin
          old.user_id is distinct from new.user_id
          or old.order_id is distinct from new.order_id
          or old.amount is distinct from new.amount
+         or old.created_at is distinct from new.created_at
          or old.currency is distinct from new.currency
          or old.transaction_type is distinct from new.transaction_type
        ) then
@@ -231,7 +234,10 @@ begin
          or old.amount is distinct from new.amount
          or old.currency is distinct from new.currency
          or old.status is distinct from new.status
-         or old.provider_transaction_id is distinct from new.provider_transaction_id then
+         or old.provider_transaction_id is distinct from new.provider_transaction_id
+         or old.provider_reference is distinct from new.provider_reference
+         or old.paid_at is distinct from new.paid_at
+         or old.created_at is distinct from new.created_at then
         raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
           using errcode = '55000';
       end if;
@@ -276,7 +282,7 @@ for each row execute function private.baran_club_guard_posted_order_evidence();
 
 drop trigger if exists baran_club_guard_payment_intent_posted_evidence on private.baran_payment_intents;
 create trigger baran_club_guard_payment_intent_posted_evidence
-before insert or update of order_id, provider_key, amount, currency, status, provider_transaction_id
+before insert or update of order_id, provider_key, amount, currency, status, provider_transaction_id, provider_reference, paid_at, created_at
 on private.baran_payment_intents
 for each row execute function private.baran_club_guard_posted_order_evidence();
 
@@ -337,8 +343,10 @@ declare
   v_payment_user_id uuid;
   v_payment_amount numeric;
   v_payment_currency text;
+  v_payment_created_at timestamptz;
   v_intent_count integer := 0;
   v_intent_id uuid;
+  v_intent private.baran_payment_intents%rowtype;
   v_finance_total_count integer := 0;
   v_sale_count integer := 0;
   v_syp_sale_count integer := 0;
@@ -447,9 +455,10 @@ begin
            (array_agg(wt.id))[1],
            (array_agg(wt.user_id))[1],
            (array_agg(wt.amount))[1],
-           (array_agg(wt.currency))[1]
+           (array_agg(wt.currency))[1],
+           (array_agg(wt.created_at))[1]
     into v_payment_count, v_payment_id, v_payment_user_id,
-         v_payment_amount, v_payment_currency
+         v_payment_amount, v_payment_currency, v_payment_created_at
     from public.wallet_transactions wt
     where wt.order_id = p_order_id
       and wt.transaction_type = 'order_payment';
@@ -458,7 +467,11 @@ begin
        or v_payment_user_id is distinct from v_order.user_id
        or v_payment_currency is distinct from 'SYP'
        or v_order.payment_currency is distinct from 'SYP'
-       or v_payment_amount is distinct from v_order.total_price_syp then
+       or v_payment_amount is distinct from v_order.total_price_syp
+       or v_order.created_at is null
+       or v_payment_created_at is null
+       or v_payment_created_at < v_order.created_at
+       or v_payment_created_at > v_order.completed_at then
       v_reason := 'original_customer_payment_missing_duplicated_or_mismatched';
     end if;
   end if;
@@ -473,10 +486,16 @@ begin
       and pi.currency = 'SYP'
       and pi.amount = v_payment_amount
       and pi.provider_transaction_id = v_payment_id::text
-      and pi.metadata ->> 'wallet_transaction_id' = v_payment_id::text;
+      and pi.metadata ->> 'wallet_transaction_id' = v_payment_id::text
+      and pi.paid_at is not null
+      and pi.paid_at <= v_order.completed_at;
 
     if v_intent_count <> 1 then
       v_reason := 'original_paid_wallet_intent_missing_duplicated_or_mismatched';
+    else
+      select * into v_intent
+      from private.baran_payment_intents pi
+      where pi.id = v_intent_id;
     end if;
   end if;
 
@@ -609,11 +628,19 @@ begin
     'product_id', v_product.id,
     'product_category', v_product.category,
     'catalog_group', v_product.catalog_group,
+    'created_at', v_order.created_at,
+    'quantity', v_order.quantity,
     'completed_at', v_order.completed_at,
     'activated_at', v_control.activated_at,
     'payment_transaction_id', v_payment_id,
     'payment_intent_id', v_intent_id,
     'payment_amount_syp', v_payment_amount,
+    'payment_created_at', v_payment_created_at,
+    'payment_intent_provider_key', v_intent.provider_key,
+    'payment_intent_status', v_intent.status,
+    'payment_intent_paid_at', v_intent.paid_at,
+    'payment_intent_provider_reference', v_intent.provider_reference,
+    'payment_intent_provider_transaction_id', v_intent.provider_transaction_id,
     'finance_syp_entry_id', v_syp_finance.id,
     'finance_usd_entry_id', v_usd_finance.id,
     'sale_syp', v_syp_finance.amount,
