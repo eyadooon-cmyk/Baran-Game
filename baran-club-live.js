@@ -48,14 +48,14 @@
       </section>
       <section class="bclub-view" id="club-tiers" aria-label="المستويات" hidden>
         <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP JOURNEY</span><h1>ارتقِ <em>بمستواك</em></h1><p>تُحدد العضوية وفق شروط التأهل المعتمدة خلال آخر 365 يوماً.</p></div>
-        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>تُراجع أهلية الترقية وفق نشاطك المؤهل، ولا ترتبط بعدد المشتريات أو رصيد النقاط.</span><small>تختلف متطلبات الانتقال بين المستويات، وتظهر تفاصيل تقدمك الشخصي بعد إطلاق النادي.</small></div>
+        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>تُحدد المستويات حسب إجمالي مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.</span><small>لا تُحتسب الطلبات المستردة أو قيد الاسترداد أو الملغاة أو غير المكتملة أو المجانية.</small></div>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">FIVE MEMBERSHIP LEVELS</span><h2>مستويات النادي</h2></div></div>
         <div class="bclub-tier-list">
           <article class="bclub-tier-row bclub-club-level-bronze"><span class="bclub-tier-icon">♛</span><div><b>BRONZE</b><small>مستوى البداية</small></div><span class="bclub-tier-state">البداية</span></article>
-          <article class="bclub-tier-row bclub-club-level-silver"><span class="bclub-tier-icon">♛</span><div><b>SILVER</b><small>متطلبات المستوى الفضي</small></div><span class="bclub-tier-state">مستوى مميز</span></article>
-          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>مستوى متقدم</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
-          <article class="bclub-tier-row bclub-club-level-platinum"><span class="bclub-tier-icon">♛</span><div><b>PLATINUM</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
-          <article class="bclub-tier-row bclub-club-level-diamond"><span class="bclub-tier-icon">✧</span><div><b>DIAMOND VIP</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
+          <article class="bclub-tier-row bclub-club-level-silver"><span class="bclub-tier-icon">♛</span><div><b>SILVER</b><small>المشتريات المؤهلة: 10,000 ل.س</small></div><span class="bclub-tier-state">مستوى مميز</span></article>
+          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>المشتريات المؤهلة: 25,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
+          <article class="bclub-tier-row bclub-club-level-platinum"><span class="bclub-tier-icon">♛</span><div><b>PLATINUM</b><small>المشتريات المؤهلة: 50,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
+          <article class="bclub-tier-row bclub-club-level-diamond"><span class="bclub-tier-icon">✧</span><div><b>DIAMOND VIP</b><small>المشتريات المؤهلة: 100,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
         </div>
         <div class="bclub-club-live-state"><strong>مستواك الشخصي يظهر بعد الإطلاق</strong><p>هذه معاينة تعريفية للمستويات الخمسة. سيظهر مستواك بعد إطلاق النادي والتحقق من بيانات العضوية.</p></div>
       </section>
@@ -135,21 +135,44 @@
         value.textContent = currentLabel;
         value.style.fontSize = currentCode === "diamond_vip" ? "15px" : "";
       }
-      if (note) note.textContent = "يعتمد على النشاط المؤهل الموثّق خلال آخر 365 يوماً.";
+      if (note) note.textContent = "مستواك حسب مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.";
+    }
+    const statsGrid = root.querySelector("#club-home .bclub-stats-grid");
+    if (statsGrid) {
+      let progressCard = root.querySelector("#club-purchase-progress");
+      if (!progressCard) {
+        progressCard = document.createElement("section");
+        progressCard.id = "club-purchase-progress";
+        progressCard.className = "bclub-progress-card";
+        progressCard.innerHTML = '<div class="bclub-progress-top"><div><span class="bclub-eyebrow">MEMBERSHIP PROGRESS</span><h3>تقدمك نحو <b></b></h3></div><strong class="bclub-progress-percent"></strong></div><div class="bclub-progress-track"><span></span></div><div class="bclub-progress-foot"><span></span><span></span></div>';
+        statsGrid.insertAdjacentElement("afterend", progressCard);
+      }
+      const nextLabel = TIER_LABELS[membership.next_tier_code] || "أعلى مستوى";
+      const formatSyp = value => Number(value || 0).toLocaleString("en-US",{maximumFractionDigits:2})+" ل.س";
+      const percent = Math.max(0,Math.min(100,Number(membership.progress_percent)||0));
+      progressCard.querySelector("h3 b").textContent = membership.next_tier_code ? nextLabel : "أعلى مستوى";
+      progressCard.querySelector(".bclub-progress-percent").textContent = percent.toFixed(1)+"%";
+      progressCard.querySelector(".bclub-progress-track span").style.width = percent+"%";
+      progressCard.querySelector(".bclub-progress-foot span:first-child").textContent =
+        "مشترياتك: "+formatSyp(membership.purchase_total_syp);
+      progressCard.querySelector(".bclub-progress-foot span:last-child").textContent =
+        membership.next_tier_code
+          ? "متبقي "+formatSyp(membership.remaining_to_next_tier_syp)
+          : "وصلت لأعلى مستوى";
     }
     const homeNotice = root.querySelector("#club-home .bclub-club-live-state");
     if (homeNotice) {
       const heading = homeNotice.querySelector("strong");
       const note = homeNotice.querySelector("p");
       if (heading) heading.textContent = "عضويتك مفعّلة";
-      if (note) note.textContent = "يظهر مستواك الحالي وفق العمليات المؤهلة والموثّقة فقط.";
+      if (note) note.textContent = "يُحتسب تقدمك من قيمة مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.";
     }
     const tierNotice = root.querySelector("#club-tiers .bclub-club-live-state");
     if (tierNotice) {
       const heading = tierNotice.querySelector("strong");
       const note = tierNotice.querySelector("p");
       if (heading) heading.textContent = "مستواك الحالي: " + currentLabel;
-      if (note) note.textContent = "تُراجع المستويات وفق النشاط المؤهل الموثّق، دون عرض مبالغ أو تقدم مالي.";
+      if (note) note.textContent = "تُحدد المستويات وفق قيمة مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.";
     }
     const tierClasses = [
       "bclub-club-level-bronze",
