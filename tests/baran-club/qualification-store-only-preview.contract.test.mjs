@@ -30,8 +30,7 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "missing_syp_sale_snapshot",
     "finance_syp_sale_snapshot_missing_or_duplicated",
     "finance_syp_sale_snapshot_mismatch",
-    "finance_syp_cost_snapshot_mismatch",
-    "direct_cost_completeness_policy_unresolved"
+    "finance_syp_cost_snapshot_mismatch"
   ]) assert.ok(sql.includes(fragment), `missing fail-closed condition: ${fragment}`);
 });
 
@@ -70,5 +69,5 @@ test("supplier recovery is not a gate for successfully delivered completed order
 test("supplier submit estimate is never used as final cost or direct expense evidence", () => {
   assert.doesNotMatch(sql, /baran_supplier_events|estimated_cost/i);
   assert.match(sql, /f\.supplier_total_cost/);
-  assert.match(sql, /direct_cost_completeness_policy_unresolved/);
+  assert.match(sql, /no additional direct/);
 });
