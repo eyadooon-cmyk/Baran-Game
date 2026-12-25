@@ -6,6 +6,8 @@ const migrationPath = new URL("../../supabase/migration-recovery/production-ledg
 const migration = await readFile(migrationPath, "utf8");
 const edge = await readFile(new URL("../../supabase/functions/baran-club-public/index.ts", import.meta.url), "utf8");
 const customerUi = await readFile(new URL("../../baran-club-live.js", import.meta.url), "utf8");
+const adminUi = await readFile(new URL("../../baran-club-admin-controls.js", import.meta.url), "utf8");
+const adminEdge = await readFile(new URL("../../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
 
 test("phase one stores the owner-approved five-tier policy only in the private policy table", () => {
   for (const [code, label, amount] of [
@@ -87,4 +89,13 @@ test("customer UI renders verified tier names and never exposes internal thresho
   assert.match(customerUi, /"غير مفعّلة في المرحلة الأولى\."/);
   assert.doesNotMatch(customerUi, /10,?000|25,?000|50,?000|100,?000/);
   assert.doesNotMatch(customerUi, /10000|25000|50000|100000/);
+});
+
+
+test("phase one enforces points disabled in database, admin API, and admin UI", () => {
+  assert.match(migration, /check \(points_enabled = false\) not valid/i);
+  assert.match(edge, /points_enabled: false/);
+  assert.match(adminEdge, /if \(body\.points_enabled\)[\s\S]*النقاط مؤجلة في المرحلة الأولى/);
+  assert.match(adminUi, /points\.disabled = true/);
+  assert.match(adminUi, /points_enabled: false/);
 });
