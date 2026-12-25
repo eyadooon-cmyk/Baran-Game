@@ -70,7 +70,7 @@ create table if not exists private.baran_club_profit_events (
   product_category text not null,
   catalog_group text not null,
   evidence_snapshot jsonb not null,
-  evidence_digest text not null check (evidence_digest ~ '^[0-9a-f]{64}
+  evidence_digest text not null check (char_length(evidence_digest) = 64 and evidence_digest !~ '[^0-9a-f]'),
   recorded_at timestamptz not null default clock_timestamp(),
   unique (order_id, policy_version),
   check (direct_cost_syp = 0),
@@ -367,7 +367,7 @@ for each row execute function private.baran_club_guard_posted_order_evidence();
 
 drop trigger if exists baran_club_guard_wallet_posted_evidence on public.wallet_transactions;
 create trigger baran_club_guard_wallet_posted_evidence
-before insert or update of user_id, order_id, amount, currency, transaction_type
+before insert or update of user_id, order_id, amount, created_at, currency, transaction_type
 on public.wallet_transactions
 for each row execute function private.baran_club_guard_posted_order_evidence();
 
