@@ -11,6 +11,9 @@ const WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 const TIERS = Object.freeze([
   Object.freeze({ code: 'bronze', thresholdProfitSyp: 0 }),
   Object.freeze({ code: 'silver', thresholdProfitSyp: 10000 }),
+  Object.freeze({ code: 'gold', thresholdProfitSyp: 25000 }),
+  Object.freeze({ code: 'platinum', thresholdProfitSyp: 50000 }),
+  Object.freeze({ code: 'diamond_vip', thresholdProfitSyp: 100000 }),
 ]);
 
 function validFxSnapshot(snapshot, event) {
