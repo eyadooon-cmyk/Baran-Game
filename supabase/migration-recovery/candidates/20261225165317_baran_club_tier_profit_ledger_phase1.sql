@@ -415,7 +415,7 @@ revoke all on function private.baran_club_capture_completed_at()
 
 drop trigger if exists baran_club_capture_completed_at on public.orders;
 create trigger baran_club_capture_completed_at
-before update of status, completed_at on public.orders
+before update of status, completed_at, created_at on public.orders
 for each row execute function private.baran_club_capture_completed_at();
 
 create or replace function private.baran_club_try_record_profit(p_order_id uuid)
