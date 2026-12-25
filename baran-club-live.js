@@ -122,7 +122,7 @@
       const value = pointsCard.querySelector("strong");
       const note = pointsCard.querySelector("small");
       if (label) label.textContent = "النقاط";
-      if (value) value.textContent = "غير مفعّلة";
+      if (value) value.textContent = "—";
       if (note) note.textContent = "المرحلة الأولى مخصصة للمستويات فقط.";
     }
     const tierCard = root.querySelector(".bclub-lifetime-card");
@@ -131,7 +131,10 @@
       const value = tierCard.querySelector("strong");
       const note = tierCard.querySelector("small");
       if (label) label.textContent = "مستواك الحالي";
-      if (value) value.textContent = currentLabel;
+      if (value) {
+        value.textContent = currentLabel;
+        value.style.fontSize = currentCode === "diamond_vip" ? "15px" : "";
+      }
       if (note) note.textContent = "يعتمد على النشاط المؤهل الموثّق خلال آخر 365 يوماً.";
     }
     const homeNotice = root.querySelector("#club-home .bclub-club-live-state");
