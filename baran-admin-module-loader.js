@@ -3,7 +3,7 @@
   const styles=[
     "./customer-management-redesign.css?v=20261119-v2",
     "./admin-command-center.css?v=20261119-command-v1",
-    "./finance-center-redesign.css?v=20261209-mobile-overflow-v1",
+    "./finance-center-redesign.css?v=20261225-ledger-visual-v1",
     "./baran-club-admin-premium.css?v=20261121-v1",
     "./admin-dashboard-redesign.css?v=20261119-admin-v1",
     "./admin-homscard-only.css?v=20261202-homscard-only-v1",
@@ -15,6 +15,7 @@
     "./customer-experience-suite.js?v=20261223-customer-experience-stat-guard-v1",
     "./finance-treasury.js?v=20261127-new-syp-v2",
     "./finance-pricing.js?v=20261225-finance-source-age-v2",
+    "./finance-summary-redesign.js?v=20261225-ledger-visual-v1",
     "./admin-operations.js?v=20261217-audit-pagination-v1",
 
 
