@@ -2,6 +2,7 @@
 \set ON_ERROR_STOP on
 drop schema if exists baran_club_membership_correction_race cascade;
 create schema baran_club_membership_correction_race;
+set search_path = baran_club_membership_correction_race, pg_catalog;
 create table baran_club_membership_correction_race.orders(
  order_id text primary key,customer_id text not null,sale_syp numeric(20,6) not null,
  supplier_cost_syp numeric(20,6) not null,policy_version text not null);
