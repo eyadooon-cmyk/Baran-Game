@@ -14,7 +14,7 @@ const base = () => ({
   order: {
     id: 'order-001', customerId: 'customer-001', productId: 'product-001',
     automaticStore: true, status: 'completed', createdAt: '2026-12-25T10:00:00.000Z',
-    completedAt: '2026-12-25T11:00:00.000Z', saleAmountSyp: '12000.00',
+    completedAt: '2026-12-25T11:00:00.000Z', saleAmountSyp: '12000.00', saleAmountUsd: '0.80',
     supplierCostFxSnapshot: {
       snapshotId: 'fx-snapshot-001', rateSypPerUsd: '15000.000000',
       capturedAt: '2026-12-25T10:00:00.000Z',
@@ -78,6 +78,7 @@ test('same idempotency key with changed economics is rejected', () => {
   const changed = base();
   changed.financeEntries[0].saleAmount = '13000.00';
   changed.order.saleAmountSyp = '13000.00';
+  changed.order.saleAmountUsd = '0.866667';
   changed.payments[0].amount = '13000.00';
   assert.equal(ledger.appendInitial(changed, NOW).reason, 'idempotency_payload_conflict');
   assert.equal(ledger.listEvents().length, 1);
