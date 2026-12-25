@@ -82,7 +82,7 @@ Deno.serve(async (req: Request) => {
         console.error("baran-club-public membership read failed", membershipError?.message ?? "invalid membership payload");
         return respond({ error: "تعذر تحميل مستوى عضويتك الموثّق." }, 503);
       }
-      membership = { tier_code: membershipData.tier_code };
+      membership = { active: true, tier_code: membershipData.tier_code };
     }
 
     return respond({
