@@ -75,6 +75,101 @@
   const views = ["home","rewards","tiers","history"];
   let clubFlags = null;
   let clubFlagsPromise = null;
+  const TIER_LABELS = Object.freeze({
+    bronze: "BRONZE",
+    silver: "SILVER",
+    gold: "GOLD",
+    platinum: "PLATINUM",
+    diamond_vip: "DIAMOND VIP"
+  });
+  const TIER_ORDER = Object.freeze(["bronze", "silver", "gold", "platinum", "diamond_vip"]);
+  function renderVerifiedMembership(membership) {
+    if (!membership || !TIER_LABELS[membership.tier_code]) {
+      throw new Error("مستوى العضوية الموثّق غير متاح.");
+    }
+    const currentCode = membership.tier_code;
+    const currentLabel = TIER_LABELS[currentCode];
+    const currentIndex = TIER_ORDER.indexOf(currentCode);
+    const cardTier = root.querySelector(".bclub-member-waiting");
+    if (cardTier) {
+      cardTier.textContent = currentLabel;
+      cardTier.classList.remove("bclub-member-waiting");
+      cardTier.classList.add("bclub-member-active");
+      cardTier.style.fontSize = currentCode === "diamond_vip" ? "23px" : "";
+      cardTier.style.letterSpacing = currentCode === "diamond_vip" ? "1px" : "";
+    }
+    const cardCaption = root.querySelector(".bclub-member-caption");
+    if (cardCaption) cardCaption.textContent = "مستواك الحالي في BARAN CLUB.";
+    const memberStatus = root.querySelector(".bclub-member-status");
+    if (memberStatus) memberStatus.textContent = "عضوية فعّالة";
+    const memberId = root.querySelector(".bclub-member-id");
+    if (memberId) {
+      const label = memberId.querySelector("small");
+      const value = memberId.querySelector("b");
+      if (label) label.textContent = "حالة العضوية";
+      if (value) value.textContent = "فعّالة";
+    }
+    const emblem = root.querySelector(".bclub-tier-emblem small");
+    if (emblem) emblem.textContent = "MEMBER";
+    const topPill = root.querySelector(".bclub-demo-pill");
+    if (topPill) topPill.textContent = "عضوية فعّالة";
+
+    const homeHeading = root.querySelector("#club-home .bclub-section-heading h2");
+    if (homeHeading) homeHeading.textContent = "عضويتك ومستواك";
+    const pointsCard = root.querySelector(".bclub-points-card");
+    if (pointsCard) {
+      const label = pointsCard.querySelector("span");
+      const value = pointsCard.querySelector("strong");
+      const note = pointsCard.querySelector("small");
+      if (label) label.textContent = "النقاط";
+      if (value) value.textContent = "—";
+      if (note) note.textContent = "المرحلة الأولى مخصصة للمستويات فقط.";
+    }
+    const tierCard = root.querySelector(".bclub-lifetime-card");
+    if (tierCard) {
+      const label = tierCard.querySelector("span");
+      const value = tierCard.querySelector("strong");
+      const note = tierCard.querySelector("small");
+      if (label) label.textContent = "مستواك الحالي";
+      if (value) {
+        value.textContent = currentLabel;
+        value.style.fontSize = currentCode === "diamond_vip" ? "15px" : "";
+      }
+      if (note) note.textContent = "يعتمد على النشاط المؤهل الموثّق خلال آخر 365 يوماً.";
+    }
+    const homeNotice = root.querySelector("#club-home .bclub-club-live-state");
+    if (homeNotice) {
+      const heading = homeNotice.querySelector("strong");
+      const note = homeNotice.querySelector("p");
+      if (heading) heading.textContent = "عضويتك مفعّلة";
+      if (note) note.textContent = "يظهر مستواك الحالي وفق العمليات المؤهلة والموثّقة فقط.";
+    }
+    const tierNotice = root.querySelector("#club-tiers .bclub-club-live-state");
+    if (tierNotice) {
+      const heading = tierNotice.querySelector("strong");
+      const note = tierNotice.querySelector("p");
+      if (heading) heading.textContent = "مستواك الحالي: " + currentLabel;
+      if (note) note.textContent = "تُراجع المستويات وفق النشاط المؤهل الموثّق، دون عرض مبالغ أو تقدم مالي.";
+    }
+    const tierClasses = [
+      "bclub-club-level-bronze",
+      "bclub-club-level-silver",
+      "bclub-club-level-gold",
+      "bclub-club-level-platinum",
+      "bclub-club-level-diamond"
+    ];
+    tierClasses.forEach((className, index) => {
+      const item = root.querySelector(".bclub-tier-row." + className);
+      if (!item) return;
+      const state = item.querySelector(".bclub-tier-state");
+      if (state) {
+        state.textContent = index === currentIndex
+          ? "مستواك الحالي"
+          : index < currentIndex ? "تم الوصول" : "مستوى أعلى";
+      }
+      item.classList.toggle("bclub-tier-current", index === currentIndex);
+    });
+  }
   async function ensureClubFlags() {
     if (clubFlags) return true;
     if (clubFlagsPromise) return clubFlagsPromise;
@@ -89,6 +184,13 @@
         }
         clubFlags = { club_enabled: data.club_enabled, points_enabled: data.points_enabled && data.club_enabled };
         host.classList.remove("bclub-club-checking");
+        if (clubFlags.club_enabled) {
+          if (!data.membership || data.membership.active !== true ||
+              typeof data.membership.tier_code !== "string") {
+            throw new Error("تعذر تحميل مستوى عضويتك الموثّق.");
+          }
+          renderVerifiedMembership(data.membership);
+        }
         if (!clubFlags.club_enabled) {
           const homeView = root.querySelector("#club-home");
           if (homeView) {
@@ -112,6 +214,8 @@
         }
         return true;
       } catch (error) {
+        clubFlags = null;
+        clubFlagsPromise = null;
         host.classList.remove("bclub-club-checking");
         setMarkup('<div class="bclub-app-shell"><div class="bclub-club-paused-state" role="alert"><span>♛</span><h2>BARAN CLUB</h2><strong>تعذر التحقق من حالة النادي</strong><p>لم نفتح بيانات النادي لأن الاتصال الآمن لم يكتمل. حدّث الصفحة وحاول مجدداً.</p></div></div>');
         return false;

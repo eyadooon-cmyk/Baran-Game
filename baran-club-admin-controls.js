@@ -17,8 +17,8 @@
   function updateDirty() {
     const club = clubInput(), points = pointsInput(), save = saveButton();
     if (!loaded || !club || !points || !save || !saved) return;
-    if (!club.checked) points.checked = false;
-    points.disabled = !club.checked;
+    points.checked = false;
+    points.disabled = true;
     const dirty = club.checked !== saved.club_enabled || points.checked !== saved.points_enabled;
     save.disabled = !dirty;
     status(dirty ? "لديك تغييرات غير محفوظة." : "الإعدادات مطابقة للحالة المحفوظة.");
@@ -32,19 +32,19 @@
     }
     saved = {
       club_enabled: controls.club_enabled,
-      points_enabled: controls.points_enabled && controls.club_enabled,
+      points_enabled: false,
       activated_at: typeof controls.activated_at === "string" ? controls.activated_at : null,
     };
     loaded = true;
     const club = clubInput(), points = pointsInput(), save = saveButton();
     if (club) { club.checked = saved.club_enabled; club.disabled = false; }
-    if (points) { points.checked = saved.points_enabled; points.disabled = !saved.club_enabled; }
+    if (points) { points.checked = false; points.disabled = true; }
     if (save) save.disabled = true;
     if (refreshButton()) refreshButton().disabled = false;
     const activatedLabel = saved.activated_at
       ? "تاريخ الإطلاق المسجل: " + new Date(saved.activated_at).toLocaleString("ar")
       : "لم يُسجّل إطلاق النادي بعد.";
-    status("تم تحميل الحالة المحفوظة على الخادم. " + activatedLabel);
+    status("تم تحميل الحالة المحفوظة على الخادم. " + activatedLabel + " النقاط مؤجلة في المرحلة الأولى.");
   };
   window.loadBaranClubAdminControls = async () => {
     if (!statusBox()) return;
@@ -63,14 +63,10 @@
   window.saveBaranClubAdminControls = async () => {
     const club = clubInput(), points = pointsInput(), save = saveButton();
     if (!loaded || !saved || !club || !points || !save || save.disabled) return;
-    const next = { club_enabled: club.checked, points_enabled: points.checked && club.checked };
-    if (next.points_enabled && !next.club_enabled) {
-      status("لا يمكن تشغيل النقاط عندما يكون النادي متوقفاً.", true);
-      return;
-    }
+    const next = { club_enabled: club.checked, points_enabled: false };
     const changeSummary = [
       "حالة النادي: " + (next.club_enabled ? "تشغيل" : "إيقاف"),
-      "حالة النقاط: " + (next.points_enabled ? "تشغيل" : "إيقاف"),
+      "حالة النقاط: مؤجلة في المرحلة الأولى (متوقفة)"
     ].join("\n");
     if (!window.confirm("تأكيد حفظ مفاتيح BARAN CLUB؟\n\n" + changeSummary + "\n\nسيُسجّل التغيير في سجل الإدارة.")) return;
     [club, points, save, refreshButton()].forEach(el => { if (el) el.disabled = true; });
@@ -88,7 +84,7 @@
       points.checked = saved.points_enabled;
       status("لم يتم تأكيد الحفظ: " + (error?.message || "خطأ غير معروف") + ". أُعيدت القيم المعروضة للحالة المحفوظة.", true);
       club.disabled = false;
-      points.disabled = !saved.club_enabled;
+      points.disabled = true;
       save.disabled = true;
       if (refreshButton()) refreshButton().disabled = false;
     }

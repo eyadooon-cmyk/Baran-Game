@@ -1,6 +1,6 @@
 # BARAN CLUB — isolated accounting-ledger implementation plan
 
-**Status:** design only. This is not SQL migration code and does not authorize production tables, RPCs, triggers, financial writes, points awards, activation, merge, or deployment.
+**Status:** design baseline. The tiers-only phase-one production candidate is now under review in PR #900 and is stored at supabase/migration-recovery/candidates/20261225165317_baran_club_tier_profit_ledger_phase1.sql. It has not been applied to production. Points, rewards, and historical backfill remain unauthorized.
 
 ## 1. Non-negotiable separation
 
