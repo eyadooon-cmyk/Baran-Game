@@ -505,18 +505,22 @@ begin
         where sp.id = v_supplier_product_id
         for share;
       end if;
-    elsif v_f.refund_status is distinct from 'not_required'
-       or v_f.refund_transaction_id is not null
-       or exists (
-         select 1 from public.wallet_transactions wt
-         where wt.order_id = p_order_id
-           and wt.transaction_type = 'order_refund'
-       ) then
-      v_reason := 'refund_or_reversal_evidence_requires_review';
-    elsif v_f.supplier_total_cost is null or v_f.supplier_total_cost <= 0
-       or upper(coalesce(v_f.supplier_cost_currency,'')) not in ('USD','SYP')
-       or coalesce(v_f.supplier_cost_exchange_rate,0) <= 0 then
-      v_reason := 'supplier_cost_snapshot_missing_or_invalid';
+    end if;
+
+    if v_reason is null then
+      if v_f.refund_status is distinct from 'not_required'
+         or v_f.refund_transaction_id is not null
+         or exists (
+           select 1 from public.wallet_transactions wt
+           where wt.order_id = p_order_id
+             and wt.transaction_type = 'order_refund'
+         ) then
+        v_reason := 'refund_or_reversal_evidence_requires_review';
+      elsif v_f.supplier_total_cost is null or v_f.supplier_total_cost <= 0
+         or upper(coalesce(v_f.supplier_cost_currency,'')) not in ('USD','SYP')
+         or coalesce(v_f.supplier_cost_exchange_rate,0) <= 0 then
+        v_reason := 'supplier_cost_snapshot_missing_or_invalid';
+      end if;
     end if;
   end if;
 
