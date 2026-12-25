@@ -534,7 +534,21 @@ exception
 end;
 $$;
 
+create or replace function private.baran_club_after_order_completion()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $
+begin
+  perform private.baran_club_try_record_profit(new.id);
+  return new;
+end;
+$;
+
 revoke all on function private.baran_club_try_record_profit(uuid)
+  from public, anon, authenticated, service_role;
+revoke all on function private.baran_club_after_order_completion()
   from public, anon, authenticated, service_role;
 
 drop trigger if exists baran_club_record_profit_after_order_completion
@@ -543,7 +557,7 @@ create trigger baran_club_record_profit_after_order_completion
 after update of status on public.orders
 for each row
 when (new.status = 'completed' and old.status is distinct from new.status)
-execute function private.baran_club_try_record_profit();
+execute function private.baran_club_after_order_completion();
 
 create or replace function public.baran_club_my_membership()
 returns jsonb
@@ -556,7 +570,7 @@ declare
   v_user_id uuid := auth.uid();
   v_control public.baran_club_controls%rowtype;
   v_profit numeric(20,6);
-  v_tier record;
+  v_tier_code text;\n  v_tier_label text;
   v_as_of timestamptz := transaction_timestamp();
   v_policy_version constant text := 'baran-club-tiers-v1-2026-12-25';
 begin
@@ -581,21 +595,17 @@ begin
     and e.qualification_at <= v_as_of;
 
   select p.tier_code, p.tier_label
-  into v_tier
+  into v_tier_code, v_tier_label
   from private.baran_club_tier_policy p
   where p.policy_version = v_policy_version
     and p.threshold_profit_syp <= v_profit
   order by p.sort_order desc
   limit 1;
 
-  if v_tier.tier_code is null then
-    return jsonb_build_object('active', true, 'tier_code', 'bronze', 'tier_label', 'BRONZE', 'as_of', v_as_of);
-  end if;
-
   return jsonb_build_object(
     'active', true,
-    'tier_code', v_tier.tier_code,
-    'tier_label', v_tier.tier_label,
+    'tier_code', coalesce(v_tier_code, 'bronze'),
+    'tier_label', coalesce(v_tier_label, 'BRONZE'),
     'as_of', v_as_of
   );
 end;
