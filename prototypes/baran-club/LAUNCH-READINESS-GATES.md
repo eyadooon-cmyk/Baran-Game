@@ -35,7 +35,7 @@
 
 - The immutable first activation timestamp starts qualification.
 - The order completion timestamp is captured only on the real transition to completed; it cannot be backfilled or edited.
-- The completion trigger records an event only when the club was enabled at that completion time. The server audit history is checked so a later resume cannot backfill activity completed during a whole-club pause.
+- The completion trigger records an event only when the order was created, paid, and completed while the club was enabled. Server audit history is checked at each lifecycle timestamp so a later resume cannot backfill an order or payment created during a whole-club pause.
 - Whole-club pause hides membership data and excludes activity during the pause permanently.
 - Points-only pause is not used in phase one because points are disabled at the database, admin API, and admin UI layers.
 - Re-enabling the club preserves the original activation timestamp and prior verified events, and resumes prospectively.
