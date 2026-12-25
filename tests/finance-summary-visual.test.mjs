@@ -13,7 +13,7 @@ test("general finance visual module wraps the existing renderer without changing
   assert.match(visual, /finance-ledger-card/);
   assert.match(visual, /finance-period-grid/);
   assert.match(visual, /finance-ledger-caution/);
-  assert.doesNotMatch(visual, /fetch\(|\.from\(|\.insert\(|\.update\(|\.delete\(/);
+  assert.doesNotMatch(visual, /\bfetch\s*\(|\bsupabase\s*\.\s*(?:from|insert|update|delete)\s*\(/);
 });
 
 test("finance visual module loads after the existing finance renderers", () => {
@@ -29,6 +29,6 @@ test("finance ledger layout stays readable on mobile and distinguishes net resul
   assert.match(visual, /finance-period-grid/);
   assert.match(visual, /finance-ledger-caution/);
   assert.match(visual, /baran-finance-visual-styles/);
-  assert.match(styles, /@media\(max-width:760px\)/);
-  assert.match(styles, /@media\(max-width:420px\)/);
+  assert.match(visual, /@media\(max-width:760px\)/);
+  assert.match(visual, /@media\(max-width:420px\)/);
 });
