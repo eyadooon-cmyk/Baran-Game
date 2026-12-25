@@ -7,6 +7,16 @@
 alter table public.orders
   add column if not exists completed_at timestamptz;
 
+-- Phase one is strictly tiers-only. Enforce points-off in the database so
+-- neither the admin UI nor a direct service-role RPC can enable awards.
+alter table public.baran_club_controls
+  drop constraint if exists baran_club_points_disabled_phase1;
+alter table public.baran_club_controls
+  add constraint baran_club_points_disabled_phase1
+  check (points_enabled = false) not valid;
+alter table public.baran_club_controls
+  validate constraint baran_club_points_disabled_phase1;
+
 create table if not exists private.baran_club_tier_policy (
   policy_version text not null,
   tier_code text not null,
