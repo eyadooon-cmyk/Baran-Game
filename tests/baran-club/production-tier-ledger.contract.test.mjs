@@ -60,6 +60,9 @@ test("profit posting fails closed on payment, finance, refund, supplier, and FX 
   assert.match(migration, /interval '8 hours'/i);
   assert.match(migration, /interval '24 hours'/i);
   assert.match(migration, /v_finance_total_count <> 2/);
+  assert.match(migration, /v_payment_created_at > v_order.completed_at/);
+  assert.match(migration, /pi.paid_at <= v_order.completed_at/);
+  assert.match(migration, /payment_intent_provider_transaction_id/);
   assert.match(migration, /source_updated_at is null/);
   assert.match(migration, /sell_new is null/);
   assert.match(migration, /> 0\.02/);
