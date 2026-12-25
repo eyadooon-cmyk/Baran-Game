@@ -80,6 +80,8 @@ begin
   ),
   reviewed as (
     select o.id, o.product_code, o.created_at, o.completed_at, o.status,
+      coalesce(o.completed_at,ofl.updated_at) as completion_evidence_at,
+      case when o.completed_at is not null then 'orders.completed_at' else 'order_fulfillment.updated_at_legacy' end as completion_timestamp_source,
       coalesce(f.syp_sale_rows,0) as syp_sale_rows,
       coalesce(f.usd_sale_rows,0) as usd_sale_rows,
       f.sale_syp, f.sale_usd, f.supplier_cost_syp,
@@ -101,7 +103,7 @@ begin
           where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
           and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
           and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
-          and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
+          and pi.paid_at>=o.created_at and pi.paid_at<=coalesce(o.completed_at,ofl.updated_at))=1
         and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
         and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
         and not exists (select 1 from public.wallet_transactions wt
@@ -113,12 +115,13 @@ begin
     left join public.order_fulfillment ofl on ofl.order_id=o.id
     left join public.products p on p.product_code=o.product_code
     where o.user_id=p_target_user_id and o.status='completed'
-      and (v_control.activated_at is null or o.completed_at < v_control.activated_at)
+      and (v_control.activated_at is null or coalesce(o.completed_at,ofl.updated_at) < v_control.activated_at)
   )
   select count(*) filter (where verified_historical_profit_syp is not null),
     coalesce(sum(verified_historical_profit_syp),0)::numeric(20,6),
     coalesce(jsonb_agg(jsonb_build_object(
-      'order_id',id,'product_code',product_code,'completed_at',completed_at,
+      'order_id',id,'product_code',product_code,'completed_at',completion_evidence_at,
+      'completion_timestamp_source',completion_timestamp_source,
       'verified_historical_profit_syp',verified_historical_profit_syp,
       'status',case when verified_historical_profit_syp is not null then 'verified_historical' else 'requires_review' end
     ) order by completed_at desc) filter (where verified_historical_profit_syp is not null), '[]'::jsonb)
@@ -139,7 +142,8 @@ begin
     group by afe.order_id
   )
   select coalesce(jsonb_agg(jsonb_build_object(
-    'order_id',o.id,'product_code',o.product_code,'completed_at',o.completed_at,
+    'order_id',o.id,'product_code',o.product_code,'completed_at',coalesce(o.completed_at,ofl.updated_at),
+    'completion_timestamp_source',case when o.completed_at is not null then 'orders.completed_at' else 'order_fulfillment.updated_at_legacy' end,
     'historical_profit_syp',case when f.finance_entry_rows=2 and f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
       and f.sale_syp is not null and f.supplier_cost_syp is not null
       and f.sale_syp=round(o.total_price_syp,2)
@@ -152,7 +156,7 @@ begin
         where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
         and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
         and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
-        and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
+        and pi.paid_at>=o.created_at and pi.paid_at<=coalesce(o.completed_at,ofl.updated_at))=1
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
@@ -170,7 +174,7 @@ begin
         where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
         and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
         and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
-        and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
+        and pi.paid_at>=o.created_at and pi.paid_at<=coalesce(o.completed_at,ofl.updated_at))=1
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
@@ -184,7 +188,7 @@ begin
   left join public.order_fulfillment ofl on ofl.order_id=o.id
   left join public.products p on p.product_code=o.product_code
   where o.user_id=p_target_user_id and o.status='completed'
-    and v_control.activated_at is not null and o.completed_at < v_control.activated_at;
+    and v_control.activated_at is not null and coalesce(o.completed_at,ofl.updated_at) < v_control.activated_at;
 
   select coalesce(jsonb_agg(jsonb_build_object(
     'order_id',o.id,'product_code',o.product_code,'completed_at',o.completed_at,
