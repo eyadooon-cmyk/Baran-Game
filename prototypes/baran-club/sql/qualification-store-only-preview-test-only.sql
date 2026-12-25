@@ -130,6 +130,7 @@ order_evidence as (
           or s_b.currency is distinct from 'USD'
           or s_a.fetched_at is distinct from o.supplier_cost_fx_captured_at
           or s_b.fetched_at is distinct from o.supplier_cost_fx_captured_at
+          or o.supplier_cost_fx_captured_at > o.created_at + interval '5 minutes'
           or s_a.source_updated_at is null or s_b.source_updated_at is null
           or s_a.source_updated_at > o.supplier_cost_fx_captured_at + interval '5 minutes'
           or s_b.source_updated_at > o.supplier_cost_fx_captured_at + interval '5 minutes'
