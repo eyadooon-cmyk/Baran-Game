@@ -119,6 +119,12 @@ test("posted order evidence cannot be silently rewritten after membership realiz
   assert.match(migration, /baran_club_posted_payment_requires_verified_correction/);
   assert.match(migration, /baran_club_posted_finance_requires_verified_correction/);
   assert.match(migration, /baran_club_posted_payment_intent_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_product_identity_requires_verified_correction/);
+  assert.match(migration, /baran_club_posted_supplier_mapping_requires_verified_correction/);
+  assert.match(migration, /references public\.products\(id\)/);
+  assert.match(migration, /references public\.supplier_products\(id\)/);
+  assert.match(migration, /before delete on public\.order_fulfillment/);
+  assert.match(migration, /before delete on public\.supplier_products/);
   assert.match(migration, /before update of supplier_id, supplier_reference, supplier_status/);
   assert.match(migration, /before insert on public\.admin_finance_entries/);
   assert.match(migration, /before insert or update of user_id, order_id, amount, currency, transaction_type/);
