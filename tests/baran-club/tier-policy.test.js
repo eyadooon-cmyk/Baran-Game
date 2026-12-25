@@ -31,15 +31,18 @@ const usdEvent = (qualificationProfitSyp, settledAt = '2026-12-18T11:00:00.000Z'
   ...extra,
 });
 
-test('tier calculator uses the approved new-SYP Silver threshold and no USD cents constant', () => {
+test('tier calculator uses the five owner-approved new-SYP thresholds', () => {
   assert.deepEqual(TIERS, [
     { code: 'bronze', thresholdProfitSyp: 0 },
     { code: 'silver', thresholdProfitSyp: 10000 },
+    { code: 'gold', thresholdProfitSyp: 25000 },
+    { code: 'platinum', thresholdProfitSyp: 50000 },
+    { code: 'diamond_vip', thresholdProfitSyp: 100000 },
   ]);
 });
 
 test('tier boundaries are inclusive at exact net realized-profit thresholds', () => {
-  for (const [profit, tier] of [[0,'bronze'],[9999,'bronze'],[10000,'silver'],[50000,'silver']]) {
+  for (const [profit, tier] of [[0,'bronze'],[9999,'bronze'],[10000,'silver'],[24999,'silver'],[25000,'gold'],[49999,'gold'],[50000,'platinum'],[99999,'platinum'],[100000,'diamond_vip'],[200000,'diamond_vip']]) {
     const result = calculateRollingTier([event(profit)], asOf, activatedAt);
     assert.equal(result.tierCode, tier);
     assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
@@ -139,8 +142,10 @@ test('Silver downgrades after its qualifying event ages out of the rolling windo
   assert.equal(after.tierCode, 'bronze');
 });
 
-test('unapproved upper-tier thresholds cannot be inferred by the calculator', () => {
-  const result = calculateRollingTier([event(200000)], asOf, activatedAt);
-  assert.equal(result.tierCode, 'silver');
-  assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
+test('approved upper-tier thresholds select the correct tier without reward fields', () => {
+  for (const [profit, tier] of [[25000,'gold'],[50000,'platinum'],[100000,'diamond_vip']]) {
+    const result = calculateRollingTier([event(profit)], asOf, activatedAt);
+    assert.equal(result.tierCode, tier);
+    assert.equal(Object.hasOwn(result, 'rewardRateBps'), false);
+  }
 });
