@@ -26,6 +26,9 @@ body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!im
 #baranChatApp *{box-sizing:border-box}
 #baranChatApp button,#baranChatApp input,#baranChatApp textarea{font:inherit}
 #baranChatApp button{ -webkit-tap-highlight-color:transparent }
+/* A global storefront rule targets every <header>; isolate this in-app header from the storefront hero. */
+#baranChatApp header.bcp-top{position:relative!important;isolation:auto!important;min-height:66px!important;height:66px!important;max-height:66px!important;flex:0 0 66px!important;padding:0 clamp(14px,2.4vw,30px)!important;text-align:initial!important;overflow:hidden!important;background:linear-gradient(110deg,#261831 0%,#1a1222 58%,#24152f 100%)!important;background-image:linear-gradient(110deg,#261831 0%,#1a1222 58%,#24152f 100%)!important;border-bottom:1px solid #513a60!important;box-shadow:0 5px 24px #0003!important;}
+#baranChatApp header.bcp-top:before,#baranChatApp header.bcp-top:after{display:none!important;content:none!important;}
 .bcp-top{height:66px;min-height:66px;flex:0 0 66px;display:flex;align-items:center;gap:13px;padding:0 clamp(14px,2.4vw,30px);background:linear-gradient(110deg,#261831 0%,#1a1222 58%,#24152f 100%);border-bottom:1px solid #513a60;box-shadow:0 5px 24px #0003;position:relative;z-index:2}
 .bcp-brand{font-size:15px;font-weight:950;letter-spacing:.35px;color:#f0dff8;white-space:nowrap}
 .bcp-subtitle{margin-right:auto;font-size:11px;color:#c5b2d1}
@@ -154,6 +157,7 @@ body.baran-chat-page-open>#baranChatApp{display:flex!important;position:fixed!im
  .bcp-emoji-panel{grid-template-columns:repeat(7,36px);right:8px}
  .bcp-emoji{width:36px;height:36px}
  .bcp-reply-preview{margin:0 9px 7px;min-height:40px}
+ #baranChatApp header.bcp-top{height:56px!important;min-height:56px!important;max-height:56px!important;flex:0 0 56px!important;padding:0 10px!important;gap:8px!important;background:linear-gradient(110deg,#261831 0%,#1a1222 58%,#24152f 100%)!important;background-image:linear-gradient(110deg,#261831 0%,#1a1222 58%,#24152f 100%)!important}
  #baranChatApp.customer-page .bcp-top{height:56px;min-height:56px;flex-basis:56px;padding:0 10px;gap:8px}
  #baranChatApp.customer-page .bcp-brand{font-size:12px}
  #baranChatApp.customer-page .bcp-close{padding:8px 10px;font-size:10px}
