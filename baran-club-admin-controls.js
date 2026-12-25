@@ -97,9 +97,11 @@
     if (event.target === clubInput() || event.target === pointsInput()) updateDirty();
   });
   document.addEventListener("click", event => {
-    const target = event.target instanceof Element ? event.target.closest("[data-open-admin-panel],[data-close-admin-panel],[data-refresh-baran-club-controls],[data-save-baran-club-controls]") : null;
+    const target = event.target instanceof Element ? event.target.closest("[data-open-customer-club-preview],[data-open-admin-panel],[data-close-admin-panel],[data-refresh-baran-club-controls],[data-save-baran-club-controls]") : null;
     if (!target) return;
-    if (target.hasAttribute("data-open-admin-panel")) {
+    if (target.hasAttribute("data-open-customer-club-preview")) {
+      if (typeof window.showSection === "function") window.showSection("rewards", null);
+    } else if (target.hasAttribute("data-open-admin-panel")) {
       if (typeof window.showAdminPanel === "function") void window.showAdminPanel(target.dataset.openAdminPanel);
     } else if (target.hasAttribute("data-close-admin-panel")) {
       if (typeof window.closeAdminPanel === "function") window.closeAdminPanel();
