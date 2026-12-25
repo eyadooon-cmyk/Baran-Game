@@ -1400,6 +1400,7 @@ body:has(#authScreen:not(.hidden)){background:#08060d!important}
 
 /* BARAN CLUB admin center — mobile-first */
 .baran-club-admin-hub-card{border-color:#a17ac0!important;background:radial-gradient(circle at 8% 8%,#9a6cc344,transparent 42%),linear-gradient(145deg,#382448,#17111f)!important}
+
 .baran-club-admin-panel{background:radial-gradient(ellipse at 95% 0%,#6e438c22,transparent 35%),linear-gradient(180deg,#17121f,#100d15)!important}
 .baran-club-admin-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;overflow:hidden;margin:12px 0 18px;padding:20px;border:1px solid #79549a;border-radius:18px;background:radial-gradient(circle at 8% 10%,#9a6cc344,transparent 38%),linear-gradient(125deg,#352342,#17111f 78%);box-shadow:0 10px 25px #0004}
 .baran-club-admin-hero h2{margin:5px 0 7px;color:#f3e8fb;font-size:clamp(20px,4vw,26px)}
@@ -3171,6 +3172,11 @@ html[data-baran-theme="day"] .baran-auto-category-grid .baran-auto-category-art{
           <div class="admin-command-emblem" aria-hidden="true"><span>B</span><i></i></div>
           <div class="admin-command-foot"><span><b></b> مركز الإدارة</span><span>تنظيم • متابعة • حماية</span></div>
         </div>
+        <button type="button" class="admin-club-preview-entry" data-open-admin-panel="baran-club" aria-label="فتح معاينة وإعدادات BARAN CLUB">
+          <span class="admin-club-preview-mark" aria-hidden="true">♛</span>
+          <span class="admin-club-preview-copy"><strong>BARAN CLUB</strong><small>معاينة لوحة النادي وحالته الحالية — دون تشغيل النادي أو النقاط</small></span>
+          <span class="admin-club-preview-open">فتح المعاينة <b>←</b></span>
+        </button>
         <div class="admin-hub-tools">
           <label class="admin-hub-search-wrap" for="adminHubSearch"><span>⌕</span><input id="adminHubSearch" type="search" placeholder="ابحث عن قسم… مثل: الطلبات، الأرباح، الموردون" oninput="filterAdminHub(this.value)" autocomplete="off"><button type="button" onclick="clearAdminHubSearch()" aria-label="مسح البحث">×</button></label>
           <div id="adminHubSearchStatus" class="admin-hub-search-status" aria-live="polite">اختر مجالاً للبدء أو اكتب اسم القسم للوصول إليه مباشرة.</div>
