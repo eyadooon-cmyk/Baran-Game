@@ -78,8 +78,13 @@ test("customer UI fails closed when club is paused or control lookup fails", () 
 });
 
 test("admin controls are server-backed, explicit, and never award or redeem points", () => {
-  assert.match(html, /class="admin-club-preview-entry" data-open-admin-panel="baran-club"/);
-  assert.match(html, /معاينة لوحة النادي وحالته الحالية — دون تشغيل النادي أو النقاط/);
+  assert.match(html, /class="admin-club-preview-entry" data-open-customer-club-preview/);
+  assert.match(html, /شاهد واجهة النادي كما يراها الزبون — دون تشغيل النادي أو النقاط/);
+  assert.match(html, /معاينة كزبون/);
+  assert.match(html, /id="rewards"[\s\S]*id="baranClubPage"/);
+  assert.match(adminUi, /data-open-customer-club-preview/);
+  assert.match(adminUi, /window\.showSection\("rewards", null\)/);
+  assert.doesNotMatch(html, /class="admin-club-preview-entry"[^>]*\sonclick=/);
   assert.match(html, /data-admin-panel="baran-club"/);
   assert.match(html, /data-open-admin-panel="baran-club"/);
   assert.match(html, /data-admin-panel="baran-club"/);
