@@ -57,7 +57,7 @@ test("admin-only helpers load only after the server confirms admin access", asyn
     "baran-storefront-manager.js",
     "./customer-experience-suite.js?v=20261223-customer-experience-stat-guard-v1",
     "./finance-treasury.js?v=20261127-new-syp-v2",
-    "./finance-pricing.js?v=20261203-usd-product-margin-v1",
+    "./finance-pricing.js?v=20261225-finance-source-age-v2",
     "./baran-purchase-controls.js?v=20261202-one-tap-sku-v1"
   ];
   for (const asset of adminAssets) {

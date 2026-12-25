@@ -14,7 +14,7 @@
   const modules=[
     "./customer-experience-suite.js?v=20261223-customer-experience-stat-guard-v1",
     "./finance-treasury.js?v=20261127-new-syp-v2",
-    "./finance-pricing.js?v=20261203-usd-product-margin-v1",
+    "./finance-pricing.js?v=20261225-finance-source-age-v2",
     "./admin-operations.js?v=20261217-audit-pagination-v1",
 
 

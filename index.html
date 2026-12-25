@@ -6857,9 +6857,9 @@ function renderFinance(finance){
     const card=document.createElement("div");
     card.className="finance-card";
     const heading=document.createElement("strong");
-    heading.textContent=currency==="USD"?"حساب الدولار":"حساب الليرة السورية";
+    heading.textContent=currency==="USD"?"دفتر القيمة المكافئة بالدولار":"دفتر الليرة السورية";
     const lines=[
-      "رأس المال: "+financeMoney(t.capital,currency),
+      "رأس المال المسجل في دفتر المالية (ليس رصيد الخزينة): "+financeMoney(t.capital,currency),
       "إجمالي المبيعات: "+financeMoney(t.sales,currency),
       "إجمالي تكلفة الموردين: "+financeMoney(t.cost,currency),
       "إجمالي المصاريف: "+financeMoney(t.expenses,currency),
@@ -6884,9 +6884,19 @@ function renderFinance(finance){
       "صافي ربح الشهر: "+financeMoney(t.month_profit,currency)
     ];
     card.appendChild(heading);
+    const ledgerNote=document.createElement("div");
+    ledgerNote.className="small";
+    ledgerNote.textContent=currency==="USD"
+      ?"المبيعات والتكاليف هنا قيمة مكافئة لطلبات الزبائن المسددة بالليرة؛ المصاريف بالدولار تُعرض بعملتها المسجلة. هذا ليس رصيداً نقدياً بالدولار."
+      :"يعرض المبيعات والتكاليف المسجلة بالليرة السورية؛ المصاريف المسجلة بعملة أخرى لا تُحوّل تلقائياً إلى هذا الدفتر.";
+    card.appendChild(ledgerNote);
     lines.forEach(line=>{const p=document.createElement("div");p.textContent=line;card.appendChild(p);});
     summary.appendChild(card);
   });
+  const ledgerCaution=document.createElement("p");
+  ledgerCaution.className="small";
+  ledgerCaution.textContent="مهم: لا تجمع صافي الدفترين معاً. كل دفتر يطرح المصاريف المسجلة بعملته فقط؛ أي مصروف بعملة مختلفة يحتاج قيد تحويل موثق قبل احتسابه ضمن ربح العملة الأخرى.";
+  summary.appendChild(ledgerCaution);
 
   const productReportBox=document.getElementById("financeProductReport");
   if(productReportBox){
@@ -6932,7 +6942,8 @@ function renderFinance(finance){
     const row=document.createElement("div");
     row.className="finance-entry";
     const name=document.createElement("strong");
-    name.textContent=(labels[item.entry_type]||item.entry_type)+" — "+item.title;
+    const supplierTopupReview=item.entry_type==="expense" && /تعبئة رصيد مورد HomsCard/i.test(String(item.title||""));
+    name.textContent=supplierTopupReview ? "مصروف مسجل — يحتاج مراجعة التصنيف: "+item.title : (labels[item.entry_type]||item.entry_type)+" — "+item.title;
     const detail=document.createElement("div");
     detail.textContent=item.entry_type==="sale"
       ? "المنتج: "+(item.product_name||"")+" | الكمية: "+item.quantity+
@@ -6946,6 +6957,12 @@ function renderFinance(finance){
     date.className="small";
     date.textContent=new Date(item.created_at).toLocaleString("ar");
     row.append(name,detail,date);
+    if(supplierTopupReview){
+      const review=document.createElement("div");
+      review.className="small";
+      review.textContent="تنبيه محاسبي: هذا القيد مرتبط بتعبئة رصيد المورد. لم نغيّر تصنيفه أو قيمته؛ يجب مطابقة إيصال الدفع وسجل رصيد المورد قبل اعتباره مصروفاً تشغيلياً أو دفعة مقدمة.";
+      row.appendChild(review);
+    }
     entriesBox.appendChild(row);
   });
 }
