@@ -100,3 +100,9 @@ test("disabled club state does not mask legacy financial evidence gaps", () => {
   assert.ok(sql.includes("when activated_at is null then 'club_not_launched'"));
   assert.match(sql, /Preview intentionally reports financial evidence even while the club is disabled/i);
 });
+
+
+test("USD sale reconciliation preserves the finance trigger precision by product category", () => {
+  assert.match(sql, /case when p\.category = 'telecom' then 8 else 2 end/i);
+  assert.ok(!sql.includes("fe.usd_sale_amount is distinct from round(o.total_price_usd, 2)"));
+});
