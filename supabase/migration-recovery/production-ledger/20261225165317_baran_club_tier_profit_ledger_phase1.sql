@@ -145,6 +145,140 @@ revoke all on sequence private.baran_club_profit_events_event_id_seq,
 revoke all on function private.baran_club_reject_ledger_mutation()
   from public, anon, authenticated, service_role;
 
+-- Once a profit event is posted, its source order, fulfillment, payment,
+-- finance, and payment-intent evidence cannot be silently rewritten. The
+-- completed-order correction workflow is intentionally not part of phase one.
+create or replace function private.baran_club_guard_posted_order_evidence()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $baran_club_guard$
+begin
+  if tg_table_name = 'orders' then
+    if exists (select 1 from private.baran_club_profit_events e where e.order_id = old.id)
+       and (
+         old.user_id is distinct from new.user_id
+         or old.product_code is distinct from new.product_code
+         or old.quantity is distinct from new.quantity
+         or old.status is distinct from new.status
+         or old.payment_currency is distinct from new.payment_currency
+         or old.total_price_usd is distinct from new.total_price_usd
+         or old.total_price_syp is distinct from new.total_price_syp
+         or old.completed_at is distinct from new.completed_at
+         or old.supplier_cost_exchange_rate_snapshot is distinct from new.supplier_cost_exchange_rate_snapshot
+         or old.supplier_cost_fx_source_a_id is distinct from new.supplier_cost_fx_source_a_id
+         or old.supplier_cost_fx_source_b_id is distinct from new.supplier_cost_fx_source_b_id
+         or old.supplier_cost_fx_captured_at is distinct from new.supplier_cost_fx_captured_at
+       ) then
+      raise exception 'baran_club_posted_order_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'order_fulfillment' then
+    if exists (select 1 from private.baran_club_profit_events e where e.order_id = old.order_id)
+       and (
+         old.supplier_id is distinct from new.supplier_id
+         or old.supplier_reference is distinct from new.supplier_reference
+         or old.supplier_status is distinct from new.supplier_status
+         or old.supplier_total_cost is distinct from new.supplier_total_cost
+         or old.supplier_cost_currency is distinct from new.supplier_cost_currency
+         or old.supplier_cost_exchange_rate is distinct from new.supplier_cost_exchange_rate
+         or old.dispatch_state is distinct from new.dispatch_state
+         or old.refund_status is distinct from new.refund_status
+         or old.refund_transaction_id is distinct from new.refund_transaction_id
+       ) then
+      raise exception 'baran_club_posted_fulfillment_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'wallet_transactions' then
+    if tg_op = 'INSERT' then
+      if new.order_id is not null
+         and new.transaction_type in ('order_payment','order_refund')
+         and exists (select 1 from private.baran_club_profit_events e where e.order_id = new.order_id) then
+        raise exception 'baran_club_posted_payment_requires_verified_correction'
+          using errcode = '55000';
+      end if;
+    elsif old.order_id is not null
+       and exists (select 1 from private.baran_club_profit_events e where e.order_id = old.order_id)
+       and (
+         old.user_id is distinct from new.user_id
+         or old.order_id is distinct from new.order_id
+         or old.amount is distinct from new.amount
+         or old.currency is distinct from new.currency
+         or old.transaction_type is distinct from new.transaction_type
+       ) then
+      raise exception 'baran_club_posted_payment_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'admin_finance_entries' then
+    if new.order_id is not null
+       and exists (select 1 from private.baran_club_profit_events e where e.order_id = new.order_id) then
+      raise exception 'baran_club_posted_finance_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'baran_payment_intents' then
+    if new.order_id is not null
+       and exists (select 1 from private.baran_club_profit_events e where e.order_id = new.order_id)
+       and (
+         tg_op = 'INSERT'
+         or old.order_id is distinct from new.order_id
+         or old.provider_key is distinct from new.provider_key
+         or old.amount is distinct from new.amount
+         or old.currency is distinct from new.currency
+         or old.status is distinct from new.status
+         or old.provider_transaction_id is distinct from new.provider_transaction_id
+       ) then
+      raise exception 'baran_club_posted_payment_intent_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  end if;
+
+  return new;
+end;
+$baran_club_guard$;
+
+revoke all on function private.baran_club_guard_posted_order_evidence()
+  from public, anon, authenticated, service_role;
+
+drop trigger if exists baran_club_guard_orders_posted_evidence on public.orders;
+create trigger baran_club_guard_orders_posted_evidence
+before update of user_id, product_code, quantity, status, payment_currency,
+  total_price_usd, total_price_syp, completed_at,
+  supplier_cost_exchange_rate_snapshot, supplier_cost_fx_source_a_id,
+  supplier_cost_fx_source_b_id, supplier_cost_fx_captured_at
+on public.orders
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_fulfillment_posted_evidence on public.order_fulfillment;
+create trigger baran_club_guard_fulfillment_posted_evidence
+before update of supplier_id, supplier_reference, supplier_status,
+  supplier_total_cost, supplier_cost_currency, supplier_cost_exchange_rate,
+  dispatch_state, refund_status, refund_transaction_id
+on public.order_fulfillment
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_wallet_posted_evidence on public.wallet_transactions;
+create trigger baran_club_guard_wallet_posted_evidence
+before insert or update of user_id, order_id, amount, currency, transaction_type
+on public.wallet_transactions
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_finance_posted_evidence on public.admin_finance_entries;
+create trigger baran_club_guard_finance_posted_evidence
+before insert on public.admin_finance_entries
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_payment_intent_posted_evidence on private.baran_payment_intents;
+create trigger baran_club_guard_payment_intent_posted_evidence
+before insert or update of order_id, provider_key, amount, currency, status, provider_transaction_id
+on private.baran_payment_intents
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
 create or replace function private.baran_club_capture_completed_at()
 returns trigger
 language plpgsql
