@@ -570,7 +570,8 @@ declare
   v_user_id uuid := auth.uid();
   v_control public.baran_club_controls%rowtype;
   v_profit numeric(20,6);
-  v_tier_code text;\n  v_tier_label text;
+  v_tier_code text;
+  v_tier_label text;
   v_as_of timestamptz := transaction_timestamp();
   v_policy_version constant text := 'baran-club-tiers-v1-2026-12-25';
 begin
