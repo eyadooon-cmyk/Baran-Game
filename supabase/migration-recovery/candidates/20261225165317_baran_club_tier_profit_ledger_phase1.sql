@@ -487,7 +487,10 @@ begin
       and pi.amount = v_payment_amount
       and pi.provider_transaction_id = v_payment_id::text
       and pi.metadata ->> 'wallet_transaction_id' = v_payment_id::text
+      and pi.created_at >= v_order.created_at
+      and pi.created_at <= v_order.completed_at
       and pi.paid_at is not null
+      and pi.paid_at >= v_order.created_at
       and pi.paid_at <= v_order.completed_at;
 
     if v_intent_count <> 1 then
@@ -638,6 +641,7 @@ begin
     'payment_created_at', v_payment_created_at,
     'payment_intent_provider_key', v_intent.provider_key,
     'payment_intent_status', v_intent.status,
+    'payment_intent_created_at', v_intent.created_at,
     'payment_intent_paid_at', v_intent.paid_at,
     'payment_intent_provider_reference', v_intent.provider_reference,
     'payment_intent_provider_transaction_id', v_intent.provider_transaction_id,
