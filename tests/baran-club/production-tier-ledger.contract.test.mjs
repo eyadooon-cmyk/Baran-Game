@@ -116,3 +116,9 @@ test("posted order evidence cannot be silently rewritten after membership realiz
   assert.match(migration, /before insert on public\.admin_finance_entries/);
   assert.match(migration, /before insert or update of user_id, order_id, amount, currency, transaction_type/);
 });
+
+
+test("customer membership read errors fail closed and allow a fresh retry", () => {
+  assert.match(customerUi, /catch \(error\) \{\s*clubFlags = null;\s*clubFlagsPromise = null;/);
+  assert.match(customerUi, /تعذر تحميل مستوى عضويتك الموثّق/);
+});
