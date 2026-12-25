@@ -238,7 +238,7 @@ jobs:
           echo "PASS: finance/FX candidate compiled on the disposable production-schema clone; order-time cost evidence, saved SYP retail prices, and service-role-only checkout are structurally present."
 
           # Apply BARAN CLUB phase-one tiers-only ledger candidate on the disposable clone only.
-          club_candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/production-ledger/20261225165317_baran_club_tier_profit_ledger_phase1.sql"
+          club_candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261225165317_baran_club_tier_profit_ledger_phase1.sql"
           test -s "$club_candidate"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$club_candidate"
           club_contract="$(psql "$DB_URL" -Atqc "
