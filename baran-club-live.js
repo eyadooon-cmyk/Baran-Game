@@ -20,15 +20,15 @@
         <article class="bclub-member-card">
           <div class="bclub-card-orbit bclub-orbit-one"></div><div class="bclub-card-orbit bclub-orbit-two"></div>
           <div class="bclub-card-top"><div class="bclub-member-brand"><span>♛</span><div><b>BARAN</b><small>MEMBERSHIP</small></div></div><span class="bclub-member-status"><i></i> بيانات العضوية</span></div>
-          <div class="bclub-member-main"><div><span class="bclub-card-label">حالة عضويتك</span><h2 class="bclub-member-waiting">بانتظار البيانات</h2><span class="bclub-member-caption">سيظهر مستواك بعد ربط القراءة المعتمدة.</span></div><div class="bclub-tier-emblem"><span>♛</span><small>CLUB</small></div></div>
-          <div class="bclub-card-divider"></div><div class="bclub-member-bottom"><div><small>BARAN CLUB</small><b>عضوية العملاء</b></div><div class="bclub-member-id"><small>حالة الربط</small><b>قيد الاستكمال</b></div></div>
+          <div class="bclub-member-main"><div><span class="bclub-card-label">حالة عضويتك</span><h2 class="bclub-member-waiting">قبل الإطلاق</h2><span class="bclub-member-caption">ستظهر عضويتك الشخصية بعد إطلاق النادي.</span></div><div class="bclub-tier-emblem"><span>♛</span><small>CLUB</small></div></div>
+          <div class="bclub-card-divider"></div><div class="bclub-member-bottom"><div><small>BARAN CLUB</small><b>عضوية العملاء</b></div><div class="bclub-member-id"><small>حالة النادي</small><b>معاينة قبل الإطلاق</b></div></div>
         </article>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">نظرة سريعة</span><h2>رصيدك وإنجازك</h2></div></div>
         <div class="bclub-stats-grid">
           <article class="bclub-metric-card bclub-points-card"><div class="bclub-metric-icon">✧</div><span>النقاط المتاحة</span><strong>—</strong><small>ستظهر عند توفر قراءة النقاط المعتمدة.</small></article>
           <article class="bclub-metric-card bclub-lifetime-card"><div class="bclub-metric-icon">↗</div><span>تقدم العضوية</span><strong>—</strong><small>لا نعرض تقدماً غير محسوب من بيانات موثوقة.</small></article>
         </div>
-        <div class="bclub-club-live-state" role="status"><strong>بيانات العضوية غير متاحة حالياً</strong><p>واجهة النادي جاهزة، لكن مصدر بيانات التقدم الآمن لم يُربط بعد. لذلك لن نعرض رصيداً وهمياً أو مستوى غير مؤكد.</p></div>
+        <div class="bclub-club-live-state" role="status"><strong>بيانات العضوية الشخصية بعد الإطلاق</strong><p>هذه معاينة تعريفية قبل إطلاق النادي. ستظهر بيانات عضويتك ورصيدك بعد الإطلاق والتحقق من البيانات المعتمدة؛ ولن نعرض رصيداً وهمياً أو مستوى غير مؤكد.</p></div>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">اكتشف أكثر</span><h2>عالم BARAN CLUB</h2></div></div>
         <div class="bclub-shortcut-grid">
           <button class="bclub-shortcut" type="button" data-club-view="rewards"><span class="bclub-shortcut-icon bclub-gift">✧</span><span><b>النقاط</b><small>حالة رصيدك وسجل النقاط</small></span><i>←</i></button>
@@ -57,7 +57,7 @@
           <article class="bclub-tier-row bclub-club-level-platinum"><span class="bclub-tier-icon">♛</span><div><b>PLATINUM</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
           <article class="bclub-tier-row bclub-club-level-diamond"><span class="bclub-tier-icon">✧</span><div><b>DIAMOND VIP</b><small>حد الترقية قيد التحديد</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
         </div>
-        <div class="bclub-club-live-state"><strong>مستواك الشخصي لم يُحمّل بعد</strong><p>نعرض أسماء المستويات والحد المؤكد فقط. لن ننسب لك مستوى قبل ربط مصدر البيانات المعتمد.</p></div>
+        <div class="bclub-club-live-state"><strong>مستواك الشخصي يظهر بعد الإطلاق</strong><p>هذه معاينة للمستويات الخمسة والحد المؤكد فقط. سيظهر مستواك بعد إطلاق النادي والتحقق من بيانات العضوية.</p></div>
       </section>
       <section class="bclub-view" id="club-history" aria-label="السجل" hidden>
         <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP ACTIVITY</span><h1>سجل <em>نشاطك</em></h1><p>سجل واضح لحركات النقاط والعضوية.</p></div>
