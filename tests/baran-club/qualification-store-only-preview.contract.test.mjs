@@ -103,6 +103,6 @@ test("disabled club state does not mask legacy financial evidence gaps", () => {
 
 
 test("USD sale reconciliation preserves the finance trigger precision by product category", () => {
-  assert.match(sql, /case when p\\.category = 'telecom' then 8 else 2 end/i);
-  assert.doesNotMatch(sql, /fe\\.usd_sale_amount is distinct from round\\(o\\.total_price_usd, 2\\)/i);
+  assert.match(sql, /case when p\.category = 'telecom' then 8 else 2 end/i);
+  assert.doesNotMatch(sql, /fe\.usd_sale_amount is distinct from round\\(o\\.total_price_usd, 2\\)/i);
 });
