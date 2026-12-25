@@ -38,8 +38,8 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node --test tests/baran-club/reward-calculation.test.js tests/baran-club/tier-policy.test.js tests/baran-club/membership-profit-ledger.test.js tests/baran-club/club-controls.test.js tests/baran-club/qualification-read-preview.contract.test.mjs tests/baran-club/qualification-store-only-preview.contract.test.mjs tests/baran-club/production-tier-ledger.contract.test.mjs
@@ -65,7 +65,7 @@ jobs:
       PGPASSWORD: postgres
       PGDATABASE: baran_club_ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
