@@ -49,11 +49,15 @@ test("profit posting fails closed on payment, finance, refund, supplier, and FX 
     "supplier_fx_source_snapshot_mismatch",
     "supplier_cost_finance_snapshot_mismatch",
     "automatic_supplier_product_link_missing",
+    "product_identity_or_automatic_catalog_group_missing",
   ]) assert.ok(migration.includes(fragment), "missing fail-closed reason: " + fragment);
 
   assert.match(migration, /case when v_product\.category = 'telecom' then 8 else 2 end/i);
   assert.match(migration, /interval '8 hours'/i);
   assert.match(migration, /interval '24 hours'/i);
+  assert.match(migration, /v_finance_total_count <> 2/);
+  assert.match(migration, /source_updated_at is null/);
+  assert.match(migration, /sell_new is null/);
   assert.match(migration, /> 0\.02/);
   assert.match(migration, /round\(\(v_fx_a\.sell_new \+ v_fx_b\.sell_new\) \/ 2, 6\)/);
 });
