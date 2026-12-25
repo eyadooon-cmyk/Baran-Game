@@ -36,6 +36,15 @@ test('membership-only simulator qualifies Silver from verified realized SYP prof
   assert.equal(Object.hasOwn(result, 'liabilityScenarios'), false);
 });
 
+test('all five approved tiers are selected at their exact profit thresholds', () => {
+  for (const [profit, tier] of [[10000,'silver'],[25000,'gold'],[50000,'platinum'],[100000,'diamond_vip']]) {
+    const result = simulate([order({ saleSyp: profit + 2000, supplierCostSyp: 2000 })]);
+    assert.equal(result.customers[0].finalTier, tier);
+    assert.equal(result.finalTierCounts[tier], 1);
+  }
+  assert.deepEqual(Object.keys(simulate([order()]).finalTierCounts), ['bronze','silver','gold','platinum','diamond_vip']);
+});
+
 test('verified direct order costs reduce the qualifying profit', () => {
   const result = simulate([order({ directCostsSyp: 2500 })]);
   assert.equal(result.customers[0].realizedProfitSyp, 7500);
