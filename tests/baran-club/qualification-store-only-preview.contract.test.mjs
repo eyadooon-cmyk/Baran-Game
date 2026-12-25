@@ -18,6 +18,8 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "cc.activated_at is null",
     "o.created_at < cc.activated_at",
     "o.status <> 'completed'",
+    "f.supplier_status is distinct from 'completed'",
+    "supplier_not_completed",
     "f.dispatch_state is distinct from 'succeeded'",
     "f.refund_status is distinct from 'not_required'",
     "f.refund_transaction_id is not null",
@@ -31,6 +33,8 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "supplier_fx_source_snapshot_mismatch",
     "fulfillment_supplier_fx_snapshot_mismatch",
     "missing_syp_sale_snapshot",
+    "finance_usd_sale_snapshot_missing_or_duplicated",
+    "finance_usd_sale_snapshot_mismatch",
     "finance_syp_sale_snapshot_missing_or_duplicated",
     "finance_syp_sale_snapshot_mismatch",
     "finance_syp_cost_snapshot_mismatch"
@@ -59,7 +63,8 @@ test("SYP is the canonical accounting currency and USD remains source audit evid
   assert.match(sql, /supplier_cost_fx_captured_at > o\.created_at \+ interval '5 minutes'/i);
   assert.match(sql, /legacy_unverified_supplier_fx_provenance/i);
   assert.match(sql, /f\.supplier_cost_currency = 'SYP'[\s\S]{0,180}round\(f\.supplier_total_cost, 2\)/i);
-  assert.doesNotMatch(sql, /missing_immutable_cost_fx_provenance|missing_sale_usd_or_fx_snapshot/i);
+  assert.match(sql, /finance_usd_sale_snapshot_missing_or_duplicated/i);
+  assert.match(sql, /finance_usd_sale_snapshot_mismatch/i);
 });
 
 test("finance ledger sale and cost snapshots must reconcile", () => {
