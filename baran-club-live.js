@@ -53,7 +53,7 @@
         <div class="bclub-tier-list">
           <article class="bclub-tier-row bclub-club-level-bronze"><span class="bclub-tier-icon">♛</span><div><b>BRONZE</b><small>مستوى البداية</small></div><span class="bclub-tier-state">البداية</span></article>
           <article class="bclub-tier-row bclub-club-level-silver"><span class="bclub-tier-icon">♛</span><div><b>SILVER</b><small>المشتريات المؤهلة: 10,000 ل.س</small></div><span class="bclub-tier-state">مستوى مميز</span></article>
-          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>المشتريات المؤهلة: 25,000 ل.س</small></div><span class="bclub-tier-state">قيد التحديد</span></article>
+          <article class="bclub-tier-row bclub-club-level-gold"><span class="bclub-tier-icon">♛</span><div><b>GOLD</b><small>المشتريات المؤهلة: 25,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
           <article class="bclub-tier-row bclub-club-level-platinum"><span class="bclub-tier-icon">♛</span><div><b>PLATINUM</b><small>المشتريات المؤهلة: 50,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
           <article class="bclub-tier-row bclub-club-level-diamond"><span class="bclub-tier-icon">✧</span><div><b>DIAMOND VIP</b><small>المشتريات المؤهلة: 100,000 ل.س</small></div><span class="bclub-tier-state">مستوى أعلى</span></article>
         </div>
@@ -135,7 +135,6 @@
         value.textContent = currentLabel;
         value.style.fontSize = currentCode === "diamond_vip" ? "15px" : "";
       }
-      if (value) value.textContent = currentLabel;
       if (note) note.textContent = "مستواك حسب مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.";
     }
     const statsGrid = root.querySelector("#club-home .bclub-stats-grid");
