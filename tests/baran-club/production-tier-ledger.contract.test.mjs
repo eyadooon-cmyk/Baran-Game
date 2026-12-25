@@ -132,7 +132,8 @@ test("posted order evidence cannot be silently rewritten after membership realiz
   assert.match(migration, /references public\.supplier_products\(id\)/);
   assert.match(migration, /before delete on public\.order_fulfillment/);
   assert.match(migration, /before delete on public\.supplier_products/);
-  assert.match(migration, /before update of supplier_id, supplier_reference, supplier_status/);
+  assert.match(migration, /before update of user_id, product_code, quantity, status, created_at/);
+  assert.match(migration, /before update of order_id, supplier_id, supplier_reference, supplier_status/);
   assert.match(migration, /before insert on public\.admin_finance_entries/);
   assert.match(migration, /before insert or update of user_id, order_id, amount, created_at, currency, transaction_type/);
 });
