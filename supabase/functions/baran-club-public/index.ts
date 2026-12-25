@@ -71,7 +71,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!data) return respond({ error: "حالة BARAN CLUB غير مهيأة." }, 503);
 
-    let membership: { tier_code: string } | null = null;
+    let membership: { active: true; tier_code: string } | null = null;
     if (data.club_enabled === true) {
       const { data: membershipData, error: membershipError } =
         await userClient.rpc("baran_club_my_membership");
