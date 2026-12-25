@@ -11,6 +11,9 @@ test("member progress RPC is read-only and restricted to verified administrators
   assert.match(migration, /public\.admin_users[\s\S]*user_id\s*=\s*p_admin_id/i);
   assert.match(migration, /private\.baran_club_profit_events/i);
   assert.match(migration, /public\.admin_finance_entries/i);
+  assert.match(migration, /usd_sale_rows/i);
+  assert.match(migration, /case when p\.category='telecom' then 8 else 2 end/i);
+  assert.match(migration, /historical_profit_verified/i);
   assert.match(migration, /completed_before_club_activation/i);
   assert.match(migration, /completed_order_not_yet_posted_or_reviewed/i);
   assert.match(migration, /grant execute on function public\.admin_baran_club_member_progress\(uuid,uuid\)[\s\S]*to service_role/i);
