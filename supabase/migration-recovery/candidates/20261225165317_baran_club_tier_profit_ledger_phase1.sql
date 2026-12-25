@@ -767,25 +767,3 @@ revoke all on function public.baran_club_my_membership()
   from public, anon, service_role;
 grant execute on function public.baran_club_my_membership()
   to authenticated;
-),
-  recorded_at timestamptz not null default clock_timestamp(),
-  unique (order_id, policy_version),
-  check (direct_cost_syp = 0),
-  check (
-    (supplier_cost_currency = 'USD'
-      and supplier_cost_fx_rate is not null
-      and supplier_fx_source_a_id is not null
-      and supplier_fx_source_b_id is not null
-      and supplier_fx_source_a_id <> supplier_fx_source_b_id
-      and supplier_fx_captured_at is not null)
-    or
-    (supplier_cost_currency = 'SYP'
-      and supplier_cost_fx_rate is null
-      and supplier_fx_source_a_id is null
-      and supplier_fx_source_b_id is null
-      and supplier_fx_captured_at is null)
-  )
-);
-
-create index if not exists baran_club_profit_events_customer_window_idx
-  on private.baran_club_profit_events(user_id, qualification_at desc);
