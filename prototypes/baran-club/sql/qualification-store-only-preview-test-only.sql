@@ -48,6 +48,22 @@ order_evidence as (
     o.total_price_usd,
     o.total_price_syp,
     o.exchange_rate as sale_fx_snapshot,
+    o.supplier_cost_exchange_rate_snapshot,
+    o.supplier_cost_fx_source_a_id,
+    o.supplier_cost_fx_source_b_id,
+    o.supplier_cost_fx_captured_at,
+    s_a.provider as supplier_fx_source_a_provider,
+    s_b.provider as supplier_fx_source_b_provider,
+    s_a.city as supplier_fx_source_a_city,
+    s_b.city as supplier_fx_source_b_city,
+    s_a.currency as supplier_fx_source_a_currency,
+    s_b.currency as supplier_fx_source_b_currency,
+    s_a.fetched_at as supplier_fx_source_a_fetched_at,
+    s_b.fetched_at as supplier_fx_source_b_fetched_at,
+    s_a.source_updated_at as supplier_fx_source_a_updated_at,
+    s_b.source_updated_at as supplier_fx_source_b_updated_at,
+    s_a.sell_new as supplier_fx_source_a_rate,
+    s_b.sell_new as supplier_fx_source_b_rate,
     f.supplier_total_cost,
     f.supplier_cost_currency,
     f.supplier_cost_exchange_rate,
@@ -97,12 +113,40 @@ order_evidence as (
         then 'missing_or_invalid_supplier_cost'
       when f.supplier_cost_currency is null then 'missing_supplier_cost_currency'
       when f.supplier_cost_currency = 'USD'
-        and (f.supplier_cost_exchange_rate is null or f.supplier_cost_exchange_rate <= 0)
-        then 'missing_or_invalid_supplier_fx'
+        and (o.supplier_cost_exchange_rate_snapshot is null
+          or o.supplier_cost_exchange_rate_snapshot <= 0
+          or o.supplier_cost_fx_source_a_id is null
+          or o.supplier_cost_fx_source_b_id is null
+          or o.supplier_cost_fx_source_a_id = o.supplier_cost_fx_source_b_id
+          or o.supplier_cost_fx_captured_at is null)
+        then 'legacy_unverified_supplier_fx_provenance'
+      when f.supplier_cost_currency = 'USD'
+        and (s_a.id is null or s_b.id is null
+          or s_a.provider is distinct from 'Liraty'
+          or s_b.provider is distinct from 'LiraScope'
+          or s_a.city is distinct from 'damascus'
+          or s_b.city is distinct from 'damascus'
+          or s_a.currency is distinct from 'USD'
+          or s_b.currency is distinct from 'USD'
+          or s_a.fetched_at is distinct from o.supplier_cost_fx_captured_at
+          or s_b.fetched_at is distinct from o.supplier_cost_fx_captured_at
+          or s_a.source_updated_at is null or s_b.source_updated_at is null
+          or s_a.source_updated_at > o.supplier_cost_fx_captured_at + interval '5 minutes'
+          or s_b.source_updated_at > o.supplier_cost_fx_captured_at + interval '5 minutes'
+          or s_a.source_updated_at < o.supplier_cost_fx_captured_at - interval '24 hours'
+          or s_b.source_updated_at < o.supplier_cost_fx_captured_at - interval '24 hours'
+          or s_a.sell_new is null or s_a.sell_new <= 0
+          or s_b.sell_new is null or s_b.sell_new <= 0
+          or round((s_a.sell_new + s_b.sell_new) / 2, 6)
+             is distinct from o.supplier_cost_exchange_rate_snapshot)
+        then 'supplier_fx_source_snapshot_mismatch'
+      when f.supplier_cost_currency = 'USD'
+        and f.supplier_cost_exchange_rate is distinct from o.supplier_cost_exchange_rate_snapshot
+        then 'fulfillment_supplier_fx_snapshot_mismatch'
       when f.supplier_cost_currency not in ('USD', 'SYP')
         then 'unsupported_supplier_cost_currency'
       when f.supplier_cost_currency = 'USD'
-        and fe.syp_cost_amount is distinct from round(f.supplier_total_cost * f.supplier_cost_exchange_rate, 2)
+        and fe.syp_cost_amount is distinct from round(f.supplier_total_cost * o.supplier_cost_exchange_rate_snapshot, 2)
         then 'finance_syp_cost_snapshot_mismatch'
       when f.supplier_cost_currency = 'SYP'
         and fe.syp_cost_amount is distinct from round(f.supplier_total_cost, 2)
@@ -119,6 +163,8 @@ order_evidence as (
   from public.orders o
   left join public.products p on p.product_code = o.product_code
   left join public.order_fulfillment f on f.order_id = o.id
+  left join public.fx_rate_snapshots s_a on s_a.id = o.supplier_cost_fx_source_a_id
+  left join public.fx_rate_snapshots s_b on s_b.id = o.supplier_cost_fx_source_b_id
   left join payment_evidence pe on pe.order_id = o.id
   left join finance_evidence fe on fe.order_id = o.id
   cross join club_control cc
@@ -141,8 +187,14 @@ order by order_created_at desc nulls last;
 -- 3) SYP is the canonical BARAN CLUB accounting currency. Use the persisted
 --    SYP sale and SYP supplier-cost snapshots from admin_finance_entries; do not
 --    calculate qualification in USD or reprice an old order at today's FX rate.
--- 4) For USD supplier costs, the SYP finance cost snapshot must reconcile to
---    the fulfillment's original USD cost multiplied by its order-time FX rate.
+-- 4) For USD supplier costs, use the immutable FX evidence on public.orders:
+--    supplier_cost_exchange_rate_snapshot, source_a_id, source_b_id, and
+--    captured_at. Resolve those exact IDs to fx_rate_snapshots and verify the
+--    Liraty/LiraScope providers, Damascus/USD identity, common capture batch,
+--    source freshness at capture, and the rounded two-source average. Also
+--    require the fulfillment rate to equal the order snapshot. Never infer
+--    provenance from the numeric rate alone. Pre-migration rows without these
+--    fields remain legacy_unverified; never substitute today's or a nearby rate.
 --    For SYP supplier costs, reconcile the SYP finance cost directly to the
 --    fulfillment SYP amount. The stored SYP finance amount is the calculation
 --    input; the USD source remains audit evidence only.
