@@ -107,8 +107,11 @@ order_evidence as (
         then 'unsupported_sale_currency'
       when coalesce(fe.usd_sale_rows, 0) <> 1
         then 'finance_usd_sale_snapshot_missing_or_duplicated'
-      when fe.usd_sale_amount is distinct from round(o.total_price_usd, 2)
-        then 'finance_usd_sale_snapshot_mismatch'
+      -- Match the finance-posting precision: telecom uses 8 USD decimals; other categories use 2.
+      when fe.usd_sale_amount is distinct from round(
+        o.total_price_usd,
+        case when p.category = 'telecom' then 8 else 2 end
+      ) then 'finance_usd_sale_snapshot_mismatch'
       when coalesce(fe.syp_sale_rows, 0) <> 1
         then 'finance_syp_sale_snapshot_missing_or_duplicated'
       when fe.syp_sale_amount is distinct from round(o.total_price_syp, 2)
