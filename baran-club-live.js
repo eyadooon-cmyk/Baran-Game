@@ -214,6 +214,8 @@
         }
         return true;
       } catch (error) {
+        clubFlags = null;
+        clubFlagsPromise = null;
         host.classList.remove("bclub-club-checking");
         setMarkup('<div class="bclub-app-shell"><div class="bclub-club-paused-state" role="alert"><span>♛</span><h2>BARAN CLUB</h2><strong>تعذر التحقق من حالة النادي</strong><p>لم نفتح بيانات النادي لأن الاتصال الآمن لم يكتمل. حدّث الصفحة وحاول مجدداً.</p></div></div>');
         return false;
