@@ -12,6 +12,8 @@ on:
       - 'tests/baran-club/sql/concurrent-realized-profit-correction.sh'
       - 'tests/baran-club/sql/membership-profit-ledger*'
       - 'tests/baran-club/sql/concurrent-membership-profit-ledger.sh'
+      - 'tests/baran-club/sql/membership-profit-correction*'
+      - 'tests/baran-club/sql/concurrent-membership-profit-correction.sh'
       - '.github/workflows/baran-club-isolated-core.yml'
   push:
     branches:
@@ -25,6 +27,8 @@ on:
       - 'tests/baran-club/sql/concurrent-realized-profit-correction.sh'
       - 'tests/baran-club/sql/membership-profit-ledger*'
       - 'tests/baran-club/sql/concurrent-membership-profit-ledger.sh'
+      - 'tests/baran-club/sql/membership-profit-correction*'
+      - 'tests/baran-club/sql/concurrent-membership-profit-correction.sh'
       - '.github/workflows/baran-club-isolated-core.yml'
 permissions:
   contents: read
@@ -74,3 +78,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/membership-profit-ledger.contract.integration.sql
       - name: Verify concurrent membership-profit idempotency
         run: bash tests/baran-club/sql/concurrent-membership-profit-ledger.sh
+      - name: Test atomic membership-profit corrections
+        run: psql -v ON_ERROR_STOP=1 -f tests/baran-club/sql/membership-profit-correction.contract.integration.sql
+      - name: Verify concurrent membership-profit correction caps
+        run: bash tests/baran-club/sql/concurrent-membership-profit-correction.sh

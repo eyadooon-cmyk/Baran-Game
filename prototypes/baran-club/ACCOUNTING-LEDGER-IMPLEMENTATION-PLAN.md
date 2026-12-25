@@ -176,3 +176,18 @@ The contract model verifies:
 The SQL model receives already-normalized synthetic evidence fixtures. It does **not** connect to Supabase, query production, authorize an application caller, prove source records cryptographically, implement correction/refund workflows, or approve production precision/rounding. The JavaScript verifier remains the richer source-evidence contract, including the two-source order-time FX provenance checks. These two test layers complement each other; neither alone is production-ready.
 
 **Remaining work before any production proposal:** run the complete CI suite; review SQL security and transaction semantics; test all failure paths and concurrent replay; design a separate atomic correction/refund workflow using authoritative refund and supplier-credit evidence; verify schema mappings against a disposable clone; and only then prepare a production migration for explicit owner review. No production migration, write, activation, points, rewards, customer UI, checkout, wallet, pricing, or supplier change is authorized by this test stage.
+
+
+## Atomic membership-profit corrections — disposable contract only
+
+The follow-on SQL contract in `tests/baran-club/sql/membership-profit-correction.contract.integration.sql` exercises append-only, signed correction events without introducing a points ledger. It is a synthetic PostgreSQL model only.
+
+- Customer refunds are accepted only as final, verified SYP evidence and reduce the original sale. Cumulative verified refunds may never exceed the original SYP sale.
+- Supplier credits may be recorded in SYP or USD. USD credits must reconcile to the exact immutable order-time FX snapshot and rate already used for the supplier cost; current FX or a different snapshot is rejected. The cumulative supplier credit may never exceed the original supplier cost.
+- New order-attributable direct costs require separately verified SYP evidence and reduce profit. General overhead is not accepted or allocated.
+- Each correction uses its own immutable evidence ID, transaction ID, digest, and idempotency key. The same correction replay returns the original event; reused evidence or changed payload is rejected.
+- The function locks the order before calculating cumulative corrections, computes the signed delta against the prior realized total, and appends one correction event. Its qualification settlement timestamp remains anchored to the original order completion; the actual correction time is retained separately as the ledger recorded timestamp.
+- A post-insert failure injection proves the event insert rolls back atomically. A two-session race proves cumulative refunds cannot exceed the original sale under concurrency.
+- Pending/failed/ambiguous evidence, missing initial realization, wrong FX provenance, duplicate evidence, and over-limit refunds are rejected without ledger writes.
+
+The SQL model is deliberately points-free. It does not create, reverse, or redeem points; it does not change customer wallets; and it does not implement a real BARAN refund workflow. Current application refund support is not sufficient to source all completed-order correction evidence. Until a separately reviewed server-side workflow can prove customer refunds and supplier credits, those cases remain quarantined. No production schema, migration, function, trigger, or accounting write is authorized by this test contract.
