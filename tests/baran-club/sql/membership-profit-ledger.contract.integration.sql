@@ -184,9 +184,9 @@ as $$
       and e.settled_at >= greatest(p_as_of - interval '365 days',p_activated_at)
       and e.settled_at <= p_as_of
   )
-  select total.amount, policy.tier_code
+  select total.amount, coalesce(policy.tier_code,'bronze')
   from total
-  join lateral (
+  left join lateral (
     select t.tier_code from tier_policy t
     where t.threshold_profit_syp <= total.amount
     order by t.sort_order desc limit 1
@@ -224,7 +224,10 @@ insert into order_evidence values
  ('legacy-order','customer-legacy',true,'game-h','completed','succeeded',
   '2026-01-01T00:00:00Z','2026-12-22T10:00:00Z',false,1,'SYP_NEW',12000,
   'not_required',0,12000,2000,0,true,false,'digest-legacy'),
- ('old-order','customer-window',true,'game-i','completed','succeeded',
+ ('negative-order','customer-negative',true,'game-i','completed','succeeded',
+  '2026-01-01T00:00:00Z','2026-12-23T10:00:00Z',false,1,'SYP_NEW',1000,
+  'not_required',0,1000,2000,0,true,true,'digest-negative'),
+ ('old-order','customer-window',true,'game-j','completed','succeeded',
   '2024-01-01T00:00:00Z','2025-01-01T10:00:00Z',false,1,'SYP_NEW',12000,
   'not_required',0,12000,2000,0,true,true,'digest-old');
 
@@ -234,6 +237,7 @@ select append_initial_membership_profit('platinum-order','policy-v1','initial:pl
 select append_initial_membership_profit('diamond-order','policy-v1','initial:diamond-order:v1','100000','digest-diamond');
 select append_initial_membership_profit('loss-order','policy-v1','initial:loss-order:v1','-1000','digest-loss');
 select append_initial_membership_profit('direct-cost-order','policy-v1','initial:direct-cost-order:v1','9500','digest-direct');
+select append_initial_membership_profit('negative-order','policy-v1','initial:negative-order:v1','-1000','digest-negative');
 select append_initial_membership_profit('old-order','policy-v1','initial:old-order:v1','10000','digest-old');
 
 do $$
@@ -289,6 +293,8 @@ begin
   if result.net_profit_syp <> 9000 or result.tier_code <> 'bronze' then
     raise exception 'FAIL signed loss did not reduce tier';
   end if;
+  select * into result from project_membership_tier('customer-negative','2026-12-25T00:00:00Z','2026-01-01T00:00:00Z');
+  if result.net_profit_syp <> -1000 or result.tier_code <> 'bronze' then raise exception 'FAIL negative profit floor'; end if;
   select * into result from project_membership_tier('customer-gold','2026-12-25T00:00:00Z','2026-01-01T00:00:00Z');
   if result.net_profit_syp <> 25000 or result.tier_code <> 'gold' then raise exception 'FAIL gold threshold'; end if;
   select * into result from project_membership_tier('customer-platinum','2026-12-25T00:00:00Z','2026-01-01T00:00:00Z');
@@ -299,9 +305,12 @@ begin
   if result.net_profit_syp <> 9500 then raise exception 'FAIL linked direct cost deduction'; end if;
   select * into result from project_membership_tier('customer-window','2026-12-25T00:00:00Z','2024-01-01T00:00:00Z');
   if result.net_profit_syp <> 0 or result.tier_code <> 'bronze' then raise exception 'FAIL rolling 365-day cutoff'; end if;
-  if has_schema_privilege('public','baran_club_membership_contract','USAGE') then
-    raise exception 'FAIL PUBLIC has schema usage';
-  end if;
+  if exists (
+    select 1 from pg_namespace n,
+      lateral aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) acl
+    where n.nspname='baran_club_membership_contract'
+      and acl.grantee=0 and acl.privilege_type in ('USAGE','CREATE')
+  ) then raise exception 'FAIL PUBLIC has schema privileges'; end if;
 end $$;
 
 rollback;
