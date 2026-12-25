@@ -21,6 +21,8 @@ test("phase one stores the owner-approved five-tier policy only in the private p
   }
   assert.match(migration, /private\.baran_club_tier_policy/);
   assert.match(migration, /baran-club-tiers-v1-2026-12-25/);
+  assert.equal((migration.match(/create or replace function/g) || []).length, 6);
+  assert.equal((migration.match(/create table if not exists/g) || []).length, 3);
 });
 
 test("only post-activation completion transitions can create immutable initial profit events", () => {
