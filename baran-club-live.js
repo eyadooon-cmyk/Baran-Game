@@ -48,7 +48,7 @@
       </section>
       <section class="bclub-view" id="club-tiers" aria-label="المستويات" hidden>
         <div class="bclub-page-intro"><span class="bclub-eyebrow">MEMBERSHIP JOURNEY</span><h1>ارتقِ <em>بمستواك</em></h1><p>تُحدد العضوية وفق شروط التأهل المعتمدة خلال آخر 365 يوماً.</p></div>
-        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>تُحدد المستويات حسب إجمالي مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.</span><small>تُخصم الطلبات المستردة أو الملغاة، ولا تُحتسب الطلبات غير المكتملة أو المجانية.</small></div>
+        <div class="bclub-tier-policy-note"><b>أساس الترقية</b><span>تُحدد المستويات حسب إجمالي مشترياتك المكتملة والمدفوعة خلال آخر 365 يوماً.</span><small>لا تُحتسب الطلبات المستردة أو قيد الاسترداد أو الملغاة أو غير المكتملة أو المجانية.</small></div>
         <div class="bclub-section-heading"><div><span class="bclub-eyebrow">FIVE MEMBERSHIP LEVELS</span><h2>مستويات النادي</h2></div></div>
         <div class="bclub-tier-list">
           <article class="bclub-tier-row bclub-club-level-bronze"><span class="bclub-tier-icon">♛</span><div><b>BRONZE</b><small>مستوى البداية</small></div><span class="bclub-tier-state">البداية</span></article>
