@@ -33,10 +33,10 @@ const base = () => ({
   fulfillment: {
     id: 'fulfillment-001', orderId: 'order-001', dispatchState: 'succeeded',
     supplierCostCurrency: 'USD', supplierCostAmount: '0.133333',
-    supplierCostSypSnapshot: '2000.00', orderFxSnapshotId: 'fx-snapshot-001',
+    supplierCostSypSnapshot: '2000.00', supplierCostSypFxSnapshotId: 'fx-snapshot-001', orderFxSnapshotId: 'fx-snapshot-001',
   },
   financeEntries: [
-    { id: 'finance-syp-001', orderId: 'order-001', kind: 'sale', currency: 'SYP_NEW', saleAmount: '12000.00', supplierCostAmount: '2000.00' },
+    { id: 'finance-syp-001', orderId: 'order-001', kind: 'sale', currency: 'SYP_NEW', saleAmount: '12000.00', supplierCostAmount: '2000.00', supplierCostFxSnapshotId: 'fx-snapshot-001' },
     { id: 'finance-usd-001', orderId: 'order-001', kind: 'sale', currency: 'USD', saleAmount: '0.80', supplierCostAmount: '0.133333' },
   ],
   payments: [{
