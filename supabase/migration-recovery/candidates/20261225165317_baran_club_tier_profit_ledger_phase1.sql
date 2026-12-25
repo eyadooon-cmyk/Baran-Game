@@ -58,12 +58,14 @@ create table if not exists private.baran_club_profit_events (
   finance_usd_entry_id uuid not null references public.admin_finance_entries(id),
   supplier_id uuid not null,
   supplier_reference text not null,
+  supplier_product_id uuid not null references public.supplier_products(id),
   supplier_cost_amount numeric(20,8) not null,
   supplier_cost_currency text not null check (supplier_cost_currency in ('USD','SYP')),
   supplier_cost_fx_rate numeric(20,6),
   supplier_fx_source_a_id bigint references public.fx_rate_snapshots(id),
   supplier_fx_source_b_id bigint references public.fx_rate_snapshots(id),
   supplier_fx_captured_at timestamptz,
+  product_id uuid not null references public.products(id),
   product_code text not null,
   product_category text not null,
   catalog_group text not null,
@@ -177,6 +179,13 @@ begin
     end if;
     return new;
   elsif tg_table_name = 'order_fulfillment' then
+    if tg_op = 'DELETE' then
+      if exists (select 1 from private.baran_club_profit_events e where e.order_id = old.order_id) then
+        raise exception 'baran_club_posted_fulfillment_requires_verified_correction'
+          using errcode = '55000';
+      end if;
+      return old;
+    end if;
     if exists (select 1 from private.baran_club_profit_events e where e.order_id = old.order_id)
        and (
          old.order_id is distinct from new.order_id
@@ -191,6 +200,35 @@ begin
          or old.refund_transaction_id is distinct from new.refund_transaction_id
        ) then
       raise exception 'baran_club_posted_fulfillment_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'products' then
+    if exists (select 1 from private.baran_club_profit_events e where e.product_id = old.id)
+       and (
+         old.product_code is distinct from new.product_code
+         or old.category is distinct from new.category
+         or old.catalog_group is distinct from new.catalog_group
+       ) then
+      raise exception 'baran_club_posted_product_identity_requires_verified_correction'
+        using errcode = '55000';
+    end if;
+    return new;
+  elsif tg_table_name = 'supplier_products' then
+    if tg_op = 'DELETE' then
+      if exists (select 1 from private.baran_club_profit_events e where e.supplier_product_id = old.id) then
+        raise exception 'baran_club_posted_supplier_mapping_requires_verified_correction'
+          using errcode = '55000';
+      end if;
+      return old;
+    elsif exists (select 1 from private.baran_club_profit_events e where e.supplier_product_id = old.id)
+       and (
+         old.supplier_id is distinct from new.supplier_id
+         or old.product_id is distinct from new.product_id
+         or old.supplier_sku is distinct from new.supplier_sku
+         or old.currency is distinct from new.currency
+       ) then
+      raise exception 'baran_club_posted_supplier_mapping_requires_verified_correction'
         using errcode = '55000';
     end if;
     return new;
@@ -269,6 +307,26 @@ before update of supplier_id, supplier_reference, supplier_status,
 on public.order_fulfillment
 for each row execute function private.baran_club_guard_posted_order_evidence();
 
+drop trigger if exists baran_club_guard_fulfillment_delete_posted_evidence on public.order_fulfillment;
+create trigger baran_club_guard_fulfillment_delete_posted_evidence
+before delete on public.order_fulfillment
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_product_posted_evidence on public.products;
+create trigger baran_club_guard_product_posted_evidence
+before update of product_code, category, catalog_group on public.products
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_supplier_mapping_posted_evidence on public.supplier_products;
+create trigger baran_club_guard_supplier_mapping_posted_evidence
+before update of supplier_id, product_id, supplier_sku, currency on public.supplier_products
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
+drop trigger if exists baran_club_guard_supplier_mapping_delete_posted_evidence on public.supplier_products;
+create trigger baran_club_guard_supplier_mapping_delete_posted_evidence
+before delete on public.supplier_products
+for each row execute function private.baran_club_guard_posted_order_evidence();
+
 drop trigger if exists baran_club_guard_wallet_posted_evidence on public.wallet_transactions;
 create trigger baran_club_guard_wallet_posted_evidence
 before insert or update of user_id, order_id, amount, currency, transaction_type
@@ -333,6 +391,8 @@ declare
   v_order public.orders%rowtype;
   v_f public.order_fulfillment%rowtype;
   v_product public.products%rowtype;
+  v_supplier_product_id uuid;
+  v_supplier_product_count integer := 0;
   v_control public.baran_club_controls%rowtype;
   v_syp_finance public.admin_finance_entries%rowtype;
   v_usd_finance public.admin_finance_entries%rowtype;
@@ -408,7 +468,8 @@ begin
 
   select * into v_product
   from public.products p
-  where p.product_code = v_order.product_code;
+  where p.product_code = v_order.product_code
+  for share;
 
   if not found or v_product.catalog_group is null
      or v_product.catalog_group ilike 'manual%'
@@ -428,13 +489,22 @@ begin
        or v_f.dispatch_state is distinct from 'succeeded' then
       v_reason := 'fulfillment_not_terminal_success';
     elsif v_f.supplier_id is null
-       or nullif(trim(v_f.supplier_reference), '') is null
-       or not exists (
-         select 1 from public.supplier_products sp
-         where sp.product_id = v_product.id
-           and sp.supplier_id = v_f.supplier_id
-       ) then
+       or nullif(trim(v_f.supplier_reference), '') is null then
       v_reason := 'automatic_supplier_product_link_missing';
+    else
+      select count(*), (array_agg(sp.id))[1]
+      into v_supplier_product_count, v_supplier_product_id
+      from public.supplier_products sp
+      where sp.product_id = v_product.id
+        and sp.supplier_id = v_f.supplier_id;
+
+      if v_supplier_product_count <> 1 then
+        v_reason := 'automatic_supplier_product_link_missing';
+      else
+        perform 1 from public.supplier_products sp
+        where sp.id = v_supplier_product_id
+        for share;
+      end if;
     elsif v_f.refund_status is distinct from 'not_required'
        or v_f.refund_transaction_id is not null
        or exists (
@@ -629,6 +699,7 @@ begin
     'user_id', v_order.user_id,
     'product_code', v_order.product_code,
     'product_id', v_product.id,
+    'supplier_product_id', v_supplier_product_id,
     'product_category', v_product.category,
     'catalog_group', v_product.catalog_group,
     'created_at', v_order.created_at,
@@ -667,9 +738,9 @@ begin
     qualification_at, activated_at,
     payment_transaction_id, payment_intent_id,
     finance_syp_entry_id, finance_usd_entry_id,
-    supplier_id, supplier_reference, supplier_cost_amount, supplier_cost_currency,
+    supplier_id, supplier_reference, supplier_product_id, supplier_cost_amount, supplier_cost_currency,
     supplier_cost_fx_rate, supplier_fx_source_a_id, supplier_fx_source_b_id,
-    supplier_fx_captured_at, product_code, product_category, catalog_group,
+    supplier_fx_captured_at, product_id, product_code, product_category, catalog_group,
     evidence_snapshot, evidence_digest
   ) values (
     v_order.id, v_order.user_id, v_policy_version, 'initial_realization',
@@ -678,7 +749,7 @@ begin
     v_order.completed_at, v_control.activated_at,
     v_payment_id, v_intent_id,
     v_syp_finance.id, v_usd_finance.id,
-    v_f.supplier_id, v_f.supplier_reference, v_f.supplier_total_cost,
+    v_f.supplier_id, v_f.supplier_reference, v_supplier_product_id, v_f.supplier_total_cost,
     upper(v_f.supplier_cost_currency),
     case when upper(v_f.supplier_cost_currency)='USD'
       then v_order.supplier_cost_exchange_rate_snapshot else null end,
@@ -688,7 +759,7 @@ begin
       then v_order.supplier_cost_fx_source_b_id else null end,
     case when upper(v_f.supplier_cost_currency)='USD'
       then v_order.supplier_cost_fx_captured_at else null end,
-    v_order.product_code, v_product.category, v_product.catalog_group,
+    v_product.id, v_order.product_code, v_product.category, v_product.catalog_group,
     v_evidence, encode(extensions.digest(v_evidence::text, 'sha256'), 'hex')
   )
   on conflict (order_id, policy_version) do nothing;
