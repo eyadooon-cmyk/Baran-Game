@@ -1142,9 +1142,6 @@ Deno.serve(async (req: Request) => {
         if (body.points_enabled) {
           return respond({ error: "النقاط مؤجلة في المرحلة الأولى؛ الإطلاق الحالي للمستويات فقط." }, 409);
         }
-        if (body.points_enabled && !body.club_enabled) {
-          return respond({ error: "لا يمكن تشغيل النقاط عندما يكون النادي متوقفاً." }, 400);
-        }
         const { data, error } = await admin.rpc("admin_set_baran_club_controls", {
           p_admin_id: user.id,
           p_club_enabled: body.club_enabled,
