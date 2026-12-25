@@ -54,7 +54,7 @@ test("profit posting fails closed on payment, finance, refund, supplier, and FX 
   assert.match(migration, /case when v_product\.category = 'telecom' then 8 else 2 end/i);
   assert.match(migration, /interval '8 hours'/i);
   assert.match(migration, /interval '24 hours'/i);
-  assert.match(migration, /<= 0\.02/);
+  assert.match(migration, /> 0\.02/);
   assert.match(migration, /round\(\(v_fx_a\.sell_new \+ v_fx_b\.sell_new\) \/ 2, 6\)/);
 });
 
