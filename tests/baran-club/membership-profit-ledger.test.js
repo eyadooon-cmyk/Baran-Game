@@ -90,7 +90,9 @@ test('pre-activation orders and whole-club pause fail closed', () => {
   assert.equal(validateInitial(pre, NOW).reason, 'pre_activation_or_invalid_activation');
   const paused = base();
   paused.wholeClubPaused = true;
-  assert.equal(validateInitial(paused, NOW).reason, 'whole_club_paused');
+  assert.equal(validateInitial(paused, NOW).reason, 'whole_club_pause_state_unverified');
+  const unknownPause = base(); delete unknownPause.wholeClubPaused;
+  assert.equal(validateInitial(unknownPause, NOW).reason, 'whole_club_pause_state_unverified');
 });
 
 test('incomplete fulfillment, unresolved product, and manual flow are excluded', () => {
