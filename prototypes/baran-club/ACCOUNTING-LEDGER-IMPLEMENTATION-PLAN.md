@@ -147,9 +147,9 @@ This policy approval does not activate the club or authorize points, coupons, di
 
 ## Isolated membership-profit ledger prototype — 2026-12-25
 
-The prototype in \`membership-profit-ledger.js\` is an in-memory reference model for the initial realization event only. It is not a database ledger and is not production-ready. It deliberately has no Supabase dependency, migration, RPC, trigger, points calculation, coupon, redemption, or correction/refund write path.
+The prototype in `membership-profit-ledger.js` is an in-memory reference model for the initial realization event only. It is not a database ledger and is not production-ready. It deliberately has no Supabase dependency, migration, RPC, trigger, points calculation, coupon, redemption, or correction/refund write path.
 
-- It accepts only automatic-store orders with a resolved product, post-activation completion, successful dispatch, one matching settled SYP payment, exactly one USD and one SYP sale snapshot, and explicit \`refund_status=not_required\` evidence.
+- It accepts only automatic-store orders with a resolved product, post-activation completion, successful dispatch, one matching settled SYP payment, exactly one USD and one SYP sale snapshot, and explicit `refund_status=not_required` evidence.
 - The USD supplier cost must match the final fulfillment cost; the SYP supplier-cost snapshot must link to the same immutable order-time FX snapshot as the fulfillment and finance row. The two FX source IDs must be distinct, from one batch, one each from Liraty/LiraScope, Damascus/USD, fresh at capture, within 2%, and the captured rate must match their average within the stored six-decimal precision.
 - Monetary arithmetic uses decimal strings and integer micro-SYP units (six fractional places). Values with more than six fractional places are rejected; there is no implicit rounding. This is a prototype representation constraint, not a production accounting-rounding approval.
 - The deterministic key is order ID plus accounting policy version. Same-key/same-payload replay returns the original event; changed payload is rejected. The evidence digest is retained with the immutable event.
