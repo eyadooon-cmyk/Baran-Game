@@ -27,6 +27,9 @@ test("store-only candidate requires local launch, payment, fulfillment, cost and
     "payment_currency_mismatch",
     "payment_amount_mismatch",
     "missing_or_invalid_supplier_cost",
+    "legacy_unverified_supplier_fx_provenance",
+    "supplier_fx_source_snapshot_mismatch",
+    "fulfillment_supplier_fx_snapshot_mismatch",
     "missing_syp_sale_snapshot",
     "finance_syp_sale_snapshot_missing_or_duplicated",
     "finance_syp_sale_snapshot_mismatch",
@@ -42,7 +45,17 @@ test("all automatic-store product categories remain eligible", () => {
 test("SYP is the canonical accounting currency and USD remains source audit evidence", () => {
   assert.match(sql, /SYP is the canonical BARAN CLUB accounting currency/i);
   assert.match(sql, /finance_syp_cost_snapshot_mismatch/i);
-  assert.match(sql, /f\.supplier_cost_currency = 'USD'[\s\S]{0,180}supplier_cost_exchange_rate/i);
+  assert.match(sql, /o\.supplier_cost_exchange_rate_snapshot/i);
+  assert.match(sql, /o\.supplier_cost_fx_source_a_id/i);
+  assert.match(sql, /o\.supplier_cost_fx_source_b_id/i);
+  assert.match(sql, /o\.supplier_cost_fx_captured_at/i);
+  assert.match(sql, /public\.fx_rate_snapshots s_a/i);
+  assert.match(sql, /public\.fx_rate_snapshots s_b/i);
+  assert.match(sql, /s_a\.provider is distinct from 'Liraty'/i);
+  assert.match(sql, /s_b\.provider is distinct from 'LiraScope'/i);
+  assert.match(sql, /round\(\(s_a\.sell_new \+ s_b\.sell_new\) \/ 2, 6\)/i);
+  assert.match(sql, /f\.supplier_cost_exchange_rate is distinct from o\.supplier_cost_exchange_rate_snapshot/i);
+  assert.match(sql, /legacy_unverified_supplier_fx_provenance/i);
   assert.match(sql, /f\.supplier_cost_currency = 'SYP'[\s\S]{0,180}round\(f\.supplier_total_cost, 2\)/i);
   assert.doesNotMatch(sql, /missing_immutable_cost_fx_provenance|missing_sale_usd_or_fx_snapshot/i);
 });
