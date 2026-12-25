@@ -100,7 +100,7 @@ test("private chat reports peer online and last-seen status without new presence
 });
 
 test("direct chat header is isolated from global storefront hero header styles", () => {
-  assert.match(source, /#baranChatApp header\\.bcp-top\\{[^}]*background-image:linear-gradient[^}]*!important/);
-  assert.match(source, /#baranChatApp header\\.bcp-top:before,#baranChatApp header\\.bcp-top:after\\{display:none!important/);
-  assert.match(source, /#baranChatApp header\\.bcp-top\\{height:56px!important;min-height:56px!important/);
+  assert.match(source, /#baranChatApp header\.bcp-top\\{[^}]*background-image:linear-gradient[^}]*!important/);
+  assert.match(source, /#baranChatApp header\.bcp-top:before,#baranChatApp header\.bcp-top:after\\{display:none!important/);
+  assert.match(source, /#baranChatApp header\.bcp-top\\{height:56px!important;min-height:56px!important/);
 });
