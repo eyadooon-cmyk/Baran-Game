@@ -67,6 +67,7 @@ begin
 
   with finance_by_order as (
     select afe.order_id,
+      count(*) as finance_entry_rows,
       count(*) filter (where afe.entry_type='sale' and afe.currency='SYP') as syp_sale_rows,
       count(*) filter (where afe.entry_type='sale' and afe.currency='USD') as usd_sale_rows,
       sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as sale_syp,
@@ -87,11 +88,20 @@ begin
       ofl.refund_transaction_id,
       (select count(*) from public.wallet_transactions wt
        where wt.order_id=o.id and wt.transaction_type='order_refund') as refund_rows,
-      case when coalesce(f.syp_sale_rows,0)=1 and coalesce(f.usd_sale_rows,0)=1
+      case when coalesce(f.finance_entry_rows,0)=2 and coalesce(f.syp_sale_rows,0)=1 and coalesce(f.usd_sale_rows,0)=1
         and coalesce(f.direct_expense_rows,0)=0
         and f.sale_syp is not null and f.supplier_cost_syp is not null
         and f.sale_syp=round(o.total_price_syp,2)
         and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
+        and (select count(*) from public.wallet_transactions wt where wt.order_id=o.id
+          and wt.transaction_type='order_payment' and wt.user_id=o.user_id
+          and wt.currency='SYP' and wt.amount=o.total_price_syp)=1
+        and (select count(*) from private.baran_payment_intents pi
+          join public.wallet_transactions wt on wt.id::text=pi.provider_transaction_id
+          where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
+          and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
+          and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
+          and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
         and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
         and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
         and not exists (select 1 from public.wallet_transactions wt
@@ -103,6 +113,7 @@ begin
     left join public.order_fulfillment ofl on ofl.order_id=o.id
     left join public.products p on p.product_code=o.product_code
     where o.user_id=p_target_user_id and o.status='completed'
+      and (v_control.activated_at is null or o.completed_at < v_control.activated_at)
   )
   select count(*) filter (where verified_historical_profit_syp is not null),
     coalesce(sum(verified_historical_profit_syp),0)::numeric(20,6),
@@ -116,6 +127,7 @@ begin
 
   with finance_by_order as (
     select afe.order_id,
+      count(*) as finance_entry_rows,
       count(*) filter (where afe.entry_type='sale' and afe.currency='SYP') as syp_sale_rows,
       count(*) filter (where afe.entry_type='sale' and afe.currency='USD') as usd_sale_rows,
       sum(afe.amount) filter (where afe.entry_type='sale' and afe.currency='SYP') as sale_syp,
@@ -128,19 +140,37 @@ begin
   )
   select coalesce(jsonb_agg(jsonb_build_object(
     'order_id',o.id,'product_code',o.product_code,'completed_at',o.completed_at,
-    'historical_profit_syp',case when f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
+    'historical_profit_syp',case when f.finance_entry_rows=2 and f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
       and f.sale_syp is not null and f.supplier_cost_syp is not null
       and f.sale_syp=round(o.total_price_syp,2)
       and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
+      and (select count(*) from public.wallet_transactions wt where wt.order_id=o.id
+        and wt.transaction_type='order_payment' and wt.user_id=o.user_id
+        and wt.currency='SYP' and wt.amount=o.total_price_syp)=1
+      and (select count(*) from private.baran_payment_intents pi
+        join public.wallet_transactions wt on wt.id::text=pi.provider_transaction_id
+        where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
+        and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
+        and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
+        and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
         where wt.order_id=o.id and wt.transaction_type='order_refund')
       then f.sale_syp-f.supplier_cost_syp else null end,
-    'historical_profit_verified',case when f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
+    'historical_profit_verified',case when f.finance_entry_rows=2 and f.syp_sale_rows=1 and f.usd_sale_rows=1 and f.direct_expense_rows=0
       and f.sale_syp is not null and f.supplier_cost_syp is not null
       and f.sale_syp=round(o.total_price_syp,2)
       and f.sale_usd=round(o.total_price_usd,case when p.category='telecom' then 8 else 2 end)
+      and (select count(*) from public.wallet_transactions wt where wt.order_id=o.id
+        and wt.transaction_type='order_payment' and wt.user_id=o.user_id
+        and wt.currency='SYP' and wt.amount=o.total_price_syp)=1
+      and (select count(*) from private.baran_payment_intents pi
+        join public.wallet_transactions wt on wt.id::text=pi.provider_transaction_id
+        where pi.order_id=o.id and wt.order_id=o.id and wt.transaction_type='order_payment'
+        and pi.provider_key='wallet' and pi.status='paid' and pi.currency='SYP'
+        and pi.amount=wt.amount and pi.metadata->>'wallet_transaction_id'=wt.id::text
+        and pi.paid_at>=o.created_at and pi.paid_at<=o.completed_at)=1
       and ofl.supplier_status='completed' and ofl.dispatch_state='succeeded'
       and ofl.refund_status='not_required' and ofl.refund_transaction_id is null
       and not exists (select 1 from public.wallet_transactions wt
