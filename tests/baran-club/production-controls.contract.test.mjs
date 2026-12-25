@@ -65,6 +65,7 @@ test("customer status endpoint returns only the two flags after Supabase Auth ve
 test("customer UI fails closed when club is paused or control lookup fails", () => {
   assert.match(html, /loadBaranClubCustomerState/);
   assert.match(customerUi, /functions\.invoke\("baran-club-public"/);
+  assert.match(customerUi, /window\\.baranSupabaseClient \\|\\| window\\.sb/);
   assert.match(customerUi, /if \(!clubFlags\.club_enabled\)/);
   assert.match(customerUi, /معاينة تعريفية — النادي لم يُطلق بعد/);
   assert.match(customerUi, /homeView\.prepend\(notice\)/);
