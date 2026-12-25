@@ -70,7 +70,7 @@
     }
     const changeSummary = [
       "حالة النادي: " + (next.club_enabled ? "تشغيل" : "إيقاف"),
-      "حالة النقاط: مؤجلة في المرحلة الأولى (متوقفة)"],
+      "حالة النقاط: مؤجلة في المرحلة الأولى (متوقفة)"
     ].join("\n");
     if (!window.confirm("تأكيد حفظ مفاتيح BARAN CLUB؟\n\n" + changeSummary + "\n\nسيُسجّل التغيير في سجل الإدارة.")) return;
     [club, points, save, refreshButton()].forEach(el => { if (el) el.disabled = true; });
@@ -88,7 +88,7 @@
       points.checked = saved.points_enabled;
       status("لم يتم تأكيد الحفظ: " + (error?.message || "خطأ غير معروف") + ". أُعيدت القيم المعروضة للحالة المحفوظة.", true);
       club.disabled = false;
-      points.disabled = !saved.club_enabled;
+      points.disabled = true;
       save.disabled = true;
       if (refreshButton()) refreshButton().disabled = false;
     }
