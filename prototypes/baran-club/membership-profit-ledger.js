@@ -62,7 +62,11 @@ function validUsdFx(order, fulfillment, financeUsd, nowMs) {
   const rateA = parseSyp(a.rateSypPerUsd), rateB = parseSyp(b.rateSypPerUsd);
   if (rateA === null || rateB === null || rateA <= 0n || rateB <= 0n) return false;
   const high = rateA > rateB ? rateA : rateB, low = rateA > rateB ? rateB : rateA;
-  return (high - low) * 100n <= low * 2n;
+  const capturedRate = parseSyp(fx.rateSypPerUsd);
+  const averageTwice = rateA + rateB;
+  const averageMismatchTwice = capturedRate * 2n - averageTwice;
+  return (high - low) * 100n <= low * 2n &&
+    (averageMismatchTwice >= -1n && averageMismatchTwice <= 1n);
 }
 
 function validateInitial(input, now = new Date()) {
