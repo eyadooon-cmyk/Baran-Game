@@ -6843,7 +6843,7 @@ async function loadAdminPanel(scope="all",customerOptions={}){
 
 function financeMoney(value,currency){
   const amount=Number(value||0);
-  const digits=currency==="SYP"?0:2;
+  const digits=2;
   return amount.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+(currency==="USD"?" $":" ل.س");
 }
 
@@ -6918,16 +6918,29 @@ function renderFinance(finance){
         heading.textContent=currency==="USD"?"أرباح المنتجات بالدولار":"أرباح المنتجات بالليرة السورية";
         productReportBox.appendChild(heading);
         group.forEach(item=>{
-          const card=document.createElement("div");
-          card.className="ops-item";
+          const card=document.createElement("article");
+          card.className="finance-product-profit-card";
           const name=document.createElement("strong");
+          name.className="finance-product-profit-name";
           name.textContent=item.product_name||"منتج غير محدد";
-          const details=document.createElement("div");
-          details.textContent="الكمية المباعة: "+Number(item.quantity||0).toLocaleString("en-US")+
-            " | المبيعات: "+financeMoney(item.sales,currency)+
-            " | تكلفة المورد: "+financeMoney(item.cost,currency)+
-            " | الربح الإجمالي: "+financeMoney(item.gross_profit,currency);
-          card.append(name,details);
+          const metrics=document.createElement("div");
+          metrics.className="finance-product-profit-metrics";
+          [
+            ["الكمية",Number(item.quantity||0).toLocaleString("en-US")],
+            ["المبيعات",financeMoney(item.sales,currency)],
+            ["تكلفة المورد",financeMoney(item.cost,currency)],
+            ["الربح الإجمالي",financeMoney(item.gross_profit,currency)]
+          ].forEach(([label,value],index)=>{
+            const metric=document.createElement("div");
+            metric.className="finance-product-profit-metric"+(index===3?" is-profit":"");
+            const caption=document.createElement("span");
+            caption.textContent=label;
+            const amount=document.createElement("strong");
+            amount.textContent=value;
+            metric.append(caption,amount);
+            metrics.appendChild(metric);
+          });
+          card.append(name,metrics);
           productReportBox.appendChild(card);
         });
       });
