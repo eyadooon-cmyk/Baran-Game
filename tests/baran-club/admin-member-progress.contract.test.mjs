@@ -23,6 +23,8 @@ test("tiers are based on verified completed SYP purchases in a rolling 365-day w
   assert.match(migration, /lower\(r\.transaction_type\) like '%refund%'/);
   assert.match(migration, /f\.refund_status='not_required'/);
   assert.match(migration, /p_as_of - interval '365 days'/);
+  assert.match(migration, /paid\.paid_at >= p_as_of - interval '365 days'/);
+  assert.match(migration, /paid\.paid_at <= p_as_of/);
   assert.doesNotMatch(migration, /signed_profit_syp|threshold_profit_syp/);
 });
 
