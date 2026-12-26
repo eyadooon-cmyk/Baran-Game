@@ -2,7 +2,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const endpoint="https://yabpmdzsiuyxxkcqakfs.supabase.co/functions/v1/baran-direct-chat";
-let adminMode=false, currentConversation=null, currentCustomer=null, customers=[], conversations=[], poll=null, view="list", deferCustomerThreadLoad=false, customerLoadSeq=0, emojiPanelOpen=false, presenceTimer=null, replyTarget=null, messageSearchOpen=false;\nlet renderedMessages=[];
+let adminMode=false, currentConversation=null, currentCustomer=null, customers=[], conversations=[], poll=null, view="list", deferCustomerThreadLoad=false, customerLoadSeq=0, emojiPanelOpen=false, presenceTimer=null, replyTarget=null, messageSearchOpen=false;
+let renderedMessages=[];
 const PRESENCE_SESSION_ID=globalThis.crypto?.randomUUID?.()||"00000000-0000-4000-8000-"+Math.random().toString(16).slice(2).padEnd(12,"0").slice(0,12);
 const RAHAF_MEMBER_CODE="BG-000004";
 const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
