@@ -105,3 +105,10 @@ test("direct chat header is isolated from global storefront hero header styles",
   assert.ok(source.includes("#baranChatApp header.bcp-top:before,#baranChatApp header.bcp-top:after{display:none!important"));
   assert.ok(source.includes("#baranChatApp header.bcp-top{height:56px!important;min-height:56px!important"));
 });
+
+
+test("direct chat renders the server-confirmed message immediately before relying on refresh", () => {
+  assert.match(source, /let renderedMessages=\[\]/);
+  assert.match(source, /renderedMessages=Array\.isArray\(rows\)\?rows\.slice\(\):\[\]/);
+  assert.match(source, /const sent=await api\("POST",\{\}, \{action:"send",conversation_id:currentConversation,message\}\);if\(sent\?\.message\?\.id&&!renderedMessages\.some\(m=>m\.id===sent\.message\.id\)\)drawMessages\(\[\.\.\.renderedMessages,sent\.message\]\)/);
+});
