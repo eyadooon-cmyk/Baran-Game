@@ -112,3 +112,11 @@ test("direct chat renders the server-confirmed message immediately before relyin
   assert.match(source, /renderedMessages=Array\.isArray\(rows\)\?rows\.slice\(\):\[\]/);
   assert.match(source, /const sent=await api\("POST",\{\}, \{action:"send",conversation_id:currentConversation,message\}\);if\(sent\?\.message\?\.id&&!renderedMessages\.some\(m=>m\.id===sent\.message\.id\)\)drawMessages\(\[\.\.\.renderedMessages,sent\.message\]\)/);
 });
+
+
+test("admin chat ignores stale overlapping refresh responses when switching threads", () => {
+  assert.match(source, /adminThreadLoadSeq=0/);
+  assert.match(source, /const conversationId=currentConversation;[\s\S]*?const seq=\+\+adminThreadLoadSeq/);
+  assert.match(source, /seq!==adminThreadLoadSeq\|\|currentConversation!==conversationId\|\|!adminMode/);
+  assert.match(source, /if\(seq===adminThreadLoadSeq&&currentConversation===conversationId\)/);
+});
