@@ -146,6 +146,6 @@ test("direct chat loads the newest page first and exposes older messages through
   assert.match(edgeSource, /messagesQuery\.lt\("created_at", before\)/);
   assert.match(edgeSource, /has_more: hasMoreMessages/);
   assert.match(source, /async function loadOlderMessages\(\)/);
-  assert.match(source, /before:olderMessagesCursor/);
+  assert.match(source, /before:olderMessagesCursor,before_id:olderMessagesCursorId/);
   assert.match(source, /thread\.scrollTop<=48/);
 });
