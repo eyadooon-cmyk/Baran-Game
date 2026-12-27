@@ -120,3 +120,11 @@ test("admin chat ignores stale overlapping refresh responses when switching thre
   assert.match(source, /seq!==adminThreadLoadSeq\|\|currentConversation!==conversationId\|\|!adminMode/);
   assert.match(source, /if\(seq===adminThreadLoadSeq&&currentConversation===conversationId\)/);
 });
+
+
+test("both sides of direct chat preserve previously received messages when a refresh briefly returns stale history", () => {
+  assert.match(source, /function mergeKnownMessages\(rows\)/);
+  assert.match(source, /for\(const m of renderedMessages\)\{if\(m\?\.id&&!merged\.has\(m\.id\)\)merged\.set\(m\.id,m\);\}/);
+  assert.match(source, /drawMessages\(mergeKnownMessages\(d\.messages\|\|\[\]\)\)/);
+  assert.match(source, /if\(sent\?\.message\?\.id&&!renderedMessages\.some\(m=>m\.id===sent\.message\.id\)\)drawMessages\(\[\.\.\.renderedMessages,sent\.message\]\)/);
+});
