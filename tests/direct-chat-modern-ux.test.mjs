@@ -143,9 +143,10 @@ test("opening a different customer notification thread clears the previous threa
 test("direct chat loads the newest page first and exposes older messages through a cursor", () => {
   assert.match(edgeSource, /const pageSize = 100/);
   assert.match(edgeSource, /\.order\("created_at", \{ ascending: false \}\)/);
-  assert.match(edgeSource, /messagesQuery\.lt\("created_at", before\)/);
+  assert.ok(edgeSource.includes("messagesQuery.or("));
   assert.match(edgeSource, /has_more: hasMoreMessages/);
   assert.match(source, /async function loadOlderMessages\(\)/);
+  assert.match(source, /function syncMessagePaging\(data\)/);
   assert.match(source, /before:olderMessagesCursor,before_id:olderMessagesCursorId/);
   assert.match(source, /thread\.scrollTop<=48/);
 });
