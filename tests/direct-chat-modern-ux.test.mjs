@@ -128,3 +128,13 @@ test("both sides of direct chat preserve previously received messages when a ref
   assert.match(source, /drawMessages\(mergeKnownMessages\(d\.messages\|\|\[\]\)\)/);
   assert.match(source, /if\(sent\?\.message\?\.id&&!renderedMessages\.some\(m=>m\.id===sent\.message\.id\)\)drawMessages\(\[\.\.\.renderedMessages,sent\.message\]\)/);
 });
+
+test("admin chat preserves known messages when a stale refresh omits them", () => {
+  assert.match(source, /async function loadThread\(\)[\s\S]*?drawMessages\(mergeKnownMessages\(d\.messages\|\|\[\]\)\)/);
+  assert.match(source, /async function startConversation\(c\)[\s\S]*?renderedMessages=\[\]/);
+  assert.match(source, /if\(!sameMode\|\|adminMode\)\{currentConversation=null;currentCustomer=null;renderedMessages=\[\];\}/);
+});
+
+test("opening a different customer notification thread clears the previous thread cache", () => {
+  assert.match(source, /async function launchCustomerNotification\(id\)[\s\S]*?renderedMessages=\[\];try\{/);
+});
