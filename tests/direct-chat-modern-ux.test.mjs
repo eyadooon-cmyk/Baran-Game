@@ -138,3 +138,11 @@ test("admin chat preserves known messages when a stale refresh omits them", () =
 test("opening a different customer notification thread clears the previous thread cache", () => {
   assert.match(source, /async function launchCustomerNotification\(id\)[\s\S]*?renderedMessages=\[\];try\{/);
 });
+
+
+test("direct chat clears stale composer drafts when closing or switching conversations", () => {
+  assert.match(source, /function clearComposer\(\)[\s\S]*?input\.value="";[\s\S]*?input\.style\.height="58px"/);
+  assert.match(source, /function closePage\(\)\{clearComposer\(\);/);
+  assert.match(source, /function openPage\(isAdmin\)[\s\S]*?clearComposer\(\);/);
+  assert.match(source, /async function startConversation\(c\)\{clearComposer\(\);/);
+});
