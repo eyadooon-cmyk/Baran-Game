@@ -122,10 +122,9 @@ test("admin chat ignores stale overlapping refresh responses when switching thre
 });
 
 
-test("customer chat keeps server-confirmed sent messages visible when a refresh briefly returns stale history", () => {
-  assert.match(source, /confirmedCustomerMessageIds=new Set\(\)/);
-  assert.match(source, /function mergeCustomerMessages\(rows\)/);
-  assert.match(source, /confirmedCustomerMessageIds\.has\(m\.id\)/);
-  assert.match(source, /drawMessages\(mergeCustomerMessages\(d\.messages\|\|\[\]\)\)/);
-  assert.match(source, /if\(!adminMode&&sent\?\.message\?\.id\)confirmedCustomerMessageIds\.add\(sent\.message\.id\)/);
+test("both sides of direct chat preserve previously received messages when a refresh briefly returns stale history", () => {
+  assert.match(source, /function mergeKnownMessages\(rows\)/);
+  assert.match(source, /for\(const m of renderedMessages\)\{if\(m\?\.id&&!merged\.has\(m\.id\)\)merged\.set\(m\.id,m\);\}/);
+  assert.match(source, /drawMessages\(mergeKnownMessages\(d\.messages\|\|\[\]\)\)/);
+  assert.match(source, /if\(sent\?\.message\?\.id&&!renderedMessages\.some\(m=>m\.id===sent\.message\.id\)\)drawMessages\(\[\.\.\.renderedMessages,sent\.message\]\)/);
 });
