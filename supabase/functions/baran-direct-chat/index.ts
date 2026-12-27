@@ -104,8 +104,23 @@ Deno.serve(async (req: Request) => {
       if (!conv || (!isAdmin && conv.customer_id !== user.id)) return respond({ success: true, conversation: null, messages: [] });
       if (conv.customer_id === rahafCustomerId && isAdmin && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة ولا تملك صلاحية الوصول." }, 403);
       await db.from("baran_direct_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conv.id).neq("sender_id", user.id).is("read_at", null);
-      const { data: messages, error: msgError } = await db.from("baran_direct_messages").select("id,conversation_id,sender_id,sender_role,message,created_at,read_at").eq("conversation_id", conv.id).order("created_at", { ascending: true }).limit(300);
+      const before = params.get("before");
+      const beforeId = params.get("before_id");
+      const pageSize = 100;
+      let messagesQuery = db.from("baran_direct_messages")
+        .select("id,conversation_id,sender_id,sender_role,message,created_at,read_at")
+        .eq("conversation_id", conv.id)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(pageSize + 1);
+      if (before && !Number.isNaN(Date.parse(before))) {
+        if (beforeId && uuid.test(beforeId)) messagesQuery = messagesQuery.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);
+        else messagesQuery = messagesQuery.lt("created_at", before);
+      }
+      const { data: messageRows, error: msgError } = await messagesQuery;
       if (msgError) return respond({ error: "تعذر تحميل الرسائل." }, 500);
+      const hasMoreMessages = (messageRows || []).length > pageSize;
+      const messages = (messageRows || []).slice(0, pageSize).reverse();
       let customer = null;
       if (isAdmin) {
         const { data: profile } = await db.from("profiles").select("full_name,phone,member_code").eq("id", conv.customer_id).maybeSingle();
@@ -124,7 +139,7 @@ Deno.serve(async (req: Request) => {
           peerPresence = data || null;
         }
       }
-      return respond({ success: true, conversation: conv, customer, messages: messages || [], is_admin: isAdmin, peer_presence: peerPresence });
+      return respond({ success: true, conversation: conv, customer, messages: messages || [], has_more: hasMoreMessages, is_admin: isAdmin, peer_presence: peerPresence });
     }
 
     let body: Record<string, unknown>;
