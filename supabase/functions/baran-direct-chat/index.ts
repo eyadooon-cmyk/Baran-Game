@@ -104,7 +104,7 @@ Deno.serve(async (req: Request) => {
       if (!conv || (!isAdmin && conv.customer_id !== user.id)) return respond({ success: true, conversation: null, messages: [] });
       if (conv.customer_id === rahafCustomerId && isAdmin && user.id !== rahafPrivateAdminId) return respond({ error: "هذه المحادثة خاصة ولا تملك صلاحية الوصول." }, 403);
       await db.from("baran_direct_messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", conv.id).neq("sender_id", user.id).is("read_at", null);
-      const before = params.get("before");
+      const before = params.get("before");\n      const beforeId = params.get("before_id");
       const pageSize = 100;
       let messagesQuery = db.from("baran_direct_messages")
         .select("id,conversation_id,sender_id,sender_role,message,created_at,read_at")
@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(pageSize + 1);
-      if (before && !Number.isNaN(Date.parse(before))) messagesQuery = messagesQuery.lt("created_at", before);
+      if (before && !Number.isNaN(Date.parse(before))) {\n        if (beforeId && uuid.test(beforeId)) messagesQuery = messagesQuery.or(`created_at.lt.${before},and(created_at.eq.${before},id.lt.${beforeId})`);\n        else messagesQuery = messagesQuery.lt("created_at", before);\n      }
       const { data: messageRows, error: msgError } = await messagesQuery;
       if (msgError) return respond({ error: "تعذر تحميل الرسائل." }, 500);
       const hasMoreMessages = (messageRows || []).length > pageSize;
