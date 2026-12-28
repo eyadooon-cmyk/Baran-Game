@@ -289,6 +289,20 @@ jobs:
           [[ "$purchase_contract" == "true|true|true|true|true|true|true|false|false|true|false|true|true|true|true|true|true|true" ]] || { echo "::error::Purchase tiers / disabled Silver gift candidate failed disposable schema contract: $purchase_contract"; exit 1; }
           echo "PASS: purchase-based tier policy and member progress RPC compile on the disposable clone; Silver gift remains disabled, unapproved and unissued with unique per-member idempotency."
 
+      - name: Exercise HomsCard balance notification repair on disposable schema
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source "$RUNNER_TEMP/baran-supabase-local.env"
+          set +a
+          candidate="$GITHUB_WORKSPACE/supabase/migration-recovery/candidates/20261228121500_fix_homscard_balance_notification_kind.sql"
+          test -s "$candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$candidate"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/tests/postgres/homscard-balance-notification-repair.sql"
+          echo "PASS: HomsCard balance repair and increase notification executed against disposable production-schema clone only."
+
       - name: Smoke-test local Auth, REST and Storage APIs
         shell: bash
         run: |
