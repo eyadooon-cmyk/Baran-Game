@@ -1,5 +1,5 @@
 -- Repair the HomsCard balance success path.
--- The existing notification CHECK permits admin_monitor but not supplier_balance_increased.
+-- The existing notification CHECK permits the standard admin_monitor kind.
 -- Preserve the current balance snapshot/event behavior and use the existing admin notification kind.
 -- CREATE OR REPLACE preserves the function's existing ownership and grants.
 
