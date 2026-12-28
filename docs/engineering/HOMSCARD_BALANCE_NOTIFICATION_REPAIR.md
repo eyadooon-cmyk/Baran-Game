@@ -15,4 +15,6 @@ Repair:
 
 Verification:
 - Regression test enumerates the allowed notification kinds and checks every inserted kind in this migration.
-- Production deployment remains blocked pending the repository's documented bootstrap-schema/provenance gate. No production SQL or supplier order is executed by this candidate.
+- A disposable PostgreSQL integration script creates a synthetic admin and supplier, records two balance snapshots, and asserts the freshness timestamp plus exactly one `admin_monitor` increase notification; it rolls back all fixture data.
+- The free current-production-schema clone workflow applies this candidate only to its isolated local database and runs that integration script. It never applies the candidate to production.
+- Production deployment remains blocked by the repository's explicit migration freeze and missing verified pre-ledger bootstrap baseline. Do not bypass this gate by moving DDL to another folder. No production SQL or supplier order is executed by this candidate.
