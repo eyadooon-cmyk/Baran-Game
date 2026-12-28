@@ -1,0 +1,36 @@
+name: HomsCard notification kind PostgreSQL test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migration-recovery/candidates/20261228154000_allow_homscard_balance_increase_notification_kind.sql'
+      - 'tests/postgres/homscard-notification-kind.integration.sh'
+      - '.github/workflows/homscard-notification-kind-postgres.yml'
+
+jobs:
+  notification-kind:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run isolated migration integration test
+        run: bash tests/postgres/homscard-notification-kind.integration.sh
