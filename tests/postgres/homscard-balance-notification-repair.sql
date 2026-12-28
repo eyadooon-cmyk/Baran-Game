@@ -1,8 +1,7 @@
 -- Disposable current-production-schema integration test for the HomsCard balance notification repair.
 -- This file is executed only against the local Supabase clone in GitHub Actions.
+-- Do not disable auth.users triggers: the clone role is intentionally not the table owner.
 begin;
-
-alter table auth.users disable trigger user;
 
 do $test$
 declare
@@ -72,7 +71,6 @@ begin
 end
 $test$;
 
-alter table auth.users enable trigger user;
 rollback;
 
 select 'PASS: disposable HomsCard balance snapshots, freshness timestamp, and allowed admin notification kind' as result;
