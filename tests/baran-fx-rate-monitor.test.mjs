@@ -22,6 +22,14 @@ test("FX monitor reads two documented Damascus market providers", () => {
   assert.match(worker, /Promise\.allSettled\(\[liraty\(\),jihat\(\)\]\)/);
 });
 
+test("Jihat response must explicitly identify the new Syrian lira before normalization", () => {
+  assert.match(worker, /https:\/\/jihat\.org\/api\/v1\/prices\/usd/);
+  assert.match(worker, /d\?\.unit!=="الليرة السورية الجديدة"/);
+  assert.match(worker, /d\?\.black_market/);
+  assert.match(worker, /normalized\("Jihat"/);
+  assert.match(worker, /retail_prices_changed:false,store_settings_changed:false/);
+});
+
 test("Provider mismatch or stale data never replaces the latest accepted snapshot", () => {
   assert.match(worker, /MAX_AGE = 24 \* 60 \* 60 \* 1000/);
   assert.match(worker, /divergence>2/);
