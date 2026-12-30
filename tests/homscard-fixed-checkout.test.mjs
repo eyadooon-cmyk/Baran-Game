@@ -49,6 +49,15 @@ test("API-verified fixed game packages can use the verified Player ID mapping wi
   assert.doesNotMatch(packageAuditMigration, /UPDATE public\.(orders|products)|DELETE FROM public\.fx_rate_snapshots/i);
 });
 
+test("fixed game availability reflects a fresh HomsCard balance without hiding verified prices", () => {
+  assert.match(gateway, /readFreshHomscardBalance/);
+  assert.match(gateway, /baran_homscard_admin_monitor_snapshot/);
+  assert.match(gateway, /now - checkedAt > 10 \* 60 \* 1000/);
+  assert.match(gateway, /supplierBalanceEvidence\.balance >= supplierBalanceCost/);
+  assert.match(gateway, /availability_state: supplierAvailabilityState/);
+  assert.match(gateway, /price_verified_live: true/);
+});
+
 test("all managed game products use the selected-product quote, create and status-check routes", () => {
   assert.match(variableUi, /action:"homscard_selected_quote"/);
   assert.match(variableUi, /action:"homscard_selected_create_order"/);
