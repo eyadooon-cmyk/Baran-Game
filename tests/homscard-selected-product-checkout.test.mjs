@@ -163,7 +163,7 @@ test("any selected HomsCard variable game SKU is exposed through the guarded sel
   assert.ok(gateway.includes('pricing.catalogGroup === "homscard_variable" && pricing.productCategory === "game"'));
   assert.ok(gateway.includes('const selectedLocalProduct = selectedLocalVariable'));
   assert.ok(gateway.includes('hasSupplierCost && hasQuantityLimits'));
-  assert.ok(telecomUi.includes('selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable")'));
+  assert.ok(telecomUi.includes('selectedVariableGames=catalog.products.filter(p=>(isSelectedHomsCardProduct(p)||p?.preview_only===true)&&p.catalog_group==="homscard_variable")'));
   assert.ok(telecomUi.includes('variableGameMatches(p,/(jawaker|جواكر)/i)'));
 });
 
