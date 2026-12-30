@@ -2,6 +2,31 @@
  * Shared HomsCard status validation used by direct checkout and background reconciliation.
  * Keep ambiguous or incomplete supplier results in unknown state; never settle them as success.
  */
+function safeSupplierDiagnostic(value, maxLength = 240) {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const text = String(value).replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+  return text ? text.slice(0, maxLength) : null;
+}
+
+function cancellationDetails(row) {
+  const error = row?.error && typeof row.error === "object" ? row.error : null;
+  const code = safeSupplierDiagnostic(row?.error_code ?? row?.code ?? error?.code, 40);
+  const message = safeSupplierDiagnostic(
+    row?.error_message ?? row?.message ?? row?.reason ?? row?.description ??
+    error?.message ?? error?.description,
+    240,
+  );
+  const parts = [];
+  if (code) parts.push("code " + code);
+  if (message) parts.push(message);
+  return {
+    supplierErrorCode: code,
+    reason: parts.length
+      ? "HomsCard cancelled the order (" + parts.join(": ") + ")"
+      : "HomsCard confirmed the order was cancelled; supplier provided no cancellation detail",
+  };
+}
+
 export function parseHomsCardCheck(payload, expectedUuid) {
   if (!payload || payload.status !== "OK" || !Array.isArray(payload.data)) {
     return { kind: "unknown", reason: "Malformed or unsuccessful supplier response" };
@@ -28,7 +53,7 @@ export function parseHomsCardCheck(payload, expectedUuid) {
     return { kind: "pending", supplierOrderId: supplierOrderId || null };
   }
   if (status === "cancelled") {
-    return { kind: "failed", supplierOrderId: supplierOrderId || null, reason: "HomsCard confirmed the order was cancelled" };
+    return { kind: "failed", supplierOrderId: supplierOrderId || null, ...cancellationDetails(row) };
   }
   if (status !== "completed") return { kind: "unknown", reason: "Unrecognized supplier order status" };
 
@@ -76,6 +101,11 @@ export function normalizeHomsCardCreate(payload, expectedUuid, expectedQuantity)
         order_uuid: expectedUuid,
         order_id: supplierOrderId && supplierOrderId.length <= 160 ? supplierOrderId : null,
         status,
+        ...(status === "cancelled" ? {
+          error_code: row.error_code ?? row.code ?? row.error?.code ?? null,
+          error_message: row.error_message ?? row.message ?? row.reason ?? row.description ??
+            row.error?.message ?? row.error?.description ?? null,
+        } : {}),
       }],
     };
   }
