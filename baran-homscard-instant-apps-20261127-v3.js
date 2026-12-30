@@ -37,19 +37,21 @@
     ["homscard_fixed","homscard_variable"].includes(String(p.catalog_group||""));
   const isApprovedFixedGame=p=>p?.product_type==="package"&&p.catalog_group==="homscard_fixed"&&isSelectedHomsCardProduct(p);
   const isApprovedFixedFreeFire=p=>isApprovedFixedGame(p)&&String(p.game_scope||"").toLowerCase()==="freefire";
-  const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?6:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س جديدة":"السعر قيد المراجعة";};
+  const hasSavedSypPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);return Number.isFinite(syp)&&syp>0;};
+  const productUnitPrice=(p)=>{const syp=Number(p?.price_syp??p?.sale_unit_syp);const digits=String(p?.product_type||"").toLowerCase()==="quantity"?6:2;return Number.isFinite(syp)&&syp>0?syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})+" ل.س":"السعر قيد التجهيز";};
   function appendPriceDisplay(node,product,label,reviewText){
     node.replaceChildren(el("small","",label));
-    if(reviewText){node.append(el("strong","",reviewText));return;}
     const syp=Number(product?.price_syp??product?.sale_unit_syp);
     if(Number.isFinite(syp)&&syp>0){
       const digits=String(product?.product_type||"").toLowerCase()==="quantity"?6:2;
       const stack=el("div","baran-ia-price-stack");
       const row=el("div","baran-ia-price-row");
-      row.append(el("strong","baran-ia-price-value",syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})),el("span","baran-ia-price-currency","ل.س جديدة"));
-      stack.append(row);node.append(stack);return;
+      row.append(el("strong","baran-ia-price-value",syp.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits})),el("span","baran-ia-price-currency","ل.س"));
+      stack.append(row);node.append(stack);
+      if(reviewText)node.append(el("small","baran-ia-price-pending",reviewText));
+      return;
     }
-    node.append(el("span","baran-ia-price-pending","السعر قيد المراجعة"));
+    node.append(el("span","baran-ia-price-pending",reviewText||"السعر قيد التجهيز"));
   }
   const safeImage=(value)=>{try{const u=new URL(String(value||""));return u.protocol==="https:"?u.href:"";}catch{return "";}};
   async function readFunctionErrorPayload(error){
@@ -208,7 +210,7 @@
           :"حدود الكمية قيد المراجعة"));
       const price=el("div","baran-ia-unit");
       const needsPriceReview=p.price_review_required===true&&p.price_verified_live!==true;
-      const statusText=p.availability_state==="unavailable"?"غير متاح مؤقتاً":p.availability_state==="unverified"?"التوفر قيد التحقق":needsPriceReview?"السعر قيد المراجعة":null;
+      const statusText=p.availability_state==="unavailable"?"غير متاح مؤقتاً":p.availability_state==="unverified"?"التوفر قيد التحقق":needsPriceReview&&!hasSavedSypPrice(p)?"السعر قيد التجهيز":null;
       appendPriceDisplay(price,p,(isFixedGame||isJawakerCatalog)?"السعر بالليرة السورية الجديدة":needsPriceReview?"حالة التسعير":"سعر الوحدة بالليرة السورية الجديدة",statusText);
       const button=el("button","baran-ia-buy","عرض التفاصيل");
       button.type="button";button.addEventListener("click",()=>openProductDetails(p));
@@ -348,14 +350,14 @@
     else $("baranIaDetailImage").append(el("span","baran-ia-placeholder","✦"));
     $("baranIaDetailName").textContent=product.name||"المنتج";
     $("baranIaDetailDescription").textContent=product.description||("اشحن "+(product.name||"هذا المنتج")+" بالكمية التي تحتاجها. سيظهر السعر النهائي بعد حساب الكمية وقبل تأكيد الطلب.");
-    appendPriceDisplay($("baranIaDetailPrice"),product,product.price_review_required?"حالة التسعير":"سعر الوحدة الحالي",product.price_review_required?"سعر البيع قيد المراجعة":null);
+    appendPriceDisplay($("baranIaDetailPrice"),product,hasSavedSypPrice(product)?"السعر بالليرة السورية":"حالة السعر",product.price_review_required&&!hasSavedSypPrice(product)?"السعر قيد التجهيز":null);
     const fixedGame=isApprovedFixedGame(product);
     const gameLabel=String(product.product_code||"").startsWith("PUBG_")?"شدات PUBG":
       String(product.product_code||"").startsWith("JAWAKER_")?"جواكر":"جواهر Free Fire";
     $("baranIaDetailLimits").textContent=product.preview_only===true
       ?"بيانات المنتج للمعاينة فقط؛ لا يتم الشراء أو الشحن أو خصم الرصيد."
       :isSelectedHomsCardProduct(product)
-      ?"هذا المنتج متاح للشراء بعد التحقق من السعر والتوفر وبيانات الشحن قبل كل طلب."
+      ?"الشراء غير متاح مؤقتاً حتى اكتمال التحقق من الباقة وبيانات الشحن."
       :fixedGame
         ?"باقة "+gameLabel+" ثابتة ومعتمدة. أدخل Player ID ثم راجع السعر المباشر؛ الشراء يبقى مغلقاً حتى اعتماد التشغيل."
         :product.product_type==="package"
@@ -369,8 +371,8 @@
     const detailsBuy=$("baranIaDetails").querySelector(".baran-ia-details-buy");
     const selectedProduct=isSelectedHomsCardProduct(product);
     detailsBuy.disabled=product.preview_only===true||!(fixedGame||selectedProduct)||product.available===false;
-    detailsBuy.textContent=product.availability_state==="unavailable"?"غير متاح مؤقتاً":product.available===false?"قيد المراجعة":"شراء الآن";
-    detailsBuy.title=product.availability_state==="unavailable"?"المنتج غير متاح حالياً لدى المورد":product.available===false?"المنتج بانتظار التحقق المباشر":(fixedGame||selectedProduct)?"مراجعة المنتج":"الشراء غير متاح لهذا المنتج";
+    detailsBuy.textContent=product.available===false?"غير متاح مؤقتاً":"شراء الآن";
+    detailsBuy.title=product.available===false?"الشراء غير متاح مؤقتاً حتى اكتمال التحقق":(fixedGame||selectedProduct)?"متابعة شراء المنتج":"الشراء غير متاح لهذا المنتج";
     modal.hidden=false;document.body.classList.add("baran-ia-modal-open");
   }
   function openCheckout(product){
