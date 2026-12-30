@@ -53,12 +53,14 @@ async function liraty() {
  if(!b||!s||!t||Date.now()-new Date(t).getTime()>MAX_AGE||Date.now()-new Date(t).getTime() < -5*60*1000)throw new Error("بيانات Liraty ناقصة أو قديمة.");
  return normalized("Liraty",b,s,t);
 }
-async function lirascope() {
- const p=await json("https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar");
- const x=(p.marketRates||[]).find((v:any)=>String(v.currency).toUpperCase()==="USD");
- const b=num(x?.buy),s=num(x?.sell),t=date(x?.timestampUtc??p.timestampUtc);
- if(!b||!s||!t||Date.now()-new Date(t).getTime()>MAX_AGE||Date.now()-new Date(t).getTime() < -5*60*1000)throw new Error("بيانات LiraScope ناقصة أو قديمة.");
- return normalized("LiraScope",b,s,t);
+async function jihat() {
+ const p=await json("https://jihat.org/api/v1/prices/usd");
+ const d=p?.data;
+ if(d?.unit!=="الليرة السورية الجديدة")throw new Error("وحدة Jihat غير مؤكدة؛ لم نعتمد القراءة.");
+ const x=d?.black_market;
+ const b=num(x?.buy),s=num(x?.sell),t=date(x?.updated_at??d?.updated_at);
+ if(!b||!s||!t||Date.now()-new Date(t).getTime()>MAX_AGE||Date.now()-new Date(t).getTime() < -5*60*1000)throw new Error("بيانات Jihat ناقصة أو قديمة.");
+ return normalized("Jihat",b,s,t);
 }
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("Origin");
@@ -99,7 +101,7 @@ Deno.serve(async(req:Request)=>{
   }
   const attempt=new Date().toISOString();
   await admin.from("fx_rate_state").update({last_attempt_at:attempt,...(manual?{last_manual_at:attempt}:{}),updated_at:attempt}).eq("id","main");
-  const results=await Promise.allSettled([liraty(),lirascope()]);
+  const results=await Promise.allSettled([liraty(),jihat()]);
   const good=results.filter((x):x is PromiseFulfilledResult<any>=>x.status==="fulfilled").map(x=>x.value);
   const errors=results.filter((x):x is PromiseRejectedResult=>x.status==="rejected").map(x=>String(x.reason?.message||x.reason));
   if(good.length!==2){
