@@ -378,7 +378,7 @@ Deno.serve(async (req: Request) => {
       const fxState = fxStateResult.data;
       const marketRate = Number(settings.market_exchange_rate), fxBuffer = Number(settings.fx_buffer_percent);
       const relevantFxSnapshots = (fxSnapshotsResult.data ?? []).filter((snapshot) =>
-        snapshot.provider === "Liraty" || snapshot.provider === "LiraScope");
+        snapshot.provider === "Liraty" || snapshot.provider === "Jihat");
       const latestFxBatchAt = relevantFxSnapshots[0]?.fetched_at ?? null;
       const fxQuotes = latestFxBatchAt
         ? relevantFxSnapshots.filter((snapshot) => snapshot.fetched_at === latestFxBatchAt)
@@ -391,7 +391,7 @@ Deno.serve(async (req: Request) => {
         fxLastSuccessAt <= Date.now() + 5 * 60 * 1000 && fxLastSuccessAt >= fxFetchedAt;
       const fxProviderSet = new Set(fxQuotes.map((quote) => String(quote.provider)));
       const fxSourcesFresh = fxQuotes.length === 2 &&
-        fxProviderSet.has("Liraty") && fxProviderSet.has("LiraScope") &&
+        fxProviderSet.has("Liraty") && fxProviderSet.has("Jihat") &&
         fxProviderSet.size === 2 && fxQuotes.every((quote) => {
           const sourceUpdatedAt = new Date(String(quote.source_updated_at)).getTime();
           return Number(quote.sell_old) > 0 && Number.isFinite(sourceUpdatedAt) &&
@@ -972,7 +972,7 @@ Deno.serve(async (req: Request) => {
         admin.from("fx_rate_snapshots")
           .select("provider,sell_old,source_updated_at,fetched_at")
           .eq("city","damascus").eq("currency","USD")
-          .in("provider",["Liraty","LiraScope"])
+          .in("provider",["Liraty","Jihat"])
           .order("fetched_at",{ascending:false}).limit(10),
       ]);
       let liveMarketRate = 0;
@@ -998,7 +998,7 @@ Deno.serve(async (req: Request) => {
           now - fxFetchedAt <= 8 * 60 * 60 * 1000 &&
           Number.isFinite(fxLastSuccessAt) && fxLastSuccessAt >= fxFetchedAt &&
           fxLastSuccessAt <= now + 5 * 60 * 1000 && now - fxLastSuccessAt <= 8 * 60 * 60 * 1000 &&
-          batch.length === 2 && providers.has("Liraty") && providers.has("LiraScope") &&
+          batch.length === 2 && providers.has("Liraty") && providers.has("Jihat") &&
           sourceTimesValid && quotes.every((value) => Number.isFinite(value) && value > 0) &&
           Number.isFinite(divergence) && divergence <= 2;
         if (liveSourcesFresh) liveMarketRate = average;
