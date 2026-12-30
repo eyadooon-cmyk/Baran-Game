@@ -232,7 +232,7 @@ async function homscardSettleOrder(admin:any,orderId:string,supplierUuid:string,
   if(parsed.kind==="failed"){
     const {error}=await admin.rpc("baran_supplier_finalize_order",{
       p_order_id:orderId,p_result:"failed",p_supplier_reference:parsed.supplierOrderId,
-      p_reason:"تم تأكيد إلغاء الطلب؛ تم طلب استرداد المبلغ لمحفظة الزبون.",
+      p_reason:parsed.reason,
     });
     if(error)throw error;
     return {status:"rejected",message:"أُلغي الطلب لدى المورد وتمت معالجة الاسترداد."};
@@ -1707,7 +1707,7 @@ Deno.serve(async (req: Request) => {
         if(parsed.kind==="failed"){
           const {error}=await admin.rpc("baran_supplier_finalize_order",{
             p_order_id:orderId,p_result:"failed",p_supplier_reference:parsed.supplierOrderId,
-            p_reason:"تم تأكيد إلغاء الطلب.",
+            p_reason:parsed.reason,
           });
           if(error)throw error;
           return json({success:true,order_id:orderId,status:"rejected",refunded:true});

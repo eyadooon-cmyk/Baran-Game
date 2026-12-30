@@ -47,6 +47,27 @@ test("cancelled is a confirmed failure; no other terminal labels are guessed", (
   assert.equal(parseHomsCardCheck({status:"OK",data:[{order_uuid:uuid,status:"failed"}]},uuid).kind,"unknown");
 });
 
+test("supplier cancellation code and bounded reason survive create normalization and status parsing", () => {
+  const normalized = normalizeHomsCardCreate({status:"OK",data:{
+    status:"cancelled",order_id:"HC-CANCEL-7",error:{code:109,message:"Product is temporarily unavailable"}
+  }},uuid,1);
+  assert.equal(normalized.data[0].error_code,109);
+  assert.equal(normalized.data[0].error_message,"Product is temporarily unavailable");
+  const parsed = parseHomsCardCheck(normalized,uuid);
+  assert.equal(parsed.kind,"failed");
+  assert.equal(parsed.supplierErrorCode,"109");
+  assert.equal(parsed.reason,"HomsCard cancelled the order (code 109: Product is temporarily unavailable)");
+});
+
+test("supplier cancellation diagnostics are bounded and omit markup/control characters", () => {
+  const parsed = parseHomsCardCheck({status:"OK",data:[{
+    order_uuid:uuid,status:"cancelled",message:"<b>Rejected</b>\n" + "x".repeat(500)
+  }]},uuid);
+  assert.equal(parsed.kind,"failed");
+  assert.ok(parsed.reason.length <= 280);
+  assert.doesNotMatch(parsed.reason, /<b>|[\r\n]/);
+});
+
 test("missing or invalid expected UUID never matches a supplier row with a missing UUID", () => {
   const malformed = { status: "OK", data: [{ status: "completed", order_id: "HC-1", price: "1", quantity: 1, delivery: "CODE" }] };
   assert.equal(parseHomsCardCheck(malformed, "").kind, "unknown");
