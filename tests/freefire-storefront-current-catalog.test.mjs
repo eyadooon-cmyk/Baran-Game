@@ -9,7 +9,7 @@ const gateway = await readFile(new URL("../supabase/functions/baran-order-gatewa
 const storefrontCatalog = await readFile(new URL("../baran-storefront-catalog.js", import.meta.url), "utf8");
 
 test("verified Free Fire memberships remain independent of incomplete gem catalog", () => {
-  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261230-review-only-game-previews-v1"));
+  assert.ok(index.includes("baran-homscard-instant-apps-20261127-v3.js?v=20261230-saved-game-prices-visible-v2"));
   assert.ok(instantApps.includes('const attempts=scope==="freefire"?3:1'));
   assert.doesNotMatch(instantApps, /FREE_FIRE_REQUIRED_GEM_SKUS|missingGemSkus/);
   assert.match(instantApps, /fixedGameProducts:.*data\.fixed_products\.filter\(p=>p&&\(\(p\.price_verified_live===true&&Number\(p\.price_usd\)>0&&Number\(p\.price_syp\)>0\)\|\|p\.price_review_required===true\)/s);
@@ -55,7 +55,7 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /const localFreeFireProduct =/);
   assert.match(gateway, /let liveCatalogUnavailable = false/);
   assert.match(gateway, /live_unavailable_local_freefire_products_only/);
-  assert.match(gateway, /const pushFreeFirePending =/);
+  assert.match(gateway, /const pushFixedGamePending =/);
   assert.match(gateway, /availability_state: availabilityState/);
     assert.ok(gateway.includes("price_usd: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0"));
     assert.ok(gateway.includes("price_syp: Number(product.price_syp) > 0 ? Number(product.price_syp) : 0"));
@@ -70,4 +70,16 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /supplierIdentifiesFreeFire \|\| localFreeFireProduct/);
   assert.match(gateway, /String\(live\.product_type \?\? ""\)\.toLowerCase\(\) !== "package"/);
   assert.match(gateway, /price_verified_live: true/);
+});
+
+
+test("saved SYP retail prices remain visible during review while purchase stays unavailable", () => {
+  assert.match(instantApps, /const hasSavedSypPrice=\(p\)=>/);
+  assert.match(instantApps, /if\(reviewText\)node\.append\(el\("small","baran-ia-price-pending",reviewText\)\)/);
+  assert.match(instantApps, /needsPriceReview&&!hasSavedSypPrice\(p\)/);
+  assert.match(instantApps, /detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
+  assert.match(gateway, /\.or\("price_usd\.gt\.0,price_syp\.gt\.0"\)/);
+  assert.match(gateway, /const localPubgProduct =/);
+  assert.match(gateway, /price_display_only: true/);
+  assert.match(gateway, /available: false, availability_state: availabilityState/);
 });
