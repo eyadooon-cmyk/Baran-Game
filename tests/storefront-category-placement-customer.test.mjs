@@ -102,6 +102,14 @@ test("all manager-placed custom-category products remain visible but unready pro
  assert.match(store,/detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
 });
 
+test("review-only PUBG and Free Fire packages remain visible while checkout stays disabled",()=>{
+ assert.match(store,/selectedFixedGames=catalog\.fixedGameProducts\.filter\(p=>isSelectedHomsCardProduct\(p\)\|\|p\?\.preview_only===true\)/);
+ assert.match(store,/selectedVariableGames=catalog\.products\.filter\(p=>\(isSelectedHomsCardProduct\(p\)\|\|p\?\.preview_only===true\)&&p\.catalog_group==="homscard_variable"/);
+ assert.match(store,/freeFireGameMatches=p=>isApprovedFixedFreeFire\(p\)\|\|\(p\?\.preview_only===true&&variableGameMatches/);
+ assert.match(store,/if\(p\?\.preview_only===true\)return category==="PUBG Mobile"/);
+ assert.match(store,/detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
+});
+ 
 test("unavailable PUBG Turkish is excluded from customer game categories",()=>{
  assert.doesNotMatch(ui,/pubg-turkish|ببجي تركية|pubg turkish/i);
 });
