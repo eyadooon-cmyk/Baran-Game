@@ -1259,14 +1259,18 @@ Deno.serve(async (req: Request) => {
           : (localFreeFireProduct || /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)) ? "freefire"
           : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
         const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
-        const pushFreeFirePending = (availabilityState: string) => {
-          if (catalogSection !== "freefire" || !localFreeFireProduct || !sectionMatches) return;
+        const pushGamePending = (availabilityState: string) => {
+          // Keep locally active, manager-visible fixed PUBG and Free Fire packages
+          // discoverable when supplier verification or current FX evidence is missing.
+          // These are review-only previews; they never become purchasable.
+          if (!sectionMatches || !["pubg", "freefire"].includes(gameScope)) return;
+          if (!["all", "games", gameScope].includes(catalogSection) && !isCustomSection) return;
           fixedProducts.push({
             product_id: product.id, supplier_sku: sku, product_code: code,
             name: publicText(product.name || code, 120),
             description: publicText(product.description || "", 1200),
-            category: "game", source_category: publicText(live?.category ?? "فري فاير", 80),
-            product_type: "package", game_scope: "freefire",
+            category: "game", source_category: publicText(live?.category ?? product.name ?? "", 80),
+            product_type: "package", game_scope: gameScope,
             selected_homscard_product: true, catalog_group: "homscard_fixed",
             price_usd: 0, price_syp: 0,
             markup_percent: Number(product.markup_percent ?? markup) || 0,
@@ -1275,14 +1279,14 @@ Deno.serve(async (req: Request) => {
             image: typeof live?.image === "string" && /^https:\/\//i.test(live.image) ? live.image : null,
             available: false, availability_state: availabilityState,
             price_verified_live: false, price_review_required: true,
-            review_reason: "supplier_unavailable_or_unverified",
+            preview_only: true, review_reason: "supplier_unavailable_or_unverified",
           });
         };
         if (!live || live.available !== true || String(live.product_type ?? "").toLowerCase() !== "package" ||
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
             (!sectionMatches)) {
-          if (sectionMatches) pushFreeFirePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
+          if (sectionMatches) pushGamePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
           continue;
         }
         const productMarkup = Number(product.markup_percent ?? markup);
@@ -1295,7 +1299,7 @@ Deno.serve(async (req: Request) => {
             !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
             !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
             savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
-          pushFreeFirePending("review");
+          pushGamePending("review");
           continue;
         }
         // Keep the manager-approved SYP retail price unchanged when market FX moves.
