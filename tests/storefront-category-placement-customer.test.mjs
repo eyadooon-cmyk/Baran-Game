@@ -94,7 +94,12 @@ test("all manager-placed custom-category products remain visible but unready pro
  assert.match(gateway,/const pushPreviewProduct = \(reason: string\)/);
  assert.match(gateway,/if \(!selectedReady\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
  assert.match(gateway,/if \(!Number\.isFinite\(savedSaleUsd\)[\s\S]*?pushPreviewProduct\([\s\S]*?continue;/);
- assert.match(gateway,/isFreeFireCustomItem[\s\S]*?if \(!isFreeFireCustomItem\) pushPreviewProduct/);
+ assert.doesNotMatch(gateway,/if \(!isFreeFireCustomItem\) pushPreviewProduct/);
+ assert.match(gateway,/if \(settingsError \|\| !settings \|\| !Number\.isFinite\(markup\) \|\| markup < 0\)/);
+ assert.match(gateway,/available: false, availability_state: item\?\.available === true \? "price_review_required" : "unavailable"/);
+ assert.match(gateway,/Keep every manager-placed game visible for review, including Free Fire/);
+ assert.match(store,/p\?\.preview_only!==true&&typeof p\?\.product_code==="string"/);
+ assert.match(store,/detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
 });
 
 test("unavailable PUBG Turkish is excluded from customer game categories",()=>{
