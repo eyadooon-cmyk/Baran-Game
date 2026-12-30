@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const gateway = await readFile(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261202170000_remove_legacy_homscard_checkout_rpcs.sql", import.meta.url), "utf8");
 const variableUi = await readFile(new URL("../baran-homscard-instant-apps-20261127-v3.js", import.meta.url), "utf8");
+const packageAuditMigration = await readFile(new URL("../supabase/migrations/20261230163000_allow_api_verified_pubg_packages.sql", import.meta.url), "utf8");
 
 test("one HomsCard game catalog is driven by visible local products and preferred supplier mappings", () => {
   assert.match(gateway, /\.eq\("catalog_visible", true\)/);
@@ -31,6 +32,21 @@ test("new variable game products are not restricted to Jawaker SKU 865", () => {
   assert.match(gateway, /result\.filter\(gameIdentityMatches\)/);
   assert.match(gateway, /selectedLocalVariable/);
   assert.match(gateway, /catalogGroup === "homscard_variable"/);
+});
+
+test("fixed game margin is validated in saved SYP and not vetoed by internal USD reference", () => {
+  assert.match(gateway, /const minimumSaleSyp = Number\(\(liveCostAtMarketSyp \* \(1 \+ productMarkup \/ 100\)\)\.toFixed\(2\)\)/);
+  assert.match(gateway, /savedSaleSyp \+ 0\.001 < minimumSaleSyp/);
+  assert.doesNotMatch(gateway, /minimumSaleUsd/);
+});
+
+test("API-verified fixed game packages can use the verified Player ID mapping without an old page scrape", () => {
+  assert.match(packageAuditMigration, /ai\.page_status='not_checked'/);
+  assert.match(packageAuditMigration, /v_product\.category='game'/);
+  assert.match(packageAuditMigration, /v_product\.catalog_group='homscard_fixed'/);
+  assert.match(packageAuditMigration, /product_type/);
+  assert.match(packageAuditMigration, /NOT \(/);
+  assert.doesNotMatch(packageAuditMigration, /UPDATE public\.(orders|products)|DELETE FROM public\.fx_rate_snapshots/i);
 });
 
 test("all managed game products use the selected-product quote, create and status-check routes", () => {
