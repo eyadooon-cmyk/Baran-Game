@@ -18,7 +18,7 @@ test("FX monitor stores new and old Syrian pound units separately", () => {
 
 test("FX monitor reads two documented Damascus market providers", () => {
   assert.match(worker, /https:\/\/liraty\.com\/api\/v1\/latest\?city=damascus/);
-  assert.match(worker, /https:\/\/jihat\.syria-cloud\.sy\/api\/v1\/rates\/latest/);
+  assert.match(worker, /https:\/\/jihat\.org\/api\/v1\/prices\/usd/);
   assert.match(worker, /Promise\.allSettled\(\[liraty\(\),jihat\(\)\]\)/);
 });
 
