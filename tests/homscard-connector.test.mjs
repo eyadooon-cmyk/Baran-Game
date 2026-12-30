@@ -390,7 +390,7 @@ test("HomsCard legacy create-order endpoints are retired behind a single guarded
   assert.match(instantAppsUi, /baranIaDetails/);
   assert.match(instantAppsUi, /baranIaDetailImage/);
   assert.match(instantAppsUi, /عرض التفاصيل/);
-  assert.match(instantAppsUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
+  assert.match(instantAppsUi, /detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
   assert.match(instantAppsUi, /catalog_group\|\|""/);
   assert.match(instantAppsUi, /action:"homscard_selected_quote"/);
   assert.match(instantAppsUi, /action:"homscard_selected_create_order"/);
