@@ -57,7 +57,11 @@ test("all selected Free Fire SKUs are individually verified when absent from the
   assert.match(gateway, /live_unavailable_local_freefire_products_only/);
   assert.match(gateway, /const pushFreeFirePending =/);
   assert.match(gateway, /availability_state: availabilityState/);
-  assert.match(gateway, /price_usd: 0, price_syp: 0/);
+  assert.match(gateway, /price_usd: Number\\(product\\.price_usd\\) > 0 \\? Number\\(product\\.price_usd\\) : 0/);
+  assert.match(gateway, /price_syp: Number\\(product\\.price_syp\\) > 0 \\? Number\\(product\\.price_syp\\) : 0/);
+  assert.match(gateway, /price_display_only: true/);
+  assert.match(gateway, /available: false, availability_state: availabilityState/);
+  assert.match(gateway, /price_verified_live: false, price_review_required: true/);
   assert.match(gateway, /\["HOMSCARD_483", "HOMSCARD_484"\]/);
   assert.match(gateway, /if \(!live && catalogSection === "freefire" && localFreeFireProduct\)/);
   assert.doesNotMatch(gateway, /localFreeFireProduct && !liveCatalogUnavailable/);
