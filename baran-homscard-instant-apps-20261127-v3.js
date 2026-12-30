@@ -132,22 +132,23 @@
     const customGameName=isCustomCategory&&String(category).startsWith("custom:games:")?decodeURIComponent(String(category).slice("custom:games:".length)):"";
     const isFixedGame=category==="PUBG Mobile"||category==="Free Fire";
     const isJawakerCatalog=category==="جواكر";
-    const selectedFixedGames=catalog.fixedGameProducts.filter(isSelectedHomsCardProduct);
+    const selectedFixedGames=catalog.fixedGameProducts.filter(p=>isSelectedHomsCardProduct(p)||p?.preview_only===true);
     const fixedSkuSet=new Set(catalog.fixedGameProducts.map(p=>String(p.supplier_sku||"")).filter(Boolean));
     const catalogGameProducts=catalog.products.filter(p=>!fixedSkuSet.has(String(p.product_id||"")));
-    const selectedVariableGames=catalog.products.filter(p=>isSelectedHomsCardProduct(p)&&p.catalog_group==="homscard_variable");
-    const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||"")+" "+String(p.name||""));
+    const selectedVariableGames=catalog.products.filter(p=>(isSelectedHomsCardProduct(p)||p?.preview_only===true)&&p.catalog_group==="homscard_variable");
+    const variableGameMatches=(p,pattern)=>pattern.test(String(p.source_category||p.category||"")+" "+String(p.name||"")+" "+String(p.game_scope||""));
+    const freeFireGameMatches=p=>isApprovedFixedFreeFire(p)||(p?.preview_only===true&&variableGameMatches(p,/(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i));
     const sourceProducts=isCustomCategory
       ?[...catalogGameProducts,...catalog.appProducts,...catalog.fixedGameProducts]
       :isFixedGame
         ?[...selectedFixedGames.filter(p=>category==="PUBG Mobile"
             ?variableGameMatches(p,/(pubg|ببجي)/i)
-            :isApprovedFixedFreeFire(p)),
+            :freeFireGameMatches(p)),
           ...selectedVariableGames.filter(p=>category==="PUBG Mobile"
             ?variableGameMatches(p,/(pubg|ببجي)/i)
             :variableGameMatches(p,/(free\s*fire|freefire|فري\s*فاير|فريفاير)/i))]
         :isJawakerCatalog
-          ?[...selectedFixedGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i)),
+          ?[...selectedFixedGames.filter(p=>isSelectedHomsCardProduct(p)&&variableGameMatches(p,/(jawaker|جواكر)/i)),
             ...selectedVariableGames.filter(p=>variableGameMatches(p,/(jawaker|جواكر)/i))]
           :category==="تطبيقات"?catalog.appProducts:catalog.products;
     let visibleProducts=sourceProducts.filter(p=>{
@@ -160,7 +161,12 @@
         }
         return (isSelectedHomsCardProduct(p)&&Number(p.price_usd??p.sale_unit_usd)>0&&Number(p.price_syp??p.sale_unit_syp)>0)||p.preview_only===true;
       }
-      if(isFixedGame)return isSelectedHomsCardProduct(p)&&((Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.price_review_required===true);
+      if(isFixedGame){
+        if(p?.preview_only===true)return category==="PUBG Mobile"
+          ?variableGameMatches(p,/(pubg|ببجي)/i)
+          :variableGameMatches(p,/(free\\s*fire|freefire|فري\\s*فاير|فريفاير)/i);
+        return isSelectedHomsCardProduct(p)&&((Number(p.price_usd)>0&&Number(p.price_syp)>0)||p.price_review_required===true);
+      }
       const source=String(p.source_category||p.category||"").trim().toLocaleLowerCase("en");
       const normalized=source.replace(/^ال/,"");
       const identity=source+" "+String(p.name||"");
