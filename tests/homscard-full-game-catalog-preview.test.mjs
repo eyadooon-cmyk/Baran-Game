@@ -45,7 +45,7 @@ test("admin-selected variable games retain the guarded selected-product checkout
   assert.match(gateway, /baran_homscard_selected_purchase_allows/);
   assert.match(gateway, /live\.available!==true/);
   assert.match(catalogUi, /const isSelectedHomsCardProduct=/);
-  assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
+  assert.match(catalogUi, /detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
 });
 
 test("catalog cache version invalidates pre-fix PUBG and games snapshots", () => {
@@ -66,7 +66,7 @@ test("live game products appear as native game cards instead of a separate full-
 
 test("the full-games catalog UI keeps preview products non-purchasable", () => {
   assert.match(catalogUi, /preview_only===true/);
-  assert.match(catalogUi, /detailsBuy\.disabled=!\(fixedGame\|\|selectedProduct\)/);
+  assert.match(catalogUi, /detailsBuy\.disabled=product\.preview_only===true\|\|!\(fixedGame\|\|selectedProduct\)\|\|product\.available===false/);
   assert.match(catalogUi, /if\(isApprovedFixedGame\(activeProduct\)\|\|isSelectedHomsCardProduct\(activeProduct\)\)openCheckout\(activeProduct\)/);
 });
 
