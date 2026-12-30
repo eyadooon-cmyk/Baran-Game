@@ -40,7 +40,7 @@ COMMENT ON COLUMN public.orders.supplier_cost_exchange_rate_snapshot IS
 COMMENT ON COLUMN public.orders.supplier_cost_fx_source_a_id IS
   'Liraty fx_rate_snapshots evidence row for supplier-cost FX.';
 COMMENT ON COLUMN public.orders.supplier_cost_fx_source_b_id IS
-  'LiraScope fx_rate_snapshots evidence row for supplier-cost FX.';
+  'Jihat fx_rate_snapshots evidence row for supplier-cost FX.';
 COMMENT ON COLUMN public.orders.supplier_cost_fx_captured_at IS
   'Capture time of the two-source market FX evidence batch.';
 
@@ -267,7 +267,7 @@ BEGIN
 
     SELECT avg(s.sell_new),
       max(s.id) FILTER (WHERE s.provider='Liraty'),
-      max(s.id) FILTER (WHERE s.provider='LiraScope'),
+      max(s.id) FILTER (WHERE s.provider='Jihat'),
       max(s.fetched_at),
       count(DISTINCT s.provider)::integer,
       count(*)::integer,
@@ -277,11 +277,11 @@ BEGIN
     INTO v_cost_rate,v_a_id,v_b_id,v_batch_at,v_source_count,v_row_count,v_divergence
     FROM public.fx_rate_snapshots s
     WHERE s.city='damascus' AND s.currency='USD'
-      AND s.provider IN ('Liraty','LiraScope')
+      AND s.provider IN ('Liraty','Jihat')
       AND s.fetched_at=(
         SELECT max(x.fetched_at) FROM public.fx_rate_snapshots x
          WHERE x.city='damascus' AND x.currency='USD'
-           AND x.provider IN ('Liraty','LiraScope')
+           AND x.provider IN ('Liraty','Jihat')
       )
       AND s.fetched_at>=now()-interval '8 hours'
       AND s.fetched_at<=now()+interval '5 minutes'
@@ -547,7 +547,7 @@ BEGIN
     FROM public.fx_rate_state WHERE id='main';
   SELECT avg(s.sell_new),
     max(s.id) FILTER (WHERE s.provider='Liraty'),
-    max(s.id) FILTER (WHERE s.provider='LiraScope'),
+    max(s.id) FILTER (WHERE s.provider='Jihat'),
     max(s.fetched_at),
     count(DISTINCT s.provider)::integer,
     count(*)::integer,
@@ -557,11 +557,11 @@ BEGIN
     INTO v_market_rate,v_a_id,v_b_id,v_batch_at,v_source_count,v_row_count,v_divergence
     FROM public.fx_rate_snapshots s
    WHERE s.city='damascus' AND s.currency='USD'
-     AND s.provider IN ('Liraty','LiraScope')
+     AND s.provider IN ('Liraty','Jihat')
      AND s.fetched_at=(
        SELECT max(x.fetched_at) FROM public.fx_rate_snapshots x
         WHERE x.city='damascus' AND x.currency='USD'
-          AND x.provider IN ('Liraty','LiraScope')
+          AND x.provider IN ('Liraty','Jihat')
      )
      AND s.fetched_at>=now()-interval '8 hours'
      AND s.fetched_at<=now()+interval '5 minutes'
