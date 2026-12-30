@@ -18,8 +18,8 @@ test("FX monitor stores new and old Syrian pound units separately", () => {
 
 test("FX monitor reads two documented Damascus market providers", () => {
   assert.match(worker, /https:\/\/liraty\.com\/api\/v1\/latest\?city=damascus/);
-  assert.match(worker, /https:\/\/lirascope\.syria-cloud\.sy\/api\/v1\/rates\/latest/);
-  assert.match(worker, /Promise\.allSettled\(\[liraty\(\),lirascope\(\)\]\)/);
+  assert.match(worker, /https:\/\/jihat\.syria-cloud\.sy\/api\/v1\/rates\/latest/);
+  assert.match(worker, /Promise\.allSettled\(\[liraty\(\),jihat\(\)\]\)/);
 });
 
 test("Provider mismatch or stale data never replaces the latest accepted snapshot", () => {
@@ -48,7 +48,7 @@ test("Admin FX monitor UI provides a manual check and shows both sources", () =>
   assert.match(ui, /مراقب سعر الصرف السوري التلقائي/);
   assert.match(ui, /financeFxRefresh/);
   assert.match(ui, /Liraty/);
-  assert.match(ui, /LiraScope/);
+  assert.match(ui, /Jihat/);
   assert.match(ui, /\/100/);
 });
 
@@ -68,7 +68,7 @@ test("A failed latest refresh cannot make old FX snapshots appear as live cost r
 test("FX provider fetch retries transient failures without weakening two-source consensus", () => {
   assert.match(worker, /for\(let attempt=0;attempt<2;attempt\+\+\)/);
   assert.match(worker, /AbortSignal\.timeout\(8000\)/);
-  assert.match(worker, /Promise\.allSettled\(\[liraty\(\),lirascope\(\)\]\)/);
+  assert.match(worker, /Promise\.allSettled\(\[liraty\(\),jihat\(\)\]\)/);
   assert.match(worker, /good\.length!==2/);
 });
 
