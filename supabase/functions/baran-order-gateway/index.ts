@@ -1199,7 +1199,7 @@ Deno.serve(async (req: Request) => {
         const fixedRowsQuery = admin.from("products")
           .select("id,product_code,name,description,category,price_usd,price_syp,markup_percent,catalog_group,catalog_visible,sort_order")
           .eq("is_active", true).eq("catalog_visible", true)
-          .eq("catalog_group", "homscard_fixed").eq("category", "game").gt("price_usd", 0)
+          .eq("catalog_group", "homscard_fixed").eq("category", "game").or("price_usd.gt.0,price_syp.gt.0")
           .order("sort_order", { ascending: true }).limit(250);
         const { data, error } = await fixedRowsQuery;
         if (error) return json({ success: false, error: "تعذر تحميل أسعار باقات الألعاب." }, 503);
@@ -1230,6 +1230,7 @@ Deno.serve(async (req: Request) => {
         const localFreeFireProduct =
           /free\s*fire|freefire|فري\s*فاير|فريفاير/i.test(String(product.name ?? "") + " " + code) ||
           ["HOMSCARD_483", "HOMSCARD_484"].includes(code);
+        const localPubgProduct = /pubg|ببجي|ببجى/i.test(String(product.name ?? "") + " " + code);
         if (!live && catalogSection === "freefire" && localFreeFireProduct) {
           try {
             const individual = await homscardRequest("/products.php?products_id=" + encodeURIComponent(sku), "GET");
@@ -1259,16 +1260,17 @@ Deno.serve(async (req: Request) => {
           : (localFreeFireProduct || /(free\s*fire|freefire|فري\s*فاير|فريفاير)/i.test(sectionIdentity)) ? "freefire"
           : /(jawaker|جواكر)/i.test(sectionIdentity) ? "jawaker" : "other";
         const sectionMatches = catalogSection === "all" || catalogSection === "games" || isCustomSection || catalogSection === gameScope;
-        const pushFreeFirePending = (availabilityState: string) => {
-          if (catalogSection !== "freefire" || !localFreeFireProduct || !sectionMatches) return;
+        const pushFixedGamePending = (availabilityState: string) => {
+          if ((!localFreeFireProduct && !localPubgProduct) || !sectionMatches ||
+              !["freefire", "pubg"].includes(gameScope)) return;
           fixedProducts.push({
             product_id: product.id, supplier_sku: sku, product_code: code,
             name: publicText(product.name || code, 120),
             description: publicText(product.description || "", 1200),
-            category: "game", source_category: publicText(live?.category ?? "فري فاير", 80),
-            product_type: "package", game_scope: "freefire",
+            category: "game", source_category: publicText(live?.category ?? (gameScope === "pubg" ? "PUBG" : "فري فاير"), 80),
+            product_type: "package", game_scope: gameScope,
             selected_homscard_product: true, catalog_group: "homscard_fixed",
-            // Show the manager-saved retail price during review; this row remains non-purchasable.
+            // The saved SYP retail price is display-only until live supplier validation passes.
             price_usd: Number(product.price_usd) > 0 ? Number(product.price_usd) : 0,
             price_syp: Number(product.price_syp) > 0 ? Number(product.price_syp) : 0,
             price_display_only: true,
@@ -1285,7 +1287,7 @@ Deno.serve(async (req: Request) => {
             !Number.isFinite(liveCost) || liveCost <= 0 ||
             params.length !== 1 || !/player\s*id|معرّف اللاعب|ايدي اللاعب/i.test(params[0]) ||
             (!sectionMatches)) {
-          if (sectionMatches) pushFreeFirePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
+          if (sectionMatches) pushFixedGamePending(!live ? "unverified" : live.available === false ? "unavailable" : "review");
           continue;
         }
         const productMarkup = Number(product.markup_percent ?? markup);
@@ -1298,7 +1300,7 @@ Deno.serve(async (req: Request) => {
             !Number.isFinite(savedSaleSyp) || savedSaleSyp <= 0 ||
             !Number.isFinite(liveCostAtMarketSyp) || liveCostAtMarketSyp <= 0 ||
             savedSaleSyp + 0.001 < liveCostAtMarketSyp) {
-          pushFreeFirePending("review");
+          pushFixedGamePending("review");
           continue;
         }
         // Keep the manager-approved SYP retail price unchanged when market FX moves.
