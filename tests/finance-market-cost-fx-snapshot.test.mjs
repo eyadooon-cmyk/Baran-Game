@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../supabase/migration-recovery/candidates/20261224200000_separate_supplier_cost_fx_from_retail_rate.sql", import.meta.url), "utf8");
+const providerMigration = readFileSync(new URL("../supabase/migrations/20261230160000_add_jihat_fx_provider.sql", import.meta.url), "utf8");
 const gateway = readFileSync(new URL("../supabase/functions/baran-order-gateway/index.ts", import.meta.url), "utf8");
 const connector = readFileSync(new URL("../supabase/functions/baran-homscard-connector/index.ts", import.meta.url), "utf8");
 const adminFinanceSource = readFileSync(new URL("../supabase/functions/baran-admin/index.ts", import.meta.url), "utf8");
@@ -35,6 +36,13 @@ test("USD supplier cost uses a separate immutable two-source market snapshot", (
   assert.match(migration, /v_divergence>2/);
   assert.match(migration, /NEW\.supplier_cost_exchange_rate_snapshot := round\(v_cost_rate,6\)/);
   assert.match(migration, /لم ننشئ الطلب ولم نخصم الرصيد/);
+});
+
+test("Jihat is additive while historical LiraScope snapshots remain accepted", () => {
+  assert.match(providerMigration, /CHECK \(provider IN \('Liraty','LiraScope','Jihat'\)\)/);
+  assert.match(providerMigration, /provider IN \('Liraty','LiraScope','Jihat'\)/);
+  assert.match(providerMigration, /max\(s\.id\) FILTER \(WHERE s\.provider IN \('LiraScope','Jihat'\)\)/);
+  assert.doesNotMatch(providerMigration, /UPDATE public\.(orders|products)|DELETE FROM public\.fx_rate_snapshots/i);
 });
 
 test("Both automated and manual fulfilment use the order-time supplier-cost FX snapshot", () => {
