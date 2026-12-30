@@ -792,9 +792,11 @@ Deno.serve(async (req: Request) => {
       const marketFxEvidence = await readFreshMarketFxEvidence(admin);
       const marketRate = Number(marketFxEvidence?.sellOld);
       const markup = Number(settings?.product_markup_percent);
-      if (settingsError || !settings || !marketFxEvidence ||
-          !Number.isFinite(marketRate) || marketRate <= 0 || !Number.isFinite(markup) || markup < 0)
-        return json({ success: false, error: "سعر السوق أو إعدادات الاقتراح غير متاحة." }, 503);
+      if (settingsError || !settings || !Number.isFinite(markup) || markup < 0)
+        return json({ success: false, error: "إعدادات اقتراح المنتجات غير متاحة." }, 503);
+      // A stale FX batch must not hide manager-selected game packages. Their saved
+      // retail prices remain visible as review-only previews; quote and checkout paths
+      // independently require fresh FX and recheck the live supplier cost.
       const { data: variableSupplier, error: variableSupplierError } = await admin.from("suppliers")
         .select("id").ilike("name", "HomsCard").eq("is_active", true).maybeSingle();
       if (variableSupplierError || !variableSupplier) return json({ success: false, error: "الربط المباشر غير متاح حالياً." }, 503);
@@ -942,7 +944,6 @@ Deno.serve(async (req: Request) => {
             item?.available === true && typeMatches && params.length === 1 && targetPattern.test(params[0]) && Number.isFinite(markup) && markup >= 0;
           const image = typeof item?.image === "string" && item.image.length <= 1200 && /^https:\/\//i.test(item.image.trim()) ? item.image.trim() : null;
           if (productType !== "package" && productType !== "quantity") continue;
-          const isFreeFireCustomItem = /free\\s*fire|freefire|فري\\s*فاير|فريفاير/i.test(rawCategory + " " + String(item?.name || ""));
           const pushPreviewProduct = (reason: string) => {
             const previewLimits = item?.qty_values && typeof item.qty_values === "object" && !Array.isArray(item.qty_values) ? item.qty_values : {};
             const previewMin = productType === "quantity" ? Number(previewLimits.min) : 1;
@@ -957,8 +958,11 @@ Deno.serve(async (req: Request) => {
               min_quantity: Number.isSafeInteger(previewMin) && previewMin >= 1 ? previewMin : null,
               max_quantity: Number.isSafeInteger(previewMax) && previewMax >= 1 ? previewMax : null,
               target_label: publicText(previewParams[0] || "Player ID", 80), requires_target: previewParams.length > 0,
-              image, available: item?.available === true, preview_only: true, price_review_required: true,
-              review_reason: reason
+              image,
+              // Preview-only products are deliberately non-purchasable even when HomsCard
+              // reports them available; stale FX or incomplete approval must not expose checkout.
+              available: false, availability_state: item?.available === true ? "price_review_required" : "unavailable",
+              preview_only: true, price_review_required: true, review_reason: reason
             });
           };
           if (!selectedReady) {
@@ -984,8 +988,9 @@ Deno.serve(async (req: Request) => {
                 markup: Number.isFinite(markup) ? markup : null,
               });
             }
-            // Free Fire keeps its existing catalog path and eligibility rules unchanged.
-            if (!isFreeFireCustomItem) pushPreviewProduct("المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن.");
+            // Keep every manager-placed game visible for review, including Free Fire
+            // memberships, while withholding checkout until all price and supplier checks pass.
+            pushPreviewProduct("المنتج ظاهر ضمن القسم لكنه لا يجتاز حالياً جميع شروط اعتماد الشراء الآمن.");
             continue;
           }
           const name = publicText(item?.name || selected.productCode, 120);
