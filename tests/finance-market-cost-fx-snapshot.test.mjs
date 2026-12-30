@@ -25,7 +25,7 @@ test("USD supplier cost uses a separate immutable two-source market snapshot", (
   assert.match(migration, /supplier_cost_fx_source_a_id bigint REFERENCES public\.fx_rate_snapshots\(id\)/);
   assert.match(migration, /supplier_cost_fx_source_b_id bigint REFERENCES public\.fx_rate_snapshots\(id\)/);
   assert.match(migration, /supplier_cost_fx_captured_at timestamptz/);
-  assert.match(migration, /s\.provider IN \('Liraty','LiraScope'\)/);
+  assert.match(migration, /s\.provider IN \('Liraty','Jihat'\)/);
   assert.match(migration, /s\.fetched_at>=now\(\)-interval '8 hours'/);
   assert.match(migration, /s\.source_updated_at>=now\(\)-interval '24 hours'/);
   assert.match(migration, /v_source_count<>2 OR v_row_count<>2/);
