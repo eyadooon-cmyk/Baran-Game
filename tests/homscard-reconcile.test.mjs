@@ -61,7 +61,7 @@ test("supplier cancellation code and bounded reason survive create normalization
 
 test("supplier cancellation diagnostics are bounded and omit markup/control characters", () => {
   const parsed = parseHomsCardCheck({status:"OK",data:[{
-    order_uuid:uuid,status:"cancelled",message:"<b>Rejected</b>\\n" + "x".repeat(500)
+    order_uuid:uuid,status:"cancelled",message:"<b>Rejected</b>\n" + "x".repeat(500)
   }]},uuid);
   assert.equal(parsed.kind,"failed");
   assert.ok(parsed.reason.length <= 280);
