@@ -65,7 +65,7 @@ test("supplier cancellation diagnostics are bounded and omit markup/control char
   }]},uuid);
   assert.equal(parsed.kind,"failed");
   assert.ok(parsed.reason.length <= 280);
-  assert.doesNotMatch(parsed.reason, /<b>|[\\r\\n]/);
+  assert.doesNotMatch(parsed.reason, /<b>|[\r\n]/);
 });
 
 test("missing or invalid expected UUID never matches a supplier row with a missing UUID", () => {
